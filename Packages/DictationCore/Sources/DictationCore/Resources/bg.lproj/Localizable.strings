@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ ч %@ мин";
 "%@ is already %@." = "%@ вече се използва за „%@“.";
 "%@ min" = "%@ мин";
-"%@ of %@" = "%@ от %@";
 "Already on? Repair" = "Вече е включено? Поправи";
 "Available once the model has downloaded." = "Ще бъде достъпно, след като моделът се изтегли.";
 "Position %@ of %@" = "%@ от %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Разрешете микрофона, за да записвате.";
 "Apple's built-in dictation" = "вградената диктовка на Apple";
 "Ask on start" = "Пита при старта";
-"Automatic audio recovery was disabled after a storage failure. " = "Автоматичното възстановяване на звука е изключено след грешка в хранилището. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Автоматичното възстановяване на звука е изключено след грешка в хранилището. Отворете „Възстановяването е изключено: покажи файловете…“ от менюто: неясните записи са оставени непокътнати — не са изтрити, нито импортирани.";
 "Back" = "Назад";
 "Bottom" = "Долу";
 "Bubble off" = "Камерата е изключена";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Инсталирано в %@";
 "Keep" = "Пази";
 "Keep local diagnostics" = "Пази локална диагностика";
-"Keep this one" = "Закачи тази диктовка";
 "Keeping interrupted recordings is switched off" = "Запазването на прекъснати записи е изключено";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Пази технически събития до 7 дни и до 5 МБ. Без реч и лично съдържание. Изключването изчиства дневника.";
 "Key %@" = "Клавиш %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Само в режим без задържане. Докато държите клавиша, паузата никога не се приема за край.";
 "Only your microphone is being recorded" = "Записва се само микрофонът ви";
 "Only your microphone was recorded. The other side of this call was not captured." = "Записан е само микрофонът ви. Събеседниците в този разговор не са записани.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Отворете „Възстановяването е изключено: покажи файловете…“ от менюто: неясните записи ";
 "Open System Settings" = "Отвори System Settings";
 "Opens screen recording choices" = "Отваря опциите за запис на екрана";
 "Opens the folder holding the kept audio" = "Отваря папката със запазения звук";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Стъпка %@ от %@ · %@";
 "Still transcribing" = "Транскрибирането продължава";
 "Stop" = "Стоп";
-"Stop keeping this one" = "Откачи";
 "Stop playback" = "Спри възпроизвеждането";
 "Stop recording" = "Спри записа";
 "Stop recording and quit?" = "Да се спре ли записът и да се излезе?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Транскрибирането е на пауза.";
 "Transcription starts once the model is downloaded and ready." = "Транскрибирането започва, щом моделът бъде изтеглен и готов.";
 "Trial dictation field" = "Поле за пробна диктовка";
-"Try Again" = "Опитай отново";
 "Try another location with available disk space." = "Изберете друго място със свободно пространство на диска.";
 "Try saying" = "Кажете например";
 "Turned off" = "Изключено";
@@ -400,7 +395,6 @@
 "the device changed" = "устройството се смени";
 "the emoji panel" = "панела с емоджи";
 "the files passed verification, but Core ML couldn't load the model: %@" = "файловете минаха проверката, но Core ML не можа да зареди модела: %@";
-"were left untouched, not deleted or imported." = "са оставени непокътнати — не са изтрити, нито импортирани.";
 "Starting the microphone took too long. Dictation was stopped." = "Включването на микрофона отне твърде дълго. Диктовката спря.";
 " The recording couldn't be kept: %@" = " Записът не можа да се запази: %@";
 " The recording couldn't be kept." = " Записът не можа да се запази.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Разрешете Accessibility, за да могат думите ви да се поставят.";
 "Download the speech model to start dictating." = "Изтеглете модела за реч, за да започнете да диктувате.";
 "The speech model needs a repair." = "Моделът за реч трябва да се поправи.";
-"That is your dictation key." = "Това е вашият клавиш за диктовка.";
 "Nothing found" = "Няма резултати";
 "Show" = "Покажи";
 "All" = "Всички";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Работят от всяко приложение. Същата комбинация спира записа.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Тази комбинация отваря опциите за запис на екрана или спира записа";
 "Allowed" = "Разрешено";
-"Ready" = "Готово";
 "Copied" = "Копирано";
 "Dictate anywhere" = "Диктувайте навсякъде";
 "Record audio or screen" = "Запис на звук или екран";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Копира се автоматично, когато няма активно поле";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Натиснете %@, за да проверите клавиша.";
-"Let’s keep the release small and ship today." = "Нека версията остане малка и да я пуснем днес.";
-"Alex" = "Алекс";
-"Sounds good, I’ll verify the update feed." = "Добре, аз ще проверя актуализациите.";
-"Click to move the camera bubble" = "Щракнете, за да преместите кръгчето с камерата";
-"Move camera bubble preview" = "Премести примерното кръгче с камерата";
-"Needs you" = "Чакам ви";
-"Connected" = "Свързано";
 "Hands-free · press key to finish" = "Без задържане · натиснете клавиша за край";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Минете отново през настройването, пробвайте диктовка и вижте как работят срещите и клавишните комбинации.";
 "Words" = "Думи";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "It types" = "Изписва се";
-"macOS will ask once. Choose “%@”." = "macOS ще попита веднъж. Изберете „%@“.";
-"my email" = "моят имейл";
-"“Make it shorter.”" = "„Направи го по-кратко.“";
-"“Git status. Send it.”" = "“Git status. Send it.”";
-"It hears you." = "Чува ви.";
-"Your speech is becoming text." = "Речта ви става текст.";
-"The words are in place." = "Думите са на мястото си.";
-"Something is waiting for you." = "Нещо чака вниманието ви.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "може ли да се видим в сряда в три";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Може ли да се видим в сряда в три?";
 "“Can we meet on Wednesday at three?”" = "„Може ли да се видим в сряда в три?“";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Пунктуацията и главните букви се слагат сами.";
-"Typing" = "Въвеждане на текст";
-"Press the button below. System Settings opens." = "Натиснете бутона по-долу. Ще се отвори System Settings.";
-"This window comes back by itself." = "Този прозорец ще се върне сам.";
 "More" = "Още";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Пунктуацията се слага сама";
-"Talk hands-free" = "Говорете без задържане";
-"Teach it your words" = "Научете Ramble на вашите думи";
-"25 languages" = "25 езика";
-"Edit by voice" = "Редактирайте с глас";
-"Record a call" = "Записвайте разговори";
-"Record your screen" = "Записвайте екрана си";
-"Turn files into text" = "Превръщайте файлове в текст";
-"Find what you said" = "Намирайте казаното";
-"Terminals and AI apps" = "Терминали и ИИ приложения";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Просто говорете. Пунктуацията и главните букви се слагат сами, а думите си остават вашите.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Добавете имена и термини, за да се изписват правилно, и кратки фрази, които се превръщат в цял текст. Всичко това е в Настройки → Речник.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Изберете текст в което и да е приложение, натиснете %@ и кажете какво да се промени. Използва Apple Intelligence на този Mac.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Натиснете %@ по време на всеки разговор. Получавате двете страни като текст и виждате кой какво е казал. Никой не се включва в разговора.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Натиснете %@, за да запишете екрана си, по желание с камерата в ъгъла. Всяка дума се записва и като текст.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Плъзнете аудио- или видеофайл в историята. Щракнете върху дума, за да чуете точно този момент.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Диктовките и записите се пазят на този Mac. Търсете във всички с %@ или поставете отново последните си думи с %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Моделът за реч още се изтегля.";
 "The download stopped. Try again." = "Изтеглянето спря. Опитайте отново.";
 "Save" = "Запази";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Как се започва диктовка, как се минава без задържане и как се отменя";
 "Identify speakers" = "Разпознай говорещите";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ако достъпът е разрешен в настройките, а „Опитай отново“ пак не помага, затворете и отворете отново Ramble.";
-"If your Mac asks which apps, choose all apps." = "Ако Mac попита за кои приложения, изберете всички приложения.";
 "Import audio or video…" = "Импортирай аудио или видео…";
 "Install" = "Инсталирай";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Инсталира плъгина Ramble и инструмента за команден ред с едно щракване, без команди в терминала.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble се вслушва за всяка дума оттук и я изписва по вашия начин. Добавете варианти „чува се като“, ако някоя дума пак се разбира погрешно. Често срещаните технически термини са вградени.";
 "Ramble needs microphone access for your voice." = "Ramble се нуждае от достъп до микрофона, за да чува гласа ви.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble записва гласа ви и, когато е възможно, звука, който възпроизвежда този Mac — другите хора в разговора или каквото звучи на Mac. macOS ще поиска разрешение първия път.";
-"Ramble stays in your Dock." = "Ramble остава в Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble остава в лентата с менюта, в горната част на екрана, и в Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble остава в лентата с менюта, в горната част на екрана.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble спря, преди записът да приключи нормално. Всичко записано до този момент е запазено.";
 "Ramble types" = "Ramble пише";
 "Ramble · Camera" = "Ramble · Камера";
@@ -930,7 +873,6 @@
 "Show support folder" = "Покажи папката за поддръжка";
 "Shows Welcome again from the beginning" = "Стартира интерактивното въведение отначало";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Говорете на английски, руски, немски, френски, испански, италиански, полски, украински и още 17 европейски езика, по един език на диктовка. Ramble разпознава езика автоматично.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Говорете на който и да е от тях. Ramble сам разбира на кой език говорите. Ивритът се изтегля допълнително от Настройки.";
 "Speaker identification and saved speakers" = "Разпознаване на говорещите и запазени гласове";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за да изтегли модела за реч и да провери за актуализации.";
 "Speech model installation failed" = "Инсталирането на модела не успя";
@@ -968,7 +910,6 @@
 "Try again" = "Опитай отново";
 "Turn on" = "Включи";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Включете Ramble в току-що отворения прозорец на System Settings и се върнете тук.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Включете Ramble в списъка. Mac може да поиска паролата ви.";
 "Update speech model" = "Актуализирай модела за реч";
 "Voice Lock download failed" = "Voice Lock не можа да се изтегли";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock се нуждае от още едно малко изтегляне (%@ МБ).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Последната диктовка не бе поставена.";
 "Your last dictation, one shortcut away" = "Последната ви диктовка с една клавишна комбинация";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS ще премахне само разрешенията на Ramble в Accessibility. След рестартирането ще трябва да дадете достъп отново.";
-"Nothing is on show." = "Нищо не се показва.";
+"Nothing is shown." = "Нищо не се показва.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Изберете диктовка, за да я прочетете. Ramble се отваря тук всеки път със скрит текст.";
 "Show text" = "Покажи текста";
 "Cover text" = "Скрий текста";
@@ -1056,7 +997,6 @@
 "Email" = "Имейл";
 "Post" = "Публикация";
 "Shorten" = "По-кратко";
-"Translation (%@)" = "Превод (%@)";
 "Add to this dictation by speaking" = "Допълни тази диктовка с глас";
 "Translate" = "Преведи";
 "Restore an unfinished dictation" = "Възстанови незавършена диктовка";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Отметка (%@)";
 "Go to the flag at %@" = "Към отметката на %@";
 "Record or import audio and video" = "Запиши или импортирай аудио и видео";
-"Delete…" = "Изтрий…";
 "Words from an unfinished dictation" = "Думи от незавършена диктовка";
 "Restore" = "Възстанови";
 "Integrations" = "Интеграции";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Превключвайте между микрофона на Mac, AirPods или USB микрофон направо от лентата с менюта, без да отваряте Настройки.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Натиска Return след поставяне в терминали. Други приложения се включват от Настройки → Интеграции.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Свържете кратка фраза като „моят календар“ или „адрес за доставка“ с точна връзка, имейл адрес или текст. Фрагментите се разгръщат офлайн.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "С едно щракване Claude, Codex или Antigravity научават имената ви и правят страница от запис, когато ги помолите.";
 " (Settings → Privacy → Show support folder)." = " (Настройки → Поверителност → Показване на папката за поддръжка).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "По-точно в шумни помещения (%@ МБ). Изтегля се на заден план, докато диктувате със сегашния модел.";
 "Press %@ from any app to paste the newest dictation." = "Натиснете %@ в което и да е приложение, за да поставите най-новата диктовка.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Включете „Показване на думите, докато говоря“ в Настройки, за да виждате думите в плаващия панел за диктовка, докато говорите. Докато думите се виждат, панелът е скрит от екранни снимки и споделяне на екрана. В Настройки можете да го поставите горе, под прореза на MacBook или долу.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS нарича това Accessibility. Ramble поставя текст при курсора.";
 "Accessibility is on. Ramble puts text at your cursor." = "Достъпът до Accessibility е разрешен. Ramble поставя текст при курсора.";
+"Unpin" = "Отмяна на запазването";
+"Couldn’t save the change." = "Промяната не можа да се запази.";
+"Couldn’t delete the dictation." = "Диктовката не можа да се изтрие.";
+"Couldn’t delete the history." = "Историята не можа да се изтрие.";

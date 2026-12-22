@@ -252,6 +252,41 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertTrue(store.load().isEmpty)
     }
 
+    /// An unreadable list is not an empty one. The next take used to write
+    /// over it, and with it every dictation before.
+    func testTheNextTakeDoesNotWriteOverAListItCannotRead() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let damaged = Data("[{ every word so far".utf8)
+        try damaged.write(to: directory.appending(path: "history.json", directoryHint: .notDirectory))
+
+        let entries = try store.record(text: "the next take", audio: nil, limit: 0)
+        XCTAssertEqual(entries.map(\.text), ["the next take"])
+        let aside = try XCTUnwrap(setAside.first)
+        XCTAssertEqual(FileManager.default.contents(atPath: directory.appending(path: aside).path), damaged)
+
+        // The person's own "Delete all" means that copy as well.
+        try store.deleteAll()
+        XCTAssertEqual(setAside, [])
+    }
+
+    private var setAside: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []).filter { $0.contains("unreadable") }
+    }
+
+    /// A take that could not be taken off the list is still there to be heard.
+    func testADeletionThatFailsLeavesTheSound() throws {
+        let audio = try makeAudio("source.wav")
+        let entry = try XCTUnwrap(store.record(text: "still here", audio: audio, limit: 0).first)
+        let sound = try XCTUnwrap(store.audioURL(for: entry))
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path) }
+
+        XCTAssertThrowsError(try store.delete(entry))
+        XCTAssertThrowsError(try store.deleteAll(), "a list that stays brings every word back")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertEqual(store.load(), [entry])
+    }
+
     // MARK: - Word times
 
     private var wordFiles: [String] {

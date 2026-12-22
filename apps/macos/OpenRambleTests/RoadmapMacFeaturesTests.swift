@@ -570,7 +570,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
         let entry = HistoryEntry(date: Date(), text: "Привет мир", audioFileName: nil)
         await state.translateHistoryEntryAsync(entry, to: "en")
-        XCTAssertEqual(state.translatedTexts[entry.id], "[en] Привет мир")
+        XCTAssertEqual(state.translations[entry.id], AppState.Translation(text: "[en] Привет мир", language: "en"))
         XCTAssertNil(state.shapeProblem)
 
         // Unavailable OS / language pack surfaces clean offline message

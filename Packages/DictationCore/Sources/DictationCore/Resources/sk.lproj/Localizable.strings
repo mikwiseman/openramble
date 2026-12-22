@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ už používa akcia „%@“.";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ z %@";
 "Already on? Repair" = "Už je zapnuté? Opraviť";
 "Available once the model has downloaded." = "Bude k dispozícii po stiahnutí modelu.";
 "Position %@ of %@" = "%@ z %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Na nahrávanie povoľte mikrofón.";
 "Apple's built-in dictation" = "vstavané diktovanie Apple";
 "Ask on start" = "Opýta sa pri spustení";
-"Automatic audio recovery was disabled after a storage failure. " = "Automatické obnovenie zvuku sa po chybe úložiska vyplo. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatické obnovenie zvuku sa po chybe úložiska vyplo. V menu vyberte „Obnovenie je vypnuté: zobraziť súbory…“: nejasné nahrávky zostali nedotknuté, neboli vymazané ani importované.";
 "Back" = "Späť";
 "Bottom" = "Dole";
 "Bubble off" = "Kamera vypnutá";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Nainštalované v %@";
 "Keep" = "Ponechať";
 "Keep local diagnostics" = "Uchovávať lokálnu diagnostiku";
-"Keep this one" = "Ponechať tento diktát";
 "Keeping interrupted recordings is switched off" = "Uchovávanie prerušených nahrávok je vypnuté";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Uchováva technické udalosti až 7 dní, najviac 5 MB. Žiadna reč ani osobný obsah. Vypnutím sa denník vymaže.";
 "Key %@" = "Kláves %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Len v režime bez držania. Kým držíte kláves, pauza nikdy neznamená koniec.";
 "Only your microphone is being recorded" = "Nahráva sa len váš mikrofón";
 "Only your microphone was recorded. The other side of this call was not captured." = "Nahral sa len váš mikrofón. Druhá strana hovoru sa nenahrala.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "V menu vyberte „Obnovenie je vypnuté: zobraziť súbory…“: nejasné nahrávky ";
 "Open System Settings" = "Otvoriť Systémové nastavenia";
 "Opens screen recording choices" = "Otvorí možnosti nahrávania obrazovky";
 "Opens the folder holding the kept audio" = "Otvorí priečinok s uloženým zvukom";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Krok %@ z %@ · %@";
 "Still transcribing" = "Stále sa prepisuje";
 "Stop" = "Zastaviť";
-"Stop keeping this one" = "Zrušiť ponechanie";
 "Stop playback" = "Zastaviť prehrávanie";
 "Stop recording" = "Zastaviť nahrávanie";
 "Stop recording and quit?" = "Zastaviť nahrávanie a ukončiť?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Prepis je pozastavený.";
 "Transcription starts once the model is downloaded and ready." = "Prepis sa začne, keď bude model stiahnutý a pripravený.";
 "Trial dictation field" = "Pole na skúšobné diktovanie";
-"Try Again" = "Skúsiť znova";
 "Try another location with available disk space." = "Skúste iné umiestnenie s voľným miestom na disku.";
 "Try saying" = "Skúste povedať";
 "Turned off" = "Vypnuté";
@@ -400,7 +395,6 @@
 "the device changed" = "zariadenie sa zmenilo";
 "the emoji panel" = "panel emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "súbory prešli overením, ale Core ML nedokázal načítať model: %@";
-"were left untouched, not deleted or imported." = "zostali nedotknuté, neboli vymazané ani importované.";
 "Starting the microphone took too long. Dictation was stopped." = "Zapínanie mikrofónu trvalo príliš dlho. Diktovanie sa zastavilo.";
 " The recording couldn't be kept: %@" = " Nahrávku sa nepodarilo uchovať: %@";
 " The recording couldn't be kept." = " Nahrávku sa nepodarilo uchovať.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Povoľte prístup v Prístupnosti, aby sa vaše slová dostali na miesto.";
 "Download the speech model to start dictating." = "Stiahnite rečový model a môžete začať diktovať.";
 "The speech model needs a repair." = "Rečový model treba opraviť.";
-"That is your dictation key." = "To je váš kláves na diktovanie.";
 "Nothing found" = "Nič sa nenašlo";
 "Show" = "Zobraziť";
 "All" = "Všetko";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Fungujú v každej aplikácii. Tá istá klávesová skratka nahrávanie zastaví.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Touto klávesovou skratkou otvoríte možnosti nahrávania obrazovky alebo zastavíte nahrávanie";
 "Allowed" = "Povolené";
-"Ready" = "Pripravené";
 "Copied" = "Skopírované";
 "Dictate anywhere" = "Diktujte kdekoľvek";
 "Record audio or screen" = "Nahrávajte zvuk alebo obrazovku";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Automaticky skopírované, keď nie je aktívne žiadne pole";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Stlačte %@ a vyskúšajte svoj kláves.";
-"Let’s keep the release small and ship today." = "Nechajme vydanie malé a pustime ho von ešte dnes.";
-"Alex" = "Martin";
-"Sounds good, I’ll verify the update feed." = "Dobre, skontrolujem kanál aktualizácií.";
-"Click to move the camera bubble" = "Kliknutím presuniete okienko kamery";
-"Move camera bubble preview" = "Presunúť náhľad okienka kamery";
-"Needs you" = "Potrebujem vás";
-"Connected" = "Pripojené";
 "Hands-free · press key to finish" = "Bez držania · ukončíte stlačením klávesu";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Znova prejdite nastavením, vyskúšajte diktovanie a pozrite sa, ako fungujú stretnutia a klávesové skratky.";
 "Words" = "Slová";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "„Bullet point“";
 "“Send it”" = "„Send it“";
 "It types" = "Napíše sa";
-"macOS will ask once. Choose “%@”." = "macOS sa opýta len raz. Vyberte „%@“.";
-"my email" = "môj e-mail";
-"“Make it shorter.”" = "„Skráť to.“";
-"“Git status. Send it.”" = "„Git status. Send it.“";
-"It hears you." = "Počuje vás.";
-"Your speech is becoming text." = "Vaša reč sa mení na text.";
-"The words are in place." = "Slová sú na mieste.";
-"Something is waiting for you." = "Niečo na vás čaká.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "stretneme sa v stredu o tretej";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Stretneme sa v stredu o tretej?";
 "“Can we meet on Wednesday at three?”" = "„Stretneme sa v stredu o tretej?“";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Interpunkcia a veľké písmená sa doplnia samy.";
-"Typing" = "Písanie";
-"Press the button below. System Settings opens." = "Kliknite na tlačidlo nižšie. Otvoria sa Systémové nastavenia.";
-"This window comes back by itself." = "Toto okno sa vráti samo.";
 "More" = "Viac";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Interpunkcia sama od seba";
-"Talk hands-free" = "Hovorte bez držania";
-"Teach it your words" = "Naučte Ramble svoje slová";
-"25 languages" = "25 jazykov";
-"Edit by voice" = "Upravujte hlasom";
-"Record a call" = "Nahrajte hovor";
-"Record your screen" = "Nahrajte obrazovku";
-"Turn files into text" = "Premeňte súbory na text";
-"Find what you said" = "Nájdite, čo ste povedali";
-"Terminals and AI apps" = "Terminály a AI aplikácie";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Stačí hovoriť. Interpunkcia a veľké písmená sa doplnia samy a vaše slová zostanú vaše.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Pridajte mená a výrazy, aby sa písali správne, a krátke frázy, z ktorých sa stane celý text. Nájdete ich v Nastaveniach v časti Slovník.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Vyberte text v ľubovoľnej aplikácii, stlačte %@ a povedzte, čo zmeniť. Používa sa na to Apple Intelligence na tomto Macu.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Počas ľubovoľného hovoru stlačte %@. Dostanete prepis oboch strán aj s tým, kto čo povedal. K hovoru sa nikto nepripája.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Stlačte %@ a nahrajte obrazovku, ak chcete, aj s kamerou v rohu. Každé slovo sa pritom zapíše.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Pretiahnite do histórie ľubovoľný zvukový súbor alebo video. Kliknutím na slovo si vypočujete práve to miesto.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Diktáty a nahrávky sa uchovávajú na tomto Macu. Skratkou %@ ich všetky prehľadáte, skratkou %@ znova vložíte svoje posledné slová.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Rečový model sa ešte sťahuje.";
 "The download stopped. Try again." = "Sťahovanie sa zastavilo. Skúste to znova.";
 "Save" = "Uložiť";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Ako diktát spustiť, zamknúť a zrušiť";
 "Identify speakers" = "Rozpoznať hovoriacich";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ak je prístup v Nastaveniach povolený a tlačidlo „Skúsiť znova“ stále nepomáha, ukončite Ramble a znova ho otvorte.";
-"If your Mac asks which apps, choose all apps." = "Ak sa Mac opýta, pre ktoré aplikácie, vyberte všetky.";
 "Import audio or video…" = "Importovať zvuk alebo video…";
 "Install" = "Inštalovať";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Jedným kliknutím nainštaluje plugin Ramble a nástroj príkazového riadka, bez príkazov v termináli.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble si pri počúvaní všíma každé slovo z tohto zoznamu a píše ho tak, ako chcete. Ak sa slovo stále rozpoznáva zle, pridajte varianty „znie ako“. Bežné technické výrazy sú už zabudované.";
 "Ramble needs microphone access for your voice." = "Na zachytenie vášho hlasu potrebuje Ramble prístup k mikrofónu.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble nahráva váš hlas a, ak je to možné, aj to, čo Mac prehráva – ostatných účastníkov hovoru alebo čokoľvek, čo na Macu hrá. macOS si pri prvom nahrávaní vyžiada povolenie.";
-"Ramble stays in your Dock." = "Ramble zostáva v Docku.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble zostáva v lište v hornej časti obrazovky a v Docku.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble zostáva v lište v hornej časti obrazovky.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Aplikácia Ramble sa zastavila skôr, ako sa nahrávanie stihlo riadne ukončiť. Všetko nahraté do tej chvíle zostalo uložené.";
 "Ramble types" = "Ramble napíše";
 "Ramble · Camera" = "Ramble · Kamera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Zobraziť priečinok podpory";
 "Shows Welcome again from the beginning" = "Znova spustí úvodného sprievodcu od začiatku";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Hovorte po anglicky, rusky, nemecky, francúzsky, španielsky, taliansky, poľsky, ukrajinsky alebo v ďalších 17 európskych jazykoch, v každom diktáte jedným jazykom. Ramble jazyk rozpozná automaticky.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Hovorte ktorýmkoľvek z nich. Ramble sám rozpozná, ktorý to je. Hebrejčina sa sťahuje osobitne v Nastaveniach.";
 "Speaker identification and saved speakers" = "Rozpoznávanie hovoriacich a uložení hovoriaci";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Reč sa rozpoznáva na tomto Macu. Ramble sa pripája na internet len na stiahnutie rečového modelu a vyhľadanie aktualizácií.";
 "Speech model installation failed" = "Inštalácia modelu zlyhala";
@@ -968,7 +910,6 @@
 "Try again" = "Skúsiť znova";
 "Turn on" = "Zapnúť";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V práve otvorenom okne Systémových nastavení zapnite Ramble a potom sa sem vráťte.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "V zozname zapnite Ramble. Mac si možno vypýta heslo.";
 "Update speech model" = "Aktualizovať rečový model";
 "Voice Lock download failed" = "Voice Lock sa nepodarilo stiahnuť";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock potrebuje ešte jedno malé stiahnutie (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Posledný diktát sa nevložil.";
 "Your last dictation, one shortcut away" = "Posledný diktát jednou skratkou";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS odstráni len položky Ramble v Prístupnosti. Po opätovnom spustení bude treba prístup povoliť znova.";
-"Nothing is on show." = "Nič nie je zobrazené.";
+"Nothing is shown." = "Nič nie je zobrazené.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Vyberte diktát, ktorý si chcete prečítať. Ramble sa tu vždy otvorí so zakrytým textom.";
 "Show text" = "Zobraziť text";
 "Cover text" = "Zakryť text";
@@ -1056,7 +997,6 @@
 "Email" = "E-mail";
 "Post" = "Príspevok";
 "Shorten" = "Skrátiť";
-"Translation (%@)" = "Preklad (%@)";
 "Add to this dictation by speaking" = "Doplniť tento diktát hlasom";
 "Translate" = "Preložiť";
 "Restore an unfinished dictation" = "Obnoviť nedokončený diktát";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Značka (%@)";
 "Go to the flag at %@" = "Prejsť na značku v čase %@";
 "Record or import audio and video" = "Nahrať alebo importovať zvuk a video";
-"Delete…" = "Vymazať…";
 "Words from an unfinished dictation" = "Slová z nedokončeného diktátu";
 "Restore" = "Obnoviť";
 "Integrations" = "Integrácie";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Prepínajte medzi mikrofónom Macu, AirPods a USB mikrofónom priamo z lišty bez otvárania Nastavení.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Po vložení stlačí Return v termináloch. Ďalšie aplikácie zapnete v Nastaveniach v časti Integrácie.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Priraďte krátku frázu, napríklad „môj kalendár“ alebo „doručovacia adresa“, k presnému odkazu, e-mailovej adrese alebo bloku textu. Hlasové skratky sa rozbalia offline.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Stačí jedno kliknutie a Claude, Codex alebo Antigravity sa naučia vaše mená a na požiadanie urobia z nahrávky stránku.";
 " (Settings → Privacy → Show support folder)." = " (Nastavenia → Súkromie → Zobraziť priečinok podpory).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Presnejšie v hlučných miestnostiach (%@ MB). Stiahne sa na pozadí, kým diktujete s aktuálnym modelom.";
 "Press %@ from any app to paste the newest dictation." = "Stlačením %@ v ľubovoľnej aplikácii vložíte najnovší diktát.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Keď v Nastaveniach zapnete „Zobrazovať slová počas hovorenia“, uvidíte slová v plávajúcom paneli diktovania už počas hovorenia. Kým sú slová viditeľné, panel sa neobjaví na snímkach obrazovky ani pri jej zdieľaní. V Nastaveniach ho môžete umiestniť hore, pod výrez MacBooku alebo dole.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to nazýva Prístupnosť. Ramble vkladá text ku kurzoru.";
 "Accessibility is on. Ramble puts text at your cursor." = "Prístupnosť je zapnutá. Ramble vkladá text na pozíciu kurzora.";
+"Unpin" = "Zrušiť ponechanie";
+"Couldn’t save the change." = "Zmenu sa nepodarilo uložiť.";
+"Couldn’t delete the dictation." = "Diktát sa nepodarilo vymazať.";
+"Couldn’t delete the history." = "Históriu sa nepodarilo vymazať.";

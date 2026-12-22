@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "Bližnjica %@ je že dodeljena ukazu »%@«.";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ od %@";
 "Already on? Repair" = "Že vklopljeno? Popravi";
 "Available once the model has downloaded." = "Na voljo, ko bo model prenesen.";
 "Position %@ of %@" = "%@ od %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Za snemanje dovolite dostop do mikrofona.";
 "Apple's built-in dictation" = "vgrajeno Applovo narekovanje";
 "Ask on start" = "Vprašaj ob začetku";
-"Automatic audio recovery was disabled after a storage failure. " = "Samodejna obnovitev zvoka je bila po napaki shrambe izklopljena. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Samodejna obnovitev zvoka je bila po napaki shrambe izklopljena. V meniju izberite »Obnovitev je izklopljena: prikaži datoteke …«: nejasni posnetki so ostali nedotaknjeni – niso bili izbrisani ali uvoženi.";
 "Back" = "Nazaj";
 "Bottom" = "Spodaj";
 "Bubble off" = "Kamera izklopljena";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Nameščeno v %@";
 "Keep" = "Obdrži";
 "Keep local diagnostics" = "Hrani lokalno diagnostiko";
-"Keep this one" = "Pripni ta narek";
 "Keeping interrupted recordings is switched off" = "Hranjenje prekinjenih posnetkov je izklopljeno";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Hrani tehnične dogodke do 7 dni, največ 5 MB. Brez govora in osebne vsebine. Izklop počisti dnevnik.";
 "Key %@" = "Tipka %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Samo v prostoročnem načinu. Dokler držite tipko, premor nikoli ne pomeni konca.";
 "Only your microphone is being recorded" = "Snema se samo vaš mikrofon";
 "Only your microphone was recorded. The other side of this call was not captured." = "Posnet je bil samo vaš mikrofon. Sogovorniki v tem klicu niso bili posneti.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "V meniju izberite »Obnovitev je izklopljena: prikaži datoteke …«: nejasni posnetki ";
 "Open System Settings" = "Odpri Nastavitve sistema";
 "Opens screen recording choices" = "Odpre možnosti snemanja zaslona";
 "Opens the folder holding the kept audio" = "Odpre mapo z ohranjenim zvokom";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Korak %@ od %@ · %@";
 "Still transcribing" = "Prepisovanje še poteka";
 "Stop" = "Ustavi";
-"Stop keeping this one" = "Odpni";
 "Stop playback" = "Ustavi predvajanje";
 "Stop recording" = "Ustavi snemanje";
 "Stop recording and quit?" = "Želite ustaviti snemanje in končati?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Prepisovanje je začasno ustavljeno.";
 "Transcription starts once the model is downloaded and ready." = "Prepisovanje se začne, ko je model prenesen in pripravljen.";
 "Trial dictation field" = "Polje za poskusni narek";
-"Try Again" = "Poskusi znova";
 "Try another location with available disk space." = "Izberite drugo mesto, kjer je na disku dovolj prostora.";
 "Try saying" = "Recite na primer";
 "Turned off" = "Izklopljeno";
@@ -400,7 +395,6 @@
 "the device changed" = "naprava se je spremenila";
 "the emoji panel" = "ploščo z emodžiji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "datoteke so prestale preverjanje, a Core ML modela ni mogel naložiti: %@";
-"were left untouched, not deleted or imported." = "so ostali nedotaknjeni – niso bili izbrisani ali uvoženi.";
 "Starting the microphone took too long. Dictation was stopped." = "Zagon mikrofona je trajal predolgo. Narekovanje je bilo ustavljeno.";
 " The recording couldn't be kept: %@" = " Posnetka ni bilo mogoče ohraniti: %@";
 " The recording couldn't be kept." = " Posnetka ni bilo mogoče ohraniti.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Dovolite Dostopnost, da bodo vaše besede prišle na cilj.";
 "Download the speech model to start dictating." = "Prenesite govorni model, da začnete narekovati.";
 "The speech model needs a repair." = "Govorni model je treba popraviti.";
-"That is your dictation key." = "To je vaša tipka za narekovanje.";
 "Nothing found" = "Ni zadetkov";
 "Show" = "Prikaži";
 "All" = "Vse";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Delujejo v vsaki aplikaciji. Ista bližnjica ustavi snemanje.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "S to bližnjico odprete možnosti snemanja zaslona ali ustavite snemanje";
 "Allowed" = "Dovoljeno";
-"Ready" = "Pripravljeno";
 "Copied" = "Kopirano";
 "Dictate anywhere" = "Narekujte kjerkoli";
 "Record audio or screen" = "Snemajte zvok ali zaslon";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Samodejno kopirano, ko ni izbrano nobeno polje";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Pritisnite %@, da preizkusite tipko.";
-"Let’s keep the release small and ship today." = "Naj bo izdaja majhna, pa jo objavimo še danes.";
-"Alex" = "Aleš";
-"Sounds good, I’ll verify the update feed." = "Velja, preverim še vir posodobitev.";
-"Click to move the camera bubble" = "Kliknite, da premaknete krogec kamere";
-"Move camera bubble preview" = "Premakni predogled krogca kamere";
-"Needs you" = "Potrebujem vas";
-"Connected" = "Povezano";
 "Hands-free · press key to finish" = "Prostoročno · za konec pritisnite tipko";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Znova preglejte pripravo, preizkusite narekovanje in si oglejte, kako delujejo sestanki in bližnjice.";
 "Words" = "Besede";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "»Bullet point«";
 "“Send it”" = "»Send it«";
 "It types" = "Zapiše se";
-"macOS will ask once. Choose “%@”." = "macOS vpraša samo enkrat. Izberite »%@«.";
-"my email" = "moj e-naslov";
-"“Make it shorter.”" = "»Skrajšaj to.«";
-"“Git status. Send it.”" = "»Git status. Send it.«";
-"It hears you." = "Sliši vas.";
-"Your speech is becoming text." = "Vaš govor postaja besedilo.";
-"The words are in place." = "Besede so na mestu.";
-"Something is waiting for you." = "Nekaj čaka na vas.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "se lahko dobimo v sredo ob treh";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Se lahko dobimo v sredo ob treh?";
 "“Can we meet on Wednesday at three?”" = "»Se lahko dobimo v sredo ob treh?«";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Ločila in velike začetnice se dodajo same od sebe.";
-"Typing" = "Vnos besedila";
-"Press the button below. System Settings opens." = "Kliknite spodnji gumb. Odprejo se Nastavitve sistema.";
-"This window comes back by itself." = "To okno se vrne samo od sebe.";
 "More" = "Več";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Ločila sama od sebe";
-"Talk hands-free" = "Govorite prostoročno";
-"Teach it your words" = "Naučite ga svojih besed";
-"25 languages" = "25 jezikov";
-"Edit by voice" = "Urejajte z glasom";
-"Record a call" = "Posnemite klic";
-"Record your screen" = "Posnemite zaslon";
-"Turn files into text" = "Datoteke v besedilo";
-"Find what you said" = "Poiščite, kar ste povedali";
-"Terminals and AI apps" = "Terminali in aplikacije UI";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Samo govorite. Ločila in velike začetnice se dodajo same od sebe, besede pa ostanejo vaše.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Dodajte imena in izraze, da bodo pravilno zapisani, ter kratke fraze, ki se razširijo v celo besedilo. Najdete jih v Nastavitvah v razdelku Slovar.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "V kateri koli aplikaciji izberite besedilo, pritisnite %@ in povejte, kaj naj spremeni. Za to uporablja Apple Intelligence v tem Macu.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Med katerim koli klicem pritisnite %@. Dobite zapis obeh strani z oznakami, kdo je kaj rekel. Klicu se nihče ne pridruži.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Pritisnite %@, da posnamete zaslon, po želji s kamero v kotu. Zapiše se tudi vsaka beseda.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Povlecite v Zgodovino katero koli datoteko z zvokom ali videom. Kliknite besedo, da slišite tisti trenutek.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Nareki in posnetki se hranijo v tem Macu. %@ išče po vseh, %@ pa znova prilepi vaše zadnje besede.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Govorni model se še prenaša.";
 "The download stopped. Try again." = "Prenos se je ustavil. Poskusite znova.";
 "Save" = "Shrani";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Kako začeti, zakleniti in preklicati narek";
 "Identify speakers" = "Prepoznaj govorce";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Če je dostop v Nastavitvah dovoljen, ponovni poskus pa še vedno ne uspe, enkrat končajte in znova odprite Ramble.";
-"If your Mac asks which apps, choose all apps." = "Če Mac vpraša, za katere aplikacije, izberite vse aplikacije.";
 "Import audio or video…" = "Uvozi zvok ali video …";
 "Install" = "Namesti";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Z enim klikom namesti vtičnik Ramble in orodje za ukazno vrstico, brez ukazov v terminalu.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble prisluhne vsaki besedi s tega seznama in jo zapiše po vaše. Če je beseda še vedno napačno slišana, dodajte različice »slišano kot«. Pogosti tehnični izrazi so vgrajeni.";
 "Ramble needs microphone access for your voice." = "Ramble potrebuje dostop do mikrofona, da sliši vaš glas.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble snema vaš glas in, ko je mogoče, tudi zvok, ki ga predvaja ta Mac – sogovornike v klicu ali karkoli drugega, kar se predvaja. macOS za dovoljenje vpraša ob prvem snemanju.";
-"Ramble stays in your Dock." = "Ramble ostane v Docku.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble ostane v menijski vrstici na vrhu zaslona in v Docku.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble ostane v menijski vrstici na vrhu zaslona.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Aplikacija Ramble se je ustavila, preden se je to snemanje normalno končalo. Vse, kar je bilo posneto do takrat, je ohranjeno.";
 "Ramble types" = "Ramble zapiše";
 "Ramble · Camera" = "Ramble · Kamera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Prikaži podporno mapo";
 "Shows Welcome again from the beginning" = "Zažene interaktivni uvod od začetka";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Govorite angleško, rusko, nemško, francosko, špansko, italijansko, poljsko, ukrajinsko ali v enem od 17 drugih evropskih jezikov, v vsakem nareku po en jezik. Ramble jezik zazna sam.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Govorite v katerem koli od njih. Ramble sam prepozna, kateri je. Hebrejščino prenesete posebej v Nastavitvah.";
 "Speaker identification and saved speakers" = "Prepoznavanje govorcev in shranjeni govorci";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Govor se prepozna v tem Macu. Ramble se v splet poveže samo za prenos govornega modela in preverjanje posodobitev.";
 "Speech model installation failed" = "Namestitev govornega modela ni uspela";
@@ -968,7 +910,6 @@
 "Try again" = "Poskusi znova";
 "Turn on" = "Vklopi";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V oknu Nastavitve sistema, ki se je pravkar odprlo, vklopite Ramble in se vrnite sem.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Na seznamu vklopite Ramble. Mac vas lahko vpraša za geslo.";
 "Update speech model" = "Posodobi govorni model";
 "Voice Lock download failed" = "Prenos za Voice Lock ni uspel";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock potrebuje še en majhen prenos (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Zadnji narek ni bil prilepljen.";
 "Your last dictation, one shortcut away" = "Zadnji narek z eno bližnjico";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS bo odstranil samo vnose aplikacije Ramble v Dostopnosti. Po ponovnem zagonu boste morali dostop znova dovoliti.";
-"Nothing is on show." = "Nič ni prikazano.";
+"Nothing is shown." = "Nič ni prikazano.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Izberite narek za branje. Ramble se vedno odpre tukaj s skritim besedilom.";
 "Show text" = "Prikaži besedilo";
 "Cover text" = "Skrij besedilo";
@@ -1056,7 +997,6 @@
 "Email" = "E-pošta";
 "Post" = "Objava";
 "Shorten" = "Skrajšaj";
-"Translation (%@)" = "Prevod (%@)";
 "Add to this dictation by speaking" = "Dopolni ta narek z govorom";
 "Translate" = "Prevedi";
 "Restore an unfinished dictation" = "Obnovi nedokončan narek";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Označi (%@)";
 "Go to the flag at %@" = "Pojdi na oznako pri %@";
 "Record or import audio and video" = "Posnemi ali uvozi zvok in video";
-"Delete…" = "Izbriši …";
 "Words from an unfinished dictation" = "Besede iz nedokončanega nareka";
 "Restore" = "Obnovi";
 "Integrations" = "Integracije";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Preklapljajte med mikrofonom Maca, slušalkami AirPods ali mikrofonom USB neposredno v menijski vrstici, ne da bi odprli Nastavitve.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Po lepljenju pritisne Return v terminalih. Druge aplikacije lahko vklopite v Nastavitvah v razdelku Integracije.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Kratko frazo, na primer „moj koledar“ ali „naslov za dostavo“, povežite z natančno povezavo, e-poštnim naslovom ali blokom besedila. Izrezki se razširijo brez povezave.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Z enim klikom se Claude, Codex ali Antigravity nauči vaših imen in na vašo željo iz posnetka naredi stran.";
 " (Settings → Privacy → Show support folder)." = " (Nastavitve → Zasebnost → Prikaži podporno mapo).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Natančneje v hrupnih prostorih (%@ MB). Prenese se v ozadju, medtem ko trenutni model še naprej deluje.";
 "Press %@ from any app to paste the newest dictation." = "V kateri koli aplikaciji pritisnite %@, da prilepite najnovejši narek.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "V Nastavitvah vklopite „Prikaži besede med govorjenjem“, da med govorjenjem vidite besede v lebdeči plošči narekovanja. Dokler so besede vidne, je plošča skrita pred posnetki zaslona in deljenjem zaslona. V Nastavitvah jo lahko postavite na vrh, pod zarezo MacBooka ali na dno.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to imenuje Dostopnost. Ramble vstavi besedilo pri kazalcu.";
 "Accessibility is on. Ramble puts text at your cursor." = "Dostopnost je vklopljena. Ramble vstavlja besedilo pri kazalcu.";
+"Unpin" = "Ne obdrži več";
+"Couldn’t save the change." = "Spremembe ni bilo mogoče shraniti.";
+"Couldn’t delete the dictation." = "Nareka ni bilo mogoče izbrisati.";
+"Couldn’t delete the history." = "Zgodovine ni bilo mogoče izbrisati.";

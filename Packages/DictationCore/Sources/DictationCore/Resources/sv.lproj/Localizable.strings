@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ används redan för ”%@”.";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ av %@";
 "Already on? Repair" = "Redan på? Reparera";
 "Available once the model has downloaded." = "Blir tillgängligt när modellen har hämtats.";
 "Position %@ of %@" = "%@ av %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Tillåt mikrofonen för att kunna spela in.";
 "Apple's built-in dictation" = "Apples inbyggda diktering";
 "Ask on start" = "Fråga vid start";
-"Automatic audio recovery was disabled after a storage failure. " = "Automatisk ljudåterställning stängdes av efter ett lagringsfel. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatisk ljudåterställning stängdes av efter ett lagringsfel. Öppna ”Återställning är av: visa filer…” i menyn. Oklara inspelningar lämnades orörda, varken raderade eller importerade.";
 "Back" = "Tillbaka";
 "Bottom" = "Nederst";
 "Bubble off" = "Bubbla av";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Installerat i %@";
 "Keep" = "Spara";
 "Keep local diagnostics" = "Spara lokal diagnostik";
-"Keep this one" = "Nåla fast den här";
 "Keeping interrupted recordings is switched off" = "Avbrutna inspelningar sparas inte";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Sparar tekniska händelser i upp till 7 dagar, högst 5 MB. Inget tal och inget personligt innehåll. Om du stänger av detta rensas loggen.";
 "Key %@" = "Tangent %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Bara i handsfreeläge. Medan du håller ned tangenten räknas en paus aldrig som slutet.";
 "Only your microphone is being recorded" = "Bara din mikrofon spelas in";
 "Only your microphone was recorded. The other side of this call was not captured." = "Bara din mikrofon spelades in. De andra i samtalet spelades inte in.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Öppna ”Återställning är av: visa filer…” i menyn. Oklara inspelningar ";
 "Open System Settings" = "Öppna Systeminställningar";
 "Opens screen recording choices" = "Öppnar val för skärminspelning";
 "Opens the folder holding the kept audio" = "Öppnar mappen med det sparade ljudet";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Steg %@ av %@ · %@";
 "Still transcribing" = "Transkriberar fortfarande";
 "Stop" = "Stoppa";
-"Stop keeping this one" = "Lossa den här";
 "Stop playback" = "Stoppa uppspelningen";
 "Stop recording" = "Stoppa inspelning";
 "Stop recording and quit?" = "Stoppa inspelningen och avsluta?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Transkriberingen är pausad.";
 "Transcription starts once the model is downloaded and ready." = "Transkriberingen startar när modellen är hämtad och redo.";
 "Trial dictation field" = "Fält för provdiktering";
-"Try Again" = "Försök igen";
 "Try another location with available disk space." = "Prova en annan plats med ledigt diskutrymme.";
 "Try saying" = "Prova att säga";
 "Turned off" = "Avstängt";
@@ -400,7 +395,6 @@
 "the device changed" = "enheten byttes";
 "the emoji panel" = "emojipanelen";
 "the files passed verification, but Core ML couldn't load the model: %@" = "filerna klarade verifieringen, men Core ML kunde inte läsa in modellen: %@";
-"were left untouched, not deleted or imported." = "lämnades orörda, varken raderade eller importerade.";
 "Starting the microphone took too long. Dictation was stopped." = "Det tog för lång tid att starta mikrofonen. Dikteringen stoppades.";
 " The recording couldn't be kept: %@" = " Inspelningen kunde inte sparas: %@";
 " The recording couldn't be kept." = " Inspelningen kunde inte sparas.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Tillåt Hjälpmedel så att dina ord hamnar rätt.";
 "Download the speech model to start dictating." = "Hämta talmodellen för att börja diktera.";
 "The speech model needs a repair." = "Talmodellen behöver repareras.";
-"That is your dictation key." = "Det är din dikteringstangent.";
 "Nothing found" = "Inget hittades";
 "Show" = "Visa";
 "All" = "Alla";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "De fungerar i alla appar. Samma kortkommando stoppar en inspelning.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Det här kortkommandot öppnar valen för skärminspelning eller stoppar en inspelning";
 "Allowed" = "Tillåtet";
-"Ready" = "Redo";
 "Copied" = "Kopierad";
 "Dictate anywhere" = "Diktera var som helst";
 "Record audio or screen" = "Spela in ljud eller skärm";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Kopieras automatiskt när inget fält är valt";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Tryck på %@ för att testa tangenten.";
-"Let’s keep the release small and ship today." = "Vi håller versionen liten och släpper den idag.";
-"Alex" = "Alex";
-"Sounds good, I’ll verify the update feed." = "Låter bra, jag kollar uppdateringsflödet.";
-"Click to move the camera bubble" = "Klicka för att flytta kamerabubblan";
-"Move camera bubble preview" = "Flytta förhandsvisningen av kamerabubblan";
-"Needs you" = "Behöver dig";
-"Connected" = "Ansluten";
 "Hands-free · press key to finish" = "Handsfree · tryck för att avsluta";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Gå igenom konfigurationen igen, prova att diktera och se hur möten och kortkommandon fungerar.";
 "Words" = "Ord";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "”Bullet point”";
 "“Send it”" = "”Send it”";
 "It types" = "Den skriver";
-"macOS will ask once. Choose “%@”." = "macOS frågar en gång. Välj ”%@”.";
-"my email" = "min mejl";
-"“Make it shorter.”" = "”Gör det kortare.”";
-"“Git status. Send it.”" = "“Git status. Send it.”";
-"It hears you." = "Den hör dig.";
-"Your speech is becoming text." = "Det du säger blir till text.";
-"The words are in place." = "Orden är på plats.";
-"Something is waiting for you." = "Något väntar på dig.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "kan vi ses på onsdag klockan tre";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Kan vi ses på onsdag klockan tre?";
 "“Can we meet on Wednesday at three?”" = "”Kan vi ses på onsdag klockan tre?”";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Skiljetecken och stora bokstäver kommer av sig själva.";
-"Typing" = "Textinmatning";
-"Press the button below. System Settings opens." = "Klicka på knappen nedan. Då öppnas Systeminställningar.";
-"This window comes back by itself." = "Det här fönstret kommer tillbaka av sig självt.";
 "More" = "Mer";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Skiljetecken av sig själva";
-"Talk hands-free" = "Prata handsfree";
-"Teach it your words" = "Lär den dina ord";
-"25 languages" = "25 språk";
-"Edit by voice" = "Redigera med rösten";
-"Record a call" = "Spela in ett samtal";
-"Record your screen" = "Spela in skärmen";
-"Turn files into text" = "Gör filer till text";
-"Find what you said" = "Hitta det du har sagt";
-"Terminals and AI apps" = "Terminaler och AI-appar";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Prata bara. Skiljetecken och stora bokstäver kommer av sig själva, och orden förblir dina egna.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Lägg till namn och termer så att de stavas rätt, och korta fraser som blir till färdig text. De finns i Inställningar under Ordlista.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Markera text i valfri app, tryck på %@ och säg vad som ska ändras. Då används Apple Intelligence på den här Macen.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Tryck på %@ under vilket samtal som helst. Du får båda sidor nedskrivna, med vem som sa vad. Ingen går med i samtalet.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Tryck på %@ för att filma skärmen, med kameran i ett hörn om du vill. Varje ord skrivs också ner.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Släpp valfri ljud- eller videofil i Historik. Klicka på ett ord för att höra just det ögonblicket.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dikteringar och inspelningar sparas på den här Macen. Sök bland alla med %@, eller klistra in dina senaste ord igen med %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Talmodellen hämtas fortfarande.";
 "The download stopped. Try again." = "Hämtningen stannade. Försök igen.";
 "Save" = "Spara";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Så startar, låser och avbryter du en diktering";
 "Identify speakers" = "Identifiera talare";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Om åtkomsten är på i Inställningar men ”Försök igen” ändå misslyckas: avsluta Ramble och öppna den igen.";
-"If your Mac asks which apps, choose all apps." = "Om din Mac frågar vilka appar det gäller, välj alla appar.";
 "Import audio or video…" = "Importera ljud eller video…";
 "Install" = "Installera";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Installerar Ramble-pluginet och kommandoradsverktyget med ett klick, utan terminalkommandon.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble lyssnar efter varje ord här och stavar det på ditt sätt. Lägg till ”hörs som”-varianter om ett ord fortfarande uppfattas fel. Vanliga tekniska termer finns redan inbyggda.";
 "Ramble needs microphone access for your voice." = "Ramble behöver åtkomst till mikrofonen för att höra din röst.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble spelar in din röst och, när det går, det som den här Macen spelar upp – de andra i ett samtal eller annat ljud från Macen. macOS ber om behörighet första gången.";
-"Ramble stays in your Dock." = "Ramble finns kvar i Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble finns kvar i menyraden, överst på skärmen, och i Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble finns kvar i menyraden, överst på skärmen.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble stängdes innan inspelningen kunde avslutas normalt. Allt som spelades in fram till dess har sparats.";
 "Ramble types" = "Ramble skriver";
 "Ramble · Camera" = "Ramble · Kamera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Visa supportmappen";
 "Shows Welcome again from the beginning" = "Startar den interaktiva introduktionen från början";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Prata engelska, ryska, tyska, franska, spanska, italienska, polska, ukrainska och 17 andra europeiska språk, ett språk per diktering. Ramble känner av språket själv.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Prata vilket du vill. Ramble hör själv vilket språk det är. Hebreiska hämtas separat i Inställningar.";
 "Speaker identification and saved speakers" = "Identifiering av talare och sparade talare";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Talet känns igen på den här Macen. Ramble går bara ut på nätet för att hämta talmodellen och söka efter uppdateringar.";
 "Speech model installation failed" = "Talmodellen kunde inte installeras";
@@ -968,7 +910,6 @@
 "Try again" = "Försök igen";
 "Turn on" = "Slå på";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Slå på Ramble i fönstret Systeminställningar som just öppnades och kom sedan tillbaka hit.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Slå på Ramble i listan. Din Mac kan be om ditt lösenord.";
 "Update speech model" = "Uppdatera talmodellen";
 "Voice Lock download failed" = "Kunde inte hämta Voice Lock";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock behöver ytterligare en liten hämtning (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Din senaste diktering klistrades inte in.";
 "Your last dictation, one shortcut away" = "Din senaste diktering ett kortkommando bort";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS tar bara bort Rambles poster i Hjälpmedel. Efter omstarten måste du ge åtkomst igen.";
-"Nothing is on show." = "Inget visas.";
+"Nothing is shown." = "Inget visas.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Välj en diktering för att läsa den. Ramble öppnas alltid här med texten dold.";
 "Show text" = "Visa text";
 "Cover text" = "Dölj text";
@@ -1056,7 +997,6 @@
 "Email" = "Mejl";
 "Post" = "Inlägg";
 "Shorten" = "Korta";
-"Translation (%@)" = "Översättning (%@)";
 "Add to this dictation by speaking" = "Fyll på dikteringen genom att prata";
 "Translate" = "Översätt";
 "Restore an unfinished dictation" = "Återställ en ofullständig diktering";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Markera (%@)";
 "Go to the flag at %@" = "Gå till markeringen vid %@";
 "Record or import audio and video" = "Spela in eller importera ljud och video";
-"Delete…" = "Radera…";
 "Words from an unfinished dictation" = "Ord från en ofullständig diktering";
 "Restore" = "Återställ";
 "Integrations" = "Integrationer";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Växla mellan Macens mikrofon, AirPods eller en USB-mikrofon direkt i menyraden utan att öppna Inställningar.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Trycker på Return efter inklistringen i terminalappar. Andra appar slår du på i Inställningar under Integrationer.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Koppla en kort fras som ”min kalender” eller ”leveransadress” till en exakt länk, e-postadress eller ett textblock. Snuttar expanderas offline.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Med ett klick kan Claude, Codex eller Antigravity lära sig dina namn och göra en sida av en inspelning när du ber om det.";
 " (Settings → Privacy → Show support folder)." = " (Inställningar → Integritet → Visa supportmappen).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Noggrannare i bullriga rum (%@ MB). Hämtas i bakgrunden medan den nuvarande modellen fortsätter att diktera.";
 "Press %@ from any app to paste the newest dictation." = "Tryck på %@ i valfri app för att klistra in den senaste dikteringen.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slå på ”Visa ord medan jag talar” i Inställningar för att se orden i den flytande dikteringspanelen medan du pratar. Panelen döljs i skärmbilder och vid skärmdelning medan ord visas. I Inställningar kan du placera den överst, under kamerahuset på MacBook eller nederst.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS kallar detta Hjälpmedel. Ramble skriver vid markören.";
 "Accessibility is on. Ramble puts text at your cursor." = "Hjälpmedel är på. Ramble skriver vid markören.";
+"Unpin" = "Sluta spara";
+"Couldn’t save the change." = "Kunde inte spara ändringen.";
+"Couldn’t delete the dictation." = "Kunde inte radera dikteringen.";
+"Couldn’t delete the history." = "Kunde inte radera historiken.";

@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ on juba määratud toimingule „%@“.";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ / %@";
 "Already on? Repair" = "Juba sees? Paranda";
 "Available once the model has downloaded." = "Saadaval, kui mudel on alla laaditud.";
 "Position %@ of %@" = "%@, kokku %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Lubage salvestamiseks mikrofon.";
 "Apple's built-in dictation" = "Apple'i sisseehitatud dikteerimine";
 "Ask on start" = "Küsi alustamisel";
-"Automatic audio recovery was disabled after a storage failure. " = "Pärast salvestusruumi tõrget lülitati heli automaatne taastamine välja. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Pärast salvestusruumi tõrget lülitati heli automaatne taastamine välja. Avage menüüst „Taastamine on väljas: näita faile…“. Ebaselge olekuga salvestised jäeti puutumata, neid ei kustutatud ega imporditud.";
 "Back" = "Tagasi";
 "Bottom" = "All";
 "Bubble off" = "Kaameramull väljas";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Paigaldatud asukohta %@";
 "Keep" = "Säilita";
 "Keep local diagnostics" = "Säilita kohalik diagnostika";
-"Keep this one" = "Säilita see";
 "Keeping interrupted recordings is switched off" = "Katkenud salvestiste säilitamine on välja lülitatud";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Säilitab tehnilisi sündmusi kuni 7 päeva ja kuni 5 MB. Ilma kõne ja isikliku sisuta. Väljalülitamine tühjendab logi.";
 "Key %@" = "Klahv %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Ainult vabakäerežiimis. Kui hoiate klahvi all, ei loeta pausi kunagi lõpuks.";
 "Only your microphone is being recorded" = "Salvestatakse ainult teie mikrofoni";
 "Only your microphone was recorded. The other side of this call was not captured." = "Salvestati ainult teie mikrofon. Kõne teist poolt ei salvestatud.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Avage menüüst „Taastamine on väljas: näita faile…“. Ebaselge olekuga salvestised ";
 "Open System Settings" = "Ava System Settings";
 "Opens screen recording choices" = "Avab ekraanisalvestuse valikud";
 "Opens the folder holding the kept audio" = "Avab säilitatud heliga kausta";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Samm %@ / %@ · %@";
 "Still transcribing" = "Tekstistamine veel käib";
 "Stop" = "Lõpeta";
-"Stop keeping this one" = "Lõpeta selle säilitamine";
 "Stop playback" = "Lõpeta esitus";
 "Stop recording" = "Lõpeta salvestamine";
 "Stop recording and quit?" = "Kas lõpetada salvestamine ja sulgeda rakendus?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Tekstistamine on pausil.";
 "Transcription starts once the model is downloaded and ready." = "Tekstistamine algab, kui mudel on alla laaditud ja valmis.";
 "Trial dictation field" = "Väli dikteerimise proovimiseks";
-"Try Again" = "Proovi uuesti";
 "Try another location with available disk space." = "Proovige mõnda muud asukohta, kus on vaba kettaruumi.";
 "Try saying" = "Öelge näiteks";
 "Turned off" = "Välja lülitatud";
@@ -400,7 +395,6 @@
 "the device changed" = "seade vahetus";
 "the emoji panel" = "emojipaneel";
 "the files passed verification, but Core ML couldn't load the model: %@" = "failid läbisid kontrolli, kuid Core ML ei suutnud mudelit laadida: %@";
-"were left untouched, not deleted or imported." = "jäeti puutumata, neid ei kustutatud ega imporditud.";
 "Starting the microphone took too long. Dictation was stopped." = "Mikrofoni käivitamine võttis liiga kaua. Dikteerimine peatati.";
 " The recording couldn't be kept: %@" = " Salvestist ei õnnestunud säilitada: %@";
 " The recording couldn't be kept." = " Salvestist ei õnnestunud säilitada.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Lubage Accessibility, et teie sõnad kohale jõuaksid.";
 "Download the speech model to start dictating." = "Dikteerimise alustamiseks laadige alla kõnemudel.";
 "The speech model needs a repair." = "Kõnemudel vajab parandamist.";
-"That is your dictation key." = "See on teie dikteerimisklahv.";
 "Nothing found" = "Midagi ei leitud";
 "Show" = "Näita";
 "All" = "Kõik";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Need töötavad igas rakenduses. Sama kiirklahv lõpetab salvestamise.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Selle kiirklahviga avate ekraanisalvestuse valikud või lõpetate salvestamise";
 "Allowed" = "Lubatud";
-"Ready" = "Valmis";
 "Copied" = "Kopeeritud";
 "Dictate anywhere" = "Dikteerige kõikjal";
 "Record audio or screen" = "Salvestage heli või ekraani";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Kopeeritakse automaatselt, kui ükski väli pole aktiivne";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Proovimiseks vajutage klahvi %@.";
-"Let’s keep the release small and ship today." = "Hoiame versiooni väiksena ja laseme täna välja.";
-"Alex" = "Martin";
-"Sounds good, I’ll verify the update feed." = "Sobib, kontrollin värskenduste voo üle.";
-"Click to move the camera bubble" = "Klõpsake kaameramulli teisaldamiseks";
-"Move camera bubble preview" = "Teisalda kaameramulli eelvaade";
-"Needs you" = "Vajab teid";
-"Connected" = "Ühendatud";
 "Hands-free · press key to finish" = "Vabakäerežiim · lõpetamiseks vajutage klahvi";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Vaadake häälestus uuesti üle, proovige dikteerimist ja vaadake, kuidas koosolekud ja kiirklahvid töötavad.";
 "Words" = "Sõnad";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "It types" = "Kirja läheb";
-"macOS will ask once. Choose “%@”." = "macOS küsib ühe korra. Valige „%@“.";
-"my email" = "minu e-post";
-"“Make it shorter.”" = "„Tee lühemaks.“";
-"“Git status. Send it.”" = "“Git status. Send it.”";
-"It hears you." = "Kuuleb teid.";
-"Your speech is becoming text." = "Teie kõne muutub tekstiks.";
-"The words are in place." = "Sõnad on kohal.";
-"Something is waiting for you." = "Miski ootab teie järel.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "kas saame kolmapäeval kell kolm kokku";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Kas saame kolmapäeval kell kolm kokku?";
 "“Can we meet on Wednesday at three?”" = "„Kas saame kolmapäeval kell kolm kokku?“";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Kirjavahemärgid ja suured algustähed tulevad ise.";
-"Typing" = "Teksti sisestamine";
-"Press the button below. System Settings opens." = "Vajutage allolevat nuppu. Avaneb System Settings.";
-"This window comes back by itself." = "See aken tuleb ise tagasi.";
 "More" = "Veel";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Kirjavahemärgid tulevad ise";
-"Talk hands-free" = "Rääkige vabade kätega";
-"Teach it your words" = "Õpetage oma sõnad selgeks";
-"25 languages" = "25 keelt";
-"Edit by voice" = "Muutke teksti häälega";
-"Record a call" = "Salvestage kõne";
-"Record your screen" = "Salvestage ekraan";
-"Turn files into text" = "Tehke failidest tekst";
-"Find what you said" = "Leidke öeldu üles";
-"Terminals and AI apps" = "Terminalid ja TI-rakendused";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Lihtsalt rääkige. Kirjavahemärgid ja suured algustähed tulevad ise ning sõnastus jääb teie omaks.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Lisage nimed ja terminid, et need kirjutataks õigesti, ning lühikesed fraasid, millest saab valmis tekst. Need leiate seadetest jaotisest „Sõnastik“.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Valige mis tahes rakenduses tekst, vajutage %@ ja öelge, mida muuta. Töötab Apple Intelligence'iga selles Macis.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Vajutage mis tahes kõne ajal %@. Saate kirja mõlema poole jutu ja selle, kes mida ütles. Kõnega ei liitu keegi.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Vajutage %@, et salvestada ekraan, soovi korral koos kaameraga nurgas. Ka kõik sõnad pannakse kirja.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Lohistage mis tahes heli- või videofail ajalukku. Klõpsake sõnal, et kuulata just seda kohta.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dikteerimisi ja salvestisi hoitakse selles Macis. Otsige neist kõigist kiirklahviga %@ või kleepige viimased sõnad uuesti kiirklahviga %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Kõnemudelit alles laaditakse alla.";
 "The download stopped. Try again." = "Allalaadimine katkes. Proovige uuesti.";
 "Save" = "Salvesta";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Kuidas dikteerimist alustada, lukustada ja tühistada";
 "Identify speakers" = "Tuvasta kõnelejad";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Kui juurdepääs on rakenduses System Settings lubatud, aga „Proovi uuesti“ ei aita, sulgege Ramble ja avage see uuesti.";
-"If your Mac asks which apps, choose all apps." = "Kui Mac küsib, milliste rakenduste jaoks, valige kõik rakendused.";
 "Import audio or video…" = "Impordi heli või video…";
 "Install" = "Paigalda";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Paigaldab Ramble'i pistikprogrammi ja käsurea tööriista ühe klõpsuga, ilma terminali käskudeta.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble kuulab iga siinse sõna järele ja kirjutab selle teie viisil. Kui sõna kuuldakse ikka valesti, lisage „kõlab nagu“ variante. Levinud tehnilised terminid on juba sees.";
 "Ramble needs microphone access for your voice." = "Ramble vajab teie hääle jaoks juurdepääsu mikrofonile.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble salvestab teie hääle ja võimaluse korral ka selle, mida Mac esitab – kõne teised osalejad või mis tahes heli Macis. macOS küsib esimesel korral luba.";
-"Ramble stays in your Dock." = "Ramble jääb Docki.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble jääb menüüribale ekraani ülaservas ja Docki.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble jääb menüüribale ekraani ülaservas.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble peatus enne, kui salvestamine sai tavapäraselt lõppeda. Kõik kuni selle hetkeni salvestatu säilitati.";
 "Ramble types" = "Ramble kirjutab";
 "Ramble · Camera" = "Ramble · Kaamera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Näita tugikausta";
 "Shows Welcome again from the beginning" = "Näitab tutvustust uuesti algusest";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Rääkige inglise, vene, saksa, prantsuse, hispaania, itaalia, poola, ukraina ja veel 17 Euroopa keeles, üks keel dikteerimise kohta. Ramble tuvastab keele ise.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Rääkige neist ükskõik millises. Ramble tunneb keele ise ära. Heebrea keele saab seadetes eraldi alla laadida.";
 "Speaker identification and saved speakers" = "Kõnelejate tuvastamine ja salvestatud kõnelejad";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult kõnemudeli allalaadimiseks ja värskenduste otsimiseks.";
 "Speech model installation failed" = "Kõnemudeli paigaldamine nurjus";
@@ -968,7 +910,6 @@
 "Try again" = "Proovi uuesti";
 "Turn on" = "Lülita sisse";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Lülitage äsja avanenud aknas System Settings Ramble sisse ja tulge siis siia tagasi.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Lülitage Ramble loendis sisse. Mac võib küsida teie parooli.";
 "Update speech model" = "Värskenda kõnemudelit";
 "Voice Lock download failed" = "Voice Locki allalaadimine nurjus";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock vajab veel ühte väikest allalaadimist (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Teie viimast dikteerimist ei kleebitud.";
 "Your last dictation, one shortcut away" = "Teie viimane dikteerimine ühe kiirklahvi kaugusel";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS eemaldab ainult Ramble'i Accessibility-kirjed. Pärast taaskäivitamist tuleb luba uuesti anda.";
-"Nothing is on show." = "Midagi pole nähtaval.";
+"Nothing is shown." = "Midagi pole nähtaval.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Lugemiseks valige dikteerimine. Ramble avaneb alati siin ja tekst on kaetud.";
 "Show text" = "Näita teksti";
 "Cover text" = "Kata tekst";
@@ -1056,7 +997,6 @@
 "Email" = "E-kiri";
 "Post" = "Postitus";
 "Shorten" = "Lühenda";
-"Translation (%@)" = "Tõlge (%@)";
 "Add to this dictation by speaking" = "Täienda seda dikteerimist rääkides";
 "Translate" = "Tõlgi";
 "Restore an unfinished dictation" = "Taasta lõpetamata dikteerimine";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Märgi (%@)";
 "Go to the flag at %@" = "Mine märgi juurde kohas %@";
 "Record or import audio and video" = "Salvesta või impordi heli ja videot";
-"Delete…" = "Kustuta…";
 "Words from an unfinished dictation" = "Sõnad lõpetamata dikteerimisest";
 "Restore" = "Taasta";
 "Integrations" = "Integratsioonid";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Lülituge Maci mikrofoni, AirPodsi ja USB-mikrofoni vahel otse menüüribalt, seadeid avamata.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Vajutab terminalides pärast kleepimist Return. Teised rakendused saate sisse lülitada seadetes jaotises „Integratsioonid“.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Siduge lühike fraas, näiteks „minu kalender“ või „tarneaadress“, täpse lingi, e-posti aadressi või tekstiplokiga. Kiirtekstid asenduvad võrguühenduseta.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Ühe klõpsuga saavad Claude, Codex või Antigravity teie nimed selgeks õppida ja teha teie palvel salvestisest lehe.";
 " (Settings → Privacy → Show support folder)." = " (Seaded → Privaatsus → Näita tugikausta).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Täpsem lärmakates ruumides (%@ MB). Laaditakse taustal alla, praegune mudel dikteerib samal ajal edasi.";
 "Press %@ from any app to paste the newest dictation." = "Uusima dikteerimise kleepimiseks vajutage mis tahes rakenduses %@.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Lülitage seadetes sisse „Näita sõnu rääkimise ajal“, et näha rääkimise ajal sõnu hõljuval dikteerimispaneelil. Kuni sõnad on nähtaval, jääb paneel kuvatõmmistest ja ekraani jagamisest välja. Seadetes saate selle paigutada ekraani ülaserva, MacBooki sälgu alla või alaserva.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS-is on selle nimi Accessibility. Ramble paneb teksti kursorile.";
 "Accessibility is on. Ramble puts text at your cursor." = "Accessibility-luba on antud. Ramble paneb teksti kursorisse.";
+"Unpin" = "Lõpeta säilitamine";
+"Couldn’t save the change." = "Muudatust ei õnnestunud salvestada.";
+"Couldn’t delete the dictation." = "Dikteerimist ei õnnestunud kustutada.";
+"Couldn’t delete the history." = "Ajalugu ei õnnestunud kustutada.";

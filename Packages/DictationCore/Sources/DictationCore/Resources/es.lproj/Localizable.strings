@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ ya se usa para «%@».";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ de %@";
 "Already on? Repair" = "¿Ya está activado? Reparar";
 "Available once the model has downloaded." = "Disponible cuando se descargue el modelo.";
 "Position %@ of %@" = "%@ de %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Permite el acceso al micrófono para grabar.";
 "Apple's built-in dictation" = "el dictado de Apple";
 "Ask on start" = "Preguntar al empezar";
-"Automatic audio recovery was disabled after a storage failure. " = "La recuperación automática de audio se desactivó tras un fallo de almacenamiento. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "La recuperación automática de audio se desactivó tras un fallo de almacenamiento. Elige «Recuperación desactivada: mostrar archivos…» en el menú: las grabaciones dudosas se dejaron intactas, sin eliminarse ni importarse.";
 "Back" = "Atrás";
 "Bottom" = "Abajo";
 "Bubble off" = "Burbuja desactivada";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Se instaló en %@";
 "Keep" = "Conservar";
 "Keep local diagnostics" = "Guardar diagnóstico local";
-"Keep this one" = "Conservar este dictado";
 "Keeping interrupted recordings is switched off" = "No se guardan las grabaciones interrumpidas";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Guarda eventos técnicos hasta 7 días, con un máximo de 5 MB. Sin voz ni contenido personal. Al desactivarlo se borra el registro.";
 "Key %@" = "Tecla %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Solo en modo manos libres. Mientras mantienes pulsada la tecla, una pausa nunca se toma como el final.";
 "Only your microphone is being recorded" = "Solo se está grabando tu micrófono";
 "Only your microphone was recorded. The other side of this call was not captured." = "Solo se grabó tu micrófono. El audio de los demás no se grabó en esta llamada.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Elige «Recuperación desactivada: mostrar archivos…» en el menú: las grabaciones dudosas ";
 "Open System Settings" = "Abrir Ajustes del Sistema";
 "Opens screen recording choices" = "Abre las opciones de grabación de pantalla";
 "Opens the folder holding the kept audio" = "Abre la carpeta con el audio guardado";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Paso %@ de %@ · %@";
 "Still transcribing" = "Sigue transcribiendo";
 "Stop" = "Detener";
-"Stop keeping this one" = "Dejar de conservarlo";
 "Stop playback" = "Detener reproducción";
 "Stop recording" = "Detener grabación";
 "Stop recording and quit?" = "¿Detener la grabación y salir?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Transcripción en pausa.";
 "Transcription starts once the model is downloaded and ready." = "La transcripción empezará cuando el modelo esté descargado y listo.";
 "Trial dictation field" = "Campo para probar el dictado";
-"Try Again" = "Reintentar";
 "Try another location with available disk space." = "Prueba otra ubicación con espacio libre en el disco.";
 "Try saying" = "Di, por ejemplo";
 "Turned off" = "Desactivado";
@@ -400,7 +395,6 @@
 "the device changed" = "cambió el dispositivo";
 "the emoji panel" = "el panel de emojis";
 "the files passed verification, but Core ML couldn't load the model: %@" = "los archivos superaron la verificación, pero Core ML no pudo cargar el modelo: %@";
-"were left untouched, not deleted or imported." = "se dejaron intactas, sin eliminarse ni importarse.";
 "Starting the microphone took too long. Dictation was stopped." = "El micrófono tardó demasiado en activarse. Se detuvo el dictado.";
 " The recording couldn't be kept: %@" = " No se pudo guardar el audio: %@";
 " The recording couldn't be kept." = " No se pudo guardar el audio.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Concede el permiso de Accesibilidad para que tus palabras aparezcan donde escribes.";
 "Download the speech model to start dictating." = "Descarga el modelo de voz para empezar a dictar.";
 "The speech model needs a repair." = "Hay que reparar el modelo de voz.";
-"That is your dictation key." = "Esa es tu tecla de dictado.";
 "Nothing found" = "No se encontró nada";
 "Show" = "Mostrar";
 "All" = "Todo";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Funcionan desde cualquier app. El mismo atajo detiene la grabación.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Pulsa este atajo para abrir las opciones de grabación de pantalla o detener una grabación";
 "Allowed" = "Permitido";
-"Ready" = "Listo";
 "Copied" = "Copiado";
 "Dictate anywhere" = "Dicta donde quieras";
 "Record audio or screen" = "Graba audio o pantalla";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Se copia automáticamente si no hay ningún campo activo";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Pulsa %@ para probar tu tecla.";
-"Let’s keep the release small and ship today." = "Mejor dejamos esta versión pequeña y la lanzamos hoy.";
-"Alex" = "Ana";
-"Sounds good, I’ll verify the update feed." = "Me parece bien, yo reviso el canal de actualizaciones.";
-"Click to move the camera bubble" = "Haz clic para mover la burbuja de cámara";
-"Move camera bubble preview" = "Mover la vista previa de la burbuja de cámara";
-"Needs you" = "Requiere tu atención";
-"Connected" = "Conectado";
 "Hands-free · press key to finish" = "Manos libres · pulsa la tecla para terminar";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Repasa la configuración, prueba el dictado y descubre cómo funcionan las reuniones y los atajos de teclado.";
 "Words" = "Palabras";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "«Bullet point»";
 "“Send it”" = "«Send it»";
 "It types" = "Se escribe";
-"macOS will ask once. Choose “%@”." = "macOS te preguntará una sola vez. Elige «%@».";
-"my email" = "mi correo";
-"“Make it shorter.”" = "«Hazlo más corto».";
-"“Git status. Send it.”" = "«Git status. Send it.»";
-"It hears you." = "Te oye.";
-"Your speech is becoming text." = "Tu voz se convierte en texto.";
-"The words are in place." = "Las palabras ya están en su lugar.";
-"Something is waiting for you." = "Algo te está esperando.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "nos vemos el miércoles a las tres";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "¿Nos vemos el miércoles a las tres?";
 "“Can we meet on Wednesday at three?”" = "«¿Nos vemos el miércoles a las tres?»";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "La puntuación y las mayúsculas se ponen solas.";
-"Typing" = "Escritura";
-"Press the button below. System Settings opens." = "Pulsa el botón de abajo. Se abrirá Ajustes del Sistema.";
-"This window comes back by itself." = "Esta ventana volverá sola.";
 "More" = "Más";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "La puntuación se pone sola";
-"Talk hands-free" = "Habla en modo manos libres";
-"Teach it your words" = "Enséñale tus palabras";
-"25 languages" = "25 idiomas";
-"Edit by voice" = "Edita con la voz";
-"Record a call" = "Graba una llamada";
-"Record your screen" = "Graba la pantalla";
-"Turn files into text" = "Convierte archivos en texto";
-"Find what you said" = "Encuentra lo que dijiste";
-"Terminals and AI apps" = "Terminales y apps de IA";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Solo tienes que hablar. La puntuación y las mayúsculas se ponen solas, y tus palabras siguen siendo tuyas.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Añade nombres y términos para que se escriban bien, y frases cortas que se convierten en un texto completo. Están en Ajustes, en «Diccionario».";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Selecciona texto en cualquier app, pulsa %@ y di qué quieres cambiar. Funciona con Apple Intelligence en este Mac.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Pulsa %@ durante cualquier llamada. Tendrás toda la conversación por escrito y verás quién dijo qué. Nadie se une a la llamada.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Pulsa %@ para grabar la pantalla, con tu cámara en una esquina si quieres. Cada palabra queda también por escrito.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Arrastra cualquier archivo de audio o vídeo al historial. Haz clic en una palabra para oír ese momento.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Los dictados y las grabaciones se guardan en este Mac. Busca en todos con %@ o vuelve a pegar tus últimas palabras con %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "El modelo de voz aún se está descargando.";
 "The download stopped. Try again." = "La descarga se detuvo. Vuelve a intentarlo.";
 "Save" = "Guardar";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Cómo empezar, fijar y cancelar un dictado";
 "Identify speakers" = "Identificar hablantes";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Si el acceso está activado en Ajustes y «Reintentar» sigue fallando, sal de Ramble y vuelve a abrirlo.";
-"If your Mac asks which apps, choose all apps." = "Si tu Mac pregunta para qué apps, elige todas las apps.";
 "Import audio or video…" = "Importar audio o vídeo…";
 "Install" = "Instalar";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Instala el complemento de Ramble y la herramienta de línea de comandos con un clic, sin comandos de terminal.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble está atento a cada palabra de esta lista y la escribe a tu manera. Añade variantes «se oye como» si alguna palabra se sigue entendiendo mal. Los términos técnicos habituales ya vienen incluidos.";
 "Ramble needs microphone access for your voice." = "Ramble necesita acceso al micrófono para oír tu voz.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble graba tu voz y, cuando es posible, lo que suena en este Mac: los demás en una llamada o cualquier cosa que se reproduzca. macOS te pedirá permiso la primera vez.";
-"Ramble stays in your Dock." = "Ramble se queda en el Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble se queda en la barra de menús, en la parte superior de la pantalla, y en el Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble se queda en la barra de menús, en la parte superior de la pantalla.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble se detuvo antes de que esta grabación terminara con normalidad. Se conservó todo lo grabado hasta ese momento.";
 "Ramble types" = "Ramble escribe";
 "Ramble · Camera" = "Ramble · Cámara";
@@ -930,7 +873,6 @@
 "Show support folder" = "Mostrar carpeta de soporte";
 "Shows Welcome again from the beginning" = "Inicia el recorrido de bienvenida interactivo desde el principio";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Habla en inglés, ruso, alemán, francés, español, italiano, polaco, ucraniano y otros 17 idiomas europeos, un idioma por dictado. Ramble detecta el idioma automáticamente.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Habla en cualquiera de ellos. Ramble reconoce cuál es por sí solo. El hebreo se descarga aparte, en Ajustes.";
 "Speaker identification and saved speakers" = "Identificación de hablantes y hablantes guardados";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "La voz se reconoce en este Mac. Ramble solo se conecta a internet para descargar el modelo de voz y buscar actualizaciones.";
 "Speech model installation failed" = "No se pudo instalar el modelo de voz";
@@ -968,7 +910,6 @@
 "Try again" = "Reintentar";
 "Turn on" = "Activar";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activa Ramble en la ventana de Ajustes del Sistema que se acaba de abrir y luego vuelve aquí.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Activa Ramble en la lista. Puede que tu Mac te pida la contraseña.";
 "Update speech model" = "Actualizar modelo de voz";
 "Voice Lock download failed" = "No se pudo descargar Voice Lock";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock necesita una pequeña descarga más (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Tu último dictado no se pegó.";
 "Your last dictation, one shortcut away" = "Tu último dictado, con un solo atajo";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS solo eliminará las entradas de Ramble en Accesibilidad. Tras reiniciar, tendrás que volver a dar el permiso.";
-"Nothing is on show." = "No se muestra nada.";
+"Nothing is shown." = "No se muestra nada.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Elige un dictado para leerlo. Ramble se abre siempre aquí con el texto oculto.";
 "Show text" = "Mostrar texto";
 "Cover text" = "Ocultar texto";
@@ -1056,7 +997,6 @@
 "Email" = "Correo";
 "Post" = "Publicación";
 "Shorten" = "Acortar";
-"Translation (%@)" = "Traducción (%@)";
 "Add to this dictation by speaking" = "Añadir a este dictado hablando";
 "Translate" = "Traducir";
 "Restore an unfinished dictation" = "Recuperar un dictado sin terminar";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Marcar (%@)";
 "Go to the flag at %@" = "Ir a la marca en %@";
 "Record or import audio and video" = "Grabar o importar audio y vídeo";
-"Delete…" = "Eliminar…";
 "Words from an unfinished dictation" = "Palabras de un dictado sin terminar";
 "Restore" = "Recuperar";
 "Integrations" = "Integraciones";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Cambia entre el micrófono del Mac, los AirPods o un micrófono USB directamente desde la barra de menús, sin abrir Ajustes.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pulsa Return tras pegar en apps de terminal. Puedes activar otras apps en Ajustes, en «Integraciones».";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Asocia una frase corta como «mi calendario» o «dirección de envío» a un enlace, una dirección de correo o un bloque de texto exactos. Los atajos de voz se expanden sin conexión.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Con un clic, Claude, Codex o Antigravity pueden aprender los nombres que usas y hacer una página de una grabación cuando se lo pidas.";
 " (Settings → Privacy → Show support folder)." = " (Ajustes → Privacidad → Mostrar carpeta de soporte).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Más preciso en salas ruidosas (%@ MB). Se descarga en segundo plano mientras sigues dictando con el modelo actual.";
 "Press %@ from any app to paste the newest dictation." = "Pulsa %@ en cualquier app para pegar el dictado más reciente.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Activa «Mostrar palabras mientras hablo» en Ajustes para ver las palabras en el panel flotante de dictado mientras hablas. Mientras se ven palabras, el panel no sale en capturas de pantalla ni al compartir pantalla. En Ajustes puedes colocarlo arriba, bajo la muesca del MacBook o abajo.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS lo llama Accesibilidad. Ramble coloca el texto en tu cursor.";
 "Accessibility is on. Ramble puts text at your cursor." = "La accesibilidad está activada. Ramble escribe en tu cursor.";
+"Unpin" = "Dejar de conservar";
+"Couldn’t save the change." = "No se pudo guardar el cambio.";
+"Couldn’t delete the dictation." = "No se pudo eliminar el dictado.";
+"Couldn’t delete the history." = "No se pudo eliminar el historial.";

@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ ó %@ perc";
 "%@ is already %@." = "%@ már ehhez van rendelve: %@.";
 "%@ min" = "%@ perc";
-"%@ of %@" = "%@ / %@";
 "Already on? Repair" = "Már be van kapcsolva? Javítás";
 "Available once the model has downloaded." = "A modell letöltése után érhető el.";
 "Position %@ of %@" = "%@, összesen %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Engedélyezze a mikrofont a felvételhez.";
 "Apple's built-in dictation" = "az Apple beépített diktálása";
 "Ask on start" = "Rákérdezés indításkor";
-"Automatic audio recovery was disabled after a storage failure. " = "Tárolási hiba miatt az automatikus hang-helyreállítás ki van kapcsolva. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Tárolási hiba miatt az automatikus hang-helyreállítás ki van kapcsolva. Válassza a menüben a „Helyreállítás kikapcsolva: fájlok megjelenítése…” lehetőséget. A bizonytalan állapotú felvételek érintetlenül maradtak, törlés és importálás nélkül.";
 "Back" = "Vissza";
 "Bottom" = "Lent";
 "Bubble off" = "Buborék ki";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Telepítve ide: %@";
 "Keep" = "Megtartás";
 "Keep local diagnostics" = "Helyi diagnosztika megőrzése";
-"Keep this one" = "Kitűzés";
 "Keeping interrupted recordings is switched off" = "A megszakadt felvételek megőrzése ki van kapcsolva";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Legfeljebb 7 napig őrzi a technikai eseményeket, legfeljebb 5 MB-ig. Beszédet és személyes tartalmat nem tárol. Kikapcsoláskor a napló törlődik.";
 "Key %@" = "Billentyű: %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Csak szabadkezes módban. Amíg nyomva tartja a billentyűt, a szünet sosem számít befejezésnek.";
 "Only your microphone is being recorded" = "Csak a mikrofonja rögzül";
 "Only your microphone was recorded. The other side of this call was not captured." = "Csak a mikrofonja hangja került a felvételre. A hívás másik fele kimaradt.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Válassza a menüben a „Helyreállítás kikapcsolva: fájlok megjelenítése…” lehetőséget. A bizonytalan állapotú felvételek ";
 "Open System Settings" = "Rendszerbeállítások megnyitása";
 "Opens screen recording choices" = "Megnyitja a képernyőfelvétel beállításait";
 "Opens the folder holding the kept audio" = "Megnyitja a megőrzött hangot tartalmazó mappát";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "%@/%@. lépés · %@";
 "Still transcribing" = "Az átírás még tart";
 "Stop" = "Leállítás";
-"Stop keeping this one" = "Kitűzés levétele";
 "Stop playback" = "Lejátszás leállítása";
 "Stop recording" = "Felvétel leállítása";
 "Stop recording and quit?" = "Leállítja a felvételt, és kilép?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Az átírás szünetel.";
 "Transcription starts once the model is downloaded and ready." = "Az átírás akkor indul, amikor a modell letöltődött és készen áll.";
 "Trial dictation field" = "Próbadiktálás mezője";
-"Try Again" = "Újra";
 "Try another location with available disk space." = "Válasszon másik helyet, ahol van szabad tárhely.";
 "Try saying" = "Mondja például ezt";
 "Turned off" = "Kikapcsolva";
@@ -400,7 +395,6 @@
 "the device changed" = "megváltozott az eszköz";
 "the emoji panel" = "az emojipanel";
 "the files passed verification, but Core ML couldn't load the model: %@" = "a fájlok átmentek az ellenőrzésen, de a Core ML nem tudta betölteni a modellt: %@";
-"were left untouched, not deleted or imported." = "érintetlenül maradtak, törlés és importálás nélkül.";
 "Starting the microphone took too long. Dictation was stopped." = "A mikrofon indítása túl sokáig tartott. A diktálás leállt.";
 " The recording couldn't be kept: %@" = " Nem sikerült megőrizni a felvételt: %@";
 " The recording couldn't be kept." = " Nem sikerült megőrizni a felvételt.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Engedélyezze a Kisegítő lehetőségeket, hogy a szavai a helyükre kerülhessenek.";
 "Download the speech model to start dictating." = "A diktáláshoz töltse le a beszédmodellt.";
 "The speech model needs a repair." = "A beszédmodell javításra szorul.";
-"That is your dictation key." = "Ez az Ön diktálóbillentyűje.";
 "Nothing found" = "Nincs találat";
 "Show" = "Megjelenítés";
 "All" = "Összes";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Bármely alkalmazásból működnek. Ugyanaz a billentyűparancs leállítja a felvételt.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Ezzel a billentyűparanccsal megnyithatja a képernyőfelvétel beállításait, vagy leállíthat egy felvételt";
 "Allowed" = "Engedélyezve";
-"Ready" = "Kész";
 "Copied" = "Kimásolva";
 "Dictate anywhere" = "Diktáljon bárhol";
 "Record audio or screen" = "Hang vagy képernyő rögzítése";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Automatikus másolás, ha nincs aktív mező";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "A kipróbáláshoz nyomja meg ezt: %@.";
-"Let’s keep the release small and ship today." = "Maradjon kicsi ez a verzió, és adjuk ki még ma.";
-"Alex" = "Bence";
-"Sounds good, I’ll verify the update feed." = "Rendben, ellenőrzöm a frissítési csatornát.";
-"Click to move the camera bubble" = "Kattintással áthelyezheti a kamerabuborékot";
-"Move camera bubble preview" = "Kamerabuborék előnézetének áthelyezése";
-"Needs you" = "Figyelmet kér";
-"Connected" = "Csatlakoztatva";
 "Hands-free · press key to finish" = "Szabadkezes mód · befejezés a billentyűvel";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Nézze át újra a beállítást, próbálja ki a diktálást, és ismerje meg a megbeszéléseket és a billentyűparancsokat.";
 "Words" = "Szavak";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "„Bullet point”";
 "“Send it”" = "„Send it”";
 "It types" = "Ez lesz belőle";
-"macOS will ask once. Choose “%@”." = "A macOS egyszer rákérdez. Válassza ezt: „%@”.";
-"my email" = "e-mail-címem";
-"“Make it shorter.”" = "„Rövidítsd le.”";
-"“Git status. Send it.”" = "„Git status. Send it.”";
-"It hears you." = "Hallja Önt.";
-"Your speech is becoming text." = "A beszédéből szöveg lesz.";
-"The words are in place." = "A szavak a helyükön vannak.";
-"Something is waiting for you." = "Valami Önre vár.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "találkozhatunk szerdán háromkor";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Találkozhatunk szerdán háromkor?";
 "“Can we meet on Wednesday at three?”" = "„Találkozhatunk szerdán háromkor?”";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Az írásjelek és a nagybetűk maguktól kerülnek a helyükre.";
-"Typing" = "Gépelés";
-"Press the button below. System Settings opens." = "Kattintson a lenti gombra. Megnyílik a Rendszerbeállítások.";
-"This window comes back by itself." = "Ez az ablak magától visszatér.";
 "More" = "Továbbiak";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Írásjelek maguktól";
-"Talk hands-free" = "Szabadkezes diktálás";
-"Teach it your words" = "Tanítsa meg a szavaira";
-"25 languages" = "25 nyelv";
-"Edit by voice" = "Szerkesztés hanggal";
-"Record a call" = "Hívás rögzítése";
-"Record your screen" = "Képernyő rögzítése";
-"Turn files into text" = "Fájlokból szöveg";
-"Find what you said" = "Keresse vissza, amit mondott";
-"Terminals and AI apps" = "Terminálok és MI-alkalmazások";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Csak beszéljen. Az írásjelek és a nagybetűk maguktól kerülnek a helyükre, a megfogalmazás pedig az Öné marad.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Adjon hozzá neveket és szakszavakat, hogy a Ramble helyesen írja őket, valamint rövid kifejezéseket, amelyekből teljes szöveg lesz. Mindezt a Beállítások Szótár részében találja.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Jelöljön ki szöveget bármely alkalmazásban, nyomja meg ezt: %@, és mondja el, mit változtasson rajta. Ezt az Apple Intelligence végzi ezen a Macen.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Bármely hívás közben nyomja meg ezt: %@. Írásban megkapja mindkét fél szavait, és azt is, ki mit mondott. A híváshoz senki sem csatlakozik.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Nyomja meg ezt: %@, és rögzítheti a képernyőt – ha szeretné, a kamerája képével a sarokban. Közben a Ramble minden szót le is ír.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Húzzon bármilyen hang- vagy videofájlt az Előzményekbe. Kattintson egy szóra, és meghallgathatja azt a pillanatot.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "A diktálások és a felvételek ezen a Macen maradnak. Mindegyikben kereshet ezzel: %@, a legutóbbi szavait pedig újra beillesztheti ezzel: %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "A beszédmodell letöltése még tart.";
 "The download stopped. Try again." = "A letöltés leállt. Próbálja újra.";
 "Save" = "Mentés";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Diktálás indítása, zárolása és megszakítása";
 "Identify speakers" = "Beszélők azonosítása";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ha a hozzáférés engedélyezve van a Beállításokban, de az Újra gomb sem segít, lépjen ki a Ramble-ből, és nyissa meg újra.";
-"If your Mac asks which apps, choose all apps." = "Ha a Mac megkérdezi, mely alkalmazásokhoz, válassza az összeset.";
 "Import audio or video…" = "Hang vagy videó importálása…";
 "Install" = "Telepítés";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Egy kattintással telepíti a Ramble-bővítményt és a parancssori eszközt, terminálparancsok nélkül.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "A Ramble figyel minden itt szereplő szóra, és úgy írja le, ahogy Ön megadta. Ha egy szót mégis félrehall, adjon hozzá „hallott alak” változatokat. A gyakori szakkifejezések már be vannak építve.";
 "Ramble needs microphone access for your voice." = "A Ramble-nek hozzá kell férnie a mikrofonhoz, hogy hallja a hangját.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "A Ramble rögzíti a hangját, és ha lehetséges, azt is, amit ez a Mac lejátszik: a hívás többi résztvevőjét vagy bármit, ami a Macen szól. Első alkalommal a macOS engedélyt kér.";
-"Ramble stays in your Dock." = "A Ramble a Dockban marad.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "A Ramble a menüsorban marad, a képernyő tetején, és a Dockban is.";
-"Ramble stays in your menu bar, at the top of the screen." = "A Ramble a menüsorban marad, a képernyő tetején.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "A Ramble leállt, mielőtt a felvétel rendesen befejeződhetett volna. Az addig rögzített rész megmaradt.";
 "Ramble types" = "A Ramble ezt írja";
 "Ramble · Camera" = "Ramble · Kamera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Támogatási mappa megjelenítése";
 "Shows Welcome again from the beginning" = "Elölről indítja a bemutatót";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Beszéljen magyarul, angolul, oroszul, németül, franciául, spanyolul, olaszul, lengyelül, ukránul vagy további 16 európai nyelven, diktálásonként egy nyelven. A Ramble magától felismeri a nyelvet.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Beszéljen bármelyiken. A Ramble magától felismeri, melyik az. A héber külön tölthető le a Beállításokban.";
 "Speaker identification and saved speakers" = "Beszélőazonosítás és mentett beszélők";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "A beszédfelismerés ezen a Macen történik. A Ramble csak a beszédmodell letöltéséhez és a frissítések kereséséhez csatlakozik az internethez.";
 "Speech model installation failed" = "Nem sikerült telepíteni a beszédmodellt";
@@ -968,7 +910,6 @@
 "Try again" = "Újra";
 "Turn on" = "Bekapcsolás";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Kapcsolja be a Ramble-t a most megnyílt Rendszerbeállítások ablakban, majd térjen vissza ide.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Kapcsolja be a Ramble-t a listában. A Mac kérheti a jelszavát.";
 "Update speech model" = "Beszédmodell frissítése";
 "Voice Lock download failed" = "Nem sikerült letölteni a Voice Lockot";
 "Voice Lock needs one more small download (%@ MB)." = "A Voice Lockhoz még egy kis letöltés szükséges (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "A legutóbbi diktálás nem lett beillesztve.";
 "Your last dictation, one shortcut away" = "A legutóbbi diktálása egyetlen billentyűparanccsal";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "A macOS csak a Ramble bejegyzéseit távolítja el a Kisegítő lehetőségekből. Az újraindítás után újra meg kell adnia a hozzáférést.";
-"Nothing is on show." = "Semmi sincs megjelenítve.";
+"Nothing is shown." = "Semmi sincs megjelenítve.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Válasszon egy diktálást az olvasáshoz. A Ramble mindig itt nyílik meg, eltakart szöveggel.";
 "Show text" = "Szöveg megjelenítése";
 "Cover text" = "Szöveg eltakarása";
@@ -1056,7 +997,6 @@
 "Email" = "E-mail";
 "Post" = "Bejegyzés";
 "Shorten" = "Rövidebben";
-"Translation (%@)" = "Fordítás (%@)";
 "Add to this dictation by speaking" = "A diktálás kiegészítése beszéddel";
 "Translate" = "Fordítás";
 "Restore an unfinished dictation" = "Befejezetlen diktálás visszaállítása";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Jelölés (%@)";
 "Go to the flag at %@" = "Ugrás a jelöléshez itt: %@";
 "Record or import audio and video" = "Hang és videó felvétele vagy importálása";
-"Delete…" = "Törlés…";
 "Words from an unfinished dictation" = "Szavak egy befejezetlen diktálásból";
 "Restore" = "Visszaállítás";
 "Integrations" = "Integrációk";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Váltson a Mac mikrofonja, az AirPods és egy USB-mikrofon között közvetlenül a menüsorból, a Beállítások megnyitása nélkül.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Beillesztés után a terminálokban lenyomja a Return billentyűt. Más alkalmazásokat a Beállítások „Integrációk” részében kapcsolhat be.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Kössön egy rövid kifejezést, például „naptáram” vagy „szállítási cím”, egy pontos hivatkozáshoz, e-mail-címhez vagy szövegblokkhoz. A szövegrészletek offline íródnak be.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Egyetlen kattintással a Claude, a Codex vagy az Antigravity megtanulhatja a neveket, és kérésre oldalt készíthet egy felvételből.";
 " (Settings → Privacy → Show support folder)." = " (Beállítások → Adatvédelem → Támogatási mappa megjelenítése).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Pontosabb zajos helyeken (%@ MB). A háttérben töltődik le, miközben a jelenlegi modellel tovább diktálhat.";
 "Press %@ from any app to paste the newest dictation." = "A legutóbbi diktálás beillesztéséhez bármely alkalmazásban nyomja meg ezt: %@.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Kapcsolja be a Beállításokban a „Szavak megjelenítése beszéd közben” lehetőséget, és beszéd közben látja a szavakat a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "A macOS ezt Kisegítő lehetőségeknek nevezi. A Ramble a kurzorhoz ír.";
 "Accessibility is on. Ramble puts text at your cursor." = "A kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír.";
+"Unpin" = "Megtartás visszavonása";
+"Couldn’t save the change." = "Nem sikerült menteni a módosítást.";
+"Couldn’t delete the dictation." = "Nem sikerült törölni a diktálást.";
+"Couldn’t delete the history." = "Nem sikerült törölni az előzményeket.";

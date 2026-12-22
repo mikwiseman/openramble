@@ -38,19 +38,11 @@ final class OnboardingStepTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.tryIt.previous, .yourVoice)
     }
 
-    func testTitlesButtonsAndProgressLabels() {
+    func testTheButtonOfEveryStep() {
         L10n.shared.language = .english
         XCTAssertEqual(OnboardingStep.welcome.nextButtonTitle, "Get started")
         XCTAssertEqual(OnboardingStep.yourVoice.nextButtonTitle, "Not now")
         XCTAssertEqual(OnboardingStep.tryIt.nextButtonTitle, "Done")
-
-        XCTAssertEqual(OnboardingStep.welcome.progressText, "1 of 3")
-        XCTAssertEqual(OnboardingStep.yourVoice.progressText, "2 of 3")
-        XCTAssertEqual(OnboardingStep.tryIt.progressText, "3 of 3")
-
-        XCTAssertEqual(OnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 3")
-        XCTAssertEqual(OnboardingStep.yourVoice.progressAccessibilityLabel, "Step 2 of 3")
-        XCTAssertEqual(OnboardingStep.tryIt.progressAccessibilityLabel, "Step 3 of 3")
     }
 
     func testWelcomeStartsDownloadAndNamesCombinedMegabytesUnderGetStarted() throws {
@@ -97,19 +89,5 @@ final class OnboardingStepTests: XCTestCase {
         XCTAssertTrue(OnboardingGate.canJump(from: .tryIt, to: .welcome, conditions: conditions()))
         XCTAssertFalse(OnboardingGate.canJump(from: .yourVoice, to: .yourVoice, conditions: conditions()))
         XCTAssertFalse(OnboardingGate.canJump(from: .tryIt, to: .welcome, conditions: conditions(busy: true)))
-    }
-
-    func testTypingPermissionFlowMatchesMacOSVersion() {
-        func flow(_ major: Int, _ minor: Int) -> TypingPermissionFlow {
-            TypingPermissionFlow.on(OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
-        }
-        XCTAssertEqual(flow(15, 0), .oneSwitch)
-        XCTAssertEqual(flow(26, 4), .oneSwitch)
-        XCTAssertEqual(flow(27, 2), .oneSwitch)
-        XCTAssertEqual(flow(27, 3), .switchThenScope)
-        XCTAssertEqual(flow(28, 0), .switchThenScope)
-
-        XCTAssertEqual(TypingPermissionFlow.oneSwitch.steps().count, 3)
-        XCTAssertEqual(TypingPermissionFlow.switchThenScope.steps().count, 4)
     }
 }

@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "“%2$@” diġà juża %1$@.";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ minn %@";
 "Already on? Repair" = "Diġà mixgħul? Sewwi";
 "Available once the model has downloaded." = "Disponibbli ladarba jitniżżel il-mudell.";
 "Position %@ of %@" = "%@ minn %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Ippermetti l-mikrofonu biex tirreġistra.";
 "Apple's built-in dictation" = "id-dettatura integrata ta' Apple";
 "Ask on start" = "Staqsi fil-bidu";
-"Automatic audio recovery was disabled after a storage failure. " = "L-irkupru awtomatiku tal-awdjo ġie mitfi wara żball fil-ħażna. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "L-irkupru awtomatiku tal-awdjo ġie mitfi wara żball fil-ħażna. Iftaħ “L-irkupru huwa mitfi: uri l-fajls…” mill-menu: reġistrazzjonijiet b'status mhux ċar tħallew kif kienu, la tħassru u lanqas ġew importati.";
 "Back" = "Lura";
 "Bottom" = "Isfel";
 "Bubble off" = "Bużżieqa mitfija";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Installata f'%@";
 "Keep" = "Żomm";
 "Keep local diagnostics" = "Żomm dijanjostika lokali";
-"Keep this one" = "Żomm din";
 "Keeping interrupted recordings is switched off" = "Iż-żamma tar-reġistrazzjonijiet interrotti hija mitfija";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Iżomm avvenimenti tekniċi sa 7 ijiem, sa massimu ta' 5 MB. L-ebda taħdit jew kontenut personali. Jekk titfih, ir-reġistru jitbattal.";
 "Key %@" = "Tasta %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Fil-modalità mingħajr idejn biss. Waqt li żżomm it-tasta, pawża qatt ma titqies bħala t-tmiem.";
 "Only your microphone is being recorded" = "Qed jiġi rreġistrat il-mikrofonu tiegħek biss";
 "Only your microphone was recorded. The other side of this call was not captured." = "Ġie rreġistrat il-mikrofonu tiegħek biss. In-naħa l-oħra ta' din is-sejħa ma ġietx irreġistrata.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Iftaħ “L-irkupru huwa mitfi: uri l-fajls…” mill-menu: reġistrazzjonijiet b'status mhux ċar ";
 "Open System Settings" = "Iftaħ System Settings";
 "Opens screen recording choices" = "Jiftaħ l-għażliet tar-reġistrazzjoni tal-iskrin";
 "Opens the folder holding the kept audio" = "Jiftaħ il-folder bl-awdjo miżmum";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Pass %@ minn %@ · %@";
 "Still transcribing" = "Għadu qed jittraskrivi";
 "Stop" = "Waqqaf";
-"Stop keeping this one" = "Tibqax iżżomm din";
 "Stop playback" = "Waqqaf id-daqq";
 "Stop recording" = "Waqqaf ir-reġistrazzjoni";
 "Stop recording and quit?" = "Twaqqaf ir-reġistrazzjoni u toħroġ?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "It-traskrizzjoni fil-pawża.";
 "Transcription starts once the model is downloaded and ready." = "It-traskrizzjoni tibda ladarba l-mudell jitniżżel u jkun lest.";
 "Trial dictation field" = "Qasam għad-dettatura ta' prova";
-"Try Again" = "Erġa' pprova";
 "Try another location with available disk space." = "Ipprova post ieħor fejn hemm spazju fuq id-diska.";
 "Try saying" = "Ipprova għid";
 "Turned off" = "Mitfi";
@@ -400,7 +395,6 @@
 "the device changed" = "l-apparat inbidel";
 "the emoji panel" = "il-pannell tal-emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "il-fajls għaddew mill-verifika, imma Core ML ma setax jgħabbi l-mudell: %@";
-"were left untouched, not deleted or imported." = "tħallew kif kienu, la tħassru u lanqas ġew importati.";
 "Starting the microphone took too long. Dictation was stopped." = "Il-mikrofonu dam wisq biex jinxtegħel. Id-dettatura twaqqfet.";
 " The recording couldn't be kept: %@" = " Ir-reġistrazzjoni ma setgħetx tinżamm: %@";
 " The recording couldn't be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Ippermetti Accessibility biex il-kliem tiegħek jasal f'postu.";
 "Download the speech model to start dictating." = "Niżżel il-mudell tad-diskors biex tibda tiddetta.";
 "The speech model needs a repair." = "Il-mudell tad-diskors irid jissewwa.";
-"That is your dictation key." = "Dik hija t-tasta tad-dettatura tiegħek.";
 "Nothing found" = "Ma nstab xejn";
 "Show" = "Uri";
 "All" = "Kollha";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Dawn jaħdmu minn kull app. L-istess shortcut iwaqqaf reġistrazzjoni.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Agħfas dan ix-shortcut biex tiftaħ l-għażliet tar-reġistrazzjoni tal-iskrin, jew biex twaqqaf reġistrazzjoni";
 "Allowed" = "Permess";
-"Ready" = "Lest";
 "Copied" = "Ikkupjat";
 "Dictate anywhere" = "Iddetta kullimkien";
 "Record audio or screen" = "Irreġistra awdjo jew skrin";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Jiġi kkupjat awtomatikament meta l-ebda qasam ma jkun attiv";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Agħfas %@ biex tipprova t-tasta tiegħek.";
-"Let’s keep the release small and ship today." = "Ejja nżommu r-release żgħir u noħorġuh illum.";
-"Alex" = "Mark";
-"Sounds good, I’ll verify the update feed." = "Tajjeb, jien niċċekkja l-feed tal-aġġornamenti.";
-"Click to move the camera bubble" = "Ikklikkja biex iċċaqlaq il-bużżieqa tal-kamera";
-"Move camera bubble preview" = "Ċaqlaq il-preview tal-bużżieqa tal-kamera";
-"Needs you" = "Hemm bżonnok";
-"Connected" = "Imqabbad";
 "Hands-free · press key to finish" = "Mingħajr idejn · agħfas it-tasta biex tispiċċa";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Erġa' għaddi mit-tħejjija, ipprova d-dettatura, u ara kif jaħdmu l-laqgħat u x-shortcuts.";
 "Words" = "Kliem";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "It types" = "Hu jikteb";
-"macOS will ask once. Choose “%@”." = "macOS se jistaqsik darba biss. Agħżel “%@”.";
-"my email" = "l-email tiegħi";
-"“Make it shorter.”" = "“Agħmlu iqsar.”";
-"“Git status. Send it.”" = "“Git status. Send it.”";
-"It hears you." = "Qed jisimgħek.";
-"Your speech is becoming text." = "Kliemek qed isir test.";
-"The words are in place." = "Il-kliem qiegħed f'postu.";
-"Something is waiting for you." = "Xi ħaġa qed tistenniek.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "nistgħu niltaqgħu nhar l-erbgħa fit-tlieta";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Nistgħu niltaqgħu nhar l-Erbgħa fit-tlieta?";
 "“Can we meet on Wednesday at three?”" = "“Nistgħu niltaqgħu nhar l-Erbgħa fit-tlieta?”";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Il-punteġġjatura u l-ittri kapitali jiġu waħedhom.";
-"Typing" = "Kitba tat-test";
-"Press the button below. System Settings opens." = "Agħfas il-buttuna t'hawn taħt. Jinfetaħ System Settings.";
-"This window comes back by itself." = "Din it-tieqa terġa' tidher waħedha.";
 "More" = "Aktar";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Punteġġjatura awtomatika";
-"Talk hands-free" = "Tkellem mingħajr idejn";
-"Teach it your words" = "Għallmu l-kliem tiegħek";
-"25 languages" = "25 lingwa";
-"Edit by voice" = "Editja bil-vuċi";
-"Record a call" = "Irreġistra sejħa";
-"Record your screen" = "Irreġistra l-iskrin";
-"Turn files into text" = "Biddel fajls f'test";
-"Find what you said" = "Sib dak li għidt";
-"Terminals and AI apps" = "Terminals u apps AI";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Int tkellem biss. Il-punteġġjatura u l-ittri kapitali jiġu waħedhom, u kliemek jibqa' tiegħek.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Żid ismijiet u termini biex jinkitbu sew, u frażijiet qosra li jinbidlu f'test sħiħ. Issibhom fl-Issettjar, taħt “Dizzjunarju”.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Agħżel test f'kull app, agħfas %@ u għid x'trid tibdel. Juża Apple Intelligence fuq dan il-Mac.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Agħfas %@ waqt kwalunkwe sejħa. Ikollok iż-żewġ naħat bil-miktub, b'min qal xiex. Ħadd ma jissieħeb fis-sejħa.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Agħfas %@ biex tirreġistra l-iskrin, bil-kamera tiegħek f'rokna jekk trid. Kull kelma tinkiteb ukoll.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Itfa' kwalunkwe fajl tal-awdjo jew tal-vidjo fl-Istorja. Ikklikkja fuq kelma biex tisma' dak il-mument.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Id-dettaturi u r-reġistrazzjonijiet jibqgħu fuq dan il-Mac. Agħfas %@ biex tfittex fihom kollha, jew %@ biex terġa' twaħħal l-aħħar kliem tiegħek.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Il-mudell tad-diskors għadu qed jitniżżel.";
 "The download stopped. Try again." = "It-tniżżil waqaf. Erġa' pprova.";
 "Save" = "Issejvja";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Kif tibda, tissakkra u tikkanċella dettatura";
 "Identify speakers" = "Identifika l-kelliema";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jekk l-aċċess huwa mixgħul f'System Settings u “Erġa' pprova” xorta ma jirnexxix, agħlaq Ramble u erġa' iftħu darba.";
-"If your Mac asks which apps, choose all apps." = "Jekk il-Mac jistaqsi liema apps, agħżel l-apps kollha.";
 "Import audio or video…" = "Importa awdjo jew vidjo…";
 "Install" = "Installa";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Jinstalla l-plugin ta' Ramble u l-għodda tal-linja tal-kmand f'daqqa waħda, mingħajr kmandi fit-terminal.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble joqgħod attent għal kull kelma hawn u jiktibha kif trid int. Żid varjanti “tinstema' bħala” jekk kelma xorta tinstema' ħażin. It-termini tekniċi komuni diġà jinsabu fih.";
 "Ramble needs microphone access for your voice." = "Ramble jeħtieġ aċċess għall-mikrofonu biex jisma' leħnek.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble jirreġistra leħnek u, meta jkun possibbli, dak li jdoqq dan il-Mac — il-persuni l-oħra f'sejħa jew kull ħaġa li tkun qed tindaqq fuq il-Mac. macOS jitolbok il-permess l-ewwel darba.";
-"Ramble stays in your Dock." = "Ramble jibqa' fid-Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble jibqa' fil-bar tal-menu, fin-naħa ta' fuq tal-iskrin, u fid-Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble jibqa' fil-bar tal-menu, fin-naħa ta' fuq tal-iskrin.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble waqaf qabel ma din ir-reġistrazzjoni setgħet tintemm normalment. Dak kollu rreġistrat sa dak il-mument inżamm.";
 "Ramble types" = "Ramble jikteb";
 "Ramble · Camera" = "Ramble · Kamera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Uri l-folder tal-appoġġ";
 "Shows Welcome again from the beginning" = "Jibda l-introduzzjoni interattiva mill-bidu";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Tkellem bl-Ingliż, bir-Russu, bil-Ġermaniż, bil-Franċiż, bl-Ispanjol, bit-Taljan, bil-Pollakk, bl-Ukren u 17-il lingwa Ewropea oħra, lingwa waħda għal kull dettatura. Ramble jagħraf il-lingwa waħdu.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Tkellem b'liema waħda trid. Ramble jagħraf waħdu liema hi. L-Ebrajk jitniżżel separatament fl-Issettjar.";
 "Speaker identification and saved speakers" = "Identifikazzjoni tal-kelliema u kelliema ssejvjati";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "It-taħdit jingħaraf fuq dan il-Mac. Ramble jmur online biss biex iniżżel il-mudell tad-diskors u jiċċekkja għal aġġornamenti.";
 "Speech model installation failed" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx";
@@ -968,7 +910,6 @@
 "Try again" = "Erġa' pprova";
 "Turn on" = "Ixgħel";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ixgħel Ramble fit-tieqa ta' System Settings li għadha kif infetħet, imbagħad erġa' lura hawn.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Ixgħel Ramble fil-lista. Il-Mac jista' jitolbok il-password.";
 "Update speech model" = "Aġġorna l-mudell tad-diskors";
 "Voice Lock download failed" = "It-tniżżil ta' Voice Lock ma rnexxiex";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock jeħtieġ tniżżil żgħir ieħor (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "L-aħħar dettatura tiegħek ma twaħħlitx.";
 "Your last dictation, one shortcut away" = "L-aħħar dettatura tiegħek, b'shortcut wieħed";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS se jneħħi biss l-entrati ta' Ramble f'Accessibility. Wara li terġa' tiftaħ l-app, ikollok terġa' tagħti l-aċċess.";
-"Nothing is on show." = "Ma qed jintwera xejn.";
+"Nothing is shown." = "Ma qed jintwera xejn.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Agħżel dettatura biex taqraha. Ramble jiftaħ hawn kull darba bit-test mgħotti.";
 "Show text" = "Uri t-test";
 "Cover text" = "Għatti t-test";
@@ -1056,7 +997,6 @@
 "Email" = "Email";
 "Post" = "Post";
 "Shorten" = "Qassar";
-"Translation (%@)" = "Traduzzjoni (%@)";
 "Add to this dictation by speaking" = "Żid ma' din id-dettatura billi titkellem";
 "Translate" = "Ittraduċi";
 "Restore an unfinished dictation" = "Irkupra dettatura mhux mitmuma";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Immarka (%@)";
 "Go to the flag at %@" = "Mur fil-marka f'%@";
 "Record or import audio and video" = "Irreġistra jew importa awdjo u vidjo";
-"Delete…" = "Ħassar…";
 "Words from an unfinished dictation" = "Kliem minn dettatura mhux mitmuma";
 "Restore" = "Irkupra";
 "Integrations" = "Integrazzjonijiet";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Aqleb bejn il-mikrofonu tal-Mac, l-AirPods jew mikrofonu USB dritt mill-bar tal-menu, mingħajr ma tiftaħ l-Issettjar.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Jagħfas Return wara l-waħħil fit-terminals. Tista' tixgħel apps oħra mill-Issettjar, taħt “Integrazzjonijiet”.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Orbot frażi qasira bħal “il-kalendarju tiegħi” jew “l-indirizz tal-kunsinna” ma' link, indirizz tal-email jew blokk ta' test eżatt. Is-snippets jinbidlu offline.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Bi klikk biss, Claude, Codex jew Antigravity jitgħallmu l-ismijiet tiegħek u jagħmlu paġna minn reġistrazzjoni meta titlobhom.";
 " (Settings → Privacy → Show support folder)." = " (Issettjar → Privatezza → Uri l-folder tal-appoġġ).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Aktar preċiż fi kmamar storbjużi (%@ MB). Jitniżżel fl-isfond waqt li tibqa' tiddetta bil-mudell kurrenti.";
 "Press %@ from any app to paste the newest dictation." = "Agħfas %@ minn kull app biex twaħħal l-aħħar dettatura.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ixgħel “Uri l-kliem waqt li nitkellem” fl-Issettjar biex tara l-kliem fil-pannell żgħir tad-dettatura waqt li titkellem. Il-pannell jibqa' moħbi mir-ritratti tal-iskrin u mill-qsim tal-iskrin waqt li jidher il-kliem. Fl-Issettjar tista' tqiegħdu fuq, taħt in-notch tal-MacBook, jew isfel.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS isejjaħ dan Accessibility. Ramble jpoġġi t-test fil-cursor.";
 "Accessibility is on. Ramble puts text at your cursor." = "L-aċċess għal Accessibility huwa mixgħul. Ramble jikteb fejn hemm il-cursor.";
+"Unpin" = "Tibqax iżżommha";
+"Couldn’t save the change." = "Il-bidla ma setgħetx tiġi ssejvjata.";
+"Couldn’t delete the dictation." = "Id-dettatura ma setgħetx titħassar.";
+"Couldn’t delete the history." = "L-istorja ma setgħetx titħassar.";

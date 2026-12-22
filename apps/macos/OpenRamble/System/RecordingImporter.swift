@@ -152,6 +152,12 @@ final class RecordingImporter {
         }
     }
 
+    /// Read a recording from its sound once more, from the start.
+    func again(_ recording: MeetingRecordingMetadata) {
+        guard edges.store.rawAudioURL(for: recording.id) != nil else { return }
+        enqueue(Job(id: recording.id, language: recording.importLanguage ?? .automatic))
+    }
+
     /// A model became ready, or stopped being: look at the queue again.
     func modelsChanged() {
         refreshWaiting()

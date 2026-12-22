@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ ώ. %@ λεπ.";
 "%@ is already %@." = "Το %@ χρησιμοποιείται ήδη για %@.";
 "%@ min" = "%@ λεπ.";
-"%@ of %@" = "%@ από %@";
 "Already on? Repair" = "Ήδη ενεργοποιημένο; Επιδιόρθωση";
 "Available once the model has downloaded." = "Θα είναι διαθέσιμο μόλις ολοκληρωθεί η λήψη του μοντέλου.";
 "Position %@ of %@" = "%@ από %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Επιτρέψτε την πρόσβαση στο μικρόφωνο για να γίνει εγγραφή.";
 "Apple's built-in dictation" = "την ενσωματωμένη υπαγόρευση της Apple";
 "Ask on start" = "Ερώτηση κατά την έναρξη";
-"Automatic audio recovery was disabled after a storage failure. " = "Η αυτόματη ανάκτηση ήχου απενεργοποιήθηκε μετά από σφάλμα αποθήκευσης. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Η αυτόματη ανάκτηση ήχου απενεργοποιήθηκε μετά από σφάλμα αποθήκευσης. Επιλέξτε «Η ανάκτηση είναι ανενεργή: εμφάνιση αρχείων…» στο μενού. Οι εγγραφές με ασαφή κατάσταση έμειναν ανέγγιχτες, χωρίς να διαγραφούν ή να εισαχθούν.";
 "Back" = "Πίσω";
 "Bottom" = "Κάτω";
 "Bubble off" = "Κύκλος κάμερας ανενεργός";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Εγκατεστημένο στο %@";
 "Keep" = "Διατήρηση";
 "Keep local diagnostics" = "Διατήρηση τοπικών διαγνωστικών";
-"Keep this one" = "Καρφίτσωμα";
 "Keeping interrupted recordings is switched off" = "Η διατήρηση εγγραφών που διακόπηκαν είναι απενεργοποιημένη";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Διατηρεί τεχνικά συμβάντα έως 7 ημέρες, έως 5 MB. Χωρίς ομιλία ή προσωπικό περιεχόμενο. Η απενεργοποίηση διαγράφει το αρχείο καταγραφής.";
 "Key %@" = "Πλήκτρο %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Μόνο στη λειτουργία χωρίς κράτημα. Όσο κρατάτε πατημένο το πλήκτρο, μια παύση δεν θεωρείται ποτέ τέλος.";
 "Only your microphone is being recorded" = "Καταγράφεται μόνο το μικρόφωνό σας";
 "Only your microphone was recorded. The other side of this call was not captured." = "Καταγράφηκε μόνο το μικρόφωνό σας. Οι συνομιλητές αυτής της κλήσης δεν καταγράφηκαν.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Επιλέξτε «Η ανάκτηση είναι ανενεργή: εμφάνιση αρχείων…» στο μενού. Οι εγγραφές με ασαφή κατάσταση ";
 "Open System Settings" = "Άνοιγμα των Ρυθμίσεων συστήματος";
 "Opens screen recording choices" = "Ανοίγει τις επιλογές εγγραφής οθόνης";
 "Opens the folder holding the kept audio" = "Ανοίγει τον φάκελο με τον ήχο που διατηρείται";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Βήμα %@ από %@ · %@";
 "Still transcribing" = "Η απομαγνητοφώνηση συνεχίζεται";
 "Stop" = "Διακοπή";
-"Stop keeping this one" = "Ξεκαρφίτσωμα";
 "Stop playback" = "Διακοπή αναπαραγωγής";
 "Stop recording" = "Διακοπή εγγραφής";
 "Stop recording and quit?" = "Διακοπή εγγραφής και έξοδος;";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Η απομαγνητοφώνηση είναι σε παύση.";
 "Transcription starts once the model is downloaded and ready." = "Η απομαγνητοφώνηση θα ξεκινήσει μόλις το μοντέλο κατέβει και είναι έτοιμο.";
 "Trial dictation field" = "Πεδίο δοκιμαστικής υπαγόρευσης";
-"Try Again" = "Νέα δοκιμή";
 "Try another location with available disk space." = "Δοκιμάστε άλλη θέση με ελεύθερο χώρο στον δίσκο.";
 "Try saying" = "Δοκιμάστε να πείτε";
 "Turned off" = "Απενεργοποιημένο";
@@ -400,7 +395,6 @@
 "the device changed" = "η συσκευή άλλαξε";
 "the emoji panel" = "το πλαίσιο emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "τα αρχεία επαληθεύτηκαν, αλλά το Core ML δεν μπόρεσε να φορτώσει το μοντέλο: %@";
-"were left untouched, not deleted or imported." = "έμειναν ανέγγιχτες, χωρίς να διαγραφούν ή να εισαχθούν.";
 "Starting the microphone took too long. Dictation was stopped." = "Η ενεργοποίηση του μικροφώνου άργησε πολύ. Η υπαγόρευση σταμάτησε.";
 " The recording couldn't be kept: %@" = " Δεν ήταν δυνατή η διατήρηση της εγγραφής: %@";
 " The recording couldn't be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Επιτρέψτε την Προσβασιμότητα για να μπαίνουν οι λέξεις σας στη θέση τους.";
 "Download the speech model to start dictating." = "Κάντε λήψη του μοντέλου ομιλίας για να ξεκινήσετε την υπαγόρευση.";
 "The speech model needs a repair." = "Το μοντέλο ομιλίας χρειάζεται επιδιόρθωση.";
-"That is your dictation key." = "Αυτό είναι το πλήκτρο υπαγόρευσής σας.";
 "Nothing found" = "Δεν βρέθηκε τίποτα";
 "Show" = "Εμφάνιση";
 "All" = "Όλα";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "Λειτουργούν σε κάθε εφαρμογή. Η ίδια συντόμευση σταματά την εγγραφή.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Πατήστε αυτή τη συντόμευση για να ανοίξουν οι επιλογές εγγραφής οθόνης ή για να σταματήσει μια εγγραφή";
 "Allowed" = "Επιτρέπεται";
-"Ready" = "Έτοιμο";
 "Copied" = "Αντιγράφηκε";
 "Dictate anywhere" = "Υπαγορεύστε παντού";
 "Record audio or screen" = "Εγγραφή ήχου ή οθόνης";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Αυτόματη αντιγραφή όταν δεν είναι επιλεγμένο κάποιο πεδίο";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Πατήστε το %@ για να το δοκιμάσετε.";
-"Let’s keep the release small and ship today." = "Ας κρατήσουμε την έκδοση μικρή και ας τη βγάλουμε σήμερα.";
-"Alex" = "Αλέξης";
-"Sounds good, I’ll verify the update feed." = "Ωραία, θα ελέγξω τη ροή ενημερώσεων.";
-"Click to move the camera bubble" = "Κάντε κλικ για να μετακινήσετε τον κύκλο κάμερας";
-"Move camera bubble preview" = "Μετακίνηση προεπισκόπησης κύκλου κάμερας";
-"Needs you" = "Σας χρειάζομαι";
-"Connected" = "Συνδέθηκε";
 "Hands-free · press key to finish" = "Χωρίς κράτημα · πατήστε το πλήκτρο για ολοκλήρωση";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Ξαναδείτε τη ρύθμιση, δοκιμάστε την υπαγόρευση και δείτε πώς λειτουργούν οι συσκέψεις και οι συντομεύσεις.";
 "Words" = "Λέξεις";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "«Bullet point»";
 "“Send it”" = "«Send it»";
 "It types" = "Γράφει";
-"macOS will ask once. Choose “%@”." = "Το macOS θα ρωτήσει μία φορά. Επιλέξτε «%@».";
-"my email" = "το email μου";
-"“Make it shorter.”" = "«Κάν’ το πιο σύντομο.»";
-"“Git status. Send it.”" = "«Git status. Send it.»";
-"It hears you." = "Σας ακούει.";
-"Your speech is becoming text." = "Η ομιλία σας γίνεται κείμενο.";
-"The words are in place." = "Οι λέξεις είναι στη θέση τους.";
-"Something is waiting for you." = "Κάτι σας περιμένει.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "να βρεθούμε την τετάρτη στις τρεις";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Να βρεθούμε την Τετάρτη στις τρεις;";
 "“Can we meet on Wednesday at three?”" = "«Να βρεθούμε την Τετάρτη στις τρεις;»";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Τα σημεία στίξης και τα κεφαλαία μπαίνουν μόνα τους.";
-"Typing" = "Πληκτρολόγηση";
-"Press the button below. System Settings opens." = "Πατήστε το κουμπί παρακάτω. Ανοίγουν οι Ρυθμίσεις συστήματος.";
-"This window comes back by itself." = "Αυτό το παράθυρο επιστρέφει μόνο του.";
 "More" = "Περισσότερα";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Η στίξη μπαίνει μόνη της";
-"Talk hands-free" = "Μιλήστε χωρίς κράτημα";
-"Teach it your words" = "Μάθετέ του τις λέξεις σας";
-"25 languages" = "25 γλώσσες";
-"Edit by voice" = "Επεξεργασία με τη φωνή";
-"Record a call" = "Εγγραφή κλήσης";
-"Record your screen" = "Εγγραφή οθόνης";
-"Turn files into text" = "Από αρχείο σε κείμενο";
-"Find what you said" = "Βρείτε ό,τι είπατε";
-"Terminals and AI apps" = "Τερματικά και εφαρμογές ΤΝ";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Απλώς μιλήστε. Τα σημεία στίξης και τα κεφαλαία μπαίνουν μόνα τους και τα λόγια σας μένουν δικά σας.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Προσθέστε ονόματα και όρους για να γράφονται σωστά, καθώς και σύντομες φράσεις που γίνονται ολόκληρο κείμενο. Βρίσκονται στις Ρυθμίσεις, στην ενότητα Λεξικό.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Επιλέξτε κείμενο σε οποιαδήποτε εφαρμογή, πατήστε %@ και πείτε τι να αλλάξει. Χρησιμοποιεί το Apple Intelligence σε αυτό το Mac.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Πατήστε %@ σε οποιαδήποτε κλήση. Παίρνετε γραπτά όσα είπαν και οι δύο πλευρές, μαζί με το ποιος είπε τι. Κανείς δεν μπαίνει στην κλήση.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Πατήστε %@ για να κάνετε εγγραφή της οθόνης σας, με την κάμερά σας σε μια γωνία αν θέλετε. Κάθε λέξη γράφεται και ως κείμενο.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Σύρετε οποιοδήποτε αρχείο ήχου ή βίντεο στο Ιστορικό. Κάντε κλικ σε μια λέξη για να ακούσετε εκείνη τη στιγμή.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Οι υπαγορεύσεις και οι εγγραφές μένουν σε αυτό το Mac. Αναζητήστε σε όλες με %@ ή επικολλήστε ξανά τις τελευταίες λέξεις σας με %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "Γίνεται ακόμη λήψη του μοντέλου ομιλίας.";
 "The download stopped. Try again." = "Η λήψη σταμάτησε. Δοκιμάστε ξανά.";
 "Save" = "Αποθήκευση";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "Πώς ξεκινάτε, κλειδώνετε και ακυρώνετε μια υπαγόρευση";
 "Identify speakers" = "Αναγνώριση ομιλητών";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Αν η πρόσβαση είναι ενεργή στις Ρυθμίσεις και η «Νέα δοκιμή» εξακολουθεί να αποτυγχάνει, κλείστε και ανοίξτε ξανά το Ramble.";
-"If your Mac asks which apps, choose all apps." = "Αν το Mac ρωτήσει για ποιες εφαρμογές, επιλέξτε όλες τις εφαρμογές.";
 "Import audio or video…" = "Εισαγωγή ήχου ή βίντεο…";
 "Install" = "Εγκατάσταση";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Εγκαθιστά το πρόσθετο Ramble και το εργαλείο γραμμής εντολών με ένα κλικ, χωρίς εντολές τερματικού.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Το Ramble προσέχει κάθε λέξη αυτής της λίστας και τη γράφει όπως θέλετε. Προσθέστε παραλλαγές «ακούγεται ως» αν μια λέξη εξακολουθεί να ακούγεται λάθος. Οι συνηθισμένοι τεχνικοί όροι είναι ενσωματωμένοι.";
 "Ramble needs microphone access for your voice." = "Το Ramble χρειάζεται πρόσβαση στο μικρόφωνο για να ακούει τη φωνή σας.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Το Ramble καταγράφει τη φωνή σας και, όταν είναι δυνατό, ό,τι παίζει αυτό το Mac — τους συνομιλητές σε μια κλήση ή οτιδήποτε αναπαράγεται στο Mac. Το macOS θα ζητήσει άδεια την πρώτη φορά.";
-"Ramble stays in your Dock." = "Το Ramble μένει στο Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Το Ramble μένει στη γραμμή μενού, στο πάνω μέρος της οθόνης, και στο Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Το Ramble μένει στη γραμμή μενού, στο πάνω μέρος της οθόνης.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Το Ramble σταμάτησε πριν ολοκληρωθεί κανονικά αυτή η εγγραφή. Ό,τι καταγράφηκε ως εκείνη τη στιγμή διατηρήθηκε.";
 "Ramble types" = "Το Ramble γράφει";
 "Ramble · Camera" = "Ramble · Κάμερα";
@@ -930,7 +873,6 @@
 "Show support folder" = "Εμφάνιση φακέλου υποστήριξης";
 "Shows Welcome again from the beginning" = "Ξεκινά ξανά τη γνωριμία από την αρχή";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Μιλήστε ελληνικά, αγγλικά, γερμανικά, γαλλικά, ισπανικά, ιταλικά, πολωνικά, ρωσικά, ουκρανικά και άλλες 16 ευρωπαϊκές γλώσσες, μία γλώσσα σε κάθε υπαγόρευση. Το Ramble αναγνωρίζει τη γλώσσα μόνο του.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Μιλήστε σε όποια θέλετε. Το Ramble καταλαβαίνει μόνο του ποια είναι. Τα εβραϊκά είναι ξεχωριστή λήψη στις Ρυθμίσεις.";
 "Speaker identification and saved speakers" = "Αναγνώριση ομιλητών και αποθηκευμένοι ομιλητές";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Η ομιλία αναγνωρίζεται σε αυτό το Mac. Το Ramble συνδέεται στο διαδίκτυο μόνο για τη λήψη του μοντέλου ομιλίας και τον έλεγχο για ενημερώσεις.";
 "Speech model installation failed" = "Η εγκατάσταση του μοντέλου ομιλίας απέτυχε";
@@ -968,7 +910,6 @@
 "Try again" = "Νέα δοκιμή";
 "Turn on" = "Ενεργοποίηση";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ενεργοποιήστε το Ramble στο παράθυρο των Ρυθμίσεων συστήματος που μόλις άνοιξε και επιστρέψτε εδώ.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Ενεργοποιήστε το Ramble στη λίστα. Το Mac μπορεί να ζητήσει το συνθηματικό σας.";
 "Update speech model" = "Ενημέρωση μοντέλου ομιλίας";
 "Voice Lock download failed" = "Η λήψη του Voice Lock απέτυχε";
 "Voice Lock needs one more small download (%@ MB)." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Η τελευταία υπαγόρευση δεν επικολλήθηκε.";
 "Your last dictation, one shortcut away" = "Η τελευταία σας υπαγόρευση με μία συντόμευση";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "Το macOS θα αφαιρέσει μόνο τις καταχωρίσεις Προσβασιμότητας του Ramble. Μετά την επανεκκίνηση θα χρειαστεί να δώσετε ξανά πρόσβαση.";
-"Nothing is on show." = "Τίποτα δεν εμφανίζεται.";
+"Nothing is shown." = "Τίποτα δεν εμφανίζεται.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Επιλέξτε μια υπαγόρευση για να τη διαβάσετε. Το Ramble ανοίγει πάντα εδώ με καλυμμένο κείμενο.";
 "Show text" = "Εμφάνιση κειμένου";
 "Cover text" = "Κάλυψη κειμένου";
@@ -1056,7 +997,6 @@
 "Email" = "Email";
 "Post" = "Ανάρτηση";
 "Shorten" = "Πιο σύντομο";
-"Translation (%@)" = "Μετάφραση (%@)";
 "Add to this dictation by speaking" = "Συμπλήρωση αυτής της υπαγόρευσης με ομιλία";
 "Translate" = "Μετάφραση";
 "Restore an unfinished dictation" = "Επαναφορά ημιτελούς υπαγόρευσης";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Σήμανση (%@)";
 "Go to the flag at %@" = "Μετάβαση στη σήμανση στο %@";
 "Record or import audio and video" = "Εγγραφή ή εισαγωγή ήχου και βίντεο";
-"Delete…" = "Διαγραφή…";
 "Words from an unfinished dictation" = "Λέξεις από μια ημιτελή υπαγόρευση";
 "Restore" = "Επαναφορά";
 "Integrations" = "Ενσωματώσεις";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Αλλάξτε ανάμεσα στο μικρόφωνο του Mac, τα AirPods ή ένα μικρόφωνο USB απευθείας από τη γραμμή μενού, χωρίς να ανοίξετε τις Ρυθμίσεις.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Πατά Return μετά την επικόλληση σε εφαρμογές τερματικού. Άλλες εφαρμογές ενεργοποιούνται στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Συνδέστε μια σύντομη φράση, όπως «το ημερολόγιό μου» ή «διεύθυνση αποστολής», με έναν συγκεκριμένο σύνδεσμο, μια διεύθυνση email ή ένα κείμενο. Τα έτοιμα κείμενα μπαίνουν εκτός σύνδεσης.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Με ένα κλικ, το Claude, το Codex ή το Antigravity μαθαίνει τα ονόματα που χρησιμοποιείτε και φτιάχνει μια σελίδα από μια εγγραφή όταν το ζητήσετε.";
 " (Settings → Privacy → Show support folder)." = " (Ρυθμίσεις → Απόρρητο → Εμφάνιση φακέλου υποστήριξης).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Πιο ακριβές σε θορυβώδεις χώρους (%@ MB). Η λήψη γίνεται στο παρασκήνιο, ενώ το τρέχον μοντέλο συνεχίζει την υπαγόρευση.";
 "Press %@ from any app to paste the newest dictation." = "Πατήστε %@ σε οποιαδήποτε εφαρμογή για να επικολλήσετε την πιο πρόσφατη υπαγόρευση.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ενεργοποιήστε την «Εμφάνιση λέξεων όσο μιλάω» στις Ρυθμίσεις για να βλέπετε τις λέξεις στην αιωρούμενη ένδειξη υπαγόρευσης καθώς μιλάτε. Όσο φαίνονται λέξεις, η ένδειξη δεν εμφανίζεται σε στιγμιότυπα οθόνης και σε κοινή χρήση οθόνης. Στις Ρυθμίσεις μπορείτε να την τοποθετήσετε πάνω, κάτω από την εγκοπή του MacBook ή κάτω.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "Το macOS το ονομάζει Προσβασιμότητα. Το Ramble τοποθετεί κείμενο στον δρομέα.";
 "Accessibility is on. Ramble puts text at your cursor." = "Η Προσβασιμότητα είναι ενεργή. Το Ramble εισάγει κείμενο στον δρομέα.";
+"Unpin" = "Διακοπή διατήρησης";
+"Couldn’t save the change." = "Δεν ήταν δυνατή η αποθήκευση της αλλαγής.";
+"Couldn’t delete the dictation." = "Δεν ήταν δυνατή η διαγραφή της υπαγόρευσης.";
+"Couldn’t delete the history." = "Δεν ήταν δυνατή η διαγραφή του ιστορικού.";

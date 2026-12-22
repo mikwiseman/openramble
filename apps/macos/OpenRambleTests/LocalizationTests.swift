@@ -211,6 +211,7 @@ final class LocalizationTests: XCTestCase {
     /// The strings the source asks for: the shared ones, and the Mac's own.
     /// Two lists are read while the app runs, not written inside the call: the
     /// names of the keys, and the lines a person reads aloud for Voice Lock.
+    @MainActor
     private func askedStrings(under root: URL) throws -> (shared: Set<String>, macOnly: Set<String>) {
         // A key that is a sign or a number, such as ⇥ or F5, is the same everywhere.
         let keyNames = KeyCombination.namedKeys.values.filter { $0.contains(where: \.isLowercase) }
@@ -244,6 +245,7 @@ final class LocalizationTests: XCTestCase {
 
     /// "Open Settings → Privacy" must name a page that is there, by the name
     /// it has in the sidebar, in every language.
+    @MainActor
     func testDirectionsToSettingsNameAPageThatIsThere() throws {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }

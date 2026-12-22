@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ h %@ min";
 "%@ is already %@." = "%@ is already %@.";
 "%@ min" = "%@ min";
-"%@ of %@" = "%@ of %@";
 "Already on? Repair" = "Already on? Repair";
 "Available once the model has downloaded." = "Available once the model has downloaded.";
 "Position %@ of %@" = "%@ of %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Allow the microphone to record.";
 "Apple's built-in dictation" = "Apple's built-in dictation";
 "Ask on start" = "Ask on start";
-"Automatic audio recovery was disabled after a storage failure. " = "Automatic audio recovery was disabled after a storage failure. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported.";
 "Back" = "Back";
 "Bottom" = "Bottom";
 "Bubble off" = "Bubble off";
@@ -134,7 +133,6 @@
 "Installed at %@" = "Installed at %@";
 "Keep" = "Keep";
 "Keep local diagnostics" = "Keep local diagnostics";
-"Keep this one" = "Keep this one";
 "Keeping interrupted recordings is switched off" = "Keeping interrupted recordings is switched off";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal.";
 "Key %@" = "Key %@";
@@ -194,7 +192,6 @@
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Only in hands-free mode. While you hold the key, a pause is never treated as the end.";
 "Only your microphone is being recorded" = "Only your microphone is being recorded";
 "Only your microphone was recorded. The other side of this call was not captured." = "Only your microphone was recorded. The other side of this call was not captured.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Open Recording Support Files from the menu: ambiguous recordings ";
 "Open System Settings" = "Open System Settings";
 "Opens screen recording choices" = "Opens screen recording choices";
 "Opens the folder holding the kept audio" = "Opens the folder holding the kept audio";
@@ -287,7 +284,6 @@
 "Step %@ of %@ · %@" = "Step %@ of %@ · %@";
 "Still transcribing" = "Still transcribing";
 "Stop" = "Stop";
-"Stop keeping this one" = "Stop keeping this one";
 "Stop playback" = "Stop playback";
 "Stop recording" = "Stop recording";
 "Stop recording and quit?" = "Stop recording and quit?";
@@ -354,7 +350,6 @@
 "Transcription paused." = "Transcription paused.";
 "Transcription starts once the model is downloaded and ready." = "Transcription starts once the model is downloaded and ready.";
 "Trial dictation field" = "Trial dictation field";
-"Try Again" = "Try Again";
 "Try another location with available disk space." = "Try another location with available disk space.";
 "Try saying" = "Try saying";
 "Turned off" = "Turned off";
@@ -400,7 +395,6 @@
 "the device changed" = "the device changed";
 "the emoji panel" = "the emoji panel";
 "the files passed verification, but Core ML couldn't load the model: %@" = "the files passed verification, but Core ML couldn't load the model: %@";
-"were left untouched, not deleted or imported." = "were left untouched, not deleted or imported.";
 "Starting the microphone took too long. Dictation was stopped." = "Starting the microphone took too long. Dictation was stopped.";
 " The recording couldn't be kept: %@" = " The recording couldn't be kept: %@";
 " The recording couldn't be kept." = " The recording couldn't be kept.";
@@ -470,7 +464,6 @@
 "Allow Accessibility so your words can land." = "Allow Accessibility so your words can land.";
 "Download the speech model to start dictating." = "Download the speech model to start dictating.";
 "The speech model needs a repair." = "The speech model needs a repair.";
-"That is your dictation key." = "That is your dictation key.";
 "Nothing found" = "Nothing found";
 "Show" = "Show";
 "All" = "All";
@@ -524,7 +517,6 @@
 "These work from any app. The same shortcut stops a recording." = "These work from any app. The same shortcut stops a recording.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Press this shortcut to open the screen recording choices, or to stop a recording";
 "Allowed" = "Allowed";
-"Ready" = "Ready";
 "Copied" = "Copied";
 "Dictate anywhere" = "Dictate anywhere";
 "Record audio or screen" = "Record audio or screen";
@@ -696,14 +688,6 @@
 "Auto-copied when no field is focused" = "Auto-copied when no field is focused";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Press %@ to test your key.";
-"Let’s keep the release small and ship today." = "Let’s keep the release small and ship today.";
-"Alex" = "Alex";
-"Sounds good, I’ll verify the update feed." = "Sounds good, I’ll verify the update feed.";
-"Click to move the camera bubble" = "Click to move the camera bubble";
-"Move camera bubble preview" = "Move camera bubble preview";
-"Needs you" = "Needs you";
-"Connected" = "Connected";
 "Hands-free · press key to finish" = "Hands-free · press key to finish";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Revisit setup, try dictation, and see how meetings and shortcuts work.";
 "Words" = "Words";
@@ -733,45 +717,8 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "It types" = "It types";
-"macOS will ask once. Choose “%@”." = "macOS will ask once. Choose “%@”.";
-"my email" = "my email";
-"“Make it shorter.”" = "“Make it shorter.”";
-"“Git status. Send it.”" = "“Git status. Send it.”";
-"It hears you." = "It hears you.";
-"Your speech is becoming text." = "Your speech is becoming text.";
-"The words are in place." = "The words are in place.";
-"Something is waiting for you." = "Something is waiting for you.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.";
-"can we meet on wednesday at three" = "can we meet on wednesday at three";
-"Let’s meet Wednesday." = "Let’s meet Wednesday.";
-"Can we meet on Wednesday at three?" = "Can we meet on Wednesday at three?";
 "“Can we meet on Wednesday at three?”" = "“Can we meet on Wednesday at three?”";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Punctuation and capital letters arrive by themselves.";
-"Typing" = "Typing";
-"Press the button below. System Settings opens." = "Press the button below. System Settings opens.";
-"This window comes back by itself." = "This window comes back by itself.";
 "More" = "More";
-"Say it messy" = "Say it messy";
-"Punctuation by itself" = "Punctuation by itself";
-"Talk hands-free" = "Talk hands-free";
-"Teach it your words" = "Teach it your words";
-"25 languages" = "25 languages";
-"Edit by voice" = "Edit by voice";
-"Record a call" = "Record a call";
-"Record your screen" = "Record your screen";
-"Turn files into text" = "Turn files into text";
-"Find what you said" = "Find what you said";
-"Terminals and AI apps" = "Terminals and AI apps";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary.";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Drop any audio or video file into History. Click a word to hear that moment.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@.";
-"In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "The speech model is still downloading." = "The speech model is still downloading.";
 "The download stopped. Try again." = "The download stopped. Try again.";
 "Save" = "Save";
@@ -842,7 +789,6 @@
 "How to start, lock, and cancel a dictation" = "How to start, lock, and cancel a dictation";
 "Identify speakers" = "Identify speakers";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once.";
-"If your Mac asks which apps, choose all apps." = "If your Mac asks which apps, choose all apps.";
 "Import audio or video…" = "Import audio or video…";
 "Install" = "Install";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Installs the Ramble plugin and command-line tool in one click, with no terminal commands.";
@@ -884,9 +830,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in.";
 "Ramble needs microphone access for your voice." = "Ramble needs microphone access for your voice.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time.";
-"Ramble stays in your Dock." = "Ramble stays in your Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble stays in your menu bar, at the top of the screen, and in the Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble stays in your menu bar, at the top of the screen.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept.";
 "Ramble types" = "Ramble types";
 "Ramble · Camera" = "Ramble · Camera";
@@ -930,7 +873,6 @@
 "Show support folder" = "Show support folder";
 "Shows Welcome again from the beginning" = "Shows Welcome again from the beginning";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings.";
 "Speaker identification and saved speakers" = "Speaker identification and saved speakers";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates.";
 "Speech model installation failed" = "Speech model installation failed";
@@ -968,7 +910,6 @@
 "Try again" = "Try again";
 "Turn on" = "Turn on";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Turn on Ramble in the System Settings window that just opened, then come back here.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Turn on Ramble in the list. Your Mac may ask for your password.";
 "Update speech model" = "Update speech model";
 "Voice Lock download failed" = "Voice Lock download failed";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock needs one more small download (%@ MB).";
@@ -976,7 +917,7 @@
 "Your last dictation was not pasted." = "Your last dictation was not pasted.";
 "Your last dictation, one shortcut away" = "Your last dictation, one shortcut away";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again.";
-"Nothing is on show." = "Nothing is on show.";
+"Nothing is shown." = "Nothing is shown.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Pick a dictation to read it. Ramble opens here every time, with the text covered.";
 "Show text" = "Show text";
 "Cover text" = "Cover text";
@@ -1056,7 +997,6 @@
 "Email" = "Email";
 "Post" = "Post";
 "Shorten" = "Shorten";
-"Translation (%@)" = "Translation (%@)";
 "Add to this dictation by speaking" = "Add to this dictation by speaking";
 "Translate" = "Translate";
 "Restore an unfinished dictation" = "Restore an unfinished dictation";
@@ -1072,7 +1012,6 @@
 "Flag (%@)" = "Flag (%@)";
 "Go to the flag at %@" = "Go to the flag at %@";
 "Record or import audio and video" = "Record or import audio and video";
-"Delete…" = "Delete…";
 "Words from an unfinished dictation" = "Words from an unfinished dictation";
 "Restore" = "Restore";
 "Integrations" = "Integrations";
@@ -1150,7 +1089,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask.";
 " (Settings → Privacy → Show support folder)." = " (Settings → Privacy → Show support folder).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating.";
 "Press %@ from any app to paste the newest dictation." = "Press %@ from any app to paste the newest dictation.";
@@ -1160,3 +1098,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS calls this Accessibility. Ramble puts text at your cursor.";
 "Accessibility is on. Ramble puts text at your cursor." = "Accessibility is on. Ramble puts text at your cursor.";
+"Unpin" = "Unpin";
+"Couldn’t save the change." = "Couldn’t save the change.";
+"Couldn’t delete the dictation." = "Couldn’t delete the dictation.";
+"Couldn’t delete the history." = "Couldn’t delete the history.";
