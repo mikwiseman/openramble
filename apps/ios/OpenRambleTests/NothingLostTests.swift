@@ -372,6 +372,33 @@ final class NothingLostTests: XCTestCase {
         XCTAssertEqual(card.state?.stage, .written)
     }
 
+    /// The Lock Screen, the island, the tile and the control all read the
+    /// card, so it must go on telling of the recording and of nothing else.
+    func testWordsOfAnotherTakeLeaveTheRunningTakesCardAlone() async throws {
+        let card = LiveActivityController()
+        let rig = await Rig(liveActivity: card, autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        // A take from the watch, or an earlier one that is still being written.
+        await app.start()
+        await app.finish()
+        let earlier = try XCTUnwrap(rig.store.takes.last?.id)
+
+        await app.start()
+        XCTAssertEqual(card.state?.stage, .listening)
+        await app.write(earlier)
+        XCTAssertEqual(rig.store.take(earlier)?.state, .written)
+        XCTAssertEqual(card.state?.stage, .listening, "the words of the earlier take ended the card of this one")
+
+        await rig.engine.fail(.inferenceFailed("no"))
+        await app.write(earlier)
+        XCTAssertEqual(card.state?.stage, .listening)
+        await rig.engine.fail(nil)
+        await app.finish()
+        XCTAssertEqual(card.state?.stage, .written)
+    }
+
     // MARK: - Fixing a word
 
     func testOnlyAWordThatIsNoWordOfTheLanguageTeachesByItself() {

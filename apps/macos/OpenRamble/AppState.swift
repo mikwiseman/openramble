@@ -1367,7 +1367,13 @@ public final class AppState: ObservableObject {
             defaults.set(translateTargetLanguage, forKey: RoadmapKeys.translateTargetLanguage)
         }
     }
-    @Published public var translatedTexts: [UUID: String] = [:]
+    /// A dictation in another language, and which one: the language chosen
+    /// for the next translation says nothing about this one.
+    public struct Translation: Equatable, Sendable {
+        public let text: String
+        public let language: String
+    }
+    @Published public internal(set) var translations: [UUID: Translation] = [:]
     /// Why a dictation was not shaped or translated. It belongs to that one.
     public struct ShapeProblem: Equatable, Sendable {
         public let entryID: UUID
@@ -1411,6 +1417,24 @@ public final class AppState: ObservableObject {
         )
     }
 
+    /// A field in Settings is waiting for new keys. The app's own shortcuts rest
+    /// meanwhile: the system would keep their keys from the field and do what
+    /// they are for, so pressing one started a recording instead.
+    @Published public var isRecordingShortcut = false {
+        didSet {
+            guard oldValue != isRecordingShortcut else { return }
+            applyAllShortcuts()
+        }
+    }
+
+    private func applyAllShortcuts() {
+        applyCopyShortcut()
+        applyRecordingShortcut()
+        applyScreenRecordingShortcut()
+        applyEditSelectionShortcut()
+        applyMomentFlagShortcut()
+    }
+
     private func applyShortcutMonitor(
         _ monitor: (any ShortcutMonitoring)?,
         shortcut: KeyCombination?
@@ -1418,6 +1442,10 @@ public final class AppState: ObservableObject {
         guard let monitor else { return }
         monitor.setShortcut(shortcut)
         guard shortcut != nil else { return }
+        guard !isRecordingShortcut else {
+            monitor.stop()
+            return
+        }
         // Only once dictation itself is running: before that the app has no
         // Accessibility permission and starting would fail silently.
         if hotkeyMonitor.isRunning, !monitor.isRunning {
@@ -2316,7 +2344,7 @@ public final class AppState: ObservableObject {
                 if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.recordRecoveryCheckpoint(partialTranscript: text)
                 }
-                let preview = self.showsLivePreview && !self.coverHistoryText && !self.requiresSpeakerMatch ? text : nil
+                let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onStateChange = { [weak self] state in
@@ -2425,7 +2453,7 @@ public final class AppState: ObservableObject {
                 // The panel shows a lock: the key is up and the microphone is
                 // still live, which is otherwise indistinguishable from holding.
                 (self?.overlay as? any HandsFreePresenting)?
-                    .setHandsFree(finishKey: active ? self?.hotkey.title : nil)
+                    .setHandsFree(finishKey: active ? self?.hotkey.titleInSentence : nil)
             }
             controller.onTranscriptionStall = { [weak self] in
                 // Recognition blew its deadline: the engine is presumed wedged
@@ -2789,9 +2817,7 @@ public final class AppState: ObservableObject {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Automatic audio recovery was disabled after a storage failure. ")
-                            + L10n.tr("Open Recording Support Files from the menu: ambiguous recordings ")
-                            + L10n.tr("were left untouched, not deleted or imported."),
+                        message: L10n.tr("Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported."),
                         reason: .storage
                     )
                 )
@@ -2971,9 +2997,11 @@ public final class AppState: ObservableObject {
     /// Points at a recording rather than the bare folder when there is one, so
     /// Finder opens with something selected instead of leaving the person to
     /// work out which of these files is theirs.
-    public func revealHistoryAudio() {
-        let target = history.compactMap(historyAudioURL(for:)).first
-        guard let target else {
+    ///
+    /// The recording of `entry` where one is meant, or of the newest dictation.
+    public func revealHistoryAudio(of entry: HistoryEntry? = nil) {
+        let entries = entry.map { [$0] } ?? history
+        guard let target = entries.lazy.compactMap(historyAudioURL(for:)).first else {
             notify(DictationNotice(kind: .info, message: L10n.tr("No recordings kept yet.")))
             return
         }
@@ -3037,7 +3065,7 @@ public final class AppState: ObservableObject {
                         ))
                         return
                     }
-                    self.history = (try? store.replaceText(text, for: entry)) ?? self.history
+                    self.changeHistory { try store.replaceText(text, for: entry) }
                 }
             } catch {
                 await MainActor.run {
@@ -3056,7 +3084,30 @@ public final class AppState: ObservableObject {
     /// Star an entry so retention leaves it alone, or unstar it.
     public func setHistoryEntryKept(_ isKept: Bool, for entry: HistoryEntry) {
         guard let historyStore else { return }
-        history = (try? historyStore.setKept(isKept, for: entry)) ?? history
+        changeHistory { try historyStore.setKept(isKept, for: entry) }
+    }
+
+    /// Changes History on disk and then here, or says that it could not.
+    ///
+    /// What was made of the words before (a shape, a translation) goes with
+    /// them when they change: it no longer speaks for this take.
+    private func changeHistory(
+        failing message: String = L10n.tr("Couldn’t save the change."), _ change: () throws -> [HistoryEntry]
+    ) {
+        do {
+            let changed = try change()
+            let words = Dictionary(changed.map { ($0.id, $0.text) }, uniquingKeysWith: { first, _ in first })
+            for old in history where words[old.id] != old.text { forgetWhatWasMade(of: old.id) }
+            history = changed
+        } catch {
+            notify(DictationNotice(kind: .failure, message: message, reason: .storage))
+        }
+    }
+
+    func forgetWhatWasMade(of id: HistoryEntry.ID) {
+        shapedRambles[id] = nil
+        translations[id] = nil
+        if shapeProblem?.entryID == id { shapeProblem = nil }
     }
 
     /// The languages the person dictates in, as far as their keyboards say.
@@ -3078,7 +3129,7 @@ public final class AppState: ObservableObject {
             ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
             : WordFix.rewrite(in: entry.text, wordIndex: correction.wordIndex, to: cleanWritten)
         guard updatedText != entry.text else { return }
-        history = (try? historyStore.replaceText(updatedText, for: entry)) ?? history
+        changeHistory { try historyStore.replaceText(updatedText, for: entry) }
     }
 
     /// Puts the targeted word (or every matching whole word) right inside a
@@ -3109,8 +3160,13 @@ public final class AppState: ObservableObject {
             }
         }
         guard changed else { return }
+        do {
+            try store.write(MeetingTranscript(utterances: utterances), for: recordingID)
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t save the change."), reason: .storage))
+            return
+        }
         loadedTranscripts[recordingID] = utterances
-        try? store.write(MeetingTranscript(utterances: utterances), for: recordingID)
         indexRecordingInSpotlight(recordingID)
     }
 
@@ -3123,10 +3179,10 @@ public final class AppState: ObservableObject {
 
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
         guard let historyStore else { return }
-        history = (try? historyStore.delete(entry)) ?? history
+        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) { try historyStore.delete(entry) }
+        guard !history.contains(where: { $0.id == entry.id }) else { return }
         forgetMomentFlags(of: [entry.id])
         rollingChainsByHistoryID[entry.id] = nil
-        shapedRambles[entry.id] = nil
         SpotlightIndexer.remove(identifiers: [SpotlightIndexer.dictationIdentifier(for: entry.id)])
     }
 
@@ -3135,9 +3191,14 @@ public final class AppState: ObservableObject {
     /// last dictation one click away would not be one.
     public func clearHistory() {
         guard let historyStore else { return }
+        do {
+            try historyStore.deleteAll()
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
+            return
+        }
         let removedIDs = history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) }
         forgetMomentFlags(of: history.map(\.id))
-        try? historyStore.deleteAll()
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
         // "Delete all" means them too.
@@ -3145,22 +3206,33 @@ public final class AppState: ObservableObject {
         reloadPendingRecoveryDrafts()
         rollingChainsByHistoryID = [:]
         shapedRambles = [:]
+        translations = [:]
+        shapeProblem = nil
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
         SpotlightIndexer.remove(identifiers: removedIDs)
     }
 
-    /// Put a stored transcript back on the clipboard.
+    /// Put a stored transcript back on the clipboard: the words the page shows,
+    /// shaped where the person had them shaped. Says whether it did.
     ///
     /// Host-only and concealed, exactly like every other copy this app makes: a
     /// transcript must not travel to another Mac through Universal Clipboard
     /// just because it came from a list rather than from a live dictation.
-    public func copyHistoryEntry(_ entry: HistoryEntry) {
+    @discardableResult
+    public func copyHistoryEntry(_ entry: HistoryEntry) -> Bool {
+        copyWords(activeText(for: entry))
+    }
+
+    @discardableResult
+    func copyWords(_ words: String) -> Bool {
         do {
-            try HostOnlyPasteboard().copyHostOnly(entry.text)
+            try copyText(words)
+            return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
+            return false
         }
     }
 
@@ -5107,6 +5179,28 @@ public final class AppState: ObservableObject {
         importer.resume(recordings)
     }
 
+    /// Whether a transcript that did not finish can be read from the sound once
+    /// more: one voice stream, with its sound still whole. The two sides of a
+    /// call are told apart only while it is recorded, and so are other
+    /// people's words when Voice Lock leaves them out of a voice note.
+    public func canTranscribeAgain(_ recording: MeetingRecordingMetadata) -> Bool {
+        switch recording.transcriptionState {
+        case .none, .partial, .failed: break
+        case .live, .complete, .waitingForModel: return false
+        }
+        guard importer != nil, !recording.isMeeting,
+              recording.isImported || !requiresSpeakerMatch,
+              transcribingRecordingID != recording.id,
+              RecordingsPlaceholder.importing(recording.id, activity: importActivity) == nil
+        else { return false }
+        return meetingStore?.rawAudioURL(for: recording.id) != nil
+    }
+
+    public func transcribeAgain(_ id: UUID) {
+        guard let recording = recordings.first(where: { $0.id == id }), canTranscribeAgain(recording) else { return }
+        importer?.again(recording)
+    }
+
     public func recordingAudioURL(_ id: UUID) -> URL? {
         meetingStore?.audioURL(for: id)
     }
@@ -5143,15 +5237,15 @@ public final class AppState: ObservableObject {
     /// multi-selection must not collapse and rebuild the list after every row.
     public func trashRecordings(_ ids: Set<UUID>) {
         guard let meetingStore, !ids.isEmpty else { return }
-        do {
-            for id in ids {
-                // A file still being transcribed stops being transcribed.
-                importer?.cancel(id)
-                try meetingStore.trash(id)
-            }
-            SpotlightIndexer.remove(identifiers: ids.map { SpotlightIndexer.recordingIdentifier(for: $0) })
-            reloadRecordings()
-        } catch {
+        var gone: [UUID] = []
+        for id in ids {
+            // A file still being transcribed stops being transcribed.
+            importer?.cancel(id)
+            if (try? meetingStore.trash(id)) != nil { gone.append(id) }
+        }
+        SpotlightIndexer.remove(identifiers: gone.map { SpotlightIndexer.recordingIdentifier(for: $0) })
+        reloadRecordings()
+        if gone.count < ids.count {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't move the recording to the Trash."), reason: .fileOperation))
         }
     }
@@ -5180,22 +5274,25 @@ public final class AppState: ObservableObject {
 
     /// Host-only and concealed, like every copy this app makes: a meeting
     /// transcript is precisely what Universal Clipboard must never carry off.
-    public func copyTranscript(_ id: UUID) {
+    @discardableResult
+    public func copyTranscript(_ id: UUID) -> Bool {
         let utterances = transcript(for: id)
-        guard !utterances.isEmpty else { return }
+        guard !utterances.isEmpty else { return false }
         do {
             let recording = recordings.first { $0.id == id }
             let imported = recording?.isImported ?? false
             let speakerNames = recording?.speakerNames ?? [:]
-            try HostOnlyPasteboard().copyHostOnly(
+            try copyText(
                 MeetingTranscriptFormatter.plainText(
                     utterances,
                     speakers: !imported,
                     speakerNames: speakerNames
                 )
             )
+            return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the transcript."), reason: .clipboard))
+            return false
         }
     }
 
@@ -5240,12 +5337,15 @@ public final class AppState: ObservableObject {
         }
     }
 
-    public func copySummary(_ id: UUID) {
-        guard let summary = recordings.first(where: { $0.id == id })?.summary else { return }
+    @discardableResult
+    public func copySummary(_ id: UUID) -> Bool {
+        guard let summary = recordings.first(where: { $0.id == id })?.summary else { return false }
         do {
-            try HostOnlyPasteboard().copyHostOnly(summary.markdown)
+            try copyText(summary.markdown)
+            return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the summary."), reason: .clipboard))
+            return false
         }
     }
 
@@ -5256,7 +5356,7 @@ public final class AppState: ObservableObject {
         let utterances = transcript(for: id)
         let markdown = MeetingTranscriptFormatter.agentMarkdown(metadata: recording, utterances: utterances)
         do {
-            try HostOnlyPasteboard().copyHostOnly(markdown)
+            try copyText(markdown)
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for agent."), reason: .clipboard))
         }
@@ -5571,8 +5671,20 @@ public final class AppState: ObservableObject {
         Task { [weak self] in
             do {
                 try await Task.detached(priority: .userInitiated) {
-                    try? FileManager.default.removeItem(at: destination)
-                    try FileManager.default.copyItem(at: source, to: destination)
+                    // Beside the destination first: a copy that fails half way
+                    // leaves the file that was there.
+                    let files = FileManager.default
+                    let folder = try files.url(
+                        for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true
+                    )
+                    defer { try? files.removeItem(at: folder) }
+                    let copy = folder.appending(path: destination.lastPathComponent, directoryHint: .notDirectory)
+                    try files.copyItem(at: source, to: copy)
+                    if files.fileExists(atPath: destination.path) {
+                        _ = try files.replaceItemAt(destination, withItemAt: copy)
+                    } else {
+                        try files.moveItem(at: copy, to: destination)
+                    }
                 }.value
             } catch {
                 self?.notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't save the video."), reason: .export))
@@ -6123,11 +6235,7 @@ public final class AppState: ObservableObject {
         // the start key would be silent until the application was restarted.
         if accessibility {
             hotkeyMonitor.start()
-            applyCopyShortcut()
-            applyRecordingShortcut()
-            applyScreenRecordingShortcut()
-            applyEditSelectionShortcut()
-            applyMomentFlagShortcut()
+            applyAllShortcuts()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
             hotkeyMonitor.stop()
@@ -6252,7 +6360,13 @@ public final class AppState: ObservableObject {
         let mainState = usingEquivalent ? equivalentState : primaryState
         currentEngineDirectory = usingEquivalent ? equivalentCurrentEngineDirectory : primaryEngineDirectory
         let previousState = await previousStore?.refreshState() ?? .notInstalled
-        var refreshed = await applyLineup(current: mainState, previous: previousState)
+        let (lastSaid, lastUpgradeSaid) = (modelState, upgradeState)
+        var refreshed = Self.keepingFailure(
+            lastSaid, over: await applyLineup(current: mainState, previous: previousState)
+        )
+        if let lastUpgradeSaid, let found = upgradeState {
+            upgradeState = Self.keepingFailure(lastUpgradeSaid, over: found)
+        }
         // Inspection of the disk does not see a Core ML failure: the files are intact, but the model has not risen.
         // Until the person explicitly requests restoration, the refusal remains on the screen -
         // otherwise the recovery button disappears and dictation still doesn't work.
@@ -6273,6 +6387,14 @@ public final class AppState: ObservableObject {
         // An imported file may have been waiting for exactly this model.
         importer?.modelsChanged()
         evaluateVoiceUpgradeOffer()
+    }
+
+    /// A look at the disk finds no model after a failed download, which is no
+    /// news. The reason stays, with its Try again, until something is tried: a
+    /// switch of keyboards or a visit to Settings used to take it away unread.
+    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+        if case .failed = said, found == .notInstalled { return said }
+        return found
     }
 
     /// Point recognition at the model the lineup chooses and publish both states.
@@ -6642,7 +6764,8 @@ public final class AppState: ObservableObject {
     }
 
     public func cancelModelInstall() {
-        guard isInstalling else { return }
+        // The voice files may be coming alone, asked for by Voice Lock.
+        guard isInstalling else { return cancelDiarizationModelInstall() }
         installCancelRequested = true
         Task {
             await store?.cancelInstall()
@@ -6672,7 +6795,7 @@ public final class AppState: ObservableObject {
             if let hebrewLoadFailure, refreshed.isReady {
                 refreshed = .repairRequired(hebrewLoadFailure)
             }
-            hebrewModelState = refreshed
+            hebrewModelState = Self.keepingFailure(hebrewModelState, over: refreshed)
         }
         let rule = hebrewRule
         offersHebrewModelInSetup = rule.isOfferedInSetup
@@ -6743,7 +6866,7 @@ public final class AppState: ObservableObject {
 
     private func refreshDiarizationModel() async {
         guard let diarizationStore, !isDiarizationStoreBusy else { return }
-        diarizationModelState = await diarizationStore.refreshState()
+        diarizationModelState = Self.keepingFailure(diarizationModelState, over: await diarizationStore.refreshState())
         if voiceLockEnabled {
             warmVoiceLockModelIfNeeded()
         }
@@ -7093,6 +7216,14 @@ public final class AppState: ObservableObject {
 
     private var requiresSpeakerMatch: Bool {
         voiceLockEnabled && knowsVoice
+    }
+
+    /// The setting that keeps the words of a running dictation off the screen
+    /// although "Show words while I talk" is on. Its row names it, because a
+    /// switch that is on and shows nothing looks broken.
+    var livePreviewCover: LivePreviewCover? {
+        if coverHistoryText { return .coveredText }
+        return requiresSpeakerMatch ? .voiceLock : nil
     }
 
     private func beginVoiceLockCapture() {

@@ -111,6 +111,27 @@ final class LibraryLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(frames.split.maxY, frames.window.maxY + 1)
     }
 
+    /// The notes above the list wrap too: measured at no width, they once took
+    /// the search, the list and the page out of the window with them.
+    func testNotesAboveTheListDoNotPushTheLibraryOutOfItsWindow() async throws {
+        let fault = try AppPaths(root: harness.root).takes().appending(path: ".openramble-recovery-storage-fault")
+        try Data("openramble-recovery-storage-fault-v1\n".utf8).write(to: fault)
+        let state = harness.makeState()
+        for _ in 0..<200 where !state.recordingRecoveryStorageFaulted {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(state.recordingRecoveryStorageFaulted)
+        state.pendingRecoveryDrafts = [CrashRecoveryDraft(
+            startedAt: .now, lastCheckpointAt: .now, activeSpeechDuration: 12,
+            partialTranscript: "The second page is still missing the prices.", status: .interrupted
+        )]
+
+        let frames = try await splitFrame(state)
+        XCTAssertLessThanOrEqual(frames.split.height, frames.window.height + 1, "the list and the detail fit the window")
+        XCTAssertGreaterThanOrEqual(frames.split.minY, -1, "and none of it has slid out of sight")
+        XCTAssertLessThanOrEqual(frames.split.maxY, frames.window.maxY + 1)
+    }
+
     func testSavedRecordingHasExactlyOneActionsMenu() async throws {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }

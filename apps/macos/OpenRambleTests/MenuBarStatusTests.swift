@@ -244,14 +244,14 @@ final class MenuRecoveryLineTests: XCTestCase {
             isDictationReady: true,
             isHandsFreeActive: false,
             hotkeyTitle: "Right Command",
-            waitingReason: text ? reason : nil
+            waitingLine: text ? reason : nil
         )
     }
 
     /// The menu repeats what the block where the person works already says,
     /// for whoever came to the menu first.
     func testScenario013() {
-        XCTAssertEqual(line(text: true), "Your last dictation was not pasted. Didn't paste while Terminal protects typing.")
+        XCTAssertEqual(line(text: true), reason)
     }
 
     func testScenario016() {
@@ -266,7 +266,7 @@ final class MenuRecoveryLineTests: XCTestCase {
             isDictationReady: true,
             isHandsFreeActive: false,
             hotkeyTitle: "Right Command",
-            waitingReason: reason
+            waitingLine: reason
         )
 
         XCTAssertEqual(line, "Listening")

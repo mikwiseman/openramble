@@ -28,15 +28,23 @@ struct NumbersSheet: View {
                     .accessibilityLabel(L10n.tr("Close"))
             }
 
-            Text(largeCount(
-                L10n.tr("%lld words", day.map { numbers.days[$0] } ?? numbers.words),
-                face: Bauspiel.Typography.textFace, size: 56
-            ))
-            .bauspiel(Bauspiel.Typography.heading)
-            .foregroundStyle(Bauspiel.Palette.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .frame(height: 64)
+            Text(count(day.map { numbers.days[$0] } ?? numbers.words))
+                .bauspiel(Bauspiel.Typography.heading)
+                .foregroundStyle(Bauspiel.Palette.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(height: 80)
+                .padding(.top, 12)
+                .accessibilityHidden(day != nil)
+
+            HStack(alignment: .top, spacing: 40) {
+                fact(L10n.tr("Time saved"), RambleNumbers.span(minutes: numbers.minutesSaved, locale: locale))
+                fact(L10n.tr("Words per minute"), numbers.wordsPerMinute.formatted(whole))
+                fact(L10n.tr("Days in a row"), Double(numbers.daysInARow).formatted(whole))
+            }
+            .padding(.top, 16)
+            // They are about all the days, not about the one being read out.
+            .opacity(day == nil ? 1 : 0)
             .accessibilityHidden(day != nil)
 
             field(numbers)
@@ -51,23 +59,16 @@ struct NumbersSheet: View {
             .padding(.top, 8)
             .accessibilityHidden(true)
 
-            HStack(alignment: .top, spacing: 16) {
-                fact(L10n.tr("Time saved"), RambleNumbers.span(minutes: numbers.minutesSaved, locale: locale))
-                fact(L10n.tr("Words per minute"), numbers.wordsPerMinute.formatted(whole))
-                fact(L10n.tr("Days in a row"), Double(numbers.daysInARow).formatted(whole))
-            }
-            .padding(.top, 24)
-
             Text([
                 L10n.tr("Time saved is compared with typing %@ words a minute.", RambleNumbers.typingWordsPerMinute.formatted(whole)),
                 L10n.tr("Only numbers, kept on this Mac."),
-            ].joined(separator: " "))
+            ].joined(separator: "\n"))
                 .bauspiel(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
         }
-        .padding(24)
+        .padding(28)
         .frame(width: 640)
         .background(Bauspiel.Palette.page)
         .followingInterfaceLanguage()
@@ -76,8 +77,8 @@ struct NumbersSheet: View {
     private func field(_ numbers: RambleNumbers) -> some View {
         let last = numbers.days.count - 1
         return DayField(words: numbers.days, day: $day)
-            .frame(height: 168)
-            .padding(.top, 16)
+            .frame(height: 192)
+            .padding(.top, 36)
             .focusable(interactions: .activate)
             .focused($isFieldFocused)
             .focusEffectDisabled()
@@ -104,6 +105,15 @@ struct NumbersSheet: View {
             }
     }
 
+    /// The number, and the word a little away from it: the space between them
+    /// is as wide as the number asks for, not as the small word does.
+    private func count(_ words: Int) -> AttributedString {
+        var text = largeCount(L10n.tr("%lld words", words), face: Bauspiel.Typography.textFace, size: 72)
+        guard let gap = text.runs.first(where: { text.characters[$0.range].first == " " })?.range.lowerBound else { return text }
+        text[gap..<text.index(afterCharacter: gap)].font = .custom(Bauspiel.Typography.textFace, fixedSize: 36)
+        return text
+    }
+
     private func fact(_ name: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
@@ -113,7 +123,7 @@ struct NumbersSheet: View {
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
     }
 

@@ -12,12 +12,21 @@ final class CallDetectionBanner {
 
     func show(appName: String?, onRecord: @escaping () -> Void, onDismiss: @escaping () -> Void) {
         let view = CallDetectionBannerView(appName: appName, onRecord: onRecord, onDismiss: onDismiss)
-        if let panel {
-            panel.contentView = NSHostingView(rootView: view.followingInterfaceLanguage())
-            position(panel)
-            panel.orderFrontRegardless()
-            return
-        }
+        let panel = panel ?? makePanel()
+        let host = NSHostingView(rootView: view.followingInterfaceLanguage())
+        panel.contentView = host
+        // An app's long name takes a second line rather than losing its end.
+        panel.setContentSize(host.fittingSize)
+        self.panel = panel
+        position(panel)
+        panel.orderFrontRegardless()
+    }
+
+    func close() {
+        panel?.orderOut(nil)
+    }
+
+    private func makePanel() -> NSPanel {
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: CallDetectionBannerView.width, height: Bauspiel.Size.capsuleHeight),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -32,14 +41,7 @@ final class CallDetectionBanner {
         panel.hasShadow = true
         panel.sharingType = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: view.followingInterfaceLanguage())
-        self.panel = panel
-        position(panel)
-        panel.orderFrontRegardless()
-    }
-
-    func close() {
-        panel?.orderOut(nil)
+        return panel
     }
 
     private func position(_ panel: NSPanel) {
@@ -76,7 +78,8 @@ struct CallDetectionBannerView: View {
             Text(title)
                 .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                 .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 4)
 
@@ -94,7 +97,9 @@ struct CallDetectionBannerView: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
-        .frame(width: Self.width, height: Bauspiel.Size.capsuleHeight)
+        .padding(.vertical, 6)
+        .frame(width: Self.width)
+        .frame(minHeight: Bauspiel.Size.capsuleHeight)
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
     }

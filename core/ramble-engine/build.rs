@@ -54,7 +54,8 @@ fn main() {
             .warnings(false)
             .define("ORE_NO_METAL", None);
         if build.get_compiler().is_like_msvc() {
-            build.flag("/fp:precise");
+            // The sources are UTF-8, whatever the machine's own code page.
+            build.flag("/fp:precise").flag("/utf-8");
         } else {
             // No contraction: the code names its fused multiply-adds itself,
             // which is what keeps every kernel set giving the same numbers.

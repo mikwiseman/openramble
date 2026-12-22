@@ -23,7 +23,7 @@
 "Couldn't add “%@” to history." = "Не удалось добавить «%@» в историю.";
 "Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Диктовки хранятся в истории, рядом с записями. Закреплённые остаются сверх лимита.";
 "History, audio files, and Spotlight" = "История, аудиофайлы и Spotlight";
-"The active app changed." = "Активное приложение сменилось.";
+"The active app changed." = "Активно другое приложение.";
 
 /* Paper onboarding, History and Voice Lock. */
 "Set a shortcut in %@." = "Назначьте сочетание клавиш в разделе «%@».";

@@ -97,7 +97,7 @@ final class RecordingsPlaceholderTests: XCTestCase {
 
     func testNothingSelectedExplainsCoveredHistoryAndDefaultsStartClean() {
         XCTAssertEqual(RecordingsPlaceholder.nothingSelected.symbol, "eye.slash")
-        XCTAssertEqual(RecordingsPlaceholder.nothingSelected.title, "Nothing is on show.")
+        XCTAssertEqual(RecordingsPlaceholder.nothingSelected.title, "Nothing is shown.")
         XCTAssertTrue(RecordingsPlaceholder.nothingSelected.detail.contains("covered"))
         XCTAssertFalse(SettingsDefaults.showsLivePreview)
         XCTAssertFalse(SettingsDefaults.coverHistoryText)

@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import SwiftUI
 import XCTest
 
 /// The shortcut that pastes the last take, the rules that decide what may be
@@ -162,6 +163,58 @@ final class LastTakeShortcutTests: XCTestCase {
 
         state.lastTakeShortcut = nil
         XCTAssertFalse(harness.copyMonitor.isRunning)
+    }
+
+    /// While a field waits for new keys the app's own shortcuts rest: the
+    /// system would keep ⌃⌘R from the field and start a recording. They stay
+    /// at rest through the permission check, which starts what is missing.
+    func testTheAppsShortcutsRestWhileAFieldWaitsForKeys() async {
+        harness.permissions.accessibilityGranted = true
+        let state = harness.makeState()
+        state.refreshPermissions()
+        await settle()
+        let monitors = [
+            harness.copyMonitor, harness.recordingMonitor, harness.screenRecordingMonitor, harness.editSelectionMonitor,
+        ]
+        XCTAssertTrue(monitors.allSatisfy(\.isRunning))
+
+        state.isRecordingShortcut = true
+        XCTAssertFalse(monitors.contains(where: \.isRunning))
+        state.refreshPermissions()
+        await settle()
+        XCTAssertFalse(monitors.contains(where: \.isRunning))
+
+        state.isRecordingShortcut = false
+        XCTAssertTrue(monitors.allSatisfy(\.isRunning))
+    }
+
+    /// One field listens at a time. The one before is told, and its late
+    /// goodbye does not take the keyboard from the new one.
+    func testASecondFieldTakesTheKeyboardFromTheFirst() {
+        let catcher = KeyCatcher()
+        let first = UUID(), second = UUID()
+        var firstLost = 0
+        catcher.start(for: first, handler: { _, _ in }) {
+            firstLost += 1
+            catcher.stop(for: first)
+        }
+        catcher.start(for: second, handler: { _, _ in }) { XCTFail("the second still listens") }
+        XCTAssertEqual(firstLost, 1)
+        XCTAssertTrue(catcher.isListening)
+        catcher.stop(for: second)
+        XCTAssertFalse(catcher.isListening)
+    }
+
+    /// Keys another row has stay with it, whether they were pressed or come
+    /// from the arrow back to the default.
+    func testKeysAnotherRowHasAreRefusedByName() {
+        var chosen: KeyCombination? = .controlCommandV
+        let shortcut = Binding(get: { chosen }, set: { chosen = $0 })
+        let problem = ShortcutRecording.assign(.controlCommandR, to: shortcut, reserved: [.controlCommandR: "Record"])
+        XCTAssertEqual(problem, "⌃⌘R is already Record.")
+        XCTAssertEqual(chosen, .controlCommandV)
+        XCTAssertNil(ShortcutRecording.assign(.controlCommandE, to: shortcut, reserved: [.controlCommandR: "Record"]))
+        XCTAssertEqual(chosen, .controlCommandE)
     }
 
     /// Without Accessibility there is nothing to listen with, and starting the

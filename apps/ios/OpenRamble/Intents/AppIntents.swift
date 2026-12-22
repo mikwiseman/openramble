@@ -8,33 +8,47 @@ import UniformTypeIdentifiers
 enum IntentBridge {
     /// Hands OpenRambleKit's intents their actions; called at launch.
     static func install() {
-        IntentActions.dictate = { try await dictate() }
+        // The app is looked up when an intent runs: this is called while it is
+        // still being made.
+        IntentActions.dictate = {
+            let app = AppModel.shared
+            try await press(app.dictation, ready: app.waitUntilReady) { await app.dictation.start() }
+        }
         IntentActions.stop = { await AppModel.shared.dictation.finish() }
-        IntentActions.appendToLastTake = { try await appendToLastTake() }
+        IntentActions.appendToLastTake = {
+            let app = AppModel.shared
+            try await press(app.dictation, ready: app.waitUntilReady) { await app.dictation.continueLastTake() }
+        }
+        IntentActions.startInFront = {
+            // Without a model the page in front already offers it.
+            if await AppModel.shared.waitUntilReady() { await AppModel.shared.dictation.start() }
+        }
     }
 
-    static func dictate() async throws {
-        let app = AppModel.shared
-        if app.dictation.isRecording || app.dictation.isPaused {
-            await app.dictation.finish()
-            return
-        }
-        guard await app.waitUntilReady() else { throw IntentFailure.modelMissing }
-        guard app.dictation.canRecordUnasked else { throw IntentFailure.microphone }
-        await app.dictation.start()
-        guard app.dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
-    }
+    /// When a press last began a recording.
+    private static var began: ContinuousClock.Instant?
+    /// A tile and a button show nothing until the microphone is open, so an
+    /// impatient finger presses again. That is the same press, not a stop.
+    static let onePress: Duration = .milliseconds(1500)
 
-    static func appendToLastTake() async throws {
-        let app = AppModel.shared
-        if app.dictation.isRecording || app.dictation.isPaused {
-            await app.dictation.finish()
+    /// Begins with `begin`, or ends the recording that goes on.
+    static func press(
+        _ dictation: Dictation, at now: ContinuousClock.Instant? = nil,
+        ready: () async -> Bool, begin: () async -> Void
+    ) async throws {
+        if dictation.isRecording || dictation.isPaused {
+            if let began, began.duration(to: now ?? .now) < onePress { return }
+            await dictation.finish()
             return
         }
-        guard await app.waitUntilReady() else { throw IntentFailure.modelMissing }
-        guard app.dictation.canRecordUnasked else { throw IntentFailure.microphone }
-        await app.dictation.continueLastTake()
-        guard app.dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
+        guard dictation.phase == .idle else { return }
+        guard await ready() else { throw IntentFailure.modelMissing }
+        guard dictation.canRecordUnasked else { throw IntentFailure.microphone }
+        // Another press got there first, while the model was opening.
+        guard dictation.phase == .idle else { return }
+        await begin()
+        guard dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
+        began = now ?? .now
     }
 }
 

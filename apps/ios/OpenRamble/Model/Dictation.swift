@@ -1855,6 +1855,7 @@ final class Dictation {
 
     private func applyProgress(_ update: FileTranscriptionProgress, to id: Take.ID) {
         guard writing.contains(id) else { return }
+        card(for: id)?.stillGoing()
         if update.fraction > 0 {
             progress[id] = update.fraction
         }
@@ -2468,6 +2469,7 @@ final class Dictation {
             var ticks = 0
             while !Task.isCancelled {
                 guard let self else { return }
+                self.liveActivity?.stillGoing()
                 if self.isPaused {
                     try? await Task.sleep(for: .milliseconds(50))
                     continue
@@ -2482,9 +2484,6 @@ final class Dictation {
                 ticks += 1
                 if ticks % 200 == 0 {
                     self.saveCrashRecoveryCheckpoint()
-                }
-                if ticks % 600 == 0 {
-                    self.liveActivity?.stillGoing()
                 }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
                     let seconds = (ContinuousClock.now - began) / .seconds(1)
