@@ -248,7 +248,7 @@ struct HomeView: View {
             if !wide && !allVisibleTakes.isEmpty { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsSettings = true } label: {
-                    Label("Settings", systemImage: "slider.horizontal.3")
+                    Label("Settings", image: "il-settings")
                 }.disabled(active)
             }
         }
@@ -264,7 +264,7 @@ struct HomeView: View {
                         .frame(minHeight: 52)
                         .floatingGlassCapsule(interactive: false)
                         .onAppear { searchFocused = true }
-                    GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
+                    GlassCircle(tool: "il-close", label: "Close search", action: closeSearch)
                 }
                 .padding(16)
             } else {
@@ -284,7 +284,7 @@ struct HomeView: View {
                 dictation.coverHistoryText.toggle()
                 if hidden { selectedTarget = nil; closeSearch() }
             } label: {
-                Label(hidden ? "Show text" : "Cover text", systemImage: hidden ? "eye" : "eye.slash")
+                Label(hidden ? "Show text" : "Cover text", image: hidden ? "il-eye" : "il-eye-off")
             }
         }
     }
@@ -428,8 +428,7 @@ struct HomeView: View {
             .buttonStyle(.plain)
             if take.hasWords && !covered {
                 Button { dictation.copy(take) } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.body)
+                    ToolImage(name: "il-copy")
                         .foregroundStyle(Bauspiel.Palette.secondary)
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
@@ -446,16 +445,16 @@ struct HomeView: View {
         }
         .swipeActions(edge: .leading) {
             if !covered && take.hasWords {
-                Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { openShare(take) } label: { Label("Share", image: "il-share") }
                     .tint(Bauspiel.Palette.ink)
             }
         }
         .contextMenu {
             if take.hasWords && !covered {
-                Button { dictation.copy(take) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                Button { dictation.copy(take) } label: { Label("Copy", image: "il-copy") }
             }
             if !covered && (take.hasWords || store.audioURL(for: take) != nil) {
-                Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { openShare(take) } label: { Label("Share", image: "il-share") }
             }
             Button(role: .destructive) { deleting = take.id } label: { Label("Delete", image: "il-delete") }
         }

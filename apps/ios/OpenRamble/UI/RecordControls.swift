@@ -107,7 +107,7 @@ struct RecordingDock: View {
                             .multilineTextAlignment(.center)
                     } else if dictation.heldTake != nil {
                         Button { dictation.endHoldSession() } label: {
-                            Image(systemName: "checkmark").frame(width: 52, height: 52)
+                            ToolImage(name: "il-check").frame(width: 52, height: 52)
                         }
                         .buttonStyle(.plain)
                         .floatingGlassCapsule()

@@ -289,7 +289,7 @@ struct SettingsView: View {
                 }
                 if showsCloseButton {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                        Button { dismiss() } label: { Label("Done", image: "il-check") }
                     }
                 }
             }
