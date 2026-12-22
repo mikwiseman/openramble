@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -49,6 +50,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,6 +68,14 @@ import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 
 private val BlockShape = RoundedCornerShape(Bauspiel.Radius.block)
+
+/** The widest a page of text gets: on a tablet it stands in the middle. */
+val PAGE_WIDTH = 640.dp
+
+/** The margin that keeps a page of text no wider than [PAGE_WIDTH], and at least [edge]. */
+@Composable
+@ReadOnlyComposable
+fun pageEdge(edge: Dp): Dp = maxOf(edge, (LocalConfiguration.current.screenWidthDp.dp - PAGE_WIDTH) / 2)
 
 @Composable
 fun InkButton(

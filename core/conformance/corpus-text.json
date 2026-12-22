@@ -14853,7 +14853,7 @@
     "input": "Пригласи двадцать пять, нет, тридцать человек."
   },
   {
-    "name": "tone casual: lowercase start and drop trailing period",
+    "name": "tone casual: keeps the capital and drops the last full stop",
     "dictionary": [],
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
@@ -14893,7 +14893,7 @@
     "input": "I think I'm ready. API works in Open ramble on iOS. Mik will ship Monday."
   },
   {
-    "name": "tone casual: preserves ellipsis and Russian casing rules",
+    "name": "tone casual: keeps an ellipsis and Russian capitals",
     "dictionary": [],
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
@@ -14936,6 +14936,58 @@
     "mode": "prose",
     "toneProfile": "prose",
     "input": "Это сделал я. потом ушёл. So do I. we agree."
+  },
+  {
+    "name": "tone casual: a take without one capital gets them",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "привет. скинул презентацию"
+  },
+  {
+    "name": "english I: a take without one capital",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "just to clarify what we do, i think i'm ready"
+  },
+  {
+    "name": "english I: no style, as in an editor",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "input": "the build broke and i want to look at it"
+  },
+  {
+    "name": "english I: other languages keep their word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "prose",
+    "input": "Vi bor i København og i love"
+  },
+  {
+    "name": "english I: a variable keeps its letter",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "input": "the loop is for i in range and the index i stays"
+  },
+  {
+    "name": "english I: a prompt typed into a terminal",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "toneProfile": "codeTerminal",
+    "input": "look at the tests, i think they fail"
   },
   {
     "name": "tone casual: a name after a shortened word keeps its capital",

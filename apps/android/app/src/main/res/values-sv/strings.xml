@@ -7,7 +7,6 @@
     <string name="action_done">Klar</string>
     <string name="action_delete">Radera</string>
     <string name="action_remove">Ta bort</string>
-    <string name="action_import">Importera</string>
     <string name="action_try_again">Försök igen</string>
     <string name="action_copy">Kopiera</string>
     <string name="action_copied">Kopierad</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">Orden och inspelningen tas bort från den här telefonen.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Rösttangentbord</string>
     <string name="settings_keyboard_name">Ramble-tangentbord</string>
     <string name="settings_keyboard_on">Påslaget. Byt tangentbord i valfri app för att diktera utan internet.</string>
     <string name="settings_keyboard_off">Slå på det i Androids tangentbordsinställningar för att diktera i alla appar.</string>
-    <string name="settings_switch_keyboard">Byt tangentbord</string>
     <string name="words_title">Ordlista</string>
     <string name="settings_section_dictation">Diktering</string>
     <string name="settings_auto_copy">Kopiera varje diktering</string>
     <string name="settings_auto_copy_note">Kopierar den när den är klar. Urklipp stannar på den här telefonen.</string>
-    <string name="settings_paragraphs">Stycken och listor med rösten</string>
-    <string name="settings_paragraphs_note">En lång paus efter en mening börjar ett nytt stycke. På engelska kan du också säga ”new paragraph” eller ”bullet point” (på ryska ”новый абзац” eller ”новый пункт”).</string>
-    <string name="settings_corrections">Rättelser med rösten</string>
-    <string name="settings_corrections_note">Säg ”scratch that” för att ta tillbaka meningen före. På ryska säger du ”отмени последнее”. Fungerar för tal på engelska och ryska.</string>
-    <string name="settings_starter">Startordlista för utvecklare</string>
-    <string name="settings_starter_note">För ryskt tal: skriver utvecklarord som pull request och deploy så som de stavas på engelska.</string>
     <string name="settings_section_model">Talmodell</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Fungerar utan internet.</string>
     <string name="settings_remove_model">Radera talmodell…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d diktering sparad på den här telefonen</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Frigör %1$d MB. Du kan hämta den igen när som helst.</string>
     <string name="settings_section_language">Appspråk</string>
     <string name="language_note">Det här är språket i själva appen. Det ändrar inte språket som du dikterar på.</string>
-    <string name="settings_section_about">Integritet och om appen</string>
     <string name="settings_walkthrough">Visa Välkommen igen…</string>
     <string name="settings_privacy_policy">Integritetspolicy</string>
     <string name="settings_licences">Licenser för öppen källkod</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Varje diktering behåller sin inspelning på den här telefonen tills du raderar den. Öppna en diktering och tryck på ett ord för att höra inspelningen från just det ögonblicket.</string>
     <string name="guide_share_title">Dela röstmeddelanden</string>
     <string name="guide_share_body">Dela ett röstmeddelande eller en video från Telegram, WhatsApp eller Filer med Ramble, så skrivs orden ner på den här telefonen, utan internet.</string>
-    <string name="guide_sync_title">Ordlista och synkronisering</string>
-    <string name="guide_sync_body">Lägg till namn, termer och utdrag i Inställningar under Ordlista. Samma fil fungerar på Mac och iPhone.</string>
+    <string name="guide_dictionary_body">Lägg till namn, termer och utdrag i Inställningar under Ordlista.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Fortsätt</string>
@@ -151,26 +139,19 @@
     <string name="first_run_sign_listening">Lyssnar</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Ord (%1$d)</string>
-    <string name="words_tab_snippets">Snuttar (%1$d)</string>
+    <string name="words_tab_words">Ord</string>
+    <string name="words_tab_snippets">Snuttar</string>
     <string name="words_written_placeholder">Skriv så här (t.ex. Kubernetes)</string>
     <string name="words_spoken_placeholder">Hörs som (valfritt)</string>
     <string name="words_add_word">Lägg till ord</string>
     <string name="words_trigger_placeholder">Säg frasen (t.ex. min kalender)</string>
     <string name="words_expansion_placeholder">Infoga exakt text eller länk</string>
     <string name="words_add_snippet">Lägg till snutt</string>
-    <string name="words_import_json">Importera JSON</string>
-    <string name="words_paste_link">Klistra in länk</string>
-    <string name="words_export">Exportera</string>
-    <string name="words_copy_link">Kopiera synklänk</string>
-    <string name="words_link_copied">Synklänken är kopierad.</string>
     <string name="words_empty_words">Namn, förkortningar och projekttermer som du lägger till här stannar på den här telefonen och hjälper Ramble att stava dem rätt.</string>
     <string name="words_empty_snippets">En röstsnutt gör en kort fras som du säger till en exakt länk, adress eller mall.</string>
     <string name="words_heard_as">Hörs som ”%1$s”</string>
     <string name="words_snippet_phrase">”%1$s”</string>
     <string name="words_remove">Ta bort %1$s</string>
-    <string name="words_import_link_title">Importera en synklänk</string>
-    <string name="words_export_title">Exportera ordlistan</string>
     <string name="dictionary_nothing_new">Inget nytt. Alla fraser finns redan i din ordlista.</string>
     <plurals name="dictionary_added">
         <item quantity="one">%1$d fras har lagts till.</item>
@@ -187,23 +168,16 @@
     <string name="dictionary_link_unreadable">Synklänken för ordlistan kunde inte läsas.</string>
     <string name="dictionary_link_needs_newer">Den här ordlistelänken kräver en nyare version av Ramble (format %1$d).</string>
     <string name="dictionary_link_too_large">Synklänken för ordlistan är för stor.</string>
-    <string name="dictionary_import_failed">Ordlistan kunde inte importeras.</string>
-    <string name="dictionary_export_failed">Ordlistan kunde inte exporteras.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Snuttar</string>
-    <string name="ime_recent">Senaste</string>
     <string name="ime_tap_to_speak">Tryck och prata</string>
     <string name="ime_tap_download">Tryck för att hämta talmodellen</string>
     <string name="ime_tap_allow_mic">Tryck för att tillåta mikrofonen</string>
-    <string name="ime_listening">Lyssnar · %1$s</string>
     <string name="ime_next_keyboard">Nästa tangentbord</string>
     <string name="ime_undo">Ångra</string>
     <string name="ime_space">Blanksteg</string>
     <string name="ime_return">Retur</string>
     <string name="ime_backspace">Backsteg</string>
-    <string name="ime_snippets_hint">Lägg till röstsnuttar i Ramble.</string>
-    <string name="ime_recent_hint">Senaste dikteringar visas här. Tryck på en för att infoga den.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktera</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">En annan röst</string>
     <string name="settings_show_words">Visa ord medan jag talar</string>
     <string name="settings_show_words_note">Orden i den här dikteringen medan du säger dem.</string>
-    <string name="settings_keyboard_recent">Visa senaste dikteringar på tangentbordet</string>
-    <string name="settings_keyboard_recent_note">Alla som ser ditt tangentbord ser dem.</string>
-    <string name="settings_section_privacy">Integritet</string>
     <string name="settings_cover_history">Täck text i Historik</string>
     <string name="settings_cover_history_note">Texten förblir täckt tills du ber om den.</string>
     <string name="settings_keep_dictations">Behåll dikteringar</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Telefonmikrofon</string>
     <string name="teach_privacy">Din röstprofil är ungefär 1 KB. Den stannar på den här telefonen och du kan radera den i Inställningar.</string>
     <string name="action_download">Hämta</string>
-    <string name="first_run_wave_you">du</string>
-    <string name="first_run_wave_around">runt omkring</string>
     <string name="first_run_almost_ready">Nästan klart</string>
     <string name="first_run_see_all">Se allt som Ramble kan göra</string>
     <string name="first_run_downloading_pct">Laddar ned talmodellen · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Ledig</string>
     <string name="tone_literal">Ordagrann</string>
     <string name="tone_code">Kod</string>
-    <string name="ime_style">Stil: %1$s</string>
     <string name="stats_speed">Ord per minut</string>
     <string name="stats_time_saved">Sparad tid</string>
     <string name="stats_days">Dagar i rad</string>

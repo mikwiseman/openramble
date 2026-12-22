@@ -39,50 +39,12 @@ class RoadmapAndroidFeaturesTest {
     // ---- #13 Tone Profile & IME Quick Style Pill ----------------------------
 
     @Test
-    fun toneProfileFormatsCasualProseCodeAndLiteralDeterministically() {
-        val protectedTerms = listOf("OpenRamble", "GraphQL")
-
-        assertEquals(
-            "hello there. OpenRamble works with I and API",
-            ToneProfileEngine.format(
-                text = "Hello there. OpenRamble works with I and API.",
-                style = ToneStyle.CASUAL,
-                protectedTerms = protectedTerms,
-                useNative = false,
-            ),
-        )
-        // Abbreviations & ellipsis keep trailing period in casual mode.
-        assertEquals(
-            "see Dr.",
-            ToneProfileEngine.format("See Dr.", ToneStyle.CASUAL, useNative = false),
-        )
-        assertEquals(
-            "wait...",
-            ToneProfileEngine.format("Wait...", ToneStyle.CASUAL, useNative = false),
-        )
-        // Prose capitalizes sentence starts while preserving protected spans.
-        assertEquals(
-            "First sentence. Second sentence.",
-            ToneProfileEngine.format("first sentence. second sentence.", ToneStyle.PROSE, useNative = false),
-        )
-        // Literal leaves raw text untouched.
-        assertEquals(
-            "raw AS spoken.",
-            ToneProfileEngine.format("raw AS spoken.", ToneStyle.LITERAL, useNative = false),
-        )
-        // Auto resolves host package names cleanly.
+    fun eachAppGetsItsStyleAndThePillGoesThroughAll() {
         assertEquals(ToneStyle.CASUAL, ToneProfileEngine.resolveAutoStyle("org.telegram.messenger"))
         assertEquals(ToneStyle.CASUAL, ToneProfileEngine.resolveAutoStyle("com.whatsapp"))
         assertEquals(ToneStyle.PROSE, ToneProfileEngine.resolveAutoStyle("com.google.android.gm"))
-        assertEquals(
-            "hey on my way",
-            ToneProfileEngine.format(
-                text = "Hey on my way.",
-                style = ToneStyle.AUTO,
-                targetPackage = "org.telegram.messenger",
-                useNative = false,
-            ),
-        )
+        assertEquals(ToneStyle.PROSE, ToneProfileEngine.resolveAutoStyle("com.delta.airlines"))
+        assertEquals(ToneStyle.CASUAL, ToneProfileEngine.resolveAutoStyle("jp.naver.line.android"))
         // Style pill cycles deterministically.
         assertEquals(ToneStyle.CASUAL, ToneStyle.AUTO.nextPill())
         assertEquals(ToneStyle.PROSE, ToneStyle.CASUAL.nextPill())
@@ -157,24 +119,6 @@ class RoadmapAndroidFeaturesTest {
         assertNull(append(broken))
         assertEquals(merged, store.take(base.id))
         assertTrue(store.audioFileFor(merged)!!.exists())
-    }
-
-    @Test
-    fun shortenedWordsDoNotStartASentence() {
-        for ((said, kept) in listOf(
-            "и т. д. потом домой" to "И т. д. потом домой",
-            "это сделал я. потом ушёл" to "Это сделал я. Потом ушёл",
-            "so do I. we agree" to "So do I. We agree",
-            "bring apples etc. and call Dr. Smith. then go" to "Bring apples etc. and call Dr. Smith. Then go",
-        )) {
-            assertEquals(kept, ToneProfileEngine.format(said, ToneStyle.PROSE, useNative = false))
-        }
-        assertEquals(
-            "call Dr. Smith",
-            ToneProfileEngine.format("Call Dr. Smith.", ToneStyle.CASUAL, useNative = false),
-        )
-        assertEquals(ToneStyle.PROSE, ToneProfileEngine.resolveAutoStyle("com.delta.airlines"))
-        assertEquals(ToneStyle.CASUAL, ToneProfileEngine.resolveAutoStyle("jp.naver.line.android"))
     }
 
     // ---- Shape -----------------------------------------------------------------

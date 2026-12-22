@@ -202,18 +202,11 @@ class StringsTest {
             phrases(File(core, "lists.rs"), "BULLET_CUES")
         assertTrue("scratch that" in real && "новый пункт" in real)
 
-        val naming = listOf(
-            "settings_paragraphs_note",
-            "settings_corrections_note",
-            "guide_clean_body",
-        )
         for ((folder, strings) in translations + ("values" to english)) {
-            for (name in naming) {
-                val named = quoted(strings.strings.getValue(name))
-                assertTrue("$folder/$name names no phrase", named.isNotEmpty())
-                for (phrase in named) {
-                    assertTrue("$folder/$name names “$phrase”, which does nothing", phrase.lowercase() in real)
-                }
+            val named = quoted(strings.strings.getValue("guide_clean_body"))
+            assertTrue("$folder names no phrase", named.isNotEmpty())
+            for (phrase in named) {
+                assertTrue("$folder names “$phrase”, which does nothing", phrase.lowercase() in real)
             }
         }
     }

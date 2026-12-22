@@ -92,7 +92,7 @@ class ReedMotion(private val size: ReedField.Size, private val seed: Int = 7) {
 }
 
 /** Paints a field. One brush for the page and for the voice keyboard. */
-class ReedPainter(private val ink: Int, private val sun: Int, private val sunHigh: Int, private val density: Float) {
+class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHigh: Int, private val density: Float) {
     private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
     private val eraser = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
     private val path = Path()
@@ -102,7 +102,7 @@ class ReedPainter(private val ink: Int, private val sun: Int, private val sunHig
         val restore = canvas.save()
         canvas.scale(density, density)
         if (stage) canvas.saveLayer(0f, 0f, field.width.toFloat(), field.height.toFloat(), null)
-        if (stage) sun(canvas, field)
+        if (stage && sun != null) sun(canvas, field, sun)
         for (reed in field.reeds) {
             val shape = field.shape(reed) ?: continue
             brush.shader = null
@@ -169,7 +169,7 @@ class ReedPainter(private val ink: Int, private val sun: Int, private val sunHig
     }
 
     /** The sun is the recording light: up while the microphone is open. */
-    private fun sun(canvas: Canvas, field: ReedField) {
+    private fun sun(canvas: Canvas, field: ReedField, sun: Int) {
         val up = ReedField.ease(field.grown) * (1 - ReedField.ease(field.down))
         if (up <= 0) return
         val radius = (min(field.width * 0.8, field.height) * 0.145 * (1 + field.level * 0.06)).toFloat()
@@ -193,17 +193,24 @@ class ReedPainter(private val ink: Int, private val sun: Int, private val sunHig
     }
 }
 
-fun reedPainter(palette: BauspielPalette, density: Float, ink: Int = palette.ink.toArgb()) =
-    ReedPainter(ink = ink, sun = palette.live.toArgb(), sunHigh = Bauspiel.Brand.dot.toArgb(), density = density)
+/** Without [hasSun] the page itself shows that the microphone is open, or none is. */
+fun reedPainter(palette: BauspielPalette, density: Float, ink: Int = palette.ink.toArgb(), hasSun: Boolean = true) = ReedPainter(
+    ink = ink, sun = if (hasSun) palette.live.toArgb() else null, sunHigh = Bauspiel.Brand.dot.toArgb(), density = density,
+)
 
 /**
  * The recording, drawn. [level] is the loudness from the microphone, 0 to 1.
  * It says nothing to a screen reader: the words beside it do.
  */
 @Composable
-fun Reeds(phase: ReedField.Phase, level: Float, modifier: Modifier = Modifier) {
+fun Reeds(
+    phase: ReedField.Phase,
+    level: Float,
+    modifier: Modifier = Modifier,
+    size: ReedField.Size = ReedField.Size.STAGE,
+) {
     val palette = BauspielPaletteCurrent
-    val motion = remember { ReedMotion(ReedField.Size.STAGE) }
+    val motion = remember { ReedMotion(size) }
     val loud by rememberUpdatedState(level)
     var drawn by remember { mutableLongStateOf(0L) }
     val density = LocalDensity.current.density
@@ -224,9 +231,58 @@ fun Reeds(phase: ReedField.Phase, level: Float, modifier: Modifier = Modifier) {
             .scale(scaleX = if (rightToLeft) -1f else 1f, scaleY = 1f)
             .onSizeChanged { motion.grow((it.width / density).toDouble(), (it.height / density).toDouble()) }
             .drawWithCache {
-                val painter = reedPainter(palette, density)
+                // The small field has no room for a sun, so the reeds are red themselves.
+                val painter = reedPainter(palette, density, ink = (if (size == ReedField.Size.CAPSULE) palette.live else palette.ink).toArgb())
                 onDrawBehind {
                     // Read here, so that every frame is drawn without composing the page again.
+                    drawn
+                    drawIntoCanvas { canvas -> motion.field?.let { painter.draw(canvas.nativeCanvas, it) } }
+                }
+            },
+    )
+}
+
+/**
+ * The field of the welcome page. No microphone is open, so it has no sun and
+ * only a light breeze, and a finger that moves over the reeds strokes them.
+ */
+@Composable
+fun QuietReeds(modifier: Modifier = Modifier) {
+    val palette = BauspielPaletteCurrent
+    val density = LocalDensity.current.density
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val motion = remember { ReedMotion(ReedField.Size.STAGE).apply { turnTo(ReedField.Phase.LISTENING) } }
+    val moves = remember { ValueAnimator.areAnimatorsEnabled() }
+    var drawn by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        while (moves || drawn == 0L) {
+            withFrameNanos { now ->
+                motion.move(now, ReedField.breeze(motion.field?.time ?: 0.0).toFloat(), still = !moves)
+                if (motion.field != null) drawn = now
+            }
+        }
+    }
+    Spacer(
+        modifier
+            .clearAndSetSemantics {}
+            .scale(scaleX = if (rightToLeft) -1f else 1f, scaleY = 1f)
+            .onSizeChanged { motion.grow((it.width / density).toDouble(), (it.height / density).toDouble()) }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    do {
+                        val change = awaitPointerEvent().changes.first()
+                        val passed = change.uptimeMillis - change.previousUptimeMillis
+                        if (moves && passed > 0) {
+                            val speed = (change.position.x - change.previousPosition.x) / density * 1000.0 / passed
+                            motion.field?.brush((change.position.x / density).toDouble(), speed)
+                        }
+                    } while (change.pressed)
+                }
+            }
+            .drawWithCache {
+                val painter = reedPainter(palette, density, hasSun = false)
+                onDrawBehind {
                     drawn
                     drawIntoCanvas { canvas -> motion.field?.let { painter.draw(canvas.nativeCanvas, it) } }
                 }

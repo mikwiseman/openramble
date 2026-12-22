@@ -21352,12 +21352,12 @@
     ],
     "input" : "Hey there.",
     "mode" : "prose",
-    "name" : "tone casual: lowercase start and drop trailing period",
+    "name" : "tone casual: keeps the capital and drops the last full stop",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "hey there",
+    "text" : "Hey there",
     "toneProfile" : "casual"
   },
   {
@@ -21373,7 +21373,7 @@
     "spans" : [
 
     ],
-    "text" : "what do you think? ship it now!",
+    "text" : "What do you think? Ship it now!",
     "toneProfile" : "casual"
   },
   {
@@ -21422,12 +21422,12 @@
     ],
     "input" : "Поговорим с Alex. Запусти API...",
     "mode" : "prose",
-    "name" : "tone casual: preserves ellipsis and Russian casing rules",
+    "name" : "tone casual: keeps an ellipsis and Russian capitals",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "поговорим с Alex. запусти API...",
+    "text" : "Поговорим с Alex. Запусти API...",
     "toneProfile" : "casual"
   },
   {
@@ -21495,6 +21495,100 @@
     "toneProfile" : "prose"
   },
   {
+    "afterDictionary" : "привет. скинул презентацию",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "привет. скинул презентацию",
+    "mode" : "prose",
+    "name" : "tone casual: a take without one capital gets them",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет. Скинул презентацию",
+    "toneProfile" : "casual"
+  },
+  {
+    "afterDictionary" : "just to clarify what we do, i think i'm ready",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "just to clarify what we do, i think i'm ready",
+    "mode" : "prose",
+    "name" : "english I: a take without one capital",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Just to clarify what we do, I think I'm ready",
+    "toneProfile" : "casual"
+  },
+  {
+    "afterDictionary" : "the build broke and i want to look at it",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "the build broke and i want to look at it",
+    "mode" : "verbatim",
+    "name" : "english I: no style, as in an editor",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The build broke and I want to look at it"
+  },
+  {
+    "afterDictionary" : "Vi bor i København og i love",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Vi bor i København og i love",
+    "mode" : "prose",
+    "name" : "english I: other languages keep their word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Vi bor i København og i love",
+    "toneProfile" : "prose"
+  },
+  {
+    "afterDictionary" : "the loop is for i in range and the index i stays",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "the loop is for i in range and the index i stays",
+    "mode" : "verbatim",
+    "name" : "english I: a variable keeps its letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The loop is for i in range and the index i stays"
+  },
+  {
+    "afterDictionary" : "look at the tests, i think they fail",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "look at the tests, i think they fail",
+    "mode" : "verbatim",
+    "name" : "english I: a prompt typed into a terminal",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Look at the tests, I think they fail",
+    "toneProfile" : "codeTerminal"
+  },
+  {
     "afterDictionary" : "Call Dr. Smith. We can go.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -21507,7 +21601,7 @@
     "spans" : [
 
     ],
-    "text" : "call Dr. Smith. we can go",
+    "text" : "Call Dr. Smith. We can go",
     "toneProfile" : "casual"
   },
   {
@@ -21523,7 +21617,7 @@
     "spans" : [
 
     ],
-    "text" : "git status",
+    "text" : "Git status",
     "toneProfile" : "codeTerminal"
   },
   {
@@ -21539,7 +21633,7 @@
     "spans" : [
 
     ],
-    "text" : "run tests. echo hello",
+    "text" : "Run tests. echo hello",
     "toneProfile" : "codeTerminal"
   },
   {
@@ -21560,7 +21654,7 @@
         "text" : "./scripts/check.sh"
       }
     ],
-    "text" : "check ./scripts/check.sh",
+    "text" : "Check ./scripts/check.sh",
     "toneProfile" : "codeTerminal"
   },
   {
