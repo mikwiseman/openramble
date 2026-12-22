@@ -117,6 +117,12 @@ fun RootScreen(
     val ui by container.dictation.ui.collectAsState()
     val palette = BauspielPaletteCurrent
 
+    // An empty page for a moment, rather than an empty list or the first run of someone who had it long ago.
+    if (!container.takeStore.ready.collectAsState().value) {
+        Box(Modifier.fillMaxSize().background(palette.page))
+        return
+    }
+
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }

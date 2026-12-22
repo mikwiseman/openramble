@@ -38,7 +38,7 @@ class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = AppSettings(app)
     val engine = SpeechEngine()
-    val takeStore = TakeStore(File(app.filesDir, "takes"), Executors.newSingleThreadExecutor())
+    val takeStore = Executors.newSingleThreadExecutor().let { TakeStore(File(app.filesDir, "takes"), it, it) }
     val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
     lateinit var dictation: DictationController
         private set

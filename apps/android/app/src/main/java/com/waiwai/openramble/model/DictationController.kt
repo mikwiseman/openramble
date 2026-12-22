@@ -336,8 +336,10 @@ class DictationController(
     }
 
     init {
-        store.recoverUnlisted(keep = settings.state.value.keepDictations != KeepDictations.NEVER)
-        applyRetention()
+        store.open {
+            store.recoverUnlisted(keep = settings.state.value.keepDictations != KeepDictations.NEVER)
+            applyRetention()
+        }
     }
 
     private var activeTakeId: String? = null

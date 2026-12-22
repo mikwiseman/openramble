@@ -13,11 +13,14 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Local-only store for takes and their WAV recordings under `filesDir/takes/`.
  * Atomic writes keep metadata safe against process kills. [disk] is one thread
- * that writes: what is asked first is done first.
+ * that writes: what is asked first is done first. [reader] reads the list, away
+ * from the thread that draws. Whoever changes the list before it is there reads it
+ * first, so a dictation spoken right at the start joins the others.
  */
 class TakeStore(
     private val rootDir: File,
     private val disk: Executor = Executor { it.run() },
+    private val reader: Executor = Executor { it.run() },
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -41,6 +44,17 @@ class TakeStore(
     /** The list could not be read, so a file that is not in it proves nothing. */
     private var listUnreadable = false
 
+    @Volatile
+    private var loaded = false
+
+    private val _ready = MutableStateFlow(false)
+
+    /** The list has been read and put in order. Until then an empty one means nothing. */
+    val ready: StateFlow<Boolean> = _ready.asStateFlow()
+
+    /** Sound written since the app started. It is nobody's leftover, though the list may not name it yet. */
+    private val ownSound = HashSet<String>()
+
     private val _unsaved = MutableStateFlow(false)
 
     /** The newest list is not on the disk, most likely because the disk is full. The next change tries again. */
@@ -50,9 +64,14 @@ class TakeStore(
     private val waiting = AtomicReference<List<Take>?>(null)
 
     init {
-        rootDir.mkdirs()
-        rootDir.listFiles { file -> file.name.startsWith(TEMPORARY) }?.forEach { it.delete() }
+        reader.execute(::load)
+    }
+
+    /** Puts the list in order once it is read, and then shows it. */
+    fun open(putInOrder: () -> Unit) = reader.execute {
         load()
+        runCatching(putInOrder)
+        _ready.value = true
     }
 
     fun audioFileFor(take: Take): File? {
@@ -63,21 +82,25 @@ class TakeStore(
 
     fun newAudioFile(id: String): File {
         rootDir.mkdirs()
-        return File(rootDir, "$id.wav")
+        return own(File(rootDir, "$id.wav"))
     }
+
+    private fun own(sound: File): File = sound.also { synchronized(ownSound) { ownSound += it.name } }
+
+    private fun isLeftover(sound: File): Boolean = synchronized(ownSound) { sound.name !in ownSound }
 
     /** Sound that must not outlive the app: what is left of it is deleted at the next start. */
     fun newTemporaryAudioFile(id: String): File = newAudioFile("$TEMPORARY$id")
 
     /** Marks a recording for deletion at the next start, should the app be ended before it is deleted here. */
     fun setAside(audio: File): File {
-        val aside = File(rootDir, TEMPORARY + audio.name)
+        val aside = own(File(rootDir, TEMPORARY + audio.name))
         return if (audio.renameTo(aside)) aside else audio
     }
 
     /** Takes [setAside] back. */
     fun takeBack(audio: File): File {
-        val back = File(rootDir, audio.name.removePrefix(TEMPORARY))
+        val back = own(File(rootDir, audio.name.removePrefix(TEMPORARY)))
         return if (audio.renameTo(back)) back else audio
     }
 
@@ -94,12 +117,14 @@ class TakeStore(
     /** Writes a paused recording down. It joins the list only if the app is ended before [release]. */
     @Synchronized
     fun hold(take: Take) {
+        load()
         held = take
         commit(_takes.value)
     }
 
     @Synchronized
     fun release() {
+        load()
         if (held == null) return
         held = null
         commit(_takes.value)
@@ -111,8 +136,9 @@ class TakeStore(
      */
     @Synchronized
     fun recoverUnlisted(keep: Boolean) {
+        load()
         val listed = _takes.value.mapNotNullTo(HashSet()) { it.audioFileName }
-        val lost = rootDir.listFiles { file -> file.extension == "wav" && file.name !in listed }.orEmpty()
+        val lost = rootDir.listFiles { file -> file.extension == "wav" && file.name !in listed && isLeftover(file) }.orEmpty()
         val recovered = lost.mapNotNull { file ->
             // A longer name is two joined parts, and each part has a take of its own.
             val id = file.nameWithoutExtension
@@ -137,6 +163,7 @@ class TakeStore(
 
     @Synchronized
     fun add(take: Take) {
+        load()
         if (held?.id == take.id) held = null
         val updated = listOf(take) + _takes.value.filterNot { it.id == take.id }
         commit(updated)
@@ -148,6 +175,7 @@ class TakeStore(
             _temporary.value = _temporary.value.map { if (it.id == id) transform(it) else it }
             return
         }
+        load()
         val updated = _takes.value.map { if (it.id == id) transform(it) else it }
         commit(updated)
     }
@@ -159,6 +187,7 @@ class TakeStore(
             shown.audioFileName?.let { File(rootDir, it).delete() }
             return
         }
+        load()
         val existing = _takes.value.firstOrNull { it.id == id }
         val updated = _takes.value.filterNot { it.id == id }
         commit(updated)
@@ -167,6 +196,7 @@ class TakeStore(
 
     @Synchronized
     fun clearAll() {
+        load()
         val old = _takes.value
         commit(emptyList())
         deleteAudio(old)
@@ -193,11 +223,14 @@ class TakeStore(
         deleteAudio(drop)
     }
 
+    /** Reads the list once. Whoever comes second waits until the first is done. */
+    @Synchronized
     private fun load() {
-        if (!indexFile.exists()) {
-            _takes.value = emptyList()
-            return
-        }
+        if (loaded) return
+        loaded = true
+        rootDir.mkdirs()
+        rootDir.listFiles { file -> file.name.startsWith(TEMPORARY) && isLeftover(file) }?.forEach { it.delete() }
+        if (!indexFile.exists()) return
         val parsed = runCatching {
             json.decodeFromString<List<Take>>(indexFile.readText())
         }.getOrElse {
