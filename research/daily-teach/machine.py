@@ -204,7 +204,7 @@ def texts(s, limits, pack, book, keep, today, say, sleep=time.sleep):
             finally:
                 off = switch_off(s, m, sleep)
                 if off:
-                    row["minutes"] = round((time.time() - begin) / 60, 1) if asked is not None else 0
+                    row["minutes"] = max(.1, round((time.time() - begin) / 60, 1)) if asked is not None else 0     # 0 means there was no machine
                     row["cost"] = round(hour * row["minutes"] / 60, 2)
                     say(f"The machine is off. Cost about ${row['cost']:.2f}")
                 else:
