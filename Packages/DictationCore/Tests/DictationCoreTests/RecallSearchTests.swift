@@ -3,6 +3,16 @@ import XCTest
 
 @MainActor
 final class RecallSearchTests: XCTestCase {
+    /// What a search looks through, which changes under it.
+    private final class Library {
+        var documents: [RecallDocument]
+        var stops = false
+        init(_ documents: [RecallDocument] = []) { self.documents = documents }
+        func find(_ words: String) -> RecallResults? {
+            stops ? nil : LocalRambleRecallIndex(documents: documents).find(words)
+        }
+    }
+
     private let document = RecallDocument(id: UUID(), createdAt: Date(), text: "The train leaves at nine, platform four.")
 
     private func until(_ done: () -> Bool) async {
@@ -46,24 +56,23 @@ final class RecallSearchTests: XCTestCase {
     }
 
     func testAChangedLibraryIsSearchedForTheSameWords() async {
-        var documents: [RecallDocument] = []
-        let search = RecallSearch { LocalRambleRecallIndex(documents: documents).find($0) }
+        let library = Library()
+        let search = RecallSearch { library.find($0) }
         search.query = "platform"
         await until { search.results != nil }
         XCTAssertEqual(search.results?.isEmpty, true)
-        documents = [document]
+        library.documents = [document]
         search.lookAgain()
         await until { search.results?.isEmpty == false }
         XCTAssertEqual(search.results?.exact.map(\.id), [document.id])
     }
 
     func testASearchThatWasStoppedKeepsWhatIsShown() async {
-        var stops = false
-        let index = LocalRambleRecallIndex(documents: [document])
-        let search = RecallSearch { stops ? nil : index.find($0) }
+        let library = Library([document])
+        let search = RecallSearch { library.find($0) }
         search.query = "platform"
         await until { search.results != nil }
-        stops = true
+        library.stops = true
         search.lookAgain()
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(search.results?.exact.count, 1)
