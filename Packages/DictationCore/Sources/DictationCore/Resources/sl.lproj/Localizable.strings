@@ -199,7 +199,7 @@
 "Opens screen recording choices" = "Odpre možnosti snemanja zaslona";
 "Opens the folder holding the kept audio" = "Odpre mapo z ohranjenim zvokom";
 "Others" = "Sogovorniki";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, prilagojen na podlagi modelov Parakeet Ultra © Moondream in Parakeet TDT 0.6B v3 © NVIDIA, z licenco CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, prilagojen na podlagi modelov Parakeet Ultra © Moondream in Parakeet TDT 0.6B v3 © NVIDIA, z licenco CC BY-SA 4.0.";
 "Pause" = "Premor";
 "Pause recording" = "Začasno ustavi snemanje";
 "Paused" = "Začasno ustavljeno";

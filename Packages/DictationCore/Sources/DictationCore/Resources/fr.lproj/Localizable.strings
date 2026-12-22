@@ -199,7 +199,7 @@
 "Opens screen recording choices" = "Ouvre les options d’enregistrement de l’écran";
 "Opens the folder holding the kept audio" = "Ouvre le dossier contenant l’audio conservé";
 "Others" = "Interlocuteurs";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, affiné à partir de Parakeet Ultra © Moondream et de Parakeet TDT 0.6B v3 © NVIDIA, sous licence CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, affiné à partir de Parakeet Ultra © Moondream et de Parakeet TDT 0.6B v3 © NVIDIA, sous licence CC BY-SA 4.0.";
 "Pause" = "Pause";
 "Pause recording" = "Suspendre l’enregistrement";
 "Paused" = "En pause";

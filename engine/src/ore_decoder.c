@@ -63,13 +63,15 @@ static int is_lang_tag(const char * p, size_t n) {
     return reg >= 2 && reg <= 4 && i == end;
 }
 
+int ore_piece_is_unknown(const struct ore_model * m, int id) {
+    if (id < 0 || id >= m->vocab.n_tokens) return 0;
+    return id == m->vocab.unk_id || (m->vocab.piece_len[id] == 5 && memcmp(m->vocab.piece[id], "<unk>", 5) == 0);
+}
+
 int ore_piece_is_special(const struct ore_model * m, int id) {
     if (id < 0 || id >= m->vocab.n_tokens) return 1;
-    const char * p = m->vocab.piece[id];
-    const size_t n = m->vocab.piece_len[id];
-    if (m->vocab.type[id] == 3 || m->vocab.type[id] == 2 || id == m->vocab.unk_id) return 1;
-    if (n == 5 && memcmp(p, "<unk>", 5) == 0) return 1;
-    return is_lang_tag(p, n);
+    if (m->vocab.type[id] == 3 || m->vocab.type[id] == 2 || ore_piece_is_unknown(m, id)) return 1;
+    return is_lang_tag(m->vocab.piece[id], m->vocab.piece_len[id]);
 }
 
 // ---- encoding a term into pieces (SentencePiece BPE) -----------------------------

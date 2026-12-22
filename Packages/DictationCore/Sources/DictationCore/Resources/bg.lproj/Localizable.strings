@@ -199,7 +199,7 @@
 "Opens screen recording choices" = "Отваря опциите за запис на екрана";
 "Opens the folder holding the kept audio" = "Отваря папката със запазения звук";
 "Others" = "Събеседници";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, дообучен върху Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лиценз CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, дообучен върху Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лиценз CC BY-SA 4.0.";
 "Pause" = "Пауза";
 "Pause recording" = "Пауза на записа";
 "Paused" = "На пауза";
