@@ -288,7 +288,9 @@ struct VoiceLockTeachingView: View {
                     .bauspiel(Bauspiel.Typography.label)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
+                    // Two lines inside the ring rather than one across it.
+                    .frame(width: 100)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if isListening {
                 Text(L10n.tr("%@ of 12 s", String(min(12, Int(enrolledSeconds)))))
                     .bauspiel(Bauspiel.Typography.label)
@@ -352,17 +354,26 @@ struct VoiceLockTeachingView: View {
     }
 
     private func feedbackRow(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            Text(text)
-                .bauspiel(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-
+        let said = Text(text)
+            .bauspiel(Bauspiel.Typography.note)
+            .foregroundStyle(Bauspiel.Palette.ink)
+        return Group {
             if isMicrophoneDenied {
-                Button(L10n.tr("Open System Settings")) {
+                let button = Button(L10n.tr("Open System Settings")) {
                     state.openMicrophoneSettings()
                 }
                 .buttonStyle(SoftButtonStyle())
+                .fixedSize()
+                // Under the words where a language is too long for one line.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { said.fixedSize(); button }
+                    VStack(alignment: embeddedInOnboarding ? .leading : .center, spacing: 8) {
+                        said.fixedSize(horizontal: false, vertical: true)
+                        button
+                    }
+                }
+            } else {
+                said.fixedSize(horizontal: false, vertical: true)
             }
         }
     }
