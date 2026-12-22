@@ -627,6 +627,7 @@ if [[ -d web/ramble ]]; then
     rest=$(sed -E \
       -e 's/fetch\((new URL\()?["`]\.\/[^)]*\)//g' \
       -e 's/ href="page\.json" as="fetch"//' \
+      -e 's/ content="https:\/\/ramble\.is\/[^"]*"//' \
       -e 's/ href="https:\/\/(ramble\.is|apps\.apple\.com|play\.google\.com)[^"]*"//g' \
       -e "s/^(web\/ramble\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
     [[ "$hit" == web/ramble/model.js:* ]] && rest="${rest/fetch(model.address, /}"

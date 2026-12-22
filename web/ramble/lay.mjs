@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const desktop = join(here, "../../apps/desktop");
-const OWN = ["mark.svg", "page.css", "app.js", "worker.js", "model.js", "microphone.js", "ear.js"];
+const OWN = ["mark.svg", "cover.jpg", "page.css", "app.js", "worker.js", "model.js", "microphone.js", "ear.js"];
 const SHARED = ["tokens.css", "blocks.css", "appearance.js", "field.js", "reeds.js", "l10n.mjs"];
 const FONTS = /^Onest-(Regular|Medium|OFL)\./;
 const RIGHT = ["he"];
