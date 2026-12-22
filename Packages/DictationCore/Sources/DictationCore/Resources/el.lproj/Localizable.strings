@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη.";
 "Marks this moment in a dictation or a recording." = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή.";
 "Words stay hidden while “%@” is on." = "Οι λέξεις μένουν κρυφές όσο είναι ενεργό το «%@».";
+"Connected" = "Συνδέθηκε";
+"Until it is here, dictations wait in History." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στο Ιστορικό.";
+"Your voice couldn't be saved on this Mac." = "Δεν ήταν δυνατή η αποθήκευση της φωνής σας σε αυτό το Mac.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Το Voice Lock δεν είναι διαθέσιμο. Ελέγξτε το στις Ρυθμίσεις.";

@@ -42,7 +42,8 @@ engine() {
   done
   emcc "${flags[@]}" "$objects"/*.o -o "$OUT/$name.js" \
     -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker -sFILESYSTEM=0 \
-    -sEXPORTED_RUNTIME_METHODS=UTF8ToString,wasmMemory \
+    -sEXPORTED_RUNTIME_METHODS=UTF8ToString,wasmMemory,PThread \
+    -sINCOMING_MODULE_JS_API=mainScriptUrlOrBlob \
     -sINITIAL_MEMORY=640MB -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=2GB \
     -sSTACK_SIZE=4MB -sDEFAULT_PTHREAD_STACK_SIZE=2MB -sPTHREAD_POOL_SIZE='Module["threads"]' \
     -Wno-pthreads-mem-growth

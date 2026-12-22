@@ -101,6 +101,9 @@ struct DictationDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { player.stopIfPlaying(entry.id) }
+        .onChange(of: state.shapeProblem?.message) { _, problem in
+            if let problem { AccessibilityNotification.Announcement(problem).post() }
+        }
         .modifier(
             OfflineTranslationBridgeModifier(
                 trigger: translationTrigger,
@@ -162,6 +165,7 @@ struct DictationDetail: View {
                 Button {
                     guard state.copyWords(translation.text) else { return }
                     copiedTranslation = true
+                    AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
                     Task { @MainActor in
                         try? await Task.sleep(for: .seconds(1.5))
                         copiedTranslation = false
@@ -260,7 +264,6 @@ struct DictationDetail: View {
                     .buttonStyle(SoftButtonStyle())
                     .disabled(state.isRetranscribing)
                     .help(L10n.tr("Transcribe this audio again"))
-                    .accessibilityLabel(L10n.tr("Transcribe this audio again"))
             }
         } else {
             Text(L10n.mac("Audio unavailable"))

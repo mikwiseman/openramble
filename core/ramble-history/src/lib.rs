@@ -16,21 +16,12 @@ pub mod stats;
 
 pub use ramble_model::ReferenceDate;
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
-/// How many takes are kept when nobody chose a number: all of them, as the
-/// Mac does. The time setting ("Keep dictations") is what bounds the history;
-/// with it at Forever nothing is deleted for the person.
-pub const DEFAULT_LIMIT: usize = KEEP_ALL;
-
-/// The most that may be kept, whatever a setting says.
-///
-/// The number has to stay finite: this is audio, and the folder is the only
-/// thing standing between a retention setting and a disk.
-pub const MAXIMUM_LIMIT: usize = 50;
-
 /// No count: every dictation stays until it is deleted or the time setting
-/// lets it go.
+/// ("Keep dictations") lets it go. With that at Forever nothing is deleted for
+/// the person.
 pub const KEEP_ALL: usize = 0;
 
 fn is_false(value: &bool) -> bool {
@@ -87,10 +78,33 @@ impl HistoryStore {
         serde_json::from_slice(&bytes).unwrap_or_default()
     }
 
+    /// What is stored, to be written back with a change. An index that is there
+    /// and cannot be read now, as when another program holds it on Windows, is
+    /// an error: taking it for empty would write the change over everything.
+    fn stored(&self) -> std::io::Result<Vec<HistoryEntry>> {
+        match std::fs::read(self.index_path()) {
+            Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Replace the index in one step, as the Mac does, so that a computer that
+    /// stops in the middle keeps the old one whole.
     fn write(&self, entries: &[HistoryEntry]) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.directory)?;
         let json = serde_json::to_vec(entries).map_err(std::io::Error::other)?;
-        std::fs::write(self.index_path(), json)
+        let new = self.directory.join("history.json.new");
+        let written = std::fs::File::create(&new)
+            .and_then(|mut file| {
+                file.write_all(&json)?;
+                file.sync_all()
+            })
+            .and_then(|()| std::fs::rename(&new, self.index_path()));
+        if written.is_err() {
+            let _ = std::fs::remove_file(&new);
+        }
+        written
     }
 
     /// The audio for an entry, if the file is still there.
@@ -102,8 +116,9 @@ impl HistoryStore {
 
     /// Record a finished dictation, moving its audio in beside the transcript.
     ///
-    /// Blank text is not a dictation and is not recorded — otherwise every silent
-    /// take would leave an empty row.
+    /// Blank text is a take that came to no words. It is kept for its sound, to
+    /// be recognized again, so without the sound there is nothing to keep, and a
+    /// sound that cannot be copied is an error rather than a row with nothing in it.
     pub fn record(
         &self,
         text: &str,
@@ -124,21 +139,29 @@ impl HistoryStore {
         id: String,
         voice_lock_suppressed: bool,
     ) -> std::io::Result<Vec<HistoryEntry>> {
-        if text.trim().is_empty() {
+        let wordless = text.trim().is_empty();
+        if wordless && audio.is_none() {
             return Ok(self.load());
         }
         std::fs::create_dir_all(&self.directory)?;
 
-        let audio_file_name = match audio {
-            Some(source) => {
-                let name = format!("{id}.wav");
-                std::fs::copy(source, self.directory.join(&name))?;
-                Some(name)
+        let mut entries = self.stored()?;
+        let mut audio_file_name = None;
+        if let Some(source) = audio {
+            let name = format!("{id}.wav");
+            let stored = self.directory.join(&name);
+            match std::fs::copy(source, &stored) {
+                Ok(_) => audio_file_name = Some(name),
+                Err(error) => {
+                    let _ = std::fs::remove_file(stored);
+                    // A take that cannot be copied must not cost the person the text.
+                    if wordless {
+                        return Err(error);
+                    }
+                }
             }
-            None => None,
-        };
+        }
 
-        let mut entries = self.load();
         // Newest first: that is the one someone is looking for.
         entries.insert(
             0,
@@ -155,15 +178,20 @@ impl HistoryStore {
         Ok(entries)
     }
 
-    /// Apply a retention setting to what is already stored.
-    ///
-    /// Lowering the setting has to act on the existing history, not only on what
-    /// arrives next — otherwise a person who reduces it keeps everything they
-    /// were trying to remove.
-    pub fn apply_limit(&self, limit: usize) -> std::io::Result<Vec<HistoryEntry>> {
-        let mut entries = self.load();
-        self.trim(&mut entries, limit)?;
-        self.write(&entries)?;
+    /// Put new text on an entry and leave its date and its sound alone: the
+    /// take was recognized again. An entry that is gone stays gone.
+    pub fn replace_text(
+        &self,
+        id: &str,
+        text: &str,
+        voice_lock_suppressed: bool,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
+        let mut entries = self.stored()?;
+        if let Some(entry) = entries.iter_mut().find(|entry| entry.id == id) {
+            entry.text = text.trim().to_string();
+            entry.voice_lock_suppressed = voice_lock_suppressed;
+            self.write(&entries)?;
+        }
         Ok(entries)
     }
 
@@ -173,7 +201,7 @@ impl HistoryStore {
         max_age_secs: f64,
         now: ReferenceDate,
     ) -> std::io::Result<Vec<HistoryEntry>> {
-        let mut entries = self.load();
+        let mut entries = self.stored()?;
         let before = entries.len();
         let cutoff = now.0 - max_age_secs;
         entries.retain(|entry| {
@@ -200,7 +228,6 @@ impl HistoryStore {
         if limit == KEEP_ALL {
             return Ok(());
         }
-        let limit = limit.min(MAXIMUM_LIMIT);
         for evicted in entries.iter().skip(limit) {
             if let Some(name) = &evicted.audio_file_name {
                 let _ = std::fs::remove_file(self.directory.join(name));
@@ -211,7 +238,7 @@ impl HistoryStore {
     }
 
     pub fn delete(&self, id: &str) -> std::io::Result<Vec<HistoryEntry>> {
-        let mut entries = self.load();
+        let mut entries = self.stored()?;
         if let Some(position) = entries.iter().position(|entry| entry.id == id) {
             let removed = entries.remove(position);
             if let Some(name) = removed.audio_file_name {
@@ -230,16 +257,6 @@ impl HistoryStore {
             }
         }
         self.write(&[])
-    }
-
-    /// A stored retention value, made safe.
-    pub fn effective_limit(stored: Option<i64>) -> usize {
-        match stored {
-            // A number someone chose stays, finite. Zero or nothing means no
-            // count; the way to keep nothing is to turn history off.
-            Some(value) if value > 0 => (value as usize).min(MAXIMUM_LIMIT),
-            _ => KEEP_ALL,
-        }
     }
 }
 
@@ -286,12 +303,44 @@ mod tests {
     }
 
     #[test]
-    fn blank_text_is_not_a_dictation() {
+    fn blank_text_without_sound_is_not_a_dictation() {
         let (_directory, store) = store();
         let entries = store
             .record("   \n ", None, 5, at(1.0), "a".into())
             .unwrap();
         assert!(entries.is_empty());
+    }
+
+    /// A take whose recognition failed has its sound and no words yet. The
+    /// words come when it is recognized again, and nothing else changes.
+    #[test]
+    fn a_take_without_words_is_kept_for_its_sound() {
+        let (directory, store) = store();
+        let source = wav(directory.path(), "source.wav");
+        store
+            .record("", Some(&source), KEEP_ALL, at(1.0), "a".into())
+            .unwrap();
+        let kept = store.load().remove(0);
+        assert_eq!((kept.text.as_str(), kept.date), ("", at(1.0)));
+        let sound = store.audio_path(&kept).expect("the sound is there");
+
+        store.replace_text("a", " Ship it Friday. ", false).unwrap();
+        store.replace_text("gone", "Nobody.", false).unwrap();
+        let rows = store.load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "Ship it Friday.");
+        assert_eq!(rows[0].date, at(1.0));
+        assert_eq!(store.audio_path(&rows[0]), Some(sound));
+    }
+
+    #[test]
+    fn a_take_with_neither_words_nor_sound_is_an_error_and_no_row() {
+        let (directory, store) = store();
+        let missing = directory.path().join("missing.wav");
+        assert!(store
+            .record("", Some(&missing), KEEP_ALL, at(1.0), "a".into())
+            .is_err());
+        assert!(store.load().is_empty());
     }
 
     /// "Keep dictations: Forever" keeps every one, with its audio. The fixed
@@ -317,7 +366,6 @@ mod tests {
         assert!(entries
             .iter()
             .all(|entry| store.audio_path(entry).is_some()));
-        assert_eq!(store.apply_limit(KEEP_ALL).unwrap().len(), 60);
     }
 
     #[test]
@@ -359,24 +407,6 @@ mod tests {
             !stored.exists(),
             "the evicted take's audio is still on disk"
         );
-    }
-
-    #[test]
-    fn lowering_the_limit_acts_on_what_is_already_stored() {
-        let (_directory, store) = store();
-        for index in 0..6 {
-            store
-                .record(
-                    &format!("take {index}"),
-                    None,
-                    10,
-                    at(index as f64),
-                    index.to_string(),
-                )
-                .unwrap();
-        }
-        assert_eq!(store.apply_limit(2).unwrap().len(), 2);
-        assert_eq!(store.load()[0].text, "take 5");
     }
 
     #[test]
@@ -435,13 +465,52 @@ mod tests {
         assert!(store.load().is_empty());
     }
 
+    /// The Mac keeps the text when the take cannot be copied; so does this.
     #[test]
-    fn the_retention_setting_keeps_all_unless_a_number_was_chosen() {
-        assert_eq!(HistoryStore::effective_limit(None), KEEP_ALL);
-        assert_eq!(HistoryStore::effective_limit(Some(0)), KEEP_ALL);
-        assert_eq!(HistoryStore::effective_limit(Some(-3)), KEEP_ALL);
-        assert_eq!(HistoryStore::effective_limit(Some(20)), 20);
-        assert_eq!(HistoryStore::effective_limit(Some(10_000)), MAXIMUM_LIMIT);
+    fn a_take_that_cannot_be_copied_still_keeps_its_text() {
+        let (directory, store) = store();
+        let gone = directory.path().join("gone.wav");
+        let entries = store
+            .record("said", Some(&gone), KEEP_ALL, at(1.0), "a".into())
+            .unwrap();
+        assert_eq!(entries[0].text, "said");
+        assert_eq!(entries[0].audio_file_name, None);
+        assert!(!directory.path().join("a.wav").exists());
+    }
+
+    /// The index is replaced in one step: what cannot be written leaves the old
+    /// one whole, and nothing half-written stays behind.
+    #[test]
+    fn an_index_that_cannot_be_written_leaves_the_old_one() {
+        let (directory, store) = store();
+        store
+            .record("first", None, KEEP_ALL, at(1.0), "a".into())
+            .unwrap();
+        // a folder in the way of the new file
+        std::fs::create_dir(directory.path().join("history.json.new")).unwrap();
+        assert!(store
+            .record("second", None, KEEP_ALL, at(2.0), "b".into())
+            .is_err());
+        assert_eq!(store.load().len(), 1);
+        std::fs::remove_dir(directory.path().join("history.json.new")).unwrap();
+        store
+            .record("second", None, KEEP_ALL, at(2.0), "b".into())
+            .unwrap();
+        assert_eq!(store.load().len(), 2);
+        assert!(!directory.path().join("history.json.new").exists());
+    }
+
+    /// An index that is there but cannot be read is not an empty history.
+    #[test]
+    fn an_index_that_cannot_be_read_is_not_written_over() {
+        let (directory, store) = store();
+        // reading a folder fails with something other than "not found"
+        std::fs::create_dir_all(directory.path().join("history.json")).unwrap();
+        assert!(store
+            .record("take", None, KEEP_ALL, at(1.0), "a".into())
+            .is_err());
+        assert!(store.delete("a").is_err());
+        assert!(store.load().is_empty());
     }
 
     /// A history written by the Mac must read here, dates included.

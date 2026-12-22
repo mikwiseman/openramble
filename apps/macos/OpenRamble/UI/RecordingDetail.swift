@@ -22,6 +22,7 @@ struct RecordingDetail: View {
     @FocusState private var titleIsFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -179,6 +180,7 @@ struct RecordingDetail: View {
                         .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
                     if isTitleHovered {
                         ToolIcon(symbol: "pencil")
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -257,13 +259,14 @@ struct RecordingDetail: View {
 
             if !state.meetingNotes(for: recording.id).isEmpty {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                         showsNotesPane.toggle()
                     }
                 } label: {
                     ToolLabel(L10n.tr("Notes"), symbol: "doc.text", done: showsNotesPane)
                 }
                 .buttonStyle(SoftButtonStyle())
+                .accessibilityAddTraits(showsNotesPane ? .isSelected : [])
             }
 
             if state.diarizationModelState.isReady,
@@ -310,7 +313,7 @@ struct RecordingDetail: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                             isSummaryExpanded.toggle()
                         }
                     } label: {
@@ -324,12 +327,14 @@ struct RecordingDetail: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(isSummaryExpanded ? L10n.tr("On") : L10n.tr("Off"))
 
                     Spacer(minLength: 8)
 
                     Button {
                         guard state.copySummary(recording.id) else { return }
                         copiedSummary = true
+                        AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
                         Task {
                             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copiedSummary = false
@@ -714,6 +719,8 @@ private struct PageTool: View {
                     ToolLabel(L10n.tr("Make a page"), symbol: "square.and.arrow.up")
                 }
                 .buttonStyle(SoftButtonStyle())
+                // One page at a time: a press while another is made did nothing.
+                .disabled(state.recordingPage?.step == .making)
                 .help(L10n.tr("One file with the words and the sound. It opens in any browser."))
             case .making:
                 AtWork(L10n.tr("Making the page…"))

@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Voice Lock potřebuje ještě jedno malé stažení.";
 "Marks this moment in a dictation or a recording." = "Označí tento okamžik v diktování nebo nahrávce.";
 "Words stay hidden while “%@” is on." = "Slova zůstanou skrytá, dokud je zapnuto „%@“.";
+"Connected" = "Propojeno";
+"Until it is here, dictations wait in History." = "Do té doby diktování čekají v historii.";
+"Your voice couldn't be saved on this Mac." = "Váš hlas se na tomto Macu nepodařilo uložit.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock není dostupný. Zkontrolujte ho v Nastavení.";

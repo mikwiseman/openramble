@@ -4,7 +4,7 @@
     <string name="action_back">Tilbage</string>
     <string name="action_close">Luk</string>
     <string name="action_cancel">Annuller</string>
-    <string name="action_done">OK</string>
+    <string name="action_done">Færdig</string>
     <string name="action_delete">Slet</string>
     <string name="action_remove">Fjern</string>
     <string name="action_try_again">Prøv igen</string>
@@ -26,7 +26,7 @@
     <string name="home_empty_title">Tryk og tal.</string>
     <string name="home_search_placeholder">Søg i dikteringer</string>
     <string name="home_close_search">Luk søgning</string>
-    <string name="home_no_matches">Ingen dikteringer passer.</string>
+    <string name="home_no_matches">Ingen matchende dikteringer.</string>
     <string name="history_similar">Lignende</string>
     <string name="home_menu_open_file">Tilføj lyd eller video</string>
     <string name="guide_title">Sådan virker Ramble</string>
@@ -48,15 +48,18 @@
     <string name="failure_recording_missing">Optagelsen mangler.</string>
     <string name="failure_file_no_sound">Der er ingen lyd i denne fil.</string>
     <string name="failure_file_not_on_phone">Kun filer, der ligger på denne telefon, kan åbnes.</string>
-    <string name="failure_file_unreadable">Denne fil kunne ikke åbnes i Ramble.</string>
+    <string name="failure_file_unreadable">Ramble kunne ikke åbne den fil.</string>
+    <string name="failure_no_space">Der er ikke nok ledig plads på denne telefon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofonen er slået fra</string>
-    <string name="notice_model_getting_ready">Talemodellen gør sig stadig klar.</string>
+    <string name="notice_model_getting_ready">Talemodellen gøres stadig klar.</string>
     <string name="notice_too_short">For kort til at høre noget.</string>
     <string name="notice_model_needed_for_files">Hent talemodellen først, og åbn så filen.</string>
     <string name="notice_model_not_opened">Talemodellen kunne ikke åbnes.</string>
     <string name="notice_microphone_failed">Mikrofonen kunne ikke startes.</string>
+    <string name="notice_microphone_stopped">Mikrofonen stoppede. Ramble skriver ned, hvad den hørte.</string>
+    <string name="notice_words_in_ramble">Ordene venter i Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Talemodellen hentes én gang og bliver på denne telefon.</string>
@@ -68,8 +71,8 @@
         <item quantity="one">Ca. %1$d min tilbage</item>
         <item quantity="other">Ca. %1$d min tilbage</item>
     </plurals>
-    <string name="setup_checking">Kontrollerer modellen</string>
-    <string name="setup_failed_stopped">Overførslen stoppede. Tjek forbindelsen, og prøv igen.</string>
+    <string name="setup_checking">Kontrollerer overførslen</string>
+    <string name="setup_failed_stopped">Overførslen stoppede. Tjek din forbindelse, og prøv igen.</string>
     <string name="setup_failed_damaged">Talemodellen er beskadiget. Hent den igen.</string>
 
     <!-- ===== One take on its own page ===== -->
@@ -79,8 +82,6 @@
     <string name="take_write_again">Transskriber igen</string>
     <string name="take_share_audio">Del lyd</string>
     <string name="take_share_text">Del tekst</string>
-    <string name="take_delete_title">Slet denne diktering?</string>
-    <string name="take_delete_body">Ordene og optagelsen fjernes fra denne telefon.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-tastatur</string>
@@ -88,7 +89,7 @@
     <string name="settings_keyboard_off">Slå det til i Androids tastaturindstillinger for at diktere i alle apps.</string>
     <string name="words_title">Ordbog</string>
     <string name="settings_section_dictation">Diktering</string>
-    <string name="settings_auto_copy">Kopiér hver diktering</string>
+    <string name="settings_auto_copy">Kopier hver diktering</string>
     <string name="settings_auto_copy_note">Kopierer den, når den er klar. Udklipsholderen bliver på denne telefon.</string>
     <string name="settings_section_model">Talemodel</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
@@ -100,12 +101,12 @@
     <string name="settings_backup_note">Dikteringer kommer aldrig med i sikkerhedskopier i skyen.</string>
     <string name="settings_clear_all">Slet alle</string>
     <string name="settings_clear_title">Slet alle dikteringer?</string>
-    <string name="settings_clear_body">Alle gemte ord og optagelser slettes for altid fra denne telefon.</string>
-    <string name="settings_remove_model_title">Fjern talemodellen?</string>
+    <string name="settings_clear_body">Alle dikteringer og deres lyd slettes for altid.</string>
+    <string name="settings_remove_model_title">Slet talemodellen?</string>
     <string name="settings_remove_model_body">Frigør %1$d MB. Du kan hente den igen når som helst.</string>
-    <string name="settings_section_language">App-sprog</string>
-    <string name="language_note">Det er sproget i selve appen. Det ændrer ikke det sprog, du dikterer på.</string>
-    <string name="settings_walkthrough">Vis Velkommen igen…</string>
+    <string name="settings_section_language">Appens sprog</string>
+    <string name="language_note">Ændrer menuer og etiketter. Det sprog, du taler, genkendes af sig selv.</string>
+    <string name="settings_walkthrough">Start introduktionen forfra…</string>
     <string name="settings_privacy_policy">Privatlivspolitik</string>
     <string name="settings_licences">Licenser for åben kildekode</string>
     <string name="licences_title">Licenser</string>
@@ -114,16 +115,16 @@
     <string name="guide_noisy_title">Støjende rum</string>
     <string name="guide_noisy_body">Taler I sammen? Lad Voice Lock være slået fra. Når du dikterer alene, kan du lære den din stemme med 12 sekunders tale.</string>
     <string name="guide_on_phone_title">Alt sker på denne telefon</string>
-    <string name="guide_on_phone_body">Ramble gør tale til tekst på denne telefon. Efter engangsdownloaden virker det i flytilstand.</string>
+    <string name="guide_on_phone_body">Ramble gør tale til tekst på denne telefon. Når talemodellen er hentet, virker det også i flytilstand.</string>
     <string name="guide_keyboard_title">Stemmetastatur i alle apps</string>
-    <string name="guide_keyboard_body">Slå Ramble til i Androids tastaturindstillinger. Skift til det, når du vil diktere direkte i Telegram, WhatsApp, Slack, Gmail eller dine noter.</string>
+    <string name="guide_keyboard_body">Slå Ramble-tastaturet til i Androids tastaturindstillinger. Skift til det, når du vil diktere direkte i Telegram, WhatsApp, Slack, Gmail eller dine noter.</string>
     <string name="guide_clean_title">Fyldord fjernet, kommandoer forstået</string>
     <string name="guide_clean_body">Når du taler engelsk eller russisk, fjernes fyldord og ord, du siger to gange, og intet bliver formuleret om. Sig »scratch that« for at fjerne den forrige sætning, »new paragraph« for at starte et afsnit eller »bullet point« for at starte et punkt på en liste. På russisk siger du »отмени последнее«, »новый абзац« eller »новый пункт«. En lang pause efter en sætning starter et nyt afsnit på alle sprog.</string>
-    <string name="guide_words_title">Tryk på et ord for at høre det</string>
-    <string name="guide_words_body">Hver diktering beholder sin optagelse på denne telefon, indtil du sletter den. Åbn en diktering, og tryk på et ord for at høre optagelsen fra det sted.</string>
+    <string name="guide_words_title">Tryk på et ord for at høre eller rette det</string>
+    <string name="guide_words_body">Optagelsen af en diktering bliver på denne telefon, så længe du vælger i Indstillinger.</string>
     <string name="guide_share_title">Del talebeskeder</string>
     <string name="guide_share_body">Del en talebesked eller en video fra Telegram, WhatsApp eller Filer med Ramble, så bliver ordene skrevet ned på denne telefon uden internet.</string>
-    <string name="guide_dictionary_body">Tilføj navne, udtryk og uddrag i Indstillinger under Ordbog.</string>
+    <string name="guide_dictionary_body">Tilføj navne, udtryk og tekststumper i Indstillinger under »Ordbog«.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Fortsæt</string>
@@ -132,7 +133,7 @@
     <string name="first_run_subtitle">Kører på denne telefon. Ingen forbindelse nødvendig.</string>
     <string name="first_run_privacy">Dine optagelser bliver på denne telefon.</string>
     <string name="first_run_get_started">Kom i gang</string>
-    <string name="first_run_download_note">Én download på %1$d MB. Ingen konto.</string>
+    <string name="first_run_download_note">Hentes én gang (%1$d MB). Ingen konto.</string>
     <string name="first_run_reason_busy">Afslut eller annuller den aktuelle diktering først.</string>
     <string name="first_run_try_title">Prøv det.</string>
     <string name="first_run_try_gesture">Hold den røde knap nede, og tal. Slip for at sætte på pause, tryk for at stoppe.</string>
@@ -147,9 +148,9 @@
     <string name="words_trigger_placeholder">Sætning (f.eks. min kalender)</string>
     <string name="words_expansion_placeholder">Indsæt præcis tekst eller link</string>
     <string name="words_add_snippet">Tilføj tekststump</string>
-    <string name="words_empty_words">Navne, forkortelser og projektudtryk, du tilføjer her, bliver på denne telefon og hjælper Ramble med at stave dem rigtigt.</string>
+    <string name="words_empty_words">Gem navne og udtryk med den ønskede stavemåde.</string>
     <string name="words_empty_snippets">En tekststump gør en kort sætning, du siger, til et præcist link, en adresse eller en skabelon.</string>
-    <string name="words_heard_as">Høres som »%1$s«</string>
+    <string name="words_heard_as">Hørt som »%1$s«</string>
     <string name="words_snippet_phrase">»%1$s«</string>
     <string name="words_remove">Fjern %1$s</string>
 
@@ -164,7 +165,7 @@
     <string name="devices_waiting">Svar nu på %1$s.</string>
     <string name="devices_synced">Sidst synkroniseret: %1$s</string>
     <string name="devices_forget">Glem</string>
-    <string name="devices_no_network">Ramble kan ikke se dit netværk. Forbind begge enheder til samme wi-fi, og prøv igen.</string>
+    <string name="devices_no_network">Ramble kan ikke se dit netværk. Forbind begge enheder til samme Wi-Fi-netværk, og prøv igen.</string>
     <string name="devices_differed">Tallene var ikke ens, så intet blev delt. Prøv igen.</string>
     <string name="devices_needs_update">Opdater Ramble på begge enheder, og prøv igen.</string>
     <string name="devices_lost">Forbindelsen blev afbrudt. Prøv igen.</string>
@@ -191,13 +192,16 @@
     <string name="notice_voice_lock_ignored">Voice Lock udelod en anden stemme.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Fokuserer på din stemme. Slå den fra, når I taler sammen.</string>
-    <string name="settings_voice_lock_learning">Lærer din stemme: %1$d af 12 sekunder.</string>
+    <string name="settings_voice_lock_learning">Lærer din stemme at kende: %1$d af 12 sekunder.</string>
+    <string name="settings_voice_lock_once">Lær Ramble din stemme én gang. Voice Lock kender den på alle mikrofoner.</string>
+    <string name="settings_voice_lock_known">Kender din stemme</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan ikke læse din stemmeprofil. Lær Ramble din stemme igen.</string>
     <string name="settings_voice_lock_reset">Slet stemmeprofil</string>
     <string name="settings_voice_lock_reset_title">Vil du slette din stemmeprofil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock slår fra, indtil du lærer Ramble din stemme igen.</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock slås fra, indtil du lærer Ramble din stemme igen.</string>
     <string name="settings_block_screenshots">Bloker skærmbilleder</string>
     <string name="settings_block_screenshots_note">Skjuler også Ramble fra oversigten over seneste apps.</string>
-    <string name="notice_discarded">Kasseret · Fortryd</string>
+    <string name="notice_discarded">Kasseret</string>
     <string name="stage_headline">Tryk og tal.</string>
     <string name="stage_tap_to_finish">Tryk for at afslutte</string>
     <string name="stage_everyone">Alle her</string>
@@ -240,38 +244,37 @@
     <string name="teach_silence">Ramble kan ikke høre dig. Tjek mikrofonen.</string>
     <string name="teach_mic_denied">Mikrofonen er slået fra for Ramble.</string>
     <string name="teach_mic_missing">Ramble kan ikke finde en mikrofon.</string>
-    <string name="settings_voice_lock_teach">Lær</string>
-    <string name="settings_voice_lock_teach_again">Lær igen</string>
+    <string name="settings_voice_lock_teach">Oplær</string>
+    <string name="settings_voice_lock_teach_again">Oplær igen</string>
     <string name="settings_voice_lock_getting_ready">Gør Voice Lock klar…</string>
     <string name="teach_counter">%1$d af 12 s</string>
-    <string name="settings_voice_lock_active_mic">Til. Følger din stemme på %1$s.</string>
     <string name="teach_phone_mic">Telefonmikrofon</string>
     <string name="teach_privacy">Din stemmeprofil fylder omkring 1 KB. Den bliver på denne telefon, og du kan slette den i Indstillinger.</string>
     <string name="action_download">Hent</string>
     <string name="first_run_almost_ready">Næsten klar</string>
-    <string name="first_run_see_all">Se alt hvad Ramble kan</string>
-    <string name="first_run_downloading_pct">Downloader talemodellen · %1$d%%</string>
-    <string name="first_run_checking_download">Kontrollerer download</string>
-    <string name="first_run_model_ready">Talemodel klar</string>
+    <string name="first_run_see_all">Se alt, hvad Ramble kan</string>
+    <string name="first_run_downloading_pct">Henter talemodellen · %1$d %%</string>
+    <string name="first_run_checking_download">Kontrollerer overførslen</string>
+    <string name="first_run_model_ready">Talemodellen er klar</string>
     <string name="keyboard_card_title">Brug Ramble i alle apps</string>
     <string name="keyboard_card_body">Tilføj Ramble-tastaturet for at diktere overalt, hvor du skriver.</string>
-    <string name="keyboard_card_action">Opsæt</string>
+    <string name="keyboard_card_action">Indstil</string>
     <string name="appearance_title">Udseende</string>
     <string name="appearance_system">System</string>
     <string name="appearance_light">Lys</string>
     <string name="appearance_dark">Mørk</string>
-    <string name="word_fix_always">Skriv altid sådan</string>
+    <string name="word_fix_always">Skriv det altid sådan</string>
     <string name="walk_not_recording">Optager ikke</string>
     <string name="ime_paused_in_app">Sat på pause i Ramble. Tryk for at åbne.</string>
     <string name="file_shown_once_note">Lyden og teksten slettes, når du lukker dette.</string>
-    <string name="walk_title">Gåtur</string>
+    <string name="walk_title">Gåtilstand</string>
     <string name="walk_pause_note">Lytter ikke, før du fortsætter.</string>
     <string name="walk_flag_note">Markerer dette sted i optagelsen.</string>
     <string name="walk_last_flag">Seneste markering: %1$s</string>
     <string name="walk_finish_note">Stopper og skriver ordene ned.</string>
     <string name="moment_flag">Markering</string>
     <string name="flags_count">Markeringer: %1$d</string>
-    <string name="history_flagged">Markeret</string>
+    <string name="history_flagged">Markerede</string>
     <string name="stats_title">Dine tal</string>
     <string name="take_parts">Dele: %1$d</string>
     <string name="shape_note">Din oprindelige tekst ændres ikke.</string>
@@ -279,17 +282,17 @@
     <string name="shape_original">Original</string>
     <string name="shape_bullets">Liste</string>
     <string name="shape_email">E-mail</string>
-    <string name="shape_spec">Oplæg</string>
+    <string name="shape_spec">Specifikation</string>
     <string name="shape_post">Opslag</string>
     <string name="settings_style">Skrivestil</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Uformel</string>
+    <string name="tone_casual">Uformelt</string>
     <string name="tone_literal">Ordret</string>
     <string name="tone_code">Kode</string>
     <string name="stats_speed">Ord pr. minut</string>
     <string name="stats_time_saved">Sparet tid</string>
     <string name="stats_days">Dage i træk</string>
-    <string name="stats_note">Tælles på denne telefon, uden dine ord.</string>
+    <string name="stats_note">Kun tal, gemt på dine egne enheder.</string>
     <string name="stats_typing">Sparet tid er sammenlignet med at taste %1$s ord i minuttet.</string>
     <string name="action_save">Gem</string>
     <string name="state_paused">På pause</string>

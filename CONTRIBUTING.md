@@ -1,79 +1,96 @@
-# Contributing to OpenRamble
+# Contributing
 
-Thank you for contributing. The primary product promise is that dictated audio
-and text stay on the person's own devices.
+Thank you for helping. Ramble writes down what people say, on their own device. Every rule here protects that.
 
-## Non-negotiable boundaries
+[Report a bug](#report-a-bug) · [Suggest an idea](#suggest-an-idea) · [Translate](#translate) · [Change the code](#change-the-code) · [Rules that do not bend](#rules-that-do-not-bend) · [Security](SECURITY.md)
 
-- Network access is limited to explicit model downloads, Sparkle updates on the
-  Mac, and the encrypted connection to the devices a person adds themselves, on
-  the local network only. Scheduled update checks are enabled by default and
-  can be disabled in Settings; downloading and installing an update always
-  requires a click. `scripts/check-network-surface.sh` checks this in CI, and
-  [docs/privacy.md](docs/privacy.md) describes it.
-- Do not add analytics, telemetry, cloud sync, crash-reporting services, or new
-  dependencies without prior discussion.
-- Do not log speech, recognized text, keystrokes, or user file names.
-- Clipboard writes must remain local to the current device.
-- Do not include recordings or dictated text in issues or pull requests.
+## Report a bug
 
-## Repository layout
+[Open a bug report](https://github.com/mikwiseman/openramble/issues/new/choose). The form asks for:
 
-- `Packages/DictationCore`: platform-independent dictation logic.
-- `Packages/LocalASR`: model installation and local recognition.
-- `apps/macos`: SwiftUI/AppKit application, system integrations, and the
-  command-line tool.
-- `apps/ios`: iPhone and iPad app, its keyboard and widgets, and the Apple Watch
-  app.
-- `apps/android`: Android app.
-- `apps/desktop`: Windows and Linux app (Tauri).
-- `apps/cli`: Linux command-line tool and transcription server.
-- `core`: the dictation logic in Rust for the other platforms. It follows
-  `Packages/DictationCore`, and `core/conformance` checks that both give the
-  same text.
-- `engine`: the recognition engine, in C.
-- `web`: the browser version.
+1. The version of Ramble and of your system.
+2. The app you were dictating into.
+3. What you did, what you expected, and what happened.
 
-The Xcode projects are generated from `apps/macos/project.yml` and
-`apps/ios/project.yml`; do not edit the generated `.xcodeproj`.
+**Everything on GitHub is public.** Please leave out:
 
-## Setup
+- recordings, and text you dictated. Make up a sentence that shows the same problem;
+- names, addresses and file names. Look through a screenshot before you add it;
+- anything about a call or a meeting with other people.
 
-These steps are for the Mac app. [The guide](docs/guide.md#build-from-source)
-also has the iPhone build.
+**The error report on the Mac.** In Settings, Privacy, choose "Save error report…". It saves a ZIP on your Mac and sends it nowhere. It holds the versions, technical events, timings and error codes of the last seven days, and crash reports with personal parts removed. It holds no sound and no words. [What is in it](docs/diagnostics.md). Open it and look before you attach it.
 
-```bash
-git clone https://github.com/mikwiseman/openramble.git
-cd openramble
+If words were heard wrong, write which language, which microphone, and what kind of noise there was. One wrong word is rarely a bug. The same word wrong each time is worth a report.
 
-swift test --package-path Packages/DictationCore
-swift test --package-path Packages/LocalASR
-./scripts/build-ffi.sh
-"$(./scripts/pinned-xcodegen.sh)" generate --spec apps/macos/project.yml
-open apps/macos/OpenRamble.xcodeproj
-```
+A security problem goes by email, not into an issue: [SECURITY.md](SECURITY.md).
 
-The development app uses a separate development bundle identifier,
-`is.waiwai.dictation.dev`, so development permissions do not affect the release
-app.
+## Suggest an idea
 
-## Verification
+Use the idea form in the same place. Say what you were trying to do and what got in the way. That helps more than a finished design.
 
-Run the complete local check before submitting a change:
+## Translate
 
-```bash
-./scripts/check.sh
-```
+The apps are in 26 languages. If a sentence sounds wrong in yours, open an issue with the sentence and a better one. You do not need to touch the code.
 
-Useful focused variants are `./scripts/check.sh --fast` for package-only work
-and `./scripts/check.sh --app` for application-only work.
+If you want to, the words are here:
 
-When an installed model is available, also run:
+| App | Files |
+|---|---|
+| Mac | `Packages/DictationCore/Sources/DictationCore/Resources/<language>.lproj/` |
+| iPhone, Apple Watch | the files called `Localizable.xcstrings` in `apps/ios` |
+| Windows, Linux | `apps/desktop/src-tauri/l10n/<language>.json`, with an explanation of every string in `notes.json` |
+| Android | `apps/android/app/src/main/res/values-<language>/strings.xml` |
+| Browser | `web/ramble/words.json`, and the Windows and Linux files for the rest |
 
-```bash
-./scripts/test-zero-network.sh
-./scripts/test-zero-network-trace.sh
-```
+Keep the placeholders such as `{name}` and `%@`, and the name Ramble.
 
-Write comments that explain constraints and intent. Keep policies in testable
-types and ensure every failure path produces a clear user-facing result.
+## Change the code
+
+For anything larger than a fix, open an issue first, so that no work is wasted.
+
+[How to build each app](docs/guide.md#build-from-source)
+
+| Folder | What is in it |
+|---|---|
+| `apps/` | The apps: `macos` with its command-line tool, `ios` with its keyboard and the Apple Watch app, `android`, `desktop` (Windows and Linux), `cli` (Linux tool and server) |
+| `web/ramble` | Ramble in a browser |
+| `engine` | `ore`, our speech engine, in C and Metal |
+| `core` | The logic the platforms share, in Rust |
+| `Packages` | The logic and the recognition for the Mac and the iPhone, in Swift |
+| `research` | Measurements and notes |
+
+The Xcode projects are generated from `apps/macos/project.yml` and `apps/ios/project.yml`. Change those, not the `.xcodeproj`.
+
+### Check your change
+
+Run the part that covers what you changed:
+
+| You changed | Run | Needs |
+|---|---|---|
+| `Packages`, `apps/macos` | `./scripts/check.sh` (`--fast` leaves the app out) | a Mac with Xcode |
+| `apps/ios` | `./scripts/test-ios.sh` | a Mac with Xcode 26 |
+| `apps/android` | `./scripts/test-android.sh` | JDK 17, Android SDK and NDK |
+| `core`, `apps/cli`, `apps/desktop` | `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --all --check` | Rust |
+| `engine` | `cmake -S engine -B build && cmake --build build && ctest --test-dir build` | CMake and a C compiler |
+| `web/ramble` | `./scripts/test-web.sh` | Emscripten, Node |
+
+For a pull request GitHub runs the ones that cover your change.
+
+On a Mac with the speech model installed, `./scripts/test-zero-network.sh` proves that dictation works without a network.
+
+Three things that save a round of review:
+
+- **Text rules exist twice.** Swift in `Packages/DictationCore` is the original, Rust in `core/ramble-text` follows it. Change both in one commit and make the fixtures in `core/conformance` again. Never edit a fixture by hand: it is a recording of what the Mac does.
+- **A test first.** Run it against the old code and see it fail.
+- **Small pull requests.** One thing each.
+
+## Rules that do not bend
+
+- The apps use the network only for what [the privacy page](docs/privacy.md) lists. `scripts/check-network-surface.sh` fails the build otherwise.
+- No analytics, no telemetry, no crash reporting service, no cloud sync.
+- Dictated text, words, keystrokes and file names never go into a log.
+- Dictated text goes to the clipboard only with the marks that keep it on this device.
+- A failure is shown to the person. A recording is never lost in silence.
+- New dependencies are discussed first.
+
+By sending a change you agree that it is published under the [MIT license](LICENSE).

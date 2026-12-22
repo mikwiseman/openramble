@@ -74,6 +74,17 @@ struct WatchPage: View {
         }
         .padding(.horizontal, 8)
         .containerBackground(.black, for: .navigation)
+        // Said aloud when a dictation has come to something, never while the
+        // microphone is open.
+        .onChange(of: dictation.stage) { _, stage in
+            switch stage {
+            case .ready, .listening: break
+            case .words: AccessibilityNotification.ScreenChanged().post()
+            default:
+                let headline = String(localized: WatchStatus(dictation: dictation).headline)
+                AccessibilityNotification.Announcement(headline).post()
+            }
+        }
     }
 
     private var phase: ReedField.Phase {
@@ -122,7 +133,7 @@ private struct WatchStatus: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var headline: LocalizedStringKey {
+    fileprivate var headline: LocalizedStringResource {
         switch dictation.stage {
         case .ready: "Dictate"
         case .listening: "Listening"

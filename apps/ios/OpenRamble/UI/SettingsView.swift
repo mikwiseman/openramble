@@ -190,7 +190,7 @@ struct SettingsView: View {
                     Button(role: .destructive) { confirmsDeleteAll = true } label: {
                         row("Delete all dictations…", tool: "il-delete")
                     }
-                    .disabled(store.takes.isEmpty)
+                    .disabled(store.takes.isEmpty || dictation.recordingID != nil)
                     .confirmationDialog("Delete all dictations?", isPresented: $confirmsDeleteAll, titleVisibility: .visible) {
                         Button("Delete all", role: .destructive) {
                             dictation.deleteAllTakes()

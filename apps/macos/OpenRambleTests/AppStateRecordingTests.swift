@@ -100,6 +100,28 @@ final class AppStateRecordingTests: XCTestCase {
         XCTAssertEqual(leftovers, [], "the directory prepared for it is gone")
     }
 
+    /// Someone who does not see the window hears that a recording began, rests
+    /// and is kept, and never a word while the microphone is open.
+    func testARecordingIsHeardAsWellAsSeen() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        harness.announcer.reset()
+        state.startRecording()
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertEqual(harness.announcer.cues, 1)
+        XCTAssertEqual(harness.announcer.messages, [])
+        state.pauseRecording()
+        try await waitUntil { state.meetingState == .paused }
+        XCTAssertEqual(harness.announcer.messages, ["Recording paused"])
+        state.resumeRecording()
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertEqual(harness.announcer.cues, 2)
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
+        XCTAssertEqual(harness.announcer.messages, ["Recording paused", "Saved to History."])
+    }
+
     func testPauseAndResumeReachTheRecorder() async throws {
         let harness = try makeHarness()
         defer { harness.tearDown() }

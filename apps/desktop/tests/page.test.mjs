@@ -1,0 +1,335 @@
+// The app's pages in a real browser, with preview.mjs in place of the app's
+// own side.
+//
+//   NODE_PATH=$(npm root -g) node --test apps/desktop/tests/page.test.mjs
+//
+// Playwright is found through NODE_PATH, and CHROMIUM names another browser.
+// Without Playwright these tests are skipped.
+
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+let chromium;
+try {
+  ({ chromium } = createRequire(import.meta.url)("playwright"));
+} catch {
+  // no browser here
+}
+const skip = chromium ? false : "Playwright is not installed";
+const tables = fileURLToPath(new URL("../src-tauri/l10n", import.meta.url));
+const languages = readdirSync(tables).filter((name) => /^[a-z]{2}\.json$/.test(name)).map((name) => name.slice(0, 2));
+
+let server, home, browser;
+const troubles = [];
+
+before(async () => {
+  if (skip) return;
+  const port = 20000 + (process.pid % 20000);
+  server = spawn(process.execPath, [fileURLToPath(new URL("./preview.mjs", import.meta.url)), String(port)], { stdio: ["ignore", "pipe", "inherit"] });
+  await new Promise((ready, failed) => {
+    server.stdout.once("data", ready);
+    server.once("exit", () => failed(new Error("preview.mjs did not start")));
+  });
+  home = `http://localhost:${port}/index.html`;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.kill();
+});
+
+async function open(query, { width = 800, height = 590 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => troubles.push(`${query}: ${error.message}`));
+  page.on("console", (line) => { if (["error", "warning"].includes(line.type())) troubles.push(`${query}: ${line.text()}`); });
+  await page.goto(`${home}?platform=win11&${query}&voicelock=on`);
+  return page;
+}
+
+const phase = (page, name) => page.waitForSelector(`#take-record[data-phase="${name}"]`, { state: "attached" });
+const middle = (page) => page.$eval("#take-record", (button) => {
+  const box = button.getBoundingClientRect();
+  return Math.round(box.top + box.height / 2);
+});
+
+test("the microphone does not stay open behind another page", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.focus("#take-record");
+  await page.keyboard.press("Enter");
+  await phase(page, "live");
+  await page.click("#nav-history");
+  await phase(page, "paused");
+  await page.context().close();
+});
+
+const voiceSettings = async (page) => {
+  await page.click("#nav-settings");
+  await page.click("#tab-settings-voiceLock");
+};
+const says = (page, node, text) => page.waitForFunction(([id, wanted]) => document.getElementById(id).textContent === wanted, [node, text]);
+
+test("a known voice stays until the new one is whole", { skip }, async () => {
+  const page = await open("model=ready");
+  await voiceSettings(page);
+  await says(page, "voice-lock-detail", "Knows your voice");
+  await says(page, "voice-lock-teach", "Teach again");
+  await page.click("#voice-lock-teach");
+  await page.click("#teach-start");
+  await says(page, "teach-counter", "0 of 12 s");
+  await says(page, "teach-counter", "4 of 12 s");
+  await page.click("#teach-skip");
+  await says(page, "voice-lock-detail", "Knows your voice");
+  await page.click("#nav-stage");
+  await says(page, "stage-voice-lock-label", "Only me");
+  await page.context().close();
+});
+
+test("a voice that cannot be read or saved is said, and can be taught", { skip }, async () => {
+  const page = await open("model=ready&voicelock=unreadable&teach=fails");
+  await says(page, "stage-voice-lock-label", "Everyone here");
+  await voiceSettings(page);
+  await says(page, "voice-lock-detail", "Ramble cannot read your voice profile. Teach it your voice again.");
+  assert.ok(await page.isVisible("#voice-lock-reset"));
+  await page.click("#nav-stage");
+  await page.click("#stage-voice-lock");
+  await page.click("#teach-start");
+  await page.waitForSelector("#teach-feedback:not([hidden])");
+  assert.match(await page.textContent("#teach-feedback"), /not enough space/);
+  assert.ok(await page.isEnabled("#teach-start"));
+  await page.context().close();
+});
+
+test("a voice that is not taught yet goes on where the last lesson stopped", { skip }, async () => {
+  const page = await open("model=ready&voicelock=off");
+  await voiceSettings(page);
+  await says(page, "voice-lock-detail", "Teach your voice once. Voice Lock knows it on every microphone.");
+  await page.click("#voice-lock-teach");
+  await page.click("#teach-start");
+  await says(page, "teach-counter", "4 of 12 s");
+  await page.click("#teach-skip");
+  await page.click("#voice-lock-teach");
+  await page.click("#teach-start");
+  await says(page, "teach-counter", "4 of 12 s");
+  await page.waitForSelector("#settings-voiceLock:not([hidden])", { state: "visible" });
+  await says(page, "voice-lock-detail", "Knows your voice");
+  assert.ok(await page.isChecked("#voice-lock"));
+  await page.context().close();
+});
+
+test("the red button stays where it is through a whole take", { skip }, async () => {
+  for (const size of [{ width: 800, height: 590 }, { width: 520, height: 480 }]) {
+    for (const language of ["en", "de"]) {
+      const page = await open(`model=ready&language=${language}`, size);
+      await phase(page, "idle");
+      const places = [await middle(page)];
+      await page.hover("#take-record");
+      await page.mouse.down();
+      await phase(page, "live");
+      places.push(await middle(page));
+      await page.waitForTimeout(600);
+      await page.mouse.up();
+      await phase(page, "paused");
+      places.push(await middle(page));
+      await page.click("#take-done");
+      await phase(page, "idle");
+      places.push(await middle(page));
+      assert.ok(Math.max(...places) - Math.min(...places) <= 2, `${language} ${size.width}: ${places}`);
+      await page.context().close();
+    }
+  }
+});
+
+test("nothing is deleted at the first press", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  const rows = page.locator("#view-history .history > li");
+  const all = await rows.count();
+  const remove = rows.first().locator("[data-does=delete]");
+  await rows.first().hover();
+  await remove.click();
+  await page.waitForTimeout(500);
+  assert.equal(await rows.count(), all);
+  await page.keyboard.press("Escape");
+  await remove.click();
+  await page.waitForTimeout(500);
+  assert.equal(await rows.count(), all, "Escape takes the question back");
+  await remove.click();
+  await page.waitForFunction((count) => document.querySelectorAll("#view-history .history > li").length === count, all - 1);
+  await page.context().close();
+});
+
+test("a change in the dictionary leaves alone what came after the page was drawn", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-settings");
+  await page.click("#tab-settings-dictionary");
+  const rows = page.locator("#terms tr");
+  await rows.first().waitFor();
+  const all = await rows.count();
+  const gone = (await rows.first().locator("td").first().innerText()).trim();
+  await page.evaluate(() => window.__TAURI__.core.invoke("add_word", { spoken: "li", written: "Li" }));
+  await rows.first().hover();
+  await rows.first().locator("[data-does=delete]").click();
+  await page.waitForFunction((word) => !document.querySelector("#terms").innerText.includes(word), gone);
+  assert.equal(await rows.count(), all);
+  await page.click("#open-add-term");
+  await page.fill("#term-spoken", "LI");
+  await page.fill("#term-written", "Lee");
+  await page.click("#add-term");
+  await page.waitForFunction(() => document.querySelector("#terms").innerText.includes("Lee"));
+  assert.equal(await rows.count(), all, "a word that is there is written in another way");
+  await page.context().close();
+});
+
+test("a dictation that failed can be tried again until it has words", { skip }, async () => {
+  const page = await open("model=ready&failed=again");
+  await page.click("#nav-history");
+  const row = page.locator("#view-history .history > li").first();
+  assert.equal(await row.locator(".said").textContent(), "Nothing recognized");
+  assert.equal(await row.locator("[data-does=copy], [data-does=shape]").count(), 0, "there are no words to copy or shape");
+  await row.locator("[data-does=again]").click();
+  await page.waitForSelector("#history-problem:not([hidden])");
+  assert.equal((await page.textContent("#history-problem")).trim(), "Still nothing recognized.");
+  assert.equal(await row.locator("[data-does=again]").count(), 1, "its sound is still there");
+  await page.context().close();
+
+  const never = await open("model=ready&failed=1&never=1");
+  await never.click("#nav-history");
+  const held = never.locator("#view-history .history > li").first();
+  assert.equal(await held.locator(".until").textContent(), "Here only until you quit Ramble.");
+  await held.locator("[data-does=again]").click();
+  await never.waitForFunction(() => !document.querySelector("#view-history .is-wordless"));
+  assert.match(await held.locator(".said").textContent(), /Thursday/);
+  await never.context().close();
+});
+
+test("a copy that fails is said", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-history");
+  await page.locator("#view-history .history > li").first().hover();
+  await page.locator("#view-history .history [data-does=copy]").first().click();
+  await page.waitForFunction(() => document.querySelector("#history-problem").innerText.trim() !== "");
+  await page.context().close();
+});
+
+test("the first page needs no scrolling in the smallest window, in any language", { skip }, async () => {
+  for (const language of languages) {
+    const page = await open(`model=ready&language=${language}`, { width: 520, height: 480 });
+    await phase(page, "idle");
+    await page.evaluate(() => document.fonts.ready);
+    const over = await page.$eval("#content-scroll", (box) => [box.scrollHeight - box.clientHeight, box.scrollWidth - box.clientWidth]);
+    assert.deepEqual(over, [0, 0], language);
+    await page.context().close();
+  }
+});
+
+test("whatever Tab reaches has a name and shows that it is reached", { skip }, async () => {
+  for (const view of [[], ["#nav-history"], ["#nav-settings"], ["#nav-settings", "#tab-settings-voiceLock"], ["#nav-settings", "#tab-settings-dictionary"], ["#nav-settings", "#tab-settings-history"], ["#nav-settings", "#tab-settings-about"]]) {
+    const page = await open("model=ready&devices=known");
+    for (const press of view) await page.click(press);
+    await page.evaluate(() => document.activeElement.blur());
+    const seen = new Set();
+    for (let i = 0; i < 30; i += 1) {
+      await page.keyboard.press("Tab");
+      const at = await page.evaluate(() => {
+        const node = document.activeElement;
+        if (node === document.body) return null;
+        const name = node.getAttribute("aria-label") || node.labels?.[0]?.innerText || node.innerText || node.title;
+        return { what: node.id || node.className || node.tagName, name: Boolean(name?.trim()), ring: getComputedStyle(node).outlineStyle !== "none" };
+      });
+      if (!at) break;
+      seen.add(at.what);
+      assert.ok(at.name, `${view.at(-1) ?? "first page"}: ${at.what} has no name`);
+      assert.ok(at.ring, `${view.at(-1) ?? "first page"}: ${at.what} shows no focus`);
+    }
+    assert.ok(seen.size >= 2, `${view.at(-1) ?? "first page"}: Tab reaches the page`);
+    await page.context().close();
+  }
+});
+
+test("nothing went wrong on the way", { skip }, () => {
+  assert.deepEqual(troubles, []);
+});
+
+test("an opened recording plays, from a word and from the field, and stops when it closes", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  await page.click(".meeting-head");
+  const button = page.locator(".player [data-does=play]");
+  const time = () => page.$eval(".player-time", (node) => node.textContent);
+  const until = (text) => page.waitForFunction((text) => document.querySelector(".player-time").textContent === text, text);
+  await page.waitForSelector(".player-field:not([hidden])");
+  assert.equal(await time(), "00:00");
+  assert.equal(await page.$$eval(".is-now", (all) => all.length), 0, "nothing is being said before it plays");
+
+  // A word: the second line runs from 12 to 21 seconds, and "disk" is its last.
+  const text = page.locator(".utterance-text").nth(1);
+  await text.scrollIntoViewIfNeeded();
+  const word = await text.evaluate((node) => {
+    const range = document.createRange();
+    range.setStart(node.firstChild, node.textContent.indexOf("disk") + 1);
+    range.setEnd(node.firstChild, node.textContent.indexOf("disk") + 2);
+    const box = range.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  await page.mouse.click(word.x, word.y);
+  await until("00:20");
+  assert.equal(await button.getAttribute("aria-label"), "Pause");
+  assert.match(await page.$eval(".is-now", (node) => node.textContent), /Sounds great/);
+
+  // Another list drawn over it leaves the sound alone.
+  await page.evaluate(() => window.__preview.emit("meetings-changed"));
+  await until("00:21");
+  await button.click();
+  await page.waitForSelector(".player [aria-label=Play]");
+  const at = await time();
+  await page.waitForTimeout(200);
+  assert.equal(await time(), at, "a pause stays where it is");
+
+  await page.focus(".player-field");
+  await page.keyboard.press("End");
+  assert.equal(await time(), "03:04");
+  assert.equal(await page.getAttribute(".player-field", "aria-valuetext"), "03:04");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".player [aria-label=Pause]");
+  assert.equal(await time(), "00:00");
+
+  await page.click(".meeting-head");
+  await page.waitForFunction(() => !document.querySelector(".player") && !window.__preview.sounds);
+  await page.context().close();
+});
+
+test("a recording that cannot be played says why", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-history");
+  await page.click(".meeting-head");
+  await page.click(".player [data-does=play]");
+  await page.waitForFunction(() => document.body.innerText.includes("Couldn’t play the recording: no speakers"));
+  assert.equal(await page.getAttribute(".player [data-does=play]", "aria-label"), "Play");
+  await page.context().close();
+});
+
+test("a key that falls silent is said on the open page", { skip }, async () => {
+  const page = await open("model=ready");
+  const says = "Ramble doesn’t notice the dictation key. Quit Ramble and open it again.";
+  await page.evaluate(() => {
+    window.__preview.notices.push("notice.keyStopped");
+    window.__preview.emit("notices-changed");
+  });
+  await page.waitForFunction((says) => document.querySelector("#view-stage").innerText.includes(says), says);
+  assert.equal(await page.$eval("#limits", (list) => list.textContent), says, "and it stands among the limits in Settings");
+  await page.context().close();
+});
+
+test("a copy from the tray that failed is said in the window", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));
+  await page.waitForFunction(() => document.body.innerText.includes("Couldn’t copy the text: no clipboard"));
+  await page.context().close();
+});

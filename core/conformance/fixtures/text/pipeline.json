@@ -21677,5 +21677,1291 @@
     ],
     "text" : "um so open ramble, uh send it.",
     "toneProfile" : "literal"
+  },
+  {
+    "afterDictionary" : "not from a capital uh uh uh I think",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "not from a capital uh uh uh I think",
+    "name" : "broken off: not from a capital uh uh uh I think",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Not from a capital I think"
+  },
+  {
+    "afterDictionary" : "Uh uh uh, the design is ready.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Uh uh uh, the design is ready.",
+    "name" : "broken off: Uh uh uh, the design is ready.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The design is ready."
+  },
+  {
+    "afterDictionary" : "We could uh um uh uh ship the build.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We could uh um uh uh ship the build.",
+    "name" : "broken off: We could uh um uh uh ship the build.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We could ship the build."
+  },
+  {
+    "afterDictionary" : "The uh uh uh the design is ready.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The uh uh uh the design is ready.",
+    "name" : "broken off: The uh uh uh the design is ready.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The design is ready."
+  },
+  {
+    "afterDictionary" : "Well th that was the idea.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Well th that was the idea.",
+    "name" : "broken off: Well th that was the idea.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Well that was the idea."
+  },
+  {
+    "afterDictionary" : "th th there are some",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "th th there are some",
+    "name" : "broken off: th th there are some",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There are some"
+  },
+  {
+    "afterDictionary" : "Th there are some left.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Th there are some left.",
+    "name" : "broken off: Th there are some left.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There are some left."
+  },
+  {
+    "afterDictionary" : "I know wh what you want.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I know wh what you want.",
+    "name" : "broken off: I know wh what you want.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I know what you want."
+  },
+  {
+    "afterDictionary" : "There is a qu question about that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "There is a qu question about that.",
+    "name" : "broken off: There is a qu question about that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There is a question about that."
+  },
+  {
+    "afterDictionary" : "And I th think it works.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "And I th think it works.",
+    "name" : "broken off: And I th think it works.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And I think it works."
+  },
+  {
+    "afterDictionary" : "Take that from the s s small letters.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Take that from the s s small letters.",
+    "name" : "broken off: Take that from the s s small letters.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Take that from the small letters."
+  },
+  {
+    "afterDictionary" : "Then you t t type the text.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Then you t t type the text.",
+    "name" : "broken off: Then you t t type the text.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Then you type the text."
+  },
+  {
+    "afterDictionary" : "I think it pr pr probably works.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think it pr pr probably works.",
+    "name" : "broken off: I think it pr pr probably works.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think it probably works."
+  },
+  {
+    "afterDictionary" : "Yeah I w w would ask them.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Yeah I w w would ask them.",
+    "name" : "broken off: Yeah I w w would ask them.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Yeah I would ask them."
+  },
+  {
+    "afterDictionary" : "So yeah you c you can park there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So yeah you c you can park there.",
+    "name" : "broken off: So yeah you c you can park there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So yeah you can park there."
+  },
+  {
+    "afterDictionary" : "Send me the d the design.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Send me the d the design.",
+    "name" : "broken off: Send me the d the design.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Send me the design."
+  },
+  {
+    "afterDictionary" : "The d the design is ready.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The d the design is ready.",
+    "name" : "broken off: The d the design is ready.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The design is ready."
+  },
+  {
+    "afterDictionary" : "I think we c we could do that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think we c we could do that.",
+    "name" : "broken off: I think we c we could do that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think we could do that."
+  },
+  {
+    "afterDictionary" : "But I d I don't know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "But I d I don't know.",
+    "name" : "broken off: But I d I don't know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "But I don't know."
+  },
+  {
+    "afterDictionary" : "W we want to ship that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "W we want to ship that.",
+    "name" : "broken off: W we want to ship that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We want to ship that."
+  },
+  {
+    "afterDictionary" : "But w we want this.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "But w we want this.",
+    "name" : "broken off: But w we want this.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "But we want this."
+  },
+  {
+    "afterDictionary" : "Well, s so far this works.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Well, s so far this works.",
+    "name" : "broken off: Well, s so far this works.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So far this works."
+  },
+  {
+    "afterDictionary" : "Yeah y you can do that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Yeah y you can do that.",
+    "name" : "broken off: Yeah y you can do that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Yeah you can do that."
+  },
+  {
+    "afterDictionary" : "I I'm not sure about that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I I'm not sure about that.",
+    "name" : "broken off: I I'm not sure about that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'm not sure about that."
+  },
+  {
+    "afterDictionary" : "But it it's fine with you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "But it it's fine with you.",
+    "name" : "broken off: But it it's fine with you.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "But it's fine with you."
+  },
+  {
+    "afterDictionary" : "yeah i i i'm with you",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "yeah i i i'm with you",
+    "name" : "broken off: yeah i i i'm with you",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Yeah I'm with you"
+  },
+  {
+    "afterDictionary" : "Ask them if if if you see one.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ask them if if if you see one.",
+    "name" : "broken off: Ask them if if if you see one.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ask them if you see one."
+  },
+  {
+    "afterDictionary" : "They sell that in in in in every town.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They sell that in in in in every town.",
+    "name" : "broken off: They sell that in in in in every town.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They sell that in every town."
+  },
+  {
+    "afterDictionary" : "Mm, I think that works.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Mm, I think that works.",
+    "name" : "broken off: Mm, I think that works.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think that works."
+  },
+  {
+    "afterDictionary" : "Mm so for example the design.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Mm so for example the design.",
+    "name" : "broken off: Mm so for example the design.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So for example the design."
+  },
+  {
+    "afterDictionary" : "But, mm, the design is ready.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "But, mm, the design is ready.",
+    "name" : "broken off: But, mm, the design is ready.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "But the design is ready."
+  },
+  {
+    "afterDictionary" : "Это п п потом сделаем.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это п п потом сделаем.",
+    "name" : "broken off: Это п п потом сделаем.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это потом сделаем."
+  },
+  {
+    "afterDictionary" : "И п п потом позвоним.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "И п п потом позвоним.",
+    "name" : "broken off: И п п потом позвоним.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "И потом позвоним."
+  },
+  {
+    "afterDictionary" : "Я пр пр просто спросил.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я пр пр просто спросил.",
+    "name" : "broken off: Я пр пр просто спросил.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я просто спросил."
+  },
+  {
+    "afterDictionary" : "Uh uh, I don't think so.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Uh uh, I don't think so.",
+    "name" : "broken off stays: Uh uh, I don't think so.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Uh uh, I don't think so."
+  },
+  {
+    "afterDictionary" : "I asked them and uh uh they won't.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I asked them and uh uh they won't.",
+    "name" : "broken off stays: I asked them and uh uh they won't.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I asked them and uh uh they won't."
+  },
+  {
+    "afterDictionary" : "I think uh uh uh huh means yes.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think uh uh uh huh means yes.",
+    "name" : "broken off stays: I think uh uh uh huh means yes.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think uh uh uh huh means yes."
+  },
+  {
+    "afterDictionary" : "Take vitamin c cream with you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Take vitamin c cream with you.",
+    "name" : "broken off stays: Take vitamin c cream with you.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Take vitamin c cream with you."
+  },
+  {
+    "afterDictionary" : "Go with plan b build and the rest.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Go with plan b build and the rest.",
+    "name" : "broken off stays: Go with plan b build and the rest.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Go with plan b build and the rest."
+  },
+  {
+    "afterDictionary" : "Open the c code you wrote.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Open the c code you wrote.",
+    "name" : "broken off stays: Open the c code you wrote.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open the c code you wrote."
+  },
+  {
+    "afterDictionary" : "Bring the x x-ray with you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bring the x x-ray with you.",
+    "name" : "broken off stays: Bring the x x-ray with you.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bring the x x-ray with you."
+  },
+  {
+    "afterDictionary" : "Then run t tests on that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Then run t tests on that.",
+    "name" : "broken off stays: Then run t tests on that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Then run t tests on that."
+  },
+  {
+    "afterDictionary" : "What about a s curve?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What about a s curve?",
+    "name" : "broken off stays: What about a s curve?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "What about a s curve?"
+  },
+  {
+    "afterDictionary" : "Write the l like this.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Write the l like this.",
+    "name" : "broken off stays: Write the l like this.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write the l like this."
+  },
+  {
+    "afterDictionary" : "Press the b button there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Press the b button there.",
+    "name" : "broken off stays: Press the b button there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Press the b button there."
+  },
+  {
+    "afterDictionary" : "They sell it as size s so buy that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "They sell it as size s so buy that.",
+    "name" : "broken off stays: They sell it as size s so buy that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "They sell it as size s so buy that."
+  },
+  {
+    "afterDictionary" : "Is that option b because of the price?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Is that option b because of the price?",
+    "name" : "broken off stays: Is that option b because of the price?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Is that option b because of the price?"
+  },
+  {
+    "afterDictionary" : "Then w what is it, a letter?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Then w what is it, a letter?",
+    "name" : "broken off stays: Then w what is it, a letter?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Then w what is it, a letter?"
+  },
+  {
+    "afterDictionary" : "Go from a to b to build that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Go from a to b to build that.",
+    "name" : "broken off stays: Go from a to b to build that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Go from a to b to build that."
+  },
+  {
+    "afterDictionary" : "Is the s shape what you want?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Is the s shape what you want?",
+    "name" : "broken off stays: Is the s shape what you want?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Is the s shape what you want?"
+  },
+  {
+    "afterDictionary" : "You press f five there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "You press f five there.",
+    "name" : "broken off stays: You press f five there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "You press f five there."
+  },
+  {
+    "afterDictionary" : "Please c c customers on that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Please c c customers on that.",
+    "name" : "broken off stays: Please c c customers on that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Please c c customers on that."
+  },
+  {
+    "afterDictionary" : "The c s s styles are what you see.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The c s s styles are what you see.",
+    "name" : "broken off stays: The c s s styles are what you see.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The c s s styles are what you see."
+  },
+  {
+    "afterDictionary" : "Is there an r s s subscription?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Is there an r s s subscription?",
+    "name" : "broken off stays: Is there an r s s subscription?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Is there an r s s subscription?"
+  },
+  {
+    "afterDictionary" : "The w w w website is down.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The w w w website is down.",
+    "name" : "broken off stays: The w w w website is down.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The w w w website is down."
+  },
+  {
+    "afterDictionary" : "Cut the 5 m m metal there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Cut the 5 m m metal there.",
+    "name" : "broken off stays: Cut the 5 m m metal there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Cut the 5 m m metal there."
+  },
+  {
+    "afterDictionary" : "Cut the five m m metal there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Cut the five m m metal there.",
+    "name" : "broken off stays: Cut the five m m metal there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Cut the five m m metal there."
+  },
+  {
+    "afterDictionary" : "This is the s s seven.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "This is the s s seven.",
+    "name" : "broken off stays: This is the s s seven.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "This is the s s seven."
+  },
+  {
+    "afterDictionary" : "It is spelled s t t stephen, you know.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is spelled s t t stephen, you know.",
+    "name" : "broken off stays: It is spelled s t t stephen, you know.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is spelled s t t stephen, you know."
+  },
+  {
+    "afterDictionary" : "Is it spelled with t t twice?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Is it spelled with t t twice?",
+    "name" : "broken off stays: Is it spelled with t t twice?",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Is it spelled with t t twice?"
+  },
+  {
+    "afterDictionary" : "The f f five key is there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The f f five key is there.",
+    "name" : "broken off stays: The f f five key is there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The f f five key is there."
+  },
+  {
+    "afterDictionary" : "The time is h h hours and m m minutes.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The time is h h hours and m m minutes.",
+    "name" : "broken off stays: The time is h h hours and m m minutes.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The time is h h hours and m m minutes."
+  },
+  {
+    "afterDictionary" : "Turn the A A B battery there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Turn the A A B battery there.",
+    "name" : "broken off stays: Turn the A A B battery there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Turn the A A B battery there."
+  },
+  {
+    "afterDictionary" : "Write S S small there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Write S S small there.",
+    "name" : "broken off stays: Write S S small there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write S S small there."
+  },
+  {
+    "afterDictionary" : "This is the 5 th thread.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "This is the 5 th thread.",
+    "name" : "broken off stays: This is the 5 th thread.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "This is the 5 th thread."
+  },
+  {
+    "afterDictionary" : "This is the n th thread.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "This is the n th thread.",
+    "name" : "broken off stays: This is the n th thread.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "This is the n th thread."
+  },
+  {
+    "afterDictionary" : "Take every i th thread there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Take every i th thread there.",
+    "name" : "broken off stays: Take every i th thread there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Take every I th thread there."
+  },
+  {
+    "afterDictionary" : "Wait until the `n`th thread is there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Wait until the `n`th thread is there.",
+    "name" : "broken off stays: Wait until the `n`th thread is there.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 18,
+        "kind" : "backticks",
+        "start" : 15,
+        "text" : "`n`"
+      }
+    ],
+    "text" : "Wait until the `n`th thread is there."
+  },
+  {
+    "afterDictionary" : "Wait until the `n` th thread is there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Wait until the `n` th thread is there.",
+    "name" : "broken off stays: Wait until the `n` th thread is there.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 18,
+        "kind" : "backticks",
+        "start" : 15,
+        "text" : "`n`"
+      }
+    ],
+    "text" : "Wait until the `n` th thread is there."
+  },
+  {
+    "afterDictionary" : "Call it c it compiles with that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Call it c it compiles with that.",
+    "name" : "broken off stays: Call it c it compiles with that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Call it c it compiles with that."
+  },
+  {
+    "afterDictionary" : "The i p i put there is wrong.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The i p i put there is wrong.",
+    "name" : "broken off stays: The i p i put there is wrong.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The i p I put there is wrong."
+  },
+  {
+    "afterDictionary" : "Before you run it it's slow.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Before you run it it's slow.",
+    "name" : "broken off stays: Before you run it it's slow.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Before you run it it's slow."
+  },
+  {
+    "afterDictionary" : "World War I I'm told about.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "World War I I'm told about.",
+    "name" : "broken off stays: World War I I'm told about.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "World War I I'm told about."
+  },
+  {
+    "afterDictionary" : "Log in in Safari with that.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Log in in Safari with that.",
+    "name" : "broken off stays: Log in in Safari with that.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Log in in Safari with that."
+  },
+  {
+    "afterDictionary" : "Use the k the key and the v the value.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use the k the key and the v the value.",
+    "name" : "broken off stays: Use the k the key and the v the value.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Use the k the key and the v the value."
+  },
+  {
+    "afterDictionary" : "We lock that so that that's safe.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We lock that so that that's safe.",
+    "name" : "broken off stays: We lock that so that that's safe.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We lock that so that that's safe."
+  },
+  {
+    "afterDictionary" : "Mm, cm and inches are what you see.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Mm, cm and inches are what you see.",
+    "name" : "broken off stays: Mm, cm and inches are what you see.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Mm, cm and inches are what you see."
+  },
+  {
+    "afterDictionary" : "Mm, dd and yyyy are what they use.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Mm, dd and yyyy are what they use.",
+    "name" : "broken off stays: Mm, dd and yyyy are what they use.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Mm, dd and yyyy are what they use."
+  },
+  {
+    "afterDictionary" : "The gap is 5 mm so that fits.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The gap is 5 mm so that fits.",
+    "name" : "broken off stays: The gap is 5 mm so that fits.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The gap is 5 mm so that fits."
+  },
+  {
+    "afterDictionary" : "Mm hmm, that works.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Mm hmm, that works.",
+    "name" : "broken off stays: Mm hmm, that works.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Mm hmm, that works."
+  },
+  {
+    "afterDictionary" : "Use cm, mm, or inches there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use cm, mm, or inches there.",
+    "name" : "broken off stays: Use cm, mm, or inches there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Use cm, mm, or inches there."
+  },
+  {
+    "afterDictionary" : "The gap is 5. mm so that fits.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The gap is 5. mm so that fits.",
+    "name" : "broken off stays: The gap is 5. mm so that fits.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The gap is 5. mm so that fits."
+  },
+  {
+    "afterDictionary" : "Mm.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Mm.",
+    "name" : "broken off stays: Mm.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Mm."
+  },
+  {
+    "afterDictionary" : "W w wir gehen und das ist gut.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "W w wir gehen und das ist gut.",
+    "name" : "broken off stays: W w wir gehen und das ist gut.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "W w wir gehen und das ist gut."
+  },
+  {
+    "afterDictionary" : "S s small.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "S s small.",
+    "name" : "broken off stays: S s small.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "S s small."
+  },
+  {
+    "afterDictionary" : "Ну в п п правилах это есть.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ну в п п правилах это есть.",
+    "name" : "broken off stays: Ну в п п правилах это есть.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ну в п п правилах это есть."
+  },
+  {
+    "afterDictionary" : "Купи 5 л л лимонада.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Купи 5 л л лимонада.",
+    "name" : "broken off stays: Купи 5 л л лимонада.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купи 5 л л лимонада."
+  },
+  {
+    "afterDictionary" : "Це п п потім зробимо.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Це п п потім зробимо.",
+    "name" : "broken off stays: Це п п потім зробимо.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Це п п потім зробимо."
+  },
+  {
+    "afterDictionary" : "Това п п после.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Това п п после.",
+    "name" : "broken off stays: Това п п после.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Това п п после."
+  },
+  {
+    "afterDictionary" : "Well th that was the idea.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Well th that was the idea.",
+    "name" : "broken off: a meeting transcript",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "spokenCorrections" : false,
+    "text" : "Well that was the idea."
+  },
+  {
+    "afterDictionary" : "Uh uh uh.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Uh uh uh.",
+    "name" : "broken off stays: a meeting turn that is only a pause",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "spokenCorrections" : false,
+    "text" : "Uh uh uh."
   }
 ]

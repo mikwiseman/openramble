@@ -105,7 +105,7 @@ internal fun NumbersScreen(stats: RambleStats, onBack: () -> Unit) {
                 text = day?.let { Wording.longDay(context, numbers.dateOf(it)) } ?: stringResource(R.string.stats_title),
                 style = Bauspiel.Typography.heading.textStyle(),
                 color = palette.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )

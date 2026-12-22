@@ -11,9 +11,10 @@ use crate::roadmap::RoadmapService;
 use crate::session::{Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
+use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
-use ramble_core::session::{Effect, Event, SessionMachine};
+use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::flags::MomentFlag;
@@ -167,6 +168,11 @@ pub fn models_root_from(
 /// while the clock keeps running, and by the clock that reads as a perfectly
 /// good three-second take. It would go to the engine, come back empty, and the
 /// person would be told nothing at all.
+fn new_take_id() -> String {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    format!("{:x}", since.map_or(0, |since| since.as_nanos()))
+}
+
 fn recorded_duration(sample_count: usize, rate: u32) -> std::time::Duration {
     if rate == 0 {
         return std::time::Duration::ZERO;
@@ -268,6 +274,11 @@ pub struct Dictation {
     /// Most recent non-suppressed dictation text, kept in memory so tray
     /// "Copy last dictation" works even when retention is Never.
     last_dictation: Mutex<Option<String>>,
+    /// Failed dictations that are nowhere but here.
+    held: HeldTakes,
+    /// Held by whoever recognizes a failed dictation again, so that the button
+    /// and the start of the app never write the same one twice.
+    retrying: Mutex<()>,
 }
 
 impl Dictation {
@@ -316,6 +327,8 @@ impl Dictation {
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
             last_dictation: Mutex::new(None),
+            held: HeldTakes::default(),
+            retrying: Mutex::new(()),
         };
         let _ = dictation.apply_retention();
         // Their own terms are in effect from the first dictation, not from the
@@ -355,6 +368,8 @@ impl Dictation {
             delivery,
             waiting: Mutex::new(None),
             last_dictation: Mutex::new(None),
+            held: HeldTakes::default(),
+            retrying: Mutex::new(()),
         }
     }
 
@@ -454,7 +469,7 @@ impl Dictation {
     }
 
     pub fn speaker_model_is_ready(&self) -> bool {
-        self.speaker_store.state() == ModelState::Ready || self.voice_lock.status().model_ready
+        self.speaker_store.state() == ModelState::Ready || self.voice_lock.model_ready()
     }
 
     /// The person's own replacements, as stored.
@@ -535,30 +550,6 @@ impl Dictation {
     /// Their own entries come after the supplied ones, so a person who disagrees
     /// with a shipped term simply wins: replacements layer, and the later rule
     /// rewrites what the earlier produced.
-    pub fn set_personal_terms(&self, terms: Vec<(String, String)>) -> std::io::Result<()> {
-        use ramble_text::dictionary::DictionaryReplacement;
-        // The page edits two columns. What else is known about a word, from
-        // another device or a file, stays with it.
-        let known = self.personal_terms();
-        let entries: Vec<_> = terms
-            .into_iter()
-            .enumerate()
-            .map(|(index, (spoken, written))| {
-                match known.iter().find(|entry| entry.spoken == spoken) {
-                    Some(entry) => DictionaryReplacement {
-                        written,
-                        ..entry.clone()
-                    },
-                    None => {
-                        DictionaryReplacement::new(format!("personal-{index}"), spoken, written)
-                    }
-                }
-            })
-            .collect();
-        self.set_personal_entries(&entries)
-    }
-
-    /// Store the dictionary as it is and put it into effect at once.
     pub fn set_personal_entries(
         &self,
         entries: &[ramble_text::dictionary::DictionaryReplacement],
@@ -701,6 +692,26 @@ impl Dictation {
             .map(Capture::level)
     }
 
+    /// The app leaves while a take records: keep its sound, to be recognized
+    /// when Ramble next opens. A brushed key is nothing to keep.
+    pub fn keep_running_take(&self) {
+        let taken = self
+            .capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        let Some(capture) = taken else {
+            return;
+        };
+        let rate = capture.sample_rate();
+        let (samples, _) = capture.finish();
+        let seconds = recorded_duration(samples.len(), rate).as_secs_f64();
+        if DurationPolicy::is_worth_transcribing(seconds) {
+            self.keep_failed(&samples, rate);
+        }
+        self.cancel();
+    }
+
     /// Stop recording and produce the text.
     pub fn finish(&self, held: std::time::Duration, target: Option<Target>) -> Outcome {
         self.advance(Event::Released { held });
@@ -767,14 +778,16 @@ impl Dictation {
 
         let samples = match ramble_audio::resample(&raw_samples, rate) {
             Ok(samples) => samples,
-            Err(error) => return self.failed(error.to_string()),
+            Err(error) => return self.failed(error.to_string(), &raw_samples, rate),
         };
         let (recognized, used_streamed, review) = match streamed_recognized {
             Some(recognized) => (recognized, true, false),
             None => match self.recognize_for_dictation(&samples, device_uid.as_deref(), !truncated)
             {
                 Ok((recognized, review)) => (recognized, false, review),
-                Err(error) => return self.failed(error),
+                Err(error) => {
+                    return self.failed(error, &samples, ramble_audio::ENGINE_SAMPLE_RATE)
+                }
             },
         };
         let route = if review {
@@ -814,6 +827,18 @@ impl Dictation {
         flags: &[MomentFlag],
         continuing: Option<&Continuing>,
     ) -> Result<WindowTake, String> {
+        let (text, words, suppressed) = self.write_down(samples, device_uid)?;
+        self.keep_window_take(&text, words, samples, suppressed, flags, continuing)
+            .map_err(|e| e.to_string())
+    }
+
+    /// A whole recording as words: as they were heard, as cleanup leaves them,
+    /// and whether Voice Lock took them for somebody else's.
+    fn write_down(
+        &self,
+        samples: &[f32],
+        device_uid: Option<&str>,
+    ) -> Result<(String, String, bool), String> {
         let (recognized, review) = self.recognize_for_dictation(samples, device_uid, true)?;
         let route = if review {
             VoiceRoute::Review
@@ -834,8 +859,7 @@ impl Dictation {
         let (text, _, suppressed) =
             self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
         let words = self.pipeline_for_current_prefs(None).process(&text).text;
-        self.keep_window_take(&text, words, samples, suppressed, flags, continuing)
-            .map_err(|e| e.to_string())
+        Ok((text, words, suppressed))
     }
 
     /// Keep what a recording in the window came to: `words`, or, when cleanup
@@ -1043,10 +1067,18 @@ impl Dictation {
         match self.remember(heard, samples) {
             Ok(true) => Outcome::TakenBack,
             Ok(false) => Outcome::NothingToInsert,
-            Err(_) => Outcome::Failed(
-                "Nothing left to insert after cleanup, and the take couldn't be saved to History."
-                    .into(),
-            ),
+            Err(_) => {
+                self.held.add(
+                    new_take_id(),
+                    heard,
+                    samples,
+                    ramble_audio::ENGINE_SAMPLE_RATE,
+                );
+                Outcome::FailedHeld(
+                    "Nothing left to insert after cleanup, and the take couldn't be saved to History."
+                        .into(),
+                )
+            }
         }
     }
 
@@ -1136,9 +1168,104 @@ impl Dictation {
         Some(ending)
     }
 
-    fn failed(&self, detail: String) -> Outcome {
+    fn failed(&self, detail: String, samples: &[f32], rate: u32) -> Outcome {
         self.advance(Event::TranscriptionFailed);
-        Outcome::Failed(detail)
+        if self.keep_failed(samples, rate) {
+            Outcome::Failed(detail)
+        } else {
+            Outcome::FailedHeld(detail)
+        }
+    }
+
+    /// Keep the sound of a take that came to no words, to be recognized again.
+    ///
+    /// `true` when History has it. Where History keeps nothing by choice, or
+    /// cannot be written, it is held in memory and this is `false`.
+    pub fn keep_failed(&self, samples: &[f32], rate: u32) -> bool {
+        let kept = self.store_take("", samples, rate, false, &[]);
+        let kept = kept.unwrap_or(false);
+        if !kept {
+            self.held.add(new_take_id(), "", samples, rate);
+        }
+        kept
+    }
+
+    /// The failed dictations that only memory holds.
+    pub fn held(&self) -> &HeldTakes {
+        &self.held
+    }
+
+    /// Recognize a failed dictation again and put its words where its sound
+    /// is. `false` when no word was heard this time either.
+    pub fn retry_failed(&self, id: &str) -> Result<bool, String> {
+        self.retry_failed_with(id, |samples| self.write_down(samples, None))
+    }
+
+    fn retry_failed_with(
+        &self,
+        id: &str,
+        write_down: impl FnOnce(&[f32]) -> Result<(String, String, bool), String>,
+    ) -> Result<bool, String> {
+        let _one_at_a_time = self
+            .retrying
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut rows = self.held.list().into_iter().chain(self.history.load());
+        let row = rows
+            .find(|row| row.id == id)
+            .ok_or("The dictation is gone.")?;
+        if !row.text.trim().is_empty() {
+            return Ok(true);
+        }
+        let (samples, rate) = match self.held.sound(id) {
+            Some(sound) => sound,
+            None => {
+                let file = self
+                    .history
+                    .audio_path(&row)
+                    .ok_or("The recording is gone.")?;
+                let (samples, rate) =
+                    ramble_audio::read_wav(&file).map_err(|error| error.to_string())?;
+                (Arc::new(samples), rate)
+            }
+        };
+        let samples = ramble_audio::resample(&samples, rate).map_err(|error| error.to_string())?;
+        let (heard, words, suppressed) = write_down(&samples)?;
+        // As a dictation keeps it: where cleanup took every word back, what
+        // was heard.
+        let words = if words.trim().is_empty() {
+            heard
+        } else {
+            words
+        };
+        if words.trim().is_empty() {
+            return Ok(false);
+        }
+        if !self.held.write(id, &words, suppressed) {
+            self.history
+                .replace_text(id, &words, suppressed)
+                .map_err(|error| error.to_string())?;
+        }
+        self.count(&words, &samples, suppressed);
+        Ok(true)
+    }
+
+    /// Recognize every failed dictation again, once: when the app opens, and
+    /// when a voice model arrives. `changed` runs after each that has words now.
+    pub fn retry_all_failed(&self, changed: impl Fn()) {
+        if !self.model_is_ready() {
+            return;
+        }
+        let held = self.held.list().into_iter();
+        let kept = self.history.load().into_iter();
+        let kept = kept.filter(|row| self.history.audio_path(row).is_some());
+        for row in held.chain(kept).filter(|row| row.text.trim().is_empty()) {
+            match self.retry_failed(&row.id) {
+                Ok(true) => changed(),
+                Ok(false) => {}
+                Err(error) => eprintln!("A dictation could not be recognized again: {error}"),
+            }
+        }
     }
 
     /// Abandon the take without inserting anything.
@@ -1237,7 +1364,6 @@ impl Dictation {
         voice_lock_suppressed: bool,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
-        let prefs = self.preferences.get();
         if !voice_lock_suppressed && !text.trim().is_empty() {
             *self
                 .last_dictation
@@ -1245,22 +1371,34 @@ impl Dictation {
                 .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text.to_string());
         }
         self.count(text, samples, voice_lock_suppressed);
+        let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        self.store_take(text, samples, rate, voice_lock_suppressed, flags)
+    }
 
+    /// Write a take to History, and say whether it is there.
+    fn store_take(
+        &self,
+        text: &str,
+        samples: &[f32],
+        rate: u32,
+        voice_lock_suppressed: bool,
+        flags: &[MomentFlag],
+    ) -> std::io::Result<bool> {
+        let prefs = self.preferences.get();
         let retention = prefs.keep_dictations;
         if retention.is_never() {
             return Ok(false);
         }
-        let id = format!(
-            "{:x}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|since| since.as_nanos())
-                .unwrap_or(0)
-        );
+        let id = new_take_id();
         // Only the time setting bounds the history: Forever keeps every take.
         let limit = ramble_history::KEEP_ALL;
         let audio = std::env::temp_dir().join(format!("openramble-{id}.wav"));
-        let recorded = ramble_audio::write_wav(&audio, samples, ramble_audio::ENGINE_SAMPLE_RATE);
+        let recorded = ramble_audio::write_wav(&audio, samples, rate);
+        if let (Err(error), true) = (&recorded, text.trim().is_empty()) {
+            // Its sound is all there is of it.
+            let _ = std::fs::remove_file(&audio);
+            return Err(std::io::Error::other(error.to_string()));
+        }
         let source = recorded.is_ok().then_some(audio.as_path());
         let now = ramble_history::ReferenceDate::now();
 
@@ -1632,6 +1770,8 @@ pub(crate) mod tests {
             delivery: typing(pastes),
             waiting: Mutex::new(None),
             last_dictation: Mutex::new(None),
+            held: HeldTakes::default(),
+            retrying: Mutex::new(()),
         }
     }
 
@@ -1715,9 +1855,13 @@ pub(crate) mod tests {
         assert!(
             matches!(
                 failing.keep_taken_back("Ship it Friday. Scratch that.", &samples),
-                Outcome::Failed(_)
+                Outcome::FailedHeld(_)
             ),
             "a take-back History could not keep must not read as kept"
+        );
+        assert_eq!(
+            failing.held().list()[0].text,
+            "Ship it Friday. Scratch that."
         );
 
         let kept = dictation_keeping_history_in(root.join("History"), &root);
@@ -1784,6 +1928,86 @@ pub(crate) mod tests {
             Outcome::WordsWait
         );
         assert!(dictation.waiting().unwrap().kept_nowhere_else);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Recognition failed: what was said is still there, and trying again
+    /// puts the words where the sound is.
+    #[test]
+    fn a_dictation_that_failed_keeps_its_sound_until_it_has_words() {
+        let root = fresh_root("failed-take");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let samples = vec![0.25_f32; 48_000];
+        assert!(matches!(
+            dictation.failed("the engine stopped".into(), &samples, 48_000),
+            Outcome::Failed(_)
+        ));
+        let row = dictation.history().load().remove(0);
+        assert_eq!(row.text, "");
+        let (sound, rate) =
+            ramble_audio::read_wav(&dictation.history().audio_path(&row).unwrap()).unwrap();
+        assert_eq!((sound.len(), rate), (48_000, 48_000));
+        assert_eq!(dictation.last_dictation_text(), None);
+
+        // It fails again, or hears nothing: the sound stays.
+        assert!(dictation
+            .retry_failed_with(&row.id, |_| Err("still stopped".into()))
+            .is_err());
+        let nothing = |_: &[f32]| Ok((String::new(), String::new(), false));
+        assert_eq!(dictation.retry_failed_with(&row.id, nothing), Ok(false));
+        assert_eq!(dictation.history().load()[0], row);
+
+        let heard = std::cell::Cell::new(0);
+        let words = dictation.retry_failed_with(&row.id, |samples| {
+            heard.set(samples.len());
+            Ok(("um ship it Friday".into(), "Ship it Friday.".into(), false))
+        });
+        assert_eq!(words, Ok(true));
+        assert!(heard.get().abs_diff(16_000) < 200, "the engine's own rate");
+        let written = dictation.history().load().remove(0);
+        assert_eq!(written.text, "Ship it Friday.");
+        assert_eq!(written.date, row.date);
+        assert!(dictation.history().audio_path(&written).is_some());
+
+        // Words are never written over by a second try.
+        let again = dictation.retry_failed_with(&row.id, |_| panic!("it has its words"));
+        assert_eq!(again, Ok(true));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Where the person chose that nothing is kept, or the disk refuses, the
+    /// sound of a failed dictation is held in memory and nowhere else.
+    #[test]
+    fn where_history_keeps_nothing_a_failed_dictation_waits_in_memory() {
+        use crate::preferences::Retention;
+
+        let root = fresh_root("failed-held");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation
+            .preferences()
+            .update(|p| p.keep_dictations = Retention::Never)
+            .unwrap();
+        assert!(matches!(
+            dictation.failed("the engine stopped".into(), &[0.25; 16_000], 16_000),
+            Outcome::FailedHeld(_)
+        ));
+        assert!(!root.join("History").exists(), "nothing was written");
+        let held = dictation.held().list().remove(0);
+        let words = |_: &[f32]| Ok(("Ship it.".into(), "Ship it.".into(), false));
+        assert_eq!(dictation.retry_failed_with(&held.id, words), Ok(true));
+        assert_eq!(dictation.held().list()[0].text, "Ship it.");
+        assert!(dictation.held().delete(&held.id));
+        assert!(dictation.held().list().is_empty());
+
+        let blocked = root.join("Blocked");
+        std::fs::write(&blocked, b"not a folder").unwrap();
+        dictation
+            .preferences()
+            .update(|p| p.keep_dictations = Retention::Forever)
+            .unwrap();
+        let refused = dictation_keeping_history_in(blocked, &root);
+        assert!(!refused.keep_failed(&[0.25; 1_600], 16_000));
+        assert_eq!(refused.held().list().len(), 1);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -2143,7 +2367,7 @@ pub(crate) mod tests {
         for _ in 0..3 {
             voice_lock.evaluate_take_sync(&user_audio, Some("mic-A"));
         }
-        assert!(voice_lock.status().profile_ready);
+        assert!(voice_lock.requires_match());
 
         // Stranger clip must NOT invoke paste, but MUST archive in History.
         let mut dictation = dictation_keeping_history_in(root.join("History"), &root);

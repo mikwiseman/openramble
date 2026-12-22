@@ -36,7 +36,8 @@ struct IOSOnboardingFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
+            // One line, like the system's own bar, so it stops growing with it.
+            topBar.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 
             Group {
                 switch step {
@@ -596,6 +597,7 @@ struct IOSFeatureGuideContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .inItsOwnDirection(words)
         }
+        .accessibilityElement(children: .combine)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
@@ -738,6 +740,7 @@ struct IOSKeyboardSetupCard: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

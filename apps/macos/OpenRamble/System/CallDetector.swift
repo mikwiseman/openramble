@@ -169,11 +169,27 @@ final class CallDetector {
         self.onPresent = onPresent
         self.onDismiss = onDismiss
         policy.reset()
+        wake()
+    }
+
+    /// Nobody can see the offer now. What is known of the call stays, so a
+    /// call that was waved away is not offered again when the person is back.
+    func rest() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Goes on after `rest()`. Does nothing while the offer is turned off.
+    func wake() {
+        guard onPresent != nil, timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: pollInterval, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.tick()
             }
         }
+        // An offer may come a little later; macOS then wakes the processor
+        // once for us and for others.
+        timer?.tolerance = pollInterval / 3
     }
 
     func stop() {
@@ -196,23 +212,43 @@ final class CallDetector {
         onDismiss?()
     }
 
+    /// The audio system answers each question from another process, and on a
+    /// busy Mac it takes its time. The main thread, which hears the dictation
+    /// key, must not wait for it.
+    private static let queue = DispatchQueue(label: "is.waiwai.dictation.call-detector", qos: .utility)
+    private var isLooking = false
+
     private func tick() {
-        guard isRunning else { return }
-        let busy = isOpenRambleBusy?() ?? false
-        let signal: CallDetectionSignal
-        if #available(macOS 14.2, *) {
-            signal = CallDetectionSignal(
-                microphoneUsers: AudioInputDevices.microphoneUsers(),
-                openRambleBusy: busy
-            )
-        } else {
-            // Older macOS only reports device activity. Never guess a name.
-            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
-            let possibleCall = CallDetectionPolicy.dedicatedCallApps[front] != nil
-                && AudioInputDevices.isAnyMicrophoneActive()
-            signal = CallDetectionSignal(microphoneUsers: [], openRambleBusy: busy, unidentifiedCall: possibleCall)
+        guard isRunning, !isLooking else { return }
+        isLooking = true
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+        Self.queue.async { [weak self] in
+            let microphoneUsers: [String?]
+            let possibleCall: Bool
+            if #available(macOS 14.2, *) {
+                microphoneUsers = AudioInputDevices.microphoneUsers()
+                possibleCall = false
+            } else {
+                // Older macOS only reports device activity. Never guess a name.
+                microphoneUsers = []
+                possibleCall = CallDetectionPolicy.dedicatedCallApps[front] != nil
+                    && AudioInputDevices.isAnyMicrophoneActive()
+            }
+            Task { @MainActor [weak self] in
+                self?.judge(microphoneUsers, possibleCall: possibleCall)
+            }
         }
-        let event = policy.evaluate(signal)
+    }
+
+    private func judge(_ microphoneUsers: [String?], possibleCall: Bool) {
+        isLooking = false
+        // Turned off, or nobody there any more, while the system answered.
+        guard isRunning else { return }
+        let event = policy.evaluate(CallDetectionSignal(
+            microphoneUsers: microphoneUsers,
+            openRambleBusy: isOpenRambleBusy?() ?? false,
+            unidentifiedCall: possibleCall
+        ))
         switch event {
         case .none:
             break

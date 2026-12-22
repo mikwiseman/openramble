@@ -186,6 +186,11 @@ class WordBook(
     var isUnreadable = false
         private set
 
+    private val _unsaved = MutableStateFlow(false)
+
+    /** The newest words are not on the disk, most likely because the disk is full. The next change tries again. */
+    val unsaved: StateFlow<Boolean> = _unsaved.asStateFlow()
+
     init {
         file.parentFile?.mkdirs()
         load()
@@ -258,13 +263,12 @@ class WordBook(
     private fun commit(words: List<DictionaryReplacement>, snips: List<VoiceSnippet>) {
         _entries.value = words
         _snippets.value = snips
-        file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeText(DictionaryTransfer.export(words, snips))
-        if (!tmp.renameTo(file)) {
-            file.writeText(tmp.readText())
-            tmp.delete()
-        }
+        _unsaved.value = runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            tmp.writeText(DictionaryTransfer.export(words, snips))
+            check(tmp.renameTo(file)) { "the dictionary could not be put in place" }
+        }.isFailure
         isUnreadable = false
         onChange?.invoke(words, snips)
     }

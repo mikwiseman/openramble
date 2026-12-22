@@ -4,7 +4,7 @@
     <string name="action_back">Nazaj</string>
     <string name="action_close">Zapri</string>
     <string name="action_cancel">Prekliči</string>
-    <string name="action_done">Končano</string>
+    <string name="action_done">Dokončano</string>
     <string name="action_delete">Izbriši</string>
     <string name="action_remove">Odstrani</string>
     <string name="action_try_again">Poskusi znova</string>
@@ -15,7 +15,7 @@
     <string name="action_search">Iskanje</string>
     <string name="action_more">Več</string>
     <string name="action_play">Predvajaj</string>
-    <string name="action_pause">Začasno ustavi</string>
+    <string name="action_pause">Premor</string>
     <string name="action_stop">Ustavi</string>
     <string name="action_allow">Odpri nastavitve</string>
     <string name="action_discard">Zavrzi</string>
@@ -26,9 +26,9 @@
     <string name="home_empty_title">Tapnite in govorite.</string>
     <string name="home_search_placeholder">Iskanje po narekih</string>
     <string name="home_close_search">Zapri iskanje</string>
-    <string name="home_no_matches">Ni ustreznih narekov.</string>
+    <string name="home_no_matches">Ni ujemajočih se narekov.</string>
     <string name="history_similar">Podobno</string>
-    <string name="home_menu_open_file">Dodaj zvok ali videoposnetek</string>
+    <string name="home_menu_open_file">Dodaj zvok ali video</string>
     <string name="guide_title">Kako deluje Ramble</string>
     <string name="settings_title">Nastavitve</string>
     <string name="day_today">Danes</string>
@@ -36,19 +36,20 @@
     <string name="day_this_week">Ta teden</string>
 
     <!-- ===== States of a take ===== -->
-    <string name="state_listening">Poslušam …</string>
+    <string name="state_listening">Poslušam …</string>
     <string name="state_writing">Zapisujem</string>
-    <string name="state_writing_progress">Zapisujem · %1$d %%</string>
-    <string name="state_writing_now">Zapisujem …</string>
-    <string name="state_kept">Končano</string>
+    <string name="state_writing_progress">Zapisujem · %1$d %%</string>
+    <string name="state_writing_now">Zapisujem …</string>
+    <string name="state_kept">Dokončano</string>
     <string name="state_nothing_heard">Ni govora</string>
     <string name="state_not_written">Tega nareka ni bilo mogoče zapisati</string>
     <string name="failure_not_written">Besed ni bilo mogoče zapisati.</string>
     <string name="failure_interrupted">Zapisovanje je bilo prekinjeno.</string>
     <string name="failure_recording_missing">Posnetek manjka.</string>
     <string name="failure_file_no_sound">V tej datoteki ni zvoka.</string>
-    <string name="failure_file_not_on_phone">Odpreti je mogoče samo datoteke, ki so shranjene na tem telefonu.</string>
-    <string name="failure_file_unreadable">Te datoteke ni bilo mogoče odpreti v Ramble.</string>
+    <string name="failure_file_not_on_phone">Odpreti je mogoče samo datoteke, ki so shranjene v tem telefonu.</string>
+    <string name="failure_file_unreadable">Ramble ni mogel odpreti te datoteke.</string>
+    <string name="failure_no_space">V tem telefonu ni dovolj prostega prostora.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofon je izklopljen</string>
@@ -56,33 +57,33 @@
     <string name="notice_too_short">Prekratko, nič ni bilo slišati.</string>
     <string name="notice_model_needed_for_files">Najprej prenesite govorni model, nato odprite datoteko.</string>
     <string name="notice_model_not_opened">Govornega modela ni bilo mogoče odpreti.</string>
-    <string name="notice_microphone_failed">Mikrofona ni bilo mogoče zagnati.</string>
+    <string name="notice_microphone_failed">Mikrofon se ni zagnal.</string>
+    <string name="notice_microphone_stopped">Mikrofon se je ustavil. Ramble zapisuje, kar je slišal.</string>
+    <string name="notice_words_in_ramble">Besede čakajo v aplikaciji Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
-    <string name="setup_note">Govorni model se prenese enkrat in ostane na tem telefonu.</string>
-    <string name="setup_download">Prenesi · %1$d MB</string>
-    <string name="setup_progress">%1$d od %2$d MB</string>
+    <string name="setup_note">Govorni model se prenese enkrat in ostane v tem telefonu.</string>
+    <string name="setup_download">Prenesi · %1$d MB</string>
+    <string name="setup_progress">%1$d od %2$d MB</string>
     <string name="setup_waiting_network">Čakanje na povezavo</string>
     <string name="setup_less_than_minute">Še manj kot minuta</string>
     <plurals name="setup_minutes_left">
-        <item quantity="one">Še približno %1$d min</item>
-        <item quantity="two">Še približno %1$d min</item>
-        <item quantity="few">Še približno %1$d min</item>
-        <item quantity="other">Še približno %1$d min</item>
+        <item quantity="one">Še približno %1$d min</item>
+        <item quantity="two">Še približno %1$d min</item>
+        <item quantity="few">Še približno %1$d min</item>
+        <item quantity="other">Še približno %1$d min</item>
     </plurals>
-    <string name="setup_checking">Preverjanje modela</string>
+    <string name="setup_checking">Preverjanje prenosa</string>
     <string name="setup_failed_stopped">Prenos se je ustavil. Preverite povezavo in poskusite znova.</string>
     <string name="setup_failed_damaged">Govorni model je poškodovan. Prenesite ga znova.</string>
 
     <!-- ===== One take on its own page ===== -->
-    <string name="take_deleted">Izbrisan</string>
+    <string name="take_deleted">Izbrisano</string>
     <string name="take_tap_word_hint">Tapnite besedo, da jo slišite ali popravite.</string>
     <string name="take_nothing_heard">Ni govora.</string>
-    <string name="take_write_again">Ponovno prepiši</string>
+    <string name="take_write_again">Znova prepiši</string>
     <string name="take_share_audio">Deli zvok</string>
     <string name="take_share_text">Deli besedilo</string>
-    <string name="take_delete_title">Želite izbrisati ta narek?</string>
-    <string name="take_delete_body">Besede in posnetek bodo odstranjeni s tega telefona.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tipkovnica Ramble</string>
@@ -93,23 +94,23 @@
     <string name="settings_auto_copy">Kopiraj vsak narek</string>
     <string name="settings_auto_copy_note">Kopira ga, takoj ko je pripravljen. Odložišče ostane v tem telefonu.</string>
     <string name="settings_section_model">Govorni model</string>
-    <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_remove_model">Izbriši govorni model…</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_remove_model">Izbriši govorni model …</string>
     <plurals name="settings_takes_saved">
-        <item quantity="one">Na tem telefonu je shranjen %1$d narek</item>
-        <item quantity="two">Na tem telefonu sta shranjena %1$d nareka</item>
-        <item quantity="few">Na tem telefonu so shranjeni %1$d nareki</item>
-        <item quantity="other">Na tem telefonu je shranjenih %1$d narekov</item>
+        <item quantity="one">V tem telefonu je shranjen %1$d narek</item>
+        <item quantity="two">V tem telefonu sta shranjena %1$d nareka</item>
+        <item quantity="few">V tem telefonu so shranjeni %1$d nareki</item>
+        <item quantity="other">V tem telefonu je shranjenih %1$d narekov</item>
     </plurals>
     <string name="settings_backup_note">Nareki nikoli niso vključeni v varnostne kopije v oblaku.</string>
     <string name="settings_clear_all">Izbriši vse</string>
     <string name="settings_clear_title">Želite izbrisati vse nareke?</string>
-    <string name="settings_clear_body">Vse shranjene besede in posnetki bodo trajno izbrisani s tega telefona.</string>
-    <string name="settings_remove_model_title">Želite odstraniti govorni model?</string>
-    <string name="settings_remove_model_body">S tem sprostite %1$d MB. Model lahko kadar koli znova prenesete.</string>
+    <string name="settings_clear_body">Vsi shranjeni nareki in njihov zvok bodo trajno izbrisani iz tega telefona.</string>
+    <string name="settings_remove_model_title">Želite izbrisati govorni model?</string>
+    <string name="settings_remove_model_body">S tem sprostite %1$d MB. Model lahko kadar koli znova prenesete.</string>
     <string name="settings_section_language">Jezik aplikacije</string>
-    <string name="language_note">To je jezik same aplikacije. Na jezik, v katerem narekujete, ne vpliva.</string>
-    <string name="settings_walkthrough">Ponovno prikaži pozdrav…</string>
+    <string name="language_note">Spremeni menije in oznake. Jezik, ki ga govorite, se zazna sam.</string>
+    <string name="settings_walkthrough">Znova začni uvod …</string>
     <string name="settings_privacy_policy">Pravilnik o zasebnosti</string>
     <string name="settings_licences">Odprtokodne licence</string>
     <string name="licences_title">Licence</string>
@@ -117,28 +118,28 @@
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Hrupni prostori</string>
     <string name="guide_noisy_body">Govorite skupaj z drugimi? Pustite Voice Lock izklopljen. Ko narekujete brez drugih, ga naučite svojega glasu z 12 sekundami govora.</string>
-    <string name="guide_on_phone_title">Vse poteka na tem telefonu</string>
+    <string name="guide_on_phone_title">Vse poteka v tem telefonu</string>
     <string name="guide_on_phone_body">Ramble pretvarja govor v besedilo v tem telefonu. Po enkratnem prenosu deluje tudi v letalskem načinu.</string>
     <string name="guide_keyboard_title">Glasovna tipkovnica v kateri koli aplikaciji</string>
-    <string name="guide_keyboard_body">V nastavitvah tipkovnice v Androidu vklopite Ramble. Preklopite nanjo, kadar koli želite narekovati neposredno v Telegram, WhatsApp, Slack, Gmail ali zapiske.</string>
-    <string name="guide_clean_title">Brez mašil, z razumevanjem ukazov</string>
-    <string name="guide_clean_body">Ko govorite angleško ali rusko, mašila in dvakrat izrečene besede odpadejo, nič pa ni preoblikovano. Recite „scratch that“, da prekličete prejšnji stavek, „new paragraph“, da začnete odstavek, ali „bullet point“, da začnete novo točko seznama. Rusko recite „отмени последнее“, „новый абзац“ ali „новый пункт“. Dolg premor po stavku v vsakem jeziku začne nov odstavek.</string>
-    <string name="guide_words_title">Tapnite katero koli besedo, da jo slišite</string>
-    <string name="guide_words_body">Vsak narek hrani svoj posnetek na tem telefonu, dokler ga ne izbrišete. Odprite narek in tapnite katero koli besedo, da slišite posnetek od tistega trenutka.</string>
+    <string name="guide_keyboard_body">V nastavitvah Androida vklopite tipkovnico Ramble. Preklopite nanjo, kadar koli želite narekovati neposredno v Telegram, WhatsApp, Slack, Gmail ali zapiske.</string>
+    <string name="guide_clean_title">Brez mašil, z glasovnimi ukazi</string>
+    <string name="guide_clean_body">Mašila in ponovitve odpadejo, vaše besede pa ostanejo nespremenjene. Recite »scratch that«, da izbrišete zadnji stavek, »new paragraph«, da začnete nov odstavek, ali »bullet point«, da dodate točko seznama. Rusko recite »отмени последнее«, »новый абзац« ali »новый пункт«.</string>
+    <string name="guide_words_title">Tapnite besedo, da jo slišite ali popravite</string>
+    <string name="guide_words_body">Posnetek nareka ostane na tem telefonu tako dolgo, kot izberete v Nastavitvah.</string>
     <string name="guide_share_title">Delite glasovna sporočila</string>
-    <string name="guide_share_body">Glasovno sporočilo ali video iz aplikacij Telegram, WhatsApp ali Datoteke delite z Ramble in njegove besede se zapišejo kar na tem telefonu, brez interneta.</string>
-    <string name="guide_dictionary_body">Dodajte imena, izraze in izrezke v Nastavitvah pod Slovar.</string>
+    <string name="guide_share_body">Glasovno sporočilo ali video iz aplikacij Telegram, WhatsApp ali Datoteke delite z Ramble in njegove besede se zapišejo kar v tem telefonu, brez interneta.</string>
+    <string name="guide_dictionary_body">Dodajte imena, izraze in izrezke v Nastavitvah, v razdelku »Slovar«.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Nadaljuj</string>
     <string name="first_run_step">Korak %1$d od %2$d</string>
-    <string name="first_run_motto">Razmišljajte na glas v hrupni sobi.</string>
+    <string name="first_run_motto">Razmišljajte na glas v hrupnem prostoru.</string>
     <string name="first_run_subtitle">Deluje v tem telefonu. Povezava ni potrebna.</string>
     <string name="first_run_privacy">Posnetki ostanejo v tem telefonu.</string>
     <string name="first_run_get_started">Začni</string>
-    <string name="first_run_download_note">En prenos %1$d MB. Brez računa.</string>
+    <string name="first_run_download_note">En prenos (%1$d MB). Brez računa.</string>
     <string name="first_run_reason_busy">Najprej končajte ali prekličite trenutni narek.</string>
-    <string name="first_run_try_title">Poskusite.</string>
+    <string name="first_run_try_title">Preizkusite.</string>
     <string name="first_run_try_gesture">Pridržite rdeči gumb in govorite. Spustite za premor, tapnite za ustavitev.</string>
     <string name="first_run_sign_listening">Poslušam</string>
 
@@ -151,26 +152,26 @@
     <string name="words_trigger_placeholder">Fraza (npr. moj koledar)</string>
     <string name="words_expansion_placeholder">Vstavi besedilo ali povezavo</string>
     <string name="words_add_snippet">Dodaj izrezek</string>
-    <string name="words_empty_words">Imena, kratice in izrazi iz projektov, ki jih dodate tukaj, ostanejo na tem telefonu in Ramble pomagajo, da jih zapiše pravilno.</string>
+    <string name="words_empty_words">Shranite imena in izraze tako, kot jih želite zapisati.</string>
     <string name="words_empty_snippets">Glasovni izrezek kratko izgovorjeno frazo spremeni v točno povezavo, naslov ali predlogo.</string>
-    <string name="words_heard_as">Slišano kot „%1$s“</string>
-    <string name="words_snippet_phrase">„%1$s“</string>
+    <string name="words_heard_as">Slišano kot »%1$s«</string>
+    <string name="words_snippet_phrase">»%1$s«</string>
     <string name="words_remove">Odstrani: %1$s</string>
 
     <string name="devices_title">Vaše naprave</string>
-    <string name="devices_note">Slovar in vaše številke so na vseh enaki, prek vašega omrežja in brez interneta.</string>
+    <string name="devices_note">Slovar in vaše številke so v vseh napravah enaki, prek vašega omrežja in brez interneta.</string>
     <string name="devices_add">Dodaj napravo</string>
-    <string name="devices_looking">Na drugi napravi odprite Ramble in tudi tam v nastavitvah izberite „%1$s“. Obe morata biti v istem omrežju.</string>
+    <string name="devices_looking">V drugi napravi odprite Ramble in tudi tam v nastavitvah izberite »%1$s«. Obe napravi morata biti v istem omrežju.</string>
     <string name="devices_connect">Poveži</string>
     <string name="devices_compare">Ali %1$s kaže isto število?</string>
     <string name="devices_same">Da, isto</string>
     <string name="devices_different">Ne</string>
-    <string name="devices_waiting">Zdaj odgovorite na napravi %1$s.</string>
+    <string name="devices_waiting">Zdaj odgovorite v napravi %1$s.</string>
     <string name="devices_synced">Zadnja sinhronizacija: %1$s</string>
     <string name="devices_forget">Pozabi</string>
     <string name="devices_no_network">Ramble ne vidi vašega omrežja. Povežite obe napravi v isti Wi-Fi in poskusite znova.</string>
     <string name="devices_differed">Števili nista bili enaki, zato ni bilo nič deljeno. Poskusite znova.</string>
-    <string name="devices_needs_update">Posodobite Ramble na obeh napravah in poskusite znova.</string>
+    <string name="devices_needs_update">Posodobite Ramble v obeh napravah in poskusite znova.</string>
     <string name="devices_lost">Povezava je bila prekinjena. Poskusite znova.</string>
 
     <!-- ===== The voice keyboard ===== -->
@@ -181,39 +182,42 @@
     <string name="ime_undo">Razveljavi</string>
     <string name="ime_space">Preslednica</string>
     <string name="ime_return">Enter</string>
-    <string name="ime_backspace">Vračalka</string>
+    <string name="ime_backspace">Izbriši znak</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Narekuj</string>
     <string name="widget_label">Ramble</string>
-    <string name="widget_description">En tap za narekovanje, tudi v hrupni sobi.</string>
-    <string name="notification_channel_recording">Poslušanje</string>
+    <string name="widget_description">En dotik za narekovanje, tudi v hrupnem prostoru.</string>
+    <string name="notification_channel_recording">Poslušam</string>
     <string name="notification_recording_title">Poslušam</string>
     <string name="notification_recording_text">Nič ne zapusti tega telefona.</string>
     <string name="notification_recording_text_voice_lock">Voice Lock je vklopljen. Nič ne zapusti tega telefona.</string>
 
     <string name="notice_voice_lock_ignored">Voice Lock je izpustil drug glas.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Osredotoči se na vaš glas. Izklopite ga, ko govorite skupaj z drugimi.</string>
+    <string name="settings_voice_lock_note">Osredotoči se na vaš glas. Izklopite, ko govorite skupaj z drugimi.</string>
     <string name="settings_voice_lock_learning">Učenje vašega glasu: %1$d od 12 sekund.</string>
+    <string name="settings_voice_lock_once">Ramble naučite svojega glasu enkrat. Voice Lock ga prepozna na vsakem mikrofonu.</string>
+    <string name="settings_voice_lock_known">Pozna vaš glas</string>
+    <string name="settings_voice_lock_unreadable">Ramble ne more prebrati vašega glasovnega profila. Znova ga naučite svojega glasu.</string>
     <string name="settings_voice_lock_reset">Izbriši glasovni profil</string>
-    <string name="settings_voice_lock_reset_title">Izbrisati vaš glasovni profil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock se izklopi, dokler Ramble znova ne naučite svojega glasu.</string>
+    <string name="settings_voice_lock_reset_title">Želite izbrisati svoj glasovni profil?</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock bo izklopljen, dokler Ramble znova ne naučite svojega glasu.</string>
     <string name="settings_block_screenshots">Blokiraj posnetke zaslona</string>
     <string name="settings_block_screenshots_note">Prav tako skrije Ramble v predogledu nedavnih aplikacij.</string>
-    <string name="notice_discarded">Zavrženo · Razveljavi</string>
+    <string name="notice_discarded">Zavrženo</string>
     <string name="stage_headline">Tapnite in govorite.</string>
     <string name="stage_tap_to_finish">Tapnite za zaključek</string>
     <string name="stage_everyone">Vsi tukaj</string>
     <string name="stage_only_me">Samo jaz</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_copied_seconds">Kopirano · %1$d s</string>
-    <string name="stage_done_seconds">Končano · %1$d s</string>
+    <string name="stage_copied_seconds">Kopirano · %1$d s</string>
+    <string name="stage_done_seconds">Končano · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock je izpustil drug glas.</string>
     <string name="history_title">Zgodovina</string>
     <string name="history_cover_note">Besedilo je skrito. Tapnite narek za branje ali oko za prikaz vseh.</string>
     <string name="history_show_text">Prikaži besedilo</string>
-    <string name="history_cover_text">Prekrij besedilo</string>
+    <string name="history_cover_text">Skrij besedilo</string>
     <string name="history_covered_label">Skrit narek</string>
     <string name="history_another_voice">Drug glas</string>
     <string name="settings_show_words">Prikaži besede med govorjenjem</string>
@@ -228,10 +232,10 @@
     <string name="keep_never">Nikoli</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Nauči Ramble svojega glasu.</string>
+    <string name="teach_title">Naučite Ramble svojega glasu.</string>
     <string name="teach_body">Na mirnem mestu berite na glas, dokler ne posnamete 12 sekund govora.</string>
     <string name="teach_start">Začni</string>
-    <string name="teach_read_aloud">Preberi na glas</string>
+    <string name="teach_read_aloud">Preberite na glas</string>
     <string name="teach_skip">Pozneje</string>
     <string name="teach_done">Voice Lock je vklopljen.</string>
     <string name="teach_line_1">Kavni aparati, odprte pisarne in vlaki me sploh ne motijo.</string>
@@ -239,43 +243,42 @@
     <string name="teach_line_3">To je moj glas na običajen dan, v običajnem tempu.</string>
     <string name="teach_line_4">Ko govori nekdo drug, pusti njegove besede pri miru.</string>
     <string name="teach_too_quiet">Malo glasneje ali bližje mikrofonu.</string>
-    <string name="teach_too_noisy">Tukaj je glasno. Poskusi še enkrat ali pojdi v tišji prostor.</string>
-    <string name="teach_another_voice">Ramble je slišal še nekoga. Preberi vrstico sam.</string>
-    <string name="teach_silence">Ramble te ne sliši. Preveri mikrofon.</string>
+    <string name="teach_too_noisy">Tukaj je glasno. Poskusite še enkrat ali pojdite v tišji prostor.</string>
+    <string name="teach_another_voice">Ramble je slišal še nekoga. Preberite vrstico sami.</string>
+    <string name="teach_silence">Ramble vas ne sliši. Preverite mikrofon.</string>
     <string name="teach_mic_denied">Mikrofon je izklopljen za Ramble.</string>
     <string name="teach_mic_missing">Ramble ne najde mikrofona.</string>
     <string name="settings_voice_lock_teach">Nauči</string>
     <string name="settings_voice_lock_teach_again">Nauči znova</string>
-    <string name="settings_voice_lock_getting_ready">Priprava Voice Lock…</string>
-    <string name="teach_counter">%1$d od 12 s</string>
-    <string name="settings_voice_lock_active_mic">Vklopljeno. Sledi vašemu glasu na %1$s.</string>
+    <string name="settings_voice_lock_getting_ready">Priprava Voice Locka …</string>
+    <string name="teach_counter">%1$d od 12 s</string>
     <string name="teach_phone_mic">Mikrofon telefona</string>
-    <string name="teach_privacy">Tvoj glasovni profil je velik približno 1 KB. Ostane na tem telefonu in ga lahko izbrišeš v Nastavitvah.</string>
+    <string name="teach_privacy">Vaš glasovni profil je velik približno 1 KB. Ostane v tem telefonu in ga lahko izbrišete v Nastavitvah.</string>
     <string name="action_download">Prenesi</string>
     <string name="first_run_almost_ready">Skoraj pripravljeno</string>
     <string name="first_run_see_all">Oglejte si vse, kar Ramble zmore</string>
-    <string name="first_run_downloading_pct">Prenašanje govornega modela · %1$d%%</string>
+    <string name="first_run_downloading_pct">Prenašanje govornega modela · %1$d %%</string>
     <string name="first_run_checking_download">Preverjanje prenosa</string>
     <string name="first_run_model_ready">Govorni model je pripravljen</string>
     <string name="keyboard_card_title">Uporabljajte Ramble v vsaki aplikaciji</string>
     <string name="keyboard_card_body">Dodajte tipkovnico Ramble za narekovanje povsod, kjer pišete.</string>
     <string name="keyboard_card_action">Nastavi</string>
     <string name="appearance_title">Videz</string>
-    <string name="appearance_system">Sistemski</string>
-    <string name="appearance_light">Svetel</string>
-    <string name="appearance_dark">Temen</string>
+    <string name="appearance_system">Sistemsko</string>
+    <string name="appearance_light">Svetlo</string>
+    <string name="appearance_dark">Temno</string>
     <string name="word_fix_always">Vedno zapiši tako</string>
     <string name="walk_not_recording">Se ne snema</string>
     <string name="ime_paused_in_app">Začasno ustavljeno v aplikaciji Ramble. Tapnite za odpiranje.</string>
-    <string name="file_shown_once_note">Zvok in besedilo se izbrišeta, ko to zaprete.</string>
+    <string name="file_shown_once_note">Zvok in besedilo se izbrišeta, ko zaprete to okno.</string>
     <string name="walk_title">Sprehod</string>
     <string name="walk_pause_note">Ne posluša, dokler ne nadaljujete.</string>
     <string name="walk_flag_note">Označi ta trenutek v posnetku.</string>
     <string name="walk_last_flag">Zadnja oznaka: %1$s</string>
-    <string name="walk_finish_note">Ustavi in zapiše besede.</string>
+    <string name="walk_finish_note">Ustavi poslušanje in zapiše vaše besede.</string>
     <string name="moment_flag">Oznaka</string>
     <string name="flags_count">Oznake: %1$d</string>
-    <string name="history_flagged">Z oznako</string>
+    <string name="history_flagged">Označeni</string>
     <string name="stats_title">Vaše številke</string>
     <string name="take_parts">Deli: %1$d</string>
     <string name="shape_note">Izvirno besedilo se ne spremeni.</string>
@@ -283,17 +286,17 @@
     <string name="shape_original">Izvirnik</string>
     <string name="shape_bullets">Seznam</string>
     <string name="shape_email">E-pošta</string>
-    <string name="shape_spec">Opis naloge</string>
+    <string name="shape_spec">Specifikacija</string>
     <string name="shape_post">Objava</string>
     <string name="settings_style">Slog pisanja</string>
     <string name="tone_auto">Samodejno</string>
-    <string name="tone_casual">Sproščen</string>
-    <string name="tone_literal">Dobeseden</string>
+    <string name="tone_casual">Sproščeno</string>
+    <string name="tone_literal">Dobesedno</string>
     <string name="tone_code">Koda</string>
     <string name="stats_speed">Besede na minuto</string>
     <string name="stats_time_saved">Prihranjen čas</string>
-    <string name="stats_days">Dnevi zapored</string>
-    <string name="stats_note">Šteto na tem telefonu, brez vaših besed.</string>
+    <string name="stats_days">Dni zapored</string>
+    <string name="stats_note">Samo številke, shranjene v vaših napravah.</string>
     <string name="stats_typing">Prihranjen čas v primerjavi s tipkanjem %1$s besed na minuto.</string>
     <string name="action_save">Shrani</string>
     <string name="state_paused">Začasno ustavljeno</string>

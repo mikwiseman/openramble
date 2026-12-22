@@ -48,6 +48,8 @@ struct RootView: View {
         .tint(Bauspiel.Palette.ink)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: setup.isReady)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: showingWalkthrough)
+        .announces(store.saveFailure)
+        .onChange(of: setup.isReady) { AccessibilityNotification.ScreenChanged().post() }
         .onAppear {
             showingWalkthrough = IOSOnboardingPolicy.shouldShowWalkthrough(
                 completed: onboardingCompleted,

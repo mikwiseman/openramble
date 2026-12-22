@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Voice Lock are nevoie de încă o mică descărcare.";
 "Marks this moment in a dictation or a recording." = "Marchează acest moment într-o dictare sau înregistrare.";
 "Words stay hidden while “%@” is on." = "Cuvintele rămân ascunse cât timp „%@” este activat.";
+"Connected" = "Conectat";
+"Until it is here, dictations wait in History." = "Până atunci, dictările așteaptă în Istoric.";
+"Your voice couldn't be saved on this Mac." = "Vocea dvs. nu a putut fi salvată pe acest Mac.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nu este disponibil. Verificați-l în Configurări.";

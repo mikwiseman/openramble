@@ -367,10 +367,9 @@ private struct VoiceLockSettings: View {
                         get: { state.voiceLockEnabled },
                         set: { enabled in
                             // A voice taught once counts on every microphone.
-                            // Only one nobody has taught yet needs the page.
-                            if !enabled || state.knowsVoice {
-                                state.voiceLockEnabled = enabled
-                            } else {
+                            // One nobody has taught yet needs the page, and so
+                            // does the small model that compares voices.
+                            if state.writeOnlyMe(enabled) {
                                 teachingFresh = false
                                 showsTeaching = true
                             }
@@ -389,7 +388,9 @@ private struct VoiceLockSettings: View {
                     BlockDivider(inset: BlockDivider.words)
                     BlockRow(
                         title: speaker.title,
-                        detail: speaker.progressLabel ?? L10n.tr("Dictation keeps working without it."),
+                        detail: speaker.progressLabel ?? (state.knowsVoice
+                            ? L10n.tr("Until it is here, dictations wait in History.")
+                            : L10n.tr("Dictation keeps working without it.")),
                         symbol: "arrow.down.circle"
                     ) {
                         if let title = speaker.actionTitle, let action = speaker.actionRole {
@@ -604,11 +605,13 @@ private struct IntegrationsSettings: View {
                                 state.deleteVoiceprint(vp.id)
                             } label: {
                                 ToolIcon(symbol: "trash", size: 12)
+                                    .contentShape(Rectangle().inset(by: -8))
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .help(L10n.tr("Remove saved Voiceprint"))
                             .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
+                            .accessibilityValue(vp.name)
                         }
                     }
                 }
@@ -1638,7 +1641,8 @@ private struct DictionaryVariantChip: View {
                     ToolIcon(symbol: "xmark", size: 11)
                         .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey.opacity(0.75))
                         .frame(width: 14, height: 14)
-                        .contentShape(Rectangle())
+                        // The sign is small, the place to press is not.
+                        .contentShape(Rectangle().inset(by: -5))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.tr("Remove variant “%@”", spoken))

@@ -12,7 +12,7 @@ struct VoiceLockTeachingView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let readAloudLines: [String] = [
+    nonisolated static let readAloudLines: [String] = [
         "Coffee machines, open offices and trains are all fine by me.",
         "I talk, Ramble types, and the room stays out of it.",
         "This is my voice on an ordinary day, at an ordinary pace.",
@@ -54,7 +54,9 @@ struct VoiceLockTeachingView: View {
     private var isListening: Bool {
         // Without a microphone nothing listens: Start and the choice of a
         // microphone have to be there again.
-        if case let .listening(_, _, _, _, feedback) = state.voiceLockTeachingState { return feedback != .microphoneMissing }
+        if case let .listening(_, _, _, _, feedback) = state.voiceLockTeachingState {
+            return feedback != .microphoneMissing && feedback != .notSaved
+        }
         return false
     }
 
@@ -84,6 +86,8 @@ struct VoiceLockTeachingView: View {
                 return L10n.tr("Ramble cannot hear you. Check the microphone.")
             case .microphoneMissing:
                 return L10n.tr("Ramble cannot find a microphone.")
+            case .notSaved:
+                return L10n.tr("Your voice couldn't be saved on this Mac.")
             case nil:
                 return nil
             }
@@ -98,6 +102,18 @@ struct VoiceLockTeachingView: View {
                 onboardingBody
             } else {
                 standaloneBody
+            }
+        }
+        // Only what comes with the microphone closed: anything spoken while it
+        // listens would be learned as the voice.
+        .onChange(of: state.voiceLockTeachingState) { _, now in
+            switch now {
+            case .completed:
+                SystemAccessibilityAnnouncer().announce(L10n.tr("Voice Lock is on."), urgent: true)
+            case .microphoneDenied, .listening(_, _, _, _, .microphoneMissing):
+                if let feedbackText { SystemAccessibilityAnnouncer().announce(feedbackText, urgent: true) }
+            case .idle, .listening:
+                break
             }
         }
         .onDisappear {
@@ -171,6 +187,7 @@ struct VoiceLockTeachingView: View {
             VStack(spacing: 8) {
                 Text(L10n.tr("Teach Ramble your voice."))
                     .bauspiel(Bauspiel.Typography.title)
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -218,6 +235,7 @@ struct VoiceLockTeachingView: View {
                     onSkip()
                 }
                 .buttonStyle(QuietButtonStyle())
+                .keyboardShortcut(.cancelAction)
             }
         }
         .padding(28)
@@ -345,6 +363,7 @@ struct VoiceLockTeachingView: View {
                 }
             }
             .menuStyle(.borderlessButton)
+            .accessibilityValue(state.activeMicrophoneDisplayName)
             .fixedSize()
             .disabled(isListening)
         }

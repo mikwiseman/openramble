@@ -319,6 +319,11 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     const struct ore_model * m = s->m;
     ore_result *             r = (ore_result *) s->res;
     const ore_dec *          d = &s->dec;
+    // Every search and retry is over and these are the words that stay.
+    const double t_marks = ore_now_ms();
+    const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
+    ore_restore_marks(s, before == '.' || before == '?' || before == '!');
+    s->t_decode += ore_now_ms() - t_marks;
     // One encoder frame is 8 mel hops.
     const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate;
     const int    first    = r->n_tok;
@@ -714,6 +719,10 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
     if (reward < -2.0f) reward = -2.0f;
     if (reward > 2.0f) reward = 2.0f;
     s->token_reward = reward;
+}
+
+void ore_session_set_marks(ore_session * s, int enabled) {
+    if (s) s->marks_off = !enabled;
 }
 
 void ore_session_set_bpe_lm(ore_session * s, const ore_bpe_lm * lm, float weight, float token_bonus) {
@@ -1248,15 +1257,13 @@ static ore_status recover_isolated_window(ore_session * s, const float * samples
         return ORE_ERR_MEMORY;
     }
     s->t_decode += ore_now_ms() - td;
+    const int ok = !ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw) ||
+                   result_append_window(s, crop_off_ms, clamp_end_ms(offset_ms + (double) span.end * ms, end_ms),
+                                        keep_lo_ms, keep_hi_ms, dedup_boundary);
     // These frames are relative to the crop, not to the full input.
     s->dec.last_proj = NULL;
     s->dec.last_T    = 0;
-    if (!ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw)) return ORE_OK;
-    if (!result_append_window(s, crop_off_ms, clamp_end_ms(offset_ms + (double) span.end * ms, end_ms), keep_lo_ms,
-                              keep_hi_ms, dedup_boundary)) {
-        return ORE_ERR_MEMORY;
-    }
-    return ORE_OK;
+    return ok ? ORE_OK : ORE_ERR_MEMORY;
 }
 
 static ore_status recover_isolated(ore_session * s, const float * samples, ore_speech_span span, double offset_ms,
@@ -1300,9 +1307,26 @@ int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, in
     return 0;
 }
 
+// Decoding a crop reuses the whole piece's projection buffer, including
+// on Metal. Keep a copy for a later full-length retry, the marks or a span score.
+static int save_projection(ore_session * s, ore_buf * copy) {
+    const size_t n = (size_t) s->dec.last_T * s->m->joint_hidden;
+    if (!n || !s->dec.last_proj || !ore_buf_need(copy, n)) return 0;
+    memcpy(copy->p, s->dec.last_proj, n * sizeof(float));
+    return 1;
+}
+
+static void restore_projection(ore_session * s, ore_buf copy) {
+    ore_free(s->dec.enc_proj.p);
+    s->dec.enc_proj = copy;
+    s->dec.ext_enc_proj = NULL;
+    s->dec.last_proj = copy.p;
+    s->dec.last_T = (int) (copy.cap / s->m->joint_hidden);
+}
+
 // Give the same audio a quiet right boundary once. Never change a speaker
 // mask, trim the input, or substitute an empty result for spoken words.
-static ore_status retry_tail(ore_session * s, const float * samples, int n, int original_frames, int * accepted) {
+int ore_retry_tail(ore_session * s, const float * samples, int n, int original_frames, int * accepted) {
     const struct ore_model * m = s->m;
     const int count = s->dec.n_raw;
     const int padded_n = n + m->mel.sample_rate / 2;
@@ -1315,6 +1339,8 @@ static ore_status retry_tail(ore_session * s, const float * samples, int n, int 
     }
     memcpy(padded, samples, (size_t) n * sizeof(float));
     memcpy(saved, s->dec.raw, (size_t) count * sizeof(*saved));
+    ore_buf first_look = { 0 };
+    const int kept = save_projection(s, &first_look);
     const float * enc = NULL;
     int frames = 0;
     const int encoded = ore_encode(s, padded, padded_n, &enc, &frames);
@@ -1323,6 +1349,7 @@ static ore_status retry_tail(ore_session * s, const float * samples, int n, int 
     const int ok = encoded && ore_decode(s, enc, frames, ORE_SCAN_NONE);
     s->t_decode += ore_now_ms() - t0;
     if (!ok) {
+        ore_free(first_look.p);
         free(saved);
         return failure(s);
     }
@@ -1344,27 +1371,15 @@ static ore_status retry_tail(ore_session * s, const float * samples, int n, int 
         s->dec.n_raw = count;
         s->dec.last_proj = NULL;
         s->dec.last_T = 0;
+        if (kept) {
+            restore_projection(s, first_look);
+            first_look.p = NULL;
+        }
     }
+    ore_free(first_look.p);
     free(saved);
     *accepted = use;
     return ORE_OK;
-}
-
-// Decoding a crop reuses the whole piece's projection buffer, including
-// on Metal. Keep a copy for a later full-length retry or span score.
-static int save_projection(ore_session * s, ore_buf * copy) {
-    const size_t n = (size_t) s->dec.last_T * s->m->joint_hidden;
-    if (!n || !s->dec.last_proj || !ore_buf_need(copy, n)) return 0;
-    memcpy(copy->p, s->dec.last_proj, n * sizeof(float));
-    return 1;
-}
-
-static void restore_projection(ore_session * s, ore_buf copy) {
-    ore_free(s->dec.enc_proj.p);
-    s->dec.enc_proj = copy;
-    s->dec.ext_enc_proj = NULL;
-    s->dec.last_proj = copy.p;
-    s->dec.last_T = (int) (copy.cap / s->m->joint_hidden);
 }
 
 // A short burst or a few uncertain words cannot explain seconds of
@@ -1634,7 +1649,7 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
         if (depth == 0 && !s->has_owner && s->beam_width <= 1 && n_samples <= 30 * sr &&
             ore_has_tail_burst(m, s->dec.raw, s->dec.n_raw, T)) {
             int accepted = 0;
-            const ore_status status = retry_tail(s, samples, n_samples, T, &accepted);
+            const ore_status status = (ore_status) ore_retry_tail(s, samples, n_samples, T, &accepted);
             if (status != ORE_OK) return status;
             if (accepted) end_ms = clamp_end_ms(offset_ms + 1000.0 * n_samples / rate, end_ms);
         }

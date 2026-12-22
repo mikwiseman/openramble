@@ -152,6 +152,12 @@ final class InPlaceDictation {
             startProblem = String(localized: "There isn’t enough free space on this \(DeviceName.current).")
             return false
         }
+        sink.onFull = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.take?.id == id else { return }
+                self.onLost?()
+            }
+        }
         phase = .starting
         letGo = false
         let ready = open(models)

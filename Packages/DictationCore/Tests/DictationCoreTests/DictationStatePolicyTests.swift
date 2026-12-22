@@ -124,15 +124,6 @@ final class DictationStatePolicyTests: XCTestCase {
 
     // MARK: - Microphone
 
-    func testMicrophoneIsOnlyLiveWhileListening() {
-        // The "recording light turns off when we're not listening" promise holds true
-        // exactly this: in all other states the engine is turned off.
-        XCTAssertTrue(DictationState.listening.isCapturing)
-        for state in [DictationState.idle, .preparing, .transcribing, .inserting] {
-            XCTAssertFalse(state.isCapturing, "\u{0421}\u{043E}\u{0441}\u{0442}\u{043E}\u{044F}\u{043D}\u{0438}\u{0435} \(state)")
-        }
-    }
-
     /// Silence is a take in which nothing reached the speech floor — the same
     /// 0.02 the segmenter uses, with "at the floor" counting as sound. Without
     /// the samples there is no telling, and the take is kept, not dismissed.

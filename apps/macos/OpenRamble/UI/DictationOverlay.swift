@@ -1096,6 +1096,8 @@ struct OverlayView: View {
                             showsAllWaitingWords = true
                         }
                         .buttonStyle(QuietButtonStyle())
+                        // Its word starts where the words above it start.
+                        .padding(.leading, -Bauspiel.Size.quietPadding)
                     }
                 }
             }

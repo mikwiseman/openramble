@@ -2,7 +2,6 @@ package com.waiwai.openramble.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.AppContainer
 import com.waiwai.openramble.MainActivity
@@ -33,6 +33,7 @@ import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.ui.components.NoticeCapsule
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import kotlinx.coroutines.CancellationException
 
 sealed interface Screen {
     data object Home : Screen
@@ -45,7 +46,7 @@ sealed interface Screen {
     /** The first run, replayed from Settings. */
     data object Walkthrough : Screen
     data object Language : Screen
-    data class VoiceLockTeaching(val fresh: Boolean, val returnToSettings: Boolean) : Screen
+    data class VoiceLockTeaching(val returnToSettings: Boolean) : Screen
     data object WalkMode : Screen
     data object Stats : Screen
 }
@@ -66,7 +67,7 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Licenses -> "licenses"
             Screen.Walkthrough -> "walkthrough"
             Screen.Language -> "language"
-            is Screen.VoiceLockTeaching -> "teach:${screen.fresh}:${screen.returnToSettings}"
+            is Screen.VoiceLockTeaching -> "teach:${screen.returnToSettings}"
             Screen.WalkMode -> "walk"
             Screen.Stats -> "stats"
         }
@@ -74,13 +75,7 @@ private val ScreenSaver = Saver<Screen, String>(
     restore = { saved ->
         when {
             saved.startsWith("take:") -> Screen.TakeDetail(saved.removePrefix("take:"))
-            saved.startsWith("teach:") -> {
-                val parts = saved.split(":")
-                Screen.VoiceLockTeaching(
-                    fresh = parts.getOrNull(1) == "true",
-                    returnToSettings = parts.getOrNull(2) == "true",
-                )
-            }
+            saved.startsWith("teach:") -> Screen.VoiceLockTeaching(returnToSettings = saved.removePrefix("teach:") == "true")
             saved == "settings" -> Screen.Settings
             saved == "words" -> Screen.Words
             saved == "devices" -> Screen.Devices
@@ -115,6 +110,12 @@ fun RootScreen(
     val takes by container.takeStore.takes.collectAsState()
     val ui by container.dictation.ui.collectAsState()
     val palette = BauspielPaletteCurrent
+
+    // An empty page for a moment, rather than an empty list or the first run of someone who had it long ago.
+    if (!container.takeStore.ready.collectAsState().value) {
+        Box(Modifier.fillMaxSize().background(palette.page))
+        return
+    }
 
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
@@ -159,7 +160,8 @@ fun RootScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
+        // Under a sheet the page can be seen, but TalkBack does not wander into it.
+        Box(if (ui.pendingVoiceNoteTakeId == null) Modifier else Modifier.clearAndSetSemantics {}) { when {
             firstRun -> {
                 OnboardingScreen(
                     container = container,
@@ -229,7 +231,7 @@ fun RootScreen(
                             onOpenAudioFile = onPickAudioFile,
                             onOpenSettings = { screen = Screen.Settings },
                             onOpenVoiceLockTeaching = {
-                                screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
+                                screen = Screen.VoiceLockTeaching(returnToSettings = false)
                             },
                             onOpenWalkMode = {
                                 // Only this tap starts the recording: the page itself can come back on its own.
@@ -266,17 +268,15 @@ fun RootScreen(
                             onOpenDevices = { screen = Screen.Devices },
                             onOpenLanguage = { screen = Screen.Language },
                             onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
-                            onOpenVoiceLockTeaching = { fresh ->
-                                screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
-                            },
+                            onOpenVoiceLockTeaching = { screen = Screen.VoiceLockTeaching(returnToSettings = true) },
                             onReplayWalkthrough = { screen = Screen.Walkthrough },
                             onOpenLicenses = { screen = Screen.Licenses },
                             onBack = { screen = Screen.Home },
                         )
                         is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
                             dictation = container.dictation,
-                            fresh = current.fresh,
                             speakerDownloading = speakerDownloading,
+                            speakerFailure = container.modelSetup.speakerFailure.collectAsState().value,
                             onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
                             onOpenMicSettings = onOpenMicSettings,
                             onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
@@ -307,6 +307,8 @@ fun RootScreen(
             }
         }
 
+        }
+
         // #19 Inline Voice-Note Reader sheet for ACTION_SEND shared audio messages.
         ui.pendingVoiceNoteTakeId?.let { voiceNoteId ->
             VoiceNoteSheet(
@@ -323,11 +325,12 @@ fun RootScreen(
         }
 
         // Root-level notice capsule so import feedback, microphone warnings, and
-        // discard Undo appear regardless of which screen is open.
+        // Undo appear regardless of which screen is open.
         ui.notice?.let { notice ->
             val (action, actionLabel) = when (notice) {
                 Notice.MicrophoneDenied -> onOpenMicSettings to stringResource(R.string.action_allow)
                 Notice.DiscardUndo -> ({ container.dictation.undoDiscard() }) to stringResource(R.string.ime_undo)
+                Notice.DeleteUndo -> ({ container.dictation.undoDelete() }) to stringResource(R.string.ime_undo)
                 else -> null to null
             }
             Box(
@@ -335,7 +338,8 @@ fun RootScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp, start = 16.dp, end = 16.dp),
+                    // Above the record button of the first page, or the row of buttons of a dictation.
+                    .padding(bottom = if (modelReady && !firstRun && screen == Screen.Home) 140.dp else 96.dp, start = 16.dp, end = 16.dp),
             ) {
                 NoticeCapsule(
                     notice = notice,

@@ -78,8 +78,9 @@ pub fn verify(model_file: &Path) -> Result<String, String> {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let (entry, manifest) = expected(&name)
-        .ok_or_else(|| format!("no manifest lists {name}, so it cannot be checked"))?;
+    let (entry, manifest) = expected(&name).ok_or_else(|| {
+        format!("{name} is not a model that OpenRamble has published, so it cannot be checked")
+    })?;
     let size = std::fs::metadata(model_file)
         .map_err(|error| format!("{}: {error}", model_file.display()))?
         .len();
@@ -176,7 +177,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let unknown = directory.path().join("mystery.gguf");
         std::fs::write(&unknown, b"x").unwrap();
-        assert!(verify(&unknown).unwrap_err().contains("no manifest lists"));
+        assert!(verify(&unknown).unwrap_err().contains("cannot be checked"));
 
         let short = directory.path().join("parakeet-ultra-Q4_K_M.gguf");
         std::fs::write(&short, b"not a model").unwrap();

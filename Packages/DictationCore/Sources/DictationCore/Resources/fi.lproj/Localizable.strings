@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Voice Lock tarvitsee vielä yhden pienen latauksen.";
 "Marks this moment in a dictation or a recording." = "Merkitsee tämän hetken sanelussa tai tallenteessa.";
 "Words stay hidden while “%@” is on." = "Sanat pysyvät piilossa, kun ”%@” on päällä.";
+"Connected" = "Yhdistetty";
+"Until it is here, dictations wait in History." = "Siihen asti sanelut odottavat historiassa.";
+"Your voice couldn't be saved on this Mac." = "Ääntäsi ei voitu tallentaa tälle Macille.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock ei ole käytettävissä. Tarkista se asetuksista.";

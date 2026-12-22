@@ -74,6 +74,10 @@ struct OpenRambleApp: App {
                                     await app.dictation.startForKeyboard(field: KeyboardBridge.requestedField(for: url))
                                 }
                             }
+                        } else if url.host?.lowercased() == "dictionary" {
+                            // "Sync to iPhone" of a Mac up to 0.65. Devices
+                            // share the dictionary by themselves now.
+                            app.dictation.showMessage(String(localized: "Update Ramble on both devices, then try again."))
                         } else {
                             Task { await app.dictation.importPendingSharedFiles() }
                         }

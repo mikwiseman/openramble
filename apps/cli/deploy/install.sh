@@ -3,11 +3,10 @@
 #
 # Run as root from a checkout: apps/cli/deploy/install.sh
 #
-# It builds here because ggml tunes itself to the processor it is built on.
-# The new binary must pass --check-model (the model's size and SHA-256)
-# before it replaces the old one, the old one is kept as .prev, and the
-# service restarts only once no job is running, so no caller is told to come
-# back.
+# It builds here, so that what runs is this checkout. The new binary must pass
+# --check-model (the model's size and SHA-256) before it replaces the old one,
+# the old one is kept as .prev, and the service restarts only once no job is
+# running, so no caller is told to come back.
 #
 # The server becomes the only process here that keeps engines loaded: a
 # second set would compete with its four for the same cores. The ssh transports

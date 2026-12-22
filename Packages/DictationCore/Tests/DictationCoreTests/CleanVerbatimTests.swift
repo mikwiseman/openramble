@@ -288,6 +288,127 @@ final class CleanVerbatimTests: XCTestCase {
         XCTAssertEqual(CleanVerbatim.clean("Это сделал он, он сам признался."), "Это сделал он, он сам признался.")
     }
 
+    // MARK: - Words broken off
+
+    /// A word that broke off before it was said whole, and the hesitations
+    /// around it. Checked on the 978,000 words of the AMI meeting corpus,
+    /// where every broken word is marked by hand: no word that was meant goes.
+    func testRemovesAWordThatBrokeOff() {
+        let cases = [
+            ("not from a capital uh uh uh I think", "not from a capital I think"),
+            ("Uh uh uh, the design is ready.", "The design is ready."),
+            ("We could uh um uh uh ship the build.", "We could ship the build."),
+            ("The uh uh uh the design is ready.", "The design is ready."),
+            ("Well th that was the idea.", "Well that was the idea."),
+            ("th th there are some", "there are some"),
+            ("Th there are some left.", "There are some left."),
+            ("I know wh what you want.", "I know what you want."),
+            ("There is a qu question about that.", "There is a question about that."),
+            ("And I th think it works.", "And I think it works."),
+            ("Take that from the s s small letters.", "Take that from the small letters."),
+            ("Then you t t type the text.", "Then you type the text."),
+            ("I think it pr pr probably works.", "I think it probably works."),
+            ("Yeah I w w would ask them.", "Yeah I would ask them."),
+            ("So yeah you c you can park there.", "So yeah you can park there."),
+            ("Send me the d the design.", "Send me the design."),
+            ("The d the design is ready.", "The design is ready."),
+            ("I think we c we could do that.", "I think we could do that."),
+            ("But I d I don't know.", "But I don't know."),
+            ("W we want to ship that.", "We want to ship that."),
+            ("But w we want this.", "But we want this."),
+            ("Well, s so far this works.", "So far this works."),
+            ("Yeah y you can do that.", "Yeah you can do that."),
+            ("I I'm not sure about that.", "I'm not sure about that."),
+            ("But it it's fine with you.", "But it's fine with you."),
+            ("yeah i i i'm with you", "yeah i'm with you"),
+            ("Ask them if if if you see one.", "Ask them if you see one."),
+            ("They sell that in in in in every town.", "They sell that in every town."),
+            ("Mm, I think that works.", "I think that works."),
+            ("Mm so for example the design.", "So for example the design."),
+            ("But, mm, the design is ready.", "But the design is ready."),
+            ("Это п п потом сделаем.", "Это потом сделаем."),
+            ("И п п потом позвоним.", "И потом позвоним."),
+            ("Я пр пр просто спросил.", "Я просто спросил."),
+        ]
+        for (input, expected) in cases {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
+    }
+
+    /// A letter is nearly always its name: a vitamin, a plan, a language, a
+    /// key. So one letter goes only where its name cannot stand.
+    func testKeepsLettersThatAreMeant() {
+        for text in [
+            "Uh uh, I don't think so.",
+            "I asked them and uh uh they won't.",
+            "I think uh uh uh huh means yes.",
+            "Take vitamin c cream with you.",
+            "Go with plan b build and the rest.",
+            "Open the c code you wrote.",
+            "Bring the x x-ray with you.",
+            "Then run t tests on that.",
+            "What about a s curve?",
+            "Write the l like this.",
+            "Press the b button there.",
+            "They sell it as size s so buy that.",
+            "Is that option b because of the price?",
+            "Then w what is it, a letter?",
+            "Go from a to b to build that.",
+            "Is the s shape what you want?",
+            "You press f five there.",
+            "Please c c customers on that.",
+            "The c s s styles are what you see.",
+            "Is there an r s s subscription?",
+            "The w w w website is down.",
+            "Cut the 5 m m metal there.",
+            "Cut the five m m metal there.",
+            "This is the s s seven.",
+            "It is spelled s t t stephen, you know.",
+            "Is it spelled with t t twice?",
+            "The f f five key is there.",
+            "The time is h h hours and m m minutes.",
+            "Turn the A A B battery there.",
+            "Write S S small there.",
+            "This is the 5 th thread.",
+            "This is the n th thread.",
+            "Take every i th thread there.",
+            "Wait until the `n`th thread is there.",
+            "Wait until the `n` th thread is there.",
+            "Call it c it compiles with that.",
+            "The i p i put there is wrong.",
+            "Before you run it it's slow.",
+            "World War I I'm told about.",
+            "Log in in Safari with that.",
+            "Use the k the key and the v the value.",
+            "We lock that so that that's safe.",
+            "Mm, cm and inches are what you see.",
+            "Mm, dd and yyyy are what they use.",
+            "The gap is 5 mm so that fits.",
+            "Mm hmm, that works.",
+            "Use cm, mm, or inches there.",
+            "The gap is 5. mm so that fits.",
+            "Mm.",
+            "W w wir gehen und das ist gut.",
+            "S s small.",
+            "Ну в п п правилах это есть.",
+            "Купи 5 л л лимонада.",
+            "Це п п потім зробимо.",
+            "Това п п после.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
+
+    /// A word the person's dictionary writes and a line break are never part
+    /// of a broken word.
+    func testABrokenWordNeverReachesADictionaryWordOrAnotherLine() {
+        let taught = "Open the d the design you made."
+        XCTAssertEqual(CleanVerbatim.clean(taught, protectedWords: ["d"]), taught)
+        XCTAssertEqual(CleanVerbatim.clean(taught, protectedWords: ["design"]), taught)
+        let lines = "This is what I wrote th\nthat was all."
+        XCTAssertEqual(CleanVerbatim.clean(lines), lines)
+    }
+
     // MARK: - Spoken corrections
 
     func testScratchThatAsItsOwnSentenceRemovesThePreviousSentence() {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,16 +43,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.waiwai.openramble.R
-import com.waiwai.openramble.model.ReedField
-import com.waiwai.openramble.ui.components.pageEdge
-import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.ModelFailure
+import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.VoiceLockTeachingFeedback
 import com.waiwai.openramble.model.VoiceLockTeachingPhase
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
+import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
@@ -64,9 +68,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun VoiceLockTeachingScreen(
     dictation: DictationController,
-    fresh: Boolean,
     stepLabel: String? = null,
     speakerDownloading: Boolean = false,
+    speakerFailure: ModelFailure? = null,
     onDownloadSpeakerModel: (() -> Unit)? = null,
     downloadBanner: (@Composable () -> Unit)? = null,
     onOpenMicSettings: () -> Unit,
@@ -82,7 +86,7 @@ fun VoiceLockTeachingScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            dictation.startVoiceLockTeaching(fresh = fresh)
+            dictation.startVoiceLockTeaching()
         } else {
             dictation.markVoiceLockTeachingMicDenied()
         }
@@ -133,6 +137,8 @@ fun VoiceLockTeachingScreen(
         teaching.feedback == VoiceLockTeachingFeedback.ANOTHER_VOICE -> R.string.teach_another_voice
         teaching.feedback == VoiceLockTeachingFeedback.SILENCE -> R.string.teach_silence
         teaching.feedback == VoiceLockTeachingFeedback.MICROPHONE_MISSING -> R.string.teach_mic_missing
+        teaching.feedback == VoiceLockTeachingFeedback.NOT_SAVED -> R.string.failure_no_space
+        speakerFailure != null && !speakerDownloading && !dictation.voiceLockModelReady -> Wording.modelFailure(speakerFailure)
         else -> null
     }
 
@@ -237,10 +243,11 @@ fun VoiceLockTeachingScreen(
                 }
                 isListening -> {
                     val secs = teaching.enrolledSeconds.toInt().coerceIn(0, 12)
-                    Text(
+                    FittingText(
                         text = stringResource(R.string.teach_counter, secs),
                         style = Bauspiel.Typography.label.textStyle(),
                         color = palette.ink,
+                        modifier = Modifier.padding(horizontal = 14.dp),
                     )
                 }
                 !dictation.voiceLockModelReady && onDownloadSpeakerModel != null -> {
@@ -250,6 +257,8 @@ fun VoiceLockTeachingScreen(
                         InkButton(
                             text = stringResource(R.string.action_download),
                             onClick = onDownloadSpeakerModel,
+                            // A long word in large letters is wider than the ring.
+                            modifier = Modifier.wrapContentWidth(unbounded = true),
                         )
                     }
                 }
@@ -257,13 +266,14 @@ fun VoiceLockTeachingScreen(
                     InkButton(
                         text = stringResource(R.string.teach_start),
                         enabled = dictation.voiceLockModelReady,
+                        modifier = Modifier.wrapContentWidth(unbounded = true),
                         onClick = {
                             val hasMic = ContextCompat.checkSelfPermission(
                                 context,
                                 Manifest.permission.RECORD_AUDIO,
                             ) == PackageManager.PERMISSION_GRANTED
                             if (hasMic) {
-                                dictation.startVoiceLockTeaching(fresh = fresh)
+                                dictation.startVoiceLockTeaching()
                             } else {
                                 micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             }

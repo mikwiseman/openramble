@@ -34,6 +34,7 @@ enum class TakeFailure {
     FILE_NO_SOUND,
     FILE_NOT_ON_PHONE,
     FILE_UNREADABLE,
+    NO_SPACE,
 }
 
 @Serializable
@@ -62,6 +63,9 @@ data class Take(
 
     /** Raw Clean Verbatim layer, always preserved beneath Shape It recipes. */
     fun cleanVerbatimText(): String = rawVerbatimText?.takeIf { it.isNotBlank() } ?: text
+
+    /** The person corrected the words: they are now what every shape and part is made of. */
+    fun withText(corrected: String): Take = copy(text = corrected, rawVerbatimText = corrected)
 }
 
 enum class WordsSize {

@@ -132,6 +132,22 @@ final class MeetingWriterTests: XCTestCase {
         XCTAssertEqual(try PeakFile.read(url: writer.peaksURL).channels[0].count, 5)
     }
 
+    /// Nineteen hours of stereo are more than a WAV header can count. Taking
+    /// one up again used to stop the app, at that launch and every later one.
+    func testARecordingLongerThanAHeaderCanSayIsTakenUp() throws {
+        let writer = MeetingWriter(directory: directory)
+        try writer.open()
+        try writer.append(microphone: constant(0.5, 1_600), system: constant(0, 1_600))
+        writer.abandon()
+        let frames = 19 * 3_600 * 16_000
+        let handle = try FileHandle(forWritingTo: writer.audioURL)
+        // Sparse: it takes no room on the disk.
+        try handle.truncate(atOffset: UInt64(44 + frames * 4))
+        try handle.close()
+
+        XCTAssertEqual(try MeetingWriter.repairHeader(at: writer.audioURL), frames)
+    }
+
     func testRepairRefusesAFileThatIsNotAWAV() throws {
         let url = directory.appending(path: "audio.wav")
         try Data(repeating: 0x41, count: 100).write(to: url)

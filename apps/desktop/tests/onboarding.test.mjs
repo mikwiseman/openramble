@@ -95,8 +95,14 @@ test("screen 1 footnote names the combined manifest size under Get started", () 
 test("download status is one quiet line on every screen and shows retry on failure", () => {
   assert.deepEqual(downloadLine(downloading()), { kind: "downloading", id: "voice.downloading" });
   assert.deepEqual(downloadLine(fresh({ model: { problem: true } })), { kind: "problem", id: "voice.retry" });
-  assert.deepEqual(downloadLine(ready()), { kind: "ready", id: "voice.ready" });
-  assert.equal(downloadLine(fresh()), null);
+  assert.equal(downloadLine(ready()), null, "all is well, so nothing is said");
+  assert.equal(downloadLine(fresh(), "welcome"), null, "Get started downloads it");
+  // Ramble was closed in the middle of the download, or the download was cancelled.
+  for (const step of ["voice", "try"]) {
+    assert.deepEqual(downloadLine(fresh(), step), { kind: "missing", id: "voice.download" });
+    assert.equal(downloadLine(fresh({ keyBlocked: true }), step), null);
+    assert.equal(downloadLine(fresh({ model: { previousReady: true } }), step), null);
+  }
   assert.equal(modelUsable(fresh({ model: { previousReady: true } }).model), true);
 });
 
@@ -123,7 +129,7 @@ test("the try-out pad shows live state first, then Done", () => {
   assert.deepEqual(trialShows({ phase: "idle", succeeded: false }), { sign: null, label: "try.label" });
   assert.deepEqual(trialShows({ phase: "listening", succeeded: false }), { sign: "listening", label: "take.listening" });
   assert.deepEqual(trialShows({ phase: "writing", succeeded: false }), { sign: "writing", label: "take.writing" });
-  assert.deepEqual(trialShows({ phase: "idle", succeeded: true }), { sign: "done", label: "try.works" });
+  assert.deepEqual(trialShows({ phase: "idle", succeeded: true }), { sign: "done", label: "ready.title" });
   assert.deepEqual(trialShows({ phase: "listening", succeeded: true }), { sign: "listening", label: "take.listening" });
   assert.deepEqual(trialShows({ phase: "noMicrophone", succeeded: false }), { sign: "need", label: "take.noMicrophone" });
   assert.deepEqual(trialShows({ phase: "microphonePermission", succeeded: false }), { sign: "need", label: "take.microphonePermission" });

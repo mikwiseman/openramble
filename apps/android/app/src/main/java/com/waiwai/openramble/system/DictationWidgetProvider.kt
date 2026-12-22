@@ -27,7 +27,7 @@ class DictationWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        /** Redraws every placed widget, so its word is in the language the app is in now. */
+        /** Redraws every placed widget, so it says what the app does now, in the language the app is in now. */
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, DictationWidgetProvider::class.java))
@@ -49,7 +49,7 @@ class DictationWidgetProvider : AppWidgetProvider() {
             val container = (context.applicationContext as? OpenRambleApp)?.container
             val recording = container?.dictation?.ui?.value?.isRecording == true
             val voiceLockOn = container?.settings?.state?.value?.voiceLockEnabled == true &&
-                container.dictation.voiceLockProfile.value?.isReady == true
+                container.dictation.voiceLock.knowsVoice
             val label = LabelCase.text(
                 strings.getString(if (recording) R.string.action_stop else R.string.tile_label),
             )

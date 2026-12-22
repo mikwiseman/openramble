@@ -7,13 +7,13 @@
     <string name="action_done">Hotovo</string>
     <string name="action_delete">Smazat</string>
     <string name="action_remove">Odstranit</string>
-    <string name="action_try_again">Opakovat</string>
+    <string name="action_try_again">Zkusit znovu</string>
     <string name="action_copy">Zkopírovat</string>
     <string name="action_copied">Zkopírováno</string>
     <string name="action_share">Sdílet</string>
     <string name="action_edit">Upravit</string>
     <string name="action_search">Hledat</string>
-    <string name="action_more">Další možnosti</string>
+    <string name="action_more">Další</string>
     <string name="action_play">Přehrát</string>
     <string name="action_pause">Pozastavit</string>
     <string name="action_stop">Zastavit</string>
@@ -24,9 +24,9 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Klepněte a mluvte.</string>
-    <string name="home_search_placeholder">Hledat diktování</string>
+    <string name="home_search_placeholder">Hledat v diktováních</string>
     <string name="home_close_search">Zavřít hledání</string>
-    <string name="home_no_matches">Žádné diktování neodpovídá.</string>
+    <string name="home_no_matches">Žádná odpovídající diktování.</string>
     <string name="history_similar">Podobné</string>
     <string name="home_menu_open_file">Přidat zvuk nebo video</string>
     <string name="guide_title">Jak Ramble funguje</string>
@@ -48,7 +48,8 @@
     <string name="failure_recording_missing">Nahrávka chybí.</string>
     <string name="failure_file_no_sound">V tomto souboru není žádný zvuk.</string>
     <string name="failure_file_not_on_phone">Otevřít lze jen soubory uložené v tomto telefonu.</string>
-    <string name="failure_file_unreadable">Tento soubor nelze v Ramble otevřít.</string>
+    <string name="failure_file_unreadable">Ramble nemohl tento soubor otevřít.</string>
+    <string name="failure_no_space">V tomto telefonu není dost volného místa.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofon je vypnutý</string>
@@ -56,21 +57,23 @@
     <string name="notice_too_short">Příliš krátké, nebylo nic slyšet.</string>
     <string name="notice_model_needed_for_files">Nejdřív stáhněte řečový model, pak soubor otevřete.</string>
     <string name="notice_model_not_opened">Řečový model se nepodařilo otevřít.</string>
-    <string name="notice_microphone_failed">Mikrofon se nepodařilo spustit.</string>
+    <string name="notice_microphone_failed">Mikrofon se nespustil.</string>
+    <string name="notice_microphone_stopped">Mikrofon se vypnul. Ramble zapisuje, co slyšel.</string>
+    <string name="notice_words_in_ramble">Slova čekají v Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Řečový model se stáhne jen jednou a zůstane v tomto telefonu.</string>
-    <string name="setup_download">Stáhnout · %1$d MB</string>
-    <string name="setup_progress">%1$d z %2$d MB</string>
+    <string name="setup_download">Stáhnout · %1$d MB</string>
+    <string name="setup_progress">%1$d z %2$d MB</string>
     <string name="setup_waiting_network">Čeká se na síť</string>
     <string name="setup_less_than_minute">Zbývá méně než minuta</string>
     <plurals name="setup_minutes_left">
-        <item quantity="one">Zbývá asi %1$d min</item>
-        <item quantity="few">Zbývá asi %1$d min</item>
-        <item quantity="many">Zbývá asi %1$d min</item>
-        <item quantity="other">Zbývá asi %1$d min</item>
+        <item quantity="one">Zbývá asi %1$d min</item>
+        <item quantity="few">Zbývá asi %1$d min</item>
+        <item quantity="many">Zbývá asi %1$d min</item>
+        <item quantity="other">Zbývá asi %1$d min</item>
     </plurals>
-    <string name="setup_checking">Kontrola modelu</string>
+    <string name="setup_checking">Kontrola staženého souboru</string>
     <string name="setup_failed_stopped">Stahování se zastavilo. Zkontrolujte připojení a zkuste to znovu.</string>
     <string name="setup_failed_damaged">Řečový model je poškozený. Stáhněte ho znovu.</string>
 
@@ -81,8 +84,6 @@
     <string name="take_write_again">Přepsat znovu</string>
     <string name="take_share_audio">Sdílet zvuk</string>
     <string name="take_share_text">Sdílet text</string>
-    <string name="take_delete_title">Smazat toto diktování?</string>
-    <string name="take_delete_body">Slova i nahrávka se z tohoto telefonu smažou.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Klávesnice Ramble</string>
@@ -93,7 +94,7 @@
     <string name="settings_auto_copy">Kopírovat každé diktování</string>
     <string name="settings_auto_copy_note">Zkopíruje ho, jakmile je hotové. Schránka zůstává v tomto telefonu.</string>
     <string name="settings_section_model">Řečový model</string>
-    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
     <string name="settings_remove_model">Smazat řečový model…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">V tomto telefonu je uloženo %1$d diktování</item>
@@ -104,30 +105,30 @@
     <string name="settings_backup_note">Diktování se nikdy neukládají do záloh v cloudu.</string>
     <string name="settings_clear_all">Smazat vše</string>
     <string name="settings_clear_title">Smazat všechna diktování?</string>
-    <string name="settings_clear_body">Všechna uložená slova i nahrávky se z tohoto telefonu nenávratně smažou.</string>
-    <string name="settings_remove_model_title">Odstranit řečový model?</string>
-    <string name="settings_remove_model_body">Uvolní se %1$d MB. Model můžete kdykoli stáhnout znovu.</string>
+    <string name="settings_clear_body">Všechna uložená diktování i nahrávky se z tohoto telefonu nenávratně smažou.</string>
+    <string name="settings_remove_model_title">Smazat řečový model?</string>
+    <string name="settings_remove_model_body">Uvolní se %1$d MB. Model můžete kdykoli stáhnout znovu.</string>
     <string name="settings_section_language">Jazyk aplikace</string>
-    <string name="language_note">Toto je jazyk samotné aplikace. Na jazyk, ve kterém diktujete, nemá vliv.</string>
-    <string name="settings_walkthrough">Znovu zobrazit uvítání…</string>
+    <string name="language_note">Mění nabídky a popisky. Jazyk, kterým mluvíte, se rozpozná sám.</string>
+    <string name="settings_walkthrough">Projít seznámení znovu…</string>
     <string name="settings_privacy_policy">Zásady ochrany soukromí</string>
     <string name="settings_licences">Licence open source</string>
     <string name="licences_title">Licence</string>
 
     <!-- ===== How it works ===== -->
-    <string name="guide_noisy_title">Hlučné prostředí</string>
-    <string name="guide_noisy_body">Mluvíte s ostatními? Nechte Voice Lock vypnutý. Když diktujete bez dalších lidí, nechte ho naučit se váš hlas z 12 sekund řeči.</string>
+    <string name="guide_noisy_title">Hlučné místnosti</string>
+    <string name="guide_noisy_body">Mluvíte s ostatními? Nechte Voice Lock vypnutý. Když diktujete o samotě, naučte ho svůj hlas: stačí 12 sekund řeči.</string>
     <string name="guide_on_phone_title">Vše probíhá v tomto telefonu</string>
     <string name="guide_on_phone_body">Ramble převádí řeč na text v tomto telefonu. Po jednorázovém stažení funguje i v režimu letadlo.</string>
     <string name="guide_keyboard_title">Hlasová klávesnice v jakékoli aplikaci</string>
-    <string name="guide_keyboard_body">Zapněte Ramble v nastavení klávesnice systému Android. Přepněte na ni, kdykoli chcete diktovat přímo do Telegramu, WhatsAppu, Slacku, Gmailu nebo poznámek.</string>
-    <string name="guide_clean_title">Bez vaty, s porozuměním příkazům</string>
-    <string name="guide_clean_body">Když mluvíte anglicky nebo rusky, zmizí výplňová slova a slova řečená dvakrát, vaše formulace ale zůstanou. Řekněte „scratch that“ a předchozí věta zmizí, „new paragraph“ a začne nový odstavec, nebo „bullet point“ a začne nová položka seznamu. Rusky řekněte „отмени последнее“, „новый абзац“ nebo „новый пункт“. Dlouhá pauza po větě začne nový odstavec v jakémkoli jazyce.</string>
-    <string name="guide_words_title">Klepnutím na libovolné slovo si ho poslechnete</string>
-    <string name="guide_words_body">U každého diktování zůstává nahrávka v tomto telefonu, dokud ho nesmažete. Otevřete diktování a klepnutím na libovolné slovo si poslechnete nahrávku od toho místa.</string>
+    <string name="guide_keyboard_body">Zapněte klávesnici Ramble v nastavení systému Android. Přepněte na ni, kdykoli chcete diktovat přímo do Telegramu, WhatsAppu, Slacku, Gmailu nebo poznámek.</string>
+    <string name="guide_clean_title">Bez výplňových slov, s hlasovými příkazy</string>
+    <string name="guide_clean_body">Výplňová slova a opakování zmizí, vaše formulace zůstanou. Řekněte „scratch that“ a poslední věta zmizí, „new paragraph“ a začne nový odstavec, nebo „bullet point“ a začne nová položka seznamu. Rusky řekněte „отмени последнее“, „новый абзац“ nebo „новый пункт“.</string>
+    <string name="guide_words_title">Klepnutím na slovo si ho poslechnete nebo opravíte</string>
+    <string name="guide_words_body">Nahrávka diktování zůstává v tomto telefonu tak dlouho, jak si zvolíte v Nastavení.</string>
     <string name="guide_share_title">Sdílejte hlasové zprávy</string>
     <string name="guide_share_body">Sdílejte do Ramble hlasovou zprávu nebo video z Telegramu, WhatsAppu nebo Souborů a slova se zapíšou v tomto telefonu, bez internetu.</string>
-    <string name="guide_dictionary_body">Přidejte jména, termíny a úryvky v Nastavení v sekci Slovník.</string>
+    <string name="guide_dictionary_body">Přidejte jména, termíny a hlasové zkratky v Nastavení, v části „Slovník“.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Pokračovat</string>
@@ -136,9 +137,9 @@
     <string name="first_run_subtitle">Běží v tomto telefonu. Není potřeba připojení.</string>
     <string name="first_run_privacy">Nahrávky zůstávají v tomto telefonu.</string>
     <string name="first_run_get_started">Začít</string>
-    <string name="first_run_download_note">Jedno stažení %1$d MB. Bez účtu.</string>
+    <string name="first_run_download_note">Jedno stažení (%1$d MB). Bez účtu.</string>
     <string name="first_run_reason_busy">Nejdřív dokončete nebo zrušte probíhající diktování.</string>
-    <string name="first_run_try_title">Zkuste to.</string>
+    <string name="first_run_try_title">Vyzkoušejte to.</string>
     <string name="first_run_try_gesture">Podržte červené tlačítko a mluvte. Puštěním pozastavíte, klepnutím zastavíte.</string>
     <string name="first_run_sign_listening">Poslouchám</string>
 
@@ -149,9 +150,9 @@
     <string name="words_spoken_placeholder">Slyšeno jako (volitelné)</string>
     <string name="words_add_word">Přidat slovo</string>
     <string name="words_trigger_placeholder">Fráze (např. můj kalendář)</string>
-    <string name="words_expansion_placeholder">Vložit tento text nebo odkaz</string>
+    <string name="words_expansion_placeholder">Vložit přesný text nebo odkaz</string>
     <string name="words_add_snippet">Přidat zkratku</string>
-    <string name="words_empty_words">Jména, akronymy a výrazy z projektů, které sem přidáte, zůstanou v tomto telefonu a pomohou Ramble je správně psát.</string>
+    <string name="words_empty_words">Uložte jména a výrazy tak, jak se mají psát.</string>
     <string name="words_empty_snippets">Hlasová zkratka promění krátkou vyslovenou frázi v přesný odkaz, adresu nebo šablonu.</string>
     <string name="words_heard_as">Slyšeno jako „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
@@ -161,7 +162,7 @@
     <string name="devices_note">Slovník a vaše čísla jsou na všech stejné, přes vaši vlastní síť a bez internetu.</string>
     <string name="devices_add">Přidat zařízení</string>
     <string name="devices_looking">Na druhém zařízení otevřete Ramble a v nastavení také zvolte „%1$s“. Obě musí být ve stejné síti.</string>
-    <string name="devices_connect">Připojit</string>
+    <string name="devices_connect">Propojit</string>
     <string name="devices_compare">Ukazuje %1$s stejné číslo?</string>
     <string name="devices_same">Ano, stejné</string>
     <string name="devices_different">Ne</string>
@@ -179,48 +180,51 @@
     <string name="ime_tap_allow_mic">Klepnutím povolíte mikrofon</string>
     <string name="ime_next_keyboard">Další klávesnice</string>
     <string name="ime_undo">Vrátit</string>
-    <string name="ime_space">Mezera</string>
+    <string name="ime_space">Mezerník</string>
     <string name="ime_return">Enter</string>
-    <string name="ime_backspace">Backspace</string>
+    <string name="ime_backspace">Smazat znak</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktovat</string>
     <string name="widget_label">Ramble</string>
-    <string name="widget_description">Jedním klepnutím nadiktujete i v hlučné místnosti.</string>
-    <string name="notification_channel_recording">Poslech</string>
-    <string name="notification_recording_title">Naslouchám</string>
+    <string name="widget_description">Jedno klepnutí a diktujete, i v hlučné místnosti.</string>
+    <string name="notification_channel_recording">Poslouchám</string>
+    <string name="notification_recording_title">Poslouchám</string>
     <string name="notification_recording_text">Nic neopouští tento telefon.</string>
     <string name="notification_recording_text_voice_lock">Voice Lock je zapnutý. Nic neopouští tento telefon.</string>
 
     <string name="notice_voice_lock_ignored">Voice Lock vynechal jiný hlas.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Soustředí se na váš hlas. Když mluvíte s ostatními, vypněte ho.</string>
-    <string name="settings_voice_lock_learning">Učí se váš hlas: %1$d z 12 sekund.</string>
+    <string name="settings_voice_lock_note">Soustředí se na váš hlas. Když mluvíte s ostatními, Voice Lock vypněte.</string>
+    <string name="settings_voice_lock_learning">Poznávám váš hlas: %1$d z 12 sekund.</string>
+    <string name="settings_voice_lock_once">Hlas naučíte Ramble jen jednou. Voice Lock ho pozná na každém mikrofonu.</string>
+    <string name="settings_voice_lock_known">Zná váš hlas</string>
+    <string name="settings_voice_lock_unreadable">Ramble nemůže přečíst váš hlasový profil. Naučte ho svůj hlas znovu.</string>
     <string name="settings_voice_lock_reset">Smazat hlasový profil</string>
     <string name="settings_voice_lock_reset_title">Smazat váš hlasový profil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock se vypne, dokud Ramble znovu nenaučíte svůj hlas.</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock bude vypnutý, dokud Ramble znovu nenaučíte svůj hlas.</string>
     <string name="settings_block_screenshots">Blokovat snímky obrazovky</string>
-    <string name="settings_block_screenshots_note">Také skryje Ramble z náhledu nedávných aplikací.</string>
-    <string name="notice_discarded">Zahozeno · Zpět</string>
+    <string name="settings_block_screenshots_note">Také skryje Ramble v náhledu nedávných aplikací.</string>
+    <string name="notice_discarded">Zahozeno</string>
     <string name="stage_headline">Klepněte a mluvte.</string>
     <string name="stage_tap_to_finish">Klepnutím dokončete</string>
     <string name="stage_everyone">Všichni tady</string>
     <string name="stage_only_me">Jen já</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_copied_seconds">Zkopírováno · %1$d s</string>
-    <string name="stage_done_seconds">Hotovo · %1$d s</string>
+    <string name="stage_copied_seconds">Zkopírováno · %1$d s</string>
+    <string name="stage_done_seconds">Hotovo · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock vynechal jiný hlas.</string>
     <string name="history_title">Historie</string>
-    <string name="history_cover_note">Text je zakrytý. Klepnutím na diktát ho přečtete, nebo na oko pro zobrazení všech.</string>
+    <string name="history_cover_note">Text je zakrytý. Klepnutím na diktování si ho přečtete, klepnutím na oko zobrazíte všechna.</string>
     <string name="history_show_text">Zobrazit text</string>
-    <string name="history_cover_text">Skrýt text</string>
-    <string name="history_covered_label">Zakrytý diktát</string>
+    <string name="history_cover_text">Zakrýt text</string>
+    <string name="history_covered_label">Zakryté diktování</string>
     <string name="history_another_voice">Jiný hlas</string>
     <string name="settings_show_words">Zobrazovat slova při mluvení</string>
-    <string name="settings_show_words_note">Slova tohoto diktátu, jak je vyslovujete.</string>
-    <string name="settings_cover_history">Zakrýt text v Historii</string>
+    <string name="settings_show_words_note">Slova tohoto diktování, jak je vyslovujete.</string>
+    <string name="settings_cover_history">Zakrýt text v historii</string>
     <string name="settings_cover_history_note">Text zůstává zakrytý, dokud si ho nevyžádáte.</string>
-    <string name="settings_keep_dictations">Uchovávat diktáty</string>
+    <string name="settings_keep_dictations">Uchovávat diktování</string>
     <string name="keep_forever">Navždy</string>
     <string name="keep_30d">30 dní</string>
     <string name="keep_7d">7 dní</string>
@@ -240,22 +244,21 @@
     <string name="teach_line_4">Když mluví někdo jiný, nech jeho slova být.</string>
     <string name="teach_too_quiet">Trochu hlasitěji nebo blíž k mikrofonu.</string>
     <string name="teach_too_noisy">Je tu hlučno. Zkuste to ještě jednou nebo na tišším místě.</string>
-    <string name="teach_another_voice">Ramble slyšel i někoho dalšího. Přečtěte řádek sami.</string>
+    <string name="teach_another_voice">Ramble slyšel i někoho dalšího. Přečtěte větu, když nikdo jiný nemluví.</string>
     <string name="teach_silence">Ramble vás neslyší. Zkontrolujte mikrofon.</string>
     <string name="teach_mic_denied">Mikrofon je pro Ramble vypnutý.</string>
     <string name="teach_mic_missing">Ramble nemůže najít mikrofon.</string>
     <string name="settings_voice_lock_teach">Naučit</string>
     <string name="settings_voice_lock_teach_again">Naučit znovu</string>
     <string name="settings_voice_lock_getting_ready">Příprava Voice Lock…</string>
-    <string name="teach_counter">%1$d z 12 s</string>
-    <string name="settings_voice_lock_active_mic">Zapnuto. Sleduje váš hlas na %1$s.</string>
+    <string name="teach_counter">%1$d z 12 s</string>
     <string name="teach_phone_mic">Mikrofon telefonu</string>
-    <string name="teach_privacy">Váš hlasový profil má asi 1 KB. Zůstává v tomto telefonu a můžete ho smazat v Nastavení.</string>
+    <string name="teach_privacy">Váš hlasový profil má asi 1 KB. Zůstává v tomto telefonu a můžete ho smazat v Nastavení.</string>
     <string name="action_download">Stáhnout</string>
     <string name="first_run_almost_ready">Téměř hotovo</string>
     <string name="first_run_see_all">Zobrazit vše, co Ramble umí</string>
-    <string name="first_run_downloading_pct">Stahování řečového modelu · %1$d%%</string>
-    <string name="first_run_checking_download">Kontrola stahování</string>
+    <string name="first_run_downloading_pct">Stahování řečového modelu · %1$d %%</string>
+    <string name="first_run_checking_download">Kontrola staženého souboru</string>
     <string name="first_run_model_ready">Řečový model je připraven</string>
     <string name="keyboard_card_title">Používejte Ramble v každé aplikaci</string>
     <string name="keyboard_card_body">Přidejte klávesnici Ramble a diktujte všude, kde píšete.</string>
@@ -270,12 +273,12 @@
     <string name="file_shown_once_note">Zvuk i text se smažou, když toto okno zavřete.</string>
     <string name="walk_title">Procházka</string>
     <string name="walk_pause_note">Přestane poslouchat, dokud nebudete pokračovat.</string>
-    <string name="walk_flag_note">Označí tuto chvíli v nahrávce.</string>
+    <string name="walk_flag_note">Označí tento okamžik v nahrávce.</string>
     <string name="walk_last_flag">Poslední značka: %1$s</string>
-    <string name="walk_finish_note">Zastaví a zapíše slova.</string>
+    <string name="walk_finish_note">Přestane poslouchat a zapíše vaše slova.</string>
     <string name="moment_flag">Značka</string>
     <string name="flags_count">Značky: %1$d</string>
-    <string name="history_flagged">Se značkou</string>
+    <string name="history_flagged">Označené</string>
     <string name="stats_title">Vaše čísla</string>
     <string name="take_parts">Části: %1$d</string>
     <string name="shape_note">Původní text se nemění.</string>
@@ -283,18 +286,18 @@
     <string name="shape_original">Originál</string>
     <string name="shape_bullets">Seznam</string>
     <string name="shape_email">E-mail</string>
-    <string name="shape_spec">Zadání</string>
+    <string name="shape_spec">Specifikace</string>
     <string name="shape_post">Příspěvek</string>
     <string name="settings_style">Styl psaní</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Neformální</string>
-    <string name="tone_literal">Doslovný</string>
+    <string name="tone_casual">Neformálně</string>
+    <string name="tone_literal">Doslovně</string>
     <string name="tone_code">Kód</string>
     <string name="stats_speed">Slova za minutu</string>
     <string name="stats_time_saved">Ušetřený čas</string>
     <string name="stats_days">Dny v řadě</string>
-    <string name="stats_note">Počítá se v tomto telefonu, bez vašich slov.</string>
-    <string name="stats_typing">Ušetřený čas je ve srovnání s psaním rychlostí %1$s slov za minutu.</string>
+    <string name="stats_note">Jen čísla, uložená ve vašich zařízeních.</string>
+    <string name="stats_typing">Ušetřený čas se počítá oproti psaní rychlostí %1$s slov za minutu.</string>
     <string name="action_save">Uložit</string>
     <string name="state_paused">Pozastaveno</string>
     <string name="voice_note_title">Hlasová poznámka</string>

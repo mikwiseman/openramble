@@ -7,14 +7,29 @@
          speech model, and may ask nobody for anything else. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'"
     />
-    <title>Ramble</title>
-    <meta name="description" content="Dictation that runs in this tab. Nothing you say leaves your computer." />
+    <title>Ramble in your browser</title>
+    <meta name="description" content="Talk and get text, right in this tab. Nothing you say leaves your computer." />
+    <link rel="canonical" href="https://ramble.is/talk" />
+    <!-- What a link to the page looks like in a message or a post. -->
+    <meta property="og:title" content="Ramble in your browser" />
+    <meta property="og:description" content="Talk and get text, right in this tab. Nothing you say leaves your computer." />
+    <meta property="og:url" content="https://ramble.is/talk" />
+    <meta property="og:image" content="https://ramble.is/ramble/talk/cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
     <link rel="stylesheet" href="page.css" />
+    <link rel="modulepreload" href="field.js" />
+    <link rel="modulepreload" href="reeds.js" />
+    <link rel="modulepreload" href="l10n.mjs" />
+    <link rel="modulepreload" href="microphone.js" />
+    <link rel="modulepreload" href="model.js" />
+    <link rel="preload" href="page.json" as="fetch" crossorigin />
     <script src="appearance.js"></script>
     <script type="module" src="app.js"></script>
   </head>
@@ -24,17 +39,25 @@
     <canvas id="meadow" aria-hidden="true"></canvas>
     <canvas id="field" aria-hidden="true"></canvas>
     <header>
-      <span class="name"><img src="mark.svg" alt="" width="20" height="20" />Ramble</span>
-      <a class="btn soft" id="get-app" href="https://ramble.is" data-label="web.app"></a>
+      <a class="name home" href="https://ramble.is/">
+        <!-- mark.svg, in the colour of the words beside it. -->
+        <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z" /><circle cx="13" cy="4.25" r="1.75" /></svg>
+        Ramble
+      </a>
+      <a class="btn soft home" id="get-app" href="https://ramble.is/" data-label="web.app"></a>
     </header>
 
     <main>
+      <!-- For a browser without scripts, and for a page that lost one on the way. -->
+      <p id="lost">Ramble did not start. Reload the page, or <a href="https://ramble.is/">get the app</a>.</p>
+
       <section id="hello">
         <h1 id="headline"></h1>
         <p id="lead"></p>
         <div id="doors">
           <button type="button" class="btn" id="download" data-label="voice.download" hidden></button>
           <button type="button" class="btn soft" id="again" data-label="voice.retry" hidden></button>
+          <a class="btn home" id="the-app" href="https://ramble.is/" data-label="web.app" hidden></a>
           <a class="btn" id="app-store" href="https://apps.apple.com/app/openramble/id6841435208" hidden>App Store</a>
           <a class="btn" id="google-play" href="https://play.google.com/store/apps/details?id=is.waiwai.dictation" hidden>Google Play</a>
         </div>
@@ -57,7 +80,8 @@
 
     <footer>
       <button type="button" id="record" data-phase="idle" hidden></button>
-      <p id="status" role="status"></p>
+      <p id="status"><span id="doing" role="status"></span><span id="far" aria-hidden="true"></span></p>
+      <p id="heard" role="status"></p>
     </footer>
     <input type="file" id="file" accept="audio/*,video/*" multiple hidden />
   </body>

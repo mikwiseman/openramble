@@ -1,6 +1,7 @@
 import AVFoundation
 import DictationCore
 import LocalASR
+import os
 import XCTest
 @testable import OpenRamble
 
@@ -160,6 +161,79 @@ final class NothingLostTests: XCTestCase {
 
         rig.dictation.keepDictations = .never
         XCTAssert(rig.dictation.crashRecoveryStore.loadAll().isEmpty, "nothing is kept, drafts included")
+    }
+
+    // MARK: - Keep dictations
+
+    /// A dictation of two days ago, being continued when the app was closed.
+    private func oldTakeWithAnAddition(in rig: Rig) throws -> Take {
+        var old = Take(
+            recordedAt: .now.addingTimeInterval(-2 * 86_400), duration: 2, text: "Two days ago", state: .written,
+            audioFileName: "old.wav"
+        )
+        old.pendingContinuation = Take.PendingContinuation(
+            audioFileName: "part.wav", baseText: old.text, baseDuration: 2, voiceLockDeviceKey: nil
+        )
+        for name in ["old.wav", "part.wav"] { try writeTone(to: rig.store.audioFolder.appending(path: name), seconds: 2) }
+        rig.store.insert(old)
+        return old
+    }
+
+    func testAnAdditionNotWrittenYetOutlivesKeepDictations() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let old = try oldTakeWithAnAddition(in: rig)
+        rig.dictation.keepDictations = .twentyFourHours
+        XCTAssertNotNil(rig.store.take(old.id))
+        XCTAssertNotNil(rig.store.pendingAudioURL(for: old))
+
+        await rig.engine.say("and one more thing")
+        await rig.dictation.modelBecameReady(at: rig.root)
+        XCTAssertEqual(rig.store.take(old.id)?.text.contains("one more thing"), true)
+    }
+
+    func testWhatWasAddedTodayDoesNotGoWithTheAgeOfItsDictation() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        let take = Take(
+            recordedAt: .now.addingTimeInterval(-86_000), duration: 2, text: "The plan", state: .written,
+            audioFileName: "plan.wav"
+        )
+        try writeTone(to: rig.store.audioFolder.appending(path: "plan.wav"), seconds: 2)
+        rig.store.insert(take)
+        app.keepDictations = .twentyFourHours
+        await rig.engine.say("and a change to it")
+        await app.continueRecording(take.id)
+        await app.finish()
+
+        app.applyRetention(now: .now.addingTimeInterval(3_600))
+        XCTAssertEqual(rig.store.take(take.id)?.text.contains("change to it"), true)
+        app.applyRetention(now: .now.addingTimeInterval(90_000))
+        XCTAssertNil(rig.store.take(take.id), "and then its day is over")
+    }
+
+    func testUnderNeverARecordingThatCouldNotBeWrittenIsThereAfterARestart() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.keepDictations = .never
+        await rig.engine.fail(.inferenceFailed("boom"))
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let failed = try XCTUnwrap(rig.store.takes.last)
+
+        let store = TakeStore(root: rig.root)
+        let next = Dictation(
+            store: store, writer: Writer(transcriber: LocalTranscriber(engine: FakeEngine())), recorder: FakeRecorder(),
+            liveActivity: nil, defaults: rig.defaults, keyboardContainer: rig.group,
+            spotlight: rig.spotlight.shelf, oldVault: rig.oldVault, autoCopy: { _ in }
+        )
+        XCTAssertNotNil(store.audioURL(for: failed))
+        await next.modelBecameReady(at: rig.root)
+        await next.write(failed.id)
+        XCTAssertEqual(next.stageResult?.hasWords, true)
+        XCTAssertTrue(store.takes.isEmpty, "written, it is not kept")
     }
 
     // MARK: - Export
@@ -326,6 +400,45 @@ final class NothingLostTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["something else.wav"])
     }
 
+    // MARK: - A full iPhone
+
+    /// The file takes two seconds and a half, and no more.
+    func testASinkWhoseFileIsFullSaysSoOnceAndKeepsWhatItHas() throws {
+        let file = URL.temporaryDirectory.appending(path: "full-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let (_, continuation) = AsyncStream<[Float]>.makeStream()
+        let sink = try AudioSink(url: file, continuation: continuation)
+        let told = OSAllocatedUnfairLock(initialState: 0)
+        sink.onFull = { _ in told.withLock { $0 += 1 } }
+
+        signal(SIGXFSZ, SIG_IGN)
+        var before = rlimit()
+        XCTAssertEqual(getrlimit(RLIMIT_FSIZE, &before), 0)
+        var small = before
+        small.rlim_cur = 44 + 80_000
+        XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &small), 0)
+        for _ in 0..<5 { try sink.receive(speech(seconds: 1), rate: 16_000) }
+        let frames = sink.close()
+        setrlimit(RLIMIT_FSIZE, &before)
+
+        XCTAssertEqual(told.withLock { $0 }, 1)
+        XCTAssertEqual(Double(frames) / 16_000, 2, accuracy: 0.6)
+        XCTAssertEqual(try AudioFileReader().samples(from: file).count, frames, "what it holds can be read")
+    }
+
+    func testATakeThatFillsTheIPhoneIsWrittenAndThePersonIsToldWhyItEnded() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        await rig.dictation.start()
+        let full = CocoaError(.fileWriteOutOfSpace)
+        rig.recorder.writeFailure = full
+        rig.recorder.onInterruption?()
+        let reason = Dictation.Notice.message(Dictation.describe(full))
+        for _ in 0..<300 where rig.dictation.notice != reason { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(rig.dictation.notice, reason)
+        XCTAssertEqual(rig.store.takes.last?.state, .written)
+    }
+
     // MARK: - A whisper
 
     func testSilenceIsNotAWhisper() throws {
@@ -370,6 +483,30 @@ final class NothingLostTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(card.state?.startedAt).timeIntervalSince(began), 30, accuracy: 0.1)
         await app.finish()
         XCTAssertEqual(card.state?.stage, .written)
+    }
+
+    /// A dictation deleted while its words are being written once stayed on the
+    /// Lock Screen as "Writing" until the app was closed.
+    func testADeletedDictationLeavesTheLockScreen() async throws {
+        for deletesAll in [false, true] {
+            let card = LiveActivityController()
+            let rig = await Rig(liveActivity: card, autoCopy: { _ in })
+            defer { rig.clean() }
+            let app = rig.dictation
+            app.watchesQuietWhileRecording = false
+            await app.start()
+            let id = try XCTUnwrap(app.recordingID)
+            await rig.engine.hold()
+            let finishing = Task { await app.finish() }
+            for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertEqual(card.state?.stage, .writing)
+            if deletesAll { app.deleteAllTakes() } else { app.delete(id) }
+            XCTAssertNil(card.state, "delete all: \(deletesAll)")
+            await rig.engine.letGo()
+            await finishing.value
+            XCTAssertNil(card.state, "delete all: \(deletesAll)")
+            XCTAssertNil(rig.store.take(id))
+        }
     }
 
     /// The Lock Screen, the island, the tile and the control all read the

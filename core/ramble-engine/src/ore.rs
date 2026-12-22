@@ -61,6 +61,7 @@ extern "C" {
     fn ore_session_set_beam_width(session: *mut RawSession, width: c_int);
     fn ore_session_set_blank_bias(session: *mut RawSession, bias: f32);
     fn ore_session_set_token_reward(session: *mut RawSession, reward: f32);
+    fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
     fn ore_bpe_lm_open(path: *const c_char, error: *mut *const c_char) -> *mut RawBpeLm;
     fn ore_bpe_lm_open_bytes(
         bytes: *const u8,
@@ -451,6 +452,11 @@ impl Recognizer {
     pub(crate) fn set_token_reward(&mut self, reward: f32) {
         // SAFETY: `self.session` is open and exclusively borrowed.
         unsafe { ore_session_set_token_reward(self.session, reward) };
+    }
+
+    pub(crate) fn set_marks(&mut self, enabled: bool) {
+        // SAFETY: `self.session` is open and exclusively borrowed.
+        unsafe { ore_session_set_marks(self.session, c_int::from(enabled)) };
     }
 
     pub(crate) fn set_bpe_lm(

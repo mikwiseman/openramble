@@ -285,6 +285,7 @@ struct WordFixForm: View {
                 Spacer(minLength: 0)
                 Button(L10n.tr("Cancel"), action: onCancel)
                     .buttonStyle(QuietButtonStyle())
+                    .keyboardShortcut(.cancelAction)
 
                 Button(L10n.tr("Save"), action: save)
                     .buttonStyle(InkButtonStyle())

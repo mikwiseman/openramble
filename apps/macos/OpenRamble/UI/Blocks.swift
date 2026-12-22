@@ -123,27 +123,6 @@ struct LabelText: View {
     }
 }
 
-/// A page's title. Up to four words it is the app's label, in the label
-/// face; longer, it is a sentence, set as one in the system face.
-struct PageTitle: View {
-    let text: String
-    var role = Bauspiel.Typography.display
-
-    init(_ text: String, role: Bauspiel.Typography.Role = Bauspiel.Typography.display) {
-        self.text = text
-        self.role = role
-    }
-
-    var body: some View {
-        if OverlayContent.isLabel(text) {
-            LabelText(text, role: role)
-        } else {
-            Text(text)
-                .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
-        }
-    }
-}
-
 // MARK: - The mark
 
 /// The mark, standing still.

@@ -97,6 +97,7 @@
       }
       :root.is-linux .panel { border-radius: var(--r-box); background: var(--page); box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
       .say { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); margin: 0; font: var(--t-body); }
+      .say > .eye-btn { margin-block: -8px; margin-inline-start: auto; margin-inline-end: -8px; }
       .say .sg { width: 16px; height: 16px; margin-top: 0.5px; }
       .said { display: grid; gap: 6px; position: relative; }
       .words-box { position: relative; }
@@ -174,8 +175,8 @@
   </head>
   <body>
     <main id="stage">
-      <!-- a take, and how it ended: one line (Acrylic + rim on Windows 11, no lens; solid elsewhere) -->
-      <div class="caps glass" data-lens="0" id="caps" role="status" hidden>
+      <!-- a take, and how it ended: one line -->
+      <div class="caps" id="caps" role="status" hidden>
         <canvas class="reeds" id="reeds" aria-hidden="true"></canvas>
         <i class="sg done" id="done" aria-hidden="true" hidden></i>
         <i class="sg need" id="need" aria-hidden="true" hidden></i>
@@ -189,6 +190,7 @@
           <i class="sg need" id="reason-need" aria-hidden="true"></i>
           <i class="sg done" id="reason-done" aria-hidden="true" hidden></i>
           <span id="reason"></span>
+          <button type="button" class="eye-btn" id="show-waiting"><span class="ic il-eye" aria-hidden="true"></span></button>
         </p>
         <div class="said" id="said" hidden>
           <div class="words-box" id="words-box">
@@ -200,7 +202,6 @@
         </div>
         <p class="note" id="note" hidden></p>
         <div class="actions">
-          <button type="button" class="btn soft" id="show-waiting"></button>
           <button type="button" class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
           <button type="button" class="btn quiet" id="later"></button>
         </div>
@@ -259,8 +260,8 @@
       // What a block says, apart from what it draws. Said when the block
       // arrives and again, on its own, when the language changes.
       function sayTake({ mark }) {
-        const label = mark === "recording" ? "take.listening" : mark === "starting" ? null : "take.writing";
-        const word = label ? say.label(label) : "";
+        const label = { recording: "take.listening", handsFree: "take.handsFree", starting: null }[mark];
+        const word = label === null ? "" : say.label(label ?? "take.writing");
         el("word").textContent = word;
         el("caps").setAttribute("aria-label", word || say.label("take.starting"));
       }
@@ -285,10 +286,17 @@
         // Never promise History or show two Copy buttons in that case.
         const later = el("later");
         later.hidden = keptNowhereElse && !copied && job === "copy";
-        later.textContent = say.label(keptNowhereElse ? (copied ? "wizard.done" : "take.copy") : "take.later");
+        later.textContent = say.label(copied ? "wizard.done" : keptNowhereElse ? "take.copy" : "take.later");
         later.title = keptNowhereElse ? "" : say.say("take.laterKeeps");
-        el("show-waiting").textContent = say.label(waitingShown ? "history.coverText" : "history.showText");
+        sayEye();
         el("show-all").textContent = say.label("take.showAll");
+      }
+
+      function sayEye() {
+        const eye = el("show-waiting");
+        eye.classList.toggle("is-covered", !waitingShown);
+        eye.title = say.label(waitingShown ? "history.coverText" : "history.showText");
+        eye.setAttribute("aria-label", eye.title);
       }
 
       function sayBlock(block) {
@@ -301,14 +309,16 @@
       function drawTake({ mark: next, elapsedMs }) {
         // Nothing is heard before the microphone is open: the reeds only grow.
         if (next === "recording") only("reeds", "word", "clock");
+        // How to end it stays in sight: no hand is on the key to remind of it.
+        else if (next === "handsFree") only("reeds", "word");
         else if (next === "starting") only("reeds");
         else only("reeds", "word");
-        reeds.phase(next === "starting" || next === "recording" ? "listening" : "writing");
+        reeds.phase(["starting", "recording", "handsFree"].includes(next) ? "listening" : "writing");
         if (next === "recording") runClock(elapsedMs);
         mark = next;
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed"]);
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "failedHeld"]);
       function drawEnding({ ending }) {
         mark = "";
         if (ending === "nothingToInsert") {
@@ -341,7 +351,7 @@
           box.classList.remove("is-clamped", "is-expanded");
           showAllRow.hidden = true;
         }
-        if (say) el("show-waiting").textContent = say.label(waitingShown ? "history.coverText" : "history.showText");
+        if (say) sayEye();
       }
 
       function drawWaiting({ words: said, copied, keptNowhereElse, keyDown }) {
@@ -469,7 +479,7 @@
 
       // How loud the microphone is, while it is open. Only drawn, never kept.
       listen("take-level", ({ payload }) => {
-        if (mark !== "recording") return;
+        if (mark !== "recording" && mark !== "handsFree") return;
         reeds.level(Number(payload));
       });
 

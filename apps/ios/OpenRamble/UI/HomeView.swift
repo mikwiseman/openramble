@@ -232,7 +232,9 @@ struct HomeView: View {
                                            startPoint: .top, endPoint: .bottom)
                                 .frame(height: searching ? 125 : 205)
                         }
-                        .ignoresSafeArea(edges: .bottom)
+                        // Down to the keyboard while it is open, so that no
+                        // line of the list shows through the search field.
+                        .ignoresSafeArea(.container, edges: .bottom)
                     }
             }
         }
@@ -326,6 +328,7 @@ struct HomeView: View {
         .disabled(active)
         .accessibilityLabel("Voice Lock")
         .accessibilityValue(Text(onlyMe ? "Only me" : "Everyone here"))
+        .accessibilityInputLabels([Text(onlyMe ? "Only me" : "Everyone here"), Text("Voice Lock")])
         .accessibilityIdentifier("voice-lock")
     }
 

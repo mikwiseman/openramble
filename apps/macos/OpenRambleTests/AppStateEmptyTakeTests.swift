@@ -91,6 +91,52 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: take.path), "the take History could not store was deleted")
     }
 
+    /// The voice is known and the small model that compares voices is not
+    /// here. The take is held back as the lock promises, the person hears why,
+    /// and its sound is not lost, whether History is on or off.
+    func testALockWithoutItsModelHoldsTheTakeAndSaysWhy() async throws {
+        for retention in [HistoryRetention.forever, .never] {
+            harness.tearDown()
+            harness = try AppHarness()
+            try harness.installModelMarker()
+            harness.transcription.text = "Can I get a latte?"
+            await harness.capture.setBufferedSamples(quiet + [0.1] + quiet)
+            let state = harness.makeState()
+            state.historyRetention = retention
+            state.voiceLockProfiles = ["mic": VoiceLockProfile(
+                embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+                enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+            )]
+            state.voiceLockEnabled = true
+
+            try await dictate(state)
+
+            let inserted = await harness.inserter.insertedTexts
+            XCTAssertEqual(inserted, [])
+            let said = try XCTUnwrap(state.lastNotice?.message)
+            XCTAssertTrue(said.hasPrefix("Voice Lock is unavailable. Check Voice Lock in Settings."), said)
+            XCTAssertEqual(state.history.map(\.text), retention == .never ? [] : [""])
+            if retention == .never {
+                XCTAssertTrue(said.hasSuffix("Ramble will try again when it next opens."), said)
+                let take = try AppPaths(root: harness.root).takes().appending(path: "test-take.wav")
+                XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
+            }
+        }
+    }
+
+    /// Switched on where the model is missing, the page that brings it opens
+    /// first, however well the voice is known.
+    func testSwitchingTheLockOnWithoutItsModelOpensThePageFirst() {
+        let state = harness.makeState()
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        XCTAssertTrue(state.writeOnlyMe(true))
+        XCTAssertFalse(state.voiceLockEnabled)
+        XCTAssertFalse(state.writeOnlyMe(false))
+    }
+
     /// The menu's recent dictations are there to be copied, and a take with
     /// no words has nothing to copy: offered there, it would put an empty
     /// string over whatever the person had on the clipboard.

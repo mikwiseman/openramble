@@ -1,0 +1,78 @@
+name: Something does not work
+description: A bug in one of the apps, the command-line tool or the engine
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Please leave out recordings, text you dictated, names and file names. Make up a sentence that shows the same problem, and look through a screenshot before you add it.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where
+      options:
+        - Mac
+        - iPhone or iPad
+        - Android
+        - Windows
+        - Linux
+        - Browser
+        - Command-line tool or server
+        - Engine or model
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Ramble
+      placeholder: "0.65.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Version and hardware. On Linux also the desktop, and X11 or Wayland.
+      placeholder: "macOS 26.1, MacBook Air M3"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Step by step. If it is about dictation, name the app you were typing into and the microphone.
+      placeholder: |
+        1. Hold the key in Notes
+        2. Say "..."
+        3. Let go
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often?
+      options:
+        - Every time
+        - Sometimes
+        - Once
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: |
+        On the Mac you can attach an error report: Settings, Privacy, "Save error report…". It has no sound and no words in it. Open it and look before you attach it.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no recording, no dictated text and nobody's name in this report.
+          required: true

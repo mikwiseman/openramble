@@ -29,6 +29,11 @@ final class StillRecordingBanner {
         self.panel = panel
         position(panel)
         panel.orderFrontRegardless()
+        // The question is not said aloud: the microphone is open, would hear it
+        // as a voice, and the question would take itself back.
+        if case .stopped = content {
+            SystemAccessibilityAnnouncer().announce(L10n.tr("Recording stopped after a quiet stretch"), urgent: true)
+        }
     }
 
     func close() {

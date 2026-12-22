@@ -9,7 +9,7 @@
 //! solid fill. Nothing here imitates Liquid Glass.
 
 use crate::dictation::Dictation;
-use crate::take::{Block, Mark};
+use crate::take::Block;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -94,18 +94,6 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         .focusable(false)
         .visible(false)
         .build()?;
-    #[cfg(target_os = "windows")]
-    {
-        use tauri::window::{Effect, EffectsBuilder};
-        let solid = app
-            .try_state::<Arc<Dictation>>()
-            .map(|d| d.preferences().get().solid_surfaces)
-            .unwrap_or(false);
-        if crate::is_windows_11() && crate::windows_transparency_enabled() && !solid {
-            let _ =
-                _window.set_effects(EffectsBuilder::new().effects(vec![Effect::Acrylic]).build());
-        }
-    }
     #[cfg(target_os = "linux")]
     {
         use gtk::prelude::WidgetExt;
@@ -139,13 +127,7 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
         *count
     };
     let block = block.clone();
-    let start_level = matches!(
-        block,
-        Block::Take {
-            mark: Mark::Recording,
-            ..
-        }
-    );
+    let start_level = block.is_listening();
     if block == Block::Hidden {
         // The page lets the block leave, and nothing under it is in the way
         // of a click meanwhile. Then the window goes, unless a new take

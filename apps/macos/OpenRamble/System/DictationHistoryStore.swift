@@ -16,6 +16,11 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// earlier versions still load. A store that refused its own older files
     /// would lose the very dictations this flag exists to protect.
     public var isKept: Bool
+    /// When something was last added to it, for a dictation that was continued.
+    public var continuedAt: Date?
+    /// What "Keep dictations" counts from: words added today stay as long as a
+    /// dictation of today.
+    var agesFrom: Date { max(date, continuedAt ?? date) }
     /// The kind of app the take went to, so recognizing it again shapes the
     /// text the same way: paragraphs where it went to prose, "Send it." left
     /// off where it went to a terminal.
@@ -79,6 +84,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         text = try container.decode(String.self, forKey: .text)
         audioFileName = try container.decodeIfPresent(String.self, forKey: .audioFileName)
         isKept = try container.decodeIfPresent(Bool.self, forKey: .isKept) ?? false
+        continuedAt = try container.decodeIfPresent(Date.self, forKey: .continuedAt)
         appCategory = (try? container.decodeIfPresent(ApplicationCategory.self, forKey: .appCategory)) ?? nil
         durationSeconds = try container.decodeIfPresent(Double.self, forKey: .durationSeconds)
         language = try container.decodeIfPresent(String.self, forKey: .language)
@@ -186,26 +192,41 @@ public struct DictationHistoryStore: Sendable {
         // by anything auditing this code — including our own network gate,
         // which rightly refused it.
         guard let data = fileManager.contents(atPath: indexURL.path) else { return [] }
-        // A corrupt index is not worth failing the app over, and it is not
-        // worth silently deleting either: returning nothing leaves the file in
-        // place for anyone who wants to look at it.
-        return (try? JSONDecoder().decode([HistoryEntry].self, from: data)) ?? []
+        // A corrupt index is not worth failing the app over: whatever can
+        // still be read in it is shown.
+        return entries(in: data).entries
     }
 
-    private static let unreadablePrefix = "history.unreadable-"
+    /// One entry of a damaged list, if that one can be read.
+    private struct Readable: Decodable {
+        let entry: HistoryEntry?
+        init(from decoder: any Decoder) throws { entry = try? HistoryEntry(from: decoder) }
+    }
 
-    /// The list, about to be written again. One that is there and does not
-    /// read is set aside first: written over, the next take would cost the
-    /// person every one before it.
+    private func entries(in data: Data) -> (entries: [HistoryEntry], isWhole: Bool) {
+        if let whole = try? JSONDecoder().decode([HistoryEntry].self, from: data) { return (whole, true) }
+        return ((try? JSONDecoder().decode([Readable].self, from: data))?.compactMap(\.entry) ?? [], false)
+    }
+
+    /// The list, for a change that writes it back.
+    ///
+    /// A file that is there and cannot be read is not an empty list: the
+    /// change is refused, and the person told, rather than written over every
+    /// take there is. Of one that can be read only in part a copy is set aside
+    /// first, and what could be read becomes the list.
     private func loadToChange() throws -> [HistoryEntry] {
-        guard let data = fileManager.contents(atPath: indexURL.path) else { return [] }
-        if let entries = try? JSONDecoder().decode([HistoryEntry].self, from: data) { return entries }
-        try fileManager.moveItem(
-            at: indexURL,
-            to: directory.appending(path: "\(Self.unreadablePrefix)\(UUID().uuidString).json", directoryHint: .notDirectory)
-        )
-        return []
+        guard fileManager.fileExists(atPath: indexURL.path) else { return [] }
+        guard let data = fileManager.contents(atPath: indexURL.path) else { throw CocoaError(.fileReadNoPermission) }
+        let list = entries(in: data)
+        if !list.isWhole {
+            let name = "\(Self.asidePrefix)\(Int(Date().timeIntervalSince1970)).json"
+            try fileManager.copyItem(at: indexURL, to: directory.appending(path: name, directoryHint: .notDirectory))
+            try write(list.entries)
+        }
+        return list.entries
     }
+
+    private static let asidePrefix = "history-unreadable-"
 
     /// Record a take, trim to `limit`, and delete the audio of what fell off.
     ///
@@ -234,6 +255,7 @@ public struct DictationHistoryStore: Sendable {
         guard !trimmedText.isEmpty || audio != nil else { return load() }
 
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        var entries = try loadToChange()
 
         var storedName: String?
         var resolvedDuration = durationSeconds
@@ -251,7 +273,6 @@ public struct DictationHistoryStore: Sendable {
             }
         }
 
-        var entries = try loadToChange()
         entries.insert(
             HistoryEntry(
                 date: date,
@@ -273,7 +294,7 @@ public struct DictationHistoryStore: Sendable {
             if let words = wordsURL(besideAudio: storedName) { try? fileManager.removeItem(at: words) }
             throw error
         }
-        removeAudio(ofAll: entries, but: kept)
+        removeAudio(of: entries, except: kept)
         return kept
     }
 
@@ -296,7 +317,7 @@ public struct DictationHistoryStore: Sendable {
             .sorted { $0.date > $1.date }
         if let maxAge {
             let cutoff = now.addingTimeInterval(-maxAge)
-            fresh.removeAll { $0.date < cutoff }
+            fresh.removeAll { $0.agesFrom < cutoff }
         }
         if limit > Self.keepAll {
             let taken = entries.filter { !$0.isKept && !$0.text.isEmpty }.count
@@ -347,7 +368,7 @@ public struct DictationHistoryStore: Sendable {
         let kept = trimmed(entries, to: limit)
         guard kept.count != entries.count else { return entries }
         try write(kept)
-        removeAudio(ofAll: entries, but: kept)
+        removeAudio(of: entries, except: kept)
         return kept
     }
 
@@ -356,10 +377,17 @@ public struct DictationHistoryStore: Sendable {
     public func prune(olderThan maxAge: TimeInterval, now: Date = Date()) throws -> [HistoryEntry] {
         let entries = try loadToChange()
         let cutoff = now.addingTimeInterval(-maxAge)
-        let kept = entries.filter { $0.isKept || $0.date >= cutoff }
+        // A damaged list set aside holds words too. Its copy keeps the time of
+        // the last one.
+        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [] where name.hasPrefix(Self.asidePrefix) {
+            let copy = directory.appending(path: name, directoryHint: .notDirectory)
+            let written = try? fileManager.attributesOfItem(atPath: copy.path)[.modificationDate] as? Date
+            if let written, written < cutoff { try? fileManager.removeItem(at: copy) }
+        }
+        let kept = entries.filter { $0.isKept || $0.agesFrom >= cutoff }
         guard kept.count != entries.count else { return entries }
         try write(kept)
-        removeAudio(ofAll: entries, but: kept)
+        removeAudio(of: entries, except: kept)
         return kept
     }
 
@@ -381,13 +409,6 @@ public struct DictationHistoryStore: Sendable {
             budget[wordless, default: 0] -= 1
             return true
         }
-    }
-
-    /// The sound of what left the list. Only after the list is written: a take
-    /// that is still on it has to be there to be heard.
-    private func removeAudio(ofAll entries: [HistoryEntry], but kept: [HistoryEntry]) {
-        let keptIDs = Set(kept.map(\.id))
-        for evicted in entries where !keptIDs.contains(evicted.id) { removeAudio(of: evicted) }
     }
 
     /// Put new text on an entry, leaving its audio, star and app kind alone.
@@ -412,6 +433,7 @@ public struct DictationHistoryStore: Sendable {
             voiceLockDeviceKey: existing.voiceLockDeviceKey,
             words: existing.words
         )
+        entries[index].continuedAt = existing.continuedAt
         try write(entries)
         return entries
     }
@@ -428,7 +450,8 @@ public struct DictationHistoryStore: Sendable {
         audio: URL,
         words: [WordTimestamp],
         voiceLockDeviceKey: String? = nil,
-        to entry: HistoryEntry
+        to entry: HistoryEntry,
+        now: Date = Date()
     ) throws -> [HistoryEntry] {
         var entries = try loadToChange()
         guard let index = entries.firstIndex(where: { $0.id == entry.id }),
@@ -458,6 +481,7 @@ public struct DictationHistoryStore: Sendable {
                     }
                 }, besideAudio: name)
             )
+            entries[index].continuedAt = now
             try write(entries)
         } catch {
             removeAudio(named: name)
@@ -492,15 +516,22 @@ public struct DictationHistoryStore: Sendable {
         // The list first and never quietly: one that stayed behind would bring
         // every word back at the next launch.
         for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
-        where name == indexURL.lastPathComponent || name.hasPrefix(Self.unreadablePrefix) {
+        where name == indexURL.lastPathComponent || name.hasPrefix(Self.asidePrefix) {
             try fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
         for entry in entries { removeAudio(of: entry) }
-        // Words whose take never reached the list are words all the same.
+        // Words and sound no list names any more are the person's all the same.
         for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
-        where name.hasSuffix(Self.wordsSuffix) {
+        where name.hasSuffix(Self.wordsSuffix) || name.hasSuffix(".wav") {
             try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
+    }
+
+    /// Only once the list is written without them: until then the list still
+    /// names their sound.
+    private func removeAudio(of entries: [HistoryEntry], except kept: [HistoryEntry]) {
+        let keptIDs = Set(kept.map(\.id))
+        for entry in entries where !keptIDs.contains(entry.id) { removeAudio(of: entry) }
     }
 
     private func removeAudio(of entry: HistoryEntry) {

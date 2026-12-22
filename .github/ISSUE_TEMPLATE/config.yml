@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/mikwiseman/openramble/blob/main/SECURITY.md
+    about: Please write an email. Do not open a public issue.
+  - name: How do I ...?
+    url: https://github.com/mikwiseman/openramble/blob/main/docs/guide.md
+    about: The guide has the shortcuts, voice commands and limits.

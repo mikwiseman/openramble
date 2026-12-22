@@ -53,13 +53,6 @@ public enum HardwareTriggerEvent: Sendable, Equatable {
             return source
         }
     }
-
-    public var timestamp: TimeInterval {
-        switch self {
-        case let .down(_, timestamp), let .up(_, timestamp):
-            return timestamp
-        }
-    }
 }
 
 /// Pure dictation control command returned by `HardwareTriggerPolicy`.
@@ -177,10 +170,5 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
                 return .ignore
             }
         }
-    }
-
-    public mutating func reset() {
-        activeHoldSource = nil
-        lastDoubleTapCandidate = nil
     }
 }

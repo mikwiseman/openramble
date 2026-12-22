@@ -16,7 +16,7 @@
 .t-meta { font: var(--t-meta); color: var(--caption); font-variant-numeric: tabular-nums; }
 
 /* ---------- focus: one ring everywhere, ink, never a meaning colour ---------- */
-:is(.btn, .ibtn, .tog, .seg button, .row, .pick select, .meeting-head, .field, a):focus-visible {
+:focus-visible, .field:focus-visible {
   outline: var(--line-focus-ring) solid var(--ink);
   outline-offset: var(--line-focus-gap);
 }
@@ -81,6 +81,15 @@
 .ibtn > .sg { display: none; width: var(--size-icon); height: var(--size-icon); }
 .ibtn.is-done > :not(.sg) { display: none; }
 .ibtn.is-done > .sg { display: block; animation: done-in var(--done-in) var(--out) both; }
+
+/* The eye shows whether words can be read here. */
+.eye-btn {
+  appearance: none; display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 999px; color: var(--ink); cursor: pointer;
+}
+.eye-btn:not(.glass) { background: none; color: var(--secondary); margin-inline-end: -10px; }
+.eye-btn:not(.glass):hover { background: var(--soft); color: var(--ink); }
+.eye-btn.is-covered .il-eye { --icon: url(icons/il-eye-off.svg); }
 
 /* ---------- the tools: one colour, drawn by the shipped icon files ---------- */
 .ic {
@@ -291,14 +300,8 @@
   .tog:checked::after { background: HighlightText; }
   .field { border: 1px solid CanvasText; }
   .pick select { border: 1px solid ButtonText; }
-  .pick.content select {
-  border-radius: 6px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--divider);
-  min-width: 148px;
-}
-.pick.content select:hover { background: var(--soft); }
-.pick::after { border-top-color: ButtonText; }
+  /* The colours of the system are not for the three sides nobody may see. */
+  .pick::after { forced-color-adjust: none; border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }

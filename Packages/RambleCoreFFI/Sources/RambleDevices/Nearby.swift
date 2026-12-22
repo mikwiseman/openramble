@@ -16,14 +16,13 @@ import Network
 @MainActor
 public final class Nearby: DevicesNetwork {
     private nonisolated static let service = "_ramble-sync._tcp"
-    /// As in `core/ramble-sync/src/lib.rs`.
-    nonisolated static let longestFrame = 8 * 1024 * 1024
     private nonisolated static let connectWithin = 4
     fileprivate nonisolated static let answerWithin = 10.0
-    /// Longer than the longest wait anyone asks for.
-    fileprivate nonisolated static let silentFor = 240.0
-    /// Enough for a household. A stranger who opens many gets no more.
+    /// Enough for a household. A stranger who opens many gets fewer: the circle
+    /// cuts one off when there are too many that it does not know.
     private nonisolated static let mostAtOnce = 8
+    /// And no more than ten in a second, however often they come.
+    private nonisolated static let betweenVisitors: Duration = .milliseconds(100)
 
     private let tell: @MainActor (DeviceEvent) -> Void
     private let door: NWListener
@@ -32,6 +31,7 @@ public final class Nearby: DevicesNetwork {
     private var lines: [Int64: Line] = [:]
     private var visitors: Set<Int64> = []
     private var lastVisitor: Int64 = 0
+    private var lastVisit: ContinuousClock.Instant?
     private var isClosed = false
 
     /// Opens a door on the local network and looks for the others.
@@ -104,9 +104,11 @@ public final class Nearby: DevicesNetwork {
 
     public func send(_ call: Int64, frame: Data) { lines[call]?.send(frame) }
 
-    public func wait(_ call: Int64, seconds: Double) { lines[call]?.wait(seconds) }
+    public func wait(_ call: Int64, seconds: Double, longest: Int) { lines[call]?.wait(seconds, longest: longest) }
 
     public func hang(_ call: Int64) { lines[call]?.hang() }
+
+    public func cut(_ call: Int64) { lines[call]?.end() }
 
     public func close() {
         isClosed = true
@@ -158,6 +160,9 @@ public final class Nearby: DevicesNetwork {
         guard !isClosed, Self.isLocal(connection.endpoint), visitors.count < Self.mostAtOnce else {
             return connection.cancel()
         }
+        let now = ContinuousClock.now
+        if let lastVisit, now - lastVisit < Self.betweenVisitors { return connection.cancel() }
+        lastVisit = now
         lastVisitor += 1
         let call = lastVisitor
         visitors.insert(call)
@@ -196,6 +201,10 @@ private final class Line {
     /// its address is known to be a local one.
     private var early: [@MainActor () -> Void]? = []
     private var patience = Nearby.answerWithin
+    /// The most bytes the next frame may have. `wait` says so.
+    private var longest = 0
+    /// The last word is said, and nothing is heard any more.
+    private var isOver = false
     private var clock: Task<Void, Never>?
 
     init(_ connection: NWConnection, heard: @escaping @MainActor (Data) -> Void, ended: @escaping @MainActor () -> Void) {
@@ -240,15 +249,17 @@ private final class Line {
         }
     }
 
-    func wait(_ seconds: Double) {
+    func wait(_ seconds: Double, longest: Int) {
         patience = seconds
+        self.longest = longest
         rest()
     }
 
     /// Says that nothing more comes. The other device closes its side when it
-    /// has read everything.
+    /// has read everything. One that does not is not waited for.
     func hang() {
-        patience = Nearby.silentFor
+        isOver = true
+        patience = Nearby.answerWithin
         order { [weak self] in
             self?.connection.send(
                 content: nil, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in }
@@ -282,7 +293,7 @@ private final class Line {
                 guard let self, self.ended != nil else { return }
                 guard let head, head.count == 4 else { return self.end() }
                 let length = head.reduce(0) { $0 << 8 | Int($1) }
-                guard length <= Nearby.longestFrame else { return self.end() }
+                guard length <= self.longest, !self.isOver else { return self.end() }
                 self.read(length, into: Data())
             }
         }

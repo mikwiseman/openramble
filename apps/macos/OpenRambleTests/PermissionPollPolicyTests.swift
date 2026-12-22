@@ -78,4 +78,32 @@ final class PermissionPollPolicyTests: XCTestCase {
             0
         )
     }
+
+    /// The promise is made to someone who can see the icon. With the displays
+    /// asleep, or another person at the Mac, there is nobody to make it to.
+    func testNobodyIsAskedForWhenNobodyCanSee() {
+        for audience in [
+            Audience(displaysAreAsleep: true),
+            Audience(anotherPersonIsLoggedIn: true),
+            Audience(displaysAreAsleep: true, anotherPersonIsLoggedIn: true),
+        ] {
+            XCTAssertFalse(audience.isThere)
+            XCTAssertEqual(
+                PermissionPollPolicy.interval(
+                    accessibilityGranted: true, microphoneGranted: true, base: 1, audience: audience
+                ),
+                0
+            )
+        }
+    }
+
+    /// Room for macOS to join our wake-up with others, within the promise.
+    func testAPollIsNeverLaterThanTwoSeconds() {
+        for interval in [0.25, 1, 1.5, 2] {
+            let tolerance = PermissionPollPolicy.tolerance(for: interval)
+            XCTAssertGreaterThanOrEqual(tolerance, 0)
+            XCTAssertLessThanOrEqual(interval + tolerance, 2)
+        }
+        XCTAssertEqual(PermissionPollPolicy.tolerance(for: 1), 0.5)
+    }
 }

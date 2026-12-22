@@ -2,6 +2,8 @@ package com.waiwai.openramble.model
 
 import com.waiwai.openramble.system.ModelDamagedException
 import com.waiwai.openramble.system.ModelDownload
+import com.waiwai.openramble.system.ServerRefusedException
+import com.waiwai.openramble.system.meansFullDisk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -10,9 +12,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -26,16 +30,34 @@ import java.io.FileInputStream
 enum class ModelFailure {
     DOWNLOAD_STOPPED,
     DAMAGED,
+    NO_SPACE,
 }
 
 sealed interface ModelPhase {
     data object Checking : ModelPhase
     data object Absent : ModelPhase
-    data class Downloading(val received: Long, val total: Long) : ModelPhase
+
+    /** While it is [waiting] the network is away, and the download goes on by itself when it is back. */
+    data class Downloading(val received: Long, val total: Long, val waiting: Boolean = false) : ModelPhase
     data object Verifying : ModelPhase
     data class Ready(val modelFile: File) : ModelPhase
     data class Failed(val reason: ModelFailure) : ModelPhase
     data object Removing : ModelPhase
+}
+
+/** Lets a download the person started go on when they leave the app. */
+interface DownloadKeeper {
+    /** A download of [bytes] begins. Whether it will be taken up again after the network was away. */
+    fun begin(bytes: Long): Boolean
+
+    /** There is nothing left to download. */
+    fun end()
+
+    /** Only while the app runs. */
+    object None : DownloadKeeper {
+        override fun begin(bytes: Long) = false
+        override fun end() = Unit
+    }
 }
 
 class ModelSetup(
@@ -47,6 +69,7 @@ class ModelSetup(
     private val onSpeakerReadyChanged: suspend (Boolean) -> Unit = {},
     val previousManifests: List<ModelManifest> = emptyList(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val keeper: DownloadKeeper = DownloadKeeper.None,
     private val downloader: suspend (
         manifest: ModelManifest,
         modelsRoot: File,
@@ -78,6 +101,11 @@ class ModelSetup(
     )
     val phase: StateFlow<ModelPhase> = _phase.asStateFlow()
 
+    /** The download that is under way, of the first model or of a newer one, until its model is open. */
+    val underWay: Flow<ModelPhase?> = combine(_phase, _upgradePhase) { first, newer ->
+        listOf(first, newer).firstOrNull { it is ModelPhase.Downloading || it is ModelPhase.Verifying }
+    }
+
     private val _speakerReady = MutableStateFlow(
         speakerManifest?.let { isMarkerPresent(it) } ?: false,
     )
@@ -85,6 +113,11 @@ class ModelSetup(
 
     private val _speakerDownloading = MutableStateFlow(false)
     val speakerDownloading: StateFlow<Boolean> = _speakerDownloading.asStateFlow()
+
+    private val _speakerFailure = MutableStateFlow<ModelFailure?>(null)
+
+    /** Why the last download of the speaker model alone ended without it. */
+    val speakerFailure: StateFlow<ModelFailure?> = _speakerFailure.asStateFlow()
 
     val speakerByteCount: Long get() = speakerManifest?.totalBytes ?: 0L
     val byteCount: Long get() = manifest.totalBytes + speakerByteCount
@@ -157,8 +190,11 @@ class ModelSetup(
             spec.sha256.isNotBlank() && ModelDownload.verifySha256(m.fileFor(modelsRoot, spec), spec.sha256)
         }
         if (allValidUnmarked) {
-            marker.parentFile?.mkdirs()
-            marker.writeText("""{"modelID":"${m.modelID}","revision":"${m.revision}"}""")
+            // Without room for the marker the files are checked again next time.
+            runCatching {
+                marker.parentFile?.mkdirs()
+                marker.writeText("""{"modelID":"${m.modelID}","revision":"${m.revision}"}""")
+            }
             return@withContext true
         }
         false
@@ -240,58 +276,27 @@ class ModelSetup(
     }
 
     fun download() {
+        vainTries = 0
+        begin()
+    }
+
+    /** Takes up a download where it stopped: the network is back, or Android had to end the app. */
+    fun resumeDownload() {
+        if (!isReady || _upgradeAvailable.value) begin()
+    }
+
+    /** The person is back. Waiting for the network may be over long before Android tries again. */
+    fun stopWaiting() {
+        if (listOf(_phase.value, _upgradePhase.value).any { (it as? ModelPhase.Downloading)?.waiting == true }) begin()
+    }
+
+    private fun begin() {
         if (_upgradeAvailable.value && _phase.value is ModelPhase.Ready) {
             downloadUpgrade()
             return
         }
         if (activeJob?.isActive == true || upgradeJob?.isCompleted == false) return
-        activeJob = scope.launch {
-            val speaker = speakerManifest
-            val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
-            val speakerBytes = if (needsSpeaker) speaker.totalBytes else 0L
-            val total = manifest.totalBytes + speakerBytes
-            _phase.value = ModelPhase.Downloading(0L, total)
-            try {
-                // Download the small speaker weights first so Voice Lock can
-                // start teaching while the larger speech model downloads.
-                if (needsSpeaker) {
-                    _speakerDownloading.value = true
-                    try {
-                        downloader(
-                            speaker,
-                            modelsRoot,
-                            { received, _ ->
-                                _phase.value = ModelPhase.Downloading(received, total)
-                            },
-                            {
-                                _phase.value = ModelPhase.Downloading(speakerBytes, total)
-                            },
-                        )
-                        _speakerReady.value = true
-                        onSpeakerReadyChanged(true)
-                    } finally {
-                        _speakerDownloading.value = false
-                    }
-                }
-                val installed = downloader(
-                    manifest,
-                    modelsRoot,
-                    { received, _ ->
-                        _phase.value = ModelPhase.Downloading(speakerBytes + received, total)
-                    },
-                    {
-                        _phase.value = ModelPhase.Verifying
-                    },
-                )
-                openInstalled(installed)
-            } catch (_: CancellationException) {
-                _phase.value = ModelPhase.Absent
-            } catch (t: Throwable) {
-                _phase.value = ModelPhase.Failed(
-                    if (t is ModelDamagedException) ModelFailure.DAMAGED else ModelFailure.DOWNLOAD_STOPPED,
-                )
-            }
-        }
+        activeJob = fetch(_phase, after = activeJob, upgrade = false)
     }
 
     /**
@@ -302,54 +307,71 @@ class ModelSetup(
     fun downloadUpgrade() {
         if (upgradeJob?.isCompleted == false || activeJob?.isActive == true) return
         if (_phase.value !is ModelPhase.Ready || !_upgradeAvailable.value) return
-        upgradeJob = scope.launch {
-            val speaker = speakerManifest
-            val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
-            val speakerBytes = if (needsSpeaker) speaker.totalBytes else 0L
-            val total = manifest.totalBytes + speakerBytes
-            _upgradePhase.value = ModelPhase.Downloading(0L, total)
-            try {
-                if (needsSpeaker) {
-                    _speakerDownloading.value = true
-                    try {
-                        downloader(
-                            speaker,
-                            modelsRoot,
-                            { received, _ ->
-                                _upgradePhase.value = ModelPhase.Downloading(received, total)
-                            },
-                            {
-                                _upgradePhase.value = ModelPhase.Downloading(speakerBytes, total)
-                            },
-                        )
-                        _speakerReady.value = true
-                        onSpeakerReadyChanged(true)
-                    } finally {
-                        _speakerDownloading.value = false
-                    }
-                }
-                val installed = downloader(
-                    manifest,
-                    modelsRoot,
-                    { received, _ ->
-                        _upgradePhase.value = ModelPhase.Downloading(speakerBytes + received, total)
-                    },
-                    {
-                        _upgradePhase.value = ModelPhase.Verifying
-                    },
-                )
-                currentCoroutineContext().ensureActive()
-                // Once a verified replacement starts opening, finish the swap
-                // even if the download task is cancelled during native I/O.
-                withContext(NonCancellable) { openInstalled(installed, upgrade = true) }
-            } catch (_: CancellationException) {
-                _upgradePhase.value = ModelPhase.Absent
-            } catch (t: Throwable) {
-                _upgradePhase.value = ModelPhase.Failed(
-                    if (t is ModelDamagedException) ModelFailure.DAMAGED else ModelFailure.DOWNLOAD_STOPPED,
-                )
-            }
+        upgradeJob = fetch(_upgradePhase, after = upgradeJob, upgrade = true)
+    }
+
+    /** How often in a row a download stopped without a single new byte. */
+    private var vainTries = 0
+
+    /** Downloads what is missing and opens it, and tells [state] about it. One that was cancelled ends first. */
+    private fun fetch(state: MutableStateFlow<ModelPhase>, after: Job?, upgrade: Boolean): Job = scope.launch {
+        val speaker = speakerManifest
+        val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
+        val speakerBytes = if (needsSpeaker) speaker.totalBytes else 0L
+        val total = manifest.totalBytes + speakerBytes
+        fun waits() = (state.value as? ModelPhase.Downloading)?.waiting == true
+        if (!waits()) state.value = ModelPhase.Downloading(0L, total)
+        after?.join()
+        if (!waits()) state.value = ModelPhase.Downloading(0L, total)
+        val goesOn = keeper.begin(total)
+        var from = -1L
+        fun heard(received: Long) {
+            if (from < 0L) from = received
+            if (received > from) vainTries = 0
+            state.value = ModelPhase.Downloading(received, total)
         }
+        try {
+            // Download the small speaker weights first so Voice Lock can
+            // start teaching while the larger speech model downloads.
+            if (needsSpeaker) {
+                _speakerDownloading.value = true
+                try {
+                    downloader(speaker, modelsRoot, { received, _ -> heard(received) }, { heard(speakerBytes) })
+                    _speakerReady.value = true
+                    onSpeakerReadyChanged(true)
+                } finally {
+                    _speakerDownloading.value = false
+                }
+            }
+            val installed = downloader(
+                manifest,
+                modelsRoot,
+                { received, _ -> heard(speakerBytes + received) },
+                { state.value = ModelPhase.Verifying },
+            )
+            currentCoroutineContext().ensureActive()
+            // Once a verified replacement starts opening, finish the swap
+            // even if the download task is cancelled during native I/O.
+            if (upgrade) withContext(NonCancellable) { openInstalled(installed, upgrade = true) } else openInstalled(installed)
+        } catch (_: CancellationException) {
+            state.value = ModelPhase.Absent
+        } catch (t: Throwable) {
+            val reason = failureOf(t)
+            val networkAway = reason == ModelFailure.DOWNLOAD_STOPPED && t !is ServerRefusedException
+            state.value = if (goesOn && networkAway && ++vainTries < VAIN_TRIES) {
+                (state.value as? ModelPhase.Downloading ?: ModelPhase.Downloading(0L, total)).copy(waiting = true)
+            } else {
+                ModelPhase.Failed(reason)
+            }
+        } finally {
+            if (!waits()) keeper.end()
+        }
+    }
+
+    private fun failureOf(error: Throwable): ModelFailure = when {
+        error is ModelDamagedException -> ModelFailure.DAMAGED
+        error.meansFullDisk() -> ModelFailure.NO_SPACE
+        else -> ModelFailure.DOWNLOAD_STOPPED
     }
 
     fun downloadSpeakerModel() {
@@ -357,6 +379,7 @@ class ModelSetup(
         if (speakerJob?.isActive == true || activeJob?.isActive == true || upgradeJob?.isActive == true) return
         speakerJob = scope.launch {
             _speakerDownloading.value = true
+            _speakerFailure.value = null
             try {
                 downloader(
                     speaker,
@@ -366,8 +389,11 @@ class ModelSetup(
                 )
                 _speakerReady.value = true
                 onSpeakerReadyChanged(true)
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
                 _speakerReady.value = isManifestInstalled(speaker)
+                if (!_speakerReady.value) _speakerFailure.value = failureOf(failure)
             } finally {
                 _speakerDownloading.value = false
             }
@@ -376,13 +402,14 @@ class ModelSetup(
 
     fun cancelUpgrade() {
         upgradeJob?.cancel()
+        keeper.end()
         _upgradePhase.value = ModelPhase.Absent
     }
 
     fun cancelDownload() {
         activeJob?.cancel()
-        activeJob = null
         upgradeJob?.cancel()
+        keeper.end()
         _upgradePhase.value = ModelPhase.Absent
         if (_phase.value !is ModelPhase.Ready) {
             _phase.value = ModelPhase.Absent
@@ -392,6 +419,7 @@ class ModelSetup(
     fun removeModel() {
         val pending = listOfNotNull(activeJob, upgradeJob, speakerJob)
         pending.forEach { it.cancel() }
+        keeper.end()
         _phase.value = ModelPhase.Removing
         activeJob = scope.launch {
             // A native open may still be in flight. Do not let it republish a
@@ -411,5 +439,9 @@ class ModelSetup(
             _upgradePhase.value = ModelPhase.Absent
             _phase.value = ModelPhase.Absent
         }
+    }
+
+    private companion object {
+        const val VAIN_TRIES = 5
     }
 }

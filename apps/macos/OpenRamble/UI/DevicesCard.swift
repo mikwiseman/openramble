@@ -28,6 +28,12 @@ struct DevicesCard: View {
             }
         }
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: view)
+        .onChange(of: view.asking) { _, asking in
+            if let asking { AccessibilityNotification.Announcement(Self.words(asking)).post() }
+        }
+        .onChange(of: problem) { _, problem in
+            if let problem { AccessibilityNotification.Announcement(problem).post() }
+        }
     }
 
     /// What this is for, and the way in and out of adding a device.
@@ -73,12 +79,16 @@ struct DevicesCard: View {
         }
     }
 
+    private static func words(_ asking: DevicesView.Asking) -> String {
+        asking.waits
+            ? L10n.tr("Now answer on %@.", isolated(asking.name))
+            : L10n.tr("Does %@ show the same number?", isolated(asking.name))
+    }
+
     /// Six digits, the same on both screens, and the one question about them.
     private func question(_ asking: DevicesView.Asking) -> some View {
         VStack(spacing: 14) {
-            Text(asking.waits
-                ? L10n.tr("Now answer on %@.", Self.isolated(asking.name))
-                : L10n.tr("Does %@ show the same number?", Self.isolated(asking.name)))
+            Text(Self.words(asking))
                 .bauspiel(Bauspiel.Typography.body)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

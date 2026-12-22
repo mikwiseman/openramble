@@ -36,16 +36,6 @@ extension AppState {
         }
     }
 
-    public func toggleRamblePause(at now: Date = Date()) {
-        guard dictationState == .listening,
-              controller?.setPaused(!ramblePauseState.isPaused) == true
-        else { return }
-        _ = ramblePauseState.togglePause(at: now)
-        isRamblePaused = ramblePauseState.isPaused
-        (overlay as? any OverlayModePresenting)?.setRamblePaused(isRamblePaused)
-        persistActiveRecoveryCheckpoint(at: now)
-    }
-
     /// Saves a live checkpoint (e.g. rolling preview update or periodic timer) for crash recovery.
     public func recordRecoveryCheckpoint(partialTranscript: String, at now: Date = Date()) {
         lastLivePreviewText = partialTranscript
@@ -231,7 +221,7 @@ extension AppState {
 
     public var audioRoutingPolicy: AudioRoutingPolicy {
         AudioRoutingPolicy(
-            protectBluetoothA2DP: true,
+            protectBluetoothA2DP: !RetiredSwitch.protectBluetoothA2DP.isOff(in: defaults),
             preferExternalMicOverBuiltIn: true,
             pinnedInputDeviceID: inputDeviceUID
         )
@@ -263,7 +253,8 @@ extension AppState {
         for target: TargetApplication?,
         workingDirectory: URL? = nil
     ) -> Task<Void, Never>? {
-        guard RepoContextResolver.isCodingTarget(target),
+        guard !RetiredSwitch.useRepoContext.isOff(in: defaults),
+              RepoContextResolver.isCodingTarget(target),
               let directory = workingDirectory ?? RepoContextResolver.focusedDocumentDirectory(for: target)
         else {
             clearRepoContext()
@@ -641,6 +632,30 @@ extension AppState {
     func reloadHistoryForTests() {
         guard let historyStore else { return }
         history = historyStore.load()
+    }
+}
+
+/// Switches that were in Settings up to 0.65. What they switched is now always
+/// on, except for a person who had turned it off: nobody asked them.
+enum RetiredSwitch: String {
+    case protectBluetoothA2DP, useRepoContext, formatSpokenShellIdioms
+
+    func isOff(in defaults: UserDefaults) -> Bool { defaults.object(forKey: rawValue) as? Bool == false }
+}
+
+/// Up to 0.65 every app could have a style of its own. Ramble now goes by the
+/// kind of app, except where a person had asked for no changes at all.
+enum RetiredStyles {
+    static func isLiteral(_ target: TargetApplication?, in defaults: UserDefaults) -> Bool {
+        let literal = ToneProfile.literal.rawValue
+        guard let id = target?.bundleIdentifier?.lowercased() else { return false }
+        if let chosen = (defaults.dictionary(forKey: "appToneOverrides") as? [String: String])?
+            .first(where: { $0.key.lowercased() == id })?.value {
+            return chosen == literal
+        }
+        // The style for apps Ramble does not know.
+        return ToneProfile.defaultProfile(for: PromptModePolicy.category(for: target)) == nil
+            && defaults.string(forKey: "defaultToneProfile") == literal
     }
 }
 

@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import XCTest
 
@@ -244,6 +245,24 @@ final class DictationHistoryStoreTests: XCTestCase {
         )
     }
 
+    /// A list that cannot be written, as on a full disk, still names every
+    /// take in it, so none of them may have lost its sound.
+    func testNothingLosesItsSoundWhenTheListCannotBeWritten() throws {
+        for index in 0..<3 {
+            _ = try store.record(
+                text: "take \(index)", audio: makeAudio("\(index).wav"), limit: 0, date: Date(timeIntervalSince1970: Double(index))
+            )
+        }
+        let entry = try XCTUnwrap(store.load().first)
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: index.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: index.path) }
+        XCTAssertThrowsError(try store.applyLimit(1))
+        XCTAssertThrowsError(try store.prune(olderThan: 60))
+        XCTAssertThrowsError(try store.delete(entry))
+        XCTAssertEqual(store.load().compactMap { store.audioURL(for: $0) }.count, 3)
+    }
+
     /// A truncated or hand-edited index must not take the app down.
     func testACorruptIndexReadsAsEmpty() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -258,14 +277,30 @@ final class DictationHistoryStoreTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let damaged = Data("[{ every word so far".utf8)
         try damaged.write(to: directory.appending(path: "history.json", directoryHint: .notDirectory))
+        let orphan = directory.appending(path: "\(UUID().uuidString).wav", directoryHint: .notDirectory)
+        try Data("sound".utf8).write(to: orphan)
 
         let entries = try store.record(text: "the next take", audio: nil, limit: 0)
         XCTAssertEqual(entries.map(\.text), ["the next take"])
         let aside = try XCTUnwrap(setAside.first)
         XCTAssertEqual(FileManager.default.contents(atPath: directory.appending(path: aside).path), damaged)
 
-        // The person's own "Delete all" means that copy as well.
+        // The person's own "Delete all" means that copy as well, and the sound
+        // only it named.
         try store.deleteAll()
+        XCTAssertEqual(setAside, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
+    }
+
+    /// "Keep dictations" counts for the copy of a damaged list too.
+    func testACopyOfADamagedListGoesWithTheAgeOfItsWords() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("[{ words".utf8).write(to: directory.appending(path: "history.json", directoryHint: .notDirectory))
+        _ = try store.record(text: "the next take", audio: nil, limit: 0)
+        XCTAssertEqual(setAside.count, 1)
+        _ = try store.prune(olderThan: 86_400)
+        XCTAssertEqual(setAside.count, 1)
+        _ = try store.prune(olderThan: 86_400, now: Date().addingTimeInterval(2 * 86_400))
         XCTAssertEqual(setAside, [])
     }
 
@@ -285,6 +320,63 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.deleteAll(), "a list that stays brings every word back")
         XCTAssertTrue(FileManager.default.fileExists(atPath: sound.path))
         XCTAssertEqual(store.load(), [entry])
+    }
+
+    /// A list that is there and cannot be read is not an empty one. The next
+    /// dictation used to be written over all the others.
+    func testAListThatCannotBeReadIsNeverWrittenOver() throws {
+        _ = try store.record(text: "yesterday", audio: nil, limit: 0)
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: index.path)
+        XCTAssertThrowsError(try store.record(text: "today", audio: makeAudio("a.wav"), limit: 0), "and the app says so")
+        XCTAssertThrowsError(try store.prune(olderThan: 60))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: index.path)
+        XCTAssertEqual(store.load().map(\.text), ["yesterday"])
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        XCTAssertEqual(Set(names), ["a.wav", "history.json"], "nor is a second copy of the sound left behind")
+    }
+
+    func testOneDamagedEntryDoesNotTakeTheOthersWithIt() throws {
+        for text in ["one", "two", "three"] { _ = try store.record(text: text, audio: nil, limit: 0) }
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        var list = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: index)) as? [[String: Any]])
+        list[1]["date"] = "yesterday"
+        let damaged = try JSONSerialization.data(withJSONObject: list)
+        try damaged.write(to: index)
+
+        XCTAssertEqual(store.load().map(\.text), ["three", "one"])
+        // The app does this at every start, and there is nothing to drop.
+        _ = try store.prune(olderThan: 3_600)
+        XCTAssertEqual(store.load().map(\.text), ["three", "one"])
+        XCTAssertEqual(try store.record(text: "four", audio: nil, limit: 0).map(\.text), ["four", "three", "one"])
+        func aside() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("history-unreadable-") }
+        }
+        let kept = try XCTUnwrap(aside().first)
+        XCTAssertEqual(try Data(contentsOf: directory.appending(path: kept)), damaged, "the damaged list is still there")
+
+        try store.deleteAll()
+        XCTAssertEqual(try aside(), [], "and goes when everything is deleted")
+    }
+
+    func testWhatWasAddedTodayDoesNotGoWithTheAgeOfItsDictation() throws {
+        func sound(_ name: String) throws -> URL {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let writer = WAVWriter(url: directory.appending(path: name, directoryHint: .notDirectory))
+            try writer.open()
+            try writer.append([Float](repeating: 0.1, count: 8_000))
+            return try writer.close()
+        }
+        let now = Date()
+        let entry = try XCTUnwrap(try store.record(
+            text: "the plan", audio: sound("a.wav"), limit: 0, date: now.addingTimeInterval(-6 * 86_400)
+        ).first)
+        _ = try store.append(text: "the plan and a change", audio: sound("b.wav"), words: [], to: entry, now: now)
+        _ = try store.replaceText("The plan and a change", for: entry)
+
+        XCTAssertEqual(try store.prune(olderThan: 7 * 86_400, now: now.addingTimeInterval(2 * 86_400)).count, 1)
+        XCTAssertEqual(try store.prune(olderThan: 7 * 86_400, now: now.addingTimeInterval(8 * 86_400)).count, 0)
     }
 
     // MARK: - Word times

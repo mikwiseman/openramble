@@ -37,7 +37,7 @@ private struct StartFace: View {
         case .accessoryInline:
             Label("Dictate", systemImage: "record.circle")
         case .accessoryCorner:
-            disc.widgetLabel("Dictate")
+            disc.widgetLabel("Dictate").accessibilityLabel("Dictate")
         default:
             ZStack {
                 AccessoryWidgetBackground()

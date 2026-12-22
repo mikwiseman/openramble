@@ -2,6 +2,7 @@ package com.waiwai.openramble.model
 
 import android.content.Context
 import android.net.Uri
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.StringRes
 import com.waiwai.openramble.R
 import com.waiwai.openramble.engine.NativeBridge
@@ -16,18 +17,24 @@ import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.AudioDecoder
 import com.waiwai.openramble.system.AudioImportException
 import com.waiwai.openramble.system.AudioRecorder
+import com.waiwai.openramble.system.CaptureEnd
 import com.waiwai.openramble.system.Clipboard
 import com.waiwai.openramble.system.RecordingService
 import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -38,6 +45,7 @@ sealed interface Notice {
     data object Copied : Notice
     data object MicrophoneDenied : Notice
     data object DiscardUndo : Notice
+    data object DeleteUndo : Notice
     data class Message(val text: String) : Notice
     data class Error(val text: String) : Notice
 }
@@ -48,6 +56,7 @@ enum class VoiceLockTeachingFeedback {
     ANOTHER_VOICE,
     SILENCE,
     MICROPHONE_MISSING,
+    NOT_SAVED,
 }
 
 enum class VoiceLockTeachingPhase {
@@ -112,8 +121,7 @@ class DictationController(
     private val _ui = MutableStateFlow(DictationUiState())
     val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
 
-    val voiceLockProfile: StateFlow<VoiceLockProfile?> = voiceLock.profile
-    val voiceLockProfiles: StateFlow<Map<String, VoiceLockProfile>> = voiceLock.profiles
+    val keptVoices: StateFlow<KeptVoices> = voiceLock.kept
     val voiceLockModelReady: Boolean
         get() = voiceLock.isModelReady
     val activeInputDeviceUid: String?
@@ -157,11 +165,12 @@ class DictationController(
     }
 
     /**
-     * Actively teaches Voice Lock on the active microphone without requiring
-     * the speech model. Captures 16 kHz mono frames, diagnoses quiet/noisy/other
-     * voices, and turns Voice Lock on automatically once 12 s are learned.
+     * Actively teaches Voice Lock without requiring the speech model. Captures
+     * 16 kHz mono frames, diagnoses quiet/noisy/other voices, and turns Voice Lock
+     * on automatically once 12 s are learned. A voice that is known already stays
+     * as it is until then.
      */
-    fun startVoiceLockTeaching(fresh: Boolean = false) {
+    fun startVoiceLockTeaching() {
         if (_ui.value.isRecording) return
         teachingJob?.cancel()
         teachingJob = scope.launch {
@@ -178,7 +187,7 @@ class DictationController(
             } catch (_: Throwable) {
                 tempFile.delete()
                 _teaching.value = VoiceLockTeachingUiState(
-                    phase = VoiceLockTeachingPhase.LISTENING,
+                    phase = VoiceLockTeachingPhase.IDLE,
                     feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
                 )
                 return@launch
@@ -186,11 +195,9 @@ class DictationController(
 
             try {
                 val deviceUid = recorder.activeInputDeviceUid
-                if (fresh) {
-                    voiceLock.reset(deviceUid)
-                }
+                val lesson = voiceLock.beginLesson(deviceUid)
+                val teaching = coroutineContext.job
                 val required = VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS
-                var enrolled = voiceLock.profileForDevice(deviceUid)?.enrolledSeconds ?: 0.0
                 var promptIndex = 0
                 var feedback: VoiceLockTeachingFeedback? = null
                 var lastVoicedMs = System.currentTimeMillis()
@@ -198,7 +205,7 @@ class DictationController(
 
                 _teaching.value = VoiceLockTeachingUiState(
                     phase = VoiceLockTeachingPhase.LISTENING,
-                    enrolledSeconds = enrolled.coerceAtMost(required),
+                    enrolledSeconds = lesson.seconds.coerceAtMost(required),
                     requiredSeconds = required,
                     level = 0f,
                     promptIndex = promptIndex,
@@ -208,6 +215,14 @@ class DictationController(
 
                 while (isActive) {
                     delay(60L)
+                    if (!recorder.isRecording) {
+                        _teaching.value = _teaching.value.copy(
+                            phase = VoiceLockTeachingPhase.IDLE,
+                            level = 0f,
+                            feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
+                        )
+                        return@launch
+                    }
                     val level = recorder.level()
                     val nowMs = System.currentTimeMillis()
                     if (level > Loudness.VOICE) {
@@ -220,7 +235,7 @@ class DictationController(
 
                     _teaching.value = VoiceLockTeachingUiState(
                         phase = VoiceLockTeachingPhase.LISTENING,
-                        enrolledSeconds = enrolled.coerceAtMost(required),
+                        enrolledSeconds = lesson.seconds.coerceAtMost(required),
                         requiredSeconds = required,
                         level = level,
                         promptIndex = promptIndex,
@@ -240,16 +255,18 @@ class DictationController(
                     if (chunk == null || !voiceLock.isModelReady) continue
 
                     val activeUid = recorder.activeInputDeviceUid ?: deviceUid
-                    val result = withContext(Dispatchers.Default) {
-                        voiceLock.enrollTeachingChunk(chunk, activeUid, fresh = false)
+                    // A voice that has been kept is always turned on, even when the page closes just then.
+                    val result = withContext(NonCancellable + Dispatchers.Default) {
+                        voiceLock.teach(lesson, chunk, activeUid, isWanted = { teaching.isActive })
                     }
+                    val known = result is VoiceLockEnrollResult.Accepted && result.profile.isReady
+                    if (known) settings.setVoiceLockEnabled(true)
+                    ensureActive()
                     when (result) {
                         is VoiceLockEnrollResult.Accepted -> {
-                            enrolled = result.profile.enrolledSeconds
                             feedback = null
                             promptIndex = (promptIndex + 1) % 4
-                            if (result.profile.isReady(required)) {
-                                settings.setVoiceLockEnabled(true)
+                            if (known) {
                                 _teaching.value = VoiceLockTeachingUiState(
                                     phase = VoiceLockTeachingPhase.COMPLETED,
                                     enrolledSeconds = required,
@@ -273,10 +290,19 @@ class DictationController(
                                     feedback = VoiceLockTeachingFeedback.ANOTHER_VOICE
                             }
                         }
+                        VoiceLockEnrollResult.NotSaved -> {
+                            _teaching.value = _teaching.value.copy(
+                                phase = VoiceLockTeachingPhase.IDLE,
+                                level = 0f,
+                                feedback = VoiceLockTeachingFeedback.NOT_SAVED,
+                            )
+                            return@launch
+                        }
                     }
                 }
             } finally {
-                if (recorder.isRecording) {
+                // A dictation may have taken the microphone over by now.
+                if (recorder.isRecording && !_ui.value.isRecording) {
                     recorder.discard()
                 }
                 tempFile.delete()
@@ -305,12 +331,34 @@ class DictationController(
         }
     }
 
+    /** Deletes a dictation at once. For a moment [undoDelete] brings it back with everything it had. */
     fun deleteTake(id: String) {
-        store.delete(id)
         if (_ui.value.stageResult?.id == id) {
             _ui.value = _ui.value.copy(stageResult = null)
         }
+        if (!store.remove(id)) return
+        val time = undoTime()
+        showNotice(Notice.DeleteUndo, time)
+        deleteJob?.cancel()
+        deleteJob = scope.launch {
+            delay(time)
+            store.forgetRemoved()
+        }
     }
+
+    fun undoDelete() {
+        deleteJob?.cancel()
+        store.putBack()
+        clearNotice()
+    }
+
+    /** Long enough to be seen and tapped, and longer for a person who told Android that they need more time. */
+    private fun undoTime(): Long = runCatching {
+        context.getSystemService(AccessibilityManager::class.java).getRecommendedTimeoutMillis(
+            UNDO_MS,
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
+        )
+    }.getOrDefault(UNDO_MS).toLong()
 
     fun clearAllTakes() {
         store.clearAll()
@@ -324,19 +372,28 @@ class DictationController(
     }
 
     init {
-        store.recoverUnlisted(keep = settings.state.value.keepDictations != KeepDictations.NEVER)
-        applyRetention()
+        store.open {
+            store.recoverUnlisted(keep = settings.state.value.keepDictations != KeepDictations.NEVER)
+            applyRetention()
+        }
     }
 
     private var activeTakeId: String? = null
-    private var activeAudioFile: File? = null
     private var recordingForIme: Boolean = false
+
+    /** Whose work the throwaway preview is, for [SpeechEngine.abortWorkOf]. */
+    private val previewWork = Any()
+
+    /** The opening of an installed speech model when the app starts. A recording can begin before it is done. */
+    var opening: Job? = null
     private var meteringJob: Job? = null
     private var livePreviewJob: Job? = null
     private var liveStream: LiveSegmentStream? = null
     private var noticeJob: Job? = null
+    private var beingWritten = 0
     private var keptBadgeJob: Job? = null
     private var discardJob: Job? = null
+    private var deleteJob: Job? = null
     private var pendingDiscard: PendingDiscard? = null
 
     private data class PendingDiscard(
@@ -410,8 +467,7 @@ class DictationController(
         private val channel = Channel<FloatArray>(Channel.UNLIMITED)
 
         @Volatile
-        var hasSubmittedSegment: Boolean = false
-            private set
+        private var hasSubmittedSegment: Boolean = false
 
         @Volatile
         private var cancelled: Boolean = false
@@ -425,6 +481,7 @@ class DictationController(
         private val conditioned = mutableListOf<Boolean>()
 
         private val worker: Job = scope.launch(Dispatchers.Default) {
+            opening?.join()
             for (segment in channel) {
                 if (cancelled || failed) continue
                 val cond = if (settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
@@ -438,7 +495,7 @@ class DictationController(
                 }
                 val res = runCatching {
                     NativeBridge.raise(segment, NativeBridge.quietGain(segment))
-                    engine.recognize(segment, cond?.first, cond?.second)
+                    engine.recognize(segment, cond?.first, cond?.second, owner = this@LiveSegmentStream)
                 }.getOrNull()
                 if (res == null || res.status != "ok") {
                     failed = true
@@ -449,9 +506,7 @@ class DictationController(
                 sampleCounts.add(segment.size)
                 conditioned.add(res.usedSpeakerConditioning)
                 val joined = texts.filter { it.isNotEmpty() }.joinToString(" ")
-                if (joined.isNotEmpty() && recorder.isRecording && !cancelled && !requiresMatch) {
-                    _ui.value = _ui.value.copy(liveDraft = joined)
-                }
+                if (joined.isNotEmpty() && !cancelled && !requiresMatch) showLiveDraft(joined)
             }
         }
 
@@ -465,6 +520,13 @@ class DictationController(
             var readySegment: FloatArray? = null
             synchronized(pendingLock) {
                 val needed = pendingLen + frame.size
+                if (needed > LONGEST_PHRASE) {
+                    // A room that is never quiet. The engine takes no more at once, and the recording is
+                    // cut at its quietest moments when it is over.
+                    failed = true
+                    pending = FloatArray(0)
+                    return
+                }
                 if (needed > pending.size) {
                     val grown = FloatArray(maxOf(needed, pending.size * 2))
                     System.arraycopy(pending, 0, grown, 0, pendingLen)
@@ -546,10 +608,8 @@ class DictationController(
 
     private var pausedAudio: Pair<File?, Double>? = null
     private var continuationTargetId: String? = null
-    private var previousRoute: String? = null
-    private var mixedRoutes = false
     private val requiresMatch: Boolean
-        get() = settings.state.value.voiceLockEnabled && voiceLock.hasEnrolledVoice
+        get() = settings.state.value.voiceLockEnabled && voiceLock.knowsVoice
 
     fun dropMomentFlag(label: String? = null): MomentFlag? {
         if (!_ui.value.isRecording) return null
@@ -565,7 +625,8 @@ class DictationController(
     }
 
     fun startContinuation(takeId: String): Boolean {
-        if (store.take(takeId) == null) return false
+        // A recording that already runs belongs to another take.
+        if (_ui.value.isRecording || store.take(takeId) == null) return false
         continuationTargetId = takeId
         val started = startRecording(forIme = false)
         if (!started) {
@@ -598,7 +659,6 @@ class DictationController(
         stopMeteringAndPreview()
         liveStream?.cancel()
         liveStream = null
-        previousRoute = recorder.activeInputDeviceUid
         val (file, duration) = recorder.stop()
         pausedAudio = file to duration
         val id = activeTakeId
@@ -640,16 +700,16 @@ class DictationController(
     private fun closeAudio(): Pair<File?, Double> {
         val result = pausedAudio ?: recorder.stop()
         pausedAudio = null
-        previousRoute = null
         return result
     }
 
     fun startRecording(forIme: Boolean = false): Boolean {
         if (_ui.value.isRecording) return true
-        if (!engine.isReady) {
+        if (!engine.isReady && opening?.isActive != true) {
             showNotice(Notice.Message(text(R.string.notice_model_getting_ready)), 2400L)
             return false
         }
+        if (teachingJob?.isActive == true) stopVoiceLockTeaching()
         finalizePendingDiscard()
         if (settings.state.value.keepDictations == KeepDictations.NEVER) {
             // Words written again from the list have been read by now.
@@ -674,10 +734,8 @@ class DictationController(
             return false
         }
 
-        mixedRoutes = false
         liveStream = stream
         activeTakeId = id
-        activeAudioFile = wavFile
         recordingForIme = forIme
 
         if (!forIme) {
@@ -711,22 +769,18 @@ class DictationController(
         stopMeteringAndPreview()
         val stream = liveStream
         liveStream = null
-        // Only abort a throwaway rolling preview; let a committed pause-bounded
-        // segment finish so its work is reused instead of redone at key-up.
-        if (stream == null || !stream.hasSubmittedSegment) {
-            engine.abortCurrent()
-        }
+        // Only a throwaway preview is cut short. A finished phrase is still
+        // written, and so is an earlier dictation or a file.
+        engine.abortWorkOf(previewWork)
 
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
         val targetContinueId = continuationTargetId
         val capturedFlags = _ui.value.activeFlags
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
-            else recorder.activeInputDeviceUid
+        val deviceUid = recorder.activeInputDeviceUid
 
         activeTakeId = null
-        activeAudioFile = null
         continuationTargetId = null
         recordingForIme = false
 
@@ -746,15 +800,12 @@ class DictationController(
         )
 
         val (wavFile, duration) = closeAudio()
-        if (wavFile == null || !wavFile.exists() || duration < 0.25) {
+        if (wavFile == null || !wavFile.exists() || duration < SHORTEST_SEC) {
             stream?.cancel()
             store.release()
             wavFile?.delete()
-            if (wasIme) {
-                onImeResult?.invoke("")
-            } else {
-                showNotice(Notice.Message(text(R.string.notice_too_short)), 1800L)
-            }
+            onImeResult?.invoke("")
+            showNotice(Notice.Message(text(R.string.notice_too_short)), 1800L)
             return
         }
 
@@ -785,7 +836,14 @@ class DictationController(
                 targetPackage = targetPackage,
             )
             if (wasIme) {
-                onImeResult?.invoke(written.orEmpty())
+                val arrived = onImeResult?.invoke(written.orEmpty()) == true
+                when {
+                    arrived -> Unit
+                    written == null -> showNotice(Notice.Error(text(R.string.failure_not_written)), 3200L)
+                    written.isNotBlank() -> showNotice(Notice.Message(text(R.string.notice_words_in_ramble)), 3200L)
+                    // Voice Lock has said why there are no words.
+                    _ui.value.notice == null -> showNotice(Notice.Message(text(R.string.take_nothing_heard)), 2400L)
+                }
             }
         }
     }
@@ -797,16 +855,17 @@ class DictationController(
     fun discardRecording() {
         if (!_ui.value.isRecording) return
         stopMeteringAndPreview()
-        liveStream?.cancel()
+        engine.abortWorkOf(previewWork)
+        liveStream?.let {
+            it.cancel()
+            engine.abortWorkOf(it)
+        }
         liveStream = null
-        engine.abortCurrent()
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
-            else recorder.activeInputDeviceUid
+        val deviceUid = recorder.activeInputDeviceUid
         activeTakeId = null
-        activeAudioFile = null
         continuationTargetId = null
         recordingForIme = false
         if (!wasIme) {
@@ -824,18 +883,19 @@ class DictationController(
         )
         val (wavFile, duration) = closeAudio()
         finalizePendingDiscard()
-        if (!wasIme && wavFile != null && wavFile.exists() && duration >= 0.25) {
+        if (!wasIme && wavFile != null && wavFile.exists() && duration >= SHORTEST_SEC) {
             pendingDiscard = PendingDiscard(
                 id = id,
-                // Android may end the app before the five seconds are over.
+                // Android may end the app before the time to undo is over.
                 file = store.setAside(wavFile),
                 durationSec = duration,
                 deviceUid = deviceUid,
                 liveDraft = lastDraft,
             )
-            showNotice(Notice.DiscardUndo, 5_000L)
+            val time = undoTime()
+            showNotice(Notice.DiscardUndo, time)
             discardJob = scope.launch {
-                delay(5_000L)
+                delay(time)
                 finalizePendingDiscard()
             }
         } else {
@@ -920,7 +980,7 @@ class DictationController(
         scope.launch {
             try {
                 val duration = AudioDecoder.decodeToWav16k(context, uri, wavFile)
-                if (store.take(id) == null) {
+                if (store.takeOrRemoved(id) == null) {
                     // Closed or deleted while the file was still being read.
                     wavFile.delete()
                     return@launch
@@ -929,7 +989,7 @@ class DictationController(
                 transcribeTake(id, autoCopy = false)
             } catch (t: Throwable) {
                 wavFile.delete()
-                if (store.take(id) == null) return@launch
+                if (store.takeOrRemoved(id) == null) return@launch
                 val failure = AudioImportException.failureOf(t)
                 store.update(id) {
                     it.copy(
@@ -984,42 +1044,29 @@ class DictationController(
         }
     }
 
-    private suspend fun recognizeRange(
+    /** Recognizes [sound] from [from] on, and answers whether all of it was heard with the known voice in mind. */
+    private suspend fun recognizeFrom(
         id: String,
-        samples: FloatArray,
-        rangeStart: Int,
+        sound: LongSound,
+        from: Int,
         allText: StringBuilder,
         allWords: MutableList<NativeTimedWord>,
-        speakerCond: Pair<FloatArray, FloatArray>? = null,
-        gain: Float = 1f,
+        fromMicrophone: Boolean,
+        deviceUid: String?,
+        gain: Float,
     ): Boolean {
-        // The rule every platform cuts by (core/ramble-audio `pauses`).
-        val ends = NativeBridge.pieceEnds(samples, rangeStart)
-        var offset = rangeStart
+        val follows = fromMicrophone && settings.state.value.voiceLockEnabled && engine.hasSpeakerCond
         var allConditioned = true
         var anyChunk = false
-        for (end in ends) {
-            if (end <= offset) continue
-            val slice = samples.copyOfRange(offset, end)
-            NativeBridge.raise(slice, gain)
-            val chunkFddt = speakerCond?.second?.let { fullFddt ->
-                val totalSteps = fullFddt.size / 4
-                if (totalSteps <= 0) {
-                    FloatArray(0)
-                } else {
-                    val step = 1280
-                    val t0 = (offset / step).coerceIn(0, totalSteps - 1)
-                    val t1 = ((end + step - 1) / step).coerceIn(t0 + 1, totalSteps)
-                    fullFddt.copyOfRange(t0 * 4, t1 * 4)
-                }
-            }
-            val res = engine.recognize(slice, speakerCond?.first, chunkFddt)
+        sound.pieces(from, follow = if (follows) { stretch -> speakerConditioning(stretch, deviceUid) } else null) { piece ->
+            NativeBridge.raise(piece.samples, gain)
+            val res = engine.recognize(piece.samples, piece.voice, piece.voiceOverTime)
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
             }
             anyChunk = true
             allConditioned = allConditioned && res.usedSpeakerConditioning
-            val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
+            val offsetMs = (piece.from.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
             val chunkText = res.text.trim()
             if (chunkText.isNotEmpty()) {
                 if (allText.isNotEmpty()) allText.append(' ')
@@ -1034,9 +1081,8 @@ class DictationController(
                     ),
                 )
             }
-            offset = end
-            if (ends.size > 1) {
-                setProgress(id, offset.toFloat() / samples.size.toFloat())
+            if (!piece.isAll) {
+                setProgress(id, piece.to.toFloat() / sound.samples.toFloat())
                 if (allText.isNotEmpty()) {
                     setDraft(id, allText.toString())
                 }
@@ -1061,11 +1107,21 @@ class DictationController(
     private suspend fun followVoice(
         raw: String,
         words: List<NativeTimedWord>,
-        samples: FloatArray,
+        sound: LongSound,
         conditioned: Boolean,
         deviceUid: String?,
     ): FollowedVoice {
         if (!settings.state.value.voiceLockEnabled || (conditioned && !requiresMatch)) return FollowedVoice(raw, words)
+        return sound.follow(raw, words) { part, partWords, samples -> followVoiceIn(part, partWords, samples, deviceUid) }
+    }
+
+    /** The same for one stretch of it: [samples] are its sound, and the times of [words] count from its beginning. */
+    private suspend fun followVoiceIn(
+        raw: String,
+        words: List<NativeTimedWord>,
+        samples: FloatArray,
+        deviceUid: String?,
+    ): FollowedVoice {
         val timed = words.map { word ->
             VoiceLockTimedWord(
                 startSeconds = word.t0Ms.coerceAtLeast(0L) / 1000.0,
@@ -1093,29 +1149,29 @@ class DictationController(
         toneStyle: ToneStyle = settings.state.value.toneStyle,
         targetPackage: String? = null,
     ): String? {
-        val take = store.take(id) ?: return null
+        val take = store.takeOrRemoved(id) ?: return null
         val file = store.audioFileFor(take)
         if (file == null || !file.exists()) {
             store.update(id) { it.copy(state = TakeState.FAILED, failure = TakeFailure.RECORDING_MISSING) }
             return null
         }
 
+        beingWritten++
         _ui.value = _ui.value.copy(isTranscribing = true)
+        opening?.join()
+        var reading: LongSound? = null
         return try {
-            val samples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
-            if (samples.isEmpty()) {
+            val sound = withContext(Dispatchers.IO) { WavFile.Reader.open(file) }?.let(::LongSound)
+            if (sound == null || sound.samples == 0) {
+                sound?.close()
                 store.update(id) { it.copy(state = TakeState.SILENT) }
                 return ""
             }
+            reading = sound
 
             val allText = StringBuilder()
             val allWords = mutableListOf<NativeTimedWord>()
-            val speakerCond = if (fromMicrophone) speakerConditioning(samples, deviceUid) else null
-            val gain = if (fromMicrophone) {
-                withContext(Dispatchers.Default) { NativeBridge.quietGain(samples) }
-            } else {
-                1f
-            }
+            val gain = if (fromMicrophone) sound.quietGain() else 1f
 
             var usedStreamed = false
             var usedSpeakerConditioning = false
@@ -1123,17 +1179,17 @@ class DictationController(
                 streamed.texts.size == streamed.sampleCounts.size
             ) {
                 val (kept, tailStart) = NativeBridge.tailStart(
-                    samples.size,
+                    sound.samples,
                     streamed.sampleCounts.toIntArray(),
                     // A 2.76 s ending can decode blank without the previous phrase.
                     3 * WavFile.SAMPLE_RATE,
                 )
-                if (tailStart <= samples.size) {
+                if (tailStart <= sound.samples) {
                     val tailOk = runCatching {
                         usedSpeakerConditioning = streamed.appendTo(
-                            samples.size, kept, tailStart, allText, allWords,
+                            sound.samples, kept, tailStart, allText, allWords,
                         ) {
-                            recognizeRange(id, samples, tailStart, allText, allWords, speakerCond, gain)
+                            recognizeFrom(id, sound, tailStart, allText, allWords, fromMicrophone, deviceUid, gain)
                         }
                     }.isSuccess
                     if (tailOk) {
@@ -1146,15 +1202,8 @@ class DictationController(
             }
 
             if (!usedStreamed) {
-                usedSpeakerConditioning = recognizeRange(
-                    id,
-                    samples,
-                    0,
-                    allText,
-                    allWords,
-                    speakerCond = speakerCond,
-                    gain = gain,
-                )
+                usedSpeakerConditioning =
+                    recognizeFrom(id, sound, 0, allText, allWords, fromMicrophone, deviceUid, gain)
             }
 
             val raw = allText.toString().trim()
@@ -1164,7 +1213,7 @@ class DictationController(
             }
 
             val voice = if (fromMicrophone) {
-                followVoice(raw, allWords, samples, usedSpeakerConditioning, deviceUid)
+                followVoice(raw, allWords, sound, usedSpeakerConditioning, deviceUid)
             } else {
                 FollowedVoice(raw, allWords)
             }
@@ -1172,12 +1221,14 @@ class DictationController(
             val suppressedAll = voice.suppressedAll
             val partialFiltered = voice.partial
 
-            val polished = runTextPipeline(
-                voice.text,
-                effectiveWords,
-                toneStyle = toneStyle,
-                targetPackage = targetPackage,
-            )
+            val polished = withContext(Dispatchers.Default) {
+                runTextPipeline(
+                    voice.text,
+                    effectiveWords,
+                    toneStyle = toneStyle,
+                    targetPackage = targetPackage,
+                )
+            }
             if (polished.isBlank()) {
                 store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList()) }
                 return ""
@@ -1238,7 +1289,8 @@ class DictationController(
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
             val finishedTake = store.take(id)
-            if (finishedTake != null && !suppressedAll) {
+            // A take written again was counted the first time.
+            if (finishedTake != null && !suppressedAll && take.text.isBlank()) {
                 statsStore.recordTake(
                     words = RambleStats.countWords(polished),
                     speakingSeconds = finishedTake.durationSec,
@@ -1283,8 +1335,10 @@ class DictationController(
             }
             null
         } finally {
+            reading?.close()
             clearProgressAndDraft(id)
-            _ui.value = _ui.value.copy(isTranscribing = false)
+            beingWritten--
+            _ui.value = _ui.value.copy(isTranscribing = beingWritten > 0)
         }
     }
 
@@ -1347,41 +1401,54 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                val route = recorder.activeInputDeviceUid
-                if (route != null && previousRoute != null && previousRoute != route) {
-                    mixedRoutes = true
-                    if (requiresMatch && !recordingForIme) {
-                        pauseRecording()
-                        showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 3000L)
-                        break
-                    }
-                }
-                if (route != null) previousRoute = route
                 _ui.value = _ui.value.copy(
                     elapsedSec = recorder.durationSeconds,
                     level = recorder.level(),
                 )
                 delay(50L)
             }
+            recorder.brokenOff?.let(::finishBrokenOff)
         }
+    }
+
+    /** A call took the microphone, it was unplugged, or the phone is full: what was heard until then is written. */
+    private fun finishBrokenOff(end: CaptureEnd) {
+        val heard = recorder.durationSeconds >= SHORTEST_SEC
+        stopAndTranscribe()
+        showNotice(
+            Notice.Error(
+                text(
+                    when {
+                        end == CaptureEnd.NO_SPACE -> R.string.failure_no_space
+                        heard -> R.string.notice_microphone_stopped
+                        else -> R.string.notice_microphone_failed
+                    },
+                ),
+            ),
+            5_000L,
+        )
+    }
+
+    /** Called from the threads that recognize. The state may have moved on, so only the words are changed. */
+    private fun showLiveDraft(words: String) {
+        _ui.update { if (it.isRecording && recorder.isRecording) it.copy(liveDraft = words) else it }
     }
 
     private fun startLivePreview() {
         livePreviewJob?.cancel()
         if (requiresMatch) return
         livePreviewJob = scope.launch(Dispatchers.Default) {
+            opening?.join()
             delay(1_800L)
             while (isActive && recorder.isRecording) {
                 val snap = recorder.recentSamples(maxSeconds = 18)
                 if (snap.size >= WavFile.SAMPLE_RATE) {
                     NativeBridge.raise(snap, NativeBridge.quietGain(snap))
-                    val res = engine.recognize(snap)
+                    val res = engine.recognize(snap, owner = previewWork)
                     if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
                         val preview = runCatching { runTextPipeline(res.text, res.words) }
                             .getOrDefault(res.text.trim())
-                        if (preview.isNotBlank() && recorder.isRecording && !requiresMatch) {
-                            _ui.value = _ui.value.copy(liveDraft = preview)
-                        }
+                        if (preview.isNotBlank() && !requiresMatch) showLiveDraft(preview)
                     }
                 }
                 delay(2_200L)
@@ -1437,5 +1504,19 @@ class DictationController(
                 }
             }
         }
+    }
+
+    init {
+        scope.launch {
+            combine(store.unsaved, wordBook.unsaved) { takes, words -> takes || words }.collect { full ->
+                if (full) showNotice(Notice.Error(text(R.string.failure_no_space)), 5_000L)
+            }
+        }
+    }
+
+    private companion object {
+        const val SHORTEST_SEC = 0.25
+        const val UNDO_MS = 5_000
+        const val LONGEST_PHRASE = 120 * WavFile.SAMPLE_RATE
     }
 }

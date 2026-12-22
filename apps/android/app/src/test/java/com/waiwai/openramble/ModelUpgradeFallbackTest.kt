@@ -417,7 +417,7 @@ class ModelUpgradeFallbackTest {
         repeat(3) {
             voiceLock.evaluateAndMaybeEnroll(true, clip, "builtin:1:")
         }
-        assertTrue(voiceLock.isProfileReady("builtin:1:"))
+        assertTrue(voiceLock.knowsVoice)
 
         val setup = ModelSetup(
             manifest = candidateV52,
@@ -435,7 +435,7 @@ class ModelUpgradeFallbackTest {
         assertEquals(ModelPhase.Ready(v51File), setup.phase.value)
         assertTrue(setup.isSpeakerReady)
         assertTrue(NativeSpeakerEmbedder(modelsRoot).isAvailable)
-        assertTrue(VoiceLockController(VoiceLockProfileStore(profileFile), fixedEmbedder).isProfileReady("builtin:1:"))
+        assertTrue(VoiceLockController(VoiceLockProfileStore(profileFile), fixedEmbedder).knowsVoice)
 
         // Upgrading v5.1 -> v5.2 and retiring v5.1 preserves speaker weights & Voice Lock profile.
         setup.downloadUpgrade()
@@ -443,7 +443,7 @@ class ModelUpgradeFallbackTest {
         assertEquals(ModelPhase.Ready(candidateV52.modelFile(modelsRoot)), setup.phase.value)
         assertTrue(speakerFile.exists())
         assertTrue(NativeSpeakerEmbedder(modelsRoot).isAvailable)
-        assertTrue(VoiceLockController(VoiceLockProfileStore(profileFile), fixedEmbedder).isProfileReady("builtin:1:"))
+        assertTrue(VoiceLockController(VoiceLockProfileStore(profileFile), fixedEmbedder).knowsVoice)
 
         // Removing speech model removes speech weights while keeping Voice Lock profile and speaker weights intact.
         setup.removeModel()

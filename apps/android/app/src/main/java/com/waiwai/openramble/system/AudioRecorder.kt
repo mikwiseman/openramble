@@ -3,11 +3,15 @@ package com.waiwai.openramble.system
 import android.annotation.SuppressLint
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
+import android.media.AudioRecordingConfiguration
 import android.media.MediaRecorder
+import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -55,6 +59,57 @@ object WavFile {
         buf.put("data".toByteArray(Charsets.US_ASCII))
         buf.putInt(clampedData)
         return buf.array()
+    }
+
+    /** Writes [samples] of a sound file of any size, without holding more than a little of it. */
+    class Writer(file: File, private val sampleRate: Int) : Closeable {
+        private val out = FileOutputStream(file).also { writeHeader(it) }
+        private val bytes = ByteBuffer.allocate(1 shl 16).order(ByteOrder.LITTLE_ENDIAN)
+        private val ratio = sampleRate.toDouble() / SAMPLE_RATE
+        private var previous = 0f
+        private var heard = 0L
+        private var written = 0L
+
+        /** Goes from one sample to the next in a straight line, where the rate is another one. */
+        fun add(sample: Float) {
+            if (sampleRate == SAMPLE_RATE) {
+                write(sample)
+            } else if (heard > 0) {
+                val at = heard - 1
+                while (true) {
+                    val source = written * ratio
+                    if (source >= heard) break
+                    write(previous + (sample - previous) * (source - at).toFloat())
+                }
+            }
+            previous = sample
+            heard++
+        }
+
+        /** Ends the file, and returns how long it is in seconds. */
+        fun finish(file: File): Double {
+            if (heard > 0) {
+                val length = (heard * SAMPLE_RATE / sampleRate).coerceAtLeast(1L)
+                while (written < length) write(previous)
+            }
+            empty()
+            out.close()
+            patchHeader(file, written * 2)
+            return written.toDouble() / SAMPLE_RATE
+        }
+
+        override fun close() = out.close()
+
+        private fun write(sample: Float) {
+            if (bytes.remaining() < 2) empty()
+            bytes.putShort((sample.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+            written++
+        }
+
+        private fun empty() {
+            out.write(bytes.array(), 0, bytes.position())
+            bytes.clear()
+        }
     }
 
     fun writePcm16(file: File, samples: ShortArray) {
@@ -122,103 +177,99 @@ object WavFile {
         }
     }
 
-    fun writeFloats(file: File, samples: FloatArray) {
-        val pcm = ShortArray(samples.size) { i ->
-            (samples[i].coerceIn(-1f, 1f) * 32767f).toInt().toShort()
-        }
-        writePcm16(file, pcm)
-    }
-
     /**
-     * Reads a 16 kHz mono 16-bit PCM WAV (or parses RIFF chunks cleanly) into [-1, 1] floats.
+     * Reads a WAV file a stretch at a time, as one channel of [-1, 1], so that its length does not matter:
+     * the recordings of this app, and files of 16-bit or float samples at any rate.
      */
-    fun readAsFloats(file: File, maxSamples: Int = Int.MAX_VALUE): FloatArray {
-        val bytes = FileInputStream(file).use { it.readBytes() }
-        if (bytes.size < HEADER_BYTES) return FloatArray(0)
-        val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        if (bytes[0] != 'R'.code.toByte() || bytes[1] != 'I'.code.toByte() ||
-            bytes[2] != 'F'.code.toByte() || bytes[3] != 'F'.code.toByte()
-        ) {
-            return FloatArray(0)
-        }
-        var pos = 12
-        var channels = 1
-        var sampleRate = SAMPLE_RATE
-        var bitsPerSample = 16
-        var audioFormat = 1
-        var dataStart = -1
-        var dataLength = 0
+    class Reader private constructor(
+        private val file: RandomAccessFile,
+        val sampleRate: Int,
+        private val channels: Int,
+        private val float: Boolean,
+        private val start: Long,
+        /** How many samples there are, whatever the number of channels. */
+        val samples: Int,
+    ) : Closeable {
+        private val frameBytes = channels * if (float) 4 else 2
 
-        while (pos + 8 <= bytes.size) {
-            val id = String(bytes, pos, 4, Charsets.US_ASCII)
-            val size = bb.getInt(pos + 4)
-            val bodyStart = pos + 8
-            if (size < 0 || bodyStart > bytes.size) break
-            val available = min(size, bytes.size - bodyStart)
-            when (id) {
-                "fmt " -> if (available >= 16) {
-                    audioFormat = bb.getShort(bodyStart).toInt() and 0xFFFF
-                    channels = (bb.getShort(bodyStart + 2).toInt() and 0xFFFF).coerceAtLeast(1)
-                    sampleRate = bb.getInt(bodyStart + 4).coerceAtLeast(1)
-                    bitsPerSample = bb.getShort(bodyStart + 14).toInt() and 0xFFFF
-                }
-                "data" -> {
-                    dataStart = bodyStart
-                    dataLength = available
-                    break
-                }
-            }
-            pos = bodyStart + size + (size and 1)
-        }
-        if (dataStart < 0 || dataLength <= 0) return FloatArray(0)
-
-        val mono = when {
-            audioFormat == 1 && bitsPerSample == 16 -> {
-                val frameBytes = channels * 2
-                val frames = dataLength / frameBytes
-                FloatArray(frames) { f ->
+        /** The samples from [from] to [to], which is not one of them. */
+        fun read(from: Int, to: Int): FloatArray {
+            val out = FloatArray(to - from)
+            val bytes = ByteBuffer.allocate(min(out.size, 1 shl 14) * frameBytes).order(ByteOrder.LITTLE_ENDIAN)
+            file.seek(start + from.toLong() * frameBytes)
+            var at = 0
+            while (at < out.size) {
+                val count = min(out.size - at, 1 shl 14)
+                file.readFully(bytes.array(), 0, count * frameBytes)
+                bytes.clear()
+                repeat(count) {
                     var sum = 0f
-                    val base = dataStart + f * frameBytes
-                    for (c in 0 until channels) {
-                        sum += bb.getShort(base + c * 2) / 32768f
-                    }
-                    sum / channels
+                    repeat(channels) { sum += if (float) bytes.getFloat() else bytes.getShort() / 32768f }
+                    out[at++] = sum / channels
                 }
             }
-            audioFormat == 3 && bitsPerSample == 32 -> {
-                val frameBytes = channels * 4
-                val frames = dataLength / frameBytes
-                FloatArray(frames) { f ->
-                    var sum = 0f
-                    val base = dataStart + f * frameBytes
-                    for (c in 0 until channels) {
-                        sum += bb.getFloat(base + c * 4)
+            return out
+        }
+
+        /** Hands everything from [from] on to [hear], a second at a time. */
+        inline fun forEachSecond(from: Int = 0, hear: (FloatArray) -> Unit) {
+            for (at in from until samples step sampleRate) hear(read(at, min(at + sampleRate, samples)))
+        }
+
+        override fun close() = file.close()
+
+        companion object {
+            /** Null when [file] is not a WAV file of a kind that can be read here. */
+            fun open(file: File): Reader? {
+                val input = RandomAccessFile(file, "r")
+                val reader = runCatching { read(input) }.getOrNull()
+                if (reader == null) input.close()
+                return reader
+            }
+
+            private fun read(input: RandomAccessFile): Reader? {
+                fun header(at: Long, count: Int): ByteBuffer? {
+                    if (at + count > input.length()) return null
+                    input.seek(at)
+                    return ByteBuffer.wrap(ByteArray(count).also(input::readFully)).order(ByteOrder.LITTLE_ENDIAN)
+                }
+                fun ByteBuffer.name() = String(array(), 0, 4, Charsets.US_ASCII)
+                if (header(0L, 12)?.name() != "RIFF") return null
+                var at = 12L
+                var format: ByteBuffer? = null
+                while (true) {
+                    val chunk = header(at, 8) ?: return null
+                    val size = chunk.getInt(4)
+                    val body = at + 8
+                    if (chunk.name() == "data") {
+                        val kind = format?.getShort(0)?.toInt()
+                        val bits = format?.getShort(14)?.toInt()
+                        val float = kind == 3 && bits == 32
+                        if (!float && !(kind == 1 && bits == 16)) return null
+                        val channels = (format!!.getShort(2).toInt() and 0xFFFF).coerceAtLeast(1)
+                        // A file that was cut off or is a stream can say that it is empty, or endless.
+                        val left = input.length() - body
+                        val bytes = if (size > 0) min(size.toLong(), left) else left
+                        val samples = (bytes / (channels * if (float) 4 else 2)).coerceAtMost(Int.MAX_VALUE.toLong())
+                        return Reader(input, format.getInt(4).coerceAtLeast(1), channels, float, body, samples.toInt())
                     }
-                    sum / channels
+                    if (size < 0) return null
+                    if (chunk.name() == "fmt ") format = header(body, 16)
+                    at = body + size + (size and 1)
                 }
             }
-            else -> return FloatArray(0)
         }
-
-        val resampled = if (sampleRate == SAMPLE_RATE) mono else resampleLinear(mono, sampleRate, SAMPLE_RATE)
-        return if (resampled.size > maxSamples) resampled.copyOf(maxSamples) else resampled
     }
+}
 
-    fun resampleLinear(input: FloatArray, fromRate: Int, toRate: Int): FloatArray {
-        if (input.isEmpty() || fromRate == toRate) return input
-        val outLen = ((input.size.toLong() * toRate) / fromRate).toInt().coerceAtLeast(1)
-        val out = FloatArray(outLen)
-        val ratio = fromRate.toDouble() / toRate.toDouble()
-        val lastIdx = input.lastIndex
-        for (i in 0 until outLen) {
-            val src = i * ratio
-            val i0 = src.toInt().coerceIn(0, lastIdx)
-            val i1 = (i0 + 1).coerceAtMost(lastIdx)
-            val frac = (src - i0).toFloat()
-            out[i] = input[i0] + (input[i1] - input[i0]) * frac
-        }
-        return out
-    }
+/** Why a recording ended. */
+internal enum class CaptureEnd {
+    /** The person ended it. */
+    STOPPED,
+
+    /** A call or another app took the microphone, or it is gone. */
+    MICROPHONE_STOPPED,
+    NO_SPACE,
 }
 
 /**
@@ -245,6 +296,21 @@ class AudioRecorder {
     @Volatile
     var activeInputDeviceName: String? = null
         private set
+
+    /** Android hands this app only silence: a call or another app has the microphone. */
+    @Volatile
+    private var silenced = false
+
+    /** Why the recording ended by itself, until the next one starts. */
+    @Volatile
+    internal var brokenOff: CaptureEnd? = null
+        private set
+
+    private val silence = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
+            if (configs.any { it.isClientSilenced }) silenced = true
+        }
+    }
 
     private val ringLock = Any()
     private val previewRing = FloatArray(WavFile.SAMPLE_RATE * 25) // last 25 seconds for live preview
@@ -305,8 +371,12 @@ class AudioRecorder {
         activeInputDeviceName = null
         outputFile = destination
         audioRecord = record
+        silenced = false
+        brokenOff = null
         try {
             record.startRecording()
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone did not start" }
+            record.registerAudioRecordingCallback({ it.run() }, silence)
         } catch (failure: Throwable) {
             record.release()
             audioRecord = null
@@ -361,53 +431,45 @@ class AudioRecorder {
         previousBytes: Long,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
-        val shortBuf = ShortArray(1600) // 100 ms chunks at 16 kHz
-        val byteBuf = ByteBuffer.allocate(shortBuf.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-        var dataBytes = previousBytes
-
-        try {
-            FileOutputStream(destination, previousBytes > 0).use { out ->
-                if (previousBytes == 0L) WavFile.writeHeader(out, 0L)
-                while (recording.get()) {
-                    val read = record.read(shortBuf, 0, shortBuf.size)
-                    if (read <= 0) continue
-                    if (activeInputDeviceUid == null) {
-                        activeInputDeviceUid = formatRoutedDevice(record)
-                        activeInputDeviceName = formatRoutedDeviceName(record)
-                    }
-
-                    val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
-
-                    byteBuf.clear()
-                    var sumSq = 0.0
-                    synchronized(ringLock) {
-                        for (i in 0 until read) {
-                            val f = rawFloats[i]
-                            byteBuf.putShort(shortBuf[i])
-                            sumSq += (f * f).toDouble()
-                            previewRing[ringWritePos] = f
-                            ringWritePos = (ringWritePos + 1) % previewRing.size
-                            if (ringCount < previewRing.size) ringCount++
-                        }
-                    }
-                    out.write(byteBuf.array(), 0, read * 2)
-                    dataBytes += read * 2L
-                    totalSamplesWritten += read
-
-                    if (onFrame != null) {
-                        onFrame.invoke(rawFloats)
-                    }
-
-                    currentLevel = Loudness.of(sqrt(sumSq / read))
-                }
-                out.flush()
-            }
-            WavFile.patchHeader(destination, dataBytes)
+        val end = try {
+            capture(
+                read = { record.read(it, 0, it.size) },
+                destination = destination,
+                previousBytes = previousBytes,
+                running = { recording.get() && !silenced },
+                onSound = { samples, count -> heard(record, samples, count, onFrame) },
+            )
         } finally {
+            runCatching { record.unregisterAudioRecordingCallback(silence) }
             runCatching { record.stop() }
             runCatching { record.release() }
             currentLevel = 0f
         }
+        // Nobody asked for the end, so whoever waits is told why it came.
+        if (recording.get()) {
+            brokenOff = if (end == CaptureEnd.STOPPED) CaptureEnd.MICROPHONE_STOPPED else end
+            recording.set(false)
+        }
+    }
+
+    private fun heard(record: AudioRecord, samples: ShortArray, count: Int, onFrame: ((FloatArray) -> Unit)?) {
+        if (activeInputDeviceUid == null) {
+            activeInputDeviceUid = formatRoutedDevice(record)
+            activeInputDeviceName = formatRoutedDeviceName(record)
+        }
+        val floats = FloatArray(count) { i -> samples[i] / 32768f }
+        var sumSq = 0.0
+        synchronized(ringLock) {
+            for (f in floats) {
+                sumSq += (f * f).toDouble()
+                previewRing[ringWritePos] = f
+                ringWritePos = (ringWritePos + 1) % previewRing.size
+                if (ringCount < previewRing.size) ringCount++
+            }
+        }
+        totalSamplesWritten += count
+        onFrame?.invoke(floats)
+        currentLevel = Loudness.of(sqrt(sumSq / count))
     }
 
     fun stop(): Pair<File?, Double> {
@@ -424,5 +486,54 @@ class AudioRecorder {
     fun discard() {
         val (file, _) = stop()
         file?.delete()
+    }
+
+    companion object {
+        /** So many empty answers in a row, 20 ms apart, are a microphone that is gone. */
+        private const val EMPTY_READS = 50
+
+        /**
+         * Writes what [read] hears into [destination] while [running], and says why it ended. However it
+         * ends, the file is a whole recording of everything heard until then.
+         */
+        internal fun capture(
+            read: (ShortArray) -> Int,
+            destination: File,
+            previousBytes: Long,
+            running: () -> Boolean,
+            onSound: (ShortArray, Int) -> Unit,
+            pause: () -> Unit = { Thread.sleep(20L) },
+        ): CaptureEnd {
+            val samples = ShortArray(1600) // 100 ms chunks at 16 kHz
+            val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+            var end = CaptureEnd.STOPPED
+            var empty = 0
+            try {
+                FileOutputStream(destination, previousBytes > 0).use { out ->
+                    if (previousBytes == 0L) WavFile.writeHeader(out, 0L)
+                    while (running()) {
+                        val count = read(samples)
+                        if (count == 0 && ++empty < EMPTY_READS) {
+                            pause()
+                            continue
+                        }
+                        if (count <= 0) {
+                            end = CaptureEnd.MICROPHONE_STOPPED
+                            break
+                        }
+                        empty = 0
+                        bytes.clear()
+                        for (i in 0 until count) bytes.putShort(samples[i])
+                        out.write(bytes.array(), 0, count * 2)
+                        onSound(samples, count)
+                    }
+                }
+            } catch (_: IOException) {
+                end = CaptureEnd.NO_SPACE
+            }
+            // The header has its place in the file already, so this needs no room.
+            WavFile.repair(destination)
+            return end
+        }
     }
 }
