@@ -1764,6 +1764,12 @@ public final class AppState: ObservableObject {
 
     public var isPollingPermissions: Bool { permissionTimer != nil }
 
+    /// Who can see the Mac now. What only a person looking at it needs rests
+    /// while nobody can.
+    private var audience = Audience() {
+        didSet { if audience.isThere != oldValue.isThere { audienceChanged() } }
+    }
+
     /// Warning about the selected key, if any.
     public var hotkeyWarning: String? {
         HotkeyAdvice.warning(
@@ -3528,6 +3534,18 @@ public final class AppState: ObservableObject {
     private func observeSystemEvents() {
         observe(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
+        observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
+            $0.audience.displaysAreAsleep = true
+        }
+        observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
+            $0.audience.displaysAreAsleep = false
+        }
+        observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
+            $0.audience.anotherPersonIsLoggedIn = true
+        }
+        observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
+            $0.audience.anotherPersonIsLoggedIn = false
+        }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
         }
@@ -3640,6 +3658,8 @@ public final class AppState: ObservableObject {
         momentFlagShortcutMonitor?.stop()
         hardwareTriggers.stopMonitoring()
         spacebarPauseInterceptor.setActive(false)
+        // Whoever woke the Mac is there, whether or not the displays said so.
+        audience.displaysAreAsleep = false
         refreshPermissions()
         revalidateEngineAfterWake()
     }
@@ -6154,7 +6174,10 @@ public final class AppState: ObservableObject {
         let interval = PermissionPollPolicy.interval(
             accessibilityGranted: accessibilityGranted,
             microphoneGranted: microphoneGranted,
-            base: permissionPollInterval
+            base: permissionPollInterval,
+            // A take that goes on with the displays off still ends when the
+            // microphone is taken away; the poll after it stops the polling.
+            audience: dictationState == .idle ? audience : Audience()
         )
         guard interval != permissionPollingInterval else { return }
 
@@ -6168,6 +6191,17 @@ public final class AppState: ObservableObject {
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor in self?.pollPermissions() }
+        }
+        permissionTimer?.tolerance = PermissionPollPolicy.tolerance(for: interval)
+    }
+
+    /// Somebody can see the Mac again, or nobody can.
+    private func audienceChanged() {
+        if audience.isThere {
+            // Whatever changed in the dark is said now, not a poll later.
+            refreshPermissions()
+        } else {
+            reschedulePermissionPolling()
         }
     }
 

@@ -74,6 +74,52 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertFalse(state.isPollingPermissions)
     }
 
+    /// With the displays asleep nobody sees the icon, so nothing is asked.
+    /// What changed in the dark is there the moment they light up.
+    func testNoPollingWhileTheDisplaysSleep() async throws {
+        harness.permissionPollInterval = 1
+        let state = harness.makeState()
+        XCTAssertTrue(state.isPollingPermissions)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await waitFor("polling rests") { !state.isPollingPermissions }
+
+        harness.permissions.accessibilityGranted = false
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
+        try await waitFor("polling goes on") { state.isPollingPermissions }
+
+        XCTAssertFalse(state.accessibilityGranted, "the change made in the dark was not noticed at once")
+        XCTAssertEqual(state.permissionPollingInterval, 1)
+    }
+
+    /// Woken by a person, whether or not the displays say so.
+    func testWakingTheMacBringsPollingBack() async throws {
+        harness.permissionPollInterval = 1
+        let state = harness.makeState()
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await waitFor("polling rests") { !state.isPollingPermissions }
+
+        harness.workspaceNotifications.post(name: NSWorkspace.didWakeNotification, object: nil)
+        try await waitFor("polling goes on") { state.isPollingPermissions }
+    }
+
+    /// A take without a held key goes on when the displays go dark, and must
+    /// still end when the microphone is taken away.
+    func testATakeKeepsPollingWithTheDisplaysOff() async throws {
+        harness.permissionPollInterval = 0.05
+        let state = try await makeReadyState()
+        monitor.onDoubleTap?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(state.isPollingPermissions)
+
+        monitor.onEscape?()
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        try await waitFor("polling rests") { !state.isPollingPermissions }
+    }
+
     // MARK: - Timers at rest
 
     /// Recording runs without a single repeating timer.
