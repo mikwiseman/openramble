@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Видаліть їх вручну: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Видалити це диктування";
 "Deleting model" = "Видалення моделі";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Для диктування потрібен дозвіл «Доступність». Відкрийте Параметри → Налаштування.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Диктування скасовано. Його локальний запис чекає на видалення.";
 "Dictation is in progress. Wait for it to finish." = "Диктування ще триває. Дочекайтеся його завершення.";
 "Dictation is off: grant %@ in System Settings." = "Диктування вимкнено: надайте доступ %@ у Системних параметрах.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Викачайте іврит у Параметрах у розділі «Налаштування». Коли на Mac увімкнено розкладку «Іврит», OpenRamble автоматично слухає іврит і повертається назад, коли ви змінюєте розкладку.";
 "Command-line tool and AI agents" = "Командний рядок і ШІ-агенти";
 "Install the openramble CLI" = "Встановіть openramble для командного рядка";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "У Параметрах у розділі «Налаштування» встановіть інструмент командного рядка, щоб розшифровувати аудіофайли у звичайний текст, JSON із часовими мітками слів, субтитри SRT чи VTT, або запустіть його з --diarize, щоб підписати мовців.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Використовуйте розшифровки в Antigravity, Claude Code і Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Натисніть «Скопіювати для агента» в будь-якому записі або «Налаштувати автоматично» нижче — термінал не потрібен. Плагін OpenRamble персоналізує словник на Mac та iPhone на основі вашої роботи й може автоматично публікувати завершені зустрічі в Codex Sites, ChatGPT Pages, артефакти Claude чи Antigravity або на офлайн-сторінки HTML із посиланням, яке можна відкрити одним клацанням.";
 "Verified local privacy" = "Перевірена локальна приватність";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Редактори коду й термінали отримують простий рядок. Текстові програми — абзаци та списки.";
 "Command-line tool" = "Інструмент командного рядка";
 "Connect" = "Підключити";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Підключення додає плагін на цей Mac. Ваша ШІ-програма зможе вивчати ваші імена та публікувати обрані записи. Сам Ramble і надалі нічого не надсилає.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Скопійовано. %@ блокує вставлення. Натисніть ⌘V.";
 "Copy for agent" = "Скопіювати для агента";
 "Copy prompt" = "Скопіювати запит персоналізації";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Диктування отримано з iPhone.";
 "Didn’t paste while typing is protected." = "Не вставлено, бо введення захищене.";
 "Didn’t paste: %@ is blocking paste." = "Не вставлено: %@ блокує вставлення.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Викачайте іврит у Параметрах у розділі «Налаштування». Коли на Mac увімкнено розкладку «Іврит», Ramble автоматично слухає іврит і повертається назад, коли ви змінюєте розкладку.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Спершу викачайте модель мовлення. Без неї Ramble не розуміє мовлення.";
 "Downloading the speech model" = "Викачування моделі";
 "Downloads once. After that it works without the internet." = "Завантажується один раз. Після цього працює без інтернету.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Дозвольте Ramble у розділі «Мікрофон» або вимкніть мікрофон.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Дозвольте Ramble у розділі «Записування системного звуку й екрана». Потім поверніться сюди й перевірте ще раз.";
 "Fewer stray words when the room is loud." = "Чистіші паузи з шумом";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Спершу завершіть викачування Ramble Voice у розділі Параметри → Налаштування (пакет мовців 14 МБ).";
 "Finish setup…" = "Завершити налаштування…";
 "Follows your voice and leaves out everyone else." = "Виділяє ваш голос. Говорите разом? Вимкніть Voice Lock.";
 "Formatted" = "Проза";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Якщо доступ у Параметрах надано, а повторна спроба не допомагає, закрийте й знову відкрийте Ramble.";
 "If your Mac asks which apps, choose all apps." = "Якщо Mac запитає, для яких програм, виберіть усі програми.";
 "Import audio or video…" = "Імпортувати аудіо чи відео…";
-"Install" = "Встановити інструмент командного рядка";
+"Install" = "Встановити";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Встановлює плагін Ramble та інструмент командного рядка одним клацанням, без команд у терміналі.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Його звуковий файл перемістили або видалили поза Ramble. Цей пункт можна вилучити.";
 "Jump to latest" = "До найновішого";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Відомості про запис…";
 "Recovery is off: show files…" = "Відновлення вимкнено: показати файли…";
 "Regenerate summary" = "Оновити підсумок";
-"Reinstall" = "Перевстановити інструмент командного рядка";
+"Reinstall" = "Перевстановити";
 "Relaunch Ramble" = "Перезапустити Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Вилучає старий пункт Ramble у розділі «Доступність» і перезапускає програму.";
 "Removing the old entry and relaunching Ramble." = "Вилучення старого пункту й перезапуск Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Модель розпізнавання видаляється.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Модель готується для цього Mac. Зазвичай це триває 20–40 секунд і відбувається лише раз.";
 "The speech model is still being checked." = "Викачана модель ще перевіряється.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Модель розпізнавання ще не викачано. Відкрийте Параметри → Налаштування.";
-"The speech model needs repair. Open Settings → Setup." = "Модель розпізнавання потребує відновлення. Відкрийте Параметри → Налаштування.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice працює на цьому Mac для розпізнавання мовлення й визначення мовців. Звук обробляється офлайн і ніколи не залишає ваш комп’ютер.";
 "This Mac cannot run Voice Lock." = "Цей Mac не може запускати Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Ця копія Ramble не містить інструмента командного рядка.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Остання синхронізація: %@";
 "Now answer on %@." = "Тепер дайте відповідь на %@.";
 "Allow Ramble to use your local network in Settings." = "Дозвольте Ramble доступ до локальної мережі в Параметрах.";
+"Make a page" = "Зробити сторінку";
+"Me" = "Я";
+"Not recognized" = "Не розпізнано";
+"The recording, moment by moment" = "Запис, мить за миттю";
+"Made with Ramble, without the internet." = "Зроблено в Ramble, без інтернету.";
+"Partial transcript" = "Часткове розшифрування";
+"Speaker %@" = "Мовець %@";
+"Making the page…" = "Роблю сторінку…";
+"One file with the words and the sound. It opens in any browser." = "Один файл зі словами і звуком. Відкривається в будь-якому браузері.";
+"The page was not made. %@" = "Сторінка не вийшла. %@";
+"This recording has no words yet." = "У цьому записі ще немає слів.";
+"The page could not be drawn." = "Не вдалося намалювати сторінку.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Наприклад: «Зроби сторінку з мого останнього запису й дай мені приватне посилання».";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Для диктування потрібен дозвіл «Доступність». Відкрийте Параметри → Приватність.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Модель розпізнавання ще не викачано. Відкрийте Параметри → Про програму.";
+"The speech model needs repair. Open Settings → About." = "Модель розпізнавання потребує відновлення. Відкрийте Параметри → Про програму.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Спершу завершіть викачування Ramble Voice у розділі Параметри → Про програму (пакет мовців 14 МБ).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Викачайте іврит у Параметрах у розділі «Про програму». Коли на Mac увімкнено розкладку «Іврит», Ramble автоматично слухає іврит і повертається назад, коли ви змінюєте розкладку.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "У Параметрах у розділі «Інтеграції» встановіть інструмент командного рядка, щоб розшифровувати аудіофайли у звичайний текст, JSON із часовими мітками слів, субтитри SRT чи VTT, або запустіть його з --diarize, щоб підписати мовців.";

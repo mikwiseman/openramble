@@ -995,6 +995,11 @@ public final class AppState: ObservableObject {
     private let stillRecordingBanner = StillRecordingBanner()
     /// Tests replace the capsule so it never reaches the tester's screen.
     var stillRecordingPresenter: ((StillRecordingPrompt?) -> Void)?
+    /// The recording a page is made of, and how far the page is.
+    @Published var recordingPage: (id: UUID, step: RecordingPageStep)?
+    /// Where pages go and what shows them. Tests keep both to themselves.
+    var pagesFolder = URL.downloadsDirectory
+    var openPage: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
     /// Whether another app is taking microphone input. Tests replace it.
     var otherMicrophoneProbe: @Sendable () -> Bool = { AudioInputDevices.isAnotherProcessUsingMicrophone() }
 
@@ -5397,7 +5402,7 @@ public final class AppState: ObservableObject {
             speakers: !metadata.isImported,
             speakerNames: metadata.speakerNames
         )
-        let title = metadata.title ?? RecordingsPlaceholder.defaultTitle(for: metadata.startedAt)
+        let title = RecordingTime.title(of: metadata)
         SpotlightIndexer.indexRecording(
             id: metadata.id,
             title: title,
@@ -5490,7 +5495,7 @@ public final class AppState: ObservableObject {
         let recording = recordings.first { $0.id == id } ?? liveRecording
         return MeetingExportNaming.fileName(
             recording?.title ?? "",
-            fallback: RecordingsPlaceholder.defaultTitle(for: recording?.startedAt ?? Date())
+            fallback: RecordingTime.moment(recording?.startedAt ?? Date())
         )
     }
 
@@ -5506,7 +5511,7 @@ public final class AppState: ObservableObject {
         ].joined(separator: " · ")
         return MeetingTranscriptFormatter.markdown(
             utterances,
-            title: recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt),
+            title: RecordingTime.title(of: recording),
             subtitle: subtitle,
             note: RecordingsPlaceholder.degradedNote(for: recording),
             speakers: !recording.isImported,
@@ -6795,7 +6800,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Finish downloading the speech model in Settings → Setup first (14 MB speaker model).")
+                message: L10n.tr("Finish downloading the speech model in Settings → About first (14 MB speaker model).")
             ))
             return
         }

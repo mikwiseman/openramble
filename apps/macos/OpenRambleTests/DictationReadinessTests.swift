@@ -34,13 +34,13 @@ final class DictationReadinessTests: XCTestCase {
         XCTAssertTrue(message?.contains("20–40 seconds") == true, "without a deadline it is not clear whether to wait or restart")
     }
 
-    /// Every "go and fix it" points at the one pane that holds the model,
-    /// both permissions and the command-line tool. The microphone is said in
-    /// two words, as the capsule says it: its fix lives in the menu bar.
+    /// Every "go and fix it" points at the pane that holds what is missing.
+    /// The microphone is said in two words, as the capsule says it: its fix
+    /// lives in the menu bar.
     func testScenario003() {
         XCTAssertEqual(reason(microphone: false), "No microphone")
-        XCTAssertTrue(reason(accessibility: false)?.hasSuffix("Open Settings → Setup.") == true)
-        XCTAssertTrue(reason(model: .notInstalled)?.hasSuffix("Open Settings → Setup.") == true)
+        XCTAssertTrue(reason(accessibility: false)?.hasSuffix("Open Settings → Privacy.") == true)
+        XCTAssertTrue(reason(model: .notInstalled)?.hasSuffix("Open Settings → About.") == true)
     }
 
     func testScenario004() {

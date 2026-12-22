@@ -56,9 +56,10 @@ openramble meetings page <id> --notes notes.md --output "<folder>/<title>.html"
 ```
 
 It is one file: the notes, the words, the sound and the fonts are inside, and it
-asks nothing of the internet. `--without-sound` leaves the voice out. If the
-command is unknown, Ramble on this Mac is older than the page: ask the user to
-update it, and give them the notes meanwhile.
+asks nothing of the internet. `--without-sound` leaves the voice out. Exit code
+75 means that Ramble is still writing the words: wait a minute and try again. If
+the command is unknown, Ramble on this Mac is older than the page: ask the user
+to update it, and give them the notes meanwhile.
 
 If the user wanted a page and not a link, stop here and give them the file.
 

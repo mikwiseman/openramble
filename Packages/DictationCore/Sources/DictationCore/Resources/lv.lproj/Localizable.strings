@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Izdzēsiet tos manuāli: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Dzēst šo diktātu";
 "Deleting model" = "Modeļa dzēšana";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Diktēšanai vajadzīga pieejamības atļauja. Atveriet sadaļu Iestatījumi → Iestatīšana.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Diktēšana atcelta. Tās lokālais ieraksts tiks izdzēsts.";
 "Dictation is in progress. Wait for it to finish." = "Notiek diktēšana. Uzgaidiet, līdz tā beigsies.";
 "Dictation is off: grant %@ in System Settings." = "Diktēšana izslēgta: Sistēmas iestatījumos atļaujiet piekļuvi %@.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Lejupielādējiet ivritu iestatījumu sadaļā „Iestatīšana”. Kad Mac tastatūra ir pārslēgta uz ivritu, OpenRamble automātiski klausās ivritā un pārslēdzas atpakaļ, kad maināt tastatūru.";
 "Command-line tool and AI agents" = "Komandrindas rīks un MI aģenti";
 "Install the openramble CLI" = "Instalējiet openramble CLI";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Iestatījumu sadaļā „Iestatīšana” instalējiet komandrindas rīku, lai atšifrētu audio failus vienkāršā tekstā, JSON ar vārdu laikspiedoliem, SRT vai VTT subtitros, vai palaidiet to ar --diarize, lai atzīmētu runātājus.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Izmantojiet atšifrējumus Antigravity, Claude Code un Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Jebkurā ierakstā noklikšķiniet uz „Kopēt aģentam” vai tālāk noklikšķiniet uz „Iestatīt automātiski” — terminālis nav vajadzīgs. OpenRamble spraudnis personalizē jūsu Mac un iPhone vārdnīcu pēc jūsu darba un var automātiski publicēt pabeigtās sapulces Codex Sites, ChatGPT Pages, Claude vai Antigravity artefaktos vai bezsaistes HTML lapās ar klikšķināmu saiti.";
 "Verified local privacy" = "Pārbaudīts lokāls privātums";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Koda redaktori un termināļi saņem vienu vienkāršu rindu. Rakstīšanas lietotnes saņem rindkopas un sarakstus.";
 "Command-line tool" = "Komandrindas rīks";
 "Connect" = "Savienot";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Savienošana pievieno spraudni šajā Mac. Jūsu MI lietotne var iemācīties jūsu vārdus un publicēt izvēlētos ierakstus. Pats Ramble neko nesūta.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nokopēts. %@ bloķē ielīmēšanu. Nospiediet ⌘V.";
 "Copy for agent" = "Kopēt aģentam";
 "Copy prompt" = "Kopēt personalizēšanas uzvedni";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Diktāts saņemts no iPhone.";
 "Didn’t paste while typing is protected." = "Netika ielīmēts, jo rakstīšana ir aizsargāta.";
 "Didn’t paste: %@ is blocking paste." = "Netika ielīmēts: %@ bloķē ielīmēšanu.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lejupielādējiet ivritu iestatījumu sadaļā „Iestatīšana”. Kad Mac tastatūra ir pārslēgta uz ivritu, Ramble automātiski klausās ivritā un pārslēdzas atpakaļ, kad maināt tastatūru.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Vispirms lejupielādējiet runas modeli. Bez tā Ramble nesaprot runu.";
 "Downloading the speech model" = "Modeļa lejupielāde";
 "Downloads once. After that it works without the internet." = "Lejupielādē vienreiz. Pēc tam darbojas bez interneta.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Atļaujiet Ramble mikrofona iestatījumos vai izslēdziet mikrofonu.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Atļaujiet Ramble sadaļā „Screen & System Audio Recording”. Pēc tam atgriezieties šeit un pārbaudiet vēlreiz.";
 "Fewer stray words when the room is loud." = "Tīrākas pauzes ar fona troksni";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Vispirms pabeidziet Ramble Voice lejupielādi sadaļā Iestatījumi → Iestatīšana (runātāju pakotne, 14 MB).";
 "Finish setup…" = "Pabeigt iestatīšanu…";
 "Follows your voice and leaves out everyone else." = "Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem.";
 "Formatted" = "Proza";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ja piekļuve iestatījumos ir atļauta, bet „Mēģināt vēlreiz” joprojām nepalīdz, aizveriet un atkal atveriet Ramble.";
 "If your Mac asks which apps, choose all apps." = "Ja Mac jautā kurām lietotnēm, izvēlieties visas lietotnes.";
 "Import audio or video…" = "Importēt audio vai video…";
-"Install" = "Instalēt komandrindas rīku";
+"Install" = "Instalēt";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Ar vienu klikšķi instalē Ramble spraudni un komandrindas rīku bez termināļa komandām.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Tā audio fails ārpus Ramble tika pārvietots vai izdzēsts. Vienumu var noņemt.";
 "Jump to latest" = "Uz jaunāko";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Ieraksta informācija…";
 "Recovery is off: show files…" = "Atkopšana izslēgta: rādīt failus…";
 "Regenerate summary" = "Apkopot vēlreiz";
-"Reinstall" = "Pārinstalēt komandrindas rīku";
+"Reinstall" = "Pārinstalēt";
 "Relaunch Ramble" = "Restartēt Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Noņem veco Ramble vienumu pieejamības sarakstā un restartē lietotni.";
 "Removing the old entry and relaunching Ramble." = "Noņem veco vienumu un restartē Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Atpazīšanas modelis tiek dzēsts.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelis tiek sagatavots šim Mac. Parasti tas aizņem 20–40 sekundes un notiek tikai vienreiz.";
 "The speech model is still being checked." = "Lejupielādētais modelis vēl tiek pārbaudīts.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Atpazīšanas modelis vēl nav lejupielādēts. Atveriet sadaļu Iestatījumi → Iestatīšana.";
-"The speech model needs repair. Open Settings → Setup." = "Atpazīšanas modelis ir jālabo. Atveriet sadaļu Iestatījumi → Iestatīšana.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice darbojas šajā Mac runas atpazīšanai un runātāju noteikšanai. Audio paliek bezsaistē un nekad neatstāj jūsu datoru.";
 "This Mac cannot run Voice Lock." = "Šis Mac nevar darbināt Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Šajā Ramble kopijā nav komandrindas rīka.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Pēdējoreiz sinhronizēts: %@";
 "Now answer on %@." = "Tagad atbildiet ierīcē %@.";
 "Allow Ramble to use your local network in Settings." = "Iestatījumos atļaujiet Ramble izmantot jūsu lokālo tīklu.";
+"Make a page" = "Izveidot lapu";
+"Me" = "Es";
+"Not recognized" = "Nav atpazīts";
+"The recording, moment by moment" = "Ieraksts, mirkli pa mirklim";
+"Made with Ramble, without the internet." = "Veidots ar Ramble, bez interneta.";
+"Partial transcript" = "Daļēja transkripcija";
+"Speaker %@" = "Runātājs %@";
+"Making the page…" = "Veido lapu…";
+"One file with the words and the sound. It opens in any browser." = "Viens fails ar vārdiem un skaņu. Tas atveras jebkurā pārlūkā.";
+"The page was not made. %@" = "Lapa netika izveidota. %@";
+"This recording has no words yet." = "Šajā ierakstā vēl nav vārdu.";
+"The page could not be drawn." = "Lapu neizdevās uzzīmēt.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Piemēram: “Izveido lapu no mana pēdējā ieraksta un iedod man privātu saiti.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Diktēšanai vajadzīga pieejamības atļauja. Atveriet sadaļu Iestatījumi → Privātums.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Atpazīšanas modelis vēl nav lejupielādēts. Atveriet sadaļu Iestatījumi → Par lietotni.";
+"The speech model needs repair. Open Settings → About." = "Atpazīšanas modelis ir jālabo. Atveriet sadaļu Iestatījumi → Par lietotni.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Vispirms pabeidziet Ramble Voice lejupielādi sadaļā Iestatījumi → Par lietotni (runātāju pakotne, 14 MB).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lejupielādējiet ivritu iestatījumu sadaļā „Par lietotni”. Kad Mac tastatūra ir pārslēgta uz ivritu, Ramble automātiski klausās ivritā un pārslēdzas atpakaļ, kad maināt tastatūru.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Iestatījumu sadaļā „Integrācijas” instalējiet komandrindas rīku, lai atšifrētu audio failus vienkāršā tekstā, JSON ar vārdu laikspiedoliem, SRT vai VTT subtitros, vai palaidiet to ar --diarize, lai atzīmētu runātājus.";

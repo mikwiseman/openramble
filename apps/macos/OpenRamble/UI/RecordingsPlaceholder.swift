@@ -164,9 +164,4 @@ struct RecordingsPlaceholder: Equatable {
         }
         return L10n.tr("Waiting its turn.")
     }
-
-    /// The title a recording shows when the person has not given it one.
-    static func defaultTitle(for startedAt: Date) -> String {
-        startedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
-    }
 }

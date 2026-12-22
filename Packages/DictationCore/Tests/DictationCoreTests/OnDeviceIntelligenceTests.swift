@@ -10,10 +10,10 @@ final class OnDeviceIntelligenceTests: XCTestCase {
             openQuestions: ["Should iOS keyboard default to dark glass?"]
         )
         let md = summary.markdown
-        XCTAssertTrue(md.contains("## Overview\n\nReviewed the Q4 launch checklist."))
+        XCTAssertTrue(md.hasPrefix("Reviewed the Q4 launch checklist.\n\n## Decisions"), "the overview opens it without a heading")
         XCTAssertTrue(md.contains("## Decisions\n\n- Ship v0.47 on Friday."))
-        XCTAssertTrue(md.contains("## Action Items\n\n- [ ] Mik to verify notarization."))
-        XCTAssertTrue(md.contains("## Open Questions\n\n- Should iOS keyboard default to dark glass?"))
+        XCTAssertTrue(md.contains("## Action items\n\n- [ ] Mik to verify notarization."))
+        XCTAssertTrue(md.contains("## Open questions\n\n- Should iOS keyboard default to dark glass?"))
     }
 
     func testMeetingRecordingMetadataDecodesLegacyJSONWithoutSummary() throws {

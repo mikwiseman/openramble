@@ -531,7 +531,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "character.textbox",
                     title: L10n.tr("Optional Hebrew model"),
-                    detail: L10n.tr("Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.")
+                    detail: L10n.tr("Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.")
                 )
             }
 
@@ -539,7 +539,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "chevron.left.forwardslash.chevron.right",
                     title: L10n.tr("Install the openramble CLI"),
-                    detail: L10n.tr("In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.")
+                    detail: L10n.tr("In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(

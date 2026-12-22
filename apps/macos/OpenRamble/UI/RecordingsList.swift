@@ -469,7 +469,7 @@ struct RecordingRow: View {
                         TextField(
                             L10n.tr("Recording name"),
                             text: editingTitle,
-                            prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
+                            prompt: Text(RecordingTime.moment(recording.startedAt))
                         )
                         .textFieldStyle(.plain)
                         .bauspiel(Bauspiel.Typography.label)
@@ -524,7 +524,7 @@ struct RecordingRow: View {
         .padding(.horizontal, 2)
         .help(recording.startedAt.formatted(Date.FormatStyle(date: .complete, time: .standard, locale: L10n.shared.language.locale)))
         .accessibilityElement(children: isEditing ? .contain : .ignore)
-        .accessibilityLabel(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
+        .accessibilityLabel(RecordingTime.title(of: recording))
         .accessibilityValue(accessibilityValue)
     }
 

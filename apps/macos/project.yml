@@ -188,6 +188,10 @@ targets:
         NSLocalNetworkUsageDescription: >-
           Ramble looks for your own devices, to keep your dictionary and your
           numbers the same. Nothing goes over the internet.
+        # Asked when the first page of a recording is made, never before.
+        NSDownloadsFolderUsageDescription: >-
+          When you make a page of a recording, Ramble puts it in your
+          Downloads folder.
         NSHumanReadableCopyright: "© 2026 Mik Wiseman. MIT."
 
         # --- Updates (Sparkle) ---
@@ -230,11 +234,20 @@ targets:
       - path: OpenRamble/System/DictationHistoryStore.swift
       - path: OpenRamble/System/ReplacementsStore.swift
       - path: OpenRamble/System/SnippetsStore.swift
+      # `openramble meetings page` makes the page that the app makes.
+      - path: OpenRamble/System/MeetingStore.swift
+      - path: OpenRamble/System/MeetingAudioExporter.swift
+      - path: OpenRamble/System/RecordingPage.swift
+      - path: OpenRamble/UI/RecordingTime.swift
     dependencies:
       - package: DictationCore
         product: DictationCore
+      - package: DictationCore
+        product: DictationAudio
       - package: LocalASR
         product: LocalASR
+      - package: RambleCoreFFI
+        product: RambleCore
     settings:
       base:
         # OpenRamble and openramble collide on case-insensitive volumes.

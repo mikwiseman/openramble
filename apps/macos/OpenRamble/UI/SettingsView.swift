@@ -55,7 +55,7 @@ struct SettingsView: View {
                 .tag(candidate)
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 156, ideal: 185, max: 240)
+            .navigationSplitViewColumnWidth(min: 184, ideal: 196, max: 240)
         } detail: {
             detail
                 .background { NeutralSurface() }

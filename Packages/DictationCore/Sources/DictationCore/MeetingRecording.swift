@@ -208,24 +208,26 @@ public struct MeetingSummary: Codable, Sendable, Equatable {
         generatedAt = try c.decodeIfPresent(Date.self, forKey: .generatedAt) ?? Date()
     }
 
-    /// Clean Markdown representation ready to copy into Notes, Notion, or an agent prompt.
+    /// As Markdown, with its headings in the person's language: for the
+    /// clipboard, an agent, or above the words of a page. The overview opens it
+    /// and needs no heading.
     public var markdown: String {
         var sections: [String] = []
         let trimmedOverview = overview.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedOverview.isEmpty {
-            sections.append("## Overview\n\n\(trimmedOverview)")
+            sections.append(trimmedOverview)
         }
         let cleanDecisions = decisions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !cleanDecisions.isEmpty {
-            sections.append("## Decisions\n\n" + cleanDecisions.map { "- \($0)" }.joined(separator: "\n"))
+            sections.append("## \(L10n.tr("Decisions"))\n\n" + cleanDecisions.map { "- \($0)" }.joined(separator: "\n"))
         }
         let cleanActions = actionItems.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !cleanActions.isEmpty {
-            sections.append("## Action Items\n\n" + cleanActions.map { "- [ ] \($0)" }.joined(separator: "\n"))
+            sections.append("## \(L10n.tr("Action items"))\n\n" + cleanActions.map { "- [ ] \($0)" }.joined(separator: "\n"))
         }
         let cleanQuestions = openQuestions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !cleanQuestions.isEmpty {
-            sections.append("## Open Questions\n\n" + cleanQuestions.map { "- \($0)" }.joined(separator: "\n"))
+            sections.append("## \(L10n.tr("Open questions"))\n\n" + cleanQuestions.map { "- \($0)" }.joined(separator: "\n"))
         }
         return sections.joined(separator: "\n\n")
     }

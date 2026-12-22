@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "Ramble používá kameru, jen když u záznamu obrazovky zapnete kolečko kamery. Video zůstává na tomto Macu.";
 "NSScreenCaptureUsageDescription" = "Ramble nahrává monitor, který vyberete při spuštění záznamu obrazovky. Video zůstává na tomto Macu.";
 "NSLocalNetworkUsageDescription" = "Ramble hledá vaše zařízení, aby na všech byl stejný slovník a stejná čísla. Přes internet nejde nic.";
+"NSDownloadsFolderUsageDescription" = "Když vytvoříte stránku z nahrávky, Ramble ji uloží do vaší složky Stahování.";

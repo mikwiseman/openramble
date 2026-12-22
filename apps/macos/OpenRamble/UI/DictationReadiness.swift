@@ -24,7 +24,7 @@ enum DictationReadiness {
         engineWasReadyBefore: Bool = false
     ) -> String? {
         guard accessibilityGranted else {
-            return L10n.tr("Dictation needs Accessibility access. Open Settings → Setup.")
+            return L10n.tr("Dictation needs Accessibility access. Open Settings → Privacy.")
         }
         guard microphoneGranted else {
             return L10n.mac("No microphone")
@@ -32,7 +32,7 @@ enum DictationReadiness {
 
         switch modelState {
         case .notInstalled:
-            return L10n.tr("The speech model isn’t downloaded yet. Open Settings → Setup.")
+            return L10n.tr("The speech model isn’t downloaded yet. Open Settings → About.")
         case .downloading:
             return L10n.tr("The speech model is still downloading.")
         case .verifying:
@@ -40,7 +40,7 @@ enum DictationReadiness {
         case .deleting:
             return L10n.tr("The speech model is being deleted.")
         case .repairRequired, .failed:
-            return L10n.tr("The speech model needs repair. Open Settings → Setup.")
+            return L10n.tr("The speech model needs repair. Open Settings → About.")
         case .ready:
             break
         }

@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Poista ne käsin: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Poista tämä sanelu";
 "Deleting model" = "Poistetaan mallia";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Sanelu tarvitsee Käyttöapu-oikeuden. Avaa Asetukset → Käyttöönotto.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Sanelu kumottu. Sen paikallinen äänitallenne poistetaan pian.";
 "Dictation is in progress. Wait for it to finish." = "Sanelu on käynnissä. Odota, että se päättyy.";
 "Dictation is off: grant %@ in System Settings." = "Sanelu ei ole käytössä. Salli Järjestelmäasetuksissa: %@.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Lataa heprea asetusten Käyttöönotto-kohdassa. Kun Macin näppäimistönä on heprea, OpenRamble kuuntelee automaattisesti hepreaa ja vaihtaa takaisin, kun vaihdat näppäimistöä.";
 "Command-line tool and AI agents" = "Komentorivityökalu ja tekoälyagentit";
 "Install the openramble CLI" = "Asenna openramble-komentorivityökalu";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Asenna komentorivityökalu asetusten Käyttöönotto-kohdassa, niin voit muuntaa äänitiedostoja pelkäksi tekstiksi, JSONiksi sanakohtaisin aikaleimoin tai SRT- ja VTT-tekstityksiksi. Puhujamerkinnät saat valinnalla --diarize.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Käytä tekstimuunnoksia Antigravityssä, Claude Codessa ja Codexissa";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Klikkaa minkä tahansa tallenteen kohdalla Kopioi agentille tai klikkaa alta Määritä automaattisesti – päätettä ei tarvita. OpenRamble-laajennus personoi Macin ja iPhonen sanaston työsi perusteella ja voi julkaista valmiit kokoukset automaattisesti Codex Sitesiin, ChatGPT Pagesiin, Clauden tai Antigravityn artefakteihin tai paikallisiksi HTML-sivuiksi klikattavan linkin kera.";
 "Verified local privacy" = "Todennettu paikallinen tietosuoja";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Koodieditorit ja päätteet saavat pelkän rivin. Kirjoitussovellukset saavat kappaleita ja listoja.";
 "Command-line tool" = "Komentorivityökalu";
 "Connect" = "Yhdistä";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Yhdistäminen lisää laajennuksen tähän Maciin. Tekoälysovelluksesi voi oppia nimesi ja julkaista valitsemasi tallenteet. Ramble itse ei lähetä mitään.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopioitu. %@ estää liittämisen. Liitä painamalla ⌘V.";
 "Copy for agent" = "Kopioi agentille";
 "Copy prompt" = "Kopioi personointikehote";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Sanelu vastaanotettu iPhonesta.";
 "Didn’t paste while typing is protected." = "Ei sijoitettu, koska kirjoittaminen on suojattu.";
 "Didn’t paste: %@ is blocking paste." = "Ei liitetty: %@ estää liittämisen.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lataa heprea asetusten Käyttöönotto-kohdassa. Kun Macin näppäimistönä on heprea, Ramble kuuntelee automaattisesti hepreaa ja vaihtaa takaisin, kun vaihdat näppäimistöä.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Lataa ensin puhemalli. Ilman sitä Ramble ei ymmärrä puhetta.";
 "Downloading the speech model" = "Ladataan mallia";
 "Downloads once. After that it works without the internet." = "Ladataan kerran. Sen jälkeen toimii ilman internetiä.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Salli Ramble Mikrofoni-asetuksissa tai laita mikrofoni pois päältä.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Salli Ramble kohdassa ”Näytön ja järjestelmän äänen tallennus”. Palaa sitten tänne tarkistamaan uudelleen.";
 "Fewer stray words when the room is loud." = "Siistimmät meluisat tauot";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Lataa ensin Ramble Voice loppuun kohdassa Asetukset → Käyttöönotto (puhujapaketti 14 Mt).";
 "Finish setup…" = "Viimeistele käyttöönotto…";
 "Follows your voice and leaves out everyone else." = "Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä.";
 "Formatted" = "Proosa";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jos lupa on annettu asetuksissa, mutta ”Yritä uudelleen” ei auta, lopeta Ramble ja avaa se uudelleen.";
 "If your Mac asks which apps, choose all apps." = "Jos Mac kysyy mille sovelluksille, valitse kaikki sovellukset.";
 "Import audio or video…" = "Tuo ääni tai video…";
-"Install" = "Asenna komentorivityökalu";
+"Install" = "Asenna";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Asentaa Ramble-laajennuksen ja komentorivityökalun yhdellä klikkauksella ilman päätekomentoja.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Sen äänitiedosto on siirretty tai poistettu Ramblen ulkopuolella. Merkinnän voi poistaa.";
 "Jump to latest" = "Siirry uusimpaan";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Tallenteen tiedot…";
 "Recovery is off: show files…" = "Palautus on pois päältä: näytä tiedostot…";
 "Regenerate summary" = "Luo yhteenveto uudelleen";
-"Reinstall" = "Asenna komentorivityökalu uudelleen";
+"Reinstall" = "Asenna uudelleen";
 "Relaunch Ramble" = "Avaa Ramble uudelleen";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Poistaa Ramblen vanhan Käyttöapu-merkinnän ja avaa apin uudelleen.";
 "Removing the old entry and relaunching Ramble." = "Poistetaan vanha merkintä ja avataan Ramble uudelleen.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Puhemallia poistetaan.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Mallia valmistellaan tälle Macille. Tämä kestää yleensä 20–40 sekuntia ja tehdään vain kerran.";
 "The speech model is still being checked." = "Ladattua mallia tarkistetaan vielä.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Puhemallia ei ole vielä ladattu. Avaa Asetukset → Käyttöönotto.";
-"The speech model needs repair. Open Settings → Setup." = "Puhemalli pitää korjata. Avaa Asetukset → Käyttöönotto.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice tunnistaa puheen ja puhujat tällä Macilla. Ääni ei tarvitse verkkoa eikä koskaan poistu tietokoneeltasi.";
 "This Mac cannot run Voice Lock." = "Tämä Mac ei voi käyttää Voice Lockia.";
 "This copy of Ramble does not contain the command-line tool." = "Tässä Ramblen kopiossa ei ole komentorivityökalua.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Synkronoitu viimeksi: %@";
 "Now answer on %@." = "Vastaa nyt laitteessa %@.";
 "Allow Ramble to use your local network in Settings." = "Salli Ramblen käyttää lähiverkkoasi asetuksissa.";
+"Make a page" = "Tee sivu";
+"Me" = "Minä";
+"Not recognized" = "Ei tunnistettu";
+"The recording, moment by moment" = "Tallenne, hetki hetkeltä";
+"Made with Ramble, without the internet." = "Tehty Ramblella, ilman internetiä.";
+"Partial transcript" = "Osittainen litterointi";
+"Speaker %@" = "Puhuja %@";
+"Making the page…" = "Tehdään sivua…";
+"One file with the words and the sound. It opens in any browser." = "Yksi tiedosto, jossa ovat sanat ja ääni. Se aukeaa missä tahansa selaimessa.";
+"The page was not made. %@" = "Sivua ei syntynyt. %@";
+"This recording has no words yet." = "Tässä tallenteessa ei ole vielä sanoja.";
+"The page could not be drawn." = "Sivua ei voitu piirtää.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Esimerkiksi: ”Tee viimeisimmästä tallenteestani sivu ja anna minulle yksityinen linkki.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Sanelu tarvitsee Käyttöapu-oikeuden. Avaa Asetukset → Tietosuoja.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Puhemallia ei ole vielä ladattu. Avaa Asetukset → Tietoja.";
+"The speech model needs repair. Open Settings → About." = "Puhemalli pitää korjata. Avaa Asetukset → Tietoja.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Lataa ensin Ramble Voice loppuun kohdassa Asetukset → Tietoja (puhujapaketti 14 Mt).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lataa heprea asetusten Tietoja-kohdassa. Kun Macin näppäimistönä on heprea, Ramble kuuntelee automaattisesti hepreaa ja vaihtaa takaisin, kun vaihdat näppäimistöä.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Asenna komentorivityökalu asetusten Integraatiot-kohdassa, niin voit muuntaa äänitiedostoja pelkäksi tekstiksi, JSONiksi sanakohtaisin aikaleimoin tai SRT- ja VTT-tekstityksiksi. Puhujamerkinnät saat valinnalla --diarize.";

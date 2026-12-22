@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Verwijder ze handmatig: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Verwijder dit dictaat";
 "Deleting model" = "Model verwijderen";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Dicteren heeft toegang tot Toegankelijkheid nodig. Open Instellingen → Installatie.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Dictaat geannuleerd. De lokale audio wordt binnenkort verwijderd.";
 "Dictation is in progress. Wait for it to finish." = "Er wordt nog gedicteerd. Wacht tot dat klaar is.";
 "Dictation is off: grant %@ in System Settings." = "Dicteren staat uit: geef %@ in Systeeminstellingen.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebreeuws in Instellingen bij Installatie. Staat je toetsenbord op Hebreeuws, dan luistert OpenRamble automatisch in het Hebreeuws en schakelt terug als je van toetsenbord wisselt.";
 "Command-line tool and AI agents" = "Opdrachtregeltool en AI-agents";
 "Install the openramble CLI" = "Installeer de openramble-CLI";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installeer in Instellingen bij Installatie de opdrachtregeltool om audiobestanden te transcriberen naar platte tekst, JSON met tijdstempels per woord, of SRT- of VTT-ondertitels. Gebruik --diarize voor sprekerlabels.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Gebruik transcripties met Antigravity, Claude Code en Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Klik bij een opname op “Kopieer voor agent”, of klik hieronder op “Stel automatisch in”, zonder terminal. De OpenRamble-plug-in stemt het woordenboek op je Mac en iPhone af op je werk en kan afgeronde vergaderingen automatisch publiceren naar Codex Sites, ChatGPT Pages, Claude- of Antigravity-artefacten, of offline HTML-pagina’s met een klikbare link.";
 "Verified local privacy" = "Aantoonbaar lokale privacy";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Code-editors en terminals krijgen één platte regel. Schrijfapps krijgen alinea’s en lijsten.";
 "Command-line tool" = "Opdrachtregeltool";
 "Connect" = "Verbinden";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Verbinden voegt een plug-in toe op deze Mac. Je AI-app kan dan je namen leren en gekozen opnamen publiceren. Ramble zelf verstuurt nog steeds niets.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Gekopieerd. %@ blokkeert plakken. Druk op ⌘V.";
 "Copy for agent" = "Kopieer voor agent";
 "Copy prompt" = "Kopieer personalisatieprompt";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Dictaat van iPhone ontvangen.";
 "Didn’t paste while typing is protected." = "Niet geplakt: typen is beveiligd.";
 "Didn’t paste: %@ is blocking paste." = "Niet geplakt: %@ blokkeert plakken.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebreeuws in Instellingen bij Installatie. Staat je toetsenbord op Hebreeuws, dan luistert Ramble automatisch in het Hebreeuws en schakelt terug als je van toetsenbord wisselt.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Download eerst het spraakmodel. Zonder dat model kan Ramble je niet verstaan.";
 "Downloading the speech model" = "Model downloaden";
 "Downloads once. After that it works without the internet." = "Wordt één keer gedownload. Werkt daarna zonder internet.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Zet Ramble aan in de microfooninstellingen of zet de microfoon uit.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Zet Ramble aan bij “Scherm- en systeemaudio-opname”. Kom dan hier terug om opnieuw te controleren.";
 "Fewer stray words when the room is loud." = "Schonere pauzes bij achtergrondgeluid";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Rond eerst de download van Ramble Voice af in Instellingen → Installatie (14 MB voor sprekerherkenning).";
 "Finish setup…" = "Rond installatie af…";
 "Follows your voice and leaves out everyone else." = "Richt zich op jouw stem. Zet dit uit om samen te praten.";
 "Formatted" = "Lopende tekst";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Staat de toegang aan in Instellingen en werkt “Probeer opnieuw” nog steeds niet? Stop Ramble dan en open het opnieuw.";
 "If your Mac asks which apps, choose all apps." = "Als je Mac vraagt voor welke apps, kies dan alle apps.";
 "Import audio or video…" = "Importeer audio of video…";
-"Install" = "Installeer opdrachtregeltool";
+"Install" = "Installeer";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Installeert de Ramble-plug-in en opdrachtregeltool met één klik, zonder terminalopdrachten.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Het audiobestand is buiten Ramble verplaatst of verwijderd. Je kunt dit item verwijderen.";
 "Jump to latest" = "Ga naar nieuwste";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Opnamegegevens…";
 "Recovery is off: show files…" = "Herstel staat uit: toon bestanden…";
 "Regenerate summary" = "Maak nieuwe samenvatting";
-"Reinstall" = "Installeer opdrachtregeltool opnieuw";
+"Reinstall" = "Installeer opnieuw";
 "Relaunch Ramble" = "Start Ramble opnieuw";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Verwijdert de oude vermelding van Ramble bij Toegankelijkheid en start de app opnieuw.";
 "Removing the old entry and relaunching Ramble." = "Oude vermelding verwijderen en Ramble opnieuw starten.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Het spraakmodel wordt verwijderd.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Het model wordt klaargemaakt voor deze Mac. Dat duurt meestal 20–40 seconden en gebeurt maar één keer.";
 "The speech model is still being checked." = "Het gedownloade model wordt nog gecontroleerd.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Het spraakmodel is nog niet gedownload. Open Instellingen → Installatie.";
-"The speech model needs repair. Open Settings → Setup." = "Het spraakmodel moet worden hersteld. Open Instellingen → Installatie.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice draait op deze Mac voor spraak- en sprekerherkenning. Audio blijft offline en verlaat nooit je computer.";
 "This Mac cannot run Voice Lock." = "Deze Mac kan Voice Lock niet uitvoeren.";
 "This copy of Ramble does not contain the command-line tool." = "Deze kopie van Ramble bevat de opdrachtregeltool niet.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Laatst gesynchroniseerd: %@";
 "Now answer on %@." = "Antwoord nu op %@.";
 "Allow Ramble to use your local network in Settings." = "Geef Ramble in Instellingen toegang tot je lokale netwerk.";
+"Make a page" = "Pagina maken";
+"Me" = "Ik";
+"Not recognized" = "Niet herkend";
+"The recording, moment by moment" = "De opname, moment voor moment";
+"Made with Ramble, without the internet." = "Gemaakt met Ramble, zonder internet.";
+"Partial transcript" = "Gedeeltelijk transcript";
+"Speaker %@" = "Spreker %@";
+"Making the page…" = "Pagina wordt gemaakt…";
+"One file with the words and the sound. It opens in any browser." = "Eén bestand met de woorden en het geluid. Het opent in elke browser.";
+"The page was not made. %@" = "De pagina is niet gemaakt. %@";
+"This recording has no words yet." = "Deze opname heeft nog geen woorden.";
+"The page could not be drawn." = "De pagina kon niet worden getekend.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Bijvoorbeeld: “Maak een pagina van mijn laatste opname en geef me een privélink.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Dicteren heeft toegang tot Toegankelijkheid nodig. Open Instellingen → Privacy.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Het spraakmodel is nog niet gedownload. Open Instellingen → Info.";
+"The speech model needs repair. Open Settings → About." = "Het spraakmodel moet worden hersteld. Open Instellingen → Info.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Rond eerst de download van Ramble Voice af in Instellingen → Info (14 MB voor sprekerherkenning).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebreeuws in Instellingen bij Info. Staat je toetsenbord op Hebreeuws, dan luistert Ramble automatisch in het Hebreeuws en schakelt terug als je van toetsenbord wisselt.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installeer in Instellingen bij Integraties de opdrachtregeltool om audiobestanden te transcriberen naar platte tekst, JSON met tijdstempels per woord, of SRT- of VTT-ondertitels. Gebruik --diarize voor sprekerlabels.";

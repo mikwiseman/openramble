@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "Ramble kasutab kaamerat ainult siis, kui lülitate ekraanisalvestuse jaoks sisse kaameramulli. Video jääb sellesse Maci.";
 "NSScreenCaptureUsageDescription" = "Ramble salvestab ekraani, mille valite ekraanisalvestust alustades. Video jääb sellesse Maci.";
 "NSLocalNetworkUsageDescription" = "Ramble otsib teie seadmeid, et sõnastik ja arvud oleksid kõigis ühesugused. Interneti kaudu ei liigu midagi.";
+"NSDownloadsFolderUsageDescription" = "Kui teete salvestisest lehe, paneb Ramble selle teie allalaadimiste kausta.";

@@ -3725,25 +3725,25 @@
               "few": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld диктора"
+                  "value": "%lld голоса"
                 }
               },
               "many": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld дикторов"
+                  "value": "%lld голосов"
                 }
               },
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld диктор"
+                  "value": "%lld голос"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld диктора"
+                  "value": "%lld голоса"
                 }
               }
             }
@@ -7104,7 +7104,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adjon hozzá neveket és szakszavakat, hogy az Ramble helyesen írja őket, valamint rövid kifejezéseket, amelyekből hosszabb szöveg lesz. Mindezt a Beállítások „Saját szavak” részében találja."
+            "value": "Adjon hozzá neveket és szakszavakat, hogy a Ramble helyesen írja őket, valamint rövid kifejezéseket, amelyekből hosszabb szöveg lesz. Mindezt a Beállítások „Saját szavak” részében találja."
           }
         },
         "it": {
@@ -7258,7 +7258,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adja hozzá az Ramble vezérlőjét a Vezérlőközponthoz vagy a Zárolási képernyőhöz, és feloldás nélkül indíthat és állíthat le diktálásokat."
+            "value": "Adja hozzá a Ramble vezérlőjét a Vezérlőközponthoz vagy a Zárolási képernyőhöz, és feloldás nélkül indíthat és állíthat le diktálásokat."
           }
         },
         "it": {
@@ -27470,7 +27470,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Определить дикторов"
+            "value": "Различить голоса"
           }
         },
         "sk": {
@@ -36106,7 +36106,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyissa meg az Ramble-t a listában, és kapcsolja be a „Teljes hozzáférés engedélyezése” lehetőséget."
+            "value": "Nyissa meg a Ramble-t a listában, és kapcsolja be a „Teljes hozzáférés engedélyezése” lehetőséget."
           }
         },
         "it": {
@@ -36414,7 +36414,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyissa meg egyszer az Ramble-t, hogy engedélyezze a mikrofont."
+            "value": "Nyissa meg egyszer a Ramble-t, hogy engedélyezze a mikrofont."
           }
         },
         "it": {
@@ -41828,7 +41828,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az Ramble csak felvétel közben hallja Önt."
+            "value": "A Ramble csak felvétel közben hallja Önt."
           }
         },
         "it": {
@@ -41982,7 +41982,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az Ramble még egyszer meghallgatja a hangfelvételt. Az új szöveg felváltja a mostanit, az Ön módosításaival együtt."
+            "value": "A Ramble még egyszer meghallgatja a hangfelvételt. Az új szöveg felváltja a mostanit, az Ön módosításaival együtt."
           }
         },
         "it": {
@@ -47912,7 +47912,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поделитесь голосовым или видео с Ramble и получите текст. Функция определения говорящих затем подпишет, кто что сказал."
+            "value": "Поделитесь голосовым или видео с Ramble и получите текст. Кнопка «Различить голоса» подпишет, кто что сказал."
           }
         },
         "sk": {
@@ -48012,7 +48012,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bármely hang- vagy videoüzenetet megoszthat az Ramble-lel egy másik alkalmazás Megosztás menüjéből, vagy nyomja meg a Továbbiak gombot, és válassza a „Hangfájl megnyitása” lehetőséget."
+            "value": "Bármely hang- vagy videoüzenetet megoszthat a Ramble-lel egy másik alkalmazás Megosztás menüjéből, vagy nyomja meg a Továbbiak gombot, és válassza a „Hangfájl megnyitása” lehetőséget."
           }
         },
         "it": {
@@ -50654,7 +50654,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beszéljen bármelyiken. Az Ramble magától felismeri, melyik az."
+            "value": "Beszéljen bármelyiken. A Ramble magától felismeri, melyik az."
           }
         },
         "it": {
@@ -50862,7 +50862,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктор %lld"
+            "value": "Собеседник %lld"
           }
         },
         "sk": {
@@ -51022,7 +51022,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спикеры определены."
+            "value": "Голоса различены."
           }
         },
         "sk": {
@@ -51952,7 +51952,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Распознавание речи, определение дикторов, сниппеты и переписывание работают на этом %@. Нет ни аккаунта, ни аналитики, ни телеметрии."
+            "value": "Распознавание речи, различение голосов, сниппеты и переписывание работают на этом %@. Нет ни аккаунта, ни аналитики, ни телеметрии."
           }
         },
         "sk": {
@@ -54999,7 +54999,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppintson az „Új billentyűzet hozzáadása” elemre, és válassza az Ramble-t."
+            "value": "Koppintson az „Új billentyűzet hozzáadása” elemre, és válassza a Ramble-t."
           }
         },
         "it": {
@@ -62351,7 +62351,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось скачать модель дикторов."
+            "value": "Не удалось скачать модель, различающую голоса."
           }
         },
         "sk": {
@@ -72065,7 +72065,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezen az eszközön leírja a hangfájlban elhangzott szavakat. A fájl diktálásként megmarad az Ramble-ben."
+            "value": "Ezen az eszközön leírja a hangfájlban elhangzott szavakat. A fájl diktálásként megmarad a Ramble-ben."
           }
         },
         "it": {
