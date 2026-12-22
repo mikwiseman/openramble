@@ -62,26 +62,40 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(policy.profile(for: target("com.example.custom")), .prose)
     }
 
-    func testCasualLowercasesSentenceStartsAndDropsTrailingPeriod() {
+    /// A message in a chat reads the way it was said, with its capitals. Only
+    /// the full stop at its end goes, because nobody types one there.
+    func testCasualKeepsCapitalsAndDropsTheLastFullStop() {
         let pipeline = TextPipeline(
-            replacements: [
-                DictionaryReplacement(spoken: "open ramble", written: "OpenRamble"),
-                DictionaryReplacement(spoken: "mik", written: "Mik"),
-            ],
+            replacements: [DictionaryReplacement(spoken: "open ramble", written: "OpenRamble")],
             mode: .prose,
             toneProfile: .casual
         )
 
-        XCTAssertEqual(pipeline.run("Hey there.").output.text, "hey there")
-        XCTAssertEqual(pipeline.run("What do you think?").output.text, "what do you think?")
-        XCTAssertEqual(pipeline.run("Ship it now!").output.text, "ship it now!")
-        XCTAssertEqual(pipeline.run("I think I'm ready.").output.text, "I think I'm ready")
-        XCTAssertEqual(pipeline.run("API looks good.").output.text, "API looks good")
+        XCTAssertEqual(pipeline.run("Hey there.").output.text, "Hey there")
+        XCTAssertEqual(pipeline.run("What do you think?").output.text, "What do you think?")
+        XCTAssertEqual(pipeline.run("Ship it now!").output.text, "Ship it now!")
         XCTAssertEqual(pipeline.run("Open ramble works on iOS.").output.text, "OpenRamble works on iOS")
-        XCTAssertEqual(pipeline.run("Mik is coming. Can we meet on Monday?").output.text, "Mik is coming. can we meet on Monday?")
-        XCTAssertEqual(pipeline.run("Sure, wait...").output.text, "sure, wait...")
-        XCTAssertEqual(pipeline.run("Привет, как дела.").output.text, "привет, как дела")
-        XCTAssertEqual(pipeline.run("Поговорим с Alex. Запусти API.").output.text, "поговорим с Alex. запусти API")
+        XCTAssertEqual(pipeline.run("Mik is coming. Can we meet on Monday?").output.text, "Mik is coming. Can we meet on Monday?")
+        XCTAssertEqual(pipeline.run("Sure, wait...").output.text, "Sure, wait...")
+        XCTAssertEqual(pipeline.run("Привет, как дела.").output.text, "Привет, как дела")
+        XCTAssertEqual(pipeline.run("Поговорим с Alex. Запусти API.").output.text, "Поговорим с Alex. Запусти API")
+    }
+
+    /// The recognizer sometimes writes a whole take without one capital.
+    func testCasualCapitalizesWhatTheRecognizerLeftSmall() {
+        let pipeline = TextPipeline(mode: .prose, toneProfile: .casual)
+        XCTAssertEqual(pipeline.run("привет. скинул презентацию").output.text, "Привет. Скинул презентацию")
+        XCTAssertEqual(pipeline.run("just to clarify, i think so").output.text, "Just to clarify, I think so")
+    }
+
+    /// Wherever the words go by themselves, they begin with a capital letter.
+    func testNoAppGetsASmallFirstLetterByItself() {
+        for category in ApplicationCategory.allCases {
+            let profile = ToneProfile.defaultProfile(for: category)
+            let pipeline = TextPipeline(mode: category.defaultMode, toneProfile: profile)
+            XCTAssertEqual(pipeline.run("Hello there").output.text, "Hello there", "\(category)")
+            XCTAssertEqual(pipeline.run("hello there").output.text, "Hello there", "\(category)")
+        }
     }
 
     func testProsePreservesStandardCapitalizationAndParagraphs() {
@@ -99,19 +113,19 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(prose.run("So do I. we agree.").output.text, "So do I. We agree.")
 
         let casual = TextPipeline(mode: .prose, toneProfile: .casual)
-        XCTAssertEqual(casual.run("Call Dr. Smith. We can go.").output.text, "call Dr. Smith. we can go")
+        XCTAssertEqual(casual.run("Call Dr. Smith. we can go.").output.text, "Call Dr. Smith. We can go")
     }
 
     func testCodeTerminalProducesSingleLineWithoutTrailingPunctuation() {
         let pipeline = TextPipeline(mode: .verbatim, toneProfile: .codeTerminal)
-        XCTAssertEqual(pipeline.run("git status.").output.text, "git status")
-        XCTAssertEqual(pipeline.run("run tests.\u{2029}then build.").output.text, "run tests. then build")
-        XCTAssertEqual(pipeline.run("check ./scripts/check.sh.").output.text, "check ./scripts/check.sh")
-        XCTAssertEqual(pipeline.run("echo hello;").output.text, "echo hello")
-        XCTAssertEqual(pipeline.run("is this broken?").output.text, "is this broken?")
-        XCTAssertEqual(pipeline.run("wait...").output.text, "wait...")
-        XCTAssertEqual(pipeline.run("first line\n\nsecond line.").output.text, "first line second line")
-        XCTAssertEqual(pipeline.run("npm test, --watch").output.text, "npm test, --watch")
+        XCTAssertEqual(pipeline.run("git status.").output.text, "Git status")
+        XCTAssertEqual(pipeline.run("run tests.\u{2029}then build.").output.text, "Run tests. then build")
+        XCTAssertEqual(pipeline.run("check ./scripts/check.sh.").output.text, "Check ./scripts/check.sh")
+        XCTAssertEqual(pipeline.run("echo hello;").output.text, "Echo hello")
+        XCTAssertEqual(pipeline.run("is this broken?").output.text, "Is this broken?")
+        XCTAssertEqual(pipeline.run("wait...").output.text, "Wait...")
+        XCTAssertEqual(pipeline.run("first line\n\nsecond line.").output.text, "First line second line")
+        XCTAssertEqual(pipeline.run("npm test, --watch").output.text, "Npm test, --watch")
     }
 
     func testLiteralReturnsRawTranscriptUnchanged() {

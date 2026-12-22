@@ -2311,7 +2311,7 @@ pub(crate) mod tests {
         assert_eq!(outcome, Outcome::Inserted);
         let rows = dictation.history().load();
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].text, "sounds good to me");
+        assert_eq!(rows[0].text, "Sounds good to me");
         assert_eq!(dictation.roadmap().numbers().words, 4);
 
         let _ = std::fs::remove_dir_all(&root);
@@ -2357,7 +2357,7 @@ pub(crate) mod tests {
             ),
             Outcome::Inserted
         );
-        assert_eq!(dictation.history().load()[0].text, "sounds good to me");
+        assert_eq!(dictation.history().load()[0].text, "Sounds good to me");
 
         // Per-app override -> Prose for Slack (overrides Auto's Casual)
         assert_eq!(
@@ -2394,7 +2394,7 @@ pub(crate) mod tests {
         );
         assert_eq!(
             dictation.history().load()[0].text,
-            "cargo test --all-targets"
+            "Cargo test --all-targets"
         );
 
         // Per-app override -> Literal for Obsidian (zero cleanup, keeps fillers & casing)

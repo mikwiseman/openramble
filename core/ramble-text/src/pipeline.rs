@@ -44,6 +44,7 @@ use crate::lists;
 use crate::name_spelling;
 use crate::phonetic;
 use crate::polish;
+use crate::pronoun;
 use crate::punctuation;
 use crate::snippets::{self, VoiceSnippet};
 use crate::span::{self, ProtectedSpan};
@@ -391,9 +392,9 @@ impl TextPipeline {
 
         // Stage 7: folding typography outside spans.
         let folded = typography::fold(&listed, &span::detect(&listed));
-        // Stage 8: the polisher, which recomputes spans itself.
-        let capitalize_first = self.tone_profile != Some(ToneProfile::CodeTerminal);
-        let polished = polish::polish_with_options(&folded, capitalize_first);
+        // Stage 8: the polisher, which recomputes spans itself. The English "I"
+        // gets its capital here, with the first letter of the take.
+        let polished = polish::polish(&pronoun::capitalize(&folded));
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
@@ -406,12 +407,7 @@ impl TextPipeline {
         // Stage 8.3: deterministic tone & casing profile (zero-LLM), before
         // voice snippets so snippet expansions stay verbatim.
         let toned = if let Some(profile) = self.tone_profile {
-            let terms: Vec<&str> = self
-                .replacements
-                .iter()
-                .map(|replacement| replacement.written.as_str())
-                .collect();
-            tone::apply(&restored, profile, &terms, &span::detect(&restored))
+            tone::apply(&restored, profile, &span::detect(&restored))
         } else {
             restored
         };
