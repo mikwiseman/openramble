@@ -154,10 +154,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The other devices are looked for only while the app is on the screen. */
+    /** The other devices are looked for only while the app is on the screen. A waiting download tries again. */
     override fun onStart() {
         super.onStart()
         container.devices.tell(DeviceEvent.Start)
+        container.modelSetup.stopWaiting()
     }
 
     override fun onStop() {
