@@ -640,6 +640,7 @@ struct TakeView: View {
                 Text("Notes")
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(notes) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         if let offset = note.offsetSeconds {

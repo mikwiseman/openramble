@@ -323,6 +323,7 @@ struct HomeView: View {
         .disabled(active)
         .accessibilityLabel("Voice Lock")
         .accessibilityValue(Text(onlyMe ? "Only me" : "Everyone here"))
+        .accessibilityInputLabels([Text(onlyMe ? "Only me" : "Everyone here"), Text("Voice Lock")])
         .accessibilityIdentifier("voice-lock")
     }
 

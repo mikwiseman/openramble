@@ -603,6 +603,7 @@ struct IOSFeatureGuideContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .inItsOwnDirection(words)
         }
+        .accessibilityElement(children: .combine)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
@@ -745,6 +746,7 @@ struct IOSKeyboardSetupCard: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
