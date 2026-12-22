@@ -12,6 +12,22 @@ extension Take {
         return length.isEmpty ? time : [time, length].dotted
     }
 
+    /// "Tuesday 9:41" while the weekday says which day it was, and the date
+    /// from a week on: "Dec 1 at 9:41", with the year once it is another one.
+    func moment(calendar: Calendar = .current, now: Date = .now, locale: Locale = .autoupdatingCurrent) -> String {
+        let day = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: recordedAt), to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        let format: Date.FormatStyle = if (0..<7).contains(day) {
+            .dateTime.weekday(.wide).hour().minute()
+        } else if calendar.isDate(recordedAt, equalTo: now, toGranularity: .year) {
+            .dateTime.month(.abbreviated).day().hour().minute()
+        } else {
+            .dateTime.year().month(.abbreviated).day().hour().minute()
+        }
+        return recordedAt.formatted(format.locale(locale).startingALine)
+    }
+
     var wordCount: Int {
         text.split(whereSeparator: \.isWhitespace).count
     }

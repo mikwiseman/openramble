@@ -193,7 +193,7 @@ struct RunningTime: View {
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
         } else if case let .paused(elapsed) = dictation.phase {
-            Text(Duration.seconds(max(0, Int(elapsed.rounded(.down)))).formatted(.time(pattern: .minuteSecond)))
+            Text(verbatim: elapsed.counted)
                 .typeset(role)
                 .foregroundStyle(tint.opacity(0.65))
                 .lineLimit(1)

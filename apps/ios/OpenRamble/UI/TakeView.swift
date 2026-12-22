@@ -240,7 +240,7 @@ struct TakeView: View {
         ToolbarItem(placement: .principal) {
             let facts = continuing ? [String(localized: "Continuing")] : details(take)
             VStack(spacing: 0) {
-                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute().startingALine))
+                Text(take.moment())
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 // Where the line is too long for the bar, as in Greek or

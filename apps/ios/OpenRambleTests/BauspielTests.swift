@@ -25,6 +25,28 @@ final class TakeFactsTests: XCTestCase {
         XCTAssertEqual(Take.length(7_200, locale: Locale(identifier: "de_DE")), "2 Std.")
     }
 
+    func testAPausedTimeReadsLikeTheRunningOne() {
+        XCTAssertEqual(TimeInterval(7.9).counted, "0:07")
+        XCTAssertEqual(TimeInterval(3_599).counted, "59:59")
+        XCTAssertEqual(TimeInterval(4_503).counted, "1:15:03", "not 75:03")
+    }
+
+    /// A weekday alone says nothing about a dictation from three weeks ago.
+    func testAnOlderDictationSaysItsDate() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 10)))
+        func moment(daysAgo: Int) -> String {
+            let day = calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now
+            return Take(recordedAt: day, duration: 6).moment(calendar: calendar, now: now, locale: Locale(identifier: "en_US"))
+        }
+        XCTAssert(moment(daysAgo: 0).hasPrefix("Tuesday"), moment(daysAgo: 0))
+        XCTAssert(moment(daysAgo: 6).hasPrefix("Wednesday"), moment(daysAgo: 6))
+        XCTAssert(moment(daysAgo: 7).hasPrefix("Dec 15"), moment(daysAgo: 7))
+        XCTAssertFalse(moment(daysAgo: 7).contains("2026"), moment(daysAgo: 7))
+        XCTAssert(moment(daysAgo: 365).contains("2025"), moment(daysAgo: 365))
+    }
+
     func testTheTimeComesFirstThenTheLength() {
         let take = Take(duration: 6)
         let time = take.recordedAt.formatted(date: .omitted, time: .shortened)
