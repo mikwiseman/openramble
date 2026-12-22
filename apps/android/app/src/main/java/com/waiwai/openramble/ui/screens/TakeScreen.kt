@@ -69,7 +69,6 @@ import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.OrdinaryWords
-import com.waiwai.openramble.model.ShapeItFormatter
 import com.waiwai.openramble.model.ShapeRecipe
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TapWordFixer
@@ -105,7 +104,6 @@ fun TakeScreen(
     takeId: String,
     dictation: DictationController,
     onBack: () -> Unit,
-    initialSeekSec: Double? = null,
     onContinueTake: (String) -> Unit = {},
 ) {
     val palette = BauspielPaletteCurrent
@@ -151,7 +149,7 @@ fun TakeScreen(
         ) {
             Text(stringResource(R.string.history_another_voice),
                 style = Bauspiel.Typography.title.textStyle(), color = palette.ink)
-            QuietButton(text = stringResource(R.string.stage_show_anyway), onClick = { reviewed = true })
+            QuietButton(text = stringResource(R.string.history_show_text), onClick = { reviewed = true })
             QuietButton(text = stringResource(R.string.action_back), onClick = onBack)
         }
         return
@@ -168,7 +166,7 @@ fun TakeScreen(
 
     val selectedRecipe = ShapeRecipe.fromKey(selectedRecipeKey)
     val shapedText = remember(take.text, take.rawVerbatimText, selectedRecipe) {
-        ShapeItFormatter.apply(take.cleanVerbatimText(), selectedRecipe)
+        selectedRecipe.of(take.cleanVerbatimText())
     }
 
     LaunchedEffect(take.text, editing) {
@@ -185,11 +183,6 @@ fun TakeScreen(
 
     val audioFile = remember(take.audioFileName) { dictation.store.audioFileFor(take) }
 
-    LaunchedEffect(initialSeekSec, audioFile) {
-        if (initialSeekSec != null && audioFile != null) {
-            player.playFrom(audioFile, initialSeekSec)
-        }
-    }
     val wordRole = when (WordsSize.forText(shapedText)) {
         WordsSize.LARGE -> Bauspiel.Typography.wordsLarge
         WordsSize.MEDIUM -> Bauspiel.Typography.words
@@ -259,16 +252,6 @@ fun TakeScreen(
                         color = palette.grey,
                     )
                 }
-                if (take.hasWords && !editing) {
-                    SoftButton(
-                        text = stringResource(R.string.action_continue),
-                        onClick = {
-                            player.stop()
-                            onContinueTake(take.id)
-                        },
-                        modifier = Modifier.padding(end = 6.dp),
-                    )
-                }
                 if (take.hasWords) {
                     if (editing) {
                         InkButton(
@@ -291,35 +274,26 @@ fun TakeScreen(
                 }
             }
 
-            // #9 Two-Layer "Shape It" recipe chip bar (keeps raw Clean Verbatim untouched).
+            // What can be done with the words, said in words.
             if (take.hasWords && !editing) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                 ) {
-                    ShapeRecipe.entries.forEach { recipe ->
-                        val active = recipe == selectedRecipe
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (active) palette.ink else palette.soft)
-                                .clickable(role = Role.Tab) {
-                                    selectedRecipeKey = recipe.key
-                                    if (recipe != ShapeRecipe.ORIGINAL) selectedWordIndex = null
-                                }
-                                .padding(horizontal = 14.dp, vertical = 7.dp),
-                        ) {
-                            Text(
-                                text = stringResource(Wording.shapeRecipe(recipe)),
-                                style = Bauspiel.Typography.smallLabel.textStyle(),
-                                color = if (active) palette.onInk else palette.ink,
-                            )
-                        }
-                    }
+                    SoftButton(
+                        text = stringResource(R.string.action_continue),
+                        onClick = {
+                            player.stop()
+                            onContinueTake(take.id)
+                        },
+                    )
+                    ShapeMenu(
+                        selected = selectedRecipe,
+                        onSelect = { recipe ->
+                            selectedRecipeKey = recipe.key
+                            if (recipe != ShapeRecipe.ORIGINAL) selectedWordIndex = null
+                        },
+                    )
                 }
             }
 
@@ -774,6 +748,48 @@ fun TakeScreen(
                 QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmDelete = false })
             },
         )
+    }
+}
+
+/** One button for every form the words can take. It carries the name of the form they are in. */
+@Composable
+private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
+    val palette = BauspielPaletteCurrent
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SoftButton(
+            text = stringResource(
+                if (selected == ShapeRecipe.ORIGINAL) R.string.shape_title else Wording.shapeRecipe(selected),
+            ),
+            onClick = { open = true },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = palette.card) {
+            ShapeRecipe.entries.forEach { recipe ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(Wording.shapeRecipe(recipe)),
+                            style = Bauspiel.Typography.body.textStyle(),
+                            color = palette.ink,
+                        )
+                    },
+                    trailingIcon = {
+                        if (recipe == selected) {
+                            Icon(
+                                painter = painterResource(R.drawable.bs_ic_check),
+                                contentDescription = null,
+                                tint = palette.ink,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(recipe)
+                    },
+                )
+            }
+        }
     }
 }
 

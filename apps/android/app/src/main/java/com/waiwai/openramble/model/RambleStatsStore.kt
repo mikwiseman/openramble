@@ -191,9 +191,7 @@ class RambleStatsStore(
         dayYyyymmdd: Int = todayYyyymmdd(),
         noisyRescue: Boolean = false,
         voiceLockRescue: Boolean = false,
-        ghostModeActive: Boolean = false,
     ) {
-        if (ghostModeActive) return
         val cleanSecs = if (speakingSeconds.isFinite() && speakingSeconds > 0.0) speakingSeconds else 0.0
         val cleanWords = wordCount.coerceAtLeast(0L)
         val cur = _stats.value

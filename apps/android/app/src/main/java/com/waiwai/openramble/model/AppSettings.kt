@@ -29,7 +29,6 @@ data class SettingsState(
     val spokenCorrections: Boolean = true,
     val includeStarterDictionary: Boolean = true,
     val voiceLockEnabled: Boolean = false,
-    val notifyWhenVoiceLeftOut: Boolean = true,
     val showRecentDictationsOnKeyboard: Boolean = false,
     val coverHistoryText: Boolean = false,
     val showWordsWhileTalking: Boolean = true,
@@ -41,10 +40,6 @@ data class SettingsState(
     val maxTakesLimit: Int = 0, // 0 = keep all
     val toneStyle: ToneStyle = ToneStyle.AUTO,
     val whisperMode: Boolean = false,
-    val vaultTreeUri: String? = null,
-    val vaultMode: VaultMode = VaultMode.ONE_FILE_PER_TAKE,
-    val vaultAutoDropEnabled: Boolean = false,
-    val ghostMode: Boolean = false,
 )
 
 class AppSettings(context: Context) {
@@ -63,7 +58,6 @@ class AppSettings(context: Context) {
         spokenCorrections = prefs.getBoolean(KEY_SPOKEN_CORRECTIONS, true),
         includeStarterDictionary = prefs.getBoolean(KEY_STARTER_DICT, true),
         voiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK, false),
-        notifyWhenVoiceLeftOut = prefs.getBoolean(KEY_NOTIFY_VOICE_LEFT_OUT, true),
         showRecentDictationsOnKeyboard = prefs.getBoolean(KEY_KEYBOARD_RECENT, false),
         coverHistoryText = prefs.getBoolean(KEY_COVER_HISTORY, false),
         showWordsWhileTalking = prefs.getBoolean(KEY_SHOW_WORDS, true),
@@ -75,10 +69,6 @@ class AppSettings(context: Context) {
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
         toneStyle = ToneStyle.fromKey(prefs.getString(KEY_TONE_STYLE, null)),
         whisperMode = prefs.getBoolean(KEY_WHISPER_MODE, false),
-        vaultTreeUri = prefs.getString(KEY_VAULT_TREE_URI, null),
-        vaultMode = VaultMode.fromKey(prefs.getString(KEY_VAULT_MODE, null)),
-        vaultAutoDropEnabled = prefs.getBoolean(KEY_VAULT_AUTO_DROP, false),
-        ghostMode = prefs.getBoolean(KEY_GHOST_MODE, false),
     )
 
     fun setOnboardingCompleted(done: Boolean) = update {
@@ -121,11 +111,6 @@ class AppSettings(context: Context) {
     fun setVoiceLockEnabled(enabled: Boolean) = update {
         prefs.edit().putBoolean(KEY_VOICE_LOCK, enabled).apply()
         it.copy(voiceLockEnabled = enabled)
-    }
-
-    fun setNotifyWhenVoiceLeftOut(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_NOTIFY_VOICE_LEFT_OUT, enabled).apply()
-        it.copy(notifyWhenVoiceLeftOut = enabled)
     }
 
     fun setShowRecentDictationsOnKeyboard(enabled: Boolean) = update {
@@ -183,29 +168,6 @@ class AppSettings(context: Context) {
         it.copy(whisperMode = enabled)
     }
 
-    fun setVaultTreeUri(uriString: String?) = update {
-        prefs.edit().apply {
-            if (uriString.isNullOrBlank()) remove(KEY_VAULT_TREE_URI) else putString(KEY_VAULT_TREE_URI, uriString)
-        }.apply()
-        it.copy(vaultTreeUri = uriString?.takeIf { s -> s.isNotBlank() })
-    }
-
-    fun setVaultMode(mode: VaultMode) = update {
-        prefs.edit().putString(KEY_VAULT_MODE, mode.key).apply()
-        it.copy(vaultMode = mode)
-    }
-
-    fun setVaultAutoDropEnabled(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_VAULT_AUTO_DROP, enabled).apply()
-        it.copy(vaultAutoDropEnabled = enabled)
-    }
-
-    /** Set through [GhostModeController], which every part of the app asks. */
-    fun setGhostMode(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_GHOST_MODE, enabled).apply()
-        it.copy(ghostMode = enabled)
-    }
-
     private fun update(block: (SettingsState) -> SettingsState) {
         _state.value = block(_state.value)
     }
@@ -218,7 +180,6 @@ class AppSettings(context: Context) {
         private const val KEY_SPOKEN_CORRECTIONS = "spoken_corrections"
         private const val KEY_STARTER_DICT = "include_starter_dictionary"
         private const val KEY_VOICE_LOCK = "voice_lock_enabled"
-        private const val KEY_NOTIFY_VOICE_LEFT_OUT = "notify_when_voice_left_out"
         private const val KEY_KEYBOARD_RECENT = "show_recent_dictations_on_keyboard"
         private const val KEY_COVER_HISTORY = "cover_history_text"
         private const val KEY_SHOW_WORDS = "show_words_while_talking"
@@ -231,9 +192,5 @@ class AppSettings(context: Context) {
         private const val KEY_MAX_TAKES = "max_takes_limit"
         private const val KEY_TONE_STYLE = "tone_style"
         private const val KEY_WHISPER_MODE = "whisper_mode"
-        private const val KEY_VAULT_TREE_URI = "vault_tree_uri"
-        private const val KEY_VAULT_MODE = "vault_mode"
-        private const val KEY_VAULT_AUTO_DROP = "vault_auto_drop_enabled"
-        private const val KEY_GHOST_MODE = "ghost_mode"
     }
 }

@@ -47,7 +47,7 @@ import com.waiwai.openramble.ui.theme.textStyle
 
 sealed interface Screen {
     data object Home : Screen
-    data class TakeDetail(val takeId: String, val initialSeekSec: Double? = null) : Screen
+    data class TakeDetail(val takeId: String) : Screen
     data object Settings : Screen
     data object Words : Screen
     data class Guide(val returnToSettings: Boolean = false) : Screen
@@ -113,9 +113,6 @@ fun RootScreen(
     onRequestContinueTake: (String) -> Unit = {},
     onRequestMicPermission: () -> Unit,
     onPickAudioFile: () -> Unit,
-    onPickVaultFolder: () -> Unit = {},
-    onExportContinuityPack: () -> Unit = {},
-    onImportContinuityPack: () -> Unit = {},
     onOpenMicSettings: () -> Unit,
     onChooseLanguage: (String) -> Unit,
 ) {
@@ -244,7 +241,6 @@ fun RootScreen(
                         onSelectTab = { activeTab = it },
                         onToggleRecord = onRequestRecordToggle,
                         onOpenTake = { id -> screen = Screen.TakeDetail(id) },
-                        onOpenTakeAt = { id, seekSec -> screen = Screen.TakeDetail(id, initialSeekSec = seekSec) },
                         onOpenAudioFile = onPickAudioFile,
                         onOpenGuide = { screen = Screen.Guide(returnToSettings = false) },
                         onOpenSettings = { screen = Screen.Settings },
@@ -262,7 +258,6 @@ fun RootScreen(
                     is Screen.TakeDetail -> TakeScreen(
                         takeId = current.takeId,
                         dictation = container.dictation,
-                        initialSeekSec = current.initialSeekSec,
                         onContinueTake = { id ->
                             onRequestContinueTake(id)
                             activeTab = HomeTab.DICTATE
@@ -326,9 +321,6 @@ fun RootScreen(
                         onReplayWalkthrough = { screen = Screen.Walkthrough },
                         onOpenLicenses = { screen = Screen.Licenses },
                         onOpenStats = { screen = Screen.Stats(returnToSettings = true) },
-                        onPickVaultFolder = onPickVaultFolder,
-                        onExportContinuityPack = onExportContinuityPack,
-                        onImportContinuityPack = onImportContinuityPack,
                         onBack = { screen = Screen.Home },
                     )
                     is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(

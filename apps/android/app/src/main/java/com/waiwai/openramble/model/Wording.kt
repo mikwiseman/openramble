@@ -47,14 +47,7 @@ object Wording {
         ShapeRecipe.ACTION_ITEMS -> R.string.shape_action_items
         ShapeRecipe.EMAIL -> R.string.shape_email
         ShapeRecipe.SPEC -> R.string.shape_spec
-        ShapeRecipe.SHORTEN -> R.string.shape_shorten
         ShapeRecipe.POST -> R.string.shape_post
-    }
-
-    @StringRes
-    fun notesLayout(mode: VaultMode): Int = when (mode) {
-        VaultMode.ONE_FILE_PER_TAKE -> R.string.notes_layout_each
-        VaultMode.DAILY_VOICE_LOG -> R.string.notes_layout_daily
     }
 
     /** What an import of a dictionary file or link changed. */

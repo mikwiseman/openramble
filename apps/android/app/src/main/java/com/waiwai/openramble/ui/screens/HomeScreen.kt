@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,7 +75,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
-import com.waiwai.openramble.model.LocalRambleRecall
+import com.waiwai.openramble.model.Search
+import com.waiwai.openramble.model.SearchFound
 import com.waiwai.openramble.model.SettingsState
 import com.waiwai.openramble.model.StageContent
 import com.waiwai.openramble.model.Take
@@ -103,6 +104,9 @@ import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -118,7 +122,6 @@ fun HomeScreen(
     onSelectTab: (HomeTab) -> Unit = {},
     onToggleRecord: () -> Unit,
     onOpenTake: (String) -> Unit,
-    onOpenTakeAt: (String, Double?) -> Unit = { id, _ -> onOpenTake(id) },
     onOpenAudioFile: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -133,11 +136,9 @@ fun HomeScreen(
     val settingsState by dictation.settings.state.collectAsState()
     val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
     val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
-    val ghostActive by dictation.ghostMode.isActive.collectAsState()
 
     var showCoveredText by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
-    var askMode by rememberSaveable { mutableStateOf(false) }
     var flaggedOnly by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
 
@@ -199,7 +200,6 @@ fun HomeScreen(
                 ui = ui,
                 takes = takes,
                 settingsState = settingsState,
-                ghostActive = ghostActive,
                 voiceLockProfile = voiceLockProfile,
                 voiceLockProfiles = voiceLockProfiles,
                 onToggleRecord = onToggleRecord,
@@ -216,21 +216,15 @@ fun HomeScreen(
                 showCoveredText = !settingsState.coverHistoryText,
                 onToggleCover = { dictation.settings.setCoverHistoryText(!settingsState.coverHistoryText) },
                 searching = searching,
-                askMode = askMode,
                 flaggedOnly = flaggedOnly,
                 query = query,
                 onToggleSearch = {
                     searching = !searching
-                    if (!searching) {
-                        query = ""
-                        askMode = false
-                    }
+                    if (!searching) query = ""
                 },
-                onToggleAskMode = { askMode = !askMode },
                 onToggleFlaggedOnly = { flaggedOnly = !flaggedOnly },
                 onQueryChange = { query = it },
                 onOpenTake = onOpenTake,
-                onOpenTakeAt = onOpenTakeAt,
                 onOpenAudioFile = onOpenAudioFile,
                 onOpenStats = onOpenStats,
             )
@@ -259,7 +253,6 @@ private fun StagePane(
     ui: DictationUiState,
     takes: List<Take>,
     settingsState: SettingsState,
-    ghostActive: Boolean,
     voiceLockProfile: VoiceLockProfile?,
     voiceLockProfiles: Map<String, VoiceLockProfile>,
     onToggleRecord: () -> Unit,
@@ -316,109 +309,41 @@ private fun StagePane(
                         style = Bauspiel.Typography.timer.textStyle(),
                         color = palette.ink,
                     )
+                    if (voiceLockActive) WhoIsHeard(onlyMe = true)
                 }
                 Spacer(Modifier.weight(1f))
-                // #21 Drop Moment Flag button during active recording.
+                // A short dictation needs no marks in it.
+                if (ui.elapsedSec >= FLAGS_FROM_SEC || ui.activeFlags.isNotEmpty()) {
+                    val flags = ui.activeFlags.size
+                    StagePill(
+                        text = stringResource(R.string.moment_flag) + if (flags == 0) "" else " ($flags)",
+                        onClick = { dictation.dropMomentFlag() },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                StagePill(text = stringResource(R.string.walk_title), onClick = onOpenWalkMode)
+            } else {
+                val taught = dictation.voiceLockModelReady && !hasOtherMicOnly && activeMicProfile?.isReady == true
+                val voiceLockName = stringResource(R.string.settings_voice_lock)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
+                        .height(48.dp)
+                        .floatingGlass(CircleShape)
                         .clip(CircleShape)
-                        .background(if (ui.activeFlags.isNotEmpty()) palette.live else palette.soft)
-                        .clickable(role = Role.Button) { dictation.dropMomentFlag() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.moment_flag) + if (ui.activeFlags.isEmpty()) "" else " (${ui.activeFlags.size})",
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = if (ui.activeFlags.isNotEmpty()) Color.White else palette.ink,
-                    )
-                }
-                if (voiceLockActive && !ui.paused) {
-                    Spacer(Modifier.width(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .floatingGlass(CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.bs_ic_voice_lock),
-                            contentDescription = null,
-                            tint = palette.live,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.stage_following_voice),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
-                    }
-                }
-            } else {
-                val chipLabel = when {
-                    voiceLockActive -> stringResource(R.string.stage_voice_lock_on)
-                    hasOtherMicOnly && !settingsState.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_teach)
-                    settingsState.voiceLockEnabled && dictation.voiceLockModelReady ->
-                        stringResource(R.string.stage_voice_lock_learning)
-                    else -> stringResource(R.string.stage_voice_lock_off)
-                }
-                CircleActionButton(
-                    iconRes = if (settingsState.voiceLockEnabled) R.drawable.bs_ic_voice_lock else R.drawable.bs_ic_voice_lock_open,
-                    contentDesc = chipLabel,
-                    diameter = 48.dp, floating = true,
-                    onClick = {
-                        when {
-                            settingsState.voiceLockEnabled -> dictation.settings.setVoiceLockEnabled(false)
-                            dictation.voiceLockModelReady && !hasOtherMicOnly && activeMicProfile?.isReady == true ->
-                                dictation.settings.setVoiceLockEnabled(true)
-                            else -> onOpenVoiceLockTeaching()
+                        .clickable(role = Role.Button) {
+                            when {
+                                voiceLockActive -> dictation.settings.setVoiceLockEnabled(false)
+                                taught -> dictation.settings.setVoiceLockEnabled(true)
+                                else -> onOpenVoiceLockTeaching()
+                            }
                         }
-                    },
-                )
-                Spacer(Modifier.width(8.dp))
-                // #23 1-tap Ghost Mode toggle: nothing dictated while it is on is saved.
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clip(CircleShape)
-                        .background(if (ghostActive) palette.ink else palette.soft)
-                        .toggleable(value = ghostActive, role = Role.Switch) { dictation.ghostMode.setActive(it) }
-                        .padding(horizontal = 12.dp),
+                        .semantics { contentDescription = voiceLockName }
+                        .padding(horizontal = 16.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.ghost_name),
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = if (ghostActive) palette.onInk else palette.ink,
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                // #21 Eyes-free OLED Pocket Walk Mode launch pill.
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clip(CircleShape)
-                        .background(palette.soft)
-                        .clickable(role = Role.Button) { onOpenWalkMode() }
-                        .padding(horizontal = 12.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.walk_title),
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = palette.ink,
-                    )
+                    WhoIsHeard(onlyMe = voiceLockActive)
                 }
                 Spacer(Modifier.weight(1f))
-                CircleActionButton(
-                    iconRes = if (settingsState.coverHistoryText) R.drawable.bs_il_eye else R.drawable.bs_il_eye_off,
-                    contentDesc = stringResource(if (settingsState.coverHistoryText) R.string.history_show_text else R.string.history_cover_text),
-                    diameter = 48.dp, floating = true,
-                    onClick = { dictation.settings.setCoverHistoryText(!settingsState.coverHistoryText) },
-                )
-                Spacer(Modifier.width(8.dp))
                 CircleActionButton(
                     iconRes = R.drawable.bs_il_settings,
                     contentDesc = stringResource(R.string.settings_title),
@@ -450,20 +375,28 @@ private fun StagePane(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                StageContent.GHOST -> {
-                    GhostResults(
-                        ui = ui,
-                        coversText = settingsState.coverHistoryText,
-                        notesVoiceLeftOut = settingsState.notifyWhenVoiceLeftOut,
-                        onCopy = dictation::copyTake,
-                        onClose = dictation::dismissGhostResult,
-                    )
-                }
                 StageContent.HISTORY -> {
                     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 20.dp)) {
                         item {
-                            Text(stringResource(R.string.history_title), style = Bauspiel.Typography.display.textStyle(),
-                                color = palette.ink, modifier = Modifier.padding(bottom = 12.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.history_title),
+                                    style = Bauspiel.Typography.display.textStyle(),
+                                    color = palette.ink,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                val covers = settingsState.coverHistoryText
+                                IconBlock(
+                                    iconRes = if (covers) R.drawable.bs_il_eye else R.drawable.bs_il_eye_off,
+                                    contentDesc = stringResource(
+                                        if (covers) R.string.history_show_text else R.string.history_cover_text,
+                                    ),
+                                    onClick = { dictation.settings.setCoverHistoryText(!covers) },
+                                )
+                            }
                         }
                         items(takes, key = { it.id }) { take ->
                             TakeRow(take, settingsState.coverHistoryText || take.voiceLockSuppressed,
@@ -493,7 +426,7 @@ private fun StagePane(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 SoftButton(
-                                    text = stringResource(R.string.stage_show_anyway),
+                                    text = stringResource(R.string.history_show_text),
                                     onClick = { revealsSuppressed = true },
                                 )
                             }
@@ -513,7 +446,7 @@ private fun StagePane(
                                 style = Bauspiel.Typography.meta.textStyle(),
                                 color = palette.grey,
                             )
-                            if (settingsState.notifyWhenVoiceLeftOut && result.voiceLockPartialFiltered) {
+                            if (result.voiceLockPartialFiltered) {
                                 Text(
                                     text = stringResource(R.string.stage_voice_lock_partial),
                                     style = Bauspiel.Typography.note.textStyle(),
@@ -686,112 +619,6 @@ private fun StagePane(
     }
 }
 
-/** Ghost takes until each is closed. They are nowhere else, so nothing but a closed card removes one. */
-@Composable
-private fun GhostResults(
-    ui: DictationUiState,
-    coversText: Boolean,
-    notesVoiceLeftOut: Boolean,
-    onCopy: (Take) -> Unit,
-    onClose: (String) -> Unit,
-) {
-    val palette = BauspielPaletteCurrent
-    val context = LocalContext.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        item {
-            Text(stringResource(R.string.ghost_name), style = Bauspiel.Typography.display.textStyle(), color = palette.ink)
-            Text(
-                text = stringResource(R.string.ghost_result_note),
-                style = Bauspiel.Typography.note.textStyle(),
-                color = palette.grey,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        if (ui.ghostWritingIds.isNotEmpty()) {
-            item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    WritingDots()
-                    Text(
-                        text = stringResource(R.string.state_writing_now),
-                        style = Bauspiel.Typography.heading.textStyle(),
-                        color = palette.secondary,
-                    )
-                }
-            }
-        }
-        items(ui.ghostResults, key = { it.id }) { take ->
-            var revealed by remember(take.id, coversText) { mutableStateOf(false) }
-            val covered = (coversText || take.voiceLockSuppressed) && !revealed
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                if (covered) {
-                    Text(
-                        text = stringResource(
-                            if (take.voiceLockSuppressed) R.string.notice_voice_lock_ignored else R.string.history_covered_label,
-                        ),
-                        style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.ink,
-                    )
-                } else {
-                    Text(
-                        text = take.text,
-                        style = Bauspiel.Typography.words.contentStyle(),
-                        color = palette.ink,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (notesVoiceLeftOut && take.voiceLockPartialFiltered) {
-                        Text(
-                            text = stringResource(R.string.stage_voice_lock_partial),
-                            style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.grey,
-                        )
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (covered) {
-                        SoftButton(
-                            text = stringResource(
-                                if (take.voiceLockSuppressed) R.string.stage_show_anyway else R.string.history_show_text,
-                            ),
-                            onClick = { revealed = true },
-                        )
-                    }
-                    if (!covered || !take.voiceLockSuppressed) {
-                        InkButton(text = stringResource(R.string.action_copy), onClick = { onCopy(take) })
-                        CircleActionButton(
-                            iconRes = R.drawable.bs_il_share,
-                            contentDesc = stringResource(R.string.action_share),
-                            diameter = 44.dp,
-                            onClick = {
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, take.text)
-                                }
-                                runCatching { context.startActivity(Intent.createChooser(share, null)) }
-                            },
-                        )
-                    }
-                    CircleActionButton(
-                        iconRes = R.drawable.bs_il_close,
-                        contentDesc = stringResource(R.string.action_close),
-                        diameter = 44.dp,
-                        onClick = { onClose(take.id) },
-                    )
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryPane(
@@ -802,15 +629,12 @@ private fun HistoryPane(
     showCoveredText: Boolean,
     onToggleCover: () -> Unit,
     searching: Boolean,
-    askMode: Boolean,
     flaggedOnly: Boolean,
     query: String,
     onToggleSearch: () -> Unit,
-    onToggleAskMode: () -> Unit,
     onToggleFlaggedOnly: () -> Unit,
     onQueryChange: (String) -> Unit,
     onOpenTake: (String) -> Unit,
-    onOpenTakeAt: (String, Double?) -> Unit,
     onOpenAudioFile: () -> Unit,
     onOpenStats: () -> Unit,
 ) {
@@ -818,19 +642,26 @@ private fun HistoryPane(
     val context = LocalContext.current
 
     val anyFlagged = remember(takes) { takes.any { !it.voiceLockSuppressed && it.flags.isNotEmpty() } }
-    val recallResponse = remember(takes, query, searching, askMode) {
-        if (searching && askMode && query.isNotBlank()) {
-            LocalRambleRecall.ask(takes, query, limit = 5)
+    val asks = searching && query.isNotBlank()
+    // The last answer stays on the page until the next one is ready.
+    val found by produceState<SearchFound?>(null, takes, query, asks) {
+        if (!asks) {
+            value = null
         } else {
-            null
+            delay(SEARCH_AFTER_MS)
+            value = withContext(Dispatchers.Default) { Search.find(takes, query) }
         }
     }
-    val filtered = remember(takes, query, searching, askMode, flaggedOnly) {
-        var list = if (flaggedOnly) TakeGrouping.filterFlagged(takes) else takes
-        if (searching && !askMode && query.isNotBlank()) {
-            list = TakeGrouping.filter(list, query)
-        }
-        list
+    val snippets = remember(found) { found?.let { (it.exact + it.related).associate { hit -> hit.id to hit.snippet } }.orEmpty() }
+    val filtered = remember(takes, found, flaggedOnly) {
+        val list = if (flaggedOnly) TakeGrouping.filterFlagged(takes) else takes
+        val answer = found ?: return@remember list
+        val exact = answer.exact.mapTo(HashSet()) { it.id }
+        list.filter { it.id in exact }
+    }
+    val similar = remember(takes, found, flaggedOnly) {
+        val byId = (if (flaggedOnly) TakeGrouping.filterFlagged(takes) else takes).associateBy { it.id }
+        found?.related.orEmpty().mapNotNull { byId[it.id] }
     }
     val groups = remember(filtered) { TakeGrouping.groupByDay(filtered) }
 
@@ -924,28 +755,10 @@ private fun HistoryPane(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 4.dp),
             ) {
-                // #22 "Ask" local semantic recall toggle right inside the search bar.
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .height(44.dp)
-                        .clip(CircleShape)
-                        .background(if (askMode) palette.ink else palette.soft)
-                        .clickable(role = Role.Switch) { onToggleAskMode() }
-                        .padding(horizontal = 14.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.recall_ask),
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = if (askMode) palette.onInk else palette.ink,
-                    )
-                }
                 FieldBlock(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = stringResource(
-                        if (askMode) R.string.recall_placeholder else R.string.home_search_placeholder,
-                    ),
+                    placeholder = stringResource(R.string.home_search_placeholder),
                     modifier = Modifier.weight(1f),
                 )
                 IconBlock(
@@ -953,61 +766,6 @@ private fun HistoryPane(
                     contentDesc = stringResource(R.string.home_close_search),
                     onClick = onToggleSearch,
                 )
-            }
-            if (recallResponse != null) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(palette.soft)
-                        .padding(14.dp),
-                ) {
-                    if (recallResponse.citations.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.home_no_matches),
-                            style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.grey,
-                        )
-                    } else {
-                        Text(
-                            text = recallResponse.answer,
-                            style = Bauspiel.Typography.body.contentStyle(),
-                            color = palette.ink,
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            recallResponse.citations.forEach { citation ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(palette.page)
-                                        .clickable {
-                                            onOpenTakeAt(citation.documentId, citation.t0Ms / 1000.0)
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                ) {
-                                    Text(
-                                        text = citation.timestampLabel,
-                                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                                        color = palette.live,
-                                    )
-                                    Text(
-                                        text = citation.snippet,
-                                        style = Bauspiel.Typography.note.contentStyle(),
-                                        color = palette.ink,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
 
@@ -1035,7 +793,7 @@ private fun HistoryPane(
                     )
                 }
             }
-            groups.isEmpty() -> {
+            groups.isEmpty() && similar.isEmpty() -> {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -1102,6 +860,33 @@ private fun HistoryPane(
                                 progress = ui.progressByTakeId[take.id],
                                 draft = ui.draftsByTakeId[take.id],
                                 justKept = ui.recentlyKeptTakeId == take.id,
+                                snippet = snippets[take.id],
+                                onOpen = { onOpenTake(take.id) },
+                                onCopy = { dictation.copyTake(take) },
+                                onDelete = { dictation.deleteTake(take.id) },
+                                onRetry = { dictation.rewriteTake(take.id) },
+                            )
+                            HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                        }
+                    }
+
+                    if (similar.isNotEmpty()) {
+                        item(key = "header-similar") {
+                            Text(
+                                text = labelResource(R.string.history_similar),
+                                style = Bauspiel.Typography.smallLabel.textStyle(),
+                                color = palette.grey,
+                                modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+                            )
+                        }
+                        items(similar, key = { "similar-${it.id}" }) { take ->
+                            TakeRow(
+                                take = take,
+                                isCovered = settingsState.coverHistoryText && !showCoveredText,
+                                progress = null,
+                                draft = null,
+                                justKept = false,
+                                snippet = snippets[take.id],
                                 onOpen = { onOpenTake(take.id) },
                                 onCopy = { dictation.copyTake(take) },
                                 onDelete = { dictation.deleteTake(take.id) },
@@ -1113,6 +898,51 @@ private fun HistoryPane(
                 }
             }
         }
+    }
+}
+
+/** Marks are worth making once a recording is long enough to look for a place in it. */
+private const val FLAGS_FROM_SEC = 60.0
+
+/** Long enough that a word being typed is not searched for letter by letter. */
+private const val SEARCH_AFTER_MS = 120L
+
+/** Whose words are written down, said in words: the lock by itself does not say it. */
+@Composable
+private fun WhoIsHeard(onlyMe: Boolean) {
+    val palette = BauspielPaletteCurrent
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painter = painterResource(if (onlyMe) R.drawable.bs_ic_voice_lock else R.drawable.bs_ic_voice_lock_open),
+            contentDescription = null,
+            tint = palette.ink,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(if (onlyMe) R.string.stage_only_me else R.string.stage_everyone),
+            style = Bauspiel.Typography.smallLabel.textStyle(),
+            color = palette.ink,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun StagePill(text: String, onClick: () -> Unit) {
+    val palette = BauspielPaletteCurrent
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(palette.soft)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp),
+    ) {
+        Text(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = palette.ink, maxLines = 1)
     }
 }
 
@@ -1224,6 +1054,8 @@ private fun TakeRow(
     onCopy: () -> Unit,
     onDelete: () -> Unit,
     onRetry: () -> Unit,
+    // The words around what was searched for, in place of the first lines.
+    snippet: String? = null,
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
@@ -1330,7 +1162,7 @@ private fun TakeRow(
                         }
                     } else {
                         Text(
-                            text = take.text,
+                            text = snippet ?: take.text,
                             style = Bauspiel.Typography.wordsSmall.contentStyle(),
                             color = palette.ink,
                             maxLines = 2,

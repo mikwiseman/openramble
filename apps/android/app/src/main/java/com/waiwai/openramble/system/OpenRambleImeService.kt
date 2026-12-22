@@ -80,7 +80,6 @@ class OpenRambleImeService : InputMethodService() {
     private var snippetsKey: TextView? = null
     private var recentKey: TextView? = null
     private var stylePillKey: TextView? = null
-    private var ghostSign: TextView? = null
     private var currentHostPackage: String? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
@@ -201,19 +200,6 @@ class OpenRambleImeService : InputMethodService() {
         stylePillKey = stylePill
         updateStylePill(initialStyle)
         stripRow.addView(stylePill)
-
-        // Says that the next dictation is not kept. The switch itself is in the app.
-        val ghost = makeSoftKey(this, label(R.string.ghost_name), labelFont, 12f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(10f), 0, dp(10f), 0)
-            setTextColor(palette.onInk.toArgb())
-            (background as? GradientDrawable)?.setColor(palette.ink.toArgb())
-            visibility = if (container()?.ghostMode?.isActive?.value == true) View.VISIBLE else View.GONE
-        }
-        ghostSign = ghost
-        stripRow.addView(ghost)
 
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -594,11 +580,6 @@ class OpenRambleImeService : InputMethodService() {
                             else -> label(R.string.ime_tap_to_speak)
                         }
                     }
-                }
-            }
-            launch {
-                c.ghostMode.isActive.collect { on ->
-                    ghostSign?.visibility = if (on) View.VISIBLE else View.GONE
                 }
             }
             launch {

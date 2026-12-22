@@ -6,7 +6,6 @@ import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.FollowedVoice
-import com.waiwai.openramble.model.GhostModeController
 import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
@@ -19,15 +18,11 @@ import com.waiwai.openramble.model.TapWordFixer
 import com.waiwai.openramble.model.TimedWord
 import com.waiwai.openramble.model.VoiceLockKeepReason
 import com.waiwai.openramble.model.VoiceLockWordFilterResult
-import com.waiwai.openramble.model.VoicePart
 import com.waiwai.openramble.model.WalkState
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.ImeMic
-import com.waiwai.openramble.system.MemoryRoom
-import com.waiwai.openramble.system.PcmBlocks
 import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.test.TestScope
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,7 +53,6 @@ class TakeSafetyTest {
     private fun controller(
         store: TakeStore,
         context: FakeTestContext = FakeTestContext(tmp.root),
-        ghost: GhostModeController = GhostModeController(),
     ) = DictationController(
         context = context,
         scope = TestScope(),
@@ -66,7 +60,6 @@ class TakeSafetyTest {
         wordBook = WordBook(File(tmp.root, "words.json")),
         settings = AppSettings(context),
         engine = SpeechEngine(),
-        ghostMode = ghost,
     )
 
     // ---- A paused or interrupted recording ----------------------------------
@@ -132,15 +125,9 @@ class TakeSafetyTest {
     fun soundWithoutAnEntryIsDeletedAtStartWhenNothingMayBeKept() {
         val never = FakeTestContext(tmp.root)
         AppSettings(never).setKeepDictations(KeepDictations.NEVER)
-        var audio = cutOff(UUID.randomUUID().toString())
-        var store = TakeStore(takesDir)
+        val audio = cutOff(UUID.randomUUID().toString())
+        val store = TakeStore(takesDir)
         controller(store, never)
-        assertFalse(audio.exists())
-        assertTrue(store.takes.value.isEmpty())
-
-        audio = cutOff(UUID.randomUUID().toString())
-        store = TakeStore(takesDir)
-        controller(store, ghost = GhostModeController(initialEnabled = true))
         assertFalse(audio.exists())
         assertTrue(store.takes.value.isEmpty())
     }
@@ -210,30 +197,15 @@ class TakeSafetyTest {
         assertEquals("a failed one can still be tried again", listOf("failed"), store.takes.value.map { it.id })
     }
 
-    @Test
-    fun ghostModeIsStillOnAfterTheAppIsEnded() {
-        val context = FakeTestContext(tmp.root)
-        val settings = AppSettings(context)
-        val ghost = GhostModeController(settings.state.value.ghostMode, settings::setGhostMode)
-        assertFalse(ghost.isActive.value)
-        ghost.setActive(true)
-        assertTrue(AppSettings(context).state.value.ghostMode)
-        ghost.toggle()
-        assertFalse(AppSettings(context).state.value.ghostMode)
-    }
-
     // ---- What the pages and the keyboard show ----------------------------------
 
     @Test
-    fun aGhostTakeIsShownBeforeHistoryUntilItIsClosed() {
-        val take = Take(state = TakeState.WRITTEN, text = "only here")
+    fun theStageShowsWhatIsHappeningBeforeHistory() {
+        val take = Take(state = TakeState.WRITTEN, text = "written")
         fun content(ui: DictationUiState, history: Boolean = true, covers: Boolean = false) =
             StageContent.of(ui, showsHistory = history, coversText = covers)
 
-        assertEquals(StageContent.GHOST, content(DictationUiState(ghostResults = listOf(take))))
-        assertEquals(StageContent.GHOST, content(DictationUiState(ghostResults = listOf(take)), covers = true))
-        assertEquals(StageContent.GHOST, content(DictationUiState(ghostWritingIds = setOf("a"), isTranscribing = true)))
-        assertEquals(StageContent.LISTENING, content(DictationUiState(ghostResults = listOf(take), isRecording = true)))
+        assertEquals(StageContent.LISTENING, content(DictationUiState(stageResult = take, isRecording = true)))
         assertEquals(StageContent.PAUSED, content(DictationUiState(isRecording = true, paused = true)))
         assertEquals(StageContent.HISTORY, content(DictationUiState(stageResult = take, isTranscribing = true)))
         assertEquals(StageContent.RESULT, content(DictationUiState(stageResult = take), history = false))
@@ -262,82 +234,29 @@ class TakeSafetyTest {
         assertEquals(ImeMic.NEEDS_MICROPHONE, mic(DictationUiState(), allowed = false))
     }
 
-    // ---- A long Ghost take --------------------------------------------------------
-
-    @Test
-    fun soundInMemoryGrowsInBlocksAndKeepsWhatFittedWhenMemoryRunsOut() {
-        var room = true
-        val sound = PcmBlocks(blockSamples = 4) { room }
-        assertTrue(sound.append(shortArrayOf(1, 2, 3, 99), 3))
-        assertTrue(sound.append(shortArrayOf(4, 5, 6), 3))
-        assertEquals(6, sound.size)
-        val expected = FloatArray(4) { (it + 2) / 32768f }
-        assertArrayEquals(expected, sound.floats(1, 5), 0f)
-
-        room = false
-        assertFalse(sound.append(shortArrayOf(7, 8, 9, 10), 4))
-        assertEquals("the open block is filled first", 8, sound.size)
-        assertEquals(8 / 32768f, sound.floats(7, 8).single(), 0f)
-
-        sound.wipe()
-        assertEquals(0, sound.size)
-    }
-
-    @Test
-    fun aRecordingLeavesTheMemoryItsWordsNeed() {
-        val mb = 1024L * 1024
-        assertTrue(MemoryRoom.fits(2 * mb, max = 256 * mb, used = 180 * mb))
-        assertFalse(MemoryRoom.fits(2 * mb, max = 256 * mb, used = 191 * mb))
-        // A small heap keeps a third, so that a recording can begin at all.
-        assertTrue(MemoryRoom.fits(2 * mb, max = 96 * mb, used = 60 * mb))
-        assertFalse(MemoryRoom.fits(2 * mb, max = 96 * mb, used = 63 * mb))
-    }
-
-    // ---- Voice Lock in both kinds of take --------------------------------------
+    // ---- Voice Lock -------------------------------------------------------------
 
     private fun words(vararg timed: Triple<String, Long, Long>) = timed.map { NativeTimedWord(it.first, it.second, it.third) }
 
     @Test
-    fun aLongTakeIsFilteredInPartsThatCutNoWord() {
-        val rate = WavFile.SAMPLE_RATE
-        val heard = words(
-            Triple("one", 0L, 900L), Triple("two", 1_800L, 2_300L), Triple("three", 2_500L, 2_900L), Triple("four", 3_500L, 3_900L),
-        )
-        assertEquals(listOf(VoicePart(0, 4 * rate, 0..3)), VoicePart.of(heard, 4 * rate, 4 * rate))
-
-        val parts = VoicePart.of(heard, 4 * rate, 2 * rate)
-        assertEquals(listOf(0..1, 2..3), parts.map { it.words })
-        assertEquals("the word across the middle stays whole", (2.3 * rate).toInt(), parts[0].to)
-        assertEquals(parts[0].to, parts[1].from)
-        assertEquals(4 * rate, parts[1].to)
-    }
-
-    @Test
-    fun voiceLockLeavesTheSameWordsInAGhostTakeAsInAnyOther() {
+    fun voiceLockKeepsTheWordsItLeavesOut() {
         val heard = words(Triple("mine", 0L, 500L), Triple("theirs", 600L, 900L), Triple("mine again", 2_000L, 2_500L))
-        val whole = VoicePart(0, 100, 0..2)
-        fun of(vararg results: Pair<VoicePart, VoiceLockWordFilterResult>, requires: Boolean = true) =
-            FollowedVoice.of("raw text", heard, results.toList(), requires)
+        fun of(result: VoiceLockWordFilterResult, requires: Boolean = true) =
+            FollowedVoice.of("raw text", heard, result, requires)
         val matched = VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SPEAKER_MATCHED)
         val unsure = VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.TOO_SHORT)
 
-        assertEquals(FollowedVoice("raw text", heard), of(whole to matched))
-        assertEquals(FollowedVoice("raw text", heard), of(whole to unsure, requires = false))
-        assertTrue(of(whole to unsure).suppressedAll)
-        val others = of(whole to VoiceLockWordFilterResult.SuppressAll(0.1f))
+        assertEquals(FollowedVoice("raw text", heard), of(matched))
+        assertEquals(FollowedVoice("raw text", heard), of(unsure, requires = false))
+        assertTrue(of(unsure).suppressedAll)
+        val others = of(VoiceLockWordFilterResult.SuppressAll(0.1f))
         assertTrue(others.suppressedAll)
-        assertEquals("kept for Show it anyway", "raw text", others.text)
+        assertEquals("kept for Show text", "raw text", others.text)
 
-        val some = of(whole to VoiceLockWordFilterResult.KeepSubset(listOf(0, 2)))
+        val some = of(VoiceLockWordFilterResult.KeepSubset(listOf(0, 2)))
         assertEquals("mine mine again", some.text)
+        assertEquals(listOf(heard[0], heard[2]), some.words)
         assertTrue(some.partial)
-
-        val inParts = of(
-            VoicePart(0, 50, 0..1) to VoiceLockWordFilterResult.KeepSubset(listOf(0)),
-            VoicePart(50, 100, 2..2) to matched,
-        )
-        assertEquals("mine mine again", inParts.text)
-        assertEquals(listOf(heard[0], heard[2]), inParts.words)
     }
 
     // ---- Always write it this way ---------------------------------------------------

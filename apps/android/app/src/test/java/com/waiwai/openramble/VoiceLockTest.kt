@@ -305,29 +305,6 @@ class VoiceLockTest {
     }
 
     @Test
-    fun aGhostTakeIsFilteredButTeachesVoiceLockNothing() {
-        val tempDir = Files.createTempDirectory("voicelock-ghost-android").toFile()
-        try {
-            val profileFile = File(tempDir, "voice-lock-profile.json")
-            val controller = VoiceLockController(VoiceLockProfileStore(profileFile), PitchEmbedder())
-            val owner = voicedSpeechSignal(4.2, fundamentalHz = 150.0)
-            val stranger = voicedSpeechSignal(4.2, fundamentalHz = 290.0)
-            val words = listOf(VoiceLockTimedWord(0.2, 1.0), VoiceLockTimedWord(1.2, 2.0))
-
-            repeat(4) { controller.filterWordsAndMaybeEnroll(true, owner, words, "builtin:1:", learn = false) }
-            assertNull(controller.profile.value)
-            assertFalse(profileFile.exists())
-
-            repeat(3) { controller.filterWordsAndMaybeEnroll(true, owner, words, "builtin:1:") }
-            assertTrue(controller.hasEnrolledVoice)
-            val left = controller.filterWordsAndMaybeEnroll(true, stranger, words, "builtin:1:", learn = false)
-            assertTrue(left is VoiceLockWordFilterResult.SuppressAll || left == VoiceLockWordFilterResult.KeepSubset(emptyList()))
-        } finally {
-            tempDir.deleteRecursively()
-        }
-    }
-
-    @Test
     fun controllerFilterWordsKeepsOwnerAndDropsBystanderInterruption() {
         val tempDir = Files.createTempDirectory("voicelock-viterbi-android").toFile()
         try {
