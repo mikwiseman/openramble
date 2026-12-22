@@ -129,6 +129,8 @@ struct GlassCircle: View {
     let tool: String
     var diameter: CGFloat = 52
     let label: LocalizedStringKey
+    /// The word under the disc, where the sign alone does not say what it does.
+    var caption: LocalizedStringKey?
     let action: () -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -144,6 +146,17 @@ struct GlassCircle: View {
         .buttonStyle(.plain)
         .modifier(FloatingGlassCircleModifier(reduceTransparency: reduceTransparency, highContrast: contrast == .increased))
         .accessibilityLabel(label)
+        .overlay(alignment: .bottom) {
+            if let caption {
+                Text(caption)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Palette.secondary)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .fixedSize()
+                    .alignmentGuide(.bottom) { $0[.top] - 4 }
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 

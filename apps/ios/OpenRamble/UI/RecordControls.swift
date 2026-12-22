@@ -90,10 +90,13 @@ struct RecordingDock: View {
             HStack(spacing: 12) {
                 Group {
                     if active {
-                        GlassCircle(tool: "il-delete", label: dictation.continuingID == nil ? "Discard" : "Discard New Part", action: dictation.discard)
+                        GlassCircle(
+                            tool: "il-delete", label: dictation.continuingID == nil ? "Discard" : "Discard New Part",
+                            caption: compact ? nil : "Discard", action: dictation.discard
+                        )
                             .disabled(!dictation.isRecording && !dictation.isPaused)
                     } else if let search {
-                        GlassCircle(tool: "il-search", label: "Search", action: search)
+                        GlassCircle(tool: "il-search", label: "Search", caption: compact ? nil : "Search", action: search)
                     } else {
                         // The button stays in the middle.
                         Color.clear.frame(height: 1)
@@ -106,14 +109,9 @@ struct RecordingDock: View {
                         RunningTime()
                             .multilineTextAlignment(.center)
                     } else if dictation.heldTake != nil {
-                        Button { dictation.endHoldSession() } label: {
-                            ToolImage(name: "il-check").frame(width: 52, height: 52)
-                        }
-                        .buttonStyle(.plain)
-                        .floatingGlassCapsule()
-                        .accessibilityLabel("Done")
+                        GlassCircle(tool: "il-check", label: "Done", caption: compact ? nil : "Done", action: dictation.endHoldSession)
                     } else if let openFile {
-                        GlassCircle(tool: "il-folder", label: "Add audio or video", action: openFile)
+                        GlassCircle(tool: "il-folder", label: "Add audio or video", caption: compact ? nil : "File", action: openFile)
                     }
                 }
                 .frame(maxWidth: .infinity)
