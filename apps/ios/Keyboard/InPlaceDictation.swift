@@ -150,6 +150,12 @@ final class InPlaceDictation {
         let audio = KeyboardTakes.audioURL(for: id, in: folder)
         let (heard, continuation) = AsyncStream<[Float]>.makeStream()
         guard let sink = try? AudioSink(url: audio, continuation: continuation) else { return false }
+        sink.onFull = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.take?.id == id else { return }
+                self.onLost?()
+            }
+        }
         phase = .starting
         letGo = false
         let ready = open(models)

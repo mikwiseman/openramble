@@ -1,6 +1,7 @@
 import AVFoundation
 import DictationCore
 import LocalASR
+import os
 import XCTest
 @testable import OpenRamble
 
@@ -393,6 +394,45 @@ final class NothingLostTests: XCTestCase {
         }
         Dictation.removeLeftSound(in: folder)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["something else.wav"])
+    }
+
+    // MARK: - A full iPhone
+
+    /// The file takes two seconds and a half, and no more.
+    func testASinkWhoseFileIsFullSaysSoOnceAndKeepsWhatItHas() throws {
+        let file = URL.temporaryDirectory.appending(path: "full-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let (_, continuation) = AsyncStream<[Float]>.makeStream()
+        let sink = try AudioSink(url: file, continuation: continuation)
+        let told = OSAllocatedUnfairLock(initialState: 0)
+        sink.onFull = { _ in told.withLock { $0 += 1 } }
+
+        signal(SIGXFSZ, SIG_IGN)
+        var before = rlimit()
+        XCTAssertEqual(getrlimit(RLIMIT_FSIZE, &before), 0)
+        var small = before
+        small.rlim_cur = 44 + 80_000
+        XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &small), 0)
+        for _ in 0..<5 { try sink.receive(speech(seconds: 1), rate: 16_000) }
+        let frames = sink.close()
+        setrlimit(RLIMIT_FSIZE, &before)
+
+        XCTAssertEqual(told.withLock { $0 }, 1)
+        XCTAssertEqual(Double(frames) / 16_000, 2, accuracy: 0.6)
+        XCTAssertEqual(try AudioFileReader().samples(from: file).count, frames, "what it holds can be read")
+    }
+
+    func testATakeThatFillsTheIPhoneIsWrittenAndThePersonIsToldWhyItEnded() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        await rig.dictation.start()
+        let full = CocoaError(.fileWriteOutOfSpace)
+        rig.recorder.writeFailure = full
+        rig.recorder.onInterruption?()
+        let reason = Dictation.Notice.message(Dictation.describe(full))
+        for _ in 0..<300 where rig.dictation.notice != reason { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(rig.dictation.notice, reason)
+        XCTAssertEqual(rig.store.takes.last?.state, .written)
     }
 
     // MARK: - A whisper

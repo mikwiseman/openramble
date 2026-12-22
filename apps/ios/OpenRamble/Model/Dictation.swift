@@ -456,7 +456,13 @@ final class Dictation {
             if let self, self.voiceLockTeachingTask != nil {
                 self.interruptTeaching()
             } else {
-                Task { await self?.finish() }
+                Task {
+                    await self?.finish()
+                    // What was heard until then is written; it ends where it
+                    // does for a reason the person has to know.
+                    guard let self, let failure = self.recorder.writeFailure else { return }
+                    self.show(.message(Self.describe(failure)), for: nil)
+                }
             }
         }
         applyRetention(atLaunch: true)

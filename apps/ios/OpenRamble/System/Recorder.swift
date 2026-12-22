@@ -17,6 +17,8 @@ protocol VoiceRecording: AnyObject {
     func decibels() -> Float
     /// Called when the system takes the microphone away (a call, Siri).
     var onInterruption: (() -> Void)? { get set }
+    /// Why the file took no more sound, when that is what ended the take.
+    var writeFailure: (any Error)? { get }
     /// Whether recording can start without asking the person first, which
     /// an intent running in the background cannot do.
     var isAllowed: Bool { get }
@@ -34,6 +36,10 @@ protocol VoiceRecording: AnyObject {
     var duckBackgroundAudio: Bool { get set }
 }
 
+extension VoiceRecording {
+    var writeFailure: (any Error)? { nil }
+}
+
 /// The iPhone's microphone.
 ///
 /// One path for the audio: the microphone's buffers are brought to the rate
@@ -44,6 +50,7 @@ protocol VoiceRecording: AnyObject {
 @MainActor
 final class MicrophoneRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    private(set) var writeFailure: (any Error)?
     var preferBuiltInMicOverAirPods: Bool = false
     var duckBackgroundAudio: Bool = true
     private let engine = AVAudioEngine()
@@ -115,6 +122,13 @@ final class MicrophoneRecorder: VoiceRecording {
         let sink: AudioSink
         do {
             sink = try AudioSink(url: url, continuation: continuation)
+            sink.onFull = { [weak self, weak sink] error in
+                Task { @MainActor [weak self, weak sink] in
+                    guard let self, let sink, self.sink === sink else { return }
+                    self.writeFailure = error
+                    self.onInterruption?()
+                }
+            }
             try listen(with: sink)
         } catch {
             continuation.finish()
@@ -126,6 +140,7 @@ final class MicrophoneRecorder: VoiceRecording {
         }
         self.sink = sink
         self.url = url
+        writeFailure = nil
         observe(session)
         return stream
     }
