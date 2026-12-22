@@ -476,6 +476,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
     /// Making a text shorter takes a language model. Without one the page must
     /// not show the original under the name of a recipe.
     func testAShapeThatNeededAModelAndFailedSaysSo() async {
+        harness.intelligence.available = false
         let state = harness.makeState()
         let entry = HistoryEntry(date: Date(), text: "We ship on Friday, and Anna writes the notes.", audioFileName: nil)
         await state.shapeHistoryEntryAsync(entry, recipe: .bullets)

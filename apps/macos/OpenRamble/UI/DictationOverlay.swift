@@ -1071,6 +1071,7 @@ struct OverlayView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .layoutPriority(1)
                 .accessibilityElement(children: .combine)
 
                 Spacer(minLength: 8)
@@ -1080,6 +1081,7 @@ struct OverlayView: View {
                     if !revealsWaitingWords { showsAllWaitingWords = false }
                 }
                 .buttonStyle(QuietButtonStyle())
+                .fixedSize()
 
                 KeyCap(title: "⌘V")
                     .accessibilityHidden(true)

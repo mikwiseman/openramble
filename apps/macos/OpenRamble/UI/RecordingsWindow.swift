@@ -14,9 +14,8 @@ struct RecordingsWindow: View {
     @StateObject private var dictationPlayer = HistoryAudioPlayer()
     @State private var selection = Set<UUID>()
     @State private var scope = LibraryScope.all
-    @State private var query = ""
-    /// What the search found; `nil` while there is none.
-    @State private var found: RecallResults?
+    /// While the person is still typing there is nothing to look for yet.
+    @State private var search = RecallSearch(pause: .milliseconds(120))
     @State private var isSearchPresented = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
@@ -27,6 +26,9 @@ struct RecordingsWindow: View {
     private var isHistoryCovered: Bool {
         state.coverHistoryText
     }
+
+    /// What the search found; `nil` while there is none.
+    private var found: RecallResults? { search.results }
 
     private var days: [LibraryDay] {
         LibraryIndex.days(
@@ -68,12 +70,15 @@ struct RecordingsWindow: View {
                 onRename: { id, title in state.renameRecording(id, title: title) },
                 onDelete: deleteItems
             )
-            .task(id: Search(
-                query: query,
+            // Another take in the library is looked through as well.
+            .onChange(of: Library(
                 latestTake: state.history.first?.id,
                 takes: state.history.count,
                 recordings: state.recordings.count
-            )) { await search() }
+            )) { search.lookAgain() }
+            .onChange(of: search.isBlank) { _, isBlank in
+                if isBlank { state.forgetHistorySearch() }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
@@ -112,7 +117,7 @@ struct RecordingsWindow: View {
                 .padding(.bottom, 8)
             }
             .searchable(
-                text: $query,
+                text: $search.query,
                 isPresented: $isSearchPresented,
                 placement: .sidebar,
                 prompt: Text(L10n.mac("Search History"))
@@ -228,7 +233,7 @@ struct RecordingsWindow: View {
                 Group {
                     Button {
                         state.coverHistoryText.toggle()
-                        if state.coverHistoryText { query = ""; player.pause(); dictationPlayer.stop() }
+                        if state.coverHistoryText { search.query = ""; player.pause(); dictationPlayer.stop() }
                     } label: {
                         MenuLabel(
                             !isHistoryCovered ? L10n.tr("Cover text") : L10n.tr("Show text"),
@@ -314,7 +319,7 @@ struct RecordingsWindow: View {
         }
         .onDisappear {
             selection = []
-            query = ""
+            search.query = ""
         }
         .sheet(isPresented: $state.showsHistoryVoiceTeaching) {
             VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
@@ -361,12 +366,13 @@ struct RecordingsWindow: View {
             Text(L10n.tr("Hebrew has a speech model of its own. Every other language is recognized without asking."))
         }
         .onAppear {
+            search.find = { [state] in await state.searchHistory($0) }
             state.reloadRecordings()
             let opened = state.takePendingOpenedFiles()
             if !opened.isEmpty { receive(opened) }
             if let spotlightID = state.takePendingSpotlightItemID() {
                 scope = .all
-                query = ""
+                search.query = ""
                 selection = [spotlightID]
             }
             // Respect explicit deep links and the cover preference.
@@ -382,7 +388,7 @@ struct RecordingsWindow: View {
         .onChange(of: state.pendingSpotlightItemID) { _, id in
             guard id != nil, let targetID = state.takePendingSpotlightItemID() else { return }
             scope = .all
-            query = ""
+            search.query = ""
             selection = [targetID]
         }
         // A recording that just started or just finished is what the person
@@ -398,31 +404,18 @@ struct RecordingsWindow: View {
             if !selection.isSubset(of: available) {
                 player.unload()
                 self.selection = selection.intersection(available)
+                // A search shows its first find beside the list, the closest
+                // one when nothing holds the exact words.
+                if selection.isEmpty, !isHistoryCovered, let first = listed.first { selection = [first] }
             }
         }
     }
 
-    /// What a result belongs to: other words, or another take in the library,
-    /// search again and cancel the search that was running.
-    private struct Search: Equatable {
-        let query: String
+    /// What the results belong to.
+    private struct Library: Equatable {
         let latestTake: UUID?
         let takes: Int
         let recordings: Int
-    }
-
-    private func search() async {
-        guard !query.allSatisfy(\.isWhitespace) else {
-            if found != nil {
-                found = nil
-                state.forgetHistorySearch()
-            }
-            return
-        }
-        // While the person is still typing there is nothing to look for yet.
-        try? await Task.sleep(for: .milliseconds(120))
-        guard !Task.isCancelled, let results = await state.searchHistory(query), !Task.isCancelled else { return }
-        found = results
     }
 
     /// A recording that was found by its words opens at them, ready to play.

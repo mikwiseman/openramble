@@ -25,7 +25,7 @@ struct HomeView: View {
     @State private var showsWalkMode = false
     @State private var teachesVoice = false
     @State private var choosesFile = false
-    @State private var query = ""
+    @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
     @State private var columns: NavigationSplitViewVisibility = .all
     @FocusState private var searchFocused: Bool
@@ -46,7 +46,7 @@ struct HomeView: View {
                         .navigationTitle("History")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { visibilityButton }
-                        .searchable(text: $query, isPresented: $searching, prompt: "Search dictations")
+                        .searchable(text: $finder.query, isPresented: $searching, prompt: "Search dictations")
                         .disabled(active)
                 } detail: {
                     if let target = selectedTarget, store.take(target.id) != nil {
@@ -117,6 +117,7 @@ struct HomeView: View {
                 if hidden { selectedTarget = nil; path = [] }
             }
         }
+        .onAppear { if finder.find == nil { startSearchOver() } }
         .onChange(of: dictation.isRecording) { _, recording in
             if recording { showLive() }
         }
@@ -140,8 +141,15 @@ struct HomeView: View {
     }
 
     private func closeSearch() {
-        query = ""
+        finder.query = ""
         searching = false
+        startSearchOver()
+    }
+
+    /// The history is read on the first search, and forgotten when the search
+    /// closes.
+    private func startSearchOver() {
+        finder.find = { [store, recall = TakeRecall()] in await recall.find($0, in: store.takes) }
     }
 
     /// A dictation that is going on is what the app shows, wherever it was
@@ -223,7 +231,7 @@ struct HomeView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if searching && !wide && !active {
                 HStack {
-                    TextField("Search dictations", text: $query)
+                    TextField("Search dictations", text: $finder.query)
                         .focused($searchFocused)
                         .submitLabel(.search)
                         .autocorrectionDisabled()
@@ -280,8 +288,9 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var history: some View {
-        if !query.allSatisfy(\.isWhitespace) && !hidden {
-            SearchResults(query: query, select: { select($0, word: $1) })
+        if !finder.isBlank && !hidden {
+            SearchResults(results: finder.results, select: { select($0, word: $1) })
+                .onChange(of: store.takes) { finder.lookAgain() }
         } else if takes.isEmpty {
             if wide {
                 Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
@@ -313,7 +322,16 @@ struct HomeView: View {
                             .listRowSeparator(.hidden)
                     }
                     ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
+                        // The day is a row of its own: a pinned heading would
+                        // lie over the words that scroll under it.
                         Section {
+                            Text(TakeList.title(for: group.day))
+                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .accessibilityAddTraits(.isHeader)
+                                .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
@@ -321,12 +339,6 @@ struct HomeView: View {
                                     .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
                                     .listRowSeparator(.hidden)
                             }
-                        } header: {
-                            Text(TakeList.title(for: group.day))
-                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .textCase(nil)
-                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                 }
@@ -621,31 +633,38 @@ enum TakeList {
         takes.filter(\.hasFlags)
     }
 
-    /// Use the locale’s own capitalization for weekday and month names.
-    nonisolated static func title(for day: Date, calendar: Calendar = .current, now: Date = .now) -> String {
+    /// A heading starts with a capital, "Воскресенье, 20 декабря", also where
+    /// weekdays are written small inside a sentence.
+    nonisolated static func title(
+        for day: Date, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
+    ) -> String {
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
-        return day.formatted(sameYear
-            ? .dateTime.weekday(.wide).day().month(.wide)
-            : .dateTime.day().month(.wide).year())
+        return day.formatted((sameYear
+            ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+            : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
     }
 }
+
+extension Date.FormatStyle {
+    /// For a date that stands first, with nothing before it.
+    var startingALine: Self {
+        var style = self
+        style.capitalizationContext = .beginningOfSentence
+        return style
+    }
+}
+
 /// What a search found: each take around the first place the words are, the
 /// found words on an ink block. Every take that holds all of them, newest
 /// first; then those that come close. From the top, because the keyboard has
 /// the bottom.
 struct SearchResults: View {
     @Environment(TakeStore.self) private var store
-    let query: String
+    /// `nil` until the first answer.
+    let results: RecallResults?
     let select: (Take.ID, Int?) -> Void
-    @State private var recall = TakeRecall()
-    @State private var results: RecallResults?
-
-    private struct Search: Equatable {
-        let query: String
-        let takes: [Take]
-    }
 
     var body: some View {
         ScrollView {
@@ -654,10 +673,6 @@ struct SearchResults: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .task(id: Search(query: query, takes: store.takes)) {
-            guard let found = await recall.find(query, in: store.takes), !Task.isCancelled else { return }
-            results = found
-        }
     }
 
     private var nothing: some View {
