@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "To środowisko pulpitu nie pozwala aplikacjom pisać w innych oknach, więc Ramble kopiuje tekst: naciśnij Ctrl+V, aby go wkleić. Zainstaluj ydotool, a tekst będzie wklejany automatycznie.",
   "notice.devicesDamaged": "Lista Twoich urządzeń była uszkodzona. Dodaj je ponownie.",
   "notice.dictionaryDamaged": "Plik słownika był uszkodzony. Sprawdź, czy Twoje słowa nadal tam są.",
+  "notice.filesClosed": "Ramble nie może teraz otworzyć niektórych swoich plików. Może tu brakować dyktowań, słów lub ustawień, a nowe dyktowania mogą się nie zapisać.",
   "notice.historyDamaged": "Plik historii był uszkodzony. Ramble odzyskał, co się dało. Dyktowania bez tekstu można rozpoznać ponownie.",
   "notice.keyStopped": "Ramble nie wykrywa klawisza dyktowania. Zakończ Ramble i otwórz ponownie.",
   "notice.noKey": "W tej sesji Wayland klawisz dyktowania nie działa. Aby go używać, zaloguj się do sesji X11.",

@@ -107,7 +107,8 @@ pub struct KeyWatch {
 /// recognizes, more slowly, and that sentence is listed here.
 ///
 /// A file of the person's that was damaged is said here too, until the person
-/// puts it away or Ramble is started again.
+/// puts it away or Ramble is started again, and one that another program holds,
+/// until it can be read.
 ///
 /// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
@@ -296,8 +297,22 @@ pub struct HistoryRow {
     pub held: bool,
 }
 
+/// Look into a file, and tell the window when something is to be said about it
+/// that was not a moment ago, or no longer is.
+fn looking<T>(app: &tauri::AppHandle, look: impl FnOnce() -> T) -> T {
+    let before = crate::roadmap::damaged_files();
+    let found = look();
+    if crate::roadmap::damaged_files() != before {
+        let _ = app.emit_to("main", "notices-changed", ());
+    }
+    found
+}
+
 #[tauri::command]
-pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow> {
+pub fn dictation_history(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Vec<HistoryRow> {
     let _ = dictation.apply_retention();
     let unix = |date: ramble_history::ReferenceDate| {
         date.to_system_time()
@@ -308,7 +323,7 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
     let held = dictation.held().list();
     let mut rows: Vec<(ramble_history::HistoryEntry, bool)> =
         held.into_iter().map(|entry| (entry, true)).collect();
-    let kept = dictation.history().load().into_iter();
+    let kept = looking(&app, || dictation.listed()).into_iter();
     rows.extend(kept.map(|entry| (entry, false)));
     // Newest first, as History itself is. The sort keeps equal dates in place.
     if rows.iter().any(|(_, held)| *held) {
@@ -410,9 +425,11 @@ pub struct DictionaryRow {
 }
 
 #[tauri::command]
-pub fn dictionary(dictation: State<'_, Arc<Dictation>>) -> Vec<DictionaryRow> {
-    dictation
-        .personal_terms()
+pub fn dictionary(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Vec<DictionaryRow> {
+    looking(&app, || dictation.personal_terms())
         .into_iter()
         .map(|entry| DictionaryRow {
             spoken: entry.spoken,
@@ -1281,6 +1298,7 @@ mod tests {
             Line::new("notice.keyStopped"),
             Line::new("notice.devicesDamaged"),
             Line::new("notice.dictionaryDamaged"),
+            Line::new("notice.filesClosed"),
             Line::new("notice.historyDamaged"),
             Line::new("notice.numbersDamaged"),
             Line::new("notice.settingsDamaged"),
@@ -1350,7 +1368,7 @@ impl LibraryRecorder {
     /// the sound stays on the disk for the next start.
     pub fn keep(&self, dictation: &Dictation) {
         let mut take = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let never = dictation.preferences().get().keep_dictations.is_never();
+        let never = dictation.preferences().keeps_nothing();
         if !never && take.finish(dictation).is_ok() {
             return;
         }

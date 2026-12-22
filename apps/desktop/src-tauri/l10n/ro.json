@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Acest desktop nu lasă aplicațiile să scrie în alte ferestre, așa că Ramble copiază textul: apăsați Ctrl+V pentru a-l lipi. Dacă instalați ydotool, Ramble îl lipește în locul dvs.",
   "notice.devicesDamaged": "Lista dispozitivelor dvs. era deteriorată. Adăugați-le din nou.",
   "notice.dictionaryDamaged": "Fișierul dicționarului era deteriorat. Verificați dacă mai aveți toate cuvintele.",
+  "notice.filesClosed": "Ramble nu poate deschide acum unele dintre fișierele sale. Aici pot lipsi dictări, cuvinte sau setări, iar dictările noi s-ar putea să nu fie salvate.",
   "notice.historyDamaged": "Fișierul istoricului era deteriorat. Ramble a recuperat ce a putut. Dictările fără text pot fi recunoscute din nou.",
   "notice.keyStopped": "Ramble nu detectează tasta de dictare. Ieșiți din Ramble și deschideți-l din nou.",
   "notice.noKey": "Tasta de dictare nu funcționează în această sesiune Wayland. Conectați-vă la o sesiune X11 pentru a o folosi.",

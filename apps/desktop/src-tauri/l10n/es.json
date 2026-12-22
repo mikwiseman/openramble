@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Este escritorio no deja que las apps escriban en otras ventanas, así que Ramble copia tu texto: pulsa Ctrl+V para pegarlo. Si instalas ydotool, Ramble lo pegará por ti.",
   "notice.devicesDamaged": "La lista de tus dispositivos estaba dañada. Añádelos de nuevo.",
   "notice.dictionaryDamaged": "El archivo del diccionario estaba dañado. Comprueba que tus palabras siguen ahí.",
+  "notice.filesClosed": "Ramble no puede abrir algunos de sus archivos en este momento. Aquí pueden faltar dictados, palabras o ajustes, y puede que los dictados nuevos no se guarden.",
   "notice.historyDamaged": "El archivo del historial estaba dañado. Ramble recuperó lo que pudo. Los dictados sin texto se pueden reconocer de nuevo.",
   "notice.keyStopped": "Ramble no detecta la tecla de dictado. Sal de Ramble y vuelve a abrirlo.",
   "notice.noKey": "La tecla de dictado no funciona en esta sesión de Wayland. Inicia una sesión X11 para usarla.",

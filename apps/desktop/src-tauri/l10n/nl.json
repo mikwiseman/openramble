@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Op deze desktop mogen apps niet in andere vensters typen, dus Ramble kopieert je tekst: druk op Ctrl+V om te plakken. Installeer ydotool, dan plakt Ramble de tekst voor je.",
   "notice.devicesDamaged": "De lijst met je apparaten was beschadigd. Voeg ze opnieuw toe.",
   "notice.dictionaryDamaged": "Het woordenboekbestand was beschadigd. Controleer of je woorden er nog staan.",
+  "notice.filesClosed": "Ramble kan sommige van zijn bestanden nu niet openen. Hier kunnen dictaten, woorden of instellingen ontbreken, en nieuwe dictaten worden misschien niet bewaard.",
   "notice.historyDamaged": "Het geschiedenisbestand was beschadigd. Ramble heeft teruggehaald wat kon. Dictaten zonder tekst kunnen opnieuw worden herkend.",
   "notice.keyStopped": "Ramble merkt de dicteertoets niet op. Sluit Ramble af en open het opnieuw.",
   "notice.noKey": "De dicteertoets werkt niet in deze Wayland-sessie. Log in met een X11-sessie om hem te gebruiken.",

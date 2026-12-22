@@ -7,7 +7,7 @@
 //! - Every setting has a default, and a setting that is no longer read is ignored,
 //!   so a file from an older version always loads.
 
-use crate::roadmap::open_kept;
+use crate::roadmap::{open_kept, say_closed};
 use ramble_history::kept::Kept;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -127,6 +127,38 @@ impl PreferencesStore {
             .get()
     }
 
+    /// How long dictations are kept. Nothing while the file is there and cannot
+    /// be read: it may say Never, so nothing is stored then, and it may say
+    /// Forever, so nothing is deleted.
+    pub fn retention(&self) -> Option<Retention> {
+        let mut current = self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let known = current.value().ok().map(|it| it.keep_dictations);
+        say_closed("preferences", known.is_none());
+        known
+    }
+
+    /// Whether a dictation is not stored at all now.
+    pub fn keeps_nothing(&self) -> bool {
+        self.retention().is_none_or(Retention::is_never)
+    }
+
+    /// The file was damaged. Where History is empty the setting may have been
+    /// Never, so it is that until the person says otherwise.
+    pub fn mend(&self, history_is_empty: bool) -> std::io::Result<()> {
+        let was_damaged = self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .was_damaged();
+        if was_damaged && history_is_empty {
+            self.update(|it| it.keep_dictations = Retention::Never)?;
+        }
+        Ok(())
+    }
+
     pub fn update(&self, mutate: impl FnOnce(&mut Preferences)) -> std::io::Result<Preferences> {
         let mut guard = self
             .current
@@ -210,6 +242,42 @@ mod tests {
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
 
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Another program holds the file for a moment. A folder in its place fails
+    /// in the same way.
+    #[test]
+    fn a_file_that_cannot_be_read_now_is_no_answer_and_is_not_written_over() {
+        let dir = std::env::temp_dir().join(format!("openramble-prefs-held-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let file = dir.join("preferences.json");
+        std::fs::create_dir_all(&file).unwrap();
+        let store = PreferencesStore::open(&dir);
+        assert_eq!(store.retention(), None);
+        assert!(store.keeps_nothing());
+        assert!(store.update(|it| it.cover_history = true).is_err());
+        store.mend(true).unwrap();
+
+        std::fs::remove_dir(&file).unwrap();
+        std::fs::write(&file, r#"{"keepDictations": "never"}"#).unwrap();
+        assert_eq!(store.retention(), Some(Retention::Never));
+        assert!(!store.get().cover_history);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Under Never there is no dictation in History. So one that has some was
+    /// not set to it, and one that has none may have been.
+    #[test]
+    fn a_damaged_file_does_not_turn_never_into_forever() {
+        let dir = std::env::temp_dir().join(format!("openramble-prefs-broken-{}", std::process::id()));
+        for (history_is_empty, kept) in [(true, Retention::Never), (false, Retention::Forever)] {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("preferences.json"), r#"{"keepDictations": "nev"#).unwrap();
+            PreferencesStore::open(&dir).mend(history_is_empty).unwrap();
+            assert_eq!(PreferencesStore::open(&dir).retention(), Some(kept));
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

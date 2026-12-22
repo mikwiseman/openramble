@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "See töölaud ei luba rakendustel teistesse akendesse kirjutada, seega Ramble kopeerib teie teksti: kleepimiseks vajutage Ctrl+V. Kui paigaldate programmi ydotool, kleebitakse tekst teie eest.",
   "notice.devicesDamaged": "Teie seadmete loend oli kahjustatud. Lisage need uuesti.",
   "notice.dictionaryDamaged": "Sõnastiku fail oli kahjustatud. Kontrollige, kas teie sõnad on alles.",
+  "notice.filesClosed": "Ramble ei saa praegu mõnda oma faili avada. Siit võib puududa dikteerimisi, sõnu või seadeid ning uued dikteerimised ei pruugi salvestuda.",
   "notice.historyDamaged": "Ajaloo fail oli kahjustatud. Ramble taastas, mida sai. Tekstita dikteerimisi saab uuesti tuvastada.",
   "notice.keyStopped": "Ramble ei märka dikteerimisklahvi. Sulgege Ramble ja avage see uuesti.",
   "notice.noKey": "Dikteerimisklahv selles Wayland-seansis ei tööta. Selle kasutamiseks logige sisse X11-seanssi.",

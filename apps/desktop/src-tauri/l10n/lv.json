@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Šī darbvirsma neļauj lietotnēm rakstīt citos logos, tāpēc Ramble nokopē tekstu: ielīmējiet to ar Ctrl+V. Ja instalēsiet ydotool, teksts tiks ielīmēts automātiski.",
   "notice.devicesDamaged": "Jūsu ierīču saraksts bija bojāts. Pievienojiet tās vēlreiz.",
   "notice.dictionaryDamaged": "Vārdnīcas fails bija bojāts. Pārbaudiet, vai jūsu vārdi vēl ir tur.",
+  "notice.filesClosed": "Ramble pašlaik nevar atvērt dažus savus failus. Šeit var trūkt diktātu, vārdu vai iestatījumu, un jaunie diktāti var netikt saglabāti.",
   "notice.historyDamaged": "Vēstures fails bija bojāts. Ramble atguva, ko varēja. Diktātus bez teksta var atpazīt vēlreiz.",
   "notice.keyStopped": "Ramble nepamana diktēšanas taustiņu. Izejiet no Ramble un atveriet to vēlreiz.",
   "notice.noKey": "Šajā Wayland sesijā diktēšanas taustiņš nedarbojas. Lai to izmantotu, piesakieties X11 sesijā.",

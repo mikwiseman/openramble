@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Tämä työpöytä ei anna sovellusten kirjoittaa muihin ikkunoihin, joten Ramble kopioi tekstisi: liitä se painamalla Ctrl+V. Jos asennat ydotoolin, Ramble liittää tekstin puolestasi.",
   "notice.devicesDamaged": "Laitteidesi luettelo oli vioittunut. Lisää ne uudelleen.",
   "notice.dictionaryDamaged": "Sanastotiedosto oli vioittunut. Tarkista, että sanasi ovat tallella.",
+  "notice.filesClosed": "Ramble ei voi juuri nyt avata kaikkia tiedostojaan. Saneluja, sanoja tai asetuksia voi puuttua täältä, eivätkä uudet sanelut välttämättä tallennu.",
   "notice.historyDamaged": "Historiatiedosto oli vioittunut. Ramble palautti sen, minkä pystyi. Sanelut ilman tekstiä voi tunnistaa uudelleen.",
   "notice.keyStopped": "Ramble ei huomaa sanelunäppäintä. Lopeta Ramble ja avaa se uudelleen.",
   "notice.noKey": "Sanelunäppäin ei toimi tässä Wayland-istunnossa. Kirjaudu X11-istuntoon, niin voit käyttää sitä.",

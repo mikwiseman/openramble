@@ -185,6 +185,23 @@ pub(crate) fn say_damaged(notice: &'static str) {
     damaged().entry(notice).or_default();
 }
 
+/// Whether `file` is there and cannot be read now, as when another program
+/// holds it. What it holds looks empty then, so the window says why until
+/// every file can be read again.
+pub(crate) fn say_closed(file: &'static str, is_closed: bool) {
+    const NOTICE: &str = "notice.filesClosed";
+    static CLOSED: Mutex<BTreeSet<&str>> = Mutex::new(BTreeSet::new());
+    let mut closed = CLOSED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if is_closed {
+        closed.insert(file);
+        say_damaged(NOTICE);
+    } else if closed.remove(file) && closed.is_empty() {
+        damaged().remove(NOTICE);
+    }
+}
+
 /// The person has read `notice`.
 pub(crate) fn put_away(notice: &str) {
     if let Some(is_away) = damaged().get_mut(notice) {
@@ -192,8 +209,8 @@ pub(crate) fn put_away(notice: &str) {
     }
 }
 
-/// The files that were damaged since Ramble started, each as the id of its
-/// sentence, without what was put away.
+/// The files that were damaged since Ramble started or cannot be read now, each
+/// as the id of its sentence, without what was put away.
 pub(crate) fn damaged_files() -> Vec<&'static str> {
     let damaged = damaged();
     let said = damaged.iter().filter(|(_, is_away)| !**is_away);
@@ -624,6 +641,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// It is said for as long as one of them cannot be read.
+    #[test]
+    fn files_that_cannot_be_read_now_are_said_until_they_can() {
+        let is_said = || damaged_files().contains(&"notice.filesClosed");
+        say_closed("one", true);
+        say_closed("two", true);
+        say_closed("one", false);
+        assert!(is_said());
+        put_away("notice.filesClosed");
+        say_closed("two", true);
+        assert!(!is_said(), "the person has read it");
+        say_closed("two", false);
     }
 
     #[test]

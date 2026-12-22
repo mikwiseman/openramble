@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Dan id-desktop ma jħallix lill-apps jiktbu f’twieqi oħra, għalhekk Ramble jikkopja t-test tiegħek: agħfas Ctrl+V biex twaħħlu. Installa ydotool biex jitwaħħal waħdu.",
   "notice.devicesDamaged": "Il-lista tal-apparati tiegħek kellha l-ħsara. Erġa’ żidhom.",
   "notice.dictionaryDamaged": "Il-fajl tad-dizzjunarju kellu l-ħsara. Iċċekkja li kliemek għadu hemm.",
+  "notice.filesClosed": "Ramble bħalissa ma jistax jiftaħ xi fajls tiegħu. Jistgħu jkunu nieqsa dettaturi, kliem jew issettjar hawn, u dettaturi ġodda jistgħu ma jiġux issejvjati.",
   "notice.historyDamaged": "Il-fajl tal-istorja kellu l-ħsara. Ramble irkupra dak li seta’. Id-dettaturi mingħajr test jistgħu jingħarfu mill-ġdid.",
   "notice.keyStopped": "Ramble mhux qed jinduna bit-tasta tad-dettatura. Oħroġ minn Ramble u erġa’ iftħu.",
   "notice.noKey": "It-tasta tad-dettatura ma taħdimx f’din is-sessjoni Wayland. Idħol f’sessjoni X11 biex tużaha.",

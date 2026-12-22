@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "To namizje aplikacijam ne dovoli tipkanja v druga okna, zato Ramble besedilo kopira: prilepite ga s Ctrl+V. Če namestite ydotool, se bo prilepilo samo.",
   "notice.devicesDamaged": "Seznam vaših naprav je bil poškodovan. Dodajte jih znova.",
   "notice.dictionaryDamaged": "Datoteka slovarja je bila poškodovana. Preverite, ali so vaše besede še tam.",
+  "notice.filesClosed": "Ramble trenutno ne more odpreti nekaterih svojih datotek. Tu lahko manjkajo nareki, besede ali nastavitve, novi nareki pa se morda ne bodo shranili.",
   "notice.historyDamaged": "Datoteka zgodovine je bila poškodovana. Ramble je obnovil, kar je lahko. Nareke brez besedila je mogoče znova prepoznati.",
   "notice.keyStopped": "Ramble ne zazna tipke za narekovanje. Končajte Ramble in ga znova odprite.",
   "notice.noKey": "V tej seji Wayland tipka za narekovanje ne deluje. Če jo želite uporabljati, se prijavite v sejo X11.",

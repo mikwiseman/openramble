@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Dette skrivebord lader ikke apps skrive i andre vinduer, så Ramble kopierer din tekst: Tryk på Ctrl+V for at indsætte. Installer ydotool, så indsætter Ramble den for dig.",
   "notice.devicesDamaged": "Listen over dine enheder var beskadiget. Tilføj dem igen.",
   "notice.dictionaryDamaged": "Ordbogsfilen var beskadiget. Tjek, at dine ord stadig er der.",
+  "notice.filesClosed": "Ramble kan ikke åbne nogle af sine filer lige nu. Dikteringer, ord eller indstillinger kan mangle her, og nye dikteringer bliver måske ikke gemt.",
   "notice.historyDamaged": "Historikfilen var beskadiget. Ramble hentede det tilbage, der kunne reddes. Dikteringer uden tekst kan genkendes igen.",
   "notice.keyStopped": "Ramble registrerer ikke dikteringstasten. Afslut Ramble, og åbn appen igen.",
   "notice.noKey": "Dikteringstasten virker ikke i denne Wayland-session. Log ind i en X11-session for at bruge den.",

@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Ova radna površina ne dopušta aplikacijama upisivanje u druge prozore, pa Ramble kopira tekst: zalijepite ga pritiskom na Ctrl+V. Ako instalirate ydotool, lijepit će se sam.",
   "notice.devicesDamaged": "Popis vaših uređaja bio je oštećen. Dodajte ih ponovno.",
   "notice.dictionaryDamaged": "Datoteka rječnika bila je oštećena. Provjerite jesu li vaše riječi još ondje.",
+  "notice.filesClosed": "Ramble trenutačno ne može otvoriti neke svoje datoteke. Ovdje mogu nedostajati diktati, riječi ili postavke, a novi se diktati možda neće spremiti.",
   "notice.historyDamaged": "Datoteka povijesti bila je oštećena. Ramble je vratio što je mogao. Diktati bez teksta mogu se ponovno prepoznati.",
   "notice.keyStopped": "Ramble ne primjećuje tipku za diktat. Zatvorite Ramble i ponovno ga otvorite.",
   "notice.noKey": "U ovoj sesiji Wayland tipka za diktat ne radi. Prijavite se u sesiju X11 da biste je koristili.",

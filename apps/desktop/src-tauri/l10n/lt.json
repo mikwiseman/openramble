@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Ši darbalaukio aplinka neleidžia programoms rašyti į kitus langus, todėl Ramble tekstą nukopijuoja: įklijuokite jį paspausdami Ctrl+V. Jei įdiegsite ydotool, tekstas bus įklijuojamas automatiškai.",
   "notice.devicesDamaged": "Jūsų įrenginių sąrašas buvo sugadintas. Pridėkite juos iš naujo.",
   "notice.dictionaryDamaged": "Žodyno failas buvo sugadintas. Patikrinkite, ar jūsų žodžiai tebėra.",
+  "notice.filesClosed": "Ramble šiuo metu negali atidaryti kai kurių savo failų. Čia gali trūkti diktavimų, žodžių ar nustatymų, o nauji diktavimai gali būti neįrašyti.",
   "notice.historyDamaged": "Istorijos failas buvo sugadintas. Ramble atkūrė, ką galėjo. Diktavimus be teksto galima atpažinti iš naujo.",
   "notice.keyStopped": "Ramble nepastebi diktavimo klavišo. Išeikite iš Ramble ir atidarykite iš naujo.",
   "notice.noKey": "Šiame Wayland seanse diktavimo klavišas neveikia. Kad galėtumėte juo naudotis, prisijunkite prie X11 seanso.",

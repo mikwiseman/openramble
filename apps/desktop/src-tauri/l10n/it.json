@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Questo desktop non lascia scrivere le app in altre finestre, quindi Ramble copia il testo: premi Ctrl+V per incollarlo. Installa ydotool e Ramble lo incollerà per te.",
   "notice.devicesDamaged": "L’elenco dei tuoi dispositivi era danneggiato. Aggiungili di nuovo.",
   "notice.dictionaryDamaged": "Il file del dizionario era danneggiato. Controlla che le tue parole ci siano ancora.",
+  "notice.filesClosed": "Ramble non riesce ad aprire alcuni dei suoi file in questo momento. Qui possono mancare dettature, parole o impostazioni, e le nuove dettature potrebbero non essere salvate.",
   "notice.historyDamaged": "Il file della cronologia era danneggiato. Ramble ha recuperato ciò che ha potuto. Le dettature senza testo si possono riconoscere di nuovo.",
   "notice.keyStopped": "Ramble non rileva il tasto di dettatura. Esci da Ramble e riaprilo.",
   "notice.noKey": "Il tasto di dettatura non funziona in questa sessione Wayland. Accedi a una sessione X11 per usarlo.",

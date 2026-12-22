@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Dieser Desktop lässt Apps nicht in andere Fenster schreiben, deshalb kopiert Ramble deinen Text: Drücke Strg+V zum Einfügen. Installiere ydotool, dann fügt Ramble ihn für dich ein.",
   "notice.devicesDamaged": "Die Liste deiner Geräte war beschädigt. Füge sie erneut hinzu.",
   "notice.dictionaryDamaged": "Die Wörterbuchdatei war beschädigt. Prüfe, ob deine Wörter noch da sind.",
+  "notice.filesClosed": "Ramble kann einige seiner Dateien gerade nicht öffnen. Diktate, Wörter oder Einstellungen können hier fehlen, und neue Diktate werden vielleicht nicht gespeichert.",
   "notice.historyDamaged": "Die Verlaufsdatei war beschädigt. Ramble hat zurückgeholt, was möglich war. Diktate ohne Text können noch einmal erkannt werden.",
   "notice.keyStopped": "Ramble bemerkt die Diktiertaste nicht. Beende Ramble und öffne es wieder.",
   "notice.noKey": "Die Diktiertaste funktioniert in dieser Wayland-Sitzung nicht. Melde dich in einer X11-Sitzung an, um sie zu nutzen.",

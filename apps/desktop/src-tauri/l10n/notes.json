@@ -157,6 +157,7 @@
   "notice.clipboardOnly": "Linux only. ydotool is a program name.",
   "notice.devicesDamaged": "The same, above the list of the person’s other computers and phones.",
   "notice.dictionaryDamaged": "The same, above the person’s own words. They can be missing, or come back from another device.",
+  "notice.filesClosed": "At the top of History and of Settings, for as long as it is so: another program holds files of Ramble, or it is not allowed to read them. Nothing is damaged, and it all comes back once they can be read.",
   "notice.historyDamaged": "At the top of History, until it is closed or Ramble is started again: the file with the list of dictations was damaged, and everything that was left of it is back. A dictation whose words were lost still has its sound.",
   "notice.keyStopped": "Shown when the system does not let the app hear the dictation key at all, on Windows or Linux.",
   "notice.noKey": "Linux only. Wayland and X11 are names.",

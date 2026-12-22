@@ -152,6 +152,7 @@
   "notice.clipboardOnly": "Toto pracovní prostředí nedovoluje aplikacím psát do jiných oken, proto Ramble text zkopíruje: vložte ho stisknutím Ctrl+V. Když nainstalujete ydotool, bude se vkládat sám.",
   "notice.devicesDamaged": "Seznam vašich zařízení byl poškozený. Přidejte je znovu.",
   "notice.dictionaryDamaged": "Soubor slovníku byl poškozený. Zkontrolujte, zda v něm vaše slova stále jsou.",
+  "notice.filesClosed": "Ramble teď nemůže otevřít některé své soubory. Mohou tu chybět diktování, slova nebo nastavení a nová diktování se nemusí uložit.",
   "notice.historyDamaged": "Soubor historie byl poškozený. Ramble obnovil, co se dalo. Diktování bez textu lze rozpoznat znovu.",
   "notice.keyStopped": "Ramble nezachytává klávesu pro diktování. Ukončete Ramble a znovu ho otevřete.",
   "notice.noKey": "V této relaci Wayland klávesa pro diktování nefunguje. Chcete-li ji používat, přihlaste se do relace X11.",

@@ -375,6 +375,8 @@ impl Dictation {
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
         };
+        let is_empty = dictation.history.entries().is_ok_and(|rows| rows.is_empty());
+        let _ = dictation.preferences.mend(is_empty);
         let _ = dictation.history.mend();
         let _ = dictation.apply_retention();
         // Their own terms are in effect from the first dictation, not from the
@@ -535,7 +537,9 @@ impl Dictation {
     pub fn read_personal_terms(
         &self,
     ) -> Option<Vec<ramble_text::dictionary::DictionaryReplacement>> {
-        match kept::read(&self.dictionary_path(), Self::dictionary_in) {
+        let read = kept::read(&self.dictionary_path(), Self::dictionary_in);
+        crate::roadmap::say_closed("dictionary", matches!(read, Err(Unread::Closed(_))));
+        match read {
             Ok(entries) => Some(entries.unwrap_or_default()),
             Err(Unread::Damaged(_)) => {
                 crate::roadmap::say_damaged("notice.dictionaryDamaged");
@@ -629,6 +633,14 @@ impl Dictation {
 
     pub fn history(&self) -> &HistoryStore {
         &self.history
+    }
+
+    /// The dictations in History, for a person to look at: a list that cannot
+    /// be read now is said, and does not only look empty.
+    pub fn listed(&self) -> Vec<HistoryEntry> {
+        let entries = self.history.entries();
+        crate::roadmap::say_closed("history", entries.is_err());
+        entries.unwrap_or_default()
     }
 
     pub fn voice_lock(&self) -> &Arc<VoiceLockService> {
@@ -1657,7 +1669,9 @@ impl Dictation {
     /// Let go of what the time setting no longer keeps. Forever keeps all of
     /// it, so nothing is read for that.
     pub fn apply_retention(&self) -> std::io::Result<()> {
-        let retention = self.preferences.get().keep_dictations;
+        let Some(retention) = self.preferences.retention() else {
+            return Ok(());
+        };
         let Some(max_age) = retention.max_age_secs() else {
             return Ok(());
         };
@@ -1718,11 +1732,11 @@ impl Dictation {
         voice_lock_suppressed: bool,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
-        let prefs = self.preferences.get();
-        let retention = prefs.keep_dictations;
-        if retention.is_never() {
+        if self.preferences.keeps_nothing() {
             return Ok(false);
         }
+        let prefs = self.preferences.get();
+        let retention = prefs.keep_dictations;
         let Stamp { id, date } = stamp;
         // Only the time setting bounds the history: Forever keeps every take.
         let limit = ramble_history::KEEP_ALL;
@@ -2483,6 +2497,32 @@ pub(crate) mod tests {
         files.open(16_000).unwrap().send(sound.to_vec()).unwrap();
         files.settle();
         files
+    }
+
+    /// The settings cannot be read, and they may say Never: nothing is stored,
+    /// nothing is deleted, and a dictation without words waits on the disk.
+    #[test]
+    fn while_the_settings_cannot_be_read_nothing_is_stored_and_nothing_deleted() {
+        let root = fresh_root("settings-held");
+        remember(
+            &dictation_keeping_history_in(root.join("History"), &root),
+            "Ship it Friday.",
+            &[0.1; 1_600],
+        );
+        // Another program holds the file. A folder in its place fails alike.
+        std::fs::create_dir(root.join("preferences.json")).unwrap();
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let sound = [0.25; 32_000];
+        let stored = dictation.remember_marked(Stamp::now(), "Bring it.", &sound, false, &[]);
+        assert!(!stored.unwrap());
+        dictation.apply_retention().unwrap();
+        assert_eq!(dictation.history().load().len(), 1);
+
+        let mut files = Some(on_disk(&dictation, &sound));
+        dictation.failed("stopped".into(), &sound, 16_000, &mut files);
+        dictation.shutdown();
+        assert_eq!(dictation.left_behind().len(), 1);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// Delete all means all: also a dictation that no start could read, one
