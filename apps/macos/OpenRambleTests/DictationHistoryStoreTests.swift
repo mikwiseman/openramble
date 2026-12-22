@@ -244,6 +244,24 @@ final class DictationHistoryStoreTests: XCTestCase {
         )
     }
 
+    /// A list that cannot be written, as on a full disk, still names every
+    /// take in it, so none of them may have lost its sound.
+    func testNothingLosesItsSoundWhenTheListCannotBeWritten() throws {
+        for index in 0..<3 {
+            _ = try store.record(
+                text: "take \(index)", audio: makeAudio("\(index).wav"), limit: 0, date: Date(timeIntervalSince1970: Double(index))
+            )
+        }
+        let entry = try XCTUnwrap(store.load().first)
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: index.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: index.path) }
+        XCTAssertThrowsError(try store.applyLimit(1))
+        XCTAssertThrowsError(try store.prune(olderThan: 60))
+        XCTAssertThrowsError(try store.delete(entry))
+        XCTAssertEqual(store.load().compactMap { store.audioURL(for: $0) }.count, 3)
+    }
+
     /// A truncated or hand-edited index must not take the app down.
     func testACorruptIndexReadsAsEmpty() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -288,6 +288,7 @@ public struct DictationHistoryStore: Sendable {
             if let words = wordsURL(besideAudio: storedName) { try? fileManager.removeItem(at: words) }
             throw error
         }
+        removeAudio(of: entries, except: kept)
         return kept
     }
 
@@ -361,6 +362,7 @@ public struct DictationHistoryStore: Sendable {
         let kept = trimmed(entries, to: limit)
         guard kept.count != entries.count else { return entries }
         try write(kept)
+        removeAudio(of: entries, except: kept)
         return kept
     }
 
@@ -371,16 +373,12 @@ public struct DictationHistoryStore: Sendable {
         let cutoff = now.addingTimeInterval(-maxAge)
         let kept = entries.filter { $0.isKept || $0.date >= cutoff }
         guard kept.count != entries.count else { return entries }
-        let keptIDs = Set(kept.map(\.id))
-        for evicted in entries where !keptIDs.contains(evicted.id) {
-            removeAudio(of: evicted)
-        }
         try write(kept)
+        removeAudio(of: entries, except: kept)
         return kept
     }
 
-    /// `entries` within `limit`, with the audio of every evicted entry
-    /// deleted. The limit counts ordinary dictations. A starred one is a
+    /// `entries` within `limit`. The limit counts ordinary dictations. A starred one is a
     /// promise that it stays, and a promise that the next dictation can break
     /// is not one, so starred entries neither count against the limit nor
     /// fall out of it. A take with no words is kept to be heard again, beside
@@ -391,18 +389,13 @@ public struct DictationHistoryStore: Sendable {
         guard limit > Self.keepAll else { return entries }
         // Keyed by "has no words".
         var budget = [false: max(1, limit), true: max(1, limit)]
-        let kept = entries.filter { entry in
+        return entries.filter { entry in
             if entry.isKept { return true }
             let wordless = entry.text.isEmpty
             guard budget[wordless, default: 0] > 0 else { return false }
             budget[wordless, default: 0] -= 1
             return true
         }
-        let keptIDs = Set(kept.map(\.id))
-        for evicted in entries where !keptIDs.contains(evicted.id) {
-            removeAudio(of: evicted)
-        }
-        return kept
     }
 
     /// Put new text on an entry, leaving its audio, star and app kind alone.
@@ -495,8 +488,8 @@ public struct DictationHistoryStore: Sendable {
     @discardableResult
     public func delete(_ entry: HistoryEntry) throws -> [HistoryEntry] {
         let remaining = try loadToChange().filter { $0.id != entry.id }
-        removeAudio(of: entry)
         try write(remaining)
+        removeAudio(of: entry)
         return remaining
     }
 
@@ -509,6 +502,13 @@ public struct DictationHistoryStore: Sendable {
             try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
         try? fileManager.removeItem(at: indexURL)
+    }
+
+    /// Only once the list is written without them: until then the list still
+    /// names their sound.
+    private func removeAudio(of entries: [HistoryEntry], except kept: [HistoryEntry]) {
+        let keptIDs = Set(kept.map(\.id))
+        for entry in entries where !keptIDs.contains(entry.id) { removeAudio(of: entry) }
     }
 
     private func removeAudio(of entry: HistoryEntry) {
