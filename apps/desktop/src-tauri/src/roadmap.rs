@@ -427,6 +427,21 @@ impl RoadmapService {
         Ok(())
     }
 
+    /// Remove the damaged files that were set aside: the flags in them are of
+    /// dictations that are deleted now.
+    pub fn forget_damaged(&self) -> std::io::Result<()> {
+        let flags = self
+            .flags
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        flags.forget_damaged()?;
+        let continued = self
+            .continued
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        continued.forget_damaged()
+    }
+
     /// When the last part of this dictation was said. Its row keeps the date
     /// of the first.
     fn last_part(&self, entry: &HistoryEntry) -> f64 {

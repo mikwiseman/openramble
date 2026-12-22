@@ -1639,6 +1639,21 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
+    /// Delete every dictation: in History, held in memory, unfinished on the
+    /// disk, and what is left of damaged lists. The one that is being said or
+    /// written now stays, and so do words in the block, without their sound.
+    pub fn delete_all(&self) -> std::io::Result<()> {
+        self.held.clear();
+        self.forget_waiting_sound();
+        let before = self.history.load();
+        self.history
+            .delete_all()
+            .and(self.folder.clear())
+            .and(self.roadmap.forget_damaged())?;
+        self.roadmap
+            .forget_deleted(&self.history.entries()?, &ids(&before))
+    }
+
     /// Let go of what the time setting no longer keeps. Forever keeps all of
     /// it, so nothing is read for that.
     pub fn apply_retention(&self) -> std::io::Result<()> {
@@ -1649,6 +1664,7 @@ impl Dictation {
         let before = self.history.load();
         let left = if retention.is_never() {
             self.history.delete_all()?;
+            self.roadmap.forget_damaged()?;
             self.history.entries()?
         } else {
             self.history
@@ -2467,6 +2483,51 @@ pub(crate) mod tests {
         files.open(16_000).unwrap().send(sound.to_vec()).unwrap();
         files.settle();
         files
+    }
+
+    /// Delete all means all: also a dictation that no start could read, one
+    /// that waits for its words, and what is left of damaged files. Only what
+    /// is being said now goes on.
+    #[test]
+    fn deleting_everything_leaves_only_the_dictation_of_this_moment() {
+        let root = fresh_root("delete-all");
+        std::fs::write(root.join("moment-flags.json"), b"{\"a\": [{\"id\"").unwrap();
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        remember(&dictation, "Ship it Friday.", &[0.1; 1_600]);
+        drop(on_disk(&dictation, &[0.25; 32_000]));
+        dictation.folder.mark("17f");
+        let aside = || {
+            let files = std::fs::read_dir(&root).unwrap().flatten();
+            let names = files.map(|file| file.file_name().into_string().unwrap());
+            names.filter(|name| name.contains(".damaged-")).count()
+        };
+        assert_eq!(aside(), 1);
+
+        keep_nothing(&dictation);
+        let failed = on_disk(&dictation, &[0.25; 32_000]);
+        dictation.failed("stopped".into(), &[0.25; 32_000], 16_000, &mut Some(failed));
+        dictation.delivery = typing(|words, _| clipboard_unusable(words));
+        dictation.process_and_deliver_recognized(
+            "Bring the contract.".into(),
+            vec![],
+            false,
+            VoiceRoute::Conditioned,
+            &[0.25; 32_000],
+            None,
+            false,
+            None,
+            &mut Some(on_disk(&dictation, &[0.25; 32_000])),
+        );
+        let said_now = on_disk(&dictation, &[0.25; 32_000]);
+
+        dictation.delete_all().unwrap();
+        assert!(dictation.history().load().is_empty() && dictation.held().list().is_empty());
+        assert_eq!(aside(), 0);
+        assert!(!dictation.folder.is_marked("17f"));
+        let left = dictation.left_behind();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].id(), said_now.id());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     fn remember(dictation: &Dictation, words: &str, sound: &[f32]) {

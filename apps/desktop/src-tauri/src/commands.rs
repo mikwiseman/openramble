@@ -396,18 +396,8 @@ pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) ->
 #[tauri::command]
 pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
     dictation.clear_last_dictation();
-    dictation.held().clear();
-    let gone: Vec<String> = dictation
-        .history()
-        .load()
-        .into_iter()
-        .map(|row| row.id)
-        .collect();
     dictation
-        .history()
         .delete_all()
-        .and_then(|()| dictation.history().entries())
-        .and_then(|rows| dictation.roadmap().forget_deleted(&rows, &gone))
         .map_err(|error| action_error("error.delete", &error))
 }
 
