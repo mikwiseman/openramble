@@ -756,10 +756,12 @@ pub async fn make_recording_page(
     title: String,
     when: String,
 ) -> Result<(), Line> {
+    // A small Linux desktop may name no folder for downloads.
     let folder = app
         .path()
         .download_dir()
-        .map_err(|error| action_error("error.page", &error))?;
+        .or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
+        .map_err(|error: tauri::Error| action_error("error.page", &error))?;
     let meetings = Arc::clone(&meetings);
     // An hour of sound takes some seconds to pack.
     let page = tauri::async_runtime::spawn_blocking(move || {
