@@ -63,7 +63,7 @@ class LateListTest {
         val discarded = File(dir, "temp-${UUID.randomUUID()}.wav")
         for (file in listOf(leftover, discarded)) WavFile.writePcm16(file, ShortArray(WavFile.SAMPLE_RATE))
         val store = late()
-        store.open { store.recoverUnlisted(keep = false) }
+        store.open { store.recoverUnlisted() }
         val running = store.newAudioFile(UUID.randomUUID().toString())
         WavFile.writePcm16(running, ShortArray(WavFile.SAMPLE_RATE))
         val imported = store.newTemporaryAudioFile(UUID.randomUUID().toString())
@@ -71,8 +71,8 @@ class LateListTest {
         readNow()
         assertTrue(running.exists())
         assertTrue(imported.exists())
-        assertFalse(leftover.exists())
         assertFalse(discarded.exists())
-        assertEquals(setOf("said before"), texts(store))
+        assertEquals(setOf("said before", ""), texts(store))
+        assertEquals("only the leftover is found again", leftover.nameWithoutExtension, store.takes.value.single { it.text.isEmpty() }.id)
     }
 }

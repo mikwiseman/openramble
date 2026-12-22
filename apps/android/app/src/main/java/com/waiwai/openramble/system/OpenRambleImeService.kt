@@ -38,6 +38,7 @@ import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.KeyboardField
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.ReedField
@@ -51,6 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 
@@ -68,7 +70,6 @@ class OpenRambleImeService : InputMethodService() {
     private var lastInserted = ""
 
     private val editor = ImeEditorSession<InputConnection>()
-    private var recordingEditor: WeakReference<InputConnection>? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private var backspaceRepeater: Runnable? = null
@@ -335,6 +336,7 @@ class OpenRambleImeService : InputMethodService() {
 
         val space = makeSoftKey(this, label(R.string.ime_space), labelFont, 14f).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(KEY), 1f).apply { marginEnd = dp(6f) }
+            setPadding(dp(8f), 0, dp(8f), 0)
             val largest = sp(14f).toInt()
             val smallest = dp(10f)
             if (largest > smallest) {
@@ -463,22 +465,16 @@ class OpenRambleImeService : InputMethodService() {
         // Only the clearly labelled line beside the key may leave the host field.
         if (mic != ImeMic.READY && mic != ImeMic.LISTENING) return
         if (mic == ImeMic.LISTENING) {
-            var target = recordingEditor?.takeIf { it === editor.current(currentInputConnection) }
-            recordingEditor = null
-            val service = WeakReference(this)
-            val hostPkg = currentHostPackage
-            val style = c.settings.state.value.toneStyle
-            c.dictation.stopAndTranscribe(
-                toneStyle = style,
-                targetPackage = hostPkg,
-            ) { written ->
-                val once = target
-                target = null
-                once != null && written.isNotBlank() && service.get()?.insertText(written, once) == true
-            }
+            c.dictation.stopAndTranscribe()
         } else {
+            // A call or a full phone can end the recording too, and then the words are still for this field.
             val target = editor.current(currentInputConnection)
-            recordingEditor = if (c.dictation.startRecording(forIme = true)) target else null
+            val service = WeakReference(this)
+            c.dictation.startRecording(
+                KeyboardField(currentHostPackage) { words ->
+                    target != null && service.get()?.insertText(words, target) == true
+                },
+            )
         }
     }
 
@@ -509,7 +505,8 @@ class OpenRambleImeService : InputMethodService() {
         val c = container() ?: return
         stateJob = serviceScope.launch {
             launch {
-                c.dictation.ui.collect { ui ->
+                // The snippets can come a moment after the keys.
+                combine(c.dictation.ui, c.wordBook.snippets) { ui, _ -> ui }.collect { ui ->
                     val mic = mic() ?: return@collect
                     val rec = mic == ImeMic.LISTENING
                     val inApp = mic == ImeMic.APP_PAUSED || mic == ImeMic.APP_RECORDING

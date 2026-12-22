@@ -122,24 +122,29 @@ class TakeSafetyTest {
     }
 
     @Test
-    fun soundWithoutAnEntryIsDeletedAtStartWhenNothingMayBeKept() {
+    fun withNeverOnlyWhatStillNeedsThePersonIsThereAfterAStart() {
         val never = FakeTestContext(tmp.root)
         AppSettings(never).setKeepDictations(KeepDictations.NEVER)
-        val audio = cutOff(UUID.randomUUID().toString())
+        val cutOff = cutOff(UUID.randomUUID().toString())
+        TakeStore(takesDir).apply {
+            add(Take(id = "read", state = TakeState.WRITTEN, text = "read"))
+            add(Take(id = "silent", state = TakeState.SILENT, audioFileName = cutOff("silent").name))
+            add(Take(id = "no sound", state = TakeState.FAILED, audioFileName = "gone.wav"))
+            add(Take(id = "waits", state = TakeState.WRITTEN, text = "nobody saw it", unseen = true))
+        }
         val store = TakeStore(takesDir)
         controller(store, never)
-        assertFalse(audio.exists())
-        assertTrue(store.takes.value.isEmpty())
+        assertTrue("never written", cutOff.exists())
+        assertEquals(setOf(cutOff.nameWithoutExtension, "waits"), store.takes.value.map { it.id }.toSet())
     }
 
     @Test
     fun aListThatCannotBeReadDeletesNoSound() {
         val audio = cutOff(UUID.randomUUID().toString())
         File(takesDir, "takes.json").writeText("[{ broken")
-        TakeStore(takesDir).recoverUnlisted(keep = false)
-        assertTrue(audio.exists())
         val store = TakeStore(takesDir)
-        store.recoverUnlisted(keep = true)
+        store.recoverUnlisted()
+        assertTrue(audio.exists())
         assertEquals(1, store.takes.value.size)
     }
 
@@ -152,7 +157,7 @@ class TakeSafetyTest {
 
         store.setAside(File(takesDir, "$id.wav"))
         val next = TakeStore(takesDir)
-        next.recoverUnlisted(keep = true)
+        next.recoverUnlisted()
         assertTrue(next.takes.value.isEmpty())
         assertEquals(emptyList<String>(), takesDir.list()!!.filter { it.endsWith(".wav") })
     }

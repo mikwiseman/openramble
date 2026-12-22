@@ -100,6 +100,7 @@ class AppContainer(app: Application) {
         )
         startup = scope.launch { modelSetup.refresh() }
         dictation.opening = startup
+        dictation.writeWhatWasCutOff()
         scope.launch {
             combine(dictation.ui, settings.state, dictation.keptVoices) { ui, chosen, voices ->
                 Triple(ui.isRecording, chosen.voiceLockEnabled, voices.isKnown)

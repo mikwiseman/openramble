@@ -54,7 +54,7 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                (application as? OpenRambleApp)?.container?.dictation?.stopFromExternal()
+                (application as? OpenRambleApp)?.container?.dictation?.stopAndTranscribe()
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -131,9 +131,8 @@ class RecordingService : Service() {
         const val ACTION_STOP = "com.waiwai.openramble.action.STOP_RECORDING_SERVICE"
 
         fun start(context: Context) {
-            val intent = Intent(context, RecordingService::class.java).setAction(ACTION_START)
             state.start()
-            runCatching { context.startForegroundService(intent) }
+            runCatching { context.startForegroundService(Intent(context, RecordingService::class.java).setAction(ACTION_START)) }
         }
 
         fun stop(context: Context) {

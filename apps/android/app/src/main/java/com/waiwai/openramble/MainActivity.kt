@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
             container.dictation.startContinuation(continueId)
         } else if (micGranted && pendingRecordAfterPermission) {
             pendingRecordAfterPermission = false
-            container.dictation.startRecording(forIme = false)
+            container.dictation.startRecording()
         } else if (!micGranted) {
             pendingRecordAfterPermission = false
             container.dictation.showMicrophoneDenied()
@@ -197,7 +197,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (hasMicPermission()) {
-            dictation.startRecording(forIme = false)
+            dictation.startRecording()
             return
         }
         // Only the microphone: notifications are asked at their own moment,
