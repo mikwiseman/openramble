@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 
 use crate::channel::{derive, digits, tag, Channel, Keys, Problem, Transcript};
 use crate::ledger::Ledger;
-use crate::text::Fate;
+use crate::text::{seen, Fate};
 use crate::LONGEST_FRAME;
 
 const VERSION: u32 = 1;
@@ -622,15 +622,14 @@ pub(crate) fn is_id(text: &str) -> bool {
     (1..=64).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
 
-/// A name as it is shown and said: one short line, and nothing that turns the
-/// words around it.
+/// A name as it is shown and said: one short line, with nothing in it that
+/// nobody sees or that turns the words around it.
 pub(crate) fn one_line(name: &str) -> String {
-    let turns = |letter| matches!(letter, '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let is_break = |letter: char| letter.is_control() || matches!(letter, '\u{2028}' | '\u{2029}');
     let mut line = String::new();
-    for letter in name
+    for letter in seen(&name.replace(is_break, ""))
         .trim()
         .chars()
-        .filter(|&one| !one.is_control() && !turns(one))
         .take(MOST_LETTERS)
     {
         if line.len() + letter.len_utf8() <= LONGEST_NAME {
@@ -1039,8 +1038,8 @@ mod tests {
         assert!(one_line(&"😀".repeat(80)).len() <= LONGEST_NAME);
         // Nothing in it turns the digits beside it around.
         assert_eq!(
-            one_line(" Mik\u{2019}s \u{202e}Mac\u{2028} "),
-            "Mik\u{2019}s Mac"
+            one_line("\u{200b} Mik\u{2019}s \u{202e}M\u{61c}ac\u{2028} 👩\u{200d}💻\u{3164} "),
+            "Mik\u{2019}s Mac 👩\u{200d}💻"
         );
         assert_eq!(
             (one_word("iphone"), one_word("<b>")),
