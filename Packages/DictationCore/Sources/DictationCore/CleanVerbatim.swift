@@ -74,15 +74,17 @@ import Foundation
 ///    with a subject or a question ("Can you can you"); "again and again and
 ///    again", "back to back to back" and "you and I, and I mean this" stay.
 ///
-///    **A word broken off** before it is said whole, in an English take:
-///    "th", "wh" and "qu" before a word they begin ("th that was"); any other
-///    beginning only where a letter's name cannot stand, because "plan b
-///    build" and "the c code" mean the letter: said twice ("s s small"),
-///    between two copies of a pronoun, "the" or a question word ("you c you
-///    can"), or opening a clause before "we", "what", "so" or "you" ("But w
-///    we want"). A pronoun before its own short form goes there too ("But it
-///    it's"), and "in in in" keeps one copy. In Russian only a beginning said
-///    twice goes ("п п потом").
+///    **A word broken off** before it is said whole goes in an English take
+///    only where no letter's name can stand: opening a clause ("Well th that
+///    was") or right after its subject ("I th think", "you t t type"). There
+///    "th", "wh" and "qu" go before a word they begin, any other beginning
+///    when it is said twice, and "w", "s" or "y" before "we", "so" or "you"
+///    ("But w we want"). A subject said again around the broken word goes too
+///    ("you c you can", "The d the design"), and so does a pronoun before its
+///    own short form ("But it it's"). "in in in" keeps one copy, but not "on
+///    on on off". A take that speaks of letters, units or a song, or names two
+///    letters, keeps them all: "spelled with th then an e". In Russian only a
+///    beginning said twice goes ("п п потом").
 /// 4. **"New paragraph"** ("Новый абзац"), set apart by punctuation, becomes a
 ///    paragraph break — in prose apps only. In a terminal a newline can run a
 ///    command, so verbatim apps keep the words. Last, so a hesitation after the
@@ -503,48 +505,77 @@ enum CleanVerbatim {
     /// Units and joining words that make "mm" millimetres: "Mm, cm and inches".
     static let unitNeighbors: Set<String> = [
         "cm", "km", "m", "nm", "inch", "inches", "meters", "metres", "centimeters", "centimetres", "points",
-        "pixels", "px", "and", "or", "not", "but",
+        "pixels", "px", "month", "months", "and", "or", "not", "but",
     ]
 
-    /// Beginnings that are no word, no letter's name and no abbreviation: one
-    /// is enough. The rest ("pr", "st", "sh", "tr") can each be one.
+    /// Words anywhere in a take that make "mm" a unit or a date in all of it:
+    /// "What unit is that? Mm, I guess."
+    static let unitTalk: Set<String> = [
+        "cm", "km", "nm", "inch", "inches", "millimeter", "millimeters", "millimetre", "millimetres", "unit", "units",
+        "dd", "hh", "yyyy", "lowercase", "uppercase",
+    ]
+
+    /// Words anywhere in a take that make a short piece in it meant: letters
+    /// and their sounds, keys, units, code and songs.
+    static let letterTalk: Set<String> = [
+        "letter", "letters", "spell", "spells", "spelled", "spelling", "spelt", "initials", "alphabet", "vowel",
+        "vowels", "consonant", "consonants", "digraph", "digraphs", "phoneme", "phonemes", "syllable", "syllables",
+        "sound", "pronounce", "pronounced", "pronunciation", "abbreviation", "abbreviated", "prefix", "suffix",
+        "word", "words", "keyword", "keywords", "stand", "stands", "double", "triple", "uppercase", "lowercase",
+        "press", "key", "keys", "tag", "tags", "td", "tr", "html", "flag", "flags", "plate", "size", "sizes", "unit",
+        "units", "kwh", "watt", "watts", "joules", "axis", "formula", "song", "songs", "sing", "sings", "sang", "lyrics",
+    ]
+
+    /// Beginnings that are no word, no letter's name and no common
+    /// abbreviation: one is enough. The rest ("pr", "st", "tr") can each be one.
     static let brokenBeginnings: Set<String> = ["th", "wh", "qu"]
 
     /// Letters whose doubles stand for nothing in common use. "cc", "BB",
-    /// "dd", "GG", "JJ", "NN", "pp", "RR", "xx" do, so "c c customers" stays.
+    /// "dd", "GG", "JJ", "NN", "pp", "RR", "xx" do, so "I c c customers" stays.
     static let doubledLetters: Set<String> = ["s", "w", "t", "f", "h", "l", "m"]
 
-    /// Words after a doubled letter that make it an abbreviation: "m m
-    /// month", "s s seconds".
-    static let abbreviatedWords: Set<String> = [
-        "millimeter", "millimeters", "millimetre", "millimetres", "meter", "meters", "metre", "metres", "minute",
-        "minutes", "month", "months", "message", "messages", "second", "seconds", "hour", "hours",
-    ]
-
-    /// Words just before letters that are meant: "spelled with t t", "press s s".
-    static let letterNouns: Set<String> = [
-        "letter", "letters", "spelled", "spell", "spelling", "initials", "double", "triple", "press", "type", "hit",
-        "key", "keys", "size", "sizes",
-    ]
+    /// Whether `word` said twice is a word that broke off: one of those
+    /// letters, or how an English word starts ("pr", "st", "wr"). "ls", "cp"
+    /// and "js" are commands and files, and "sh sh" asks for quiet.
+    static func isSaidTwice(_ word: String) -> Bool {
+        guard isBeginning(word, englishConsonants), let first = word.first, let last = word.last else { return false }
+        if word.count == 1 { return doubledLetters.contains(word) }
+        return word != "sh" && (first == "s" || "hlnrw".contains(last))
+    }
 
     /// One letter before a word it begins, where a clause opens. No letter
     /// stands before these words there: "But w we want", "S so what".
     static let letterBeginnings: [String: Set<String>] = [
         "w": ["we", "what", "well", "why"],
         "s": ["so"],
-        "y": ["you", "yeah", "yes"],
+        "y": ["you", "yeah"],
     ]
 
-    /// Words said again after the next one broke off: "you c you can", "the
-    /// d the design". Not "to" ("from a to b to build"), "and" or "in".
+    /// Words a clause starts with, so what broke off before one was no
+    /// abbreviation: "Well th that was", but "The t t team" and "S s section".
+    /// Not "then", "when" and "which", which go on from a letter or a unit:
+    /// "So th then an e", "So wh which is energy".
+    static let clauseStarters: Set<String> = [
+        "that", "the", "there", "they", "this", "these", "those", "think", "thanks", "what", "where", "who", "why", "we",
+        "well", "so", "she", "some", "should", "let", "maybe", "my", "he", "how", "here", "for", "from", "first",
+        "probably", "please",
+    ]
+
+    /// Verbs a clause can follow and a letter hardly: "I know wh what you want".
+    static let knowingVerbs: Set<String> = ["know", "knew", "think", "thought"]
+
+    /// Words before "you" or "it" that make it the subject and not an object:
+    /// "Then you t t type", but not "call it th that".
+    static let subjectLeads: Set<String> = [
+        "and", "then", "if", "when", "while", "that", "what", "how", "where", "why", "know", "think",
+    ]
+
+    /// Words said again after the next one broke off: "you c you can", "The
+    /// d the design".
     static let restartWords: Set<String> = [
-        "i", "we", "you", "they", "he", "she", "it", "the", "my", "your", "our", "their", "if", "but", "so", "how",
-        "what", "when", "where", "why",
+        "i", "we", "you", "they", "he", "she", "it", "the", "my", "your", "our", "their", "if", "how", "what", "when",
+        "where", "why",
     ]
-
-    /// Restart words that can also close what is before them, so they count
-    /// only where a clause opens: "call it c it compiles", "the i p i put".
-    static let closingRestartWords: Set<String> = ["i", "you", "it"]
 
     /// Letters that name a thing more often than they begin a word: axes,
     /// "the k the key".
@@ -557,14 +588,24 @@ enum CleanVerbatim {
     /// "search for for loops") but never said three times.
     static let thriceWords: Set<String> = ["in", "on", "at", "for", "as", "if", "and", "or"]
 
+    /// What follows a small word that is named or counted, not begun again:
+    /// "on on on off", "and and and or", "for for for in that file".
+    static let countedFollowers: Set<String> = [
+        "off", "out", "in", "on", "at", "by", "and", "or", "not", "else", "then", "is", "are",
+    ]
+
     /// Russian letters that are no word and no unit, so two of them before a
     /// word they begin are its beginning: "п п потом".
     static let russianBeginnings: Set<String> = [
         "д", "л", "н", "п", "р", "т", "ф", "х", "ц", "ч", "ш", "щ",
     ]
 
-    /// Russian words a doubled beginning may follow, though each is one letter.
-    static let russianClauseLetters: Set<String> = ["я", "и", "а"]
+    /// Words a clause goes on from in Russian, so two letters after one are no
+    /// name: "Это п п потом", but "две н н нужны" and "нажми ф ф".
+    static let russianLeads: Set<String> = [
+        "я", "мы", "ты", "вы", "он", "она", "оно", "они", "это", "и", "а", "но", "ну", "да", "что", "как", "если",
+        "когда", "вот",
+    ]
 
     static let englishConsonants: Set<Character> = Set("bcdfghjklmnpqrstvwxz")
     static let russianConsonants: Set<Character> = Set("бвгджзйклмнпрстфхцчшщъь")
@@ -621,11 +662,6 @@ enum CleanVerbatim {
     /// start.
     static func isBeginning(_ word: String, _ consonants: Set<Character>) -> Bool {
         (1...3).contains(word.count) && word.allSatisfy(consonants.contains)
-    }
-
-    /// An English number said as a word: "five", "sixteen", "seventy".
-    static func isNumber(_ word: String) -> Bool {
-        numberWords.contains(word) || word.hasSuffix("teen") || word.hasSuffix("ty")
     }
 
     static let trailingPunctuation: Set<Character> = [",", ".", ";", ":", "!", "?", "…"]
@@ -713,6 +749,11 @@ extension CleanVerbatim {
             let scalars = word.unicodeScalars
             return scalars.filter(\.properties.isAlphabetic).count == 1
                 && scalars.allSatisfy { $0.properties.isAlphabetic || (0x300...0x36F).contains($0.value) }
+        }
+
+        /// One English letter that is no word: "b", not "a" or "I".
+        var isConsonant: Bool {
+            word == "y" || (word.count == 1 && word.allSatisfy(CleanVerbatim.englishConsonants.contains))
         }
 
         /// "I" and its contractions: "I'm", "I'll".
@@ -931,8 +972,9 @@ extension CleanVerbatim {
         /// clause, not after a number, and what follows is no unit and no date
         /// format.
         private func isHum(at index: Int) -> Bool {
-            guard clauseOpens(at: index), index == 0 || !items[index - 1].hasDigit,
-                  let next = word(at: index + 1)
+            guard clauseOpens(at: index),
+                  index == 0 || !(items[index - 1].hasDigit || CleanVerbatim.numberWords.contains(items[index - 1].word)),
+                  let next = word(at: index + 1), !speaksOfUnits
             else { return false }
             guard items[index].punctuation == "," else {
                 return items[index].punctuation.isEmpty && opensSentence(at: index)
@@ -942,17 +984,40 @@ extension CleanVerbatim {
                 && !CleanVerbatim.interjectionTails.contains(next)
         }
 
-        /// A sentence starts at `index`, or a word before it opens a clause.
+        /// The take names a unit or a date format, or "mm" where no clause
+        /// opens.
+        private var speaksOfUnits: Bool {
+            items.indices.contains {
+                CleanVerbatim.unitTalk.contains(items[$0].word) || (items[$0].word == "mm" && !clauseOpens(at: $0))
+            }
+        }
+
+        /// The take speaks of letters, or names two of them ("not plan b but
+        /// plan c"), so a short piece in it can be meant.
+        private var speaksOfLetters: Bool {
+            var letters: Set<String> = []
+            for token in items where !token.isProtected {
+                if CleanVerbatim.letterTalk.contains(token.word) { return true }
+                if token.isConsonant { letters.insert(token.word) }
+            }
+            return letters.count > 1
+        }
+
+        /// A sentence starts at `index`, or a word before it opens a clause:
+        /// not the "but" of "not td but th".
         private func clauseOpens(at index: Int) -> Bool {
             opensSentence(at: index)
                 || (["", ","].contains(items[index - 1].punctuation)
-                    && CleanVerbatim.clauseLeads.contains(items[index - 1].word))
+                    && CleanVerbatim.clauseLeads.contains(items[index - 1].word)
+                    && !(items[index - 1].word == "but" && index >= 3 && items[index - 3].word == "not"))
         }
 
         /// Where a run of bare hesitations starting at `index` ends, when it
         /// has "uh" three times: one "uh uh" can be "no", three are a pause.
         private func longHesitationEnd(at index: Int) -> Int? {
-            guard index == 0 || items[index - 1].word != "nuh" else { return nil }
+            guard index == 0 || !(["nuh", "goes"].contains(items[index - 1].word)
+                || CleanVerbatim.speechVerbs.contains(items[index - 1].word))
+            else { return nil }
             var end = index - 1, said = 0
             while end + 1 < items.count, !isKept(items[end + 1]),
                   CleanVerbatim.hesitationSounds.contains(items[end + 1].word) {
@@ -1392,10 +1457,11 @@ extension CleanVerbatim {
         mutating func removeFillers() -> Bool {
             let umIsAWord = umIsAWord
             let readsAsEnglish = readsAsEnglish
+            let pausesAreMeant = !readsAsEnglish || umIsAWord || speaksOfLetters
             var changed = false
             var index = 0
             while index < items.count {
-                if readsAsEnglish, !umIsAWord, let end = longHesitationEnd(at: index) {
+                if !pausesAreMeant, let end = longHesitationEnd(at: index) {
                     let startsSentence = opensSentence(at: index) && !items[index].startsLowercase
                     remove(index...(end - 1))
                     index = removeHesitation(at: index, startsSentence: startsSentence)
@@ -1637,10 +1703,11 @@ extension CleanVerbatim {
         mutating func removeBrokenOff() -> Bool {
             let english = readsAsEnglish && !umIsAWord
             let russian = !CyrillicLanguage.isNotRussian(rendered)
+            let lettersAreMeant = english && speaksOfLetters
             var changed = false
             var index = 0
             while index + 1 < items.count {
-                guard let length = (english ? brokenOffLength(at: index) : nil)
+                guard let length = (english ? brokenOffLength(at: index, lettersAreMeant: lettersAreMeant) : nil)
                     ?? (russian ? russianBrokenOffLength(at: index) : nil)
                 else {
                     index += 1
@@ -1679,43 +1746,39 @@ extension CleanVerbatim {
         }
 
         /// How many tokens at `index` are a word broken off, in English.
-        private func brokenOffLength(at index: Int) -> Int? {
+        private func brokenOffLength(at index: Int, lettersAreMeant: Bool) -> Int? {
             guard let end = copiesEnd(from: index) else { return nil }
             let copies = end - index + 1
             let word = items[index].word, next = items[end + 1].word
             let whole = CleanVerbatim.stem(next)
+            let opens = clauseOpens(at: index)
 
-            // "in in in all", "if if if we".
-            if copies >= 3, CleanVerbatim.thriceWords.contains(word) { return copies - 1 }
             // "But it it's", "I I'm".
-            if whole == word, whole != next, CleanVerbatim.subjectPronouns.contains(word), clauseOpens(at: index) {
-                return copies
+            if whole == word, whole != next, CleanVerbatim.subjectPronouns.contains(word), opens { return copies }
+            guard !lettersAreMeant else { return nil }
+            // "in in in all", "if if if we".
+            if copies >= 3, CleanVerbatim.thriceWords.contains(word) {
+                return CleanVerbatim.countedFollowers.contains(next) ? nil : copies - 1
             }
-            // "you c you can", "the d the design".
+            // "you c you can", "The d the design".
             if copies == 1, restarts(around: index + 1) { return 2 }
             guard isWhole(at: end + 1, of: word, CleanVerbatim.englishConsonants) else { return nil }
-            // "th that was", "wh what".
-            if CleanVerbatim.brokenBeginnings.contains(word) { return followsANumber(index) ? nil : copies }
+            let previous = index > 0 && items[index - 1].punctuation.isEmpty ? items[index - 1].word : ""
+            // "There is a qu question", "what was qu questioned".
+            if word == "qu", whole.hasPrefix("question"),
+               CleanVerbatim.subjectDeterminers.contains(previous) || CleanVerbatim.beVerbs.contains(previous) {
+                return copies
+            }
             // "But w we want", "Yeah y you can".
-            let previous = index > 0 ? items[index - 1].word : ""
-            if CleanVerbatim.letterBeginnings[word]?.contains(whole) ?? false, clauseOpens(at: index),
+            if CleanVerbatim.letterBeginnings[word]?.contains(whole) ?? false, opens,
                word != "y" || !["so", "but", "because"].contains(previous) {
                 return copies
             }
-            guard copies >= 2 else { return nil }
-            // "pr pr probably".
-            if word.count > 1 {
-                return CleanVerbatim.isBeginning(word, CleanVerbatim.englishConsonants) ? copies : nil
-            }
-            // "from the s s small letters". Not a part of a longer abbreviation
-            // ("r s s subscription"), a measure ("5 m m metal"), "www" or a
-            // name ("s s seven").
-            guard CleanVerbatim.doubledLetters.contains(word), !(word == "w" && copies == 3),
-                  !followsANumber(index), !CleanVerbatim.isNumber(next),
-                  !CleanVerbatim.abbreviatedWords.contains(next),
-                  !items[max(0, index - 2)..<index].contains(where: { CleanVerbatim.letterNouns.contains($0.word) }),
-                  index == 0 || !items[index - 1].isSingleLetter
-                    || (items[index - 1].isFirstPerson && clauseOpens(at: index - 1))
+            // "th that was", "pr pr probably", "I know wh what".
+            guard CleanVerbatim.brokenBeginnings.contains(word)
+                    || (copies >= 2 && CleanVerbatim.isSaidTwice(word)),
+                  opens || CleanVerbatim.knowingVerbs.contains(previous)
+                    ? CleanVerbatim.clauseStarters.contains(whole) : followsASubject(index)
             else { return nil }
             return copies
         }
@@ -1730,18 +1793,20 @@ extension CleanVerbatim {
                         && !CleanVerbatim.namedLetters.contains(beginning)))
                 && runsOn(from: index) && items[index + 1].word == word && runsOn(from: index + 1)
                 && isWhole(at: index + 2, of: beginning, CleanVerbatim.englishConsonants)
-                && (!CleanVerbatim.closingRestartWords.contains(word) || clauseOpens(at: index - 1))
+                // Any other one can close what is before it: "call it c it
+                // compiles", "Next to the d the door opens".
+                && (clauseOpens(at: index - 1) || ["we", "they", "he", "she"].contains(word))
         }
 
-        /// A number, or a letter counted with, stands before `index`: "the 5
-        /// th", "the n th thread", "every i th", "five m m". Not "and I th think".
-        private func followsANumber(_ index: Int) -> Bool {
-            guard index > 0 else { return false }
-            let previous = items[index - 1]
-            if previous.isProtected || previous.hasDigit || CleanVerbatim.isNumber(previous.word) { return true }
-            guard previous.isSingleLetter, previous.word != "a" else { return false }
-            return !previous.isFirstPerson
-                || (index > 1 && ["the", "every", "each"].contains(items[index - 2].word))
+        /// The word before `index` is a subject, so a verb follows: "And I th
+        /// think", "Then you t t type". Not "the i th", "call it th that".
+        private func followsASubject(_ index: Int) -> Bool {
+            guard index > 0, items[index - 1].punctuation.isEmpty else { return false }
+            let previous = items[index - 1].word, before = index > 1 ? items[index - 2].word : ""
+            if previous == "i" { return !["the", "every", "each"].contains(before) }
+            return CleanVerbatim.restartPronouns.contains(previous)
+                || (["you", "it"].contains(previous)
+                    && (clauseOpens(at: index - 1) || CleanVerbatim.subjectLeads.contains(before)))
         }
 
         /// How many tokens at `index` are a Russian word broken off twice: "п
@@ -1753,12 +1818,10 @@ extension CleanVerbatim {
                   word.count > 1 || CleanVerbatim.russianBeginnings.contains(word),
                   isWhole(at: end + 1, of: word, CleanVerbatim.russianConsonants)
             else { return nil }
-            if index > 0 {
-                let previous = items[index - 1]
-                // "5 л л", "в п п": a measure, an abbreviation.
-                if previous.hasDigit { return nil }
-                if previous.isSingleLetter, !CleanVerbatim.russianClauseLetters.contains(previous.word) { return nil }
-            }
+            // "две н н", "пять л л", "в п п": letters, a measure, a name.
+            guard opensSentence(at: index) || CleanVerbatim.russianLeads.contains(items[index - 1].word),
+                  !items.contains(where: { CleanVerbatim.letterWords.contains($0.word) })
+            else { return nil }
             return end - index + 1
         }
 
@@ -1841,6 +1904,8 @@ extension CleanVerbatim {
                       !first.contains(where: \.hasDigit),
                       !first.enumerated().contains(where: named),
                       !second.contains(where: { $0.startsUppercase && !$0.isFirstPerson }),
+                      // One word four times is weight or grammar: "had had had had".
+                      first.contains(where: { $0.word != items[start].word }),
                       !["and", "or", "but", "nor"].contains(items[end].word),
                       !CleanVerbatim.andWords.contains(items[start].word),
                       items[end + length + 1].word != items[start].word
@@ -1896,6 +1961,10 @@ extension CleanVerbatim {
             let spelled = { (token: Token) in token.isSingleLetter && token.startsUppercase }
             if word.count == 1, current.startsUppercase,
                (index >= 2 && spelled(items[index - 2])) || (items.indices.contains(index + 1) && spelled(items[index + 1])) {
+                return false
+            }
+            // A rhyme or notes: "a a b b".
+            if word == "a", [index - 2, index + 1].contains(where: { items.indices.contains($0) && items[$0].isConsonant }) {
                 return false
             }
             if previous.punctuation.isEmpty {

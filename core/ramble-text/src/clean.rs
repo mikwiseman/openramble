@@ -57,15 +57,17 @@
 //!    sentence with a subject or a question; "again and again and again" and
 //!    "you and I, and I mean this" stay.
 //!
-//!    **A word broken off** before it is said whole, in an English take: "th",
-//!    "wh" and "qu" before a word they begin ("th that was"); any other
-//!    beginning only where a letter's name cannot stand, because "plan b
-//!    build" and "the c code" mean the letter: said twice ("s s small"),
-//!    between two copies of a pronoun, "the" or a question word ("you c you
-//!    can"), or opening a clause before "we", "what", "so" or "you" ("But w we
-//!    want"). A pronoun before its own short form goes there too ("But it
-//!    it's"), and "in in in" keeps one copy. In Russian only a beginning said
-//!    twice goes ("п п потом").
+//!    **A word broken off** before it is said whole goes in an English take
+//!    only where no letter's name can stand: opening a clause ("Well th that
+//!    was") or right after its subject ("I th think", "you t t type"). There
+//!    "th", "wh" and "qu" go before a word they begin, any other beginning
+//!    when it is said twice, and "w", "s" or "y" before "we", "so" or "you"
+//!    ("But w we want"). A subject said again around the broken word goes too
+//!    ("you c you can", "The d the design"), and so does a pronoun before its
+//!    own short form ("But it it's"). "in in in" keeps one copy, but not "on
+//!    on on off". A take that speaks of letters, units or a song, or names two
+//!    letters, keeps them all: "spelled with th then an e". In Russian only a
+//!    beginning said twice goes ("п п потом").
 //! 4. **"New paragraph"** ("Новый абзац"), set apart by punctuation, becomes a
 //!    paragraph break — in prose apps only. In a terminal a newline can run a
 //!    command, so verbatim apps keep the words. Last, so a hesitation after the
@@ -929,70 +931,160 @@ const UNIT_NEIGHBORS: &[&str] = &[
     "points",
     "pixels",
     "px",
+    "month",
+    "months",
     "and",
     "or",
     "not",
     "but",
 ];
 
-/// Beginnings that are no word, no letter's name and no abbreviation: one is
-/// enough. The rest ("pr", "st", "sh", "tr") can each be one.
-const BROKEN_BEGINNINGS: &[&str] = &["th", "wh", "qu"];
-
-/// Letters whose doubles stand for nothing in common use. "cc", "BB", "dd",
-/// "GG", "JJ", "NN", "pp", "RR", "xx" do, so "c c customers" stays.
-const DOUBLED_LETTERS: &[&str] = &["s", "w", "t", "f", "h", "l", "m"];
-
-/// Words after a doubled letter that make it an abbreviation: "m m month",
-/// "s s seconds".
-const ABBREVIATED_WORDS: &[&str] = &[
+/// Words anywhere in a take that make "mm" a unit or a date in all of it:
+/// "What unit is that? Mm, I guess."
+const UNIT_TALK: &[&str] = &[
+    "cm",
+    "km",
+    "nm",
+    "inch",
+    "inches",
     "millimeter",
     "millimeters",
     "millimetre",
     "millimetres",
-    "meter",
-    "meters",
-    "metre",
-    "metres",
-    "minute",
-    "minutes",
-    "month",
-    "months",
-    "message",
-    "messages",
-    "second",
-    "seconds",
-    "hour",
-    "hours",
+    "unit",
+    "units",
+    "dd",
+    "hh",
+    "yyyy",
+    "lowercase",
+    "uppercase",
 ];
 
-/// Words just before letters that are meant: "spelled with t t", "press s s".
-const LETTER_NOUNS: &[&str] = &[
-    "letter", "letters", "spelled", "spell", "spelling", "initials", "double", "triple", "press",
-    "type", "hit", "key", "keys", "size", "sizes",
+/// Words anywhere in a take that make a short piece in it meant: letters
+/// and their sounds, keys, units, code and songs.
+const LETTER_TALK: &[&str] = &[
+    "letter",
+    "letters",
+    "spell",
+    "spells",
+    "spelled",
+    "spelling",
+    "spelt",
+    "initials",
+    "alphabet",
+    "vowel",
+    "vowels",
+    "consonant",
+    "consonants",
+    "digraph",
+    "digraphs",
+    "phoneme",
+    "phonemes",
+    "syllable",
+    "syllables",
+    "sound",
+    "pronounce",
+    "pronounced",
+    "pronunciation",
+    "abbreviation",
+    "abbreviated",
+    "prefix",
+    "suffix",
+    "word",
+    "words",
+    "keyword",
+    "keywords",
+    "stand",
+    "stands",
+    "double",
+    "triple",
+    "uppercase",
+    "lowercase",
+    "press",
+    "key",
+    "keys",
+    "tag",
+    "tags",
+    "td",
+    "tr",
+    "html",
+    "flag",
+    "flags",
+    "plate",
+    "size",
+    "sizes",
+    "unit",
+    "units",
+    "kwh",
+    "watt",
+    "watts",
+    "joules",
+    "axis",
+    "formula",
+    "song",
+    "songs",
+    "sing",
+    "sings",
+    "sang",
+    "lyrics",
 ];
 
-/// One letter before a word it begins, where a clause opens. No letter stands
-/// before these words there: "But w we want", "S so what".
+/// Beginnings that are no word, no letter's name and no common
+/// abbreviation: one is enough. The rest ("pr", "st", "tr") can each be one.
+const BROKEN_BEGINNINGS: &[&str] = &["th", "wh", "qu"];
+
+/// Letters whose doubles stand for nothing in common use. "cc", "BB",
+/// "dd", "GG", "JJ", "NN", "pp", "RR", "xx" do, so "I c c customers" stays.
+const DOUBLED_LETTERS: &[&str] = &["s", "w", "t", "f", "h", "l", "m"];
+
+/// Whether `word` said twice is a word that broke off: one of those letters, or
+/// how an English word starts ("pr", "st", "wr"). "ls", "cp" and "js" are
+/// commands and files, and "sh sh" asks for quiet.
+fn is_said_twice(word: &str) -> bool {
+    if word.len() == 1 {
+        return DOUBLED_LETTERS.contains(&word);
+    }
+    is_beginning(word, ENGLISH_CONSONANTS)
+        && word != "sh"
+        && (word.starts_with('s') || word.ends_with(['h', 'l', 'n', 'r', 'w']))
+}
+
+/// One letter before a word it begins, where a clause opens. No letter
+/// stands before these words there: "But w we want", "S so what".
 const LETTER_BEGINNINGS: &[(&str, &[&str])] = &[
     ("w", &["we", "what", "well", "why"]),
     ("s", &["so"]),
-    ("y", &["you", "yeah", "yes"]),
+    ("y", &["you", "yeah"]),
 ];
 
-/// Words said again after the next one broke off: "you c you can", "the d the
-/// design". Not "to" ("from a to b to build"), "and" or "in".
+/// Words a clause starts with, so what broke off before one was no
+/// abbreviation: "Well th that was", but "The t t team" and "S s section".
+/// Not "then", "when" and "which", which go on from a letter or a unit:
+/// "So th then an e", "So wh which is energy".
+const CLAUSE_STARTERS: &[&str] = &[
+    "that", "the", "there", "they", "this", "these", "those", "think", "thanks", "what", "where",
+    "who", "why", "we", "well", "so", "she", "some", "should", "let", "maybe", "my", "he", "how",
+    "here", "for", "from", "first", "probably", "please",
+];
+
+/// Verbs a clause can follow and a letter hardly: "I know wh what you want".
+const KNOWING_VERBS: &[&str] = &["know", "knew", "think", "thought"];
+
+/// Words before "you" or "it" that make it the subject and not an object:
+/// "Then you t t type", but not "call it th that".
+const SUBJECT_LEADS: &[&str] = &[
+    "and", "then", "if", "when", "while", "that", "what", "how", "where", "why", "know", "think",
+];
+
+/// Words said again after the next one broke off: "you c you can", "The
+/// d the design".
 const RESTART_WORDS: &[&str] = &[
-    "i", "we", "you", "they", "he", "she", "it", "the", "my", "your", "our", "their", "if", "but",
-    "so", "how", "what", "when", "where", "why",
+    "i", "we", "you", "they", "he", "she", "it", "the", "my", "your", "our", "their", "if", "how",
+    "what", "when", "where", "why",
 ];
 
-/// Restart words that can also close what is before them, so they count only
-/// where a clause opens: "call it c it compiles", "the i p i put".
-const CLOSING_RESTART_WORDS: &[&str] = &["i", "you", "it"];
-
-/// Letters that name a thing more often than they begin a word: axes, "the k
-/// the key".
+/// Letters that name a thing more often than they begin a word: axes,
+/// "the k the key".
 const NAMED_LETTERS: &[&str] = &["k", "q", "v", "x", "y", "z"];
 
 /// Subject pronouns, which restart as their short form: "I I'm", "it it's".
@@ -1002,12 +1094,39 @@ const SUBJECT_PRONOUNS: &[&str] = &["i", "we", "you", "they", "he", "she", "it"]
 /// for for loops") but never said three times.
 const THRICE_WORDS: &[&str] = &["in", "on", "at", "for", "as", "if", "and", "or"];
 
+/// What follows a small word that is named or counted, not begun again:
+/// "on on on off", "and and and or", "for for for in that file".
+const COUNTED_FOLLOWERS: &[&str] = &[
+    "off", "out", "in", "on", "at", "by", "and", "or", "not", "else", "then", "is", "are",
+];
+
 /// Russian letters that are no word and no unit, so two of them before a word
 /// they begin are its beginning: "п п потом".
 const RUSSIAN_BEGINNINGS: &[&str] = &["д", "л", "н", "п", "р", "т", "ф", "х", "ц", "ч", "ш", "щ"];
 
-/// Russian words a doubled beginning may follow, though each is one letter.
-const RUSSIAN_CLAUSE_LETTERS: &[&str] = &["я", "и", "а"];
+/// Words a clause goes on from in Russian, so two letters after one are no
+/// name: "Это п п потом", but "две н н нужны" and "нажми ф ф".
+const RUSSIAN_LEADS: &[&str] = &[
+    "я",
+    "мы",
+    "ты",
+    "вы",
+    "он",
+    "она",
+    "оно",
+    "они",
+    "это",
+    "и",
+    "а",
+    "но",
+    "ну",
+    "да",
+    "что",
+    "как",
+    "если",
+    "когда",
+    "вот",
+];
 
 const ENGLISH_CONSONANTS: &str = "bcdfghjklmnpqrstvwxz";
 const RUSSIAN_CONSONANTS: &str = "бвгджзйклмнпрстфхцчшщъь";
@@ -1091,11 +1210,6 @@ fn stem(word: &str) -> &str {
 /// One to three consonants: what is left of a word that broke off at its start.
 fn is_beginning(word: &str, consonants: &str) -> bool {
     (1..=3).contains(&word.chars().count()) && word.chars().all(|c| consonants.contains(c))
-}
-
-/// An English number said as a word: "five", "sixteen", "seventy".
-fn is_number(word: &str) -> bool {
-    NUMBER_WORDS.contains(&word) || word.ends_with("teen") || word.ends_with("ty")
 }
 
 /// The words of `tokens`, joined by single spaces.
@@ -1281,6 +1395,12 @@ impl Token {
             && word
                 .chars()
                 .all(|c| c.is_alphabetic() || ('\u{300}'..='\u{36F}').contains(&c))
+    }
+
+    /// One English letter that is no word: "b", not "a" or "I".
+    fn is_consonant(&self) -> bool {
+        let word = self.word();
+        word == "y" || (word.len() == 1 && ENGLISH_CONSONANTS.contains(&word))
     }
 
     /// "I" and its contractions: "I'm", "I'll".
@@ -2225,18 +2345,19 @@ impl<'a> Tokens<'a> {
     // Pass 2: fillers
 
     /// Whether "mm" at `index` is a hum and not millimetres: it opens a clause,
-    /// not after a number, and what follows is no unit and no date format.
+    /// not after a number, the take speaks of no units, and what follows is no
+    /// unit and no date format.
     fn is_hum(&self, index: usize) -> bool {
         let Some(next) = self.word_at(Some(index + 1)) else {
             return false;
         };
         let next = next.as_str();
-        let measures = index > 0
-            && self.items[index - 1]
-                .text
-                .chars()
-                .any(|c| c.is_ascii_digit());
-        if measures || !self.clause_opens(index) {
+        let measures = index > 0 && {
+            let previous = &self.items[index - 1];
+            previous.text.chars().any(|c| c.is_ascii_digit())
+                || NUMBER_WORDS.contains(&previous.word().as_str())
+        };
+        if measures || !self.clause_opens(index) || self.speaks_of_units() {
             return false;
         }
         match self.items[index].punctuation() {
@@ -2250,18 +2371,51 @@ impl<'a> Tokens<'a> {
         }
     }
 
-    /// A sentence starts at `index`, or a word before it opens a clause.
+    /// The take names a unit or a date format, or "mm" where no clause opens.
+    fn speaks_of_units(&self) -> bool {
+        self.items.iter().enumerate().any(|(at, token)| {
+            let word = token.word();
+            UNIT_TALK.contains(&word.as_str()) || (word == "mm" && !self.clause_opens(at))
+        })
+    }
+
+    /// The take speaks of letters, or names two of them ("not plan b but plan
+    /// c"), so a short piece in it can be meant.
+    fn speaks_of_letters(&self) -> bool {
+        let mut letters = HashSet::new();
+        for token in self.items.iter().filter(|token| !token.protected) {
+            let word = token.word();
+            if LETTER_TALK.contains(&word.as_str()) {
+                return true;
+            }
+            if token.is_consonant() {
+                letters.insert(word);
+            }
+        }
+        letters.len() > 1
+    }
+
+    /// A sentence starts at `index`, or a word before it opens a clause: not
+    /// the "but" of "not td but th".
     fn clause_opens(&self, index: usize) -> bool {
-        self.opens_sentence(index)
-            || (["", ","].contains(&self.items[index - 1].punctuation())
-                && CLAUSE_LEADS.contains(&self.items[index - 1].word().as_str()))
+        self.opens_sentence(index) || {
+            let lead = self.items[index - 1].word();
+            ["", ","].contains(&self.items[index - 1].punctuation())
+                && CLAUSE_LEADS.contains(&lead.as_str())
+                && !(lead == "but" && index >= 3 && self.items[index - 3].word() == "not")
+        }
     }
 
     /// Where a run of bare hesitations starting at `index` ends, when it has
     /// "uh" three times: one "uh uh" can be "no", three are a pause.
     fn long_hesitation_end(&self, index: usize) -> Option<usize> {
-        if index > 0 && self.items[index - 1].word() == "nuh" {
-            return None;
+        if index > 0 {
+            let previous = self.items[index - 1].word();
+            if ["nuh", "goes"].contains(&previous.as_str())
+                || SPEECH_VERBS.contains(&previous.as_str())
+            {
+                return None;
+            }
         }
         let mut end = None;
         let mut said = 0;
@@ -2292,10 +2446,11 @@ impl<'a> Tokens<'a> {
     fn remove_fillers(&mut self) -> bool {
         let um_is_a_word = self.um_is_a_word();
         let reads_as_english = self.reads_as_english();
+        let pauses_are_meant = !reads_as_english || um_is_a_word || self.speaks_of_letters();
         let mut changed = false;
         let mut index = 0;
         while index < self.items.len() {
-            if reads_as_english && !um_is_a_word {
+            if !pauses_are_meant {
                 if let Some(end) = self.long_hesitation_end(index) {
                     let starts_sentence =
                         self.opens_sentence(index) && !self.items[index].starts_lowercase();
@@ -2623,11 +2778,12 @@ impl<'a> Tokens<'a> {
     fn remove_broken_off(&mut self) -> bool {
         let english = self.reads_as_english() && !self.um_is_a_word();
         let russian = !cyrillic::is_not_russian(&self.rendered());
+        let letters_are_meant = english && self.speaks_of_letters();
         let mut changed = false;
         let mut index = 0;
         while index + 1 < self.items.len() {
             let length = english
-                .then(|| self.broken_off_length(index))
+                .then(|| self.broken_off_length(index, letters_are_meant))
                 .flatten()
                 .or_else(|| {
                     russian
@@ -2684,7 +2840,7 @@ impl<'a> Tokens<'a> {
     }
 
     /// How many tokens at `index` are a word broken off, in English.
-    fn broken_off_length(&self, index: usize) -> Option<usize> {
+    fn broken_off_length(&self, index: usize, letters_are_meant: bool) -> Option<usize> {
         let end = self.copies_end(index)?;
         let copies = end - index + 1;
         let word = self.items[index].word();
@@ -2692,64 +2848,57 @@ impl<'a> Tokens<'a> {
         let next = self.items[end + 1].word();
         let next = next.as_str();
         let whole = stem(next);
+        let opens = self.clause_opens(index);
 
-        // "in in in all", "if if if we".
-        if copies >= 3 && THRICE_WORDS.contains(&word) {
-            return Some(copies - 1);
-        }
         // "But it it's", "I I'm".
-        if whole == word
-            && whole != next
-            && SUBJECT_PRONOUNS.contains(&word)
-            && self.clause_opens(index)
-        {
+        if whole == word && whole != next && SUBJECT_PRONOUNS.contains(&word) && opens {
             return Some(copies);
         }
-        // "you c you can", "the d the design".
+        if letters_are_meant {
+            return None;
+        }
+        // "in in in all", "if if if we".
+        if copies >= 3 && THRICE_WORDS.contains(&word) {
+            return (!COUNTED_FOLLOWERS.contains(&next)).then_some(copies - 1);
+        }
+        // "you c you can", "The d the design".
         if copies == 1 && self.restarts_around(index + 1) {
             return Some(2);
         }
         if !self.is_whole(end + 1, word, ENGLISH_CONSONANTS) {
             return None;
         }
-        // "th that was", "wh what".
-        if BROKEN_BEGINNINGS.contains(&word) {
-            return (!self.follows_a_number(index)).then_some(copies);
+        let previous = index
+            .checked_sub(1)
+            .map(|at| &self.items[at])
+            .filter(|token| token.punctuation().is_empty())
+            .map(Token::word)
+            .unwrap_or_default();
+        let previous = previous.as_str();
+        // "There is a qu question", "what was qu questioned".
+        if word == "qu"
+            && whole.starts_with("question")
+            && (SUBJECT_DETERMINERS.contains(&previous) || BE_VERBS.contains(&previous))
+        {
+            return Some(copies);
         }
         // "But w we want", "Yeah y you can".
-        let previous = self.word_at(index.checked_sub(1)).unwrap_or_default();
-        let previous = previous.as_str();
         if LETTER_BEGINNINGS
             .iter()
             .any(|(letter, words)| *letter == word && words.contains(&whole))
-            && self.clause_opens(index)
+            && opens
             && (word != "y" || !["so", "but", "because"].contains(&previous))
         {
             return Some(copies);
         }
-        if copies < 2 {
-            return None;
-        }
-        // "pr pr probably".
-        if word.len() > 1 {
-            return is_beginning(word, ENGLISH_CONSONANTS).then_some(copies);
-        }
-        // "from the s s small letters". Not a part of a longer abbreviation ("r
-        // s s subscription"), a measure ("5 m m metal"), "www" or a name ("s s
-        // seven").
-        let after_a_letter = index > 0
-            && self.items[index - 1].is_single_letter()
-            && !(self.items[index - 1].is_first_person() && self.clause_opens(index - 1));
-        (DOUBLED_LETTERS.contains(&word)
-            && !(word == "w" && copies == 3)
-            && !self.follows_a_number(index)
-            && !is_number(next)
-            && !ABBREVIATED_WORDS.contains(&next)
-            && !self.items[index.saturating_sub(2)..index]
-                .iter()
-                .any(|token| LETTER_NOUNS.contains(&token.word().as_str()))
-            && !after_a_letter)
-            .then_some(copies)
+        // "th that was", "pr pr probably", "I know wh what".
+        let broke_off = BROKEN_BEGINNINGS.contains(&word) || (copies >= 2 && is_said_twice(word));
+        let stands = if opens || KNOWING_VERBS.contains(&previous) {
+            CLAUSE_STARTERS.contains(&whole)
+        } else {
+            self.follows_a_subject(index)
+        };
+        (broke_off && stands).then_some(copies)
     }
 
     /// The word at `index` broke off, and the one before it is said again after
@@ -2767,29 +2916,27 @@ impl<'a> Tokens<'a> {
             && self.items[index + 1].word() == word
             && self.runs_on(index + 1)
             && self.is_whole(index + 2, beginning, ENGLISH_CONSONANTS)
-            && (!CLOSING_RESTART_WORDS.contains(&word) || self.clause_opens(index - 1))
+            // Any other one can close what is before it: "call it c it
+            // compiles", "Next to the d the door opens".
+            && (self.clause_opens(index - 1) || ["we", "they", "he", "she"].contains(&word))
     }
 
-    /// A number, or a letter counted with, stands before `index`: "the 5 th",
-    /// "the n th thread", "every i th", "five m m". Not "and I th think".
-    fn follows_a_number(&self, index: usize) -> bool {
-        if index == 0 {
+    /// The word before `index` is a subject, so a verb follows: "And I th
+    /// think", "Then you t t type". Not "the i th", "call it th that".
+    fn follows_a_subject(&self, index: usize) -> bool {
+        if index == 0 || !self.items[index - 1].punctuation().is_empty() {
             return false;
         }
-        let previous = &self.items[index - 1];
-        let word = previous.word();
-        if previous.protected
-            || previous.text.chars().any(|c| c.is_ascii_digit())
-            || is_number(&word)
-        {
-            return true;
+        let previous = self.items[index - 1].word();
+        let previous = previous.as_str();
+        let before = self.word_at(index.checked_sub(2)).unwrap_or_default();
+        let before = before.as_str();
+        if previous == "i" {
+            return !["the", "every", "each"].contains(&before);
         }
-        if !previous.is_single_letter() || word == "a" {
-            return false;
-        }
-        !previous.is_first_person()
-            || (index > 1
-                && ["the", "every", "each"].contains(&self.items[index - 2].word().as_str()))
+        RESTART_PRONOUNS.contains(&previous)
+            || (["you", "it"].contains(&previous)
+                && (self.clause_opens(index - 1) || SUBJECT_LEADS.contains(&before)))
     }
 
     /// How many tokens at `index` are a Russian word broken off twice: "п п
@@ -2804,14 +2951,14 @@ impl<'a> Tokens<'a> {
         {
             return None;
         }
-        // "5 л л", "в п п": a measure, an abbreviation.
-        let named = index > 0 && {
-            let previous = &self.items[index - 1];
-            previous.text.chars().any(|c| c.is_ascii_digit())
-                || (previous.is_single_letter()
-                    && !RUSSIAN_CLAUSE_LETTERS.contains(&previous.word().as_str()))
-        };
-        (!named).then_some(end - index + 1)
+        // "две н н", "пять л л", "в п п": letters, a measure, a name.
+        let stands = self.opens_sentence(index)
+            || RUSSIAN_LEADS.contains(&self.items[index - 1].word().as_str());
+        let spelled = self
+            .items
+            .iter()
+            .any(|token| LETTER_WORDS.contains(&token.word().as_str()));
+        (stands && !spelled).then_some(end - index + 1)
     }
 
     /// The word at `index` is `beginning` said whole: longer, in small letters
@@ -2930,6 +3077,8 @@ impl<'a> Tokens<'a> {
                 && !second
                     .iter()
                     .any(|token| token.starts_uppercase() && !token.is_first_person())
+                // One word four times is weight or grammar: "had had had had".
+                && first.iter().any(|token| token.word() != first[0].word())
                 && !["and", "or", "but", "nor"].contains(&self.items[end].word().as_str())
                 && !AND_WORDS.contains(&self.items[start].word().as_str())
                 && self.items[end + length + 1].word() != self.items[start].word();
@@ -3012,6 +3161,16 @@ impl<'a> Tokens<'a> {
             && current.starts_uppercase()
             && ((index >= 2 && spelled(&self.items[index - 2]))
                 || self.items.get(index + 1).is_some_and(spelled))
+        {
+            return false;
+        }
+        // A rhyme or notes: "a a b b".
+        if word == "a"
+            && [index.checked_sub(2), Some(index + 1)]
+                .into_iter()
+                .flatten()
+                .filter_map(|at| self.items.get(at))
+                .any(Token::is_consonant)
         {
             return false;
         }
@@ -4105,8 +4264,18 @@ mod tests {
             ),
             ("And I th think it works.", "And I think it works."),
             (
-                "Take that from the s s small letters.",
-                "Take that from the small letters.",
+                "more than what was qu questioned and i really know that",
+                "more than what was questioned and i really know that",
+            ),
+            ("They th think it's fine.", "They think it's fine."),
+            (
+                "Okay th the next one is yours.",
+                "Okay the next one is yours.",
+            ),
+            ("We s s should go there.", "We should go there."),
+            (
+                "Yeah th that's fine with you.",
+                "Yeah that's fine with you.",
             ),
             ("Then you t t type the text.", "Then you type the text."),
             (
@@ -4118,7 +4287,6 @@ mod tests {
                 "So yeah you c you can park there.",
                 "So yeah you can park there.",
             ),
-            ("Send me the d the design.", "Send me the design."),
             ("The d the design is ready.", "The design is ready."),
             (
                 "I think we c we could do that.",
@@ -4139,6 +4307,10 @@ mod tests {
             ),
             ("Mm, I think that works.", "I think that works."),
             (
+                "Mm, I see. Mm, okay, that works.",
+                "I see. Okay, that works.",
+            ),
+            (
                 "Mm so for example the design.",
                 "So for example the design.",
             ),
@@ -4146,6 +4318,7 @@ mod tests {
             ("Это п п потом сделаем.", "Это потом сделаем."),
             ("И п п потом позвоним.", "И потом позвоним."),
             ("Я пр пр просто спросил.", "Я просто спросил."),
+            ("Но п п почему?", "Но почему?"),
         ] {
             assert_eq!(plain(input), expected, "input: {input:?}");
         }
@@ -4164,6 +4337,8 @@ mod tests {
             "Bring the x x-ray with you.",
             "Then run t tests on that.",
             "What about a s curve?",
+            "Take that from the s s small letters.",
+            "Send me the d the design.",
             "Write the l like this.",
             "Press the b button there.",
             "They sell it as size s so buy that.",
@@ -4211,13 +4386,103 @@ mod tests {
             "Це п п потім зробимо.",
             "Това п п после.",
         ] {
-            assert_eq!(plain(text), text);
+            assert_eq!(plain(text), text, "input: {text:?}");
+        }
+    }
+
+    /// The same cases as `testKeepsBeginningsThatAreMeant`: "th", "wh" and "qu"
+    /// in spelling, units, code, keys and phonetics.
+    #[test]
+    fn keeps_beginnings_that_are_meant() {
+        for text in [
+            "It is spelled with th then an e, you know.",
+            "Set the unit to wh when you charge.",
+            "Convert joules to wh when you print the bill.",
+            "Energy is in wh which you know.",
+            "So wh which is energy, you know.",
+            "I know wh when I see it, you know.",
+            "Show the wh when the battery is full.",
+            "How many wh when it is full?",
+            "This one ends in th that is why it's odd.",
+            "The sound th that you hear in this is voiced.",
+            "You hear the th three times.",
+            "Words that begin with qu quite often come from Latin, you know.",
+            "The letters qu question you.",
+            "Teach them th this week.",
+            "Use a th there and a td here.",
+            "Every th that you add needs a scope.",
+            "Change td to th there.",
+            "Not td but th there, you know.",
+            "So th then, not f, you know.",
+            "Set the locale to th then reload, you know.",
+            "The parameter th that you pass is the threshold.",
+            "The function qu queries the table, you know.",
+            "Return wh when the unit is energy, you know.",
+            "Pick wh when you see the list.",
+            "Call it th that is short enough.",
+            "The code wh white means white, you know.",
+            "Is it th this time?",
+            "Wh when you ask is a question word.",
+            "Th that is how you spell it.",
+        ] {
+            assert_eq!(plain(text), text, "input: {text:?}");
+        }
+    }
+
+    /// The same cases as `testKeepsRepeatsThatAreMeant`: switches, gates, songs,
+    /// names, plates, and an abbreviation of one letter twice.
+    #[test]
+    fn keeps_repeats_that_are_meant() {
+        for text in [
+            "The pattern is on on on off, you know.",
+            "Breathe in in in out, you know.",
+            "The gates are and and and or, you know.",
+            "There are three keywords for for for in that file.",
+            "No no no that is wrong.",
+            "It is very very good, you know.",
+            "This is very very very important.",
+            "All the faith he had had had had no effect.",
+            "The fact that that works is great.",
+            "The rhyme scheme is a a b b, you know.",
+            "The s s section is about safety, you know.",
+            "The t t team won, you know.",
+            "The h h hydrogen bond, you know.",
+            "I love m m milk chocolate ones, you know.",
+            "The f f flag means fast forward, you know.",
+            "In Spanish l l like in lluvia is y, you know.",
+            "That is t t for tango tango, you know.",
+            "Sh sh she is asleep, you know.",
+            "Ch ch changes is that song by Bowie.",
+            "Run ls ls lsof and see that.",
+            "The pr pr process is slow, you know.",
+            "Next to the d the design looks big, you know.",
+            "When you press the s the screen saves, you know.",
+            "Take the f the ferry is slow, you know.",
+            "The t the temperature in that formula, you know.",
+            "See what c what code does, you know.",
+            "Not a but b but bigger, you know.",
+            "So c so cool, you know.",
+            "V is done. W we skip, you know.",
+            "W what does it stand for, you know?",
+            "But w we write with two v, you know.",
+            "The baby says uh uh uh all day, you know.",
+            "What unit is that? Mm, I guess.",
+            "Is it mm? Mm I think.",
+            "Mm, then dd, then yyyy, you know.",
+            "Буква п п потом другая.",
+            "Пишется с двумя н н нужно проверить.",
+            "Удвоенная л л легко теряется.",
+            "Нажми ф ф файл откроется.",
+            "Пять л л литров.",
+            "Говорит п п пожалуйста, вот так.",
+        ] {
+            assert_eq!(plain(text), text, "input: {text:?}");
         }
     }
 
     #[test]
     fn a_broken_word_never_reaches_a_dictionary_word_or_another_line() {
-        let taught = "Open the d the design you made.";
+        let taught = "The d the design you made is open.";
         for word in ["d", "design"] {
             let protected = HashSet::from([word.to_string()]);
             assert_eq!(
