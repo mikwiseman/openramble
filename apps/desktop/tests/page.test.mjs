@@ -256,6 +256,36 @@ test("a damaged file is said where its things are, until it is put away", { skip
   await page.context().close();
 });
 
+test("a button under the pointer stays readable", { skip }, async () => {
+  for (const platform of ["win11", "linux"]) {
+    for (const colorScheme of ["light", "dark"]) {
+      const page = await open(`first=1&model=ready&platform=${platform}`);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.click("#welcome-start");
+      for (const button of ["#wizard-back", "#teach-start"]) {
+        const look = () => page.$eval(button, (node) => {
+          const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+          const { color, background, backgroundColor } = getComputedStyle(node);
+          const light = [getComputedStyle(document.body).backgroundColor, backgroundColor, color].map((paint) => {
+            pen.fillStyle = paint;
+            pen.fillRect(0, 0, 1, 1);
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((part) => part / 255)
+              .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, part, i) => sum + part * [0.2126, 0.7152, 0.0722][i], 0);
+          }).slice(1);
+          return { background, contrast: (Math.max(...light) + 0.05) / (Math.min(...light) + 0.05) };
+        });
+        const still = await look();
+        await page.hover(button);
+        const under = await look();
+        assert.notEqual(under.background, still.background, `${button} answers on ${platform}, ${colorScheme}`);
+        assert.ok(under.contrast >= 4.5, `${button} on ${platform}, ${colorScheme}: ${under.contrast.toFixed(1)}`);
+      }
+      await page.context().close();
+    }
+  }
+});
+
 test("whatever Tab reaches has a name and shows that it is reached", { skip }, async () => {
   for (const view of [[], ["#nav-history"], ["#nav-settings"], ["#nav-settings", "#tab-settings-voiceLock"], ["#nav-settings", "#tab-settings-dictionary"], ["#nav-settings", "#tab-settings-history"], ["#nav-settings", "#tab-settings-about"]]) {
     const page = await open("model=ready&devices=known");
