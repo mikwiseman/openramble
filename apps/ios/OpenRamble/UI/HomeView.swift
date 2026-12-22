@@ -620,7 +620,7 @@ private struct EphemeralResult: View {
 
     @ViewBuilder private var actions: some View {
         Button("Copy") { dictation.copy(take) }.prominentGlassAction()
-        Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
+        Button("Share", action: share).typeset(Bauspiel.Typography.label).buttonStyle(.glass).controlSize(.large)
         Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
     }
 }

@@ -32,7 +32,7 @@ struct InkButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .typeset(Bauspiel.Typography.label)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -53,7 +53,7 @@ struct SoftButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .typeset(Bauspiel.Typography.label)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -74,7 +74,7 @@ struct QuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .typeset(Bauspiel.Typography.label)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -212,6 +212,7 @@ private struct ProminentGlassActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
             content
+                .typeset(Bauspiel.Typography.label)
                 .foregroundStyle(Palette.onInk)
                 .buttonStyle(.glassProminent)
                 .tint(Palette.ink)
@@ -293,7 +294,7 @@ struct Switcher<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     Text(option.title)
-                        .font(.subheadline.weight(.medium))
+                        .typeset(Bauspiel.Typography.labelCompact)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(Palette.ink)
