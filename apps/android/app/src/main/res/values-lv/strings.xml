@@ -103,7 +103,7 @@
     <string name="settings_backup_note">Diktāti nekad netiek iekļauti mākoņa dublējumos.</string>
     <string name="settings_clear_all">Dzēst visu</string>
     <string name="settings_clear_title">Vai dzēst visus diktātus?</string>
-    <string name="settings_clear_body">Visi saglabātie diktāti un to audio tiks neatgriezeniski izdzēsti no šī tālruņa.</string>
+    <string name="settings_clear_body">Visi diktāti un to audio tiks dzēsti neatgriezeniski.</string>
     <string name="settings_remove_model_title">Vai dzēst runas modeli?</string>
     <string name="settings_remove_model_body">Tiks atbrīvoti %1$d MB. Modeli jebkurā laikā var lejupielādēt vēlreiz.</string>
     <string name="settings_section_language">Lietotnes valoda</string>
@@ -121,7 +121,7 @@
     <string name="guide_keyboard_title">Balss tastatūra jebkurā lietotnē</string>
     <string name="guide_keyboard_body">Ieslēdziet Ramble tastatūru Android iestatījumos. Pārslēdzieties uz to, kad vēlaties diktēt tieši Telegram, WhatsApp, Slack, Gmail vai piezīmēs.</string>
     <string name="guide_clean_title">Bez liekvārdiem, ar balss komandām</string>
-    <string name="guide_clean_body">Liekvārdi un atkārtojumi tiek izņemti, bet nekas netiek pārfrāzēts. Sakiet „scratch that”, lai izdzēstu pēdējo teikumu, „new paragraph”, lai sāktu jaunu rindkopu, vai „bullet point”, lai pievienotu saraksta punktu. Krieviski sakiet „отмени последнее”, „новый абзац” vai „новый пункт”.</string>
+    <string name="guide_clean_body">Kad runājat angliski vai krieviski, liekvārdi un atkārtojumi tiek izņemti, bet nekas netiek pārfrāzēts. Sakiet „scratch that”, lai izdzēstu pēdējo teikumu, „new paragraph”, lai sāktu jaunu rindkopu, vai „bullet point”, lai pievienotu saraksta punktu. Krieviski sakiet „отмени последнее”, „новый абзац” vai „новый пункт”. Gara pauze pēc teikuma jebkurā valodā sāk jaunu rindkopu.</string>
     <string name="guide_words_title">Pieskarieties vārdam, lai to dzirdētu vai izlabotu</string>
     <string name="guide_words_body">Diktāta ieraksts paliek šajā tālrunī tik ilgi, cik izvēlaties sadaļā Iestatījumi.</string>
     <string name="guide_share_title">Balss ziņas</string>

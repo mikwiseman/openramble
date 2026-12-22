@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Diktování se nikdy neukládají do záloh v cloudu.</string>
     <string name="settings_clear_all">Smazat vše</string>
     <string name="settings_clear_title">Smazat všechna diktování?</string>
-    <string name="settings_clear_body">Všechna uložená diktování i nahrávky se z tohoto telefonu nenávratně smažou.</string>
+    <string name="settings_clear_body">Všechna diktování se i se zvukem nenávratně smažou.</string>
     <string name="settings_remove_model_title">Smazat řečový model?</string>
     <string name="settings_remove_model_body">Uvolní se %1$d MB. Model můžete kdykoli stáhnout znovu.</string>
     <string name="settings_section_language">Jazyk aplikace</string>
@@ -123,7 +123,7 @@
     <string name="guide_keyboard_title">Hlasová klávesnice v jakékoli aplikaci</string>
     <string name="guide_keyboard_body">Zapněte klávesnici Ramble v nastavení systému Android. Přepněte na ni, kdykoli chcete diktovat přímo do Telegramu, WhatsAppu, Slacku, Gmailu nebo poznámek.</string>
     <string name="guide_clean_title">Bez výplňových slov, s hlasovými příkazy</string>
-    <string name="guide_clean_body">Výplňová slova a opakování zmizí, vaše formulace zůstanou. Řekněte „scratch that“ a poslední věta zmizí, „new paragraph“ a začne nový odstavec, nebo „bullet point“ a začne nová položka seznamu. Rusky řekněte „отмени последнее“, „новый абзац“ nebo „новый пункт“.</string>
+    <string name="guide_clean_body">Když mluvíte anglicky nebo rusky, výplňová slova a opakování zmizí a vaše formulace zůstanou. Řekněte „scratch that“ a poslední věta zmizí, „new paragraph“ a začne nový odstavec, nebo „bullet point“ a začne nová položka seznamu. Rusky řekněte „отмени последнее“, „новый абзац“ nebo „новый пункт“. Dlouhá pauza po větě začne nový odstavec v každém jazyce.</string>
     <string name="guide_words_title">Klepnutím na slovo si ho poslechnete nebo opravíte</string>
     <string name="guide_words_body">Nahrávka diktování zůstává v tomto telefonu tak dlouho, jak si zvolíte v Nastavení.</string>
     <string name="guide_share_title">Sdílejte hlasové zprávy</string>

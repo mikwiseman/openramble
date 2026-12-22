@@ -12,7 +12,7 @@
     <string name="action_copied">Kopirano</string>
     <string name="action_share">Dijeli</string>
     <string name="action_edit">Uredi</string>
-    <string name="action_search">Pretraživanje</string>
+    <string name="action_search">Pretraži</string>
     <string name="action_more">Više</string>
     <string name="action_play">Reproduciraj</string>
     <string name="action_pause">Pauza</string>
@@ -103,7 +103,7 @@
     <string name="settings_backup_note">Diktati nikad ne ulaze u sigurnosne kopije u oblaku.</string>
     <string name="settings_clear_all">Obriši sve</string>
     <string name="settings_clear_title">Obrisati sve diktate?</string>
-    <string name="settings_clear_body">Svi spremljeni diktati i njihov zvuk trajno će se obrisati s ovog telefona.</string>
+    <string name="settings_clear_body">Svi diktati i njihov zvuk bit će zauvijek obrisani.</string>
     <string name="settings_remove_model_title">Obrisati govorni model?</string>
     <string name="settings_remove_model_body">Oslobađa %1$d MB. Model možete ponovno preuzeti kad god želite.</string>
     <string name="settings_section_language">Jezik aplikacije</string>
@@ -121,7 +121,7 @@
     <string name="guide_keyboard_title">Glasovna tipkovnica u svakoj aplikaciji</string>
     <string name="guide_keyboard_body">Uključite tipkovnicu Ramble u postavkama Androida. Prijeđite na nju kad god želite diktirati izravno u Telegram, WhatsApp, Slack, Gmail ili bilješke.</string>
     <string name="guide_clean_title">Bez poštapalica, s glasovnim naredbama</string>
-    <string name="guide_clean_body">Poštapalice i ponavljanja nestaju, a vaše se riječi ne prepravljaju. Recite „scratch that” da biste izbrisali zadnju rečenicu, „new paragraph” za novi odlomak ili „bullet point” za stavku popisa. Na ruskom recite „отмени последнее”, „новый абзац” ili „новый пункт”.</string>
+    <string name="guide_clean_body">Kad govorite engleski ili ruski, poštapalice i ponavljanja nestaju, a vaše se riječi ne prepravljaju. Recite „scratch that” da biste izbrisali zadnju rečenicu, „new paragraph” za novi odlomak ili „bullet point” za stavku popisa. Na ruskom recite „отмени последнее”, „новый абзац” ili „новый пункт”. Duga stanka nakon rečenice započinje novi odlomak na svakom jeziku.</string>
     <string name="guide_words_title">Dodirnite riječ da je čujete ili ispravite</string>
     <string name="guide_words_body">Snimka diktata ostaje na ovom telefonu onoliko dugo koliko odaberete u Postavkama.</string>
     <string name="guide_share_title">Glasovne poruke</string>
@@ -136,7 +136,7 @@
     <string name="first_run_privacy">Snimke ostaju na ovom telefonu.</string>
     <string name="first_run_get_started">Započni</string>
     <string name="first_run_download_note">Jedno preuzimanje od %1$d MB. Bez računa.</string>
-    <string name="first_run_reason_busy">Najprije završite ili poništite trenutačni diktat.</string>
+    <string name="first_run_reason_busy">Najprije završite trenutačni diktat ili odustanite od njega.</string>
     <string name="first_run_try_title">Isprobajte.</string>
     <string name="first_run_try_gesture">Držite crveni gumb i govorite. Pustite za pauzu, dodirnite za kraj.</string>
     <string name="first_run_sign_listening">Slušam</string>
@@ -197,7 +197,7 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Izdvaja vaš glas. Isključite kad govorite s drugima.</string>
     <string name="settings_voice_lock_learning">Uči vaš glas: %1$d od 12 sekundi.</string>
-    <string name="settings_voice_lock_once">Naučite Ramble svoj glas jednom. Voice Lock ga prepoznaje na svakom mikrofonu.</string>
+    <string name="settings_voice_lock_once">Naučite Ramble svoj glas samo jednom. Voice Lock ga prepoznaje na svakom mikrofonu.</string>
     <string name="settings_voice_lock_known">Poznaje vaš glas</string>
     <string name="settings_voice_lock_unreadable">Ramble ne može pročitati vaš glasovni profil. Ponovno ga naučite svoj glas.</string>
     <string name="settings_voice_lock_reset">Obriši glasovni profil</string>

@@ -23,7 +23,7 @@
     <string name="record_stop">Befejezés</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Koppintson és beszéljen.</string>
+    <string name="home_empty_title">Koppintson, és beszéljen.</string>
     <string name="home_search_placeholder">Keresés a diktálásokban</string>
     <string name="home_close_search">Keresés bezárása</string>
     <string name="home_no_matches">Nincs egyező diktálás.</string>
@@ -101,7 +101,7 @@
     <string name="settings_backup_note">A diktálások sosem kerülnek a felhőalapú biztonsági mentésbe.</string>
     <string name="settings_clear_all">Az összes törlése</string>
     <string name="settings_clear_title">Törli az összes diktálást?</string>
-    <string name="settings_clear_body">Minden mentett diktálás és a hangfelvétele végleg törlődik erről a telefonról.</string>
+    <string name="settings_clear_body">Minden diktálás és a hangja végleg törlődik.</string>
     <string name="settings_remove_model_title">Törli a beszédmodellt?</string>
     <string name="settings_remove_model_body">%1$d MB szabadul fel. Bármikor újra letöltheti.</string>
     <string name="settings_section_language">Alkalmazás nyelve</string>
@@ -173,7 +173,7 @@
     <string name="devices_lost">A kapcsolat megszakadt. Próbálja újra.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_tap_to_speak">Koppintson és beszéljen</string>
+    <string name="ime_tap_to_speak">Koppintson, és beszéljen</string>
     <string name="ime_tap_download">Koppintson a modell letöltéséhez</string>
     <string name="ime_tap_allow_mic">Koppintson a mikrofon engedélyezéséhez</string>
     <string name="ime_next_keyboard">Következő billentyűzet</string>
@@ -204,7 +204,7 @@
     <string name="settings_block_screenshots">Képernyőképek tiltása</string>
     <string name="settings_block_screenshots_note">A legutóbbi alkalmazások előnézetéből is elrejti a Ramble-t.</string>
     <string name="notice_discarded">Elvetve</string>
-    <string name="stage_headline">Koppintson és beszéljen.</string>
+    <string name="stage_headline">Koppintson, és beszéljen.</string>
     <string name="stage_tap_to_finish">Koppintson a befejezéshez</string>
     <string name="stage_everyone">Mindenki itt</string>
     <string name="stage_only_me">Csak én</string>

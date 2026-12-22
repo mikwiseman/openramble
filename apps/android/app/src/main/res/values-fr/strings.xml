@@ -120,7 +120,7 @@
     <string name="guide_keyboard_body">Activez le clavier Ramble dans les paramètres du clavier Android. Passez-y dès que vous voulez dicter directement dans Telegram, WhatsApp, Slack, Gmail ou vos notes.</string>
     <string name="guide_clean_title">Hésitations supprimées, commandes comprises</string>
     <string name="guide_clean_body">Quand vous parlez anglais ou russe, les hésitations et les mots répétés sont supprimés, et rien n’est reformulé. Dites « scratch that » pour effacer la phrase précédente, « new paragraph » pour commencer un paragraphe ou « bullet point » pour commencer un élément de liste. En russe, dites « отмени последнее », « новый абзац » ou « новый пункт ». Dans toutes les langues, une longue pause après une phrase commence un nouveau paragraphe.</string>
-    <string name="guide_words_title">Appuyez sur un mot pour l’écouter ou le corriger</string>
+    <string name="guide_words_title">Touchez un mot pour l’écouter ou le corriger</string>
     <string name="guide_words_body">L’audio d’une dictée reste sur ce téléphone aussi longtemps que vous le choisissez dans Paramètres.</string>
     <string name="guide_share_title">Partager des messages vocaux</string>
     <string name="guide_share_body">Partagez un message vocal ou une vidéo depuis Telegram, WhatsApp ou Fichiers avec Ramble : le texte est transcrit sur ce téléphone, sans Internet.</string>

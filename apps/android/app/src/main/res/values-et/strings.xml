@@ -79,7 +79,7 @@
     <string name="take_deleted">Kustutatud</string>
     <string name="take_tap_word_hint">Puudutage sõna, et seda kuulda või parandada.</string>
     <string name="take_nothing_heard">Midagi ei kuuldud.</string>
-    <string name="take_write_again">Tuvasta uuesti</string>
+    <string name="take_write_again">Tekstista uuesti</string>
     <string name="take_share_audio">Jaga heli</string>
     <string name="take_share_text">Jaga teksti</string>
 
@@ -101,7 +101,7 @@
     <string name="settings_backup_note">Dikteerimised ei jõua kunagi pilvevarukoopiatesse.</string>
     <string name="settings_clear_all">Kustuta kõik</string>
     <string name="settings_clear_title">Kas kustutada kõik dikteerimised?</string>
-    <string name="settings_clear_body">Kõik salvestatud dikteerimised ja nende heli kustutatakse sellest telefonist jäädavalt.</string>
+    <string name="settings_clear_body">Kõik dikteerimised ja nende heli kustutatakse jäädavalt.</string>
     <string name="settings_remove_model_title">Kas kustutada kõnemudel?</string>
     <string name="settings_remove_model_body">Vabastab %1$d MB. Saate selle igal ajal uuesti alla laadida.</string>
     <string name="settings_section_language">Rakenduse keel</string>
@@ -177,7 +177,7 @@
     <string name="ime_tap_download">Puudutage kõnemudeli allalaadimiseks</string>
     <string name="ime_tap_allow_mic">Puudutage mikrofoni lubamiseks</string>
     <string name="ime_next_keyboard">Järgmine klaviatuur</string>
-    <string name="ime_undo">Tühista</string>
+    <string name="ime_undo">Võta tagasi</string>
     <string name="ime_space">Tühik</string>
     <string name="ime_return">Sisestusklahv</string>
     <string name="ime_backspace">Tagasilüke</string>
@@ -254,7 +254,7 @@
     <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja te saate selle seadetes kustutada.</string>
     <string name="action_download">Laadi alla</string>
     <string name="first_run_almost_ready">Peaaegu valmis</string>
-    <string name="first_run_see_all">Vaata kõike, mida Ramble suudab</string>
+    <string name="first_run_see_all">Vaadake kõike, mida Ramble suudab</string>
     <string name="first_run_downloading_pct">Kõnemudeli allalaadimine · %1$d%%</string>
     <string name="first_run_checking_download">Allalaadimise kontrollimine</string>
     <string name="first_run_model_ready">Kõnemudel on valmis</string>

@@ -27,7 +27,7 @@
     <string name="home_search_placeholder">חיפוש בהכתבות</string>
     <string name="home_close_search">סגירת החיפוש</string>
     <string name="home_no_matches">לא נמצאו הכתבות מתאימות.</string>
-    <string name="history_similar">דומים</string>
+    <string name="history_similar">דומות</string>
     <string name="home_menu_open_file">הוספת שמע או וידאו</string>
     <string name="guide_title">איך Ramble עובד</string>
     <string name="settings_title">הגדרות</string>
@@ -103,7 +103,7 @@
     <string name="settings_backup_note">ההכתבות אף פעם לא נכללות בגיבוי בענן.</string>
     <string name="settings_clear_all">מחיקת הכול</string>
     <string name="settings_clear_title">למחוק את כל ההכתבות?</string>
-    <string name="settings_clear_body">כל ההכתבות השמורות והשמע שלהן יימחקו לצמיתות מהטלפון הזה.</string>
+    <string name="settings_clear_body">כל ההכתבות והשמע שלהן יימחקו לצמיתות.</string>
     <string name="settings_remove_model_title">למחוק את מודל הדיבור?</string>
     <string name="settings_remove_model_body">יתפנו %1$d מ״ב. אפשר להוריד אותו שוב בכל רגע.</string>
     <string name="settings_section_language">שפת האפליקציה</string>
@@ -168,7 +168,7 @@
     <string name="devices_synced">סנכרון אחרון: %1$s</string>
     <string name="devices_forget">הסרת המכשיר</string>
     <string name="devices_network_asks">מערכת Android תשאל אם Ramble יכול למצוא את המכשירים האחרים שלך ברשת הזו.</string>
-    <string name="devices_network_denied">אין ל־Ramble הרשאה למצוא את המכשירים האחרים שלך. אפשר לשנות את זה בהגדרות.</string>
+    <string name="devices_network_denied">אין ל-Ramble הרשאה למצוא את המכשירים האחרים שלך. אפשר לשנות את זה בהגדרות.</string>
     <string name="devices_no_network">Ramble לא רואה את הרשת שלך. צריך לחבר את שני המכשירים לאותה רשת Wi-Fi ולנסות שוב.</string>
     <string name="devices_differed">המספרים לא היו זהים, ולכן שום דבר לא שותף. אפשר לנסות שוב.</string>
     <string name="devices_needs_update">צריך לעדכן את Ramble בשני המכשירים ולנסות שוב.</string>
@@ -197,9 +197,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.</string>
     <string name="settings_voice_lock_learning">לומד את הקול שלך: %1$d מתוך 12 שניות.</string>
-    <string name="settings_voice_lock_once">למדו את Ramble את הקול שלכם פעם אחת. Voice Lock מזהה אותו בכל מיקרופון.</string>
-    <string name="settings_voice_lock_known">מכיר את הקול שלכם</string>
-    <string name="settings_voice_lock_unreadable">Ramble לא מצליח לקרוא את פרופיל הקול שלכם. למדו אותו את הקול שלכם שוב.</string>
+    <string name="settings_voice_lock_once">מלמדים את Ramble את הקול שלך פעם אחת. Voice Lock מזהה אותו בכל מיקרופון.</string>
+    <string name="settings_voice_lock_known">מכיר את הקול שלך</string>
+    <string name="settings_voice_lock_unreadable">Ramble לא מצליח לקרוא את פרופיל הקול שלך. יש ללמד אותו שוב את הקול שלך.</string>
     <string name="settings_voice_lock_reset">מחיקת פרופיל הקול</string>
     <string name="settings_voice_lock_reset_title">למחוק את פרופיל הקול שלך?</string>
     <string name="settings_voice_lock_reset_body">עד ללימוד מחדש, Voice Lock יהיה כבוי.</string>

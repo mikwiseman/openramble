@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Diktavimai niekada nepatenka į atsargines kopijas debesyje.</string>
     <string name="settings_clear_all">Ištrinti viską</string>
     <string name="settings_clear_title">Ištrinti visus diktavimus?</string>
-    <string name="settings_clear_body">Visi išsaugoti diktavimai ir jų garsas bus visam laikui ištrinti iš šio telefono.</string>
+    <string name="settings_clear_body">Visi diktavimai ir jų garsas bus ištrinti visam laikui.</string>
     <string name="settings_remove_model_title">Ištrinti kalbos modelį?</string>
     <string name="settings_remove_model_body">Atlaisvins %1$d MB. Bet kada galėsite jį atsisiųsti vėl.</string>
     <string name="settings_section_language">Programos kalba</string>
@@ -123,8 +123,8 @@
     <string name="guide_keyboard_title">Balso klaviatūra bet kurioje programoje</string>
     <string name="guide_keyboard_body">Android nustatymuose įjunkite Ramble klaviatūrą. Perjunkite į ją, kai norite diktuoti tiesiai į Telegram, WhatsApp, Slack, Gmail ar užrašus.</string>
     <string name="guide_clean_title">Be žodžių parazitų, su balso komandomis</string>
-    <string name="guide_clean_body">Žodžiai parazitai ir pasikartojimai pašalinami, o jūsų formuluotės nekeičiamos. Pasakykite „scratch that“, kad ištrintumėte paskutinį sakinį, „new paragraph“, kad pradėtumėte naują pastraipą, arba „bullet point“, kad pridėtumėte sąrašo punktą. Rusiškai sakykite „отмени последнее“, „новый абзац“ arba „новый пункт“.</string>
-    <string name="guide_words_title">Palieskite žodį, kad jį išgirstumėte arba pataisytumėte</string>
+    <string name="guide_clean_body">Kai kalbate angliškai arba rusiškai, žodžiai parazitai ir pasikartojimai pašalinami, o jūsų formuluotės nekeičiamos. Pasakykite „scratch that“, kad ištrintumėte paskutinį sakinį, „new paragraph“, kad pradėtumėte naują pastraipą, arba „bullet point“, kad pridėtumėte sąrašo punktą. Rusiškai sakykite „отмени последнее“, „новый абзац“ arba „новый пункт“. Ilga pauzė po sakinio bet kuria kalba pradeda naują pastraipą.</string>
+    <string name="guide_words_title">Bakstelėkite žodį, kad jį išgirstumėte arba pataisytumėte</string>
     <string name="guide_words_body">Diktavimo garso įrašas lieka šiame telefone tiek laiko, kiek pasirenkate Nustatymuose.</string>
     <string name="guide_share_title">Balso žinutės</string>
     <string name="guide_share_body">Balso žinutę ar vaizdo įrašą iš Telegram, WhatsApp ar programos „Failai“ bendrinkite su Ramble, ir žodžiai bus užrašyti šiame telefone, be interneto.</string>
@@ -169,7 +169,7 @@
     <string name="devices_waiting">Dabar atsakykite įrenginyje %1$s.</string>
     <string name="devices_synced">Paskutinį kartą sinchronizuota: %1$s</string>
     <string name="devices_forget">Pamiršti</string>
-    <string name="devices_network_asks">„Android“ paklaus, ar Ramble gali rasti kitus jūsų įrenginius šiame tinkle.</string>
+    <string name="devices_network_asks">Android paklaus, ar Ramble gali rasti kitus jūsų įrenginius šiame tinkle.</string>
     <string name="devices_network_denied">Ramble neleidžiama ieškoti kitų jūsų įrenginių. Tai galite pakeisti nustatymuose.</string>
     <string name="devices_no_network">Ramble nemato jūsų tinklo. Prijunkite abu įrenginius prie to paties Wi-Fi ir bandykite dar kartą.</string>
     <string name="devices_differed">Skaičiai nesutapo, todėl niekas nebuvo bendrinama. Bandykite dar kartą.</string>
@@ -258,7 +258,7 @@
     <string name="teach_privacy">Jūsų balso profilis užima apie 1 KB. Jis lieka šiame telefone, o ištrinti jį galite Nustatymuose.</string>
     <string name="action_download">Atsisiųsti</string>
     <string name="first_run_almost_ready">Beveik paruošta</string>
-    <string name="first_run_see_all">Peržiūrėkite viską, ką gali Ramble</string>
+    <string name="first_run_see_all">Peržiūrėti viską, ką gali Ramble</string>
     <string name="first_run_downloading_pct">Atsisiunčiamas kalbos modelis · %1$d %%</string>
     <string name="first_run_checking_download">Tikrinamas atsisiuntimas</string>
     <string name="first_run_model_ready">Kalbos modelis paruoštas</string>
