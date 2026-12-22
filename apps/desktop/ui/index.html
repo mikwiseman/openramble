@@ -532,6 +532,12 @@
       .limits li { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; font: var(--t-body); }
       .limits .ic { margin-top: 1px; color: var(--grey); }
 
+      /* ---------- your devices: the digits both screens show ---------- */
+      .digits { font: var(--t-display); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #devices-list { display: grid; }
+      #devices :is(bdi, .digits) { justify-self: start; } /* a name in Latin letters stays on its side in Hebrew */
+      :is(#devices-compare, #devices-list .settings-row) { border-top: 1px solid var(--divider); }
+
       /* ---------- your terms ---------- */
       .terms { width: 100%; overflow-wrap: anywhere; border-collapse: collapse; }
       .terms th { text-align: start; padding: 0 var(--size-row-padding-horizontal) calc(2 * var(--grid)); }
@@ -1320,6 +1326,25 @@
                   <tbody id="terms"></tbody>
                 </table>
               </div>
+              <div class="settings-card" id="devices">
+                <div class="settings-row">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="devices.title"></b>
+                    <span class="t-note" id="devices-note"></span>
+                  </span>
+                  <button type="button" class="btn content" id="add-device"></button>
+                </div>
+                <div class="settings-card-body" id="devices-compare" role="group" aria-live="polite" hidden>
+                  <span class="t-label" id="devices-question"></span>
+                  <output class="digits" id="devices-digits" dir="ltr"></output>
+                  <div class="line" id="devices-answers">
+                    <button type="button" class="btn ink" id="devices-same" data-label="devices.same"></button>
+                    <button type="button" class="btn content" id="devices-different" data-label="devices.different"></button>
+                  </div>
+                </div>
+                <div id="devices-list"></div>
+              </div>
+              <p class="state" id="devices-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
 
             <!-- 4. History -->
@@ -1566,6 +1591,7 @@
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
       import { shapedLines } from "./shape.mjs";
+      import { devicesCard } from "./devices.js";
 
       const refreshGlassLenses = watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
@@ -1597,6 +1623,11 @@
 
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
+      const devices = devicesCard(el("devices"), el("devices-problem"), invoke);
+      /** This computer says its name to others only while the card is open. */
+      function stopAddingDevice() {
+        if (devices.isAdding) invoke("set_adding_device", { adding: false });
+      }
       const linux = document.documentElement.classList.contains("is-linux");
       const still = matchMedia("(prefers-reduced-motion: reduce)");
       show(el("linux-clipboard-privacy"), linux);
@@ -1809,6 +1840,7 @@
         if ((currentMode === "teach" || (currentMode === "onboarding" && step === "voice")) && mode !== "teach") {
           stopVoiceLockTeaching();
         }
+        if (mode !== "settings") stopAddingDevice();
         currentMode = mode;
         const isOnboarding = mode === "onboarding";
         document.body.classList.toggle("is-onboarding", isOnboarding);
@@ -2149,6 +2181,7 @@
         document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
           panel.hidden = panel.dataset.settingsPanel !== currentSettingsTab;
         });
+        if (currentSettingsTab !== "dictionary") stopAddingDevice();
         el("content-scroll").scrollTop = 0;
       }
       document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
@@ -2990,6 +3023,7 @@
         paintWindowTake();
         resetHistoryCover();
         stopVoiceLockTeaching();
+        stopAddingDevice();
         if (say) {
           refreshHistory();
           refreshMeetings();
@@ -3087,6 +3121,16 @@
         }
       }
 
+      // ---------- your devices ----------
+      async function refreshDevices() {
+        devices.paint(await invoke("devices"), say);
+      }
+      listen("devices-changed", () => {
+        if (!say) return;
+        refreshDevices();
+        refreshTerms();
+        paintNumbers();
+      });
       // add can be pushed once both sides are written
       const termReady = () => el("term-spoken").value.trim() && el("term-written").value.trim();
       el("open-add-term").addEventListener("click", () => {
@@ -3784,6 +3828,7 @@
         renderExamples();
         syncModelUI();
         refreshTerms();
+        refreshDevices();
         renderHistoryList();
         if (!el("view-history").hidden) refreshMeetings();
       }

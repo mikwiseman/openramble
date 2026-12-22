@@ -59,6 +59,8 @@ pub struct NearbyDevice {
 pub struct Asking {
     pub name: String,
     pub digits: String,
+    /// The person said yes here, and the other device has not said it yet.
+    pub waits: bool,
 }
 
 #[derive(Default)]
@@ -66,7 +68,7 @@ struct Now {
     nearby: Option<Nearby>,
     found: HashMap<String, Found>,
     adding: bool,
-    asking: Option<(Asking, Sender<bool>)>,
+    asking: Option<(Asking, Option<Sender<bool>>)>,
     problem: Option<&'static str>,
     /// Counts the changes, so that a change waits for the next one.
     changes: u64,
@@ -225,8 +227,11 @@ impl Devices {
 
     /// The person compared the digits.
     pub fn answer(&self, same: bool) {
-        if let Some((_, answer)) = hold(&self.now).asking.take() {
-            let _ = answer.send(same);
+        if let Some((asking, answer)) = &mut hold(&self.now).asking {
+            if let Some(answer) = answer.take() {
+                asking.waits = same;
+                let _ = answer.send(same);
+            }
         }
         (self.changed)();
     }
@@ -386,7 +391,12 @@ impl Listener for Devices {
 
     fn compare(&self, digits: String, device: Device, answer: Sender<bool>) {
         let name = device.name;
-        hold(&self.now).asking = Some((Asking { name, digits }, answer));
+        let asking = Asking {
+            name,
+            digits,
+            waits: false,
+        };
+        hold(&self.now).asking = Some((asking, Some(answer)));
         (self.changed)();
     }
 
@@ -436,12 +446,13 @@ impl Listener for Devices {
                 now.asking = None;
             }
             now.problem = match end {
-                Err(trouble) if waits => Some(match trouble {
-                    Trouble::Said(Problem::Refused) => "devices.differed",
-                    Trouble::Said(Problem::NeedsUpdate) => "devices.needsUpdate",
-                    Trouble::Said(Problem::Stranger) => "devices.openThere",
-                    Trouble::Said(Problem::Damaged) | Trouble::Lost => "devices.lost",
-                }),
+                Err(trouble) if waits => match trouble {
+                    // A device that was forgotten here calls again.
+                    Trouble::Said(Problem::Stranger) => None,
+                    Trouble::Said(Problem::Refused) => Some("devices.differed"),
+                    Trouble::Said(Problem::NeedsUpdate) => Some("devices.needsUpdate"),
+                    Trouble::Said(Problem::Damaged) | Trouble::Lost => Some("devices.lost"),
+                },
                 _ => None,
             };
         }
@@ -620,5 +631,33 @@ mod tests {
         assert!(desk.devices.view().asking.is_none());
         assert!(desk.devices.view().devices.is_empty() && lap.devices.view().devices.is_empty());
         assert!(lap.dictionary().is_empty());
+    }
+
+    /// Needs a network that carries Bonjour, so it runs by hand:
+    /// `cargo test -- --ignored finds`.
+    #[test]
+    #[ignore]
+    fn two_computers_find_each_other_over_bonjour() {
+        let (desk, lap) = (Computer::new("desk-air"), Computer::new("lap-air"));
+        desk.writes(&[("anna", "Anna")]);
+        desk.devices.set_adding(true);
+        lap.devices.set_adding(true);
+        until("each lists the other", || {
+            !desk.devices.view().nearby.is_empty() && !lap.devices.view().nearby.is_empty()
+        });
+        let near = desk.devices.view().nearby[0].id.clone();
+        desk.devices.add(&near);
+        until("both show digits", || {
+            desk.devices.view().asking.is_some() && lap.devices.view().asking.is_some()
+        });
+        desk.devices.answer(true);
+        lap.devices.answer(true);
+        until("one dictionary", || lap.dictionary() == ["Anna"]);
+        // A change travels by itself.
+        lap.writes(&[("anna", "Anna"), ("vai vai", "WaiWai")]);
+        lap.devices.touched();
+        until("the change arrives", || {
+            desk.dictionary() == ["Anna", "WaiWai"]
+        });
     }
 }

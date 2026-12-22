@@ -327,7 +327,7 @@ if [[ -d core ]]; then
   # it has no business owning one. The app shell's own network use is confined to
   # the declared areas and is caught by the source scan below.
   if command -v cargo > /dev/null && [[ -f Cargo.lock ]]; then
-    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall; do
+    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync; do
       while IFS= read -r hit; do
         if [[ $status -eq 0 ]]; then
           echo ""
@@ -344,11 +344,13 @@ if [[ -d core ]]; then
   # Where the Rust application is allowed to reach the network.
   #
   # The same shape as the Swift allowlist above: named files, not good
-  # intentions. The desktop app has one network area — downloading the model a
-  # person explicitly asked for — and it lives in one module so this check can
-  # be a filename rather than a judgement call.
-  RUST_ALLOWED='^apps/desktop/src-tauri/src/adapters/download\.rs$'
-  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|UdpSocket'
+  # intentions. The desktop app has two network areas, and each is one module so
+  # this check can be a filename rather than a judgement call:
+  # • download.rs — the model a person explicitly asked for
+  # • nearby.rs — the person's own devices on the local network, once they have
+  #   added one; held to that network below
+  RUST_ALLOWED='^apps/desktop/src-tauri/src/adapters/(download|nearby)\.rs$'
+  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|TcpListener|UdpSocket|std::net|mdns_sd'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $RUST_ALLOWED ]] && continue
@@ -362,6 +364,31 @@ if [[ -d core ]]; then
   # explains why the boundary exists, and a word in a comment is not a call.
   done < <(grep -rnE "$RUST_CLIENTS" apps/desktop/src-tauri/src core --include=*.rs \
              | grep -vE "^[^:]+:[0-9]+:[[:space:]]*//" || true)
+
+  # The way to the person's other devices stays on the local network: no HTTP
+  # client, no name to look up, and both the call and the answer ask first
+  # whether the address is a local one.
+  NEARBY=apps/desktop/src-tauri/src/adapters/nearby.rs
+  if [[ -f "$NEARBY" ]]; then
+    nearby_violation() {
+      if [[ $status -eq 0 ]]; then
+        echo ""
+        echo "VIOLATION: the connection to nearby devices could leave the local network."
+        status=1
+      fi
+      echo "  $NEARBY: $1"
+    }
+    while IFS= read -r hit; do
+      nearby_violation "names a way to the internet: $hit"
+    done < <(grep -nE 'reqwest|ureq|hyper::|https?:|ToSocketAddrs|to_socket_addrs|TcpStream::connect\(|UdpSocket' "$NEARBY" \
+      | grep -vE '^[0-9]+:[[:space:]]*//' \
+      | grep -vF 'TcpStream::connect((Ipv4Addr::LOCALHOST, self.port))' || true)
+    for required in \
+      'stream.peer_addr().is_ok_and(|from| is_local(from.ip()))' \
+      '.filter(|address| is_local(address.ip()))'; do
+      grep -qF -- "$required" "$NEARBY" || nearby_violation "no longer has the line '$required'"
+    done
+  fi
 
   # std::net and the socket types reachable without a crate.
   RUST_FORBIDDEN_SYMBOLS='std::net|TcpStream|TcpListener|UdpSocket|UnixStream|ToSocketAddrs'
@@ -521,6 +548,6 @@ fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads and update checks; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt."
+  echo "Network source surface is limited to model downloads, update checks and, on Windows and Linux, the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt."
 fi
 exit $status

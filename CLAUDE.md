@@ -31,10 +31,14 @@ The shipping app has exactly two network areas:
    Scheduled checks are enabled by default and can be disabled in Settings;
    downloading and installing an update always requires a click.
 
-The desktop app (Windows, Linux) has one:
+The desktop app (Windows, Linux) has two:
 
 3. Explicit model downloads through
-   `apps/desktop/src-tauri/src/adapters/download.rs`.
+   `apps/desktop/src-tauri/src/adapters/download.rs`, and the person's own
+   devices on the local network through `adapters/nearby.rs` beside it. That
+   one opens nothing before the person adds a device, and calls and answers
+   only local addresses. What may be said there is decided by
+   `core/ramble-sync`, which has no network access; see `docs/sync.md`.
 
 The iPhone app (`apps/ios`) has one:
 
@@ -119,7 +123,8 @@ No package depends on the application layer.
   shares: `ramble-core` (session machine, policies, gesture), `ramble-text`
   (pipeline, dictionary), `ramble-model` (installs), `ramble-audio`,
   `ramble-engine` (the only crate touching the recognition engine),
-  `ramble-history`, and `ramble-ffi` (the Swift boundary).
+  `ramble-history`, `ramble-sync` (one dictionary and one set of numbers for a
+  person's devices), and `ramble-ffi` (the Swift boundary).
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that
@@ -127,8 +132,8 @@ No package depends on the application layer.
   desktop runner decides nothing itself.
 - `apps/cli` is the Linux tool and transcription server on ramble-engine;
   unix-only; it keeps only unnamed temporary files.
-- `apps/desktop` is the Tauri app for Windows and Linux. Its network use is one
-  module and the gate checks it by filename.
+- `apps/desktop` is the Tauri app for Windows and Linux. Its network use is two
+  modules and the gate checks them by filename.
 - `scripts/build-ffi.sh` produces `Packages/RambleCoreFFI`, a Swift package whose
   implementation is Rust. Its output is generated, never committed.
 - One recognizer everywhere: OpenRamble's own engine in `engine/`. Apple
