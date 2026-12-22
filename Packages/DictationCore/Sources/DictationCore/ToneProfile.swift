@@ -95,6 +95,14 @@ public enum ToneFormatter {
         "mr", "mrs", "ms", "dr", "st", "etc", "inc", "ltd", "vs", "e.g", "i.e",
     ]
 
+    /// Shortened words whose dot does not end a sentence, besides any single
+    /// letter ("и т. д.", "e. g.", an initial).
+    private static let midSentenceAbbreviations: Set<String> = [
+        "mr", "mrs", "ms", "dr", "st", "etc", "inc", "ltd", "vs", "approx", "min", "max", "fig",
+        "ул", "стр", "рис", "руб", "коп", "тыс", "млн", "млрд", "им", "см", "др", "пр", "напр",
+        "тел", "мин", "сек", "гг", "вв", "проф",
+    ]
+
     private static let knownProperNouns: Set<String> = [
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
         "january", "february", "march", "april", "may", "june", "july",
@@ -122,6 +130,21 @@ public enum ToneFormatter {
         }
     }
 
+    /// Whether the mark at `index` ends a sentence: it stands before a space or
+    /// the end, and a dot does not merely close a shortened word.
+    private static func endsSentence(_ chars: [Character], at index: Int) -> Bool {
+        let mark = chars[index]
+        guard mark == "." || mark == "!" || mark == "?" else { return false }
+        if index + 1 < chars.count, !chars[index + 1].isWhitespace { return false }
+        guard mark == "." else { return true }
+        var start = index
+        while start > 0, chars[start - 1].isLetter { start -= 1 }
+        // A dot inside the word ("e.g.") makes its last letter a single one. The
+        // two letters that are whole words do end sentences: "So do I.", "Это я."
+        if index - start == 1 { return "IяЯ".contains(chars[start]) }
+        return !midSentenceAbbreviations.contains(String(chars[start..<index]).lowercased())
+    }
+
     /// Capitalizes sentence starts (after start, newline, or `.`/`!`/`?` + space)
     /// outside protected spans so prose always reads cleanly across paragraphs.
     private static func formatProse(_ text: String, protecting spans: [ProtectedSpan]) -> String {
@@ -141,12 +164,7 @@ public enum ToneFormatter {
                 continue
             }
             if !atSentenceStart {
-                if ch == "." || ch == "!" || ch == "?" {
-                    let next = index + 1 < chars.count ? chars[index + 1] : nil
-                    if next == nil || next?.isWhitespace == true {
-                        atSentenceStart = true
-                    }
-                }
+                if endsSentence(chars, at: index) { atSentenceStart = true }
                 index += 1
                 continue
             }
@@ -209,12 +227,7 @@ public enum ToneFormatter {
                 continue
             }
             if !atSentenceStart {
-                if ch == "." || ch == "!" || ch == "?" {
-                    let next = index + 1 < chars.count ? chars[index + 1] : nil
-                    if next == nil || next?.isWhitespace == true {
-                        atSentenceStart = true
-                    }
-                }
+                if endsSentence(chars, at: index) { atSentenceStart = true }
                 index += 1
                 continue
             }
@@ -311,10 +324,7 @@ public enum ToneFormatter {
                 continue
             }
             if ch == "." || ch == "!" || ch == "?" {
-                let next = index + 1 < chars.count ? chars[index + 1] : nil
-                if next == nil || next?.isWhitespace == true {
-                    atSentenceStart = true
-                }
+                if endsSentence(chars, at: index) { atSentenceStart = true }
                 index += 1
                 continue
             }

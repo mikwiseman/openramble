@@ -211,7 +211,7 @@ struct MenuContent: View {
         case .ghostMode:
             Toggle(isOn: $state.ghostModeEnabled) {
                 MenuLabel(
-                    state.ghostModeEnabled ? L10n.tr("Ghost Mode (0 B saved)") : L10n.tr("Ghost Mode"),
+                    L10n.tr("Ghost Mode"),
                     symbol: "eye.slash"
                 )
             }

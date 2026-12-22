@@ -90,6 +90,18 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(pipeline.run(input).output.text, "First sentence.\n\nSecond sentence.")
     }
 
+    func testAShortenedWordDoesNotEndASentence() {
+        let prose = TextPipeline(mode: .prose, toneProfile: .prose)
+        XCTAssertEqual(prose.run("Хлеб, сыр и т. д. потом домой.").output.text, "Хлеб, сыр и т. д. потом домой.")
+        XCTAssertEqual(prose.run("Bring apples etc. and call Dr. Smith.").output.text, "Bring apples etc. and call Dr. Smith.")
+        // The one-letter words that are whole words do end one.
+        XCTAssertEqual(prose.run("Это сделал я. потом ушёл.").output.text, "Это сделал я. Потом ушёл.")
+        XCTAssertEqual(prose.run("So do I. we agree.").output.text, "So do I. We agree.")
+
+        let casual = TextPipeline(mode: .prose, toneProfile: .casual)
+        XCTAssertEqual(casual.run("Call Dr. Smith. We can go.").output.text, "call Dr. Smith. we can go")
+    }
+
     func testCodeTerminalProducesSingleLineWithoutTrailingPunctuation() {
         let pipeline = TextPipeline(mode: .verbatim, toneProfile: .codeTerminal)
         XCTAssertEqual(pipeline.run("git status.").output.text, "git status")

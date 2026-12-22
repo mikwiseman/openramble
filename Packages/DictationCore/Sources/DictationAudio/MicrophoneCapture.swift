@@ -2798,6 +2798,8 @@ public actor MicrophoneCapture: AudioCapturing {
     /// path. The only production call site reduces these samples to a waveform
     /// peak; recognition uses `CapturedRecording.samples` instead.
     private let sampleObserver: CoalescingSampleObserver
+    /// 0.4 s of silence where a pause begins, then nothing until it ends.
+    private let pauseGate = CapturePauseGate(seamSamples: 6_400)
     /// Where finished pieces of a running take go, when anybody wants them.
     ///
     /// Absent by default, and absent is the old behaviour exactly: nothing is
@@ -2898,6 +2900,11 @@ public actor MicrophoneCapture: AudioCapturing {
         let waiting = firstFrameWaiters
         firstFrameWaiters = []
         for waiter in waiting { waiter.resume(returning: arrived) }
+    }
+
+    public nonisolated func setPaused(_ paused: Bool) -> Bool {
+        pauseGate.setPaused(paused)
+        return true
     }
 
     /// Ask for finished segments as the recording runs.
@@ -3024,6 +3031,8 @@ public actor MicrophoneCapture: AudioCapturing {
         let streamHealth = RecordingStreamHealthMonitor(thresholds: streamHealthThresholds)
         let sampleObserver = sampleObserver
         sampleObserver.reset()
+        let pauseGate = pauseGate
+        pauseGate.setPaused(false)
         // The handler for whatever format the microphone turns out to have,
         // which only opening it can tell, and that happens on the start lane.
         let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler = { [weak self] converter in
@@ -3037,14 +3046,16 @@ public actor MicrophoneCapture: AudioCapturing {
 
                 do {
                     let samples = try conversionSequencer.perform(frame: frame) {
-                        let samples = try Self.extractSamples(
+                        let heard = try Self.extractSamples(
                             from: buffer,
                             using: converter,
                             target: targetFormat
                         )
-                        guard !samples.isEmpty else { return samples }
+                        guard !heard.isEmpty else { return heard }
                         let at = ContinuousClock.now
-                        streamHealth.observe(samples: samples, at: at)
+                        streamHealth.observe(samples: heard, at: at)
+                        let samples = pauseGate.admit(heard)
+                        guard !samples.isEmpty else { return samples }
                         let append = diskAttachment.append(
                             samples,
                             frame: frame,

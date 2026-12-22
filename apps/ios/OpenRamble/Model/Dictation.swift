@@ -515,6 +515,10 @@ final class Dictation {
         lastWritten = nil
         lastDictationSummary = nil
         store.deleteAll()
+        // Words of takes that were cut off wait here for a rescue: "Delete all"
+        // means them too.
+        try? crashRecoveryStore.removeAll()
+        refreshPendingRecoveryDrafts()
         SpotlightIndexer.removeAll()
         syncKeyboardSnapshot()
     }

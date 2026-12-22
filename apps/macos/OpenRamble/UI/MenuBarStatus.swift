@@ -181,7 +181,7 @@ enum MenuBarStatus {
             // alone told a new person nothing about what to do next.
             guard isDictationReady else { return L10n.tr("Setup needed") }
             if ghostModeActive {
-                return L10n.tr("Ghost Mode · RAM-only · Hold %@", String(describing: hotkeyTitle))
+                return L10n.tr("Ghost Mode") + " · " + L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
             }
             if voiceLockActive {
                 return L10n.mac("Ready · Voice Lock on · Hold %@", String(describing: hotkeyTitle))
@@ -193,7 +193,7 @@ enum MenuBarStatus {
             // Not saying so leaves the person with a live microphone and the
             // belief that it is already off.
             if ghostModeActive {
-                return L10n.tr("Ghost Mode · Listening (RAM-only)")
+                return L10n.tr("Ghost Mode") + " · " + L10n.tr("Listening")
             }
             return isHandsFreeActive
                 ? L10n.mac("Listening. Press %@ to finish.", String(describing: hotkeyTitle))

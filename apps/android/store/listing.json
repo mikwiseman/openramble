@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "One-tap Casual, Prose, and Literal styles right on the keyboard. New OLED pocket Walk Mode with Mute, Flag, and Done blocks, True Whisper Mode, Rolling Ramble Continue, Two-Layer Shape It recipes, inline Share Sheet voice-note reader, Ask My Rambles offline search with timestamps, Markdown Vault export, Ghost Mode, Bauspiel Stats card, and .ramblepack cross-device transfer."
+  "releaseNotesEnUs": "Fixes: Continue now keeps the sound of both parts, so you can play the whole take and recognize it again. Shortened words such as etc. and Dr. no longer start a new sentence."
 }

@@ -35,6 +35,13 @@ object ToneProfileEngine {
         "mr", "mrs", "ms", "dr", "st", "etc", "inc", "ltd", "vs", "e.g", "i.e",
     )
 
+    /** Shortened words whose dot does not end a sentence, besides any single letter. */
+    private val midSentenceAbbreviations = setOf(
+        "mr", "mrs", "ms", "dr", "st", "etc", "inc", "ltd", "vs", "approx", "min", "max", "fig",
+        "ул", "стр", "рис", "руб", "коп", "тыс", "млн", "млрд", "им", "см", "др", "пр", "напр",
+        "тел", "мин", "сек", "гг", "вв", "проф",
+    )
+
     private val knownProperNouns = setOf(
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
         "january", "february", "march", "april", "may", "june", "july", "august",
@@ -45,7 +52,7 @@ object ToneProfileEngine {
 
     private val casualPackageTokens = listOf(
         "whatsapp", "telegram", "securesms", "signal", "messaging", "mms",
-        "slack", "discord", "messenger", "orca", "viber", "wechat", "line",
+        "slack", "discord", "messenger", "orca", "viber", "wechat", "naver.line",
         "instagram", "snapchat", "twitter", "bsky", "mastodon", "threads",
     )
 
@@ -113,6 +120,19 @@ object ToneProfileEngine {
         return ranges
     }
 
+    /** Whether the mark at [index] ends a sentence, and does not merely close a shortened word. */
+    private fun endsSentence(chars: CharArray, index: Int): Boolean {
+        val next = chars.getOrNull(index + 1)
+        if (next != null && !next.isWhitespace()) return false
+        if (chars[index] != '.') return true
+        var start = index
+        while (start > 0 && chars[start - 1].isLetter()) start--
+        // A dot inside the word ("e.g.") makes its last letter a single one. The two letters
+        // that are whole words do end sentences: "So do I.", "Это я."
+        if (index - start == 1) return chars[start] in "IяЯ"
+        return String(chars, start, index - start).lowercase(Locale.ROOT) !in midSentenceAbbreviations
+    }
+
     private fun formatProse(text: String, spans: List<SpanRange>): String {
         val chars = text.toCharArray()
         var index = 0
@@ -131,10 +151,7 @@ object ToneProfileEngine {
             }
             if (!atSentenceStart) {
                 if (ch == '.' || ch == '!' || ch == '?') {
-                    val next = chars.getOrNull(index + 1)
-                    if (next == null || next.isWhitespace()) {
-                        atSentenceStart = true
-                    }
+                    if (endsSentence(chars, index)) atSentenceStart = true
                 }
                 index++
                 continue
@@ -209,10 +226,7 @@ object ToneProfileEngine {
             }
             if (!atSentenceStart) {
                 if (ch == '.' || ch == '!' || ch == '?') {
-                    val next = chars.getOrNull(index + 1)
-                    if (next == null || next.isWhitespace()) {
-                        atSentenceStart = true
-                    }
+                    if (endsSentence(chars, index)) atSentenceStart = true
                 }
                 index++
                 continue

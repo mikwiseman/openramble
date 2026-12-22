@@ -303,6 +303,11 @@ public protocol AudioCapturing: Sendable {
     /// `.commit` events through `setSegmentSink(_:)`.
     func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async
 
+    /// Keep what is heard from now on out of the running take, or let it in
+    /// again. Takes effect at once. `false` means this capture cannot pause, and
+    /// nothing may then tell the person that it did.
+    func setPaused(_ paused: Bool) -> Bool
+
     /// Start recording. Returns the address of the file it goes to.
     ///
     /// The implementation must begin device startup promptly without blocking
@@ -396,6 +401,8 @@ public protocol AudioCapturing: Sendable {
 }
 
 extension AudioCapturing {
+    public func setPaused(_ paused: Bool) -> Bool { false }
+
     /// Not segmenting is a complete implementation of this protocol.
     ///
     /// Every test double and every capture that predates streaming gets this,

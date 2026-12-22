@@ -21447,6 +21447,70 @@
     "toneProfile" : "prose"
   },
   {
+    "afterDictionary" : "Купи хлеб, сыр и т. д. потом иди домой. Это 5 тыс. руб. за всё.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Купи хлеб, сыр и т. д. потом иди домой. Это 5 тыс. руб. за всё.",
+    "mode" : "prose",
+    "name" : "tone prose: a shortened word does not end a sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купи хлеб, сыр и т. д. потом иди домой. Это 5 тыс. руб. за всё.",
+    "toneProfile" : "prose"
+  },
+  {
+    "afterDictionary" : "Bring apples etc. and call Dr. Smith. Then go.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Bring apples etc. and call Dr. Smith. Then go.",
+    "mode" : "prose",
+    "name" : "tone prose: etc. does not end a sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Bring apples etc. and call Dr. Smith. Then go.",
+    "toneProfile" : "prose"
+  },
+  {
+    "afterDictionary" : "Это сделал я. потом ушёл. So do I. we agree.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это сделал я. потом ушёл. So do I. we agree.",
+    "mode" : "prose",
+    "name" : "tone prose: one-letter words end a sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это сделал я. Потом ушёл. So do I. We agree.",
+    "toneProfile" : "prose"
+  },
+  {
+    "afterDictionary" : "Call Dr. Smith. We can go.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Call Dr. Smith. We can go.",
+    "mode" : "prose",
+    "name" : "tone casual: a name after a shortened word keeps its capital",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "call Dr. Smith. we can go",
+    "toneProfile" : "casual"
+  },
+  {
     "afterDictionary" : "git status.",
     "allowPressReturnCommand" : false,
     "dictionary" : [

@@ -10,6 +10,14 @@ const TRAILING_ABBREVIATIONS: &[&str] = &[
     "mr", "mrs", "ms", "dr", "st", "etc", "inc", "ltd", "vs", "e.g", "i.e",
 ];
 
+/// Shortened words whose dot does not end a sentence, besides any single letter
+/// ("и т. д.", "e. g.", an initial).
+const MID_SENTENCE_ABBREVIATIONS: &[&str] = &[
+    "mr", "mrs", "ms", "dr", "st", "etc", "inc", "ltd", "vs", "approx", "min", "max", "fig", "ул",
+    "стр", "рис", "руб", "коп", "тыс", "млн", "млрд", "им", "см", "др", "пр", "напр", "тел", "мин",
+    "сек", "гг", "вв", "проф",
+];
+
 const KNOWN_PROPER_NOUNS: &[&str] = &[
     "monday",
     "tuesday",
@@ -77,6 +85,32 @@ pub fn apply(
     }
 }
 
+/// Whether the mark at `index` ends a sentence: it stands before a space or the
+/// end, and a dot does not merely close a shortened word.
+fn ends_sentence(chars: &[char], index: usize) -> bool {
+    let mark = chars[index];
+    if !matches!(mark, '.' | '!' | '?') {
+        return false;
+    }
+    if chars.get(index + 1).is_some_and(|c| !c.is_whitespace()) {
+        return false;
+    }
+    if mark != '.' {
+        return true;
+    }
+    let mut start = index;
+    while start > 0 && chars[start - 1].is_alphabetic() {
+        start -= 1;
+    }
+    // A dot inside the word ("e.g.") makes its last letter a single one. The two
+    // letters that are whole words do end sentences: "So do I.", "Это я."
+    if index - start == 1 {
+        return matches!(chars[start], 'I' | 'я' | 'Я');
+    }
+    let word: String = chars[start..index].iter().collect();
+    !MID_SENTENCE_ABBREVIATIONS.contains(&word.to_lowercase().as_str())
+}
+
 fn format_prose(text: &str, spans: &[ProtectedSpan]) -> String {
     let mut chars: Vec<char> = text.chars().collect();
     let mut index = 0usize;
@@ -94,11 +128,8 @@ fn format_prose(text: &str, spans: &[ProtectedSpan]) -> String {
             continue;
         }
         if !at_sentence_start {
-            if matches!(ch, '.' | '!' | '?') {
-                let next = chars.get(index + 1);
-                if next.is_none() || next.is_some_and(|c| c.is_whitespace()) {
-                    at_sentence_start = true;
-                }
+            if ends_sentence(&chars, index) {
+                at_sentence_start = true;
             }
             index += 1;
             continue;
@@ -153,11 +184,8 @@ fn format_casual(text: &str, protected_terms: &[&str], spans: &[ProtectedSpan]) 
             continue;
         }
         if !at_sentence_start {
-            if matches!(ch, '.' | '!' | '?') {
-                let next = chars.get(index + 1);
-                if next.is_none() || next.is_some_and(|c| c.is_whitespace()) {
-                    at_sentence_start = true;
-                }
+            if ends_sentence(&chars, index) {
+                at_sentence_start = true;
             }
             index += 1;
             continue;
@@ -243,8 +271,7 @@ fn collect_mid_sentence_capitalized_words(text: &str, spans: &[ProtectedSpan]) -
             continue;
         }
         if matches!(ch, '.' | '!' | '?') {
-            let next = chars.get(index + 1);
-            if next.is_none() || next.is_some_and(|c| c.is_whitespace()) {
+            if ends_sentence(&chars, index) {
                 at_sentence_start = true;
             }
             index += 1;

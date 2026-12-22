@@ -58,6 +58,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(pauseHandled)
         XCTAssertTrue(state.isRamblePaused)
         XCTAssertEqual(state.ramblePauseState.phase, .paused)
+        XCTAssertTrue(harness.capture.pause.withLock { $0 }, "Paused must mean the sound is not taken")
 
         // Overlay reflects paused state and keeps 10:00+ elapsed timer legible
         let pausedOverlay = OverlayContent.make(
@@ -75,6 +76,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(resumeHandled)
         XCTAssertFalse(state.isRamblePaused)
         XCTAssertEqual(state.ramblePauseState.phase, .recording)
+        XCTAssertFalse(harness.capture.pause.withLock { $0 })
 
         // Simulate partial transcript and Esc cancel -> saves recoverable draft
         state.recordRecoveryCheckpoint(partialTranscript: "We must keep every long ramble safe.")
@@ -289,6 +291,80 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         )
         XCTAssertEqual(state.history.first?.text, "First paragraph of thought. Second thought appended seamlessly.")
         XCTAssertEqual(state.rollingChainsByHistoryID[entry.id]?.segments.count, 2)
+    }
+
+    func testAContinuedTakeKeepsTheSoundOfBothParts() throws {
+        func wav(_ name: String, _ value: Int16, _ count: Int) throws -> URL {
+            let url = harness.root.appending(path: name)
+            var data = Data("RIFF".utf8)
+            func put<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }
+            put(UInt32(36 + count * 2)); data.append(Data("WAVEfmt ".utf8)); put(UInt32(16)); put(UInt16(1)); put(UInt16(1))
+            put(UInt32(16_000)); put(UInt32(32_000)); put(UInt16(2)); put(UInt16(16))
+            data.append(Data("data".utf8)); put(UInt32(count * 2))
+            for _ in 0..<count { put(value) }
+            try data.write(to: url)
+            return url
+        }
+        let state = harness.makeState()
+        let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+        let store = DictationHistoryStore(directory: historyDir)
+        _ = try store.record(
+            text: "First.", audio: try wav("a.wav", 1_000, 16_000), limit: 10,
+            words: [WordTimestamp(text: "First.", start: 0.1, end: 0.5)]
+        )
+        state.reloadHistoryForTests()
+        let entry = try XCTUnwrap(state.history.first)
+        let oldAudio = try XCTUnwrap(store.audioURL(for: entry))
+
+        XCTAssertTrue(state.appendSegmentToHistoryEntry(
+            entry, transcript: "Second.", duration: 0.5, audio: try wav("b.wav", 2_000, 8_000),
+            words: [WordTimestamp(text: "Second.", start: 0.1, end: 0.4)], voiceLockDeviceKey: "mic"
+        ))
+        let joined = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(joined.text, "First. Second.")
+        XCTAssertEqual(joined.voiceLockDeviceKey, "mic", "A second look must still be filtered")
+        XCTAssertEqual(try XCTUnwrap(joined.words?.last).start, 1.5, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(joined.durationSeconds), 1.9, accuracy: 0.001)
+        let sound = try Data(contentsOf: try XCTUnwrap(store.audioURL(for: joined)))
+        XCTAssertEqual(sound.count, 44 + (16_000 + 6_400 + 8_000) * 2)
+        XCTAssertEqual(sound[44 + 22_400 * 2], UInt8(2_000 & 0xff))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: oldAudio.path))
+
+        // Sound that cannot be joined changes nothing, so the caller keeps the part on its own.
+        let broken = harness.root.appending(path: "broken.wav")
+        try Data("not a recording".utf8).write(to: broken)
+        XCTAssertFalse(state.appendSegmentToHistoryEntry(joined, transcript: "Third.", duration: 1, audio: broken))
+        XCTAssertEqual(state.history.first, joined)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: historyDir.path).filter { $0.hasSuffix(".wav") }.count, 1)
+    }
+
+    func testAnOrdinaryEndingNeverReshapesTheTake() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for said in ["I'll send it to Anna. Let's keep it short.", "Я ей всё написал, короче.", "Send these as tasks."] {
+            try await dictate(said, state)
+            let last = await harness.inserter.insertedTexts.last
+            let ending = try XCTUnwrap(said.split(separator: " ").last).trimmingCharacters(in: .punctuationCharacters)
+            XCTAssertTrue(try XCTUnwrap(last).contains(ending), "got: \(last ?? "")")
+            XCTAssertEqual(last?.split(separator: " ").count, said.split(separator: " ").count)
+        }
+    }
+
+    func testDeleteAllTakesTheSavedDraftsToo() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        harness.monitor.onDoubleTap?()
+        await settle()
+        state.recordRecoveryCheckpoint(partialTranscript: "Words nobody should find.")
+        state.cancelCurrentDictation()
+        await settle()
+        let drafts = try XCTUnwrap(state.crashRecoveryDraftStore)
+        XCTAssertFalse(drafts.loadAll().isEmpty)
+        state.clearHistory()
+        XCTAssertTrue(drafts.loadAll().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: drafts.indexURL.path))
     }
 
     // MARK: - 6. #9 Two-Layer Ramble: Clean Verbatim + Local 'Shape It' Recipes
@@ -790,24 +866,19 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertNil(state.recoveryCheckpointTask)
     }
 
-    func testSpokenShapeSuffixAndShapeActionModePopulateShapedRamblesSynchronously() async throws {
+    func testShapeActionModePopulatesShapedRamblesSynchronously() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
         await state.refreshModelState()
 
-        // 1. Spoken shape suffix populates shapedRambles synchronously without racing onTakeFinished.
+        // 1. An ordinary take is never reshaped, whatever its last words are.
         try await dictate("Ship the beta. Fix the audio bug as bullets.", state)
         let firstEntry = try XCTUnwrap(state.history.first)
-        XCTAssertEqual(firstEntry.text, "Ship the beta. Fix the audio bug")
-        let firstShaped = try XCTUnwrap(state.shapedRambles[firstEntry.id])
-        XCTAssertEqual(firstShaped.original, "Ship the beta. Fix the audio bug")
-        XCTAssertEqual(firstShaped.recipe, .bullets)
-        XCTAssertTrue(firstShaped.activeText.contains("- Ship the beta"))
-        let insertedAfterSuffix = await harness.inserter.insertedTexts.last
-        XCTAssertEqual(insertedAfterSuffix, firstShaped.activeText)
+        XCTAssertEqual(firstEntry.text, "Ship the beta. Fix the audio bug as bullets.")
+        XCTAssertNil(state.shapedRambles[firstEntry.id])
 
         // 2. Triggering Shape action mode (shortcut or side button 5) shapes with default .bullets
-        // even without a spoken suffix while keeping untouched verbatim original in History.
+        // while keeping the untouched verbatim original in History.
         harness.transcription.text = "Review the plan. Publish the release."
         state.handleShapeDictationShortcut()
         await settle()
