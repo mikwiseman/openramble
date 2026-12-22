@@ -98,9 +98,10 @@ def fewer(cs):
     return 100 * (1 - sum(b for _, b, _ in cs) / max(1, sum(a for a, _, _ in cs)))
 
 
-def runs_away(new, plain):
-    a, b = rules.words(new), rules.words(plain)
-    return rules.loops(a) and not rules.loops(b) or len(a) > 1.5 * len(b) + 5
+def runs_away(new, plain, text):
+    """Far more words than were said, or some more because it repeats itself. The case this is for: 508 words where 13 were said."""
+    a, most = rules.words(new), max(len(rules.words(plain)), len(rules.words(text)))
+    return len(a) > 2 * most + 10 or rules.loops(a) and len(a) > 1.2 * most + 3
 
 
 class Table:
@@ -122,11 +123,11 @@ def public(k, folder, strength, table):
     out = folder / f"read-{strength}"
     with folded(k, folder, THREE, strength) as m:
         new = {n: kept(out / f"{n}.jsonl", lambda: read(k, m, sets[n])) for n in sets}
-    away = sum(runs_away(new[n][r["id"]], base[n][r["id"]]) for n in sets for r in sets[n] if r["group"] != "strangers")
+    away = sum(runs_away(new[n][r["id"]], base[n][r["id"]], r["text"]) for n in sets for r in sets[n] if r["group"] != "strangers")
     for s in THREE:
         with folded(k, folder, [s], strength) as m:
             one = kept(out / f"known-{s}.jsonl", lambda: read(k, m, sets["known"]))
-        away += sum(runs_away(one[i], base["known"][i]) for i in one)
+        away += sum(runs_away(one[r["id"]], base["known"][r["id"]], r["text"]) for r in sets["known"])
     apart = lambda mine, theirs: 100 * sum(rules.wrong(mine[i], theirs[i])[0] for i in theirs) / max(1, sum(rules.wrong("", theirs[i])[1] for i in theirs))
     f, usual = folder / f"known-{strength}.jsonl", {r["id"]: r["text"] for r in rows(here["known"] / "training.jsonl")}
     a, b = apart(base["known"], usual), apart(new["known"], {r["id"]: r["text"] for r in rows(f)}) if f.exists() else 100
@@ -139,7 +140,7 @@ def public(k, folder, strength, table):
     clips = [r for r in sets["lock"] if r["group"] == "strangers"]
     a, b = (60 * sum(len(rules.words(t["lock"][r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
     table.add("strangers with Voice Lock", b <= a + RULES["strangers"], f"{b:.1f} words a minute, {a:.1f} with 5.1 ({len(clips)} clips)")
-    table.add("no runaway", not away, f"{away} clips repeat themselves or have many more words than with 5.1, the three trainings one by one included")
+    table.add("no runaway", not away, f"{away} clips repeat themselves or have far more words than were said, the three trainings one by one included")
 
 
 def own_takes(c, state, person, teachers, to):
@@ -193,7 +194,7 @@ def own(c, state, k, folder, strength, who, table):
     table.add("neither language worse", min(each.values()) >= 0, ", ".join(f"{lang} {v:+.1f}%" for lang, v in each.items()) + " fewer wrong words")
     three = [fewer(cs[s]) for s in THREE]
     table.add("each training helps", min(three) > 0, ", ".join(f"{v:+.1f}%" for v in three) + " fewer wrong words")
-    away = sum(runs_away(said[s][r["id"]], said["plain"][r["id"]]) for s in ("average", *THREE) for r in takes)
+    away = sum(runs_away(said[s][r["id"]], said["plain"][r["id"]], r["text"]) for s in ("average", *THREE) for r in takes)
     table.add("no runaway on own takes", not away, f"{away} takes")
     return d
 

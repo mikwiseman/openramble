@@ -117,7 +117,7 @@ class Check(unittest.TestCase):
     def test_one_failed_public_rule_leaves_the_own_takes_alone(self):
         every = lambda group: lambda r: r["group"] == group
         cases = {"cafe": (every("cafe"), lambda t: t.replace("3 ", "three ")), "public speech": (every("mozilla"), lambda t: t.replace("3 ", "three ")),
-                 "strangers with Voice Lock": (every("strangers"), lambda t: "I am not the owner"), "no runaway": (lambda r: r["id"] == "mozillaen0", lambda t: "so " * 5 + t)}
+                 "strangers with Voice Lock": (every("strangers"), lambda t: "I am not the owner"), "no runaway": (lambda r: r["id"] == "mozillaen0", lambda t: "so " * 12 + t)}
         clean = json.loads(json.dumps(self.texts))
         for name, (pick, change) in cases.items():
             self.texts = {int(i): dict(t) for i, t in clean.items()}
@@ -129,6 +129,14 @@ class Check(unittest.TestCase):
             self.assertIn(f"FAIL {name}:", out)
             self.assertIn("own takes were not touched", out)
             self.assertFalse(self.touched())
+
+    def test_what_counts_as_a_runaway(self):
+        w = lambda n: " ".join(f"w{i}" for i in range(n))
+        self.assertTrue(check.runs_away(w(40), w(5), w(13)))
+        self.assertTrue(check.runs_away("so " * 25, w(10), w(13)))
+        self.assertFalse(check.runs_away(w(30), w(10), w(12)))              # one clip heard a little too much
+        self.assertFalse(check.runs_away("no no no no " + w(40), w(43), w(44)))     # said four times
+        self.assertFalse(check.runs_away(w(18), "", w(18)))                 # 5.1 wrote nothing at all
 
     def test_without_the_trainings_own_texts_it_does_not_pass(self):
         (teach.HOME / "candidates/A/known-1.0.jsonl").unlink()
