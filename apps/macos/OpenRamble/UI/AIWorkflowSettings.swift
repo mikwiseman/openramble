@@ -3,11 +3,10 @@ import DictationCore
 import SwiftUI
 
 /// Zero-terminal setup for connecting OpenRamble to Antigravity, Claude, and
-/// Codex, plus one-toggle automatic publishing of finished recordings.
+/// Codex.
 struct AIWorkflowSettings: View {
     @State private var snapshot: AIWorkflowBridge.BridgeSnapshot
     @State private var isWorking = false
-    @State private var isTestingPublish = false
     @State private var promptCopied = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
@@ -24,10 +23,9 @@ struct AIWorkflowSettings: View {
 
     var body: some View {
         BlockSection(
-            L10n.tr("AI apps & auto-publish"),
+            L10n.tr("AI apps"),
             footer: L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing.")
         ) {
-            // Row 1: One-click connect for Antigravity, Claude, and Codex
             BlockCell {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 12) {
@@ -77,84 +75,17 @@ struct AIWorkflowSettings: View {
                 }
             }
 
-            BlockDivider(inset: 54)
-
-            // Row 2: One-toggle automatic post-meeting publishing
-            BlockRow(
-                title: L10n.tr("Auto-publish finished recordings"),
-                detail: L10n.tr("Runs automatically after each recording finishes and notifies you with a clickable link."),
-                symbol: "paperplane"
-            ) {
-                Toggle("", isOn: Binding(
-                    get: { snapshot.autoPublishEnabled },
-                    set: { enabled in
-                        updateAutoPublish(enabled: enabled, target: snapshot.target, openLink: snapshot.openLinkAutomatically)
-                    }
-                ))
-                .labelsHidden()
-                .toggleStyle(BlockSwitchStyle())
-                .disabled(isWorking)
-                .accessibilityLabel(L10n.tr("Auto-publish finished recordings"))
-            }
-
+            // Turned on by an earlier version, it keeps publishing after every
+            // recording, so it stays in sight until it is off.
             if snapshot.autoPublishEnabled {
                 BlockDivider(inset: 54)
-
-                BlockRow(
-                    title: L10n.tr("Publish destination"),
-                    detail: L10n.tr("Falls back to a local offline HTML page automatically when this Mac is offline."),
-                    symbol: "arrow.up.right.square"
-                ) {
-                    Picker("", selection: Binding(
-                        get: { snapshot.target },
-                        set: { target in
-                            updateAutoPublish(enabled: true, target: target, openLink: snapshot.openLinkAutomatically)
-                        }
-                    )) {
-                        ForEach(AIWorkflowBridge.AutoPublishTarget.allCases) { target in
-                            Text(target.title).tag(target)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 190)
-                    .disabled(isWorking)
-                    .accessibilityLabel(L10n.tr("Publish destination"))
-                }
-
-                BlockDivider(inset: 54)
-
-                BlockRow(
-                    title: L10n.tr("Open link automatically"),
-                    detail: L10n.tr("Opens the finished meeting page as soon as publishing completes."),
-                    symbol: "safari"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { snapshot.openLinkAutomatically },
-                        set: { open in
-                            updateAutoPublish(enabled: true, target: snapshot.target, openLink: open)
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(BlockSwitchStyle())
-                    .disabled(isWorking)
-                    .accessibilityLabel(L10n.tr("Open link automatically"))
-                }
-
-                BlockDivider(inset: 54)
-
-                BlockCell {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) {
-                            testPublishButton
-                            lastLinkButton
-                        }
-                        VStack(alignment: .leading, spacing: 10) {
-                            testPublishButton
-                            lastLinkButton
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 40)
+                BlockRow(title: L10n.tr("Auto-publish finished recordings"), symbol: "paperplane") {
+                    Button(L10n.tr("Turn off"), action: turnOffAutoPublish)
+                        .buttonStyle(SoftButtonStyle())
+                        .disabled(isWorking)
+                        .accessibilityLabel(
+                            "\(L10n.tr("Turn off")): \(L10n.tr("Auto-publish finished recordings"))"
+                        )
                 }
             }
 
@@ -229,37 +160,6 @@ struct AIWorkflowSettings: View {
         .help(L10n.tr("Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary"))
     }
 
-    private var testPublishButton: some View {
-        Button {
-            testPublishLatest()
-        } label: {
-            if isTestingPublish {
-                HStack(spacing: 6) {
-                    WritingSign()
-                    LabelText(L10n.tr("Publishing latest"))
-                }
-            } else {
-                ToolLabel(L10n.tr("Test with the latest recording"), symbol: "play.fill")
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-        }
-        .buttonStyle(SoftButtonStyle())
-        .disabled(isWorking || isTestingPublish)
-    }
-
-    @ViewBuilder
-    private var lastLinkButton: some View {
-        if let rawURL = snapshot.lastPublishedURL, let url = URL(string: rawURL) {
-            Button {
-                NSWorkspace.shared.open(url)
-            } label: {
-                ToolLabel(L10n.tr("Open last link"), symbol: "arrow.up.forward.app")
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            .buttonStyle(SoftButtonStyle())
-        }
-    }
-
     private var connectionSubtitle: String {
         if snapshot.isConnected {
             let names = snapshot.connectedApps.map(\.displayName).joined(separator: ", ")
@@ -289,49 +189,22 @@ struct AIWorkflowSettings: View {
         }
     }
 
-    private func updateAutoPublish(enabled: Bool, target: AIWorkflowBridge.AutoPublishTarget, openLink: Bool) {
+    private func turnOffAutoPublish() {
         isWorking = true
         errorMessage = nil
         statusMessage = nil
         Task.detached(priority: .userInitiated) {
             do {
-                let updated = try AIWorkflowBridge.setAutoPublish(enabled: enabled, target: target, openLink: openLink)
+                let updated = try AIWorkflowBridge.turnOffAutoPublish()
                 await MainActor.run {
                     snapshot = updated
                     isWorking = false
-                    statusMessage = enabled
-                        ? L10n.tr("Auto-publish enabled (%@). Existing recordings were skipped.", target.title)
-                        : L10n.tr("Auto-publish turned off.")
+                    statusMessage = L10n.tr("Auto-publish turned off.")
                 }
             } catch {
                 await MainActor.run {
                     snapshot = AIWorkflowBridge.inspect()
                     isWorking = false
-                    errorMessage = error.localizedDescription
-                }
-            }
-        }
-    }
-
-    private func testPublishLatest() {
-        isTestingPublish = true
-        errorMessage = nil
-        statusMessage = nil
-        let target = snapshot.target
-        Task.detached(priority: .userInitiated) {
-            do {
-                let outcome = try AIWorkflowBridge.publishLatestNow(target: target)
-                let updated = AIWorkflowBridge.inspect()
-                await MainActor.run {
-                    snapshot = updated
-                    isTestingPublish = false
-                    statusMessage = outcome.usedFallback
-                        ? L10n.tr("Saved offline HTML fallback (check your AI app sign-in or connection): %@", outcome.url)
-                        : L10n.tr("Published latest recording: %@", outcome.url)
-                }
-            } catch {
-                await MainActor.run {
-                    isTestingPublish = false
                     errorMessage = error.localizedDescription
                 }
             }

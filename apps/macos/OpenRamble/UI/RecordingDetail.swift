@@ -19,10 +19,7 @@ struct RecordingDetail: View {
     @State private var copiedSummary = false
     @State private var showFlaggedOnly = false
     @State private var showsNotesPane = false
-    @State private var newBulletText = ""
-    @State private var copiedBlendedNotes = false
     @FocusState private var titleIsFocused: Bool
-    @FocusState private var noteInputFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -44,7 +41,7 @@ struct RecordingDetail: View {
         .onAppear(perform: load)
         .onChange(of: recording.id) { _, _ in load() }
         .onKeyPress(.space) {
-            guard !isRenaming, !titleIsFocused, !noteInputFocused else { return .ignored }
+            guard !isRenaming, !titleIsFocused else { return .ignored }
             player.toggle()
             return .handled
         }
@@ -220,21 +217,27 @@ struct RecordingDetail: View {
                     }
                     .buttonStyle(.plain)
                     .help(L10n.tr("Show only what was said near the flags"))
+                    .contextMenu {
+                        ForEach(flags) { flag in
+                            Button(role: .destructive) {
+                                state.removeMomentFlag(id: flag.id, from: recording.id)
+                            } label: {
+                                Text(verbatim: "\(flag.formattedTimestamp) · \(L10n.tr("Remove flag"))")
+                            }
+                        }
+                    }
                 }
 
-                Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        showsNotesPane.toggle()
+                if !state.meetingNotes(for: recording.id).isEmpty {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            showsNotesPane.toggle()
+                        }
+                    } label: {
+                        ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
                     }
-                } label: {
-                    ToolLabel(
-                        L10n.tr("Notes"),
-                        symbol: "note.text",
-                        done: showsNotesPane
-                    )
+                    .buttonStyle(SoftButtonStyle())
                 }
-                .buttonStyle(SoftButtonStyle())
-                .help(L10n.tr("Write notes while you listen"))
 
                 if state.diarizationModelState.isReady,
                    !state.transcript(for: recording.id).isEmpty,
@@ -554,11 +557,11 @@ struct RecordingDetail: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                if showsNotesPane {
+                if showsNotesPane, !state.meetingNotes(for: recording.id).isEmpty {
                     Rectangle()
                         .fill(Bauspiel.Palette.divider)
                         .frame(width: 1)
-                    hybridNotepadPane
+                    notesPane
                         .frame(width: 292)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
@@ -580,152 +583,34 @@ struct RecordingDetail: View {
         }
     }
 
-    private var hybridNotepadPane: some View {
-        let bullets = state.meetingNotes(for: recording.id)
-        let flags = state.momentFlags(for: recording.id)
-        let blended = state.blendedNotesByRecordingID[recording.id]
-
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    LabelText(L10n.tr("Notes"), role: Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Palette.secondary)
-                    Spacer()
-                    Text(RecordingTime.clock(player.currentTime))
-                        .bauspiel(Bauspiel.Typography.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-
-                HStack(spacing: 6) {
-                    TextField(
-                        L10n.tr("Write a note…"),
-                        text: $newBulletText,
-                        prompt: Text(L10n.tr("Write a note…"))
-                    )
-                    .textFieldStyle(.roundedBorder)
-                    .focused($noteInputFocused)
-                    .onSubmit(addBullet)
-
-                    Button(L10n.tr("Add"), action: addBullet)
-                        .buttonStyle(SoftButtonStyle())
-                        .disabled(newBulletText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-
-                if !bullets.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(bullets) { bullet in
-                            HStack(alignment: .top, spacing: 6) {
-                                if let offset = bullet.offsetSeconds {
-                                    Button("[\(MomentFlag.formatTimestamp(offset))]") {
-                                        player.seek(to: offset)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .font(.small.monospacedDigit())
-                                    .foregroundStyle(Bauspiel.Palette.secondary)
-                                }
-                                Text(bullet.text)
-                                    .font(.detail)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Button {
-                                    state.removeManualNoteBullet(id: bullet.id, for: recording.id)
-                                } label: {
-                                    ToolIcon(symbol: "xmark", size: 10)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(L10n.tr("Remove note"))
-                            }
-                        }
-                    }
-                }
-
-                if !flags.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        LabelText(L10n.tr("Flags"), role: Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                        ForEach(flags) { flag in
-                            HStack(spacing: 6) {
-                                Circle()
-                                    .fill(Bauspiel.Palette.live)
-                                    .frame(width: 6, height: 6)
-                                Button("[\(flag.formattedTimestamp)]") {
-                                    player.seek(to: flag.offsetSeconds)
-                                }
+    /// Notes written here before the notepad went away: to read, to copy and
+    /// to jump to their moment.
+    private var notesPane: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                LabelText(L10n.tr("Notes"), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                    .padding(.bottom, 6)
+                ForEach(state.meetingNotes(for: recording.id)) { note in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let offset = note.offsetSeconds {
+                            Button(MomentFlag.formatTimestamp(offset)) { player.seek(to: offset) }
                                 .buttonStyle(.plain)
                                 .font(.small.monospacedDigit())
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                Text(flag.label ?? L10n.tr("Flagged moment"))
-                                    .font(.detail)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                                    .lineLimit(1)
-                                Spacer()
-                                Button {
-                                    state.removeMomentFlag(id: flag.id, from: recording.id)
-                                } label: {
-                                    ToolIcon(symbol: "xmark", size: 10)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(L10n.tr("Remove flag"))
-                            }
-                        }
-                    }
-                }
-
-                Button {
-                    _ = state.blendMeetingNotes(for: recording.id)
-                } label: {
-                    ToolLabel(L10n.tr("Add what was said"), symbol: "sparkles")
-                }
-                .buttonStyle(InkButtonStyle())
-                .disabled(bullets.isEmpty && flags.isEmpty)
-
-                if let blended, !blended.markdown.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            LabelText(L10n.tr("Notes with what was said"), role: Bauspiel.Typography.smallLabel)
                                 .foregroundStyle(Bauspiel.Palette.secondary)
-                            Spacer()
-                            Button {
-                                try? HostOnlyPasteboard().copyHostOnly(blended.markdown)
-                                copiedBlendedNotes = true
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .seconds(1.5))
-                                    copiedBlendedNotes = false
-                                }
-                            } label: {
-                                ToolLabel(
-                                    copiedBlendedNotes ? L10n.tr("Copied") : L10n.tr("Copy"),
-                                    symbol: "doc.on.doc",
-                                    done: copiedBlendedNotes
-                                )
-                            }
-                            .buttonStyle(QuietButtonStyle())
                         }
-                        Text(blended.markdown)
+                        Text(note.text)
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(12)
-                    .contentBlock(padding: 0)
                 }
             }
             .padding(16)
         }
         .background(Bauspiel.Palette.card.opacity(0.45))
-    }
-
-    private func addBullet() {
-        let trimmed = newBulletText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let offset: TimeInterval? = player.currentTime > 0 ? player.currentTime : nil
-        state.addManualNoteBullet(trimmed, for: recording.id, offsetSeconds: offset)
-        newBulletText = ""
     }
 
     private func load() {
@@ -781,11 +666,9 @@ struct RecordingDetail: View {
 }
 
 /// The live recording: the voice sign and a line while nothing is said, then
-/// the words as they arrive, with live Moment Flagging and hybrid note-taking.
+/// the words as they arrive, with a flag for a moment to come back to.
 struct LiveRecordingDetail: View {
     @ObservedObject var state: AppState
-    @State private var showsNotesPane = false
-    @State private var liveNoteDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -805,85 +688,33 @@ struct LiveRecordingDetail: View {
                     }
                     .buttonStyle(SoftButtonStyle())
                     .keyboardShortcut("m", modifiers: .command)
-
-                    Button {
-                        showsNotesPane.toggle()
-                    } label: {
-                        ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
-                    }
-                    .buttonStyle(SoftButtonStyle())
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 14)
                 .padding(.bottom, 8)
             }
 
-            HStack(spacing: 0) {
-                Group {
-                    if state.liveTranscript.isEmpty {
-                        VStack(spacing: 10) {
-                            StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 28)
-                            Text(RecordingsPlaceholder.listening.detail)
-                                .bauspiel(Bauspiel.Typography.words)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding((7 * Bauspiel.grid))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
-                        .accessibilityValue(RecordingsPlaceholder.listening.detail)
-                    } else {
-                        TranscriptView(utterances: state.liveTranscript, followsLive: true)
+            Group {
+                if state.liveTranscript.isEmpty {
+                    VStack(spacing: 10) {
+                        StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 28)
+                        Text(RecordingsPlaceholder.listening.detail)
+                            .bauspiel(Bauspiel.Typography.words)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .multilineTextAlignment(.center)
                     }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if showsNotesPane, let live = state.liveRecording {
-                    Rectangle().fill(Bauspiel.Palette.divider).frame(width: 1)
-                    VStack(alignment: .leading, spacing: 10) {
-                        LabelText(L10n.tr("Notes"), role: Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                        HStack(spacing: 6) {
-                            TextField(L10n.tr("Write a note…"), text: $liveNoteDraft)
-                                .textFieldStyle(.roundedBorder)
-                                .onSubmit { commitLiveNote(live.id) }
-                            Button(L10n.tr("Add")) { commitLiveNote(live.id) }
-                                .buttonStyle(SoftButtonStyle())
-                                .disabled(liveNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        }
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(state.meetingNotes(for: live.id)) { bullet in
-                                    HStack(alignment: .top, spacing: 6) {
-                                        if let offset = bullet.offsetSeconds {
-                                            Text("[\(MomentFlag.formatTimestamp(offset))]")
-                                                .font(.small.monospacedDigit())
-                                                .foregroundStyle(Bauspiel.Palette.secondary)
-                                        }
-                                        Text(bullet.text)
-                                            .font(.detail)
-                                            .foregroundStyle(Bauspiel.Palette.ink)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                    }
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .padding(16)
-                    .frame(width: 268)
+                    .padding((7 * Bauspiel.grid))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
+                    .accessibilityValue(RecordingsPlaceholder.listening.detail)
+                } else {
+                    TranscriptView(utterances: state.liveTranscript, followsLive: true)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             TranscriptStatusLine(state: state)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func commitLiveNote(_ recordingID: UUID) {
-        let trimmed = liveNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        state.addManualNoteBullet(trimmed, for: recordingID, offsetSeconds: state.liveDuration)
-        liveNoteDraft = ""
     }
 }

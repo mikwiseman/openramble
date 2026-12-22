@@ -61,7 +61,6 @@ public struct AppEnvironment {
     /// A sixth, for dropping a Moment Flag (`⌃⌘M`) during dictations or meetings.
     public var momentFlagShortcutMonitor: (any ShortcutMonitoring)?
     /// A seventh, for dual-action Shape/Command dictation.
-    public var shapeDictationShortcutMonitor: (any ShortcutMonitoring)?
     /// Local media transport driver for auto-pausing playback during dictation.
     public var mediaTransportDriver: any MediaTransportDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
@@ -251,7 +250,6 @@ public struct AppEnvironment {
         screenRecordingShortcutMonitor: (any ShortcutMonitoring)? = nil,
         editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
-        shapeDictationShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
         cursorLandingPresenter: (any CursorLandingPresenting)? = nil,
@@ -350,7 +348,6 @@ public struct AppEnvironment {
         self.screenRecordingShortcutMonitor = screenRecordingShortcutMonitor
         self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
-        self.shapeDictationShortcutMonitor = shapeDictationShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
         self.cursorLandingPresenter = cursorLandingPresenter
@@ -422,7 +419,6 @@ public struct AppEnvironment {
             screenRecordingShortcutMonitor: CarbonShortcutMonitor(identifier: 3),
             editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
-            shapeDictationShortcutMonitor: CarbonShortcutMonitor(identifier: 6),
             mediaTransportDriver: SystemMediaTransportDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
             cursorLandingPresenter: CursorLandingOverlay(),
@@ -1318,10 +1314,6 @@ public final class AppState: ObservableObject {
         applyShortcutMonitor(momentFlagShortcutMonitor, shortcut: momentFlagShortcut)
     }
 
-    private func applyShapeDictationShortcut() {
-        applyShortcutMonitor(shapeDictationShortcutMonitor, shortcut: shapeDictationShortcut)
-    }
-
     // MARK: - Roadmap Features State (#2, #4, #5, #6, #8, #9, #10, #11, #12, #14, #17, #19, #20, #21, #22, #23, #40)
 
     @Published public var ramblePauseState = RamblePauseState()
@@ -1379,23 +1371,6 @@ public final class AppState: ObservableObject {
     @Published public var shapedRambles: [UUID: ShapedRamble] = [:]
     @Published public var shapingEntryID: UUID?
 
-    @Published public var markdownVaultEnabled: Bool {
-        didSet {
-            guard oldValue != markdownVaultEnabled else { return }
-            defaults.set(markdownVaultEnabled, forKey: RoadmapKeys.markdownVaultEnabled)
-        }
-    }
-    @Published public var markdownVaultPath: String?
-    @Published public var markdownVaultConfig: MarkdownVaultConfig {
-        didSet {
-            guard oldValue != markdownVaultConfig else { return }
-            if let data = try? JSONEncoder().encode(markdownVaultConfig) {
-                defaults.set(data, forKey: RoadmapKeys.markdownVaultConfig)
-            }
-        }
-    }
-    @Published public var lastVaultExportURL: URL?
-
     @Published public var cursorLandingDotEnabled: Bool {
         didSet {
             guard oldValue != cursorLandingDotEnabled else { return }
@@ -1415,8 +1390,9 @@ public final class AppState: ObservableObject {
         didSet { syncTargetRoutingBox() }
     }
 
-    @Published public var meetingNotesByRecordingID: [UUID: [ManualNoteBullet]] = [:]
-    @Published public var blendedNotesByRecordingID: [UUID: HybridMeetingNotesBlender.BlendedNotes] = [:]
+    /// Notes written by hand next to a recording, by an earlier version. They
+    /// are shown and never written again.
+    @Published public internal(set) var meetingNotesByRecordingID: [UUID: [ManualNoteBullet]] = [:]
 
     @Published public var sendItPolicy: SendItTargetPolicy {
         didSet {
@@ -1425,9 +1401,6 @@ public final class AppState: ObservableObject {
                 defaults.set(data, forKey: RoadmapKeys.sendItPolicy)
             }
         }
-    }
-    @Published public var pinnedTargetApp: PinnedTargetApp? {
-        didSet { syncTargetRoutingBox() }
     }
 
     @Published public var translateTargetLanguage: String {
@@ -1440,20 +1413,8 @@ public final class AppState: ObservableObject {
     @Published public var translationStatusMessage: String?
 
     @Published public var rambleStats = RambleStatsSnapshot()
-    @Published public var activeMomentFlags = MomentFlagTimeline()
     @Published public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
 
-    @Published public var ghostModeEnabled: Bool = false {
-        didSet {
-            guard oldValue != ghostModeEnabled else { return }
-            ghostModePersistedBytes = 0
-            if ghostModeEnabled {
-                editWatcher.cancel()
-                forgetActiveRecoveryCheckpoint()
-            }
-            (overlay as? any OverlayModePresenting)?.setGhostMode(ghostModeEnabled)
-        }
-    }
     @Published public var momentFlagShortcut: KeyCombination? {
         didSet {
             guard oldValue != momentFlagShortcut else { return }
@@ -1461,14 +1422,6 @@ public final class AppState: ObservableObject {
             applyMomentFlagShortcut()
         }
     }
-    @Published public var shapeDictationShortcut: KeyCombination? {
-        didSet {
-            guard oldValue != shapeDictationShortcut else { return }
-            defaults.set(shapeDictationShortcut?.rawValue ?? "", forKey: RoadmapKeys.shapeDictationShortcut)
-            applyShapeDictationShortcut()
-        }
-    }
-    @Published public var activeActionMode: DictationActionMode = .cleanVerbatim
     @Published public var showsStatsSheet = false
 
     public let rollingRamblePolicy = RollingRamblePolicy()
@@ -1482,21 +1435,17 @@ public final class AppState: ObservableObject {
     let cursorLandingPresenter: (any CursorLandingPresenting)?
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
-    let shapeDictationShortcutMonitor: (any ShortcutMonitoring)?
     var crashRecoveryDraftStore: CrashRecoveryDraftStore?
     var rambleStatsStore: RambleStatsStore?
     var momentFlagsFileURL: URL?
     var lastLivePreviewText: String?
-    let pendingDetectedShapeBox = PendingDetectedShapeBox()
-    var ghostModePersistedBytes = 0
     nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
     private let targetRoutingBox = TargetRoutingBox()
 
     private func syncTargetRoutingBox() {
         targetRoutingBox.update(
             targetAppLockEnabled: targetAppLockEnabled,
-            lockedOrigin: lockedOriginTarget,
-            pinned: pinnedTargetApp
+            lockedOrigin: lockedOriginTarget
         )
     }
 
@@ -1951,7 +1900,6 @@ public final class AppState: ObservableObject {
         screenRecordingShortcutMonitor = environment.screenRecordingShortcutMonitor
         editSelectionShortcutMonitor = environment.editSelectionShortcutMonitor
         momentFlagShortcutMonitor = environment.momentFlagShortcutMonitor
-        shapeDictationShortcutMonitor = environment.shapeDictationShortcutMonitor
         spacebarPauseInterceptor = environment.spacebarPauseInterceptor
         cursorLandingPresenter = environment.cursorLandingPresenter
         protectedInputDevice = environment.protectedInputDevice
@@ -1981,15 +1929,6 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
-        markdownVaultEnabled = environment.defaults.object(forKey: RoadmapKeys.markdownVaultEnabled) as? Bool
-            ?? SettingsDefaults.markdownVaultEnabled
-        markdownVaultPath = environment.defaults.string(forKey: RoadmapKeys.markdownVaultPath)
-        if let vaultConfigData = environment.defaults.data(forKey: RoadmapKeys.markdownVaultConfig),
-           let decodedVaultConfig = try? JSONDecoder().decode(MarkdownVaultConfig.self, from: vaultConfigData) {
-            markdownVaultConfig = decodedVaultConfig
-        } else {
-            markdownVaultConfig = MarkdownVaultConfig()
-        }
         if let sendItData = environment.defaults.data(forKey: RoadmapKeys.sendItPolicy),
            let decodedSendIt = try? JSONDecoder().decode(SendItTargetPolicy.self, from: sendItData) {
             sendItPolicy = decodedSendIt
@@ -2000,12 +1939,6 @@ public final class AppState: ObservableObject {
             momentFlagShortcut = SettingsDefaults.momentFlagShortcut
         } else {
             momentFlagShortcut = environment.defaults.string(forKey: RoadmapKeys.momentFlagShortcut)
-                .flatMap(KeyCombination.init(rawValue:))
-        }
-        if environment.defaults.object(forKey: RoadmapKeys.shapeDictationShortcut) == nil {
-            shapeDictationShortcut = SettingsDefaults.shapeDictationShortcut
-        } else {
-            shapeDictationShortcut = environment.defaults.string(forKey: RoadmapKeys.shapeDictationShortcut)
                 .flatMap(KeyCombination.init(rawValue:))
         }
         intelligence = environment.intelligence
@@ -2153,7 +2086,6 @@ public final class AppState: ObservableObject {
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
         (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
-        (overlay as? any OverlayModePresenting)?.setGhostMode(ghostModeEnabled)
         syncTargetRoutingBox()
 
         EngineNotes.isDetailed = detailedLogging
@@ -2528,7 +2460,6 @@ public final class AppState: ObservableObject {
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
                     self?.mediaPlaybackController.handleDictationStarted()
-                    self?.pendingDetectedShapeBox.clear()
                 }
                 if state == .listening { self?.noteVoiceLockMicrophone() }
                 self?.dictationState = state
@@ -2553,15 +2484,12 @@ public final class AppState: ObservableObject {
                         )
                         self.reloadPendingRecoveryDrafts()
                     }
-                    self?.activeMomentFlags = MomentFlagTimeline()
-                    self?.pendingDetectedShapeBox.clear()
                     self?.clearFieldContext()
                     self?.clearRepoContext()
                     self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.spacebarPauseInterceptor.setActive(false)
                     self?.preRollCoordinator.clear()
-                    self?.activeActionMode = .cleanVerbatim
                     self?.continuingHistoryEntryID = nil
                     self?.updateCursorLandingOverlay()
                     if self?.modelSwitchPending == true {
@@ -2658,9 +2586,9 @@ public final class AppState: ObservableObject {
             controller.onTextInserted = { [weak self] text in
                 guard let self else { return }
                 self.recordSuccessfulDictation(text)
-                guard self.learnFromEdits, !self.ghostModePolicy.isEnabled else { return }
+                guard self.learnFromEdits else { return }
                 self.editWatcher.beginWatching(inserted: text) { [weak self] original, edited in
-                    guard let self, !self.ghostModePolicy.isEnabled else { return }
+                    guard let self else { return }
                     self.learn(original: original, edited: edited)
                 }
             }
@@ -2708,19 +2636,9 @@ public final class AppState: ObservableObject {
                 guard let self else { return false }
                 self.finishRambleSessionTracking()
 
-                // Ghost Mode: strictly RAM-only, 0 bytes persisted to History, Vault, Stats, or Spotlight.
-                if self.ghostModePolicy.isEnabled {
-                    self.activeMomentFlags = MomentFlagTimeline()
-                    self.pendingDetectedShapeBox.clear()
-                    self.continuingHistoryEntryID = nil
-                    return true
-                }
-
                 // With History off, a take of another voice has nowhere to
                 // stay and nobody to be told about it: it goes, as asked.
                 if leftOutByLock, text.isEmpty, self.historyRetention == .never {
-                    self.activeMomentFlags = MomentFlagTimeline()
-                    self.pendingDetectedShapeBox.clear()
                     self.continuingHistoryEntryID = nil
                     return true
                 }
@@ -2735,7 +2653,7 @@ public final class AppState: ObservableObject {
                     )
                     let joined = self.appendSegmentToHistoryEntry(
                         existing,
-                        transcript: self.pendingDetectedShapeBox.peek()?.original ?? text,
+                        transcript: text,
                         duration: duration,
                         audio: audio,
                         words: self.controller?.lastTakeWords ?? [],
@@ -2743,24 +2661,17 @@ public final class AppState: ObservableObject {
                     )
                     if joined {
                         self.recordRambleStats(text: text, audioSeconds: duration, wasNoisyVoiceLockRescue: leftOutByLock)
-                        self.appendActiveMomentFlags(to: continueID, after: existing.durationSeconds ?? 0)
-                        if let updated = self.history.first(where: { $0.id == continueID }) {
-                            self.autoDropToMarkdownVault(entry: updated)
-                        }
-                        self.pendingDetectedShapeBox.clear()
                         return true
                     }
                     // It could not be joined, so it is kept as a take of its own.
                 }
                 self.continuingHistoryEntryID = nil
 
-                let detectedShape = self.pendingDetectedShapeBox.take()
-                let archivedText = detectedShape?.original ?? text
                 // Nothing heard while the lock was on counts too: a second
                 // look may find words, and they may be somebody else's.
-                let locked = leftOutByLock || (archivedText.isEmpty && self.requiresSpeakerMatch)
+                let locked = leftOutByLock || (text.isEmpty && self.requiresSpeakerMatch)
                 guard self.archive(
-                          text: archivedText,
+                          text: text,
                           audio: audio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
@@ -2774,33 +2685,20 @@ public final class AppState: ObservableObject {
                 else { return false }
 
                 if let newest = self.history.first {
-                    if let detectedShape {
-                        self.shapedRambles[newest.id] = ShapedRamble(
-                            original: detectedShape.original,
-                            shaped: text,
-                            recipe: detectedShape.recipe,
-                            shapedAt: Date(),
-                            usedOnDeviceModel: false
-                        )
-                    }
-                    self.attachActiveMomentFlags(to: newest.id)
                     let duration = max(
                         newest.durationSeconds ?? 0,
                         DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
                         self.controller?.lastTakeWords.last?.end ?? 0
                     )
                     self.recordRambleStats(
-                        text: archivedText,
+                        text: text,
                         audioSeconds: duration,
                         wasNoisyVoiceLockRescue: leftOutByLock
                     )
-                    self.autoDropToMarkdownVault(entry: newest)
-                } else {
-                    self.activeMomentFlags = MomentFlagTimeline()
                 }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
-                if archivedText.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
+                if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
                 return true
             }
             controller.amendTakeNotice = { [weak self] notice in
@@ -2811,7 +2709,7 @@ public final class AppState: ObservableObject {
                 AudioInputDevices.recordingName(of: self?.preferredInputDeviceID)
             }
             controller.onDictationCompleted = { [weak self] provenance in
-                guard let self, !self.ghostModePolicy.isEnabled else { return }
+                guard let self else { return }
                 self.rememberAsEarlierTake(self.lastDictation)
                 self.lastDictation = LastDictation(
                     insertedText: provenance.finalText,
@@ -3883,7 +3781,6 @@ public final class AppState: ObservableObject {
         screenRecordingShortcutMonitor?.stop()
         editSelectionShortcutMonitor?.stop()
         momentFlagShortcutMonitor?.stop()
-        shapeDictationShortcutMonitor?.stop()
         hardwareTriggers.stopMonitoring()
         spacebarPauseInterceptor.setActive(false)
         refreshPermissions()
@@ -4300,9 +4197,6 @@ public final class AppState: ObservableObject {
         }
         momentFlagShortcutMonitor?.onPress = { [weak self] in
             _ = self?.dropMomentFlag()
-        }
-        shapeDictationShortcutMonitor?.onPress = { [weak self] in
-            self?.handleShapeDictationShortcut()
         }
         hotkeyMonitor.onSpacebar = { [weak self] in
             self?.handleHandsFreeSpacebar() ?? false
@@ -5279,15 +5173,6 @@ public final class AppState: ObservableObject {
                 importDictionary(from: data)
                 continue
             }
-            if url.pathExtension.lowercased() == ContinuityBundle.fileExtension {
-                do {
-                    let summary = try importContinuityBundle(from: url)
-                    notify(DictationNotice(kind: .info, message: summary.message))
-                } catch {
-                    notify(DictationNotice(kind: .failure, message: error.localizedDescription))
-                }
-                continue
-            }
             if seen.insert(url.standardizedFileURL).inserted {
                 pendingOpenedFiles.append(url)
             }
@@ -5651,12 +5536,12 @@ public final class AppState: ObservableObject {
     }
 
     func indexDictationInSpotlight(_ entry: HistoryEntry) {
-        guard spotlightIndexingEnabled, ghostModePolicy.allowsSpotlightIndexing else { return }
+        guard spotlightIndexingEnabled else { return }
         SpotlightIndexer.indexDictation(id: entry.id, text: entry.text, date: entry.date)
     }
 
     func indexRecordingInSpotlight(_ id: UUID) {
-        guard spotlightIndexingEnabled, ghostModePolicy.allowsSpotlightIndexing, let store = meetingStore, let metadata = store.metadata(for: id) else { return }
+        guard spotlightIndexingEnabled, let store = meetingStore, let metadata = store.metadata(for: id) else { return }
         let utterances = loadedTranscripts[id] ?? store.transcript(for: id)?.utterances ?? []
         let plain = MeetingTranscriptFormatter.plainText(
             utterances,
@@ -6034,7 +5919,6 @@ public final class AppState: ObservableObject {
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
         meetingStore?.markCompleted(id)
-        autoDropMeetingToMarkdownVault(recordingID: id)
         let name = Notification.Name(DictionarySyncLink.recordingCompletedNotificationName)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
@@ -6392,7 +6276,6 @@ public final class AppState: ObservableObject {
             applyScreenRecordingShortcut()
             applyEditSelectionShortcut()
             applyMomentFlagShortcut()
-            applyShapeDictationShortcut()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
             hotkeyMonitor.stop()
@@ -6401,7 +6284,6 @@ public final class AppState: ObservableObject {
             screenRecordingShortcutMonitor?.stop()
             editSelectionShortcutMonitor?.stop()
             momentFlagShortcutMonitor?.stop()
-            shapeDictationShortcutMonitor?.stop()
             hardwareTriggers.stopMonitoring()
             spacebarPauseInterceptor.setActive(false)
         }
@@ -7556,7 +7438,6 @@ public final class AppState: ObservableObject {
         modelDirectory: URL,
         generation: UInt64
     ) {
-        guard !ghostModePolicy.isEnabled else { return }
         let previousTask = voiceLockEnrollmentTask
         let diarizer = speakerDiarizer
         let gate = voiceLockGate
@@ -7571,7 +7452,6 @@ public final class AppState: ObservableObject {
             guard !Task.isCancelled, let embedding else { return }
             await MainActor.run { [weak self] in
                 guard let self,
-                      !self.ghostModePolicy.isEnabled,
                       self.voiceLockEnabled,
                       self.voiceLockResetGeneration == generation,
                       let store = self.voiceLockStore else { return }
@@ -8083,8 +7963,6 @@ public final class AppState: ObservableObject {
             ),
             appendsSpace: appendsTrailingSpace
         )
-        let shapeBox = pendingDetectedShapeBox
-        let defaultShapeRecipe: ShapeRecipe? = activeActionMode == .shapeOrCommand ? .bullets : nil
         return RoadmapTextPostProcessor(
             wrapped: corePipeline,
             target: target,
@@ -8093,11 +7971,7 @@ public final class AppState: ObservableObject {
             repoSnapshot: activeRepoContext,
             useRepoContext: useRepoContext,
             formatShellIdioms: formatSpokenShellIdioms,
-            sendItPolicy: sendItPolicy,
-            defaultShapeRecipe: defaultShapeRecipe,
-            onDetectedShapeRecipe: { recipe, cleanOriginal in
-                shapeBox.set(DetectedShapeSnapshot(recipe: recipe, original: cleanOriginal))
-            }
+            sendItPolicy: sendItPolicy
         )
     }
 
@@ -8472,17 +8346,14 @@ private final class TargetRoutingBox: @unchecked Sendable {
     private let lock = NSLock()
     private var targetAppLockEnabled = false
     private var lockedOrigin: TargetApplication?
-    private var pinned: PinnedTargetApp?
 
     func update(
         targetAppLockEnabled: Bool,
-        lockedOrigin: TargetApplication?,
-        pinned: PinnedTargetApp?
+        lockedOrigin: TargetApplication?
     ) {
         lock.lock()
         self.targetAppLockEnabled = targetAppLockEnabled
         self.lockedOrigin = lockedOrigin
-        self.pinned = pinned
         lock.unlock()
     }
 
@@ -8490,77 +8361,11 @@ private final class TargetRoutingBox: @unchecked Sendable {
         lock.lock()
         let lockOn = targetAppLockEnabled
         let origin = lockedOrigin
-        let pinnedApp = pinned
         lock.unlock()
 
         if lockOn, let origin {
             return origin
         }
-        return PinnedTargetResolver.resolve(pinned: pinnedApp, frontmost: frontmost)
-    }
-}
-
-/// Where a take goes while an app is pinned: to that app as it runs now, under
-/// the id and the process it has now. A pin outlives a restart of its app, and
-/// the paste will not trust an id or a process that is not exactly right.
-enum PinnedTargetResolver {
-    static func resolve(
-        pinned: PinnedTargetApp?,
-        frontmost: TargetApplication?,
-        isPinnedRunning: Bool? = nil,
-        now: Date = Date(),
-        running: (PinnedTargetApp) -> TargetApplication? = Self.running
-    ) -> TargetApplication? {
-        guard let pinned else { return frontmost }
-        let live = pinned.isApp(frontmost?.bundleIdentifier) ? frontmost : running(pinned)
-        let resolved = BackgroundTargetRouter(pinnedTarget: pinned).resolveTarget(
-            frontmost: frontmost, isPinnedAppRunning: isPinnedRunning ?? (live != nil), now: now
-        )
-        return resolved.usedPinnedTarget ? live ?? resolved.target : resolved.target
-    }
-
-    /// The process it was pinned by first: that is one question to the system
-    /// and not a look through every app, and this runs as the key goes down.
-    static func running(_ pinned: PinnedTargetApp) -> TargetApplication? {
-        let known = pinned.processIdentifier.flatMap { NSRunningApplication(processIdentifier: $0) }
-        guard let app = known.flatMap({ pinned.isApp($0.bundleIdentifier) ? $0 : nil })
-            ?? NSWorkspace.shared.runningApplications.first(where: { pinned.isApp($0.bundleIdentifier) })
-        else { return nil }
-        return TargetApplication(
-            bundleIdentifier: app.bundleIdentifier,
-            processIdentifier: app.processIdentifier,
-            localizedName: app.localizedName ?? pinned.displayName
-        )
-    }
-}
-
-struct DetectedShapeSnapshot: Sendable, Equatable {
-    let recipe: ShapeRecipe
-    let original: String
-}
-
-/// Thread-safe synchronous handoff for a detected Shape It recipe from
-/// `RoadmapTextPostProcessor` (which may run on a detached task) to
-/// `AppState`'s `onTakeFinished` handler without an async MainActor hop.
-final class PendingDetectedShapeBox: Sendable {
-    private let state = OSAllocatedUnfairLock<DetectedShapeSnapshot?>(initialState: nil)
-
-    func set(_ snapshot: DetectedShapeSnapshot?) {
-        state.withLock { $0 = snapshot }
-    }
-
-    func take() -> DetectedShapeSnapshot? {
-        state.withLock { current in
-            defer { current = nil }
-            return current
-        }
-    }
-
-    func peek() -> DetectedShapeSnapshot? {
-        state.withLock { $0 }
-    }
-
-    func clear() {
-        state.withLock { $0 = nil }
+        return frontmost
     }
 }

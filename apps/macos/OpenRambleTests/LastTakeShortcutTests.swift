@@ -246,21 +246,20 @@ final class LastTakeShortcutTests: XCTestCase {
         XCTAssertEqual(state.history.count, count)
     }
 
-    private func offersCopyLast(_ state: AppState) -> Bool {
-        let rows = MenuSections.sections(for: state).joined()
-        return rows.contains(.take(0))
+    private func hasTakeToPaste(_ state: AppState) -> Bool {
+        !state.menuTakes.isEmpty
     }
 
-    /// The last take is the text this run inserted, and the menu offers it
+    /// The last take is the text this run inserted, and the shortcut pastes it
     /// only then. History cannot stand in: it outlives a relaunch and keeps a
-    /// take-back's raw words, "Scratch that." included, so the row would
+    /// take-back's raw words, "Scratch that." included, so it would
     /// paste words the person took back, and paste something else after a
     /// relaunch. The Library still copies any entry.
     func testCopyLastIsOfferedOnlyForTextThisRunInserted() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
         await state.refreshModelState()
-        XCTAssertFalse(offersCopyLast(state), "nothing dictated yet")
+        XCTAssertFalse(hasTakeToPaste(state), "nothing dictated yet")
 
         try await dictate(state, untilHistoryHas: 1)
         harness.transcription.text = "Ship it Friday. Scratch that."
@@ -268,12 +267,12 @@ final class LastTakeShortcutTests: XCTestCase {
 
         XCTAssertEqual(state.history.map(\.text), ["Ship it Friday. Scratch that.", "Ping test"])
         XCTAssertEqual(state.lastDictation?.insertedText, "Ping test", "a take-back inserts nothing")
-        XCTAssertTrue(offersCopyLast(state))
+        XCTAssertTrue(hasTakeToPaste(state))
 
         let relaunched = harness.makeState()
         XCTAssertNil(relaunched.lastDictation, "in memory only")
         XCTAssertEqual(relaunched.history.count, 2, "History kept both")
-        XCTAssertFalse(offersCopyLast(relaunched), "nothing inserted in this run")
+        XCTAssertFalse(hasTakeToPaste(relaunched), "nothing inserted in this run")
     }
 
     /// Copy Last's words live as long as the History entry that keeps them.
@@ -290,12 +289,12 @@ final class LastTakeShortcutTests: XCTestCase {
         state.deleteHistoryEntry(state.history[0])
         XCTAssertEqual(state.history.map(\.text), ["Ping test"])
         XCTAssertEqual(state.lastDictation?.insertedText, "Ping test", "its entry is still in History")
-        XCTAssertTrue(offersCopyLast(state))
+        XCTAssertTrue(hasTakeToPaste(state))
 
         state.deleteHistoryEntry(state.history[0])
         XCTAssertEqual(state.history, [])
         XCTAssertNil(state.lastDictation, "the only copy left of deleted words")
-        XCTAssertFalse(offersCopyLast(state))
+        XCTAssertFalse(hasTakeToPaste(state))
     }
 
     /// Insert Last holds a failed take's words in memory. Deleting the take's
@@ -308,13 +307,13 @@ final class LastTakeShortcutTests: XCTestCase {
         try await dictate(state, untilHistoryHas: 1)
         XCTAssertEqual(state.recoveredText, "Ping test")
         XCTAssertEqual(state.waitingWords?.words, "Ping test")
-        XCTAssertTrue(offersCopyLast(state))
+        XCTAssertTrue(hasTakeToPaste(state))
 
         state.deleteHistoryEntry(state.history[0])
 
         XCTAssertNil(state.recoveredText, "the only copy left of deleted words")
         XCTAssertNil(state.waitingWords, "and the block that showed them")
-        XCTAssertFalse(offersCopyLast(state))
+        XCTAssertFalse(hasTakeToPaste(state))
     }
 
     /// Lowering Keep deletes what falls out of it, Copy Last's copy included.
@@ -325,13 +324,13 @@ final class LastTakeShortcutTests: XCTestCase {
         try await dictate(state, untilHistoryHas: 1)
         harness.transcription.text = "Ship it Friday. Scratch that."
         try await dictate(state, untilHistoryHas: 2)
-        XCTAssertTrue(offersCopyLast(state))
+        XCTAssertTrue(hasTakeToPaste(state))
 
         state.historyLimit = 1
 
         XCTAssertEqual(state.history.map(\.text), ["Ship it Friday. Scratch that."])
         XCTAssertNil(state.lastDictation)
-        XCTAssertFalse(offersCopyLast(state))
+        XCTAssertFalse(hasTakeToPaste(state))
     }
 
     /// A take-back as the first take of a run inserts nothing, so Copy Last
@@ -346,6 +345,6 @@ final class LastTakeShortcutTests: XCTestCase {
 
         XCTAssertNil(state.lastDictation)
         XCTAssertEqual(state.history.count, 1, "History keeps the raw words")
-        XCTAssertFalse(offersCopyLast(state))
+        XCTAssertFalse(hasTakeToPaste(state))
     }
 }

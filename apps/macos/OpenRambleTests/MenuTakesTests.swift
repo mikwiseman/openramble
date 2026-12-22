@@ -49,7 +49,10 @@ final class MenuTakesTests: XCTestCase {
         }
     }
 
-    func testTheMenuOffersOnePasteLastDictationRowWithoutQuotingText() async throws {
+    /// Words that landed are in History, so the menu has no row for them. The
+    /// shortcuts still paste and copy the last ones, and the block under a
+    /// failed insertion offers them (`AppStateWaitingWordsTests`).
+    func testWordsThatLandedAreRememberedAndHaveNoMenuRow() async throws {
         let state = try await ready()
         XCTAssertEqual(state.menuTakes, [])
         XCTAssertEqual(takeRows(state), [])
@@ -57,7 +60,7 @@ final class MenuTakesTests: XCTestCase {
         for words in ["One.", "Two.", "Three.", "Four."] { try await dictate(words, state) }
 
         XCTAssertEqual(state.menuTakes, ["Four.", "Three.", "Two."])
-        XCTAssertEqual(takeRows(state), [.take(0)])
+        XCTAssertEqual(takeRows(state), [])
         XCTAssertEqual(state.lastTakeText, "Four.", "the first row is the last take, the one the chord pastes")
     }
 

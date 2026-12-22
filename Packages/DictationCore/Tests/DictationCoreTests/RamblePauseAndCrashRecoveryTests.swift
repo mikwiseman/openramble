@@ -133,19 +133,6 @@ final class RamblePauseAndCrashRecoveryTests: XCTestCase {
         let includingCanceled = relaunchedStore.pendingRecoveryDrafts(includeCanceled: true)
         XCTAssertEqual(Set(includingCanceled.map(\.id)), [crashedID, canceledID])
 
-        // Ghost mode prevents writing new checkpoints.
-        let ghostID = UUID()
-        try relaunchedStore.saveCheckpoint(
-            CrashRecoveryDraft(
-                id: ghostID,
-                startedAt: t0,
-                lastCheckpointAt: t0,
-                activeSpeechDuration: 10,
-                partialTranscript: "Never saved"
-            ),
-            ghostMode: .active
-        )
-        XCTAssertFalse(relaunchedStore.loadAll().contains(where: { $0.id == ghostID }))
     }
 
     /// A draft with neither words nor sound has nothing to give back. Ones

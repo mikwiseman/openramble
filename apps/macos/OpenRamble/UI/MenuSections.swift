@@ -19,15 +19,10 @@ enum MenuRow: Hashable {
     case startRecording
     case startScreenRecording
     case microphonePicker
-    /// Whose words are written: "Only me" or "Everyone here". Beside the
+    /// Whether only the owner's words are written. One click, beside the
     /// microphone, because both answer what this Mac is listening to.
-    case voicePicker
+    case onlyMyVoice
     case recoverDrafts
-    case continueLastTake
-    case whisperMode
-    case ghostMode
-    case pinTargetApp
-    case rambleStats
     case pauseRecording
     case resumeRecording
     case stopRecording
@@ -53,9 +48,12 @@ enum MenuRow: Hashable {
 ///   recovery-storage fault: when safe cleanup cannot be persisted, hiding
 ///   retained voice data would break the privacy promise, so that state keeps
 ///   its menu row until it is resolved.
-/// - The newest takes lead the menu, the last one first, because the menu is
-///   the backstop for words that could not land. Three at most: a menu is
-///   not a history. Older takes live in the Library.
+/// - At rest the menu is seven rows: what can be started, what is being
+///   listened to, and where things are kept. Everything else a person does
+///   once lives in Settings, and what they do with old words in History.
+/// - A row above those seven is something that needs the person: words that
+///   could not land, an unfinished dictation, setup, a new voice. It goes
+///   when it is dealt with.
 enum MenuSections {
     /// One visible row: "Paste last dictation" with no quoted text.
     static let takeLimit = 1
@@ -71,15 +69,18 @@ enum MenuSections {
         recordingState: AppState.MeetingState = .idle,
         hasVoiceUpgrade: Bool = false,
         canTellVoicesApart: Bool = false,
-        pendingRecoveryDrafts: Int = 0,
-        canContinueLastTake: Bool = false,
-        includeQuickModes: Bool = false
+        pendingRecoveryDrafts: Int = 0
     ) -> [[MenuRow]] {
         var sections: [[MenuRow]] = []
         if state == .idle, hasVoiceUpgrade {
             sections.append([.voiceUpgrade])
         }
-        if state != .idle || recordingState == .idle || wordsAreWaiting {
+        if state == .idle, pendingRecoveryDrafts > 0 {
+            sections.append([.recoverDrafts])
+        }
+        // Ready is the usual state and says nothing. A line is worth its row
+        // when a session runs, when words wait, or when setup is not done.
+        if state != .idle || wordsAreWaiting || (recordingState == .idle && !isDictationReady) {
             sections.append([.statusLine])
         }
 
@@ -106,7 +107,8 @@ enum MenuSections {
             if !isDictationReady {
                 sections.append([.setupHints, .finishSetup])
             }
-            if takes > 0 {
+            // Words that landed are in History. Only words that did not are here.
+            if wordsAreWaiting, takes > 0 {
                 sections.append((0..<min(takes, takeLimit)).map(MenuRow.take))
             }
             if recoveryStorageFaulted {
@@ -115,17 +117,8 @@ enum MenuSections {
             if recordingState == .idle {
                 sections.append(
                     [.startRecording, .startScreenRecording, .microphonePicker]
-                        + (canTellVoicesApart ? [.voicePicker] : [])
+                        + (canTellVoicesApart ? [.onlyMyVoice] : [])
                 )
-            }
-            if pendingRecoveryDrafts > 0 {
-                sections.append([.recoverDrafts])
-            }
-            if includeQuickModes && recordingState == .idle {
-                var modes: [MenuRow] = []
-                if canContinueLastTake { modes.append(.continueLastTake) }
-                modes.append(contentsOf: [.whisperMode, .ghostMode, .pinTargetApp, .rambleStats])
-                sections.append(modes)
             }
         }
 

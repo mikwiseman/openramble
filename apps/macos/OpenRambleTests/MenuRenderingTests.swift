@@ -79,11 +79,8 @@ final class MenuRenderingTests: XCTestCase {
         print("MENU", all.map(\.description).joined(separator: " | "))
         let shown = all.filter { !$0.isAlternate }
 
-        // One "Paste last dictation" row with the chord, and zero dictated
-        // words anywhere in the menu.
-        XCTAssertEqual(Array(shown.dropFirst().prefix(1)), [
-            Row(title: "Paste last dictation", shortcut: "⌃⌘V"),
-        ])
+        // Zero dictated words anywhere in the menu, and no row for words that landed.
+        XCTAssertFalse(shown.contains { $0.title == "Paste last dictation" }, "\(shown)")
         for secret in ["First thought", "Second thought", "Third thought", "Fourth thought"] {
             XCTAssertFalse(
                 all.contains { $0.title.contains(secret) },
@@ -103,15 +100,7 @@ final class MenuRenderingTests: XCTestCase {
             Row(title: "Quit Ramble", shortcut: ""),
         ])
 
-        // With Option held, the single row becomes Copy last dictation.
-        let alternates = all.filter(\.isAlternate)
-        if #available(macOS 15.0, *) {
-            XCTAssertEqual(alternates, [
-                Row(title: "Copy last dictation", shortcut: "⌃⌥⌘V", isAlternate: true),
-            ])
-        } else {
-            XCTAssertEqual(alternates, [])
-        }
+        XCTAssertEqual(all.filter(\.isAlternate), [])
     }
 
     /// A chord the person cleared is not printed, and one they chose is.

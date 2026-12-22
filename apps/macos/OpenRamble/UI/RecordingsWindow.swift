@@ -107,19 +107,6 @@ struct RecordingsWindow: View {
                         .help(L10n.tr("Finds where you said it, in your dictations and recordings. Everything stays on this Mac."))
 
                         Spacer(minLength: 0)
-
-                        if state.ghostModeEnabled {
-                            HStack(spacing: 4) {
-                                Image(systemName: "eye.slash")
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(L10n.tr("Ghost"))
-                                    .bauspiel(Bauspiel.Typography.meta)
-                            }
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
-                        }
                     }
 
                     if !state.pendingRecoveryDrafts.isEmpty {

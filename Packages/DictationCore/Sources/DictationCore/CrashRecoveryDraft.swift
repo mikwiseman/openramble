@@ -92,8 +92,7 @@ public struct CrashRecoveryDraftStore: Sendable {
         return (try? decoder.decode([CrashRecoveryDraft].self, from: data)) ?? []
     }
 
-    public func saveCheckpoint(_ draft: CrashRecoveryDraft, ghostMode: GhostModePolicy = .inactive) throws {
-        guard ghostMode.allowsCrashRecoveryDraftWrite else { return }
+    public func saveCheckpoint(_ draft: CrashRecoveryDraft) throws {
         var drafts = loadAll()
         if let index = drafts.firstIndex(where: { $0.id == draft.id }) {
             drafts[index] = draft
