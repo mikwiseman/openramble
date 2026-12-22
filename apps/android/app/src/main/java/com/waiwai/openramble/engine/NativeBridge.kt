@@ -113,6 +113,8 @@ object NativeBridge {
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
     external fun nativePieceEnds(samples: FloatArray, from: Int): IntArray
+    external fun nativeQuietGain(samples: FloatArray): Float
+    external fun nativeRaise(samples: FloatArray, gain: Float)
     external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
     external fun nativeSpeakerOpen(modelPath: String, threads: Int): Long
     external fun nativeSpeakerClose(handle: Long)
@@ -147,6 +149,21 @@ object NativeBridge {
     fun pieceEnds(samples: FloatArray, from: Int): IntArray {
         ensureLoaded()
         return nativePieceEnds(samples, from)
+    }
+
+    /**
+     * What a dictation is multiplied by for the engine alone: 1 unless the
+     * voice is quiet and the room quieter still. Voice Lock and the saved
+     * recording get the sound as the microphone heard it.
+     */
+    fun quietGain(samples: FloatArray): Float {
+        ensureLoaded()
+        return nativeQuietGain(samples)
+    }
+
+    /** Raises a piece of a dictation, in place, by [quietGain] of the whole. */
+    fun raise(samples: FloatArray, gain: Float) {
+        if (gain > 1f) nativeRaise(samples, gain)
     }
 
     fun tailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): Pair<Int, Int> {

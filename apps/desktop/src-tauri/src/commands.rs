@@ -922,18 +922,6 @@ pub fn take_block_later(runner: State<'_, Arc<Runner>>) {
     runner.later();
 }
 
-/// Toggle Whisper Mode (adaptive quiet gain lift).
-#[tauri::command]
-pub fn set_whisper_mode(
-    dictation: State<'_, Arc<Dictation>>,
-    enabled: bool,
-) -> Result<Preferences, Line> {
-    dictation
-        .preferences()
-        .update(|p| p.whisper_mode = enabled)
-        .map_err(|error| action_error("error.settings", &error))
-}
-
 /// Set deterministic Tone Profile (`auto`, `casual`, `prose`, `code`, `literal`).
 #[tauri::command]
 pub fn set_tone_profile(

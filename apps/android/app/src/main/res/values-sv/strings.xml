@@ -312,8 +312,6 @@
     <string name="shape_email">E-post</string>
     <string name="shape_spec">Underlag</string>
     <string name="shape_post">Inlägg</string>
-    <string name="settings_whisper">Viskläge</string>
-    <string name="settings_whisper_note">Gör tyst tal högre.</string>
     <string name="settings_style">Skrivstil</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Ledig</string>

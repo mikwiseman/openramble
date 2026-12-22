@@ -312,8 +312,6 @@
     <string name="shape_email">Имейл</string>
     <string name="shape_spec">Задание</string>
     <string name="shape_post">Публикация</string>
-    <string name="settings_whisper">Режим шепот</string>
-    <string name="settings_whisper_note">Усилва тихата реч.</string>
     <string name="settings_style">Стил на писане</string>
     <string name="tone_auto">Авто</string>
     <string name="tone_casual">Разговорен</string>

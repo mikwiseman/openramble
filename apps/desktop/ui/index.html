@@ -1311,13 +1311,6 @@
                     <span class="pick content"><select id="settings-tone-profile" data-say-aria-label="tone.title"></select></span>
                   </div>
                 </div>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="whisper.title"></b>
-                    <span class="t-note" data-say="whisper.note"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="whisper-mode" />
-                </label>
                 <label class="settings-row is-switch" id="media-auto-pause-row" hidden>
                   <span class="settings-row-text">
                     <b class="t-label" data-label="dictating.mediaAutoPause"></b>
@@ -1788,7 +1781,6 @@
         showWordsWhileTalking: false,
         solidSurfaces: false,
         toneProfile: "auto",
-        whisperMode: false,
         mediaAutoPause: false,
       };
       let preferencesProblem = null;
@@ -2555,7 +2547,6 @@
         el("history-kept").hidden = !preferences.coverHistory;
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
-        el("whisper-mode").checked = Boolean(preferences.whisperMode);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
         const style = el("settings-tone-profile");
         style.replaceChildren(
@@ -2581,15 +2572,6 @@
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
       }
-      async function updateWhisperMode(enabled) {
-        try {
-          preferences = await invoke("set_whisper_mode", { enabled: Boolean(enabled) });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      }
       async function updateToneProfile(profile) {
         try {
           preferences = await invoke("set_tone_profile", { profile });
@@ -2599,7 +2581,6 @@
         }
         paintPreferences();
       }
-      el("whisper-mode").addEventListener("change", (event) => updateWhisperMode(event.target.checked));
       el("settings-tone-profile").addEventListener("change", (event) => updateToneProfile(event.target.value));
       el("media-auto-pause").addEventListener("change", async (event) => {
         try {

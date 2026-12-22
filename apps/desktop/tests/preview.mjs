@@ -136,7 +136,6 @@ function standIn(languages, tables, manifestTotalBytes) {
     keepDictations: asked.has("never") ? "never" : "forever",
     showWordsWhileTalking: false,
     toneProfile: "auto",
-    whisperMode: false,
     mediaAutoPause: false,
   };
 
@@ -406,10 +405,6 @@ function standIn(languages, tables, manifestTotalBytes) {
     take_block_fits: (size) => void (window.__preview.fits = size),
     take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
     take_block_later: () => emit("take-block", { kind: "hidden" }),
-    set_whisper_mode: ({ enabled }) => {
-      prefs = { ...prefs, whisperMode: Boolean(enabled) };
-      return { ...prefs };
-    },
     set_tone_profile: ({ profile }) => {
       prefs = { ...prefs, toneProfile: profile };
       return { ...prefs };

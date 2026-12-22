@@ -320,8 +320,6 @@
     <string name="shape_email">Лист</string>
     <string name="shape_spec">Завдання</string>
     <string name="shape_post">Допис</string>
-    <string name="settings_whisper">Режим шепоту</string>
-    <string name="settings_whisper_note">Робить тиху мову гучнішою.</string>
     <string name="settings_style">Стиль тексту</string>
     <string name="tone_auto">Авто</string>
     <string name="tone_casual">Розмовний</string>

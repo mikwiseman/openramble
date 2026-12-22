@@ -316,8 +316,6 @@
     <string name="shape_email">E-pošta</string>
     <string name="shape_spec">Opis zadatka</string>
     <string name="shape_post">Objava</string>
-    <string name="settings_whisper">Način šapta</string>
-    <string name="settings_whisper_note">Pojačava tihi govor.</string>
     <string name="settings_style">Stil pisanja</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Opušten</string>

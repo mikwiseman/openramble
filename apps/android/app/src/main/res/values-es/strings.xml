@@ -312,8 +312,6 @@
     <string name="shape_email">Correo</string>
     <string name="shape_spec">Especificación</string>
     <string name="shape_post">Publicación</string>
-    <string name="settings_whisper">Modo susurro</string>
-    <string name="settings_whisper_note">Sube el volumen de la voz baja.</string>
     <string name="settings_style">Estilo de escritura</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Informal</string>

@@ -293,13 +293,6 @@ fun SettingsScreen(
                 checked = state.includeStarterDictionary,
                 onCheckedChange = { settings.setIncludeStarterDictionary(it) },
             )
-            // #5 True Whisper Mode toggle.
-            ToggleRow(
-                title = stringResource(R.string.settings_whisper),
-                note = stringResource(R.string.settings_whisper_note),
-                checked = state.whisperMode,
-                onCheckedChange = { settings.setWhisperMode(it) },
-            )
             // #13 Deterministic style default (also 1-tap toggleable on Voice Keyboard).
             ChoiceRow(
                 title = R.string.settings_style,

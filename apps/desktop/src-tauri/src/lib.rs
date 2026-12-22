@@ -233,7 +233,6 @@ pub fn run() {
             commands::take_block_fits,
             commands::take_block_act,
             commands::take_block_later,
-            commands::set_whisper_mode,
             commands::set_tone_profile,
             commands::set_media_auto_pause,
             commands::search_everything,

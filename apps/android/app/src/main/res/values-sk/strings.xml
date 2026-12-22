@@ -320,8 +320,6 @@
     <string name="shape_email">E-mail</string>
     <string name="shape_spec">Zadanie</string>
     <string name="shape_post">Príspevok</string>
-    <string name="settings_whisper">Režim šepkania</string>
-    <string name="settings_whisper_note">Zosilní tichú reč.</string>
     <string name="settings_style">Štýl písania</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Neformálny</string>

@@ -324,8 +324,6 @@
     <string name="shape_email">Email</string>
     <string name="shape_spec">Speċifikazzjoni</string>
     <string name="shape_post">Post</string>
-    <string name="settings_whisper">Modalità tat-tfesfis</string>
-    <string name="settings_whisper_note">Jgħolli l-kliem bil-baxx.</string>
     <string name="settings_style">Stil tal-kitba</string>
     <string name="tone_auto">Awtomatiku</string>
     <string name="tone_casual">Informali</string>

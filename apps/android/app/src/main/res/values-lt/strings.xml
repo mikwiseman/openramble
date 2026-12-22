@@ -320,8 +320,6 @@
     <string name="shape_email">El. laiškas</string>
     <string name="shape_spec">Aprašas</string>
     <string name="shape_post">Įrašas</string>
-    <string name="settings_whisper">Šnabždesio režimas</string>
-    <string name="settings_whisper_note">Sustiprina tylią kalbą.</string>
     <string name="settings_style">Rašymo stilius</string>
     <string name="tone_auto">Automatinis</string>
     <string name="tone_casual">Laisvas</string>

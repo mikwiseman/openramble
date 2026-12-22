@@ -476,8 +476,6 @@
     <string name="shape_email">Email</string>
     <string name="shape_spec">Spec</string>
     <string name="shape_post">Post</string>
-    <string name="settings_whisper">Whisper mode</string>
-    <string name="settings_whisper_note">Makes quiet speech louder.</string>
     <string name="settings_style">Writing style</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Casual</string>

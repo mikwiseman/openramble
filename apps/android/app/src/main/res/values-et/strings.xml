@@ -312,8 +312,6 @@
     <string name="shape_email">E-kiri</string>
     <string name="shape_spec">Kirjeldus</string>
     <string name="shape_post">Postitus</string>
-    <string name="settings_whisper">Sosinarežiim</string>
-    <string name="settings_whisper_note">Teeb vaikse kõne valjemaks.</string>
     <string name="settings_style">Kirjutamisstiil</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Vaba</string>

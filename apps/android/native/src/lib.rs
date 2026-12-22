@@ -5,6 +5,7 @@
 //! shared library (`libopenramble_android.so`). Zero network, zero telemetry.
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -14,6 +15,7 @@ use jni::sys::{
 };
 use jni::JNIEnv;
 use ramble_audio::pauses::{pieces_of, Envelope};
+use ramble_audio::quiet;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_history::stats::RambleStats;
 use ramble_text::dictionary::DictionaryReplacement;
@@ -1219,11 +1221,61 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     }
 }
 
-/// Where each piece of `samples` from `from` on ends, cut at the recording's
-/// own pauses so that none is longer than the engine takes at once: 30 s.
+/// The loudness of a stretch of `samples`.
 ///
 /// The audio is read a second at a time. A long import is already in memory
 /// once, and there is no room for a second copy on a small phone.
+fn loudness(env: &mut JNIEnv, samples: &JFloatArray, range: Range<jint>) -> Option<Envelope> {
+    let mut envelope = Envelope::default();
+    let mut second = vec![0.0f32; 16_000];
+    let mut at = range.start;
+    while at < range.end {
+        let count = ((range.end - at) as usize).min(second.len());
+        if let Err(e) = env.get_float_array_region(samples, at, &mut second[..count]) {
+            throw_runtime(env, &format!("failed to read audio samples: {e}"));
+            return None;
+        }
+        second[..count].iter().for_each(|x| envelope.push(*x));
+        at += count as jint;
+    }
+    Some(envelope)
+}
+
+/// What a dictation is multiplied by for the engine: 1 unless its voice is
+/// quiet and the room quieter still (`ramble_audio::quiet`).
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeQuietGain(
+    mut env: JNIEnv,
+    _class: JClass,
+    samples: JFloatArray,
+) -> jfloat {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0);
+    loudness(&mut env, &samples, 0..total).map_or(1.0, quiet::quiet_dictation_gain)
+}
+
+/// Raise a piece of a dictation, in place, by the dictation's own gain.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRaise(
+    mut env: JNIEnv,
+    _class: JClass,
+    samples: JFloatArray,
+    gain: jfloat,
+) {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut piece = vec![0.0f32; total];
+    let raised = env
+        .get_float_array_region(&samples, 0, &mut piece)
+        .and_then(|()| {
+            quiet::raise(&mut piece, gain);
+            env.set_float_array_region(&samples, 0, &piece)
+        });
+    if let Err(e) = raised {
+        throw_runtime(&mut env, &format!("failed to raise audio samples: {e}"));
+    }
+}
+
+/// Where each piece of `samples` from `from` on ends, cut at the recording's
+/// own pauses so that none is longer than the engine takes at once: 30 s.
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePieceEnds(
     mut env: JNIEnv,
@@ -1233,18 +1285,9 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePiec
 ) -> jintArray {
     let total = env.get_array_length(&samples).unwrap_or(0).max(0);
     let from = from.clamp(0, total);
-    let mut envelope = Envelope::default();
-    let mut second = vec![0.0f32; 16_000];
-    let mut at = from;
-    while at < total {
-        let count = ((total - at) as usize).min(second.len());
-        if let Err(e) = env.get_float_array_region(&samples, at, &mut second[..count]) {
-            throw_runtime(&mut env, &format!("failed to read audio samples: {e}"));
-            return std::ptr::null_mut();
-        }
-        second[..count].iter().for_each(|x| envelope.push(*x));
-        at += count as jint;
-    }
+    let Some(envelope) = loudness(&mut env, &samples, from..total) else {
+        return std::ptr::null_mut();
+    };
     let ends: Vec<jint> = pieces_of(&envelope.finish(), (total - from) as usize, 30)
         .into_iter()
         .map(|piece| from + piece.end as jint)
@@ -1877,5 +1920,4 @@ mod tests {
         assert!(svg.contains("530"));
         assert!(svg.contains("viewBox=\"0 0 640 400\""));
     }
-
 }

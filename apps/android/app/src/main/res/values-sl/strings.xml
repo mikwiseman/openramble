@@ -320,8 +320,6 @@
     <string name="shape_email">E-pošta</string>
     <string name="shape_spec">Opis naloge</string>
     <string name="shape_post">Objava</string>
-    <string name="settings_whisper">Način šepetanja</string>
-    <string name="settings_whisper_note">Ojača tih govor.</string>
     <string name="settings_style">Slog pisanja</string>
     <string name="tone_auto">Samodejno</string>
     <string name="tone_casual">Sproščen</string>

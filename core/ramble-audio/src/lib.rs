@@ -12,6 +12,7 @@ pub mod level;
 pub mod pauses;
 pub mod pipeline;
 pub mod prepare;
+pub mod quiet;
 pub mod resample;
 pub mod wav;
 

@@ -50,6 +50,19 @@ final class WhisperGainProcessorTests: XCTestCase {
         XCTAssertEqual(processed, loudClip)
     }
 
+    /// `core/ramble-audio/src/quiet.rs` pins the same gains for the same audio, so
+    /// the Mac and iPhone cannot drift from Windows, Linux and Android.
+    func testTheGainsAreTheOnesTheOtherPlatformsUse() {
+        for (voice, room, gain) in [
+            (-37, -82, 1), (-40, -82, 3.194_080_8), (-56, -82, 20.153_284),
+            (-68, -90, 31.622_776), (-50, -58, 6.490_845_7), (-44, -45, 1.693_812_1),
+        ] as [(Float, Float, Float)] {
+            let clip = silence(0.6, floorDBFS: room) + syntheticSpeech(2, at: voice) + silence(0.6, floorDBFS: room)
+            let decision = WhisperGainProcessor.analyze(clip, calibration: .whisper)
+            XCTAssertEqual(decision.linearGain, gain, accuracy: 1e-3 * gain, "\(voice) in \(room)")
+        }
+    }
+
     func testDynamicVocabularyPriorityPreservesOrderAndDeduplicatesCaseInsensitively() {
         let merged = DynamicVocabularyPriority.merge(
             userDictionary: ["OpenRamble", "WaiWai", "  "],

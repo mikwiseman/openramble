@@ -19,7 +19,6 @@ import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.Clipboard
 import com.waiwai.openramble.system.RecordingService
 import com.waiwai.openramble.system.WavFile
-import com.waiwai.openramble.system.WhisperGain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -428,18 +427,18 @@ class DictationController(
         private val worker: Job = scope.launch(Dispatchers.Default) {
             for (segment in channel) {
                 if (cancelled || failed) continue
-                val boostedSegment = WhisperGain.apply(segment, enabled = settings.state.value.whisperMode)
                 val cond = if (settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
                     voiceLock.prepareSpeakerConditioning(
                         enabled = true,
-                        samples16k = boostedSegment,
+                        samples16k = segment,
                         activeDeviceUID = recorder.activeInputDeviceUid,
                     )
                 } else {
                     null
                 }
                 val res = runCatching {
-                    engine.recognize(boostedSegment, cond?.first, cond?.second)
+                    NativeBridge.raise(segment, NativeBridge.quietGain(segment))
+                    engine.recognize(segment, cond?.first, cond?.second)
                 }.getOrNull()
                 if (res == null || res.status != "ok") {
                     failed = true
@@ -992,6 +991,7 @@ class DictationController(
         allText: StringBuilder,
         allWords: MutableList<NativeTimedWord>,
         speakerCond: Pair<FloatArray, FloatArray>? = null,
+        gain: Float = 1f,
     ): Boolean {
         // The rule every platform cuts by (core/ramble-audio `pauses`).
         val ends = NativeBridge.pieceEnds(samples, rangeStart)
@@ -1001,6 +1001,7 @@ class DictationController(
         for (end in ends) {
             if (end <= offset) continue
             val slice = samples.copyOfRange(offset, end)
+            NativeBridge.raise(slice, gain)
             val chunkFddt = speakerCond?.second?.let { fullFddt ->
                 val totalSteps = fullFddt.size / 4
                 if (totalSteps <= 0) {
@@ -1101,12 +1102,7 @@ class DictationController(
 
         _ui.value = _ui.value.copy(isTranscribing = true)
         return try {
-            val loadedSamples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
-            val samples = if (fromMicrophone && settings.state.value.whisperMode) {
-                WhisperGain.apply(loadedSamples, enabled = true)
-            } else {
-                loadedSamples
-            }
+            val samples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
             if (samples.isEmpty()) {
                 store.update(id) { it.copy(state = TakeState.SILENT) }
                 return ""
@@ -1115,6 +1111,11 @@ class DictationController(
             val allText = StringBuilder()
             val allWords = mutableListOf<NativeTimedWord>()
             val speakerCond = if (fromMicrophone) speakerConditioning(samples, deviceUid) else null
+            val gain = if (fromMicrophone) {
+                withContext(Dispatchers.Default) { NativeBridge.quietGain(samples) }
+            } else {
+                1f
+            }
 
             var usedStreamed = false
             var usedSpeakerConditioning = false
@@ -1132,7 +1133,7 @@ class DictationController(
                         usedSpeakerConditioning = streamed.appendTo(
                             samples.size, kept, tailStart, allText, allWords,
                         ) {
-                            recognizeRange(id, samples, tailStart, allText, allWords, speakerCond)
+                            recognizeRange(id, samples, tailStart, allText, allWords, speakerCond, gain)
                         }
                     }.isSuccess
                     if (tailOk) {
@@ -1152,6 +1153,7 @@ class DictationController(
                     allText,
                     allWords,
                     speakerCond = speakerCond,
+                    gain = gain,
                 )
             }
 
@@ -1211,7 +1213,6 @@ class DictationController(
                 statsStore.recordTake(
                     wordCount = RambleStatsStore.countWords(polished),
                     speakingSeconds = take.durationSec,
-                    noisyRescue = settings.state.value.whisperMode,
                     voiceLockRescue = partialFiltered,
                 )
                 if (autoCopy) {
@@ -1242,7 +1243,6 @@ class DictationController(
                 statsStore.recordTake(
                     wordCount = RambleStatsStore.countWords(polished),
                     speakingSeconds = finishedTake.durationSec,
-                    noisyRescue = fromMicrophone && settings.state.value.whisperMode,
                     voiceLockRescue = partialFiltered,
                 )
             }
@@ -1379,9 +1379,9 @@ class DictationController(
         livePreviewJob = scope.launch(Dispatchers.Default) {
             delay(1_800L)
             while (isActive && recorder.isRecording) {
-                val rawSnap = recorder.recentSamples(maxSeconds = 18)
-                if (rawSnap.size >= WavFile.SAMPLE_RATE) {
-                    val snap = WhisperGain.apply(rawSnap, enabled = settings.state.value.whisperMode)
+                val snap = recorder.recentSamples(maxSeconds = 18)
+                if (snap.size >= WavFile.SAMPLE_RATE) {
+                    NativeBridge.raise(snap, NativeBridge.quietGain(snap))
                     val res = engine.recognize(snap)
                     if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
                         val preview = runCatching { runTextPipeline(res.text, res.words) }

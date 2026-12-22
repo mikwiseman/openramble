@@ -311,8 +311,6 @@
   "welcome.instead": "Under the welcome's title.",
   "welcome.waiting": "Tour topic title: dictated words that could not be pasted stay on screen until the person places them.",
   "welcome.you": "Short label under the center red voice waveform bars on the Welcome screen.",
-  "whisper.note": "Under Whisper mode.",
-  "whisper.title": "Switch label for Whisper mode (adaptive quiet speech lift).",
   "wizard.back": "Button in the first run: one step back.",
   "wizard.busy": "Under the disabled primary button while a dictation is running.",
   "wizard.done": "Closes onboarding or dismisses a dictation already copied to the clipboard.",

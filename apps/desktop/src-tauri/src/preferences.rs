@@ -83,8 +83,6 @@ pub struct Preferences {
     #[serde(default)]
     pub tone_app_overrides: BTreeMap<String, ToneProfileChoice>,
     #[serde(default)]
-    pub whisper_mode: bool,
-    #[serde(default)]
     pub moment_flag_hotkey: Option<String>,
     /// Pause active media players while dictating and resume them afterward
     /// (wired via Linux MPRIS `playerctl`; safe no-op on platforms without a
@@ -102,7 +100,6 @@ impl Default for Preferences {
             solid_surfaces: false,
             tone_profile: ToneProfileChoice::Auto,
             tone_app_overrides: BTreeMap::new(),
-            whisper_mode: false,
             moment_flag_hotkey: None,
             media_auto_pause: false,
         }
@@ -163,7 +160,6 @@ mod tests {
         assert!(!prefs.show_words_while_talking);
         assert_eq!(prefs.tone_profile, ToneProfileChoice::Auto);
         assert!(prefs.tone_app_overrides.is_empty());
-        assert!(!prefs.whisper_mode);
         assert!(prefs.moment_flag_hotkey.is_none());
         assert!(!prefs.media_auto_pause);
     }
@@ -175,6 +171,7 @@ mod tests {
             "keepDictations": "7d",
             "showWordsWhileTalking": true,
             "notifyWhenVoiceLeftOut": false,
+            "whisperMode": true,
             "solidSurfaces": true
         }"#;
         let parsed: Preferences = serde_json::from_str(legacy).unwrap();
@@ -183,7 +180,6 @@ mod tests {
         assert!(parsed.show_words_while_talking);
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
-        assert!(!parsed.whisper_mode);
         assert!(!parsed.media_auto_pause);
     }
 
@@ -206,7 +202,6 @@ mod tests {
                 p.tone_profile = ToneProfileChoice::Casual;
                 p.tone_app_overrides
                     .insert("alacritty".into(), ToneProfileChoice::Code);
-                p.whisper_mode = true;
                 p.moment_flag_hotkey = Some("Ctrl+Shift+M".into());
                 p.media_auto_pause = true;
             })
@@ -221,7 +216,6 @@ mod tests {
             got.tone_app_overrides.get("alacritty"),
             Some(&ToneProfileChoice::Code)
         );
-        assert!(got.whisper_mode);
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
 
@@ -235,6 +229,7 @@ mod tests {
             r#"{
                 "keepDictations": "30d",
                 "notifyWhenVoiceLeftOut": false,
+            "whisperMode": true,
                 "ghostMode": true,
                 "vaultDir": "/home/anna/Notes",
                 "vaultMode": "dailyVoiceLog",

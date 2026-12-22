@@ -326,8 +326,6 @@
     <string name="shape_email">Письмо</string>
     <string name="shape_spec">Задание</string>
     <string name="shape_post">Пост</string>
-    <string name="settings_whisper">Режим шёпота</string>
-    <string name="settings_whisper_note">Делает тихую речь громче.</string>
     <string name="settings_style">Стиль текста</string>
     <string name="tone_auto">Авто</string>
     <string name="tone_casual">Разговорный</string>

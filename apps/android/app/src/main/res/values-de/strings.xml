@@ -312,8 +312,6 @@
     <string name="shape_email">E-Mail</string>
     <string name="shape_spec">Konzept</string>
     <string name="shape_post">Beitrag</string>
-    <string name="settings_whisper">Flüstermodus</string>
-    <string name="settings_whisper_note">Macht leise Sprache lauter.</string>
     <string name="settings_style">Schreibstil</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Locker</string>

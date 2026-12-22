@@ -316,8 +316,6 @@
     <string name="shape_email">אימייל</string>
     <string name="shape_spec">מפרט</string>
     <string name="shape_post">פוסט</string>
-    <string name="settings_whisper">מצב לחישה</string>
-    <string name="settings_whisper_note">מגביר דיבור שקט.</string>
     <string name="settings_style">סגנון כתיבה</string>
     <string name="tone_auto">אוטומטי</string>
     <string name="tone_casual">יומיומי</string>

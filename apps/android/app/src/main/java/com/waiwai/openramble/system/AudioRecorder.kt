@@ -376,7 +376,6 @@ class AudioRecorder {
                         activeInputDeviceName = formatRoutedDeviceName(record)
                     }
 
-                    // Record raw PCM cleanly; full-take WhisperGain calibration runs once in DictationController.
                     val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
 
                     byteBuf.clear()

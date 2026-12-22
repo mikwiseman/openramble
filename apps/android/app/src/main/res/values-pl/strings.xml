@@ -320,8 +320,6 @@
     <string name="shape_email">E-mail</string>
     <string name="shape_spec">Specyfikacja</string>
     <string name="shape_post">Post</string>
-    <string name="settings_whisper">Tryb szeptu</string>
-    <string name="settings_whisper_note">Wzmacnia cichą mowę.</string>
     <string name="settings_style">Styl pisania</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Swobodny</string>
