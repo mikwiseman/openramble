@@ -1076,17 +1076,17 @@ public final class DictationController {
         } catch is RecordingFinalizationTimeout {
             return (
                 nil,
-                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+                L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             )
         } catch is TranscriptionTimeout {
             return (
                 nil,
-                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+                L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             )
         } catch {
             return (
                 nil,
-                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+                L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             )
         }
     }
@@ -1108,7 +1108,7 @@ public final class DictationController {
         } catch {
             return (
                 nil,
-                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+                L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             )
         }
     }
@@ -1218,7 +1218,7 @@ public final class DictationController {
             case true? where !lockCouldNotCheck:
                 message = L10n.tr("Nothing was recognized. The recording is in History.")
             case false?:
-                message = why + L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+                message = why + L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             case true?, nil:
                 message = why
             }
@@ -1501,7 +1501,7 @@ public final class DictationController {
             currentDisposition?.keepInBackground()
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("That dictation failed. Your audio is saved, and Ramble will try again when it next opens."),
+                message: L10n.tr("That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings."),
                 wordsDidNotLand: true,
                 reason: .stopTimedOut
             )
@@ -1794,7 +1794,7 @@ public final class DictationController {
             recordStageFailure(true)
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("That dictation failed. Your audio is saved, and Ramble will try again when it next opens."),
+                message: L10n.tr("That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings."),
                 wordsDidNotLand: true,
                 reason: .recordingFinishTimedOut
             )

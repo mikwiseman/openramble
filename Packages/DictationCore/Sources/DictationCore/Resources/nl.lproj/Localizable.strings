@@ -34,7 +34,7 @@
 "Allow the microphone to record." = "Sta de microfoon toe om op te nemen.";
 "Apple's built-in dictation" = "de ingebouwde dicteerfunctie van Apple";
 "Ask on start" = "Vraag bij starten";
-"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatisch herstel van audio is uitgeschakeld na een opslagfout. Kies “Herstel staat uit: toon bestanden…” in het menu: onduidelijke opnamen zijn ongemoeid gelaten, niet verwijderd of geïmporteerd.";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatisch herstel van audio is uitgeschakeld na een opslagfout. Kies “Herstel staat uit: toon bestanden…” in het menu. Onduidelijke opnamen zijn ongemoeid gelaten, niet verwijderd of geïmporteerd.";
 "Back" = "Vorige";
 "Bottom" = "Onder";
 "Bubble off" = "Bubbel uit";
@@ -365,7 +365,7 @@
 "Waiting for the speech model." = "Wachten op het spraakmodel.";
 "Welcome" = "Welkom";
 "Which input to record through. The system default follows whatever your Mac is using." = "Via welke invoer je opneemt. De systeemstandaard volgt wat je Mac gebruikt.";
-"Working" = "Bezig";
+"Working" = "Werkt";
 "Write as" = "Schrijf als";
 "Yesterday" = "Gisteren";
 "You" = "Jij";
@@ -546,7 +546,7 @@
 "Summary" = "Samenvatting";
 "Decisions" = "Besluiten";
 "Couldn't identify speakers: %@" = "Kan sprekers niet herkennen: %@";
-"Remove saved Voiceprint" = "Verwijder bewaard stemprofiel";
+"Remove saved voice" = "Verwijder bewaarde stem";
 "Name this speaker" = "Geef deze spreker een naam";
 "Remember this voice locally" = "Onthoud deze stem lokaal";
 "Identifying speakers" = "Sprekers herkennen";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Toont een rustige zwevende opnameknop als een bel-app de microfoon gebruikt.";
 "Index transcripts in Spotlight" = "Indexeer transcripties in Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Hiermee vind je opnamen en dictaten via Spotlight, alleen op deze Mac. Als je dit uitzet, worden ze meteen uit Spotlight verwijderd.";
-"Couldn't copy for agent." = "Kan niet kopiëren voor AI-agent.";
+"Couldn't copy for AI agent." = "Kan niet kopiëren voor AI-agent.";
 
 "Active" = "Actief";
 "Previous" = "Vorige";
@@ -574,8 +574,8 @@
 "Verifying %@" = "%@ controleren";
 "%@ update failed" = "Update naar %@ mislukt";
 "Update to %@…" = "Werk bij naar %@…";
-"Updating Voice · %@" = "Spraakmodel bijwerken · %@";
-"Finishing Voice update" = "Update van spraakmodel afronden";
+"Updating speech model · %@" = "Spraakmodel bijwerken · %@";
+"Finishing speech model update" = "Update van spraakmodel afronden";
 "Retry %@ update" = "Probeer update naar %@ opnieuw";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Downloadt %@ MB op de achtergrond terwijl je huidige model blijft werken. Schakelt na controle vanzelf over en verwijdert dan de oude kopie.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Downloadt ongeveer %@ MB op de achtergrond. Dicteren blijft intussen werken.";
@@ -712,7 +712,7 @@
 "Copy last dictation" = "Kopieer laatste dictaat";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Plakt het laatste dictaat in de actieve app. Houd Option ingedrukt om te kopiëren.";
 " The recording couldn’t be kept." = " Kan de opname niet bewaren.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Je audio is bewaard en Ramble probeert het opnieuw als je de app weer opent.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Je audio is bewaard. Als Ramble weer opent, vind je die in het menu onder “Herstelde opnamen”.";
 "%@ is blocking paste" = "%@ blokkeert plakken";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Opgenomen met Ramble. Deze transcriptie is op deze Mac gemaakt.";
 "Action items" = "Actiepunten";
@@ -736,7 +736,7 @@
 "Command-line tool" = "Opdrachtregeltool";
 "Connect" = "Koppel";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Gekopieerd. %@ blokkeert plakken. Druk op ⌘V om te plakken.";
-"Copy for agent" = "Kopieer voor AI-agent";
+"Copy for AI agent" = "Kopieer voor AI-agent";
 "Copy prompt" = "Kopieer prompt";
 "Copy summary" = "Kopieer samenvatting";
 "Copy transcript" = "Kopieer transcriptie";
@@ -870,7 +870,7 @@
 "Stop and quit" = "Stop en sluit af";
 "Stopped when Ramble quit." = "Gestopt toen Ramble werd afgesloten.";
 "Summarize on-device" = "Vat lokaal samen";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dat dictaat is mislukt. Je audio is bewaard en Ramble probeert het opnieuw als je de app weer opent.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dat dictaat is mislukt. Je audio is bewaard. Als Ramble weer opent, vind je die in het menu onder “Herstelde opnamen”.";
 "That’s it. Ramble lives in the menu bar." = "Dat is alles. Ramble woont in de menubalk.";
 "The dictations and their audio are removed from this Mac." = "De dictaten en hun audio worden van deze Mac verwijderd.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "In de vorige opname was niets te horen van wat deze Mac afspeelt. Sta Ramble toe bij “Scherm- en systeemaudio-opname” en start de app opnieuw.";
@@ -1067,15 +1067,15 @@
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Drukt na het plakken op Return in terminalapps. Andere apps zet je aan in Instellingen bij Integraties.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Koppel een korte zin zoals “mijn agenda” of “afleveradres” aan een exacte link, een e-mailadres of een tekstblok. Tekstfragmenten worden offline ingevuld.";
 " (Settings → Privacy → Show support folder)." = " (Instellingen → Privacy → Toon ondersteuningsmap).";
-"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Nauwkeuriger in lawaaiige ruimtes (%@ MB). Downloadt op de achtergrond terwijl je huidige model blijft dicteren.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Nauwkeuriger in rumoerige ruimtes (%@ MB). Downloadt op de achtergrond terwijl je huidige model blijft dicteren.";
 "Press %@ from any app to paste the newest dictation." = "Druk in elke app op %@ om het nieuwste dictaat te plakken.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Herkenning draait offline op de eigen lokale engine van Ramble. Geen account, geen analyse, geen telemetrie en geen cloudsynchronisatie. De app gebruikt internet alleen voor modeldownloads die je zelf start en voor updatecontroles die je in Instellingen kunt uitzetten.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Zet “Leer van je correcties” aan in Instellingen. Dan merkt Ramble wanneer je na het plakken een woord verbetert en voegt het toe aan je woordenboek. Het staat uit tot je het aanzet.";
-"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Als Zoom, Meet, Teams of Slack je microfoon opent, verschijnt een kleine opnameknop. Je kunt die uitzetten in Instellingen. Ramble neemt nooit deel aan gesprekken en leest nooit je agenda. Klik in macOS 26 bij een opname op “Vat samen” voor lokale besluiten en actiepunten.";
-"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Zet “Woorden tonen terwijl ik spreek” aan in Instellingen om de woorden in het zwevende dicteerpaneel te zien terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Als Zoom, Meet, Teams of Slack je microfoon opent, verschijnt een kleine opnameknop. Je kunt die uitzetten in Instellingen. Ramble neemt nooit deel aan gesprekken en leest nooit je agenda. Klik in macOS 26 bij een opname op “Vat samen” om op deze Mac besluiten en actiepunten te krijgen.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Zet “Toon woorden terwijl ik praat” aan in Instellingen om de woorden in het zwevende dicteerpaneel te zien terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS noemt dit Toegankelijkheid. Ramble zet tekst bij je cursor.";
 "Accessibility is on. Ramble puts text at your cursor." = "Toegankelijkheid staat aan. Ramble zet tekst bij je cursor.";
-"Unpin" = "Niet meer bewaren";
+"Unpin" = "Maak los";
 "Couldn’t save the change." = "Kan de wijziging niet bewaren.";
 "Couldn’t delete the dictation." = "Kan het dictaat niet verwijderen.";
 "Couldn’t delete the history." = "Kan de geschiedenis niet verwijderen.";
@@ -1090,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "Woorden blijven verborgen zolang “%@” aanstaat.";
 "Connected" = "Gekoppeld";
 "Until it is here, dictations wait in History." = "Tot die tijd wachten dictaten in Geschiedenis.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Tot die tijd wachten dictaten in het menu onder “Herstelde opnamen”.";
 "Your voice couldn't be saved on this Mac." = "Kan je stem niet op deze Mac bewaren.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock is niet beschikbaar. Controleer Voice Lock in Instellingen.";

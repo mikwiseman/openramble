@@ -9,7 +9,7 @@
 "not your microphone" = "sans votre micro";
 "nothing arriving" = "aucun son n’arrive";
 "Pasted" = "Collé";
-"Press Escape to cancel" = "Appuyez sur Escape pour annuler";
+"Press Escape to cancel" = "Appuyez sur Échap pour annuler";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Télécharger · %@ Mo";
@@ -50,4 +50,3 @@
 "System" = "Système";
 "Light" = "Clair";
 "Dark" = "Sombre";
-"Only my voice" = "Ma voix seulement";

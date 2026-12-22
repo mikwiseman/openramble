@@ -546,7 +546,7 @@
 "Summary" = "Resumen";
 "Decisions" = "Decisiones";
 "Couldn't identify speakers: %@" = "No se pudo identificar a los hablantes: %@";
-"Remove saved Voiceprint" = "Eliminar huella de voz guardada";
+"Remove saved voice" = "Eliminar la voz guardada";
 "Name this speaker" = "Nombre del hablante";
 "Remember this voice locally" = "Recordar esta voz en este Mac";
 "Identifying speakers" = "Identificando hablantes";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Muestra un discreto botón flotante de grabar cuando una app de llamadas usa el micrófono.";
 "Index transcripts in Spotlight" = "Indexar transcripciones en Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Te permite buscar grabaciones y dictados con Spotlight, solo en este Mac. Al desactivarlo, se borran de Spotlight al instante.";
-"Couldn't copy for agent." = "No se pudo copiar para el agente.";
+"Couldn't copy for AI agent." = "No se pudo copiar para el agente de IA.";
 
 "Active" = "Activo";
 "Previous" = "Anterior";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Verificando %@";
 "%@ update failed" = "No se pudo actualizar a %@";
 "Update to %@…" = "Actualizar a %@…";
-"Updating Voice · %@" = "Actualizando el modelo de voz · %@";
-"Finishing Voice update" = "Terminando la actualización del modelo de voz";
+"Updating speech model · %@" = "Actualizando el modelo de voz · %@";
+"Finishing speech model update" = "Terminando la actualización del modelo de voz";
 "Retry %@ update" = "Reintentar la actualización a %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Descarga %@ MB en segundo plano mientras el modelo actual sigue funcionando. Tras verificarlo, cambia automáticamente y elimina la copia anterior.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Descarga unos %@ MB en segundo plano. Mientras tanto, el dictado sigue funcionando.";
@@ -712,7 +712,7 @@
 "Copy last dictation" = "Copiar último dictado";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Pega el último dictado en la app activa. Mantén pulsada Opción para copiarlo.";
 " The recording couldn’t be kept." = " No se pudo guardar el audio.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Tu audio está guardado y Ramble lo intentará de nuevo al abrirse.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Tu audio está guardado. La próxima vez que se abra Ramble, lo encontrarás en el menú, en «Grabaciones recuperadas».";
 "%@ is blocking paste" = "%@ está bloqueando el pegado";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Grabado con Ramble. Esta transcripción se creó en este Mac.";
 "Action items" = "Tareas";
@@ -736,7 +736,7 @@
 "Command-line tool" = "Herramienta de línea de comandos";
 "Connect" = "Conectar";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiado. %@ bloquea el pegado. Pulsa ⌘V para pegar.";
-"Copy for agent" = "Copiar para agente";
+"Copy for AI agent" = "Copiar para un agente de IA";
 "Copy prompt" = "Copiar instrucción";
 "Copy summary" = "Copiar resumen";
 "Copy transcript" = "Copiar transcripción";
@@ -852,7 +852,7 @@
 "Show Ramble in" = "Mostrar Ramble en";
 "Show Welcome again…" = "Repetir bienvenida…";
 "Show support folder" = "Mostrar carpeta de soporte";
-"Shows Welcome again from the beginning" = "Inicia el recorrido de bienvenida interactivo desde el principio";
+"Shows Welcome again from the beginning" = "Repite la bienvenida desde el principio";
 "Speaker identification and saved speakers" = "Identificación de hablantes y hablantes guardados";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "La voz se reconoce en este Mac. Ramble solo se conecta a internet para descargar el modelo de voz y buscar actualizaciones.";
 "Speech model installation failed" = "No se pudo instalar el modelo de voz";
@@ -870,7 +870,7 @@
 "Stop and quit" = "Detener y salir";
 "Stopped when Ramble quit." = "Se detuvo al salir de Ramble.";
 "Summarize on-device" = "Resumir en este Mac";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Ese dictado falló. Tu audio está guardado y Ramble lo intentará de nuevo al abrirse.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Ese dictado falló. Tu audio está guardado. La próxima vez que se abra Ramble, lo encontrarás en el menú, en «Grabaciones recuperadas».";
 "That’s it. Ramble lives in the menu bar." = "Eso es todo. Ramble vive en la barra de menús.";
 "The dictations and their audio are removed from this Mac." = "Los dictados y su audio se eliminarán de este Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "La última grabación no captó nada de lo que suena en este Mac. Activa Ramble en «Grabación de pantalla y del audio del sistema» y reinicia la app.";
@@ -1064,17 +1064,17 @@
 "Every microphone" = "Cualquier micrófono";
 "Teach your voice once. Voice Lock knows it on every microphone." = "Enseña tu voz a Ramble una sola vez. Voice Lock la reconoce en cualquier micrófono.";
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Cambia entre el micrófono del Mac, los AirPods o un micrófono USB directamente desde la barra de menús, sin abrir Ajustes.";
-"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pulsa Return tras pegar en apps de terminal. Puedes activar otras apps en Ajustes, en «Integraciones».";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pulsa Retorno tras pegar en apps de terminal. Puedes activar otras apps en Ajustes, en «Integraciones».";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Asocia una frase corta como «mi calendario» o «dirección de envío» a un enlace, una dirección de correo o un bloque de texto exactos. Los atajos de voz se expanden sin conexión.";
 " (Settings → Privacy → Show support folder)." = " (Ajustes → Privacidad → Mostrar carpeta de soporte).";
-"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Más preciso en salas ruidosas (%@ MB). Se descarga en segundo plano mientras sigues dictando con el modelo actual.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Más preciso en lugares ruidosos (%@ MB). Se descarga en segundo plano mientras sigues dictando con el modelo actual.";
 "Press %@ from any app to paste the newest dictation." = "Pulsa %@ en cualquier app para pegar el dictado más reciente.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "El reconocimiento funciona sin conexión con el motor local propio de Ramble. Sin cuenta, sin analíticas, sin telemetría y sin sincronización en la nube. La app solo usa internet para las descargas de modelos que tú inicias y para buscar actualizaciones, algo que puedes desactivar en Ajustes.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "El reconocimiento funciona sin conexión con el motor local propio de Ramble. Sin cuenta, sin estadísticas de uso, sin telemetría y sin sincronización en la nube. La app solo usa internet para las descargas de modelos que tú inicias y para buscar actualizaciones, algo que puedes desactivar en Ajustes.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Activa «Aprender de tus correcciones» en Ajustes si quieres que Ramble detecte cuándo corriges una palabra tras pegar y la añada al diccionario. Está desactivado hasta que lo actives.";
-"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Cuando Zoom, Meet, Teams o Slack abren tu micrófono, aparece un pequeño botón de grabar. Puedes desactivarlo en Ajustes. Ramble nunca se une a las llamadas ni lee tu calendario. En macOS 26, haz clic en «Resumir» en cualquier grabación para obtener decisiones y tareas en el dispositivo.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Cuando Zoom, Meet, Teams o Slack abren tu micrófono, aparece un pequeño botón de grabar. Puedes desactivarlo en Ajustes. Ramble nunca se une a las llamadas ni lee tu calendario. En macOS 26, haz clic en «Resumir» en cualquier grabación para obtener decisiones y tareas en este Mac.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Activa «Mostrar palabras mientras hablo» en Ajustes para ver las palabras en el panel flotante de dictado mientras hablas. Mientras se ven palabras, el panel no sale en capturas de pantalla ni al compartir pantalla. En Ajustes puedes colocarlo arriba, bajo la muesca del MacBook o abajo.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS lo llama Accesibilidad. Ramble coloca el texto en tu cursor.";
-"Accessibility is on. Ramble puts text at your cursor." = "La accesibilidad está activada. Ramble escribe en tu cursor.";
+"Accessibility is on. Ramble puts text at your cursor." = "Accesibilidad está activada. Ramble escribe en tu cursor.";
 "Unpin" = "Dejar de conservar";
 "Couldn’t save the change." = "No se pudo guardar el cambio.";
 "Couldn’t delete the dictation." = "No se pudo eliminar el dictado.";
@@ -1090,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "Las palabras permanecen ocultas mientras «%@» esté activado.";
 "Connected" = "Conectado";
 "Until it is here, dictations wait in History." = "Hasta entonces, los dictados esperan en el historial.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Hasta entonces, los dictados esperan en el menú, en «Grabaciones recuperadas».";
 "Your voice couldn't be saved on this Mac." = "No se pudo guardar tu voz en este Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock no está disponible. Revísalo en Ajustes.";

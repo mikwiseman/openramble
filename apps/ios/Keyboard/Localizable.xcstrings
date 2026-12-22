@@ -1458,7 +1458,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Držite i govorite, pa pustite. Ili pritisnite jednom za početak i još jednom za kraj."
+            "value": "Držite i govorite pa pustite. Ili pritisnite jednom za početak i još jednom za kraj."
           }
         },
         "hu": {
@@ -1618,7 +1618,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktálás beszúrása"
+            "value": "Diktálás beillesztése"
           }
         },
         "it": {
@@ -3940,7 +3940,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppintson és beszéljen"
+            "value": "Koppintson, és beszéljen"
           }
         },
         "it": {

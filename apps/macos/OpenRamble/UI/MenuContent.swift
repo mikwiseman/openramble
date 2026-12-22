@@ -166,7 +166,7 @@ struct MenuContent: View {
 
         case .onlyMyVoice:
             Toggle(isOn: writesOnlyMe) {
-                Self.label(L10n.mac("Only my voice"), asset: "il-voice-lock-16")
+                Self.label(L10n.tr("Voice Lock"), asset: "il-voice-lock-16")
             }
 
         case .recoverDrafts:

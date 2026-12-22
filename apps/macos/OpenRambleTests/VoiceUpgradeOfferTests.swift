@@ -81,14 +81,14 @@ final class VoiceUpgradeOfferTests: XCTestCase {
                 upgradeState: .downloading(receivedBytes: 210, totalBytes: 500),
                 upgradeName: "OpenRamble Voice v2"
             ),
-            .updating(title: "Updating Voice · 42%", fraction: 0.42)
+            .updating(title: "Updating speech model · 42%", fraction: 0.42)
         )
         XCTAssertEqual(
             VoiceUpgradeMenuCue.make(
                 upgradeState: .verifying(checked: 1, total: 11),
                 upgradeName: "OpenRamble Voice v2"
             ),
-            .updating(title: "Finishing Voice update", fraction: nil)
+            .updating(title: "Finishing speech model update", fraction: nil)
         )
         XCTAssertEqual(
             VoiceUpgradeMenuCue.make(

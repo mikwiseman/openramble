@@ -2081,7 +2081,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקול שלכם לא נשמע"
+            "value": "הקול שלך לא נשמע"
           }
         },
         "hr": {
@@ -2135,13 +2135,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A sua voz não foi ouvida"
+            "value": "Sua voz não foi ouvida"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vocea ta nu s-a auzit"
+            "value": "Vocea dvs. nu s-a auzit"
           }
         },
         "ru": {

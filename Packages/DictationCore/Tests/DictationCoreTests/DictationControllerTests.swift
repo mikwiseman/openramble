@@ -495,7 +495,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.contains("try again when it next opens") })
+        XCTAssertTrue(notices.contains { $0.message.contains("in the menu under Recovered Recordings") })
         let fileURL = milestone.fileURL
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
 

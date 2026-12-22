@@ -546,7 +546,7 @@
 "Summary" = "Обобщение";
 "Decisions" = "Решения";
 "Couldn't identify speakers: %@" = "Говорещите не можаха да се разпознаят: %@";
-"Remove saved Voiceprint" = "Премахни запазения гласов отпечатък";
+"Remove saved voice" = "Премахни запазения глас";
 "Name this speaker" = "Име на говорещия";
 "Remember this voice locally" = "Запомни този глас локално";
 "Identifying speakers" = "Разпознавам говорещите";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Показва дискретен плаващ бутон „Запиши“, когато приложение за разговори използва микрофона.";
 "Index transcripts in Spotlight" = "Индексирай транскрипциите в Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Позволява да намирате записи и диктовки чрез Spotlight само на този Mac. Изключването веднага изчиства Spotlight.";
-"Couldn't copy for agent." = "Не можа да се копира за агент.";
+"Couldn't copy for AI agent." = "Не можа да се копира за ИИ агент.";
 
 "Active" = "Активен";
 "Previous" = "Предишен";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Проверка на %@";
 "%@ update failed" = "Актуализирането до %@ не успя";
 "Update to %@…" = "Актуализирай до %@…";
-"Updating Voice · %@" = "Актуализиране на модела за реч · %@";
-"Finishing Voice update" = "Завършване на актуализацията на модела за реч";
+"Updating speech model · %@" = "Актуализиране на модела за реч · %@";
+"Finishing speech model update" = "Завършване на актуализацията на модела за реч";
 "Retry %@ update" = "Актуализирай пак до %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Изтегля %@ МБ на заден план, докато сегашният модел продължава да работи. След проверката превключва автоматично и премахва старото копие.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Изтегля около %@ МБ на заден план. Междувременно диктовката продължава да работи.";
@@ -692,11 +692,11 @@
 "Allow" = "Allow";
 "Don’t Allow" = "Don’t Allow";
 "Clean-up and spoken commands work when you speak English or Russian." = "Почистването и гласовите команди работят, когато говорите на английски или на руски.";
-"“Scratch that”" = "“Scratch that”";
-"“New line”" = "“New line”";
-"“New paragraph”" = "“New paragraph”";
-"“Bullet point”" = "“Bullet point”";
-"“Send it”" = "“Send it”";
+"“Scratch that”" = "„Scratch that“";
+"“New line”" = "„New line“";
+"“New paragraph”" = "„New paragraph“";
+"“Bullet point”" = "„Bullet point“";
+"“Send it”" = "„Send it“";
 "It types" = "Изписва се";
 "“Can we meet on Wednesday at three?”" = "„Може ли да се видим в сряда в три?“";
 "More" = "Още";
@@ -712,7 +712,7 @@
 "Copy last dictation" = "Копирай последната диктовка";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Поставя последната диктовка в активното приложение. Задръжте Option, за да я копирате.";
 " The recording couldn’t be kept." = " Записът не можа да се запази.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Аудиото е запазено и Ramble ще опита отново при следващото отваряне.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в менюто, в „Възстановени записи“.";
 "%@ is blocking paste" = "%@ блокира поставянето";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано с Ramble. Тази транскрипция е създадена на този Mac.";
 "Action items" = "Задачи";
@@ -736,7 +736,7 @@
 "Command-line tool" = "Инструмент за команден ред";
 "Connect" = "Свържи";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Копирано. %@ блокира поставянето. Натиснете ⌘V.";
-"Copy for agent" = "Копирай за агент";
+"Copy for AI agent" = "Копирай за ИИ агент";
 "Copy prompt" = "Копирай подканата";
 "Copy summary" = "Копирай обобщението";
 "Copy transcript" = "Копирай транскрипцията";
@@ -852,7 +852,7 @@
 "Show Ramble in" = "Показвай Ramble";
 "Show Welcome again…" = "Покажи отново въведението…";
 "Show support folder" = "Покажи папката за поддръжка";
-"Shows Welcome again from the beginning" = "Стартира интерактивното въведение отначало";
+"Shows Welcome again from the beginning" = "Стартира въведението отначало";
 "Speaker identification and saved speakers" = "Разпознаване на говорещите и запазени гласове";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за да изтегли модела за реч и да провери за актуализации.";
 "Speech model installation failed" = "Инсталирането на модела не успя";
@@ -870,7 +870,7 @@
 "Stop and quit" = "Спри и излез";
 "Stopped when Ramble quit." = "Записът спря при затварянето на Ramble.";
 "Summarize on-device" = "Обобщи локално";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Диктовката бе неуспешна. Аудиото е запазено и Ramble ще опита отново при следващото отваряне.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Диктовката бе неуспешна. Аудиото е запазено. При следващото отваряне на Ramble ще го намерите в менюто, в „Възстановени записи“.";
 "That’s it. Ramble lives in the menu bar." = "Това е. Ramble живее в лентата с менюта.";
 "The dictations and their audio are removed from this Mac." = "Диктовките и звукът им се премахват от този Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Последният запис не улови нищо от звука на този Mac. Разрешете Ramble в „Screen & System Audio Recording“ и рестартирайте приложението.";
@@ -1015,7 +1015,7 @@
 "Fix it everywhere in this text (%@)" = "Поправи навсякъде в този текст (%@)";
 "Only numbers, kept on this Mac." = "Само числа, пазени на този Mac.";
 "Export all dictations" = "Експортирай всички диктовки";
-"Hold Back or Forward to dictate. While this is on, they no longer go back and forward." = "Задръжте „Назад“ или „Напред“, за да диктувате. Докато това е включено, те не връщат назад и напред.";
+"Hold Back or Forward to dictate. While this is on, they no longer go back and forward." = "Задръжте „Назад“ или „Напред“, за да диктувате. Докато това е включено, те вече не прелистват назад и напред.";
 "AI apps" = "ИИ приложения";
 "Turn off" = "Изключи";
 "Couldn’t save the file" = "Файлът не можа да бъде запазен";
@@ -1066,16 +1066,16 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Превключвайте между микрофона на Mac, AirPods или USB микрофон направо от лентата с менюта, без да отваряте Настройки.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Натиска Return след поставяне в терминали. Други приложения се включват от Настройки → Интеграции.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Свържете кратка фраза като „моят календар“ или „адрес за доставка“ с точна връзка, имейл адрес или текст. Фрагментите се разгръщат офлайн.";
-" (Settings → Privacy → Show support folder)." = " (Настройки → Поверителност → Показване на папката за поддръжка).";
+" (Settings → Privacy → Show support folder)." = " (Настройки → Поверителност → Покажи папката за поддръжка).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "По-точно в шумни помещения (%@ МБ). Изтегля се на заден план, докато диктувате със сегашния модел.";
 "Press %@ from any app to paste the newest dictation." = "Натиснете %@ в което и да е приложение, за да поставите най-новата диктовка.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Разпознаването работи офлайн със собствения локален механизъм на Ramble. Няма акаунт, анализи, телеметрия и синхронизиране в облака. Приложението ползва интернет само за изтегляния на модели, които сами стартирате, и за проверки за актуализации, които можете да изключите в Настройки.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Включете „Учене от корекциите ви“ в Настройки, ако искате Ramble да забелязва, когато поправите дума след поставяне, и да я добавя в речника ви. Остава изключено, докато не го включите.";
-"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Когато Zoom, Meet, Teams или Slack включат микрофона ви, се появява малък бутон „Записване“. Можете да го изключите в Настройки. Ramble никога не влиза в разговори и не чете календара ви. На macOS 26 щракнете „Обобщаване“ при всеки запис, за да получите локално решенията и задачите.";
-"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Включете „Показване на думите, докато говоря“ в Настройки, за да виждате думите в плаващия панел за диктовка, докато говорите. Докато думите се виждат, панелът е скрит от екранни снимки и споделяне на екрана. В Настройки можете да го поставите горе, под прореза на MacBook или долу.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Когато Zoom, Meet, Teams или Slack включат микрофона ви, се появява малък бутон „Запиши“. Можете да го изключите в Настройки. Ramble никога не влиза в разговори и не чете календара ви. На macOS 26 щракнете „Обобщи“ при всеки запис, за да получите локално решенията и задачите.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Включете „Показвай думи, докато говоря“ в Настройки, за да виждате думите в плаващия панел за диктовка, докато говорите. Докато думите се виждат, панелът е скрит от екранни снимки и споделяне на екрана. В Настройки можете да го поставите горе, под прореза на MacBook или долу.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS нарича това Accessibility. Ramble поставя текст при курсора.";
 "Accessibility is on. Ramble puts text at your cursor." = "Достъпът до Accessibility е разрешен. Ramble поставя текст при курсора.";
-"Unpin" = "Отмяна на запазването";
+"Unpin" = "Откачи";
 "Couldn’t save the change." = "Промяната не можа да се запази.";
 "Couldn’t delete the dictation." = "Диктовката не можа да се изтрие.";
 "Couldn’t delete the history." = "Историята не можа да се изтрие.";
@@ -1090,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "Думите остават скрити, докато „%@“ е включено.";
 "Connected" = "Свързано";
 "Until it is here, dictations wait in History." = "Дотогава диктовките чакат в историята.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Дотогава диктовките чакат в менюто, в „Възстановени записи“.";
 "Your voice couldn't be saved on this Mac." = "Гласът ви не можа да се запази на този Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock не е достъпен. Проверете го в Настройки.";
