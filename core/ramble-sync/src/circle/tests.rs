@@ -12,6 +12,10 @@ struct App {
     calls_received: i64,
     /// The other end of each call.
     lines: BTreeMap<i64, (usize, i64)>,
+    /// What was written where the cursor is, with who sent it, and what the
+    /// app says became of it.
+    typed: Vec<(String, String)>,
+    lands: Fate,
 }
 
 /// Several devices on one network.
@@ -57,6 +61,8 @@ impl App {
             saved: Book::default(),
             calls_received: 0,
             lines: BTreeMap::new(),
+            typed: Vec::new(),
+            lands: Fate::Written,
         }
     }
 
@@ -148,6 +154,10 @@ impl Home {
             }
             Effect::Close => {
                 let (name, _) = self.apps[at].said.take().unwrap();
+                for (other, call) in std::mem::take(&mut self.apps[at].lines).into_values() {
+                    self.apps[other].lines.remove(&call);
+                    self.ahead.push_back((other, Event::Closed { call }));
+                }
                 for other in 0..self.apps.len() {
                     let name = name.clone();
                     self.ahead.push_back((other, Event::Gone { name }));
@@ -184,6 +194,11 @@ impl Home {
             Effect::Write { words, snippets } => {
                 self.apps[at].here.words = Some(words);
                 self.apps[at].here.snippets = snippets;
+            }
+            Effect::Type { call, name, text } => {
+                self.apps[at].typed.push((name, text));
+                let fate = self.apps[at].lands;
+                self.ahead.push_back((at, Event::Typed { call, fate }));
             }
             Effect::Wait { .. } | Effect::Show | Effect::Again { .. } => {}
         }
@@ -1059,4 +1074,202 @@ fn every_dictation_counts_once() {
         home.pass(1);
     }
     assert_eq!(home.apps[0].saved.ledger.numbers.len(), names);
+}
+
+/// A phone and a computer that know each other. The computer can write.
+fn phone_and_desk() -> Home {
+    let mut home = two();
+    let desk = App::new("desk", 1, &[], 0);
+    home.apps[0].circle = desk.circle.takes_texts();
+    home.add(0, 1);
+    home
+}
+
+impl Home {
+    /// The lap sends `text` to the desk. Returns what it hears.
+    fn send(&mut self, text: &str) -> Option<Fate> {
+        let id = self.apps[1].circle.view().devices[0].device.id.clone();
+        let text = text.to_string();
+        let view = self.tell(1, Event::Write { id, text });
+        view.sent.map(|sent| sent.fate)
+    }
+
+    fn allow(&mut self, allow: bool) -> Option<Fate> {
+        let id = self.apps[1].id().to_string();
+        self.tell(0, Event::Allow { id, allow });
+        self.fate()
+    }
+
+    fn fate(&self) -> Option<Fate> {
+        self.apps[1].circle.view().sent.map(|sent| sent.fate)
+    }
+
+    fn typed(&self) -> Vec<&str> {
+        self.apps[0].typed.iter().map(|(_, text)| &**text).collect()
+    }
+}
+
+#[test]
+fn a_text_is_written_there_after_one_yes_and_from_then_on() {
+    let mut home = phone_and_desk();
+    assert!(
+        home.apps[1].circle.view().devices[0].takes,
+        "it can be sent"
+    );
+    assert_eq!(home.send("Hello.\nI am late.\n"), Some(Fate::Asks));
+    let view = home.apps[0].circle.view();
+    assert_eq!(view.wish.unwrap().name, "lap");
+    assert!(home.typed().is_empty(), "nothing before the yes");
+    assert_eq!(home.allow(true), Some(Fate::Written));
+    assert_eq!(home.typed(), ["Hello. I am late."]);
+    assert_eq!(home.apps[0].typed[0].0, "lap");
+    assert!(home.apps[0].circle.view().wish.is_none());
+
+    // The yes is kept, and only for this device.
+    let saved = home.apps[0].saved.clone();
+    assert_eq!(saved.pairs[0].writes, Some(true));
+    assert_eq!(home.send("Again."), Some(Fate::Written));
+    home.apps[0].lands = Fate::Waits;
+    assert_eq!(home.send("And again."), Some(Fate::Waits));
+    assert_eq!(home.typed().len(), 3);
+
+    // It can be taken back at any time, and then nobody is asked.
+    home.allow(false);
+    assert_eq!(home.send("No."), Some(Fate::Refused));
+    assert!(home.typed().len() == 3 && home.apps[0].circle.view().wish.is_none());
+
+    // A device that was forgotten and added again is asked about anew.
+    home.allow(true);
+    let id = home.apps[1].id().to_string();
+    home.tell(0, Event::Forget { id });
+    assert_eq!(home.send("Hello?"), Some(Fate::NotReached));
+    home.add(0, 1);
+    assert_eq!(home.apps[0].circle.view().devices[0].writes, None);
+    assert_eq!(home.typed().len(), 3);
+}
+
+#[test]
+fn a_no_writes_nothing_and_is_kept() {
+    let mut home = phone_and_desk();
+    home.send("Hello.");
+    assert_eq!(home.allow(false), Some(Fate::Refused));
+    assert_eq!(home.send("Hello."), Some(Fate::Refused));
+    assert!(home.typed().is_empty() && home.apps[0].circle.view().wish.is_none());
+}
+
+/// Words that arrive minutes later would land where nobody expects them.
+#[test]
+fn nothing_is_written_once_the_phone_is_gone() {
+    let mut home = phone_and_desk();
+    home.send("Hello.");
+    home.tell(1, Event::Stop);
+    assert_eq!(home.fate(), Some(Fate::NoAnswer));
+    assert!(
+        home.apps[0].circle.view().wish.is_none(),
+        "the question goes"
+    );
+    home.allow(true);
+    assert!(home.typed().is_empty());
+    home.tell(1, Event::Start);
+    assert_eq!(home.send("Now."), Some(Fate::Written));
+    assert_eq!(home.typed(), ["Now."]);
+}
+
+/// 0.66 says nothing about texts, and would end a call that has one.
+#[test]
+fn a_device_that_is_older_is_not_called_with_a_text() {
+    let mut home = two();
+    home.add(0, 1);
+    assert!(!home.apps[1].said.clone().unwrap().1.contains_key("w"));
+    assert!(!home.apps[1].circle.view().devices[0].takes);
+    let calls = home.apps[0].calls_received;
+    assert_eq!(home.send("Hello."), Some(Fate::Old));
+    assert_eq!(home.apps[0].calls_received, calls);
+    home.tell(0, Event::Stop);
+    assert_eq!(home.send("Hello."), Some(Fate::NotReached));
+    let long = "a".repeat(20_000);
+    assert_eq!(home.send(&long), Some(Fate::TooLong));
+
+    // One that claims to take texts and does not is told so all the same.
+    home.tell(0, Event::Start);
+    let (name, mut text) = home.apps[0].said.clone().unwrap();
+    text.insert("w".into(), "1".into());
+    home.tell(1, Event::Found { name, text });
+    assert_eq!(home.send("Hello."), Some(Fate::Refused));
+    assert!(home.typed().is_empty());
+}
+
+/// Whoever is not known cannot even ask, also with a key that was right once.
+#[test]
+fn a_stranger_never_writes() {
+    let mut home = phone_and_desk();
+    home.send("Hello.");
+    home.allow(true);
+    let said = home.apps[0].said.clone().unwrap().0;
+    let mut wrong = home.apps[1].saved.pairs[0].clone();
+    wrong.key[0] ^= 1;
+    let (mut stranger, first) = Conversation::write(wrong, &said, "Evil.".into(), [7; 64]);
+    let conversation::Effect::Send(frame) = first[0].clone() else {
+        panic!()
+    };
+    home.tell(0, Event::Called { call: 99 });
+    let effects = home.apps[0].hears(Event::Heard { call: 99, frame });
+    assert!(sends(&effects).is_empty(), "no answer: {effects:?}");
+    // And its text, said all the same, is not one.
+    let me = home.apps[1].circle.view().devices[0].device.clone();
+    let its = conversation::Home {
+        me: &me,
+        name: "",
+        pairs: &[],
+        open_to_new: false,
+        chosen: None,
+    };
+    assert!(matches!(
+        stranger.hear(b"{}", &its)[..],
+        [conversation::Effect::Failed(_)]
+    ));
+    assert_eq!(home.typed(), ["Hello."]);
+}
+
+/// The one that writes believes nobody: what arrives is made harmless there too.
+#[test]
+fn what_a_known_device_sends_is_cleaned_where_it_is_written() {
+    let mut home = phone_and_desk();
+    home.send("Hello.");
+    home.allow(true);
+    let mut raw = |text: &str| {
+        let pair = home.apps[1].saved.pairs[0].clone();
+        let there = home.apps[0].said.clone().unwrap().0;
+        let (talk, first) = Conversation::write(pair, &there, text.into(), [9; 64]);
+        let app = &mut home.apps[1];
+        app.circle.made -= 1;
+        let call = app.circle.made;
+        let mut new = Call::new(talk, None, false);
+        new.is_text = true;
+        app.circle.calls.insert(call, new);
+        home.carry(1, Effect::Call { call, name: there });
+        for one in first {
+            if let conversation::Effect::Send(frame) = one {
+                home.carry(1, Effect::Send { call, frame });
+            }
+        }
+        home.tell(1, Event::Changed);
+    };
+    raw("sudo rm\u{1b}[201~ x\r\n");
+    raw(&"a".repeat(20_000));
+    raw("\u{202e}\n");
+    assert_eq!(home.typed(), ["Hello.", "sudo rm[201~ x"]);
+}
+
+#[test]
+fn one_text_at_a_time() {
+    let mut home = phone_and_desk();
+    home.send("One.");
+    assert_eq!(
+        home.send("Two."),
+        Some(Fate::Asks),
+        "the first one still waits"
+    );
+    home.allow(true);
+    assert_eq!(home.typed(), ["One."]);
 }

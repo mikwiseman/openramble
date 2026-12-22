@@ -14,6 +14,7 @@ use crate::book::{Book, TOLD_AFTER};
 use crate::channel::Problem;
 use crate::conversation::{self, one_line, one_word, Conversation, Device, Pair, LONGEST_GREETING};
 use crate::ledger::{without, Ledger, Snippet, Word};
+use crate::text::{one_paragraph, Fate};
 use crate::LONGEST_FRAME;
 
 /// Codes for more devices than this do not fit in what Bonjour carries.
@@ -60,6 +61,21 @@ pub enum Event {
     /// The person takes a device out.
     Forget {
         id: String,
+    },
+    /// The person sends `text` to be written on the known device `id`.
+    Write {
+        id: String,
+        text: String,
+    },
+    /// The person says whether the known device `id` may write here.
+    Allow {
+        id: String,
+        allow: bool,
+    },
+    /// What became of [`Effect::Type`].
+    Typed {
+        call: i64,
+        fate: Fate,
     },
     /// Something else is written in the dictionary, or one more dictation is
     /// counted. The app waits a few seconds for the next change before it says so.
@@ -124,6 +140,13 @@ pub enum Effect {
         words: Vec<Word>,
         snippets: Option<Vec<Snippet>>,
     },
+    /// Paste `text` where the cursor is, and nothing after it: the device called
+    /// `name` sent it. Say [`Event::Typed`] then.
+    Type {
+        call: i64,
+        name: String,
+        text: String,
+    },
     /// [`Circle::view`] is different.
     Show,
     /// A device that is near was not reached, or something can be told later.
@@ -157,6 +180,10 @@ pub struct View {
     pub asking: Option<Asking>,
     /// Why the last try came to nothing.
     pub problem: Option<Trouble>,
+    /// A device that wants to write here for the first time.
+    pub wish: Option<Wish>,
+    /// The text that was sent last from here, until the next one.
+    pub sent: Option<Sent>,
 }
 
 /// A device that was added.
@@ -166,6 +193,26 @@ pub struct Known {
     pub device: Device,
     /// When it was last heard, in milliseconds since 1970.
     pub met: Option<u64>,
+    /// It is near, and a text can be written there. Its person may still say no.
+    pub takes: bool,
+    /// Whether it may write here. Nothing as long as it never wanted to.
+    pub writes: Option<bool>,
+}
+
+/// The device that wants to write here. Its words are not shown: they are
+/// written, or they are gone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Wish {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Sent {
+    /// The device it was sent to.
+    pub id: String,
+    pub name: String,
+    pub fate: Fate,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -194,6 +241,9 @@ struct Found {
     hints: String,
     /// What it is called, while a person adds a device there.
     adding: Option<(String, String)>,
+    /// Whether it says that a text can be written there. A device that is older
+    /// than that says nothing about it.
+    takes: bool,
 }
 
 impl Found {
@@ -210,6 +260,10 @@ struct Call {
     with: Option<String>,
     /// The two agreed on six digits in this call, and share for the first time.
     is_first: bool,
+    /// It is about one text, and nothing is shared in it.
+    is_text: bool,
+    /// The other device showed that it is the one that is known.
+    is_heard: bool,
 }
 
 impl Call {
@@ -219,6 +273,8 @@ impl Call {
             matters,
             with,
             is_first: false,
+            is_text: false,
+            is_heard: false,
         }
     }
 }
@@ -250,6 +306,14 @@ pub struct Circle {
     /// has been asked to try again.
     missed: u32,
     tries_again: bool,
+    /// Whether this app can write what another device sends.
+    takes: bool,
+    /// The text of a device that may not write here yet, for as long as the
+    /// question is open and that device waits for the answer.
+    wish: Option<(i64, Wish, String)>,
+    /// The call with the text that was sent last from here, and what became of
+    /// it.
+    sent: Option<(i64, Sent)>,
 }
 
 impl Circle {
@@ -270,7 +334,17 @@ impl Circle {
             made: 0,
             missed: 0,
             tries_again: false,
+            takes: false,
+            wish: None,
+            sent: None,
         }
+    }
+
+    /// For an app that carries out [`Effect::Type`]. Without this no device is
+    /// let to write here, and none is asked about.
+    pub fn takes_texts(mut self) -> Self {
+        self.takes = true;
+        self
     }
 
     /// Everything to keep. Only this person may read it: it holds keys.
@@ -282,6 +356,10 @@ impl Circle {
         let known = |pair: &Pair| Known {
             device: pair.device.clone(),
             met: self.book.met.get(&pair.device.id).copied(),
+            takes: self
+                .near(&pair.device.id)
+                .any(|(_, other)| other.takes && self.open.is_some()),
+            writes: pair.writes,
         };
         let mut nearby: Vec<_> = self
             .found
@@ -301,7 +379,18 @@ impl Circle {
             nearby,
             asking: self.asking.as_ref().map(|(_, asking)| asking.clone()),
             problem: self.problem,
+            wish: self.wish.as_ref().map(|(_, wish, _)| wish.clone()),
+            sent: self.sent.as_ref().map(|(_, sent)| sent.clone()),
         }
+    }
+
+    /// The known device `id` as Bonjour found it. A copy of it is a second one.
+    fn near<'a>(&'a self, id: &'a str) -> impl Iterator<Item = (&'a String, &'a Found)> {
+        self.found.iter().filter(move |(_, other)| {
+            other
+                .pair(&self.book)
+                .is_some_and(|pair| pair.device.id == id)
+        })
     }
 
     /// The numbers of this device, `mine`, and all others together.
@@ -351,6 +440,7 @@ impl Circle {
             }
             self.answer(event, &here, random, &mut effects);
         }
+        self.end_texts(&mut effects);
         once(effects)
     }
 
@@ -435,6 +525,24 @@ impl Circle {
                 self.come_back(here, to);
                 to.push(Effect::Show);
             }
+            Event::Write { id, text } => self.write_there(id, &text, here, random, to),
+            Event::Allow { id, allow } => {
+                let Some(pair) = self.book.pairs.iter_mut().find(|one| one.device.id == id) else {
+                    return;
+                };
+                pair.writes = Some(allow);
+                to.push(Effect::Save);
+                to.push(Effect::Show);
+                if let Some((call, wish, text)) = self.wish.take_if(|(_, wish, _)| wish.id == id) {
+                    if allow {
+                        let name = wish.name;
+                        to.push(Effect::Type { call, name, text });
+                    } else {
+                        self.tell_fate(call, Fate::Refused, here, random, to);
+                    }
+                }
+            }
+            Event::Typed { call, fate } => self.tell_fate(call, fate, here, random, to),
             Event::Changed => {
                 self.tries_again = false;
                 self.note(here, random, to);
@@ -473,9 +581,15 @@ impl Circle {
                 let hints = text.get("p").cloned().unwrap_or_default();
                 let kind = one_word(text.get("k").map_or("", |kind| kind));
                 let adding = text.get("n").map(|called| (one_line(called), kind));
+                let takes = text.contains_key("w");
                 let known = self.found.get(&name);
                 let is_new = known.is_none_or(|known| (&known.id, &known.hints) != (&id, &hints));
-                let found = Found { id, hints, adding };
+                let found = Found {
+                    id,
+                    hints,
+                    adding,
+                    takes,
+                };
                 let is_known = found.pair(&self.book).is_some();
                 let most = if is_known { 2 * MOST_FOUND } else { MOST_FOUND };
                 if known.is_none() && self.found.len() >= most {
@@ -485,13 +599,13 @@ impl Circle {
                 if is_new {
                     self.greet(&name, here, random, to);
                 }
-                if self.adding {
+                if self.adding || (is_new && is_known && takes) {
                     to.push(Effect::Show);
                 }
             }
             Event::Gone { name } => {
-                self.found.remove(&name);
-                if self.adding {
+                let took = self.found.remove(&name).is_some_and(|one| one.takes);
+                if self.adding || took {
                     to.push(Effect::Show);
                 }
             }
@@ -592,6 +706,9 @@ impl Circle {
             ("i".into(), name.clone()),
             ("p".into(), hints),
         ]);
+        if self.takes {
+            text.insert("w".into(), "1".into());
+        }
         if self.adding {
             text.insert("n".into(), self.named.0.clone());
             text.insert("k".into(), self.named.1.clone());
@@ -680,6 +797,121 @@ impl Circle {
         self.call(name.to_string(), started, with, here, random, to);
     }
 
+    /// Sends `text` to be written on the known device `id`. One at a time.
+    fn write_there(
+        &mut self,
+        id: String,
+        text: &str,
+        here: &Here,
+        random: Random,
+        to: &mut Vec<Effect>,
+    ) {
+        let is_busy = self
+            .sent
+            .as_ref()
+            .is_some_and(|(_, one)| one.fate.is_open());
+        let pair = self.book.pairs.iter().find(|one| one.device.id == id);
+        let (false, Some(pair)) = (is_busy, pair.cloned()) else {
+            return;
+        };
+        let text = match one_paragraph(text) {
+            Ok(Some(text)) => Ok(text),
+            Ok(None) => return,
+            Err(fate) => Err(fate),
+        };
+        let mut near: Vec<_> = self.near(&id).collect();
+        near.sort_by_key(|(_, other)| !other.takes);
+        let there = match near.first() {
+            Some((name, other)) if other.takes => Ok(((*name).clone(), other.id.clone())),
+            Some(_) => Err(Fate::Old),
+            None => Err(Fate::NotReached),
+        };
+        let name = pair.device.name.clone();
+        let sent = |call, fate| self.sent = Some((call, Sent { id, name, fate }));
+        to.push(Effect::Show);
+        match (text, there) {
+            (Err(fate), _) | (_, Err(fate)) => sent(0, fate),
+            (Ok(text), Ok((found, there))) => {
+                sent(self.made - 1, Fate::Sending);
+                let with = Some(pair.device.id.clone());
+                let started = Conversation::write(pair, &there, text, fresh(random));
+                self.call(found, started, with, here, random, to);
+                if let Some(call) = self.calls.get_mut(&self.made) {
+                    call.is_text = true;
+                }
+            }
+        }
+    }
+
+    /// The device `from` wants `text` written here.
+    fn write_here(
+        &mut self,
+        call: i64,
+        from: Device,
+        text: &str,
+        here: &Here,
+        random: Random,
+        to: &mut Vec<Effect>,
+    ) {
+        if let Some(known) = self.calls.get_mut(&call) {
+            known.is_text = true;
+        }
+        let pair = self.book.pairs.iter().find(|one| one.device.id == from.id);
+        let writes = pair.filter(|_| self.takes).map(|pair| pair.writes);
+        let text = one_paragraph(text).ok().flatten();
+        let (Some(writes), Some(text)) = (writes, text) else {
+            return self.tell_fate(call, Fate::Refused, here, random, to);
+        };
+        let Device { id, name, .. } = from;
+        match writes {
+            Some(true) => {
+                to.push(wait(call, COMPARE_WITHIN, LONGEST_GREETING));
+                to.push(Effect::Type { call, name, text });
+            }
+            Some(false) => self.tell_fate(call, Fate::Refused, here, random, to),
+            None if self.wish.is_some() => self.tell_fate(call, Fate::Busy, here, random, to),
+            None => {
+                self.wish = Some((call, Wish { id, name }, text));
+                to.push(wait(call, COMPARE_WITHIN, LONGEST_GREETING));
+                to.push(Effect::Show);
+                self.tell_fate(call, Fate::Asks, here, random, to);
+            }
+        }
+    }
+
+    /// Tells the device of `call` what became of its text.
+    fn tell_fate(
+        &mut self,
+        call: i64,
+        fate: Fate,
+        here: &Here,
+        random: Random,
+        to: &mut Vec<Effect>,
+    ) {
+        if let Some(known) = self.calls.get_mut(&call) {
+            let next = known.conversation.wrote(fate);
+            self.carry(call, next, here, random, to);
+        }
+    }
+
+    /// A question about a device that is gone is taken back, and its text with
+    /// it: nothing is written here after the other person stopped waiting. And
+    /// a text whose call is over will not be heard of any more.
+    fn end_texts(&mut self, to: &mut Vec<Effect>) {
+        let calls = &self.calls;
+        let is_over = |call: &i64| !calls.contains_key(call);
+        let mut shows = self.wish.take_if(|(call, ..)| is_over(call)).is_some();
+        if let Some((call, sent)) = &mut self.sent {
+            if sent.fate.is_open() && is_over(call) {
+                sent.fate = Fate::NoAnswer;
+                shows = true;
+            }
+        }
+        if shows {
+            to.push(Effect::Show);
+        }
+    }
+
     /// Calls the device found as `name`: a known one, `with`, or a new one that
     /// a person waits for.
     fn call(
@@ -725,8 +957,21 @@ impl Circle {
                 Next::Met(id) => {
                     if let Some(known) = self.calls.get_mut(&call) {
                         known.with = Some(id);
+                        known.is_heard = true;
                     }
                     to.push(wait(call, ANSWER_WITHIN, LONGEST_FRAME));
+                }
+                Next::Text { from, text } => {
+                    self.write_here(call, from, &text, here, random, to);
+                }
+                Next::Fate(fate) => {
+                    if let Some((_, sent)) = self.sent.as_mut().filter(|(one, _)| *one == call) {
+                        sent.fate = fate;
+                    }
+                    if fate == Fate::Asks {
+                        to.push(wait(call, COMPARE_WITHIN, LONGEST_GREETING));
+                    }
+                    to.push(Effect::Show);
                 }
                 Next::Share => {
                     if after.is_none() {
@@ -861,7 +1106,14 @@ impl Circle {
             self.problem = trouble;
             to.push(Effect::Show);
         }
-        if known.with.is_some() {
+        // The device was near and did not take the call, so nothing was sent.
+        if let Some((_, sent)) = self.sent.as_mut().filter(|(one, _)| *one == call) {
+            if known.is_text && !known.is_heard && sent.fate.is_open() {
+                sent.fate = Fate::NotReached;
+                to.push(Effect::Show);
+            }
+        }
+        if known.with.is_some() && !known.is_text {
             self.try_again(to);
         }
         if self.adding && self.tries >= MOST_TRIES && self.asking.is_none() {

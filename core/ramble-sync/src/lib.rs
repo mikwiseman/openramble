@@ -8,8 +8,9 @@
 //! the other device on the local network, carries frames both ways, and shows
 //! the six digits.
 //!
-//! Dictations and sound are never part of it. `docs/sync.md` describes the
-//! protocol. There is one implementation of it: Android and Apple's platforms
+//! Dictations and sound are never part of what is shared. One text goes from one
+//! known device to another one when the person sends it there (`text.rs`), and
+//! only where the person allowed that. `docs/sync.md` describes the protocol. There is one implementation of it: Android and Apple's platforms
 //! reach this one through `apps/android/native` and `core/ramble-ffi`.
 
 mod book;
@@ -17,11 +18,13 @@ mod channel;
 mod circle;
 mod conversation;
 mod ledger;
+mod text;
 
 pub use book::Book;
-pub use circle::{Asking, Circle, Effect, Event, Here, Known, Trouble, View};
+pub use circle::{Asking, Circle, Effect, Event, Here, Known, Sent, Trouble, View, Wish};
 pub use conversation::{Device, Pair};
 pub use ledger::{Entry, Ledger, Snippet, Word};
+pub use text::Fate;
 
 /// The Bonjour name of the service.
 pub const SERVICE: &str = "_ramble-sync._tcp";
