@@ -126,16 +126,6 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
-          - CFBundleTypeName: OpenRamble Continuity Pack
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Owner
-            LSItemContentTypes: [is.waiwai.dictation.ramblepack]
-        UTImportedTypeDeclarations:
-          - UTTypeIdentifier: is.waiwai.dictation.ramblepack
-            UTTypeDescription: OpenRamble Continuity Pack
-            UTTypeConformsTo: [public.data]
-            UTTypeTagSpecification:
-              public.filename-extension: [ramblepack]
         LSSupportsOpeningDocumentsInPlace: true
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
@@ -222,7 +212,6 @@ targets:
       - path: OpenRamble/System/Writer.swift
       - path: OpenRamble/Model/WordTimeline.swift
       - path: OpenRamble/Model/Take.swift
-      - path: OpenRamble/Model/SpokenReminderExtractor.swift
       - path: OpenRamble/Model/RoadmapPolicies.swift
       - path: ../../design/Neutral.swift
       - path: ../../design/OnestCascade.swift

@@ -53,10 +53,6 @@ struct OpenRambleApp: App {
                     if DictionarySyncLink.isDictionaryURL(url) {
                         app.importDictionaryURL(url)
                     } else if url.isFileURL {
-                        if url.pathExtension.lowercased() == ContinuityBundle.fileExtension {
-                            app.importContinuityPack(url)
-                            return
-                        }
                         if url.pathExtension.lowercased() == "json", app.importDictionaryFileIfValid(url) {
                             return
                         }
@@ -222,23 +218,6 @@ final class AppModel {
         let result = words.merge(bundle: bundle)
         dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
         return true
-    }
-
-    /// Imports a zero-cloud `.ramblepack` Continuity Pack from Files or AirDrop.
-    func importContinuityPack(_ url: URL) {
-        do {
-            let report = try ContinuityPackService.importPack(
-                from: url,
-                into: dictation.store,
-                words: words,
-                onVoiceLockProfile: { [dictation] profile in
-                    dictation.importVoiceLockProfile(profile)
-                }
-            )
-            dictation.showMessage(report.summary)
-        } catch {
-            dictation.showMessage(error.localizedDescription)
-        }
     }
 
     /// Receives a dictionary + snippets bundle over Apple Continuity Handoff (zero cloud).

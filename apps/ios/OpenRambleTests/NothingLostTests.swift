@@ -158,90 +158,48 @@ final class NothingLostTests: XCTestCase {
         XCTAssert(rig.dictation.crashRecoveryStore.loadAll().isEmpty, "nothing is kept, drafts included")
     }
 
-    // MARK: - The Markdown vault
+    // MARK: - Export
 
-    func testNothingIsExportedUntilAFolderIsChosen() async throws {
+    func testAllDictationsLeaveAsOneFileInTheOrderTheyWereSaid() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
-        let app = rig.dictation
-        app.markdownVaultAutoExportEnabled = true
-        await app.start()
-        await app.finish()
-        XCTAssertEqual(app.exportAllTakesToMarkdownVault(), 0)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: rig.oldVault.path), "no copies where nobody can look")
+        XCTAssertNil(rig.dictation.dictationsAsMarkdown(), "nothing said, nothing to export")
 
-        let vault = rig.root.appending(path: "Vault", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: vault, withIntermediateDirectories: true)
-        try app.setMarkdownVaultFolder(vault)
-        XCTAssertEqual(app.markdownVaultFolderName, "Vault")
-        XCTAssertEqual(app.exportAllTakesToMarkdownVault(), 1)
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: vault.path).count, 1)
+        let morning = Date(timeIntervalSince1970: 1_800_000_000)
+        var shaped = Take(recordedAt: morning.addingTimeInterval(3_600), duration: 2, text: "Milk and bread.", state: .written)
+        shaped.shapedText = "- Milk\n- Bread"
+        rig.store.insert(shaped)
+        rig.store.insert(Take(recordedAt: morning, duration: 2, text: "Call Elena.", state: .written))
+        rig.store.insert(Take(recordedAt: morning, duration: 2, text: "", state: .silent))
+
+        let file = try XCTUnwrap(rig.dictation.dictationsAsMarkdown())
+        let text = String(decoding: try LocalFile.read(file), as: UTF8.self)
+        let first = try XCTUnwrap(text.range(of: "Call Elena."))
+        let second = try XCTUnwrap(text.range(of: "- Milk\n- Bread"))
+        XCTAssertLessThan(first.lowerBound, second.lowerBound)
+        XCTAssert(text.contains("> Milk and bread."), "what was really said goes too")
+        XCTAssertEqual(text.components(separatedBy: "## ").count - 1, 2, "one with no words is left out")
+
+        // The next file replaces it: it may hold words that are deleted by then.
+        rig.store.delete(shaped.id)
+        let next = try XCTUnwrap(rig.dictation.dictationsAsMarkdown())
+        XCTAssertFalse(String(decoding: try LocalFile.read(next), as: UTF8.self).contains("Milk"))
+        let folder = next.deletingLastPathComponent()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [next.lastPathComponent])
     }
 
-    private func leaveOldNotes(_ notes: [String: String], in rig: Rig) throws {
-        for (name, text) in notes {
-            let note = rig.oldVault.appending(path: name)
-            try FileManager.default.createDirectory(at: note.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: note)
-        }
-    }
-
-    private func notes(in folder: URL) throws -> [String: String] {
-        let paths = FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String] ?? []
-        return Dictionary(uniqueKeysWithValues: paths.filter { $0.hasSuffix(".md") }.map { path in
-            (path, String(decoding: FileManager.default.contents(atPath: folder.appending(path: path).path) ?? Data(), as: UTF8.self))
-        })
-    }
-
-    func testOldCopiesMoveToTheFolderThePersonChooses() async throws {
+    /// An earlier version put copies inside the app, where nobody can open them.
+    func testDeleteAllDeletesTheCopiesAnEarlierVersionLeft() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
-        try leaveOldNotes(["a.md": "old a", "b.md": "old b", "c.md": "the same", "2025/d.md": "old d"], in: rig)
-        let folder = rig.root.appending(path: "Vault", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for (name, text) in ["b.md": "mine", "b-2.md": "mine too", "c.md": "the same"] {
-            try Data(text.utf8).write(to: folder.appending(path: name))
-        }
-        try rig.dictation.setMarkdownVaultFolder(folder)
-        XCTAssertEqual(try notes(in: folder), [
-            "a.md": "old a", "b.md": "mine", "b-2.md": "mine too", "b-3.md": "old b", "c.md": "the same", "2025/d.md": "old d",
-        ])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: rig.oldVault.path))
-        XCTAssertNil(rig.dictation.notice)
-    }
-
-    func testAnOldCopyStaysWhenItCannotBeMoved() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        try leaveOldNotes(["a.md": "old a"], in: rig)
-        let folder = rig.root.appending(path: "Vault", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
-        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
-        XCTAssertFalse(try rig.dictation.setMarkdownVaultFolder(folder), "Settings says that some stayed")
-        XCTAssertEqual(try notes(in: rig.oldVault), ["a.md": "old a"])
-
-        // Another folder, another try.
-        let other = rig.root.appending(path: "Notes", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
-        XCTAssert(try rig.dictation.setMarkdownVaultFolder(other))
-        XCTAssertEqual(try notes(in: other), ["a.md": "old a"])
-    }
-
-    func testDeleteAllDeletesTheOldCopiesAndNotTheChosenFolder() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        let folder = rig.root.appending(path: "Vault", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try rig.dictation.setMarkdownVaultFolder(folder)
-        try Data("mine".utf8).write(to: folder.appending(path: "mine.md"))
-        try leaveOldNotes(["a.md": "old a"], in: rig)
+        let note = rig.oldVault.appending(path: "2025/a.md")
+        try FileManager.default.createDirectory(at: note.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("old a".utf8).write(to: note)
         await rig.dictation.start()
         await rig.dictation.finish()
-        XCTAssertEqual(try notes(in: rig.oldVault).count, 1, "they stay until then")
+        XCTAssert(FileManager.default.fileExists(atPath: note.path), "they stay until then")
         rig.dictation.deleteAllTakes()
         XCTAssertFalse(FileManager.default.fileExists(atPath: rig.oldVault.path))
-        XCTAssertEqual(try notes(in: folder), ["mine.md": "mine"])
     }
 
     // MARK: - Spotlight
@@ -330,123 +288,26 @@ final class NothingLostTests: XCTestCase {
         XCTAssertEqual(spotlight.texts, Dictionary(uniqueKeysWithValues: left.map { ($0.id, $0.text) }))
     }
 
-    // MARK: - Ghost Mode
-
-    private func ghostSounds() throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
-            .filter { $0.hasPrefix("ghost-") }
-    }
-
-    func testAGhostTakeThatCouldNotBeWrittenWaitsForAnotherTry() async throws {
-        Dictation.removeLeftSound()
-        var copies: [String] = []
-        let rig = await Rig(autoCopy: { copies.append($0) })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.ghostModeEnabled = true
-        await rig.engine.fail(.inferenceFailed("no room"))
-        await app.start()
-        await app.finish()
-
-        let failed = try XCTUnwrap(app.stageResult)
-        XCTAssertEqual(failed.state, .failed(Dictation.describe(ASREngineError.inferenceFailed("no room"))))
-        XCTAssertNotEqual(app.notice, .message(String(localized: "No words were heard in this recording.")))
-        XCTAssertEqual(try ghostSounds().count, 1, "the sound waits")
-
-        // Still no luck: it goes on waiting, with the reason.
-        await app.retryGhost()
-        XCTAssertEqual(app.stageResult?.state, failed.state)
-        XCTAssertEqual(try ghostSounds().count, 1)
-
-        await rig.engine.fail(nil)
-        await rig.engine.say("only for me")
-        await app.retryGhost()
-        XCTAssertEqual(app.stageResult?.id, failed.id)
-        XCTAssertEqual(app.stageResult?.state, .written)
-        XCTAssertEqual(copies, [try XCTUnwrap(app.stageResult?.text)])
-        XCTAssert(try ghostSounds().isEmpty, "written, so the sound is gone")
-        XCTAssert(rig.store.takes.isEmpty)
-        XCTAssertEqual(app.statsSnapshot.totalTakes, 0)
-    }
-
-    func testTheSoundOfAFailedGhostTakeGoesWhenItIsClearedOrTheNextOneStarts() async throws {
-        Dictation.removeLeftSound()
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.ghostModeEnabled = true
-        await rig.engine.fail(.inferenceFailed("no room"))
-        await app.start()
-        await app.finish()
-        XCTAssertEqual(try ghostSounds().count, 1)
-        app.clearStageResult()
-        XCTAssertNil(app.stageResult)
-        XCTAssert(try ghostSounds().isEmpty)
-
-        await app.start()
-        await app.finish()
-        let first = try ghostSounds()
-        await app.start()
-        XCTAssertNil(app.stageResult)
-        XCTAssert(try Set(ghostSounds()).isDisjoint(with: first))
-        app.discard()
-        XCTAssert(try ghostSounds().isEmpty)
-    }
-
-    func testAGhostTakeSaysNothingWasHeardOnlyWhenNothingWas() async throws {
-        Dictation.removeLeftSound()
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        rig.dictation.ghostModeEnabled = true
-        await rig.engine.say("")
-        await rig.dictation.start()
-        await rig.dictation.finish()
-        XCTAssertEqual(rig.dictation.notice, .message(String(localized: "No words were heard in this recording.")))
-        XCTAssertNil(rig.dictation.stageResult)
-        XCTAssert(try ghostSounds().isEmpty)
-    }
-
-    func testAGhostTakeRecordedBeforeTheModelIsOpenIsNotLost() async throws {
-        Dictation.removeLeftSound()
-        let rig = await Rig(modelReady: false, autoCopy: { _ in })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.ghostModeEnabled = true
-        await app.start()
-        await app.finish()
-        XCTAssertEqual(app.stageResult?.state, .failed(Dictation.describe(Writer.Failure.notReady)))
-        await app.modelBecameReady(at: rig.root)
-        await app.retryGhost()
-        XCTAssertEqual(app.stageResult?.hasWords, true)
-        XCTAssert(try ghostSounds().isEmpty)
-    }
+    // MARK: - Words kept nowhere
 
     func testOnlyWordsKeptNowhereElseAreOnTheStage() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
         let app = rig.dictation
-        app.ghostModeEnabled = true
+        await app.start()
+        await app.finish()
+        XCTAssertNil(app.stageResult, "these are in History")
+
+        app.keepDictations = .never
         await rig.engine.say("only for me")
         await app.start()
         await app.finish()
-        let ghost = try XCTUnwrap(app.stageResult)
-        XCTAssertTrue(app.stageIsGhost)
+        XCTAssertEqual(app.stageResult?.hasWords, true)
+        XCTAssert(rig.store.takes.isEmpty)
 
-        // Turning Ghost Mode off does not take the words away, and neither
-        // does a file that is written meanwhile: that one is in History.
-        app.ghostModeEnabled = false
-        let file = rig.root.appending(path: "voice note.wav")
-        try writeTone(to: file, seconds: 2)
-        await app.open(file: file)
-        XCTAssertEqual(rig.store.takes.count, 1)
-        XCTAssertEqual(app.stageResult, ghost)
-
-        app.keepDictations = .never
         await app.start()
         XCTAssertNil(app.stageResult, "the next take clears it")
-        await app.finish()
-        XCTAssertEqual(app.stageResult?.hasWords, true)
-        XCTAssertFalse(app.stageIsGhost)
+        app.discard()
     }
 
     func testSoundLeftByAClosedAppIsRemovedAtLaunch() throws {
