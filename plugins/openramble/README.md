@@ -1,45 +1,50 @@
-# OpenRamble AI Plugin
+# Ramble in your AI app
 
-One universal plugin connecting **offline, zero-cloud OpenRamble** (Mac + iPhone + Desktop) with **Antigravity**, **Claude Code**, and **Codex**.
+A plugin for **Antigravity**, **Claude Code** and **Codex**. Ramble stays
+offline: it has no account, no server and no telemetry. The plugin lets the AI
+app you already use work with what is on your Mac, when you ask it to.
 
-OpenRamble itself never adds cloud accounts, sync servers, or telemetry. Instead, your AI system handles the two things AI is great at:
-
-1. **Instant personalization across Mac and iPhone (`openramble-personalize`)** — scans your real repos, docs, and connected workspace tools for people names, companies, products, acronyms, and voice snippets; imports them live into Mac OpenRamble (`openramble dictionary import`) with zero restart; and outputs a zero-cloud QR code, `openramble://dictionary` link, AirDrop `.json`, or Apple Continuity Handoff for your iPhone.
-2. **Automatic & on-demand meeting publishing (`openramble-publish`)** — reads finished recordings offline (`openramble meetings get`) and publishes them to **Codex Sites**, **ChatGPT Pages**, **Antigravity Artifacts**, **Claude Artifacts**, or a **local offline HTML page**. Turn on `openramble-bridge enable --target codex-sites` once and receive a clickable macOS notification with the live link right after every meeting ends.
-3. **Offline file transcription & diarization (`openramble-transcribe`)** — transcribe local audio/video files to TXT, JSON, SRT, or VTT with optional offline speaker identification.
+- **Your names** (`openramble-personalize`). It reads the projects, notes and
+  tools you allow, finds the people, companies and terms in them, and adds them
+  to Ramble's dictionary. Your other devices get them from the Mac over your own
+  network.
+- **Your recordings** (`openramble-mcp.py`). It can search your dictations and
+  recordings: "What did I promise this week?"
+- **A page from a recording** (`openramble-publish`). It writes what was decided
+  and what to do, and Ramble draws one page with the notes, the words and the
+  sound. If you ask for a link, the app puts the page online privately and says
+  where. Nothing is published by itself.
+- **Files to text** (`openramble-transcribe`). Audio and video to TXT, JSON, SRT
+  or VTT, with the speakers if you want them.
 
 ## Install
 
-### One command for all three (Antigravity + Claude Code + Codex)
+On a Mac with Ramble: Settings, AI apps, Connect. Or from this repository, for
+all three at once:
 
 ```sh
 python3 plugins/openramble/scripts/openramble-bridge.py install-plugin --all
 ```
 
-### Platform-specific install
-
-- **Antigravity:** copy `plugins/openramble/` to `~/.gemini/config/plugins/openramble/`.
-- **Claude Code:**
-  ```sh
-  claude plugin marketplace add mikwiseman/openramble
-  claude plugin install openramble@openramble
-  ```
-- **Codex:** add this repository's `.agents/plugins/marketplace.json` or copy `plugins/openramble/skills/*` into `~/.agents/skills/`.
-
-## CLI quick reference
+Claude Code alone:
 
 ```sh
-# Personal dictionary & Mac -> iPhone zero-cloud sync
+claude plugin marketplace add mikwiseman/openramble
+claude plugin install openramble@openramble
+```
+
+## The commands it uses
+
+```sh
 openramble dictionary list --json
 openramble dictionary add "WaiWai" --spoken "вай вай" --no-inflect
 openramble dictionary snippet "my calendar" "https://cal.example.com"
 openramble dictionary import my-terms.json
-openramble dictionary link --qr
 
-# Meetings & automatic publishing bridge
 openramble meetings list --json --completed-only
 openramble meetings get latest --format json
-openramble-bridge enable --target codex-sites
-openramble-bridge status
-openramble-bridge history
+openramble meetings page latest --notes notes.md
 ```
+
+Versions before 0.4 could publish every recording by themselves.
+`openramble-bridge disable` turns that off where it is still on.

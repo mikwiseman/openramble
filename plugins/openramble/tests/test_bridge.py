@@ -3,9 +3,9 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,14 +15,6 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = PLUGIN_ROOT.parent.parent
 BRIDGE_SCRIPT = PLUGIN_ROOT / "scripts" / "openramble-bridge.py"
-
-
-def load_bridge_module():
-    spec = importlib.util.spec_from_file_location("openramble_bridge", BRIDGE_SCRIPT)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 class PluginManifestTests(unittest.TestCase):
@@ -66,99 +58,51 @@ class PluginManifestTests(unittest.TestCase):
 
 
 class BridgeRuntimeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.bridge = load_bridge_module()
+    def test_the_old_publishing_job_turns_itself_off(self) -> None:
+        for command in ("disable", "run"):
+            with self.subTest(command), tempfile.TemporaryDirectory() as home:
+                job = Path(home) / "Library" / "LaunchAgents" / "is.waiwai.openramble.bridge.plist"
+                job.parent.mkdir(parents=True)
+                job.write_text("<plist/>", encoding="utf-8")
+                page = Path(home) / ".openramble" / "bridge" / "artifacts" / "page.html"
+                page.parent.mkdir(parents=True)
+                page.write_text("made earlier", encoding="utf-8")
 
-    def test_extract_published_url_prefers_marker(self) -> None:
-        output = "Working on https://example.com/draft\nPUBLISHED_URL: https://sites.example.com/meeting-42.\n"
-        self.assertEqual(self.bridge.extract_published_url(output), "https://sites.example.com/meeting-42")
+                def bridge(word: str) -> dict:
+                    done = subprocess.run(
+                        [sys.executable, str(BRIDGE_SCRIPT), word],
+                        env={"HOME": home, "PATH": home},
+                        capture_output=True,
+                        text=True,
+                        check=True,
+                    )
+                    return json.loads(done.stdout)
 
-    def test_render_local_page_and_bridge_run_idempotency(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            support_root = tmp_path / "support"
-            bridge_dir = tmp_path / "bridge"
-            rec_id = "11111111-2222-3333-4444-555555555555"
-            rec_dir = support_root / "OpenRamble" / "Recordings" / rec_id
-            rec_dir.mkdir(parents=True)
+                self.assertTrue(bridge("status")["enabled"])
+                self.assertEqual(bridge(command), {"enabled": False})
+                self.assertFalse(job.exists())
+                self.assertFalse(bridge("status")["enabled"])
+                self.assertEqual(page.read_text(encoding="utf-8"), "made earlier")
+                self.assertEqual(bridge(command), {"enabled": False})
 
-            (rec_dir / "meta.json").write_text(
-                json.dumps(
-                    {
-                        "id": rec_id,
-                        "title": "Design <Sync> & Review",
-                        "startedAt": "2026-12-02T18:00:00Z",
-                        "duration": 125.0,
-                        "transcriptionState": "complete",
-                        "isMeeting": True,
-                        "speakerNames": {"SPEAKER_00": "Mik"},
-                        "summary": {
-                            "overview": "Aligned on zero-cloud dictionary sync.",
-                            "decisions": ["Ship universal plugin"],
-                            "actionItems": ["Mik to test on iPhone"],
-                            "openQuestions": [],
-                        },
-                    }
-                ),
-                encoding="utf-8",
-            )
-            (rec_dir / "transcript.json").write_text(
-                json.dumps(
-                    {
-                        "utterances": [
-                            {"start": 1.2, "end": 4.5, "speakerID": "SPEAKER_00", "text": "Let's ship <script>no</script> clean."}
-                        ]
-                    }
-                ),
-                encoding="utf-8",
-            )
+    def test_nothing_in_the_plugin_promises_what_is_gone(self) -> None:
+        gone = re.compile(r"auto(matic)?[- ]?(ally )?publish|--target|--qr\b|\bQR\b|Handoff|sync-phone|dictionary link", re.I)
+        texts = [
+            REPO_ROOT / ".claude-plugin" / "marketplace.json",
+            REPO_ROOT / "docs" / "guide.md",
+            *PLUGIN_ROOT.rglob("*.md"),
+            *PLUGIN_ROOT.rglob("plugin.json"),
+        ]
+        for path in texts:
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertIsNone(gone.search(line), f"{path.relative_to(REPO_ROOT)}:{number}: {line}")
 
-            env = dict(os.environ)
-            env["OPENRAMBLE_SUPPORT_ROOT"] = str(support_root)
-            env["OPENRAMBLE_BRIDGE_DIR"] = str(bridge_dir)
-
-            # First run publishes the new recording to local-page
-            proc = subprocess.run(
-                [sys.executable, str(BRIDGE_SCRIPT), "run", "--target", "local-page", "--no-notify"],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            payload = json.loads(proc.stdout)
-            self.assertEqual(payload["id"], rec_id)
-            self.assertEqual(payload["target"], "local-page")
-            html_path = Path(payload["localPath"])
-            self.assertTrue(html_path.is_file())
-
-            rendered = html_path.read_text(encoding="utf-8")
-            self.assertIn("Design &lt;Sync&gt; &amp; Review", rendered)
-            self.assertNotIn("<script>no</script>", rendered)
-            self.assertIn("Ship universal plugin", rendered)
-            self.assertNotIn("http://", rendered)
-            self.assertNotIn("https://", rendered)
-
-            # Second run with no new recordings is a clean no-op
-            proc2 = subprocess.run(
-                [sys.executable, str(BRIDGE_SCRIPT), "run", "--target", "local-page", "--no-notify"],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            self.assertEqual(proc2.stdout.strip(), "")
-
-            # History reports the published link
-            hist = subprocess.run(
-                [sys.executable, str(BRIDGE_SCRIPT), "history", "--json"],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            items = json.loads(hist.stdout)
-            self.assertEqual(len(items), 1)
-            self.assertEqual(items[0]["url"], html_path.as_uri())
+    def test_every_manifest_has_one_version(self) -> None:
+        manifests = [PLUGIN_ROOT / folder / "plugin.json" for folder in ("", ".claude-plugin", ".codex-plugin")]
+        versions = {json.loads(path.read_text(encoding="utf-8"))["version"] for path in manifests}
+        market = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        versions |= {market["metadata"]["version"], market["plugins"][0]["version"]}
+        self.assertEqual(len(versions), 1, versions)
 
     def test_install_plugin_is_idempotent_when_rerun_from_installed_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

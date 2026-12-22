@@ -1,8 +1,8 @@
 //! Quiet speech in a dictation, brought up for the engine.
 //!
-//! A port of `Packages/LocalASR/Sources/LocalASR/WhisperGainProcessor.swift`
-//! with `WhisperCalibration.whisper`, which are the source of truth: the same
-//! frames, the same numbers, and tests that pin the same gains.
+//! A port of `Packages/LocalASR/Sources/LocalASR/QuietTake.swift`, which is the
+//! source of truth: the same frames, the same numbers, and tests that pin the
+//! same gains.
 //!
 //! It has no switch, because it decides by itself. On 120 clean clips (2,479
 //! words) it never touched a voice at its ordinary level, and never cost words

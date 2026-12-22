@@ -130,7 +130,8 @@ No package depends on the application layer.
   (pipeline, dictionary), `ramble-model` (installs), `ramble-audio`,
   `ramble-engine` (the only crate touching the recognition engine),
   `ramble-history`, `ramble-sync` (one dictionary and one set of numbers for a
-  person's devices), and `ramble-ffi` (the Swift boundary).
+  person's devices), `ramble-page` (a recording as one HTML file that asks
+  nothing of the internet), and `ramble-ffi` (the Swift boundary).
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that

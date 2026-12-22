@@ -126,10 +126,10 @@ jobs:
           python3 -m py_compile scripts/scorecard/scorecard.py scripts/tests/test_scorecard.py
           python3 -m unittest scripts.tests.test_scorecard
 
-      - name: OpenRamble MCP server
+      - name: AI plugin
         run: |
-          python3 -m py_compile plugins/openramble/scripts/openramble-mcp.py plugins/openramble/tests/test_mcp.py
-          python3 -m unittest discover -s plugins/openramble/tests -p 'test_mcp.py'
+          python3 -m py_compile plugins/openramble/scripts/*.py plugins/openramble/tests/*.py
+          python3 -m unittest discover -s plugins/openramble/tests
 
   mac-app-release:
     name: Mac app and release

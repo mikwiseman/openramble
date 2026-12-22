@@ -42,13 +42,13 @@ openramble lecture.m4a --hebrew > lecture.txt
 openramble meetings list --json --completed-only
 openramble meetings get latest
 openramble dictionary add "WaiWai" --spoken "вай вай"
-openramble dictionary link --qr
+openramble meetings page latest --notes notes.md
 openramble --check-model
 ```
 
 The CLI uses the installed model offline, never overwrites files with `--output-dir`, and pauses while you dictate in the app. Run `openramble --help` for every option.
 
-The universal AI workspace plugin in [`plugins/openramble`](../plugins/openramble/README.md) adds `openramble-personalize`, `openramble-publish`, and `openramble-transcribe` across Antigravity, Claude Code, and Codex.
+The universal AI workspace plugin in [`plugins/openramble`](../plugins/openramble/README.md) teaches Antigravity, Claude Code and Codex to learn your names for the dictionary, to search your recordings, and to make a page from a recording. It puts a page online only when you ask for a link.
 
 ## Languages
 
