@@ -55,7 +55,7 @@ struct MenuContent: View {
             Button {
                 state.cancelCurrentDictation()
             } label: {
-                Self.label(L10n.tr("Cancel dictation"), asset: "ic-close-16")
+                MenuLabel(L10n.tr("Cancel dictation"), symbol: "xmark")
             }
 
         case .setupHints:

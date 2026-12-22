@@ -479,6 +479,8 @@ private struct VoiceLockSettings: View {
     private var learning: String {
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, state.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0)
+        // Ramble learns while the person reads aloud, never by itself.
+        guard learned >= 1 else { return L10n.tr("Teach Ramble your voice.") }
         return L10n.mac("Learning your voice: %@ of %@ seconds.", String(Int(learned)), String(Int(required)))
     }
 }
