@@ -9,7 +9,8 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach import FOLDER    texts the teachers already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            folders, the program's own copy, the daily job (written, not loaded)
 
-**What it does.** Reads Ramble's History (never writes there) and one folder per person, `~/Documents/Ramble teaching/<Name>`. Puts whole
+**What it does.** Reads Ramble's History (never writes there) and one folder per person, `~/Ramble teaching/<Name>` (not in Documents: macOS
+hides that from a daily job). Puts whole
 sessions on the teaching or the test-only list. Checks each take for other voices. When half an hour of new teaching sound is ready, rents
 one card, sends pieces of 2 to 20 seconds under codes, gets a spoken and a clean text from a stronger model, deletes everything there,
 stops the machine, drops texts it does not believe, and writes `lessons/<date>.jsonl`. **Training on the lessons is not connected yet.**

@@ -41,7 +41,7 @@ APPLE = 978307200       # History counts seconds from 2001
 KINDS = (".wav", ".m4a", ".mp3")
 TOGETHER = "Together"
 SEALED = "(version 1)(allow default)(deny network*)"        # for models on this Mac: they hear private sound, so they get no network
-DEFAULTS = {"history": "~/Library/Application Support/OpenRamble/History", "folder": "~/Documents/Ramble teaching",
+DEFAULTS = {"history": "~/Library/Application Support/OpenRamble/History", "folder": "~/Ramble teaching",
             "old_lists": "~/.openramble/voice6/own", "voice_model": "", "voice_check": str(HOME / "bin/voice_check"), "elsewhere": "",
             "limits": {"run": 2.0, "month": 30.0}, "server": {}, "teachers": {}, "judges": {}}
 LANG = {"en": "English", "ru": "Russian", "?": "language not known yet"}
@@ -178,7 +178,7 @@ def collect(c, people, state):
             except FileNotFoundError:
                 pass
     except OSError:
-        blind.add("folder")     # macOS may hide Documents from a daily job; hidden is not deleted
+        blind.add("folder")     # macOS hides Documents, Desktop and Downloads from a daily job; hidden is not deleted
         unread["the folder Ramble teaching (macOS does not show it to this program)"] += 1
     gone = [k for k, t in takes.items() if k not in found and t["from"] not in ("part", *blind)]
     forget(state, gone + parts_of(takes, gone))
@@ -558,6 +558,11 @@ def refresh(c, people, state):
     return unread
 
 
+def not_read(unread):
+    for what, n in dict(unread).items():
+        say(f"Not read: {n} {what}")
+
+
 def status(c, people, state, unread):
     today, takes = date.today(), list(state["takes"].values())
     say(f"Ramble teaching, {today:%d %B %Y}. Minutes:")
@@ -597,8 +602,7 @@ def status(c, people, state, unread):
         n = [t for t in takes if rules.place(t) == w]
         if n:
             say(f"Staying on this Mac: {len(n)} takes ({minutes(n):.1f} min), {words}")
-    for what, n in dict(unread).items():
-        say(f"Not read: {n} {what}")
+    not_read(unread)
     ru, en = (f"{t['name'].split('/')[-1] or 'not named yet'} on {'the server' if t['place'] == 'server' else 'this Mac'}" for t in (rules.teacher(lang, c) for lang in ("ru", "en")))
     say(f"Teacher: {ru}" if ru == en else f"Teachers: Russian {ru}, English {en}")
     book = load("money.json", [])
@@ -615,6 +619,8 @@ def run(c, people, state, dry):
     if dry:
         status(c, people, state, unread)
         say("\nDry run:")
+    else:
+        not_read(unread)
     judge(c, state, dry)
     groups = {}
     for k in rules.to_send(state["takes"], people, never, today):
