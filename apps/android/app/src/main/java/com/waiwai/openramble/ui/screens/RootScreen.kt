@@ -334,11 +334,12 @@ fun RootScreen(
         }
 
         // Root-level notice capsule so import feedback, microphone warnings, and
-        // discard Undo appear regardless of which screen is open.
+        // Undo appear regardless of which screen is open.
         ui.notice?.let { notice ->
             val (action, actionLabel) = when (notice) {
                 Notice.MicrophoneDenied -> onOpenMicSettings to stringResource(R.string.action_allow)
                 Notice.DiscardUndo -> ({ container.dictation.undoDiscard() }) to stringResource(R.string.ime_undo)
+                Notice.DeleteUndo -> ({ container.dictation.undoDelete() }) to stringResource(R.string.ime_undo)
                 else -> null to null
             }
             Box(

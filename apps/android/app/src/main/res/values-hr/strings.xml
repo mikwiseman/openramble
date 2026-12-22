@@ -83,8 +83,6 @@
     <string name="take_write_again">Transkribiraj ponovno</string>
     <string name="take_share_audio">Dijeli zvuk</string>
     <string name="take_share_text">Dijeli tekst</string>
-    <string name="take_delete_title">Izbrisati ovaj diktat?</string>
-    <string name="take_delete_body">Riječi i snimka bit će uklonjene s ovog telefona.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tipkovnica Ramble</string>
@@ -124,8 +122,8 @@
     <string name="guide_keyboard_body">Uključite Ramble u postavkama tipkovnice na Androidu. Prijeđite na nju kad god želite diktirati izravno u Telegram, WhatsApp, Slack, Gmail ili bilješke.</string>
     <string name="guide_clean_title">Uklonjene poštapalice, prepoznate naredbe</string>
     <string name="guide_clean_body">Kad govorite engleski ili ruski, poštapalice i dvaput izgovorene riječi nestaju, a vaše se riječi ne prepravljaju. Recite „scratch that” da biste poništili prethodnu rečenicu, „new paragraph” da biste započeli odlomak ili „bullet point” da biste započeli stavku popisa. Na ruskom recite „отмени последнее”, „новый абзац” ili „новый пункт”. Duga stanka nakon rečenice započinje novi odlomak na bilo kojem jeziku.</string>
-    <string name="guide_words_title">Dodirnite riječ i poslušajte je</string>
-    <string name="guide_words_body">Svaki diktat čuva svoju snimku na ovom telefonu dok ga ne izbrišete. Otvorite diktat i dodirnite bilo koju riječ da biste preslušali snimku od tog trenutka.</string>
+    <string name="guide_words_title">Dodirnite riječ da je čujete ili ispravite</string>
+    <string name="guide_words_body">Snimka diktata ostaje na ovom telefonu onoliko dugo koliko odaberete u Postavkama.</string>
     <string name="guide_share_title">Dijelite glasovne poruke</string>
     <string name="guide_share_body">Podijelite glasovnu poruku ili videozapis iz Telegrama, WhatsAppa ili aplikacije Datoteke s aplikacijom Ramble i riječi će se zapisati na ovom telefonu, bez interneta.</string>
     <string name="guide_dictionary_body">Dodajte imena, pojmove i isječke u Postavkama pod Rječnik.</string>

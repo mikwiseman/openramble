@@ -84,8 +84,6 @@
     <string name="take_write_again">Prepísať znova</string>
     <string name="take_share_audio">Zdieľať zvuk</string>
     <string name="take_share_text">Zdieľať text</string>
-    <string name="take_delete_title">Vymazať tento diktát?</string>
-    <string name="take_delete_body">Slová aj zvukový záznam sa z tohto telefónu vymažú.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Klávesnica Ramble</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">Zapnite Ramble v nastaveniach klávesnice Androidu. Prepnite na ňu vždy, keď chcete diktovať priamo do Telegramu, WhatsAppu, Slacku, Gmailu alebo poznámok.</string>
     <string name="guide_clean_title">Bez vaty, s porozumením príkazom</string>
     <string name="guide_clean_body">Keď hovoríte po anglicky alebo po rusky, výplňové slová a dvakrát povedané slová sa odstránia a nič sa nepreformuluje. Fráza „scratch that“ vezme späť predchádzajúcu vetu, „new paragraph“ začne odsek a „bullet point“ začne položku zoznamu. Po rusky povedzte „отмени последнее“, „новый абзац“ alebo „новый пункт“. Dlhá pauza po vete začne nový odsek v akomkoľvek jazyku.</string>
-    <string name="guide_words_title">Klepnite na slovo a vypočujte si ho</string>
-    <string name="guide_words_body">Každý diktát si ponecháva zvukový záznam v tomto telefóne, kým ho nevymažete. Otvorte diktát a klepnite na ľubovoľné slovo, aby ste si záznam vypočuli od toho miesta.</string>
+    <string name="guide_words_title">Klepnutím na slovo si ho vypočujete alebo opravíte</string>
+    <string name="guide_words_body">Zvukový záznam diktátu zostáva v tomto telefóne tak dlho, ako si zvolíte v Nastaveniach.</string>
     <string name="guide_share_title">Zdieľajte hlasové správy</string>
     <string name="guide_share_body">Zdieľajte hlasovú správu alebo video z Telegramu, WhatsAppu či Súborov do Ramble a slová sa zapíšu priamo v tomto telefóne, bez internetu.</string>
     <string name="guide_dictionary_body">Pridajte mená, termíny a úryvky v Nastaveniach v časti Slovník.</string>

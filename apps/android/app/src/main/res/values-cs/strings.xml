@@ -84,8 +84,6 @@
     <string name="take_write_again">Přepsat znovu</string>
     <string name="take_share_audio">Sdílet zvuk</string>
     <string name="take_share_text">Sdílet text</string>
-    <string name="take_delete_title">Smazat toto diktování?</string>
-    <string name="take_delete_body">Slova i nahrávka se z tohoto telefonu smažou.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Klávesnice Ramble</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">Zapněte Ramble v nastavení klávesnice systému Android. Přepněte na ni, kdykoli chcete diktovat přímo do Telegramu, WhatsAppu, Slacku, Gmailu nebo poznámek.</string>
     <string name="guide_clean_title">Bez vaty, s porozuměním příkazům</string>
     <string name="guide_clean_body">Když mluvíte anglicky nebo rusky, zmizí výplňová slova a slova řečená dvakrát, vaše formulace ale zůstanou. Řekněte „scratch that“ a předchozí věta zmizí, „new paragraph“ a začne nový odstavec, nebo „bullet point“ a začne nová položka seznamu. Rusky řekněte „отмени последнее“, „новый абзац“ nebo „новый пункт“. Dlouhá pauza po větě začne nový odstavec v jakémkoli jazyce.</string>
-    <string name="guide_words_title">Klepnutím na libovolné slovo si ho poslechnete</string>
-    <string name="guide_words_body">U každého diktování zůstává nahrávka v tomto telefonu, dokud ho nesmažete. Otevřete diktování a klepnutím na libovolné slovo si poslechnete nahrávku od toho místa.</string>
+    <string name="guide_words_title">Klepnutím na slovo si ho poslechnete nebo opravíte</string>
+    <string name="guide_words_body">Nahrávka diktování zůstává v tomto telefonu tak dlouho, jak si zvolíte v Nastavení.</string>
     <string name="guide_share_title">Sdílejte hlasové zprávy</string>
     <string name="guide_share_body">Sdílejte do Ramble hlasovou zprávu nebo video z Telegramu, WhatsAppu nebo Souborů a slova se zapíšou v tomto telefonu, bez internetu.</string>
     <string name="guide_dictionary_body">Přidejte jména, termíny a úryvky v Nastavení v sekci Slovník.</string>

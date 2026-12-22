@@ -82,8 +82,6 @@
     <string name="take_write_again">Transcrire à nouveau</string>
     <string name="take_share_audio">Partager l’audio</string>
     <string name="take_share_text">Partager le texte</string>
-    <string name="take_delete_title">Supprimer cette dictée ?</string>
-    <string name="take_delete_body">Le texte et l’audio seront supprimés de ce téléphone.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Clavier Ramble</string>
@@ -122,11 +120,11 @@
     <string name="guide_keyboard_body">Activez Ramble dans les paramètres du clavier Android. Passez-y dès que vous voulez dicter directement dans Telegram, WhatsApp, Slack, Gmail ou vos notes.</string>
     <string name="guide_clean_title">Mots de remplissage supprimés, commandes comprises</string>
     <string name="guide_clean_body">Quand vous parlez anglais ou russe, les hésitations et les mots répétés sont supprimés, et rien n’est reformulé. Dites « scratch that » pour effacer la phrase précédente, « new paragraph » pour commencer un paragraphe ou « bullet point » pour commencer un élément de liste. En russe, dites « отмени последнее », « новый абзац » ou « новый пункт ». Dans toutes les langues, une longue pause après une phrase commence un nouveau paragraphe.</string>
-    <string name="guide_words_title">Appuyez sur un mot pour l’écouter</string>
-    <string name="guide_words_body">Chaque dictée garde son audio sur ce téléphone jusqu’à ce que vous la supprimiez. Ouvrez une dictée et appuyez sur un mot pour écouter l’audio à partir de ce moment.</string>
+    <string name="guide_words_title">Appuyez sur un mot pour l’écouter ou le corriger</string>
+    <string name="guide_words_body">L’audio d’une dictée reste sur ce téléphone aussi longtemps que vous le choisissez dans Paramètres.</string>
     <string name="guide_share_title">Partager des messages vocaux</string>
     <string name="guide_share_body">Partagez un message vocal ou une vidéo depuis Telegram, WhatsApp ou Fichiers avec Ramble : le texte est transcrit sur ce téléphone, sans Internet.</string>
-    <string name="guide_dictionary_body">Ajoutez des noms, termes et extraits dans Réglages, sous Dictionnaire.</string>
+    <string name="guide_dictionary_body">Ajoutez des noms, termes et extraits dans Paramètres, sous Dictionnaire.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Continuer</string>
@@ -249,7 +247,7 @@
     <string name="teach_counter">%1$d sur 12 s</string>
     <string name="settings_voice_lock_active_mic">Activé. Suit votre voix sur %1$s.</string>
     <string name="teach_phone_mic">Micro du téléphone</string>
-    <string name="teach_privacy">Votre profil vocal fait environ 1 Ko. Il reste sur ce téléphone et vous pouvez le supprimer dans les Réglages.</string>
+    <string name="teach_privacy">Votre profil vocal fait environ 1 Ko. Il reste sur ce téléphone et vous pouvez le supprimer dans Paramètres.</string>
     <string name="action_download">Télécharger</string>
     <string name="first_run_almost_ready">Presque prêt</string>
     <string name="first_run_see_all">Voir tout ce que Ramble sait faire</string>

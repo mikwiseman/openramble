@@ -84,8 +84,6 @@
     <string name="take_write_again">Ponovno prepiši</string>
     <string name="take_share_audio">Deli zvok</string>
     <string name="take_share_text">Deli besedilo</string>
-    <string name="take_delete_title">Želite izbrisati ta narek?</string>
-    <string name="take_delete_body">Besede in posnetek bodo odstranjeni s tega telefona.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tipkovnica Ramble</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">V nastavitvah tipkovnice v Androidu vklopite Ramble. Preklopite nanjo, kadar koli želite narekovati neposredno v Telegram, WhatsApp, Slack, Gmail ali zapiske.</string>
     <string name="guide_clean_title">Brez mašil, z razumevanjem ukazov</string>
     <string name="guide_clean_body">Ko govorite angleško ali rusko, mašila in dvakrat izrečene besede odpadejo, nič pa ni preoblikovano. Recite „scratch that“, da prekličete prejšnji stavek, „new paragraph“, da začnete odstavek, ali „bullet point“, da začnete novo točko seznama. Rusko recite „отмени последнее“, „новый абзац“ ali „новый пункт“. Dolg premor po stavku v vsakem jeziku začne nov odstavek.</string>
-    <string name="guide_words_title">Tapnite katero koli besedo, da jo slišite</string>
-    <string name="guide_words_body">Vsak narek hrani svoj posnetek na tem telefonu, dokler ga ne izbrišete. Odprite narek in tapnite katero koli besedo, da slišite posnetek od tistega trenutka.</string>
+    <string name="guide_words_title">Tapnite besedo, da jo slišite ali popravite</string>
+    <string name="guide_words_body">Posnetek nareka ostane na tem telefonu tako dolgo, kot izberete v Nastavitvah.</string>
     <string name="guide_share_title">Delite glasovna sporočila</string>
     <string name="guide_share_body">Glasovno sporočilo ali video iz aplikacij Telegram, WhatsApp ali Datoteke delite z Ramble in njegove besede se zapišejo kar na tem telefonu, brez interneta.</string>
     <string name="guide_dictionary_body">Dodajte imena, izraze in izrezke v Nastavitvah pod Slovar.</string>

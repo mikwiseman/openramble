@@ -82,8 +82,6 @@
     <string name="take_write_again">Opnieuw transcriberen</string>
     <string name="take_share_audio">Audio delen</string>
     <string name="take_share_text">Tekst delen</string>
-    <string name="take_delete_title">Dit dictaat verwijderen?</string>
-    <string name="take_delete_body">De tekst en de opname worden van deze telefoon verwijderd.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-toetsenbord</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Zet Ramble aan in de toetsenbordinstellingen van Android. Schakel ernaar over als je rechtstreeks in Telegram, WhatsApp, Slack, Gmail of je notities wilt dicteren.</string>
     <string name="guide_clean_title">Stopwoorden weg, opdrachten begrepen</string>
     <string name="guide_clean_body">Als je Engels of Russisch spreekt, verdwijnen stopwoorden en dubbel gezegde woorden, en wordt er niets herschreven. Zeg “scratch that” om de zin ervoor terug te nemen, “new paragraph” om een alinea te beginnen of “bullet point” voor een nieuw punt in een lijst. In het Russisch zeg je “отмени последнее”, “новый абзац” of “новый пункт”. Een lange pauze na een zin begint in elke taal een nieuwe alinea.</string>
-    <string name="guide_words_title">Tik op een woord om het te horen</string>
-    <string name="guide_words_body">Elk dictaat houdt zijn opname op deze telefoon tot je het verwijdert. Open een dictaat en tik op een woord om de opname vanaf dat moment te horen.</string>
+    <string name="guide_words_title">Tik op een woord om het te horen of te verbeteren</string>
+    <string name="guide_words_body">De opname van een dictaat blijft op deze telefoon zolang je kiest in Instellingen.</string>
     <string name="guide_share_title">Spraakberichten delen</string>
     <string name="guide_share_body">Deel een spraakbericht of video vanuit Telegram, WhatsApp of Bestanden met Ramble, en de woorden worden op deze telefoon opgeschreven, zonder internet.</string>
     <string name="guide_dictionary_body">Voeg namen, termen en fragmenten toe in Instellingen onder Woordenboek.</string>

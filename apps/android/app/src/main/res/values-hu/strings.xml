@@ -82,8 +82,6 @@
     <string name="take_write_again">Átírás újra</string>
     <string name="take_share_audio">Hang megosztása</string>
     <string name="take_share_text">Szöveg megosztása</string>
-    <string name="take_delete_title">Törli ezt a diktálást?</string>
-    <string name="take_delete_body">A szöveg és a hangfelvétel törlődik erről a telefonról.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble billentyűzet</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Kapcsolja be a Ramble-t az Android billentyűzetbeállításaiban. Váltson rá, amikor közvetlenül a Telegramba, a WhatsAppba, a Slackbe, a Gmailbe vagy a jegyzeteibe szeretne diktálni.</string>
     <string name="guide_clean_title">Töltelékszavak eltávolítva, parancsok felismerve</string>
     <string name="guide_clean_body">Ha angolul vagy oroszul beszél, a töltelékszavak és a kétszer kimondott szavak kimaradnak, a megfogalmazás pedig nem változik. Mondja ki: „scratch that”, és az előző mondat törlődik, „new paragraph”, és új bekezdés kezdődik, vagy „bullet point”, és új listaelem kezdődik. Oroszul: „отмени последнее”, „новый абзац” vagy „новый пункт”. Ha egy mondat után hosszabb szünetet tart, bármely nyelven új bekezdés kezdődik.</string>
-    <string name="guide_words_title">Koppintson bármelyik szóra, és meghallgathatja</string>
-    <string name="guide_words_body">Minden diktálás hangja a telefonon marad, amíg nem törli. Nyisson meg egy diktálást, és koppintson bármelyik szóra: a hangfelvétel attól a pillanattól szólal meg.</string>
+    <string name="guide_words_title">Koppintson egy szóra, hogy meghallgassa vagy kijavítsa</string>
+    <string name="guide_words_body">A diktálás hangja addig marad ezen a telefonon, ameddig a Beállításokban megadja.</string>
     <string name="guide_share_title">Hangüzenetek megosztása</string>
     <string name="guide_share_body">Ossza meg a Ramble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
     <string name="guide_dictionary_body">Adjon hozzá neveket, kifejezéseket és szövegrészleteket a Beállítások Szótár részében.</string>

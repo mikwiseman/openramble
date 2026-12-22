@@ -82,8 +82,6 @@
     <string name="take_write_again">Litteroi uudelleen</string>
     <string name="take_share_audio">Jaa ääni</string>
     <string name="take_share_text">Jaa teksti</string>
-    <string name="take_delete_title">Poistetaanko tämä sanelu?</string>
-    <string name="take_delete_body">Sanat ja ääni poistetaan tästä puhelimesta.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-näppäimistö</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Ota Ramble käyttöön Androidin näppäimistöasetuksissa. Vaihda siihen aina, kun haluat sanella suoraan Telegramiin, WhatsAppiin, Slackiin, Gmailiin tai muistiinpanoihin.</string>
     <string name="guide_clean_title">Täytesanat poistettu, komennot tunnistettu</string>
     <string name="guide_clean_body">Kun puhut englantia tai venäjää, täytesanat ja kahdesti sanotut sanat poistuvat, eikä sanamuotoja muuteta. Sano ”scratch that”, niin edellinen lause perutaan, ”new paragraph”, niin alkaa uusi kappale, tai ”bullet point”, niin alkaa uusi luettelon kohta. Venäjäksi sano ”отмени последнее”, ”новый абзац” tai ”новый пункт”. Pitkä tauko lauseen jälkeen aloittaa uuden kappaleen millä kielellä tahansa.</string>
-    <string name="guide_words_title">Napauta sanaa, niin kuulet sen</string>
-    <string name="guide_words_body">Jokaisen sanelun ääni säilyy tässä puhelimessa, kunnes poistat sen. Avaa sanelu ja napauta mitä tahansa sanaa, niin kuulet äänen siitä kohdasta.</string>
+    <string name="guide_words_title">Napauta sanaa, niin kuulet tai korjaat sen</string>
+    <string name="guide_words_body">Sanelun ääni säilyy tässä puhelimessa niin kauan kuin valitset Asetuksissa.</string>
     <string name="guide_share_title">Ääniviestit tekstiksi</string>
     <string name="guide_share_body">Jaa ääniviesti tai video Ramblelle Telegramista, WhatsAppista tai Files-sovelluksesta, niin sen puhe muutetaan tekstiksi tässä puhelimessa ilman internetyhteyttä.</string>
     <string name="guide_dictionary_body">Lisää nimet, termit ja katkelmat Asetusten Sanakirja-kohdassa.</string>

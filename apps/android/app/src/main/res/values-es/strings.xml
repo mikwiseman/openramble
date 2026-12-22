@@ -82,8 +82,6 @@
     <string name="take_write_again">Transcribir de nuevo</string>
     <string name="take_share_audio">Compartir audio</string>
     <string name="take_share_text">Compartir texto</string>
-    <string name="take_delete_title">¿Eliminar este dictado?</string>
-    <string name="take_delete_body">Las palabras y el audio se eliminarán de este teléfono.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Teclado Ramble</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Activa Ramble en los ajustes del teclado de Android. Cámbiate a él cuando quieras dictar directamente en Telegram, WhatsApp, Slack, Gmail o tus notas.</string>
     <string name="guide_clean_title">Sin muletillas, con comandos</string>
     <string name="guide_clean_body">Cuando hablas en inglés o en ruso, se eliminan las muletillas y las palabras dichas dos veces, sin cambiar nada de lo que dices. Di «scratch that» para retirar la frase anterior, «new paragraph» para empezar un párrafo o «bullet point» para empezar un elemento de lista. En ruso, di «отмени последнее», «новый абзац» o «новый пункт». En cualquier idioma, una pausa larga después de una frase empieza un párrafo nuevo.</string>
-    <string name="guide_words_title">Toca cualquier palabra para escucharla</string>
-    <string name="guide_words_body">Cada dictado conserva su audio en este teléfono hasta que lo eliminas. Abre un dictado y toca cualquier palabra para escuchar el audio desde ese momento.</string>
+    <string name="guide_words_title">Toca cualquier palabra para escucharla o corregirla</string>
+    <string name="guide_words_body">El audio de un dictado se queda en este teléfono el tiempo que elijas en Ajustes.</string>
     <string name="guide_share_title">Comparte mensajes de voz</string>
     <string name="guide_share_body">Comparte con Ramble un mensaje de voz o un vídeo de Telegram, WhatsApp o Archivos, y sus palabras se escribirán en este teléfono, sin internet.</string>
     <string name="guide_dictionary_body">Añade nombres, términos y fragmentos en Ajustes, en Diccionario.</string>

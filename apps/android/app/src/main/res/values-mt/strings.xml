@@ -85,8 +85,6 @@
     <string name="take_write_again">Ittraskrivi mill-ġdid</string>
     <string name="take_share_audio">Aqsam l-awdjo</string>
     <string name="take_share_text">Aqsam it-test</string>
-    <string name="take_delete_title">Tħassar din id-dettatura?</string>
-    <string name="take_delete_body">Il-kliem u r-reġistrazzjoni jitneħħew minn dan it-telefon.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tastiera Ramble</string>
@@ -128,11 +126,11 @@
     <string name="guide_keyboard_body">Ixgħel Ramble fl-issettjar tat-tastiera ta\' Android. Aqleb għaliha meta trid tiddetta dritt f\'Telegram, WhatsApp, Slack, Gmail jew fin-noti.</string>
     <string name="guide_clean_title">Kliem żejjed imneħħi, kmandi mifhuma</string>
     <string name="guide_clean_body">Meta titkellem bl-Ingliż jew bir-Russu, il-kliem żejjed u l-kliem li jingħad darbtejn jitneħħew, u xejn ma jinkiteb b\'mod ieħor. Għid “scratch that” biex tirtira s-sentenza ta\' qabel, “new paragraph” biex tibda paragrafu, jew “bullet point” biex tibda punt f\'lista. Bir-Russu, għid “отмени последнее”, “новый абзац” jew “новый пункт”. Pawża twila wara sentenza tibda paragrafu ġdid f\'kull lingwa.</string>
-    <string name="guide_words_title">Agħfas fuq kwalunkwe kelma biex tismagħha</string>
-    <string name="guide_words_body">Kull dettatura żżomm ir-reġistrazzjoni tagħha fuq dan it-telefon sakemm tħassarha. Iftaħ dettatura u agħfas fuq kwalunkwe kelma biex tisma\' r-reġistrazzjoni minn dak il-mument.</string>
+    <string name="guide_words_title">Agħfas fuq kelma biex tismagħha jew tikkoreġiha</string>
+    <string name="guide_words_body">Ir-reġistrazzjoni ta’ dettatura tibqa’ fuq dan it-telefon għaż-żmien li tagħżel f’Issettjar.</string>
     <string name="guide_share_title">Aqsam messaġġi bil-vuċi</string>
     <string name="guide_share_body">Aqsam messaġġ bil-vuċi jew vidjo minn Telegram, WhatsApp jew Files ma\' Ramble, u l-kliem tiegħu jinkiteb fuq dan it-telefon, mingħajr internet.</string>
-    <string name="guide_dictionary_body">Żid ismijiet, termini u frammenti f’Settings, taħt Dizzjunarju.</string>
+    <string name="guide_dictionary_body">Żid ismijiet, termini u frammenti f’Issettjar, taħt Dizzjunarju.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Kompli</string>
@@ -255,7 +253,7 @@
     <string name="teach_counter">%1$d minn 12 s</string>
     <string name="settings_voice_lock_active_mic">Mixgħul. Isegwi l-vuċi tiegħek fuq %1$s.</string>
     <string name="teach_phone_mic">Mikrofonu tat-telefown</string>
-    <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru fis-Settings.</string>
+    <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru f’Issettjar.</string>
     <string name="action_download">Niżżel</string>
     <string name="first_run_almost_ready">Kważi lest</string>
     <string name="first_run_see_all">Ara dak kollu li jista’ jagħmel Ramble</string>

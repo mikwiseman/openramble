@@ -82,8 +82,6 @@
     <string name="take_write_again">Erneut transkribieren</string>
     <string name="take_share_audio">Audio teilen</string>
     <string name="take_share_text">Text teilen</string>
-    <string name="take_delete_title">Dieses Diktat löschen?</string>
-    <string name="take_delete_body">Text und Aufnahme werden von diesem Smartphone entfernt.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-Tastatur</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Aktiviere Ramble in den Tastatureinstellungen von Android. Wechsle zu dieser Tastatur, wann immer du direkt in Telegram, WhatsApp, Slack, Gmail oder Notizen diktieren willst.</string>
     <string name="guide_clean_title">Füllwörter entfernt, Befehle verstanden</string>
     <string name="guide_clean_body">Wenn du Englisch oder Russisch sprichst, werden Füllwörter und doppelt gesagte Wörter entfernt, und nichts wird umformuliert. Sag „scratch that“, um den Satz davor zurückzunehmen, „new paragraph“ für einen neuen Absatz oder „bullet point“ für einen neuen Listenpunkt. Auf Russisch sagst du „отмени последнее“, „новый абзац“ oder „новый пункт“. Eine lange Pause nach einem Satz beginnt in jeder Sprache einen neuen Absatz.</string>
-    <string name="guide_words_title">Tippe auf ein Wort, um es zu hören</string>
-    <string name="guide_words_body">Jedes Diktat behält seine Aufnahme auf diesem Smartphone, bis du es löschst. Öffne ein Diktat und tippe auf ein Wort, um die Aufnahme ab dieser Stelle zu hören.</string>
+    <string name="guide_words_title">Tippe auf ein Wort, um es zu hören oder zu korrigieren</string>
+    <string name="guide_words_body">Die Aufnahme eines Diktats bleibt so lange auf diesem Smartphone, wie du es in den Einstellungen festlegst.</string>
     <string name="guide_share_title">Sprachnachrichten teilen</string>
     <string name="guide_share_body">Teile eine Sprachnachricht oder ein Video aus Telegram, WhatsApp oder Dateien mit Ramble. Der Text wird dann auf diesem Smartphone aufgeschrieben, ohne Internet.</string>
     <string name="guide_dictionary_body">Füge Namen, Begriffe und Textbausteine in den Einstellungen unter Wörterbuch hinzu.</string>

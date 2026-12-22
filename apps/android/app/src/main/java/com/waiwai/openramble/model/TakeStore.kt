@@ -41,6 +41,9 @@ class TakeStore(
     /** The recording that is paused now. It is written down, so that nothing is lost if the app is ended. */
     private var held: Take? = null
 
+    /** The take that was deleted last, whole, for as long as it can be put back. */
+    private var removed: Take? = null
+
     /** The list could not be read, so a file that is not in it proves nothing. */
     private var listUnreadable = false
 
@@ -106,6 +109,10 @@ class TakeStore(
 
     fun take(id: String): Take? =
         _takes.value.firstOrNull { it.id == id } ?: _temporary.value.firstOrNull { it.id == id }
+
+    /** A take of the list, or the deleted one while it can be put back: what works on it goes on. */
+    @Synchronized
+    fun takeOrRemoved(id: String): Take? = take(id) ?: removed?.takeIf { it.id == id }
 
     fun isTemporary(id: String): Boolean = _temporary.value.any { it.id == id }
 
@@ -176,6 +183,10 @@ class TakeStore(
             return
         }
         load()
+        if (removed?.id == id) {
+            removed = removed?.let(transform)
+            return
+        }
         val updated = _takes.value.map { if (it.id == id) transform(it) else it }
         commit(updated)
     }
@@ -194,9 +205,45 @@ class TakeStore(
         existing?.let { deleteAudio(listOf(it)) }
     }
 
+    /**
+     * Deletes a take, which [putBack] can undo until [forgetRemoved], or until the next one is removed.
+     * If the app is ended before that, it stays deleted. False when there is no such take.
+     */
+    @Synchronized
+    fun remove(id: String): Boolean {
+        load()
+        forgetRemoved()
+        val take = _takes.value.firstOrNull { it.id == id } ?: return false
+        commit(_takes.value.filterNot { it.id == id })
+        removed = take
+        // Sound that is being written down now is still needed under its name.
+        if (take.state != TakeState.WRITING) take.audioFileName?.let { name -> disk.execute { setAside(File(rootDir, name)) } }
+        return true
+    }
+
+    /** Puts the take that was removed last back, as it was. */
+    @Synchronized
+    fun putBack() {
+        val take = removed ?: return
+        removed = null
+        take.audioFileName?.let { name -> disk.execute { takeBack(File(rootDir, TEMPORARY + name)) } }
+        commit(_takes.value + take)
+    }
+
+    @Synchronized
+    fun forgetRemoved() {
+        val take = removed ?: return
+        removed = null
+        take.audioFileName?.let { name ->
+            deleteLater(File(rootDir, name))
+            deleteLater(File(rootDir, TEMPORARY + name))
+        }
+    }
+
     @Synchronized
     fun clearAll() {
         load()
+        forgetRemoved()
         val old = _takes.value
         commit(emptyList())
         deleteAudio(old)

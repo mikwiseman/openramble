@@ -2,6 +2,7 @@ package com.waiwai.openramble.model
 
 import android.content.Context
 import android.net.Uri
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.StringRes
 import com.waiwai.openramble.R
 import com.waiwai.openramble.engine.NativeBridge
@@ -41,6 +42,7 @@ sealed interface Notice {
     data object Copied : Notice
     data object MicrophoneDenied : Notice
     data object DiscardUndo : Notice
+    data object DeleteUndo : Notice
     data class Message(val text: String) : Notice
     data class Error(val text: String) : Notice
 }
@@ -317,12 +319,34 @@ class DictationController(
         }
     }
 
+    /** Deletes a dictation at once. For a moment [undoDelete] brings it back with everything it had. */
     fun deleteTake(id: String) {
-        store.delete(id)
         if (_ui.value.stageResult?.id == id) {
             _ui.value = _ui.value.copy(stageResult = null)
         }
+        if (!store.remove(id)) return
+        val time = undoTime()
+        showNotice(Notice.DeleteUndo, time)
+        deleteJob?.cancel()
+        deleteJob = scope.launch {
+            delay(time)
+            store.forgetRemoved()
+        }
     }
+
+    fun undoDelete() {
+        deleteJob?.cancel()
+        store.putBack()
+        clearNotice()
+    }
+
+    /** Long enough to be seen and tapped, and longer for a person who told Android that they need more time. */
+    private fun undoTime(): Long = runCatching {
+        context.getSystemService(AccessibilityManager::class.java).getRecommendedTimeoutMillis(
+            UNDO_MS,
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
+        )
+    }.getOrDefault(UNDO_MS).toLong()
 
     fun clearAllTakes() {
         store.clearAll()
@@ -357,6 +381,7 @@ class DictationController(
     private var beingWritten = 0
     private var keptBadgeJob: Job? = null
     private var discardJob: Job? = null
+    private var deleteJob: Job? = null
     private var pendingDiscard: PendingDiscard? = null
 
     private data class PendingDiscard(
@@ -849,15 +874,16 @@ class DictationController(
         if (!wasIme && wavFile != null && wavFile.exists() && duration >= SHORTEST_SEC) {
             pendingDiscard = PendingDiscard(
                 id = id,
-                // Android may end the app before the five seconds are over.
+                // Android may end the app before the time to undo is over.
                 file = store.setAside(wavFile),
                 durationSec = duration,
                 deviceUid = deviceUid,
                 liveDraft = lastDraft,
             )
-            showNotice(Notice.DiscardUndo, 5_000L)
+            val time = undoTime()
+            showNotice(Notice.DiscardUndo, time)
             discardJob = scope.launch {
-                delay(5_000L)
+                delay(time)
                 finalizePendingDiscard()
             }
         } else {
@@ -942,7 +968,7 @@ class DictationController(
         scope.launch {
             try {
                 val duration = AudioDecoder.decodeToWav16k(context, uri, wavFile)
-                if (store.take(id) == null) {
+                if (store.takeOrRemoved(id) == null) {
                     // Closed or deleted while the file was still being read.
                     wavFile.delete()
                     return@launch
@@ -951,7 +977,7 @@ class DictationController(
                 transcribeTake(id, autoCopy = false)
             } catch (t: Throwable) {
                 wavFile.delete()
-                if (store.take(id) == null) return@launch
+                if (store.takeOrRemoved(id) == null) return@launch
                 val failure = AudioImportException.failureOf(t)
                 store.update(id) {
                     it.copy(
@@ -1115,7 +1141,7 @@ class DictationController(
         toneStyle: ToneStyle = settings.state.value.toneStyle,
         targetPackage: String? = null,
     ): String? {
-        val take = store.take(id) ?: return null
+        val take = store.takeOrRemoved(id) ?: return null
         val file = store.audioFileFor(take)
         if (file == null || !file.exists()) {
             store.update(id) { it.copy(state = TakeState.FAILED, failure = TakeFailure.RECORDING_MISSING) }
@@ -1500,5 +1526,6 @@ class DictationController(
 
     private companion object {
         const val SHORTEST_SEC = 0.25
+        const val UNDO_MS = 5_000
     }
 }

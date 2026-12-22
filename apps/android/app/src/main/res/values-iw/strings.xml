@@ -83,8 +83,6 @@
     <string name="take_write_again">תמלל שוב</string>
     <string name="take_share_audio">שיתוף השמע</string>
     <string name="take_share_text">שיתוף הטקסט</string>
-    <string name="take_delete_title">למחוק את ההכתבה הזו?</string>
-    <string name="take_delete_body">המילים וההקלטה יימחקו מהטלפון הזה.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">מקלדת Ramble</string>
@@ -124,8 +122,8 @@
     <string name="guide_keyboard_body">מפעילים את Ramble בהגדרות המקלדת של Android, ועוברים אליה בכל פעם שרוצים להכתיב ישירות ב-Telegram, ב-WhatsApp, ב-Slack, ב-Gmail או בפתקים.</string>
     <string name="guide_clean_title">מילות מילוי מוסרות, פקודות מובנות</string>
     <string name="guide_clean_body">כשמדברים אנגלית או רוסית, מילות מילוי ומילים שנאמרו פעמיים נמחקות, ושום דבר לא מנוסח מחדש. אומרים ״scratch that״ כדי לבטל את המשפט הקודם, ״new paragraph״ כדי להתחיל פסקה, או ״bullet point״ כדי להתחיל פריט ברשימה. ברוסית אומרים ״отмени последнее״, ״новый абзац״ או ״новый пункт״. שתיקה ארוכה אחרי משפט מתחילה פסקה חדשה בכל שפת הכתבה.</string>
-    <string name="guide_words_title">מקישים על מילה כדי לשמוע אותה</string>
-    <string name="guide_words_body">ההקלטה של כל הכתבה נשמרת בטלפון הזה עד שמוחקים אותה. פותחים הכתבה ומקישים על מילה כדי לשמוע את ההקלטה מאותו רגע.</string>
+    <string name="guide_words_title">מקישים על מילה כדי לשמוע או לתקן אותה</string>
+    <string name="guide_words_body">ההקלטה של הכתבה נשארת בטלפון הזה למשך הזמן שבוחרים בהגדרות.</string>
     <string name="guide_share_title">הודעות קוליות לטקסט</string>
     <string name="guide_share_body">משתפים עם Ramble הודעה קולית או סרטון מ-Telegram, מ-WhatsApp או מ״קבצים״, והמילים נכתבות בטלפון הזה, בלי אינטרנט.</string>
     <string name="guide_dictionary_body">הוסיפו שמות, מונחים וקיצורים בהגדרות, תחת מילון.</string>

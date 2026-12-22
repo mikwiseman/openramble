@@ -84,8 +84,6 @@
     <string name="take_write_again">Расшифровать снова</string>
     <string name="take_share_audio">Поделиться аудио</string>
     <string name="take_share_text">Поделиться текстом</string>
-    <string name="take_delete_title">Удалить эту диктовку?</string>
-    <string name="take_delete_body">Текст и аудио будут удалены с этого телефона.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Клавиатура Ramble</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">Включите Ramble в настройках клавиатуры Android. Переключайтесь на неё, когда хотите диктовать прямо в Telegram, WhatsApp, Slack, Gmail или заметки.</string>
     <string name="guide_clean_title">Без слов-паразитов, с командами</string>
     <string name="guide_clean_body">Слова-паразиты и повторы убираются, но смысл не переписывается. Скажите «отмени последнее», чтобы убрать последнее предложение, «новый абзац» для абзаца или «новый пункт» для списка. По-английски — “scratch that”, “new paragraph” или “bullet point”.</string>
-    <string name="guide_words_title">Нажмите на слово, чтобы услышать его</string>
-    <string name="guide_words_body">Каждая диктовка хранит аудио на этом телефоне, пока вы её не удалите. Откройте диктовку и нажмите на любое слово, чтобы услышать этот момент.</string>
+    <string name="guide_words_title">Нажмите на слово, чтобы услышать или исправить его</string>
+    <string name="guide_words_body">Аудио диктовки хранится на этом телефоне столько, сколько вы выберете в Настройках.</string>
     <string name="guide_share_title">Голосовые сообщения в текст</string>
     <string name="guide_share_body">Поделитесь голосовым сообщением или видео из Telegram, WhatsApp или «Файлов» с Ramble, и слова будут записаны прямо на телефоне, без интернета.</string>
     <string name="guide_dictionary_body">Добавьте имена, термины и сниппеты в Настройках, в разделе Словарь.</string>

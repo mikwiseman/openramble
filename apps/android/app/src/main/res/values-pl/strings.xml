@@ -84,8 +84,6 @@
     <string name="take_write_again">Transkrybuj ponownie</string>
     <string name="take_share_audio">Udostępnij nagranie</string>
     <string name="take_share_text">Udostępnij tekst</string>
-    <string name="take_delete_title">Usunąć to dyktowanie?</string>
-    <string name="take_delete_body">Słowa i nagranie zostaną usunięte z tego telefonu.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Klawiatura Ramble</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">Włącz Ramble w ustawieniach klawiatury Androida. Przełączaj się na nią, gdy chcesz dyktować prosto w aplikacjach Telegram, WhatsApp, Slack, Gmail lub Notatki.</string>
     <string name="guide_clean_title">Usunięte wypełniacze, zrozumiałe polecenia</string>
     <string name="guide_clean_body">Gdy mówisz po angielsku lub rosyjsku, wypełniacze i powtórzone słowa znikają, a Twoje sformułowania zostają bez zmian. Powiedz „scratch that”, aby cofnąć poprzednie zdanie, „new paragraph”, aby zacząć akapit, lub „bullet point”, aby zacząć punkt listy. Po rosyjsku powiedz „отмени последнее”, „новый абзац” lub „новый пункт”. Dłuższa pauza po zdaniu zaczyna nowy akapit w każdym języku.</string>
-    <string name="guide_words_title">Kliknij dowolne słowo, aby je usłyszeć</string>
-    <string name="guide_words_body">Nagranie każdego dyktowania zostaje na tym telefonie, dopóki go nie usuniesz. Otwórz dyktowanie i kliknij dowolne słowo, aby odsłuchać nagranie od tego miejsca.</string>
+    <string name="guide_words_title">Kliknij słowo, aby je usłyszeć lub poprawić</string>
+    <string name="guide_words_body">Nagranie dyktowania zostaje na tym telefonie tak długo, jak wybierzesz w Ustawieniach.</string>
     <string name="guide_share_title">Udostępniaj wiadomości głosowe</string>
     <string name="guide_share_body">Udostępnij do Ramble wiadomość głosową lub wideo z aplikacji Telegram, WhatsApp lub Pliki, a słowa zostaną zapisane na tym telefonie, bez internetu.</string>
     <string name="guide_dictionary_body">Dodaj nazwy, terminy i fragmenty w Ustawieniach w sekcji Słownik.</string>

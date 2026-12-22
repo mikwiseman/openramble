@@ -135,9 +135,9 @@
     <string name="setup_failed_damaged">The speech model is damaged. Download it again.</string>
 
     <!-- ===== One take on its own page ===== -->
-    <!-- Shown in place of a take that no longer exists. It is the take that is deleted. -->
+    <!-- Shown for a moment, beside “Undo”, after a take was deleted, and in place of a take that no longer exists. It is the take that is deleted. -->
     <string name="take_deleted">Deleted</string>
-    <string name="take_tap_word_hint">Tap any word to hear it or fix it.</string>
+    <string name="take_tap_word_hint">Tap a word to hear it or fix it.</string>
     <!-- On the page of a take that had no speech in it. -->
     <string name="take_nothing_heard">Nothing heard.</string>
     <!-- Button: turns the recording into words once more. -->
@@ -146,9 +146,6 @@
     <string name="take_share_audio">Share audio</string>
     <!-- Title of Android's share sheet for a take's words. -->
     <string name="take_share_text">Share text</string>
-    <!-- Title of a confirmation. -->
-    <string name="take_delete_title">Delete this dictation?</string>
-    <string name="take_delete_body">The text and its audio are deleted from this phone.</string>
 
     <!-- ===== Settings ===== -->
     <!-- Row title. OpenRamble Voice is the keyboard's name: keep it. -->
@@ -212,8 +209,8 @@
     <!-- The spoken phrases are what the person must say, in English or in Russian. Keep every one of them exactly as written and add no others; use your language's quotation marks around them. -->
     <string name="guide_clean_body">Fillers and repeats are removed. Nothing is reworded. Say “scratch that” to take back the last sentence, “new paragraph” for a new paragraph, or “bullet point” for a list item. In Russian, say «отмени последнее», «новый абзац» or «новый пункт».</string>
     <!-- Card title. -->
-    <string name="guide_words_title">Tap any word to hear it</string>
-    <string name="guide_words_body">Every dictation keeps its audio on this phone until you delete it. Open a dictation and tap any word to hear it from that moment.</string>
+    <string name="guide_words_title">Tap a word to hear it or fix it</string>
+    <string name="guide_words_body">The audio of a dictation stays on this phone for as long as you choose in Settings.</string>
     <!-- Card title. -->
     <string name="guide_share_title">Share voice messages</string>
     <string name="guide_share_body">Share a voice message or a video from Telegram, WhatsApp or Files with Ramble, and its words are written down on this phone, without the internet.</string>

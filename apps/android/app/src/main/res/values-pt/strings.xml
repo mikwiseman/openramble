@@ -82,8 +82,6 @@
     <string name="take_write_again">Transcrever novamente</string>
     <string name="take_share_audio">Compartilhar áudio</string>
     <string name="take_share_text">Compartilhar texto</string>
-    <string name="take_delete_title">Excluir este ditado?</string>
-    <string name="take_delete_body">As palavras e a gravação serão removidas deste celular.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Teclado Ramble</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Ative o Ramble nas configurações de teclado do Android. Mude para ele sempre que quiser ditar direto no Telegram, WhatsApp, Slack, Gmail ou no app de notas.</string>
     <string name="guide_clean_title">Sem palavras de preenchimento, com comandos</string>
     <string name="guide_clean_body">Quando você fala inglês ou russo, as muletas de linguagem e as palavras repetidas são removidas, e nada é reescrito. Diga “scratch that” para apagar a frase anterior, “new paragraph” para começar um parágrafo ou “bullet point” para começar um item de lista. Em russo, diga “отмени последнее”, “новый абзац” ou “новый пункт”. Uma pausa longa depois de uma frase começa um novo parágrafo em qualquer idioma.</string>
-    <string name="guide_words_title">Toque em qualquer palavra para ouvi-la</string>
-    <string name="guide_words_body">A gravação de cada ditado fica neste celular até você excluí-la. Abra um ditado e toque em qualquer palavra para ouvir a gravação a partir daquele momento.</string>
+    <string name="guide_words_title">Toque em uma palavra para ouvi-la ou corrigi-la</string>
+    <string name="guide_words_body">A gravação de um ditado fica neste celular pelo tempo que você escolher nas configurações.</string>
     <string name="guide_share_title">Compartilhe mensagens de voz</string>
     <string name="guide_share_body">Compartilhe uma mensagem de voz ou um vídeo do Telegram, do WhatsApp ou do app Arquivos com o Ramble, e as palavras serão escritas neste celular, sem internet.</string>
     <string name="guide_dictionary_body">Adicione nomes, termos e trechos nas configurações, em Dicionário.</string>

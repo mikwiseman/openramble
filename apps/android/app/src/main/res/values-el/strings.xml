@@ -82,8 +82,6 @@
     <string name="take_write_again">Απομαγνητοφώνηση ξανά</string>
     <string name="take_share_audio">Κοινοποίηση ήχου</string>
     <string name="take_share_text">Κοινοποίηση κειμένου</string>
-    <string name="take_delete_title">Διαγραφή αυτής της υπαγόρευσης;</string>
-    <string name="take_delete_body">Το κείμενο και η εγγραφή θα αφαιρεθούν από αυτό το τηλέφωνο.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Πληκτρολόγιο Ramble</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Ενεργοποιήστε το Ramble στις ρυθμίσεις πληκτρολογίου του Android. Αλλάξτε σε αυτό όποτε θέλετε να υπαγορεύσετε απευθείας στο Telegram, στο WhatsApp, στο Slack, στο Gmail ή στις σημειώσεις σας.</string>
     <string name="guide_clean_title">Χωρίς παραγεμίσματα, με εντολές</string>
     <string name="guide_clean_body">Όταν μιλάτε αγγλικά ή ρωσικά, οι λέξεις-γεμίσματα και οι λέξεις που λέγονται δύο φορές αφαιρούνται, χωρίς να αλλάζει η διατύπωσή σας. Πείτε «scratch that» για να σβήσετε την προηγούμενη πρόταση, «new paragraph» για νέα παράγραφο ή «bullet point» για νέο στοιχείο λίστας. Στα ρωσικά πείτε «отмени последнее», «новый абзац» ή «новый пункт». Μια μεγάλη παύση μετά από μια πρόταση ξεκινά νέα παράγραφο σε κάθε γλώσσα.</string>
-    <string name="guide_words_title">Πατήστε μια λέξη για να την ακούσετε</string>
-    <string name="guide_words_body">Κάθε υπαγόρευση κρατά την εγγραφή της σε αυτό το τηλέφωνο μέχρι να τη διαγράψετε. Ανοίξτε μια υπαγόρευση και πατήστε μια λέξη για να ακούσετε την εγγραφή από εκείνο το σημείο.</string>
+    <string name="guide_words_title">Πατήστε μια λέξη για να την ακούσετε ή να τη διορθώσετε</string>
+    <string name="guide_words_body">Η εγγραφή μιας υπαγόρευσης μένει σε αυτό το τηλέφωνο για όσο επιλέξετε στις Ρυθμίσεις.</string>
     <string name="guide_share_title">Κοινοποίηση φωνητικών μηνυμάτων</string>
     <string name="guide_share_body">Κοινοποιήστε στο Ramble ένα φωνητικό μήνυμα ή ένα βίντεο από το Telegram, το WhatsApp ή τα Αρχεία και οι λέξεις του γράφονται σε αυτό το τηλέφωνο, χωρίς διαδίκτυο.</string>
     <string name="guide_dictionary_body">Προσθέστε ονόματα, όρους και αποσπάσματα στις Ρυθμίσεις, στο Λεξικό.</string>
