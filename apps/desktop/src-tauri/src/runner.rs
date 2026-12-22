@@ -9,7 +9,12 @@
 //! does not open for it. A hold is a new take: the waiting words are in
 //! History already, and the new take is the news. Which of the two a press
 //! is, its release decides, or `TAP_LIMIT` does. The same rule as the Mac's.
+//!
+//! Two quick presses let go of the key and keep listening: hands-free. So a
+//! tap waits out the moment in which a second one could follow before its take
+//! is dropped. A hold is over when the key comes up, with no wait.
 
+use crate::adapters::capture::MAXIMUM_TAKE_SECONDS;
 use crate::adapters::hotkey::Hotkey;
 use crate::adapters::inject::{self, Target};
 use crate::dictation::Dictation;
@@ -46,8 +51,28 @@ struct Key {
     /// a tap or a hold. The number tells one press from the next, so a timer
     /// from an earlier press cannot decide a later one.
     undecided: Option<u64>,
+    /// The key was tapped and its take still listens, for the second press
+    /// that would make it hands-free. Numbered like `undecided`.
+    tapped: Option<u64>,
+    /// The take in progress goes on until the next press.
+    hands_free: bool,
     presses: u64,
 }
+
+impl Key {
+    /// Forget the gesture. Its number stays, so that no timer of it decides
+    /// anything about the next one.
+    fn clear(&mut self) {
+        *self = Key {
+            presses: self.presses,
+            ..Key::default()
+        };
+    }
+}
+
+/// How much longer than the double-tap window a tap waits: the second press is
+/// counted by when it happened, and is handled a moment later.
+const TAP_SLACK: Duration = Duration::from_millis(50);
 
 impl Runner {
     pub fn new(dictation: Arc<Dictation>, block: Arc<TakeBlock>, hotkey: Hotkey) -> Arc<Self> {
@@ -85,10 +110,13 @@ impl Runner {
 
     /// The dictation key went down.
     ///
-    /// `second_tap` is a press inside the double-tap window. Hands-free is
-    /// not wired here, so on its own it starts nothing; over waiting words it
-    /// is a tap like any other.
+    /// `second_tap` is a press inside the double-tap window: the take the first
+    /// one opened goes hands-free. Over waiting words it is a tap like any
+    /// other, and where the first one opened no take it starts none.
     pub fn key_down(self: &Arc<Self>, second_tap: bool, target: Option<Target>) {
+        if second_tap && self.go_hands_free() {
+            return;
+        }
         self.key().target = target;
         match self.dictation.waiting() {
             // Copied words have nothing left to press: the key dictates again.
@@ -129,17 +157,114 @@ impl Runner {
             None => {
                 if !second_tap {
                     let _take = self.take();
+                    // A tap from before that is still listening is over.
+                    if self.key().tapped.take().is_some() {
+                        self.dictation.cancel();
+                    }
                     self.begin(Instant::now());
                 }
             }
         }
     }
 
-    /// The dictation key came up.
-    pub fn key_up(&self) {
+    /// The dictation key came up. A tap waits `after` for a second press; a
+    /// hold ends at once, and `after` is zero.
+    pub fn key_up(self: &Arc<Self>, after: Duration) {
         let _take = self.take();
+        let tap = {
+            let mut key = self.key();
+            if key.hands_free {
+                return;
+            }
+            let opened_a_take = key.recording_since.is_some() && key.undecided.is_none();
+            (opened_a_take && !after.is_zero()).then(|| {
+                key.presses += 1;
+                key.tapped = Some(key.presses);
+                key.presses
+            })
+        };
+        let Some(tap) = tap else {
+            return self.finish_take();
+        };
+        let this = Arc::clone(self);
+        std::thread::spawn(move || {
+            std::thread::sleep(after + TAP_SLACK);
+            let _take = this.take();
+            if this.key().tapped != Some(tap) {
+                return;
+            }
+            // Nobody pressed again. A tap is too short to have said anything.
+            this.key().clear();
+            this.dictation.cancel();
+            this.show_what_is_left();
+        });
+    }
+
+    /// Whether a hands-free take is running.
+    pub fn is_hands_free(&self) -> bool {
+        self.key().hands_free
+    }
+
+    /// The second press: the take that the first one opened goes on by itself.
+    /// `false` when there is none.
+    fn go_hands_free(self: &Arc<Self>) -> bool {
+        let _take = self.take();
+        let since = {
+            let mut key = self.key();
+            let (Some(_), Some(since)) = (key.tapped.take(), key.recording_since) else {
+                return false;
+            };
+            key.hands_free = true;
+            since
+        };
+        self.block
+            .show(Block::take(Mark::HandsFree, since.elapsed()));
+        // Nobody holds the key, so the limit of a take has to end it. What was
+        // heard is typed, as after a hold that long.
+        let limit = Duration::from_secs(MAXIMUM_TAKE_SECONDS as u64) + TAP_SLACK;
+        let this = Arc::clone(self);
+        std::thread::spawn(move || {
+            std::thread::sleep(limit.saturating_sub(since.elapsed()));
+            let _take = this.take();
+            let is_the_same = {
+                let key = this.key();
+                key.hands_free && key.recording_since == Some(since)
+            };
+            if is_the_same {
+                this.key().target = inject::target();
+                this.finish_take();
+            }
+        });
+        true
+    }
+
+    /// The press that ends a hands-free take. The words go where the person is
+    /// now, which need not be where they began.
+    pub fn stop_hands_free(&self, target: Option<Target>) {
+        let _take = self.take();
+        {
+            let mut key = self.key();
+            if !key.hands_free {
+                return;
+            }
+            key.target = target;
+        }
+        self.finish_take();
+    }
+
+    /// The app leaves with the microphone open: what was said so far is kept.
+    pub fn keep_running_take(&self) {
+        let _take = self.take();
+        self.key().clear();
+        self.dictation.keep_running_take();
+    }
+
+    /// The take is over: turn it into words. Called with the take held.
+    fn finish_take(&self) {
         let (was_tap, pressed_at, recorded, target) = {
             let mut key = self.key();
+            key.tapped = None;
+            key.hands_free = false;
             (
                 key.undecided.take().is_some(),
                 key.pressed_at.take(),
@@ -175,10 +300,9 @@ impl Runner {
         let _take = self.take();
         let was_down = {
             let mut key = self.key();
-            key.recording_since = None;
-            key.target = None;
-            key.undecided = None;
-            key.pressed_at.take().is_some()
+            let was_down = key.pressed_at.is_some();
+            key.clear();
+            was_down
         };
         self.dictation.cancel();
         if was_down {
@@ -360,7 +484,7 @@ mod tests {
         runner.key_down(false, None);
         assert!(key_is_drawn_down(&runner.block()));
 
-        runner.key_up();
+        runner.key_up(Duration::ZERO);
         assert_eq!(
             runner.block(),
             Block::Ending {
@@ -382,7 +506,7 @@ mod tests {
         let (runner, dictation, _) =
             runner_with_waiting_words(|words, _| clipboard_unusable(words), pastes, false);
         runner.key_down(false, None);
-        runner.key_up();
+        runner.key_up(Duration::ZERO);
         assert!(matches!(
             runner.block(),
             Block::Waiting {
@@ -403,7 +527,7 @@ mod tests {
         let (runner, dictation, _) =
             runner_with_waiting_words(|words, _| pastes(words), pastes, false);
         runner.key_down(true, None);
-        runner.key_up();
+        runner.key_up(Duration::ZERO);
         assert_eq!(dictation.waiting(), None);
     }
 
@@ -431,7 +555,7 @@ mod tests {
         runner.key_down(false, None);
         until("the hold", || dictation.waiting().is_none());
         until("the block to clear", || runner.block() == Block::Hidden);
-        runner.key_up();
+        runner.key_up(Duration::ZERO);
         assert_eq!(runner.block(), Block::Hidden);
     }
 
@@ -454,12 +578,103 @@ mod tests {
                 }
             )
         });
-        runner.key_up();
+        runner.key_up(Duration::ZERO);
         assert_eq!(dictation.waiting().expect("kept").words, "Ship it Friday.");
         runner.later();
         assert!(
             runner.block().shows_words(),
             "Later cannot drop them either"
+        );
+    }
+
+    /// A runner in the middle of a take, as far as the key knows: there is no
+    /// microphone in a test, so what it heard is nothing.
+    fn runner_with_a_take() -> (Arc<Runner>, Arc<Mutex<Vec<Block>>>) {
+        let (runner, dictation, drawn) =
+            runner_with_waiting_words(|words, _| pastes(words), pastes, false);
+        dictation.release_waiting();
+        let now = Instant::now();
+        {
+            let mut key = runner.key();
+            key.pressed_at = Some(now);
+            key.recording_since = Some(now);
+        }
+        (runner, drawn)
+    }
+
+    fn is_hands_free_block(block: &Block) -> bool {
+        matches!(
+            block,
+            Block::Take {
+                mark: Mark::HandsFree,
+                ..
+            }
+        )
+    }
+
+    const WINDOW: Duration = Duration::from_millis(40);
+
+    /// A press, a second one in time, and the key is free: the take goes on
+    /// through every release until the next press ends it.
+    #[test]
+    fn a_second_press_lets_go_of_the_key_and_the_next_one_ends_the_take() {
+        let (runner, _) = runner_with_a_take();
+        runner.key_up(Duration::from_secs(5));
+        assert!(!runner.is_hands_free());
+        runner.key_down(true, None);
+        assert!(runner.is_hands_free());
+        assert!(is_hands_free_block(&runner.block()));
+
+        runner.key_up(WINDOW);
+        std::thread::sleep(WINDOW + TAP_SLACK * 2);
+        assert!(runner.is_hands_free(), "a release means nothing now");
+        assert!(is_hands_free_block(&runner.block()));
+
+        runner.stop_hands_free(None);
+        assert!(!runner.is_hands_free());
+        assert_eq!(runner.block(), Block::Hidden);
+        assert!(runner.key().recording_since.is_none());
+    }
+
+    /// One tap says nothing, as before, only a moment later.
+    #[test]
+    fn a_tap_alone_drops_its_take() {
+        let (runner, drawn) = runner_with_a_take();
+        runner.key_up(WINDOW);
+        until("the tap to end", || runner.key().recording_since.is_none());
+        until("the block to clear", || {
+            drawn.lock().unwrap().last() == Some(&Block::Hidden)
+        });
+        // Too late for a second press.
+        runner.key_down(true, None);
+        assert!(!runner.is_hands_free());
+    }
+
+    /// Holding stays what it was: the release ends the take there and then.
+    #[test]
+    fn a_hold_ends_at_its_release() {
+        let (runner, _) = runner_with_a_take();
+        runner.key_up(Duration::ZERO);
+        assert!(runner.key().recording_since.is_none());
+        assert_eq!(runner.block(), Block::Hidden);
+    }
+
+    /// A tap that pasted waiting words opened no take, so a second press has
+    /// none to go on with, and must not open a microphone nobody asked for.
+    #[test]
+    fn a_second_press_after_a_paste_does_not_start_listening() {
+        let (runner, dictation, _) =
+            runner_with_waiting_words(|words, _| pastes(words), pastes, false);
+        runner.key_down(false, None);
+        runner.key_up(WINDOW);
+        assert_eq!(dictation.waiting(), None);
+        runner.key_down(true, None);
+        assert!(!runner.is_hands_free());
+        assert_eq!(
+            runner.block(),
+            Block::Ending {
+                ending: Ending::Pasted
+            }
         );
     }
 
@@ -470,7 +685,7 @@ mod tests {
         let (runner, _, _) =
             runner_with_waiting_words(|words, _| clipboard_unusable(words), pastes, false);
         runner.later();
-        runner.key_up();
+        runner.key_up(Duration::ZERO);
         assert_eq!(
             runner.block(),
             Block::Ending {

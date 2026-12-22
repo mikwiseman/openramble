@@ -47,12 +47,17 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
             let wanted = hotkey_store.current();
             if wanted != bound {
                 bound = wanted;
-                let _ = tracker.rebind(wanted);
+                // The old key's release will never be seen again, so a take
+                // it was holding ends here.
+                if let Action::Release { after } = tracker.rebind(wanted) {
+                    runner.key_up(after);
+                }
             }
             let elapsed = at.saturating_duration_since(origin);
             let action = if pressed {
                 tracker.key_down(key, elapsed)
             } else {
+            tracker.set_hands_free(runner.is_hands_free());
                 tracker.key_up(key, elapsed)
             };
 
@@ -63,18 +68,20 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
                     runner.key_down(action == Action::DoubleTap, target);
                 }
-                // `after` is the double-tap window a short tap should wait
-                // out before committing. With no hands-free the take finishes
-                // immediately and the window is unused — stated rather than
-                // silently dropped, because a release that quietly did nothing
-                // is the bug this whole gesture machine exists to prevent.
-                Action::Release { .. } => {
-                    runner.key_up();
+                // `after` is what is left of the moment in which a second
+                // press makes a tap hands-free. After a hold it is zero.
+                Action::Release { after } => {
+                    runner.key_up(after);
+                    finished_at = Instant::now();
+                }
+                Action::StopHandsFree => {
+                    let target = (at >= finished_at).then(adapters::inject::target).flatten();
+                    runner.stop_hands_free(target);
                     finished_at = Instant::now();
                 }
                 // The hold turned out to be a shortcut.
                 Action::AbortShortcut => runner.shortcut(),
-                Action::StopHandsFree | Action::None => {}
+                Action::None => {}
             }
         };
         #[cfg(windows)]
@@ -460,7 +467,7 @@ pub fn run() {
         })
         .build(context)
         .expect("the application could not start")
-        .run(move |_app, event| {
+        .run(move |app, event| {
             if let tauri::RunEvent::Exit = event {
                 meetings_for_exit.shutdown();
                 for_exit.shutdown();
@@ -478,6 +485,9 @@ pub fn is_windows_11() -> bool {
         let build = hklm
             .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
             .ok()
+                // Also when the session ends and nobody pressed Quit.
+                app.state::<Arc<Runner>>().keep_running_take();
+                app.state::<commands::LibraryRecorder>().keep(&for_exit);
             .and_then(|key| key.get_value::<String, _>("CurrentBuildNumber").ok())
             .and_then(|s| s.parse::<u32>().ok())
             .unwrap_or(0);

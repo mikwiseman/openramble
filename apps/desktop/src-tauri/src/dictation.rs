@@ -14,7 +14,7 @@ use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
-use ramble_core::session::{Effect, Event, SessionMachine};
+use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::flags::MomentFlag;
@@ -714,6 +714,26 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .as_ref()
             .map(Capture::level)
+    }
+
+    /// The app leaves while a take records: keep its sound, to be recognized
+    /// when Ramble next opens. A brushed key is nothing to keep.
+    pub fn keep_running_take(&self) {
+        let taken = self
+            .capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        let Some(capture) = taken else {
+            return;
+        };
+        let rate = capture.sample_rate();
+        let (samples, _) = capture.finish();
+        let seconds = recorded_duration(samples.len(), rate).as_secs_f64();
+        if DurationPolicy::is_worth_transcribing(seconds) {
+            self.keep_failed(&samples, rate);
+        }
+        self.cancel();
     }
 
     /// Stop recording and produce the text.
@@ -1971,7 +1991,7 @@ pub(crate) mod tests {
         let written = dictation.history().load().remove(0);
         assert_eq!(written.text, "Ship it Friday.");
         assert_eq!(written.date, row.date);
-        assert_eq!(dictation.history().audio_path(&written).is_some(), true);
+        assert!(dictation.history().audio_path(&written).is_some());
 
         // Words are never written over by a second try.
         let again = dictation.retry_failed_with(&row.id, |_| panic!("it has its words"));

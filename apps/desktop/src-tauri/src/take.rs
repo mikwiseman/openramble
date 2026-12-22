@@ -43,6 +43,8 @@ pub enum Mark {
     Starting,
     /// The microphone is capturing. The only red there is.
     Recording,
+    /// The same, with no hand on the key: the next press ends it.
+    HandsFree,
     /// The microphone has closed. Gray again, because most takes are text
     /// before a color could be read.
     Closed,
@@ -191,6 +193,17 @@ pub enum Block {
 }
 
 impl Block {
+    /// Whether the microphone is open and heard.
+    pub fn is_listening(&self) -> bool {
+        matches!(
+            self,
+            Block::Take {
+                mark: Mark::Recording | Mark::HandsFree,
+                ..
+            }
+        )
+    }
+
     pub fn take(mark: Mark, elapsed: Duration) -> Self {
         Block::Take {
             mark,
@@ -320,7 +333,7 @@ impl Phase {
                 ..
             } => Phase::Idle,
             Block::Take {
-                mark: Mark::Recording,
+                mark: Mark::Recording | Mark::HandsFree,
                 ..
             } => Phase::Listening,
             Block::Take { .. } => Phase::Writing,
@@ -429,6 +442,7 @@ mod tests {
         // Silence is never red: the microphone is not open yet.
         assert_eq!(at(Mark::Starting), Phase::Idle);
         assert_eq!(at(Mark::Recording), Phase::Listening);
+        assert_eq!(at(Mark::HandsFree), Phase::Listening);
         assert_eq!(at(Mark::Closed), Phase::Writing);
         assert_eq!(at(Mark::Working), Phase::Writing);
         assert_eq!(Phase::of(&Block::Hidden), Phase::Idle);

@@ -666,6 +666,7 @@
       #try-change-key { position: relative; }
       #try-change-key select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font: var(--t-body); }
       #try-change-key:has(select:focus-visible) { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
+      .try-sub .hands-free { flex-basis: 100%; }
       .try-card {
         display: grid;
         gap: calc(2 * var(--grid));
@@ -1030,6 +1031,7 @@
               <li data-say="setup.keyStep1"></li>
               <li data-say="setup.keyStep2"></li>
               <li data-say="setup.keyStep3"></li>
+                <p class="t-note hands-free"></p>
               <li data-say="setup.keyStep4"></li>
             </ol>
 
@@ -1163,6 +1165,7 @@
 
               <div class="settings-card">
                 <div class="settings-row">
+                    <span class="t-note hands-free"></span>
                   <label class="settings-row-text t-label" for="appearance" data-label="appearance.title"></label>
                   <div class="settings-row-end">
                     <span class="pick content">
@@ -2750,6 +2753,7 @@
         });
       }
       listen("hotkey-changed", ({ payload }) => applyHotkey(payload));
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
 
       // ---------- voice lock & teaching ----------
       const TEACH_LINES = ["teach.line1", "teach.line2", "teach.line3", "teach.line4"];
@@ -3971,6 +3975,7 @@
         invoke("session_notices"),
         invoke("model_report"),
         invoke("voice_lock_status"),
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         invoke("microphone_name").catch(() => null),
         invoke("preferences").catch(() => preferences),
         invoke("dictation_history").catch(() => []),

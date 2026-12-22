@@ -42,7 +42,7 @@
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
-//   /take.html?block=recording       starting, recording, closed, working,
+//   /take.html?block=recording       starting, recording, handsFree, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
 //                                    failed, failedHeld, nothingToInsert,
 //                                    truncated, noMicrophone, microphonePermission,
@@ -178,6 +178,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     starting: { kind: "take", mark: "starting", elapsedMs: 0 },
     recording: { kind: "take", mark: "recording", elapsedMs: 7250 },
     closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
+    handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
     waiting: waiting(),
     waitingLong: waiting({
