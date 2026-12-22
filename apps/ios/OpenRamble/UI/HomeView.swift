@@ -232,7 +232,9 @@ struct HomeView: View {
                                            startPoint: .top, endPoint: .bottom)
                                 .frame(height: searching ? 125 : 205)
                         }
-                        .ignoresSafeArea(edges: .bottom)
+                        // Down to the keyboard while it is open, so that no
+                        // line of the list shows through the search field.
+                        .ignoresSafeArea(.container, edges: .bottom)
                     }
             }
         }
