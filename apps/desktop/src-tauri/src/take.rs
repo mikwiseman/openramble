@@ -80,6 +80,9 @@ pub struct Waiting {
     /// History could not keep this take, so the block is the only place the
     /// words are. Said on the block, and Later does not claim otherwise.
     pub kept_nowhere_else: bool,
+    /// The device they were said to, when that was another one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
 }
 
 /// Never the words: a block that waits is holding what a person said, and
@@ -113,6 +116,7 @@ impl Waiting {
             copied: matches!(error, InjectError::Keystroke(_)),
             job: KeyJob::Paste,
             kept_nowhere_else,
+            from: None,
         }
     }
 
@@ -124,6 +128,7 @@ impl Waiting {
             copied,
             job: KeyJob::Copy,
             kept_nowhere_else,
+            from: None,
         }
     }
 }
@@ -211,7 +216,20 @@ pub enum Block {
     Ending {
         ending: Ending,
     },
+    /// Another device of the person wants to write here for the first time.
+    /// Only a click answers: a key could be one that the person is typing.
+    Asking {
+        id: String,
+        name: String,
+    },
+    /// Another device wrote here.
+    Wrote {
+        name: String,
+    },
 }
+
+/// How long the block says which device wrote.
+pub const WROTE_STAY: Duration = Duration::from_millis(2_500);
 
 impl Block {
     /// Whether the microphone is open and heard.
@@ -316,7 +334,10 @@ impl Block {
             )),
             Block::Waiting { waiting, .. } if waiting.copied => Some((COPIED_STAY, Block::Hidden)),
             Block::Ending { ending } => Some((ending.stay(), Block::Hidden)),
-            Block::Hidden | Block::Take { .. } | Block::Waiting { .. } => None,
+            Block::Wrote { .. } => Some((WROTE_STAY, Block::Hidden)),
+            Block::Hidden | Block::Take { .. } | Block::Waiting { .. } | Block::Asking { .. } => {
+                None
+            }
         }
     }
 
@@ -332,6 +353,7 @@ impl Block {
         matches!(
             self,
             Block::Waiting { .. }
+                | Block::Asking { .. }
                 | Block::Ending {
                     ending: Ending::VoiceLocked
                 }
@@ -361,6 +383,8 @@ impl Phase {
             // The key is down and the microphone is not live yet: nothing
             // to show, because silence is never red.
             Block::Hidden
+            | Block::Asking { .. }
+            | Block::Wrote { .. }
             | Block::Take {
                 mark: Mark::Starting,
                 ..
@@ -397,6 +421,9 @@ impl Phase {
 /// be checked without a window.
 pub struct TakeBlock {
     state: Mutex<(Block, u64)>,
+    /// A question that is open. It stands where nothing else does: a dictation
+    /// goes first, and the question is there again after it.
+    question: Mutex<Option<Block>>,
     draw: Box<dyn Fn(&Block) + Send + Sync>,
 }
 
@@ -404,6 +431,7 @@ impl TakeBlock {
     pub fn new(draw: impl Fn(&Block) + Send + Sync + 'static) -> Arc<Self> {
         Arc::new(TakeBlock {
             state: Mutex::new((Block::Hidden, 0)),
+            question: Mutex::default(),
             draw: Box::new(draw),
         })
     }
@@ -412,8 +440,32 @@ impl TakeBlock {
         self.state().0.clone()
     }
 
+    /// Ask this, or take the question back.
+    pub fn ask(self: &Arc<Self>, question: Option<Block>) {
+        *self.question() = question;
+        let shown = self.current();
+        let is_free = matches!(shown, Block::Hidden | Block::Asking { .. });
+        if is_free && shown != self.or_question(Block::Hidden) {
+            self.show(Block::Hidden);
+        }
+    }
+
+    fn question(&self) -> std::sync::MutexGuard<'_, Option<Block>> {
+        self.question
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn or_question(&self, block: Block) -> Block {
+        match block {
+            Block::Hidden => self.question().clone().unwrap_or(Block::Hidden),
+            other => other,
+        }
+    }
+
     /// Show this, and whatever it turns into once its time is up.
     pub fn show(self: &Arc<Self>, block: Block) {
+        let block = self.or_question(block);
         let revision = self.replace(block.clone());
         let Some((after, next)) = block.follows() else {
             return;
@@ -428,6 +480,7 @@ impl TakeBlock {
     /// The follow-up belongs to the state that scheduled it. Anything shown
     /// since then is newer, and a timer from the past must not replace it.
     fn show_if_unchanged(self: &Arc<Self>, revision: u64, next: Block) -> bool {
+        let next = self.or_question(next);
         {
             let mut state = self.state();
             if state.1 != revision {
@@ -468,6 +521,7 @@ mod tests {
             copied,
             job: KeyJob::Paste,
             kept_nowhere_else: false,
+            from: None,
         }
     }
 
@@ -510,6 +564,31 @@ mod tests {
             key: Hotkey::RightControl,
             key_down: false,
         }
+    }
+
+    /// A dictation goes first, and the question is there again after it, until
+    /// it is answered or taken back.
+    #[test]
+    fn a_question_waits_behind_a_dictation() {
+        let block = TakeBlock::new(|_| {});
+        let question = Block::Asking {
+            id: "a1".into(),
+            name: "Phone".into(),
+        };
+        block.show(Block::take(Mark::Recording, Duration::ZERO));
+        block.ask(Some(question.clone()));
+        assert!(block.current().is_listening());
+        block.show(Block::Hidden);
+        assert_eq!(block.current(), question);
+        assert!(question.takes_clicks() && question.follows().is_none());
+        block.ask(None);
+        assert_eq!(block.current(), Block::Hidden);
+        // Who wrote is said for a moment.
+        let wrote = Block::Wrote {
+            name: "Phone".into(),
+        };
+        assert_eq!(wrote.follows(), Some((WROTE_STAY, Block::Hidden)));
+        assert!(!wrote.takes_clicks());
     }
 
     /// The page reads these names. Changing one here without the page is a

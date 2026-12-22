@@ -264,6 +264,7 @@ pub fn run() {
             commands::add_device,
             commands::compare_device,
             commands::forget_device,
+            commands::let_device_write,
             commands::add_moment_flag,
             commands::get_moment_flags,
             commands::shape_ramble,
@@ -353,6 +354,7 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
             app.manage(Arc::clone(&runner));
+            let desk = Arc::clone(&runner) as Arc<dyn devices::Desk>;
             let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
                 spawn_hotkey_listener(app.handle().clone(), runner, Arc::clone(&hotkey_for_setup));
@@ -360,7 +362,7 @@ pub fn run() {
 
             let handle = app.handle().clone();
             let for_devices = app.handle().clone();
-            let devices = devices::Devices::open(Arc::clone(&for_setup), &root, move || {
+            let devices = devices::Devices::open(Arc::clone(&for_setup), &root, desk, move || {
                 let _ = for_devices.emit_to("main", "devices-changed", ());
             });
             app.manage(Arc::clone(&devices));

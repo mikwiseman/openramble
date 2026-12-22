@@ -1395,6 +1395,16 @@ impl Dictation {
         false
     }
 
+    /// The same for words that another device heard. Its history has them, and
+    /// this one keeps nothing of them.
+    pub(crate) fn land_from(&self, name: &str, words: String, target: Option<Target>) -> bool {
+        let landed = self.land(words, |_, _| false, target);
+        if let Some(waiting) = self.waiting_slot().as_mut().filter(|_| !landed) {
+            waiting.from = Some(name.to_string());
+        }
+        landed
+    }
+
     pub(crate) fn landed_at(&self) -> Option<Instant> {
         *self
             .landed_at
@@ -1446,7 +1456,9 @@ impl Dictation {
                 }
                 Err(error) => {
                     let words = std::mem::take(&mut waiting.words);
+                    let from = waiting.from.take();
                     *waiting = Waiting::after_paste(&error, words, waiting.kept_nowhere_else);
+                    waiting.from = from;
                 }
             },
             KeyJob::Copy => waiting.copied = (self.delivery.copy)(&waiting.words).is_ok(),

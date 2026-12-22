@@ -98,6 +98,8 @@
       .say { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); margin: 0; font: var(--t-body); }
       .say > .eye-btn { margin-block: -8px; margin-inline-start: auto; margin-inline-end: -8px; }
       .say .sg { width: 16px; height: 16px; margin-top: 0.5px; }
+      .asks { margin: 0; font: var(--t-label); letter-spacing: var(--t-label-tracking); }
+      #asking .note { margin-top: calc(-2 * var(--grid)); }
       .said { display: grid; gap: 6px; position: relative; }
       .words-box { position: relative; }
       .words {
@@ -205,6 +207,16 @@
           <button type="button" class="btn quiet" id="later"></button>
         </div>
       </div>
+
+      <!-- another device of the person wants to write here -->
+      <div class="panel" id="asking" role="group" aria-labelledby="asks" hidden>
+        <p class="asks" id="asks" role="status"></p>
+        <p class="note" id="asks-note"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="allow"></button>
+          <button type="button" class="btn quiet" id="dont-allow"></button>
+        </div>
+      </div>
     </main>
 
     <script type="module">
@@ -271,11 +283,14 @@
         el("caps").setAttribute("aria-label", word);
       }
 
-      function sayWaiting({ copied, job, key, keptNowhereElse }) {
-        el("note").textContent = say.say("take.notKept");
+      function sayWaiting({ copied, job, key, keptNowhereElse, from }) {
+        // Words from another device are in the history there.
+        el("note").textContent = from ? "" : say.say("take.notKept");
         el("reason").textContent = copied
           ? say.say("take.onClipboard", { shortcut: say.say("key.paste") })
-          : say.say("take.notPasted");
+          : from
+            ? say.say("take.fromWaits", { name: from })
+            : say.say("take.notPasted");
         el("verb").textContent = say.label(job === "copy" ? "take.copy" : "take.paste");
         // The key as it is drawn on its cap: its side in the language in
         // use, then the legend printed on the key.
@@ -298,7 +313,22 @@
         eye.setAttribute("aria-label", eye.title);
       }
 
+      function sayAsking({ name }) {
+        el("asks").textContent = say.say("take.asks", { name });
+        el("asks-note").textContent = say.say("take.asksNote");
+        el("allow").textContent = say.label("take.allow");
+        el("dont-allow").textContent = say.label("take.dontAllow");
+      }
+
+      function sayWrote({ name }) {
+        const word = say.say("take.from", { name });
+        el("word").textContent = word;
+        el("caps").setAttribute("aria-label", word);
+      }
+
       function sayBlock(block) {
+        if (block.kind === "asking") sayAsking(block);
+        if (block.kind === "wrote") sayWrote(block);
         if (block.kind === "take") sayTake(block);
         if (block.kind === "ending") sayEnding(block);
         if (block.kind === "waiting") sayWaiting(block);
@@ -320,7 +350,7 @@
       const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "voiceLockedHeld", "onlySilence", "failed", "failedHeld"]);
       // Nothing was written and nothing is wrong: no sign says that.
       const plain = new Set(["nothingToInsert", "nothingRecognized", "nothingRecognizedHeld"]);
-      function drawEnding({ ending }) {
+      function drawEnding({ ending = "wrote" }) {
         mark = "";
         if (plain.has(ending)) only("word");
         else only(needs.has(ending) ? "need" : "done", "word");
@@ -351,14 +381,14 @@
         if (say) sayEye();
       }
 
-      function drawWaiting({ words: said, copied, keptNowhereElse, keyDown }) {
+      function drawWaiting({ words: said, copied, keptNowhereElse, keyDown, from }) {
         if (said !== waitingText) {
           waitingText = said;
           waitingShown = false;
           waitingExpanded = false;
         }
         syncWaitingText();
-        el("note").hidden = !keptNowhereElse;
+        el("note").hidden = !keptNowhereElse || Boolean(from);
         el("reason-need").toggleAttribute("hidden", copied);
         el("reason-done").toggleAttribute("hidden", !copied);
         el("act").hidden = copied;
@@ -376,14 +406,14 @@
         mark = "";
         if (shown === "hidden") return;
         shown = "hidden";
-        for (const id of ["caps", "panel"]) el(id).classList.add("is-leaving");
+        for (const id of ["caps", "panel", "asking"]) el(id).classList.add("is-leaving");
         clearTimeout(leaving);
         leaving = setTimeout(gone, ms(still.matches ? "--cross-fade" : "--capsule-out"));
       }
       function gone() {
         clearTimeout(leaving);
         leaving = undefined;
-        for (const id of ["caps", "panel"]) {
+        for (const id of ["caps", "panel", "asking"]) {
           el(id).classList.remove("is-leaving");
           el(id).hidden = true;
         }
@@ -408,7 +438,7 @@
         stopClock();
         el("caps").classList.remove("has-time");
         const kind = block.kind;
-        if (kind === "waiting" || kind === "ending") reeds.clear();
+        if (kind !== "take") reeds.clear();
         if (kind === "hidden") {
           leave();
           return;
@@ -421,17 +451,18 @@
           el("words").textContent = "";
           el("said").hidden = true;
         }
-        el("caps").hidden = kind === "waiting";
-        el("panel").hidden = kind !== "waiting";
+        const surfaceOf = { waiting: "panel", asking: "asking" }[kind] ?? "caps";
+        for (const id of ["caps", "panel", "asking"]) el(id).hidden = id !== surfaceOf;
         if (kind === "take") drawTake(block);
         if (kind === "waiting") drawWaiting(block);
-        if (kind === "ending") drawEnding(block);
+        if (kind === "ending" || kind === "wrote") drawEnding(block);
+        if (kind === "asking" && shown !== "asking") askedAt = performance.now();
         sayBlock(block);
 
         // The capsule arrives once; after that it only changes.
-        const surface = el(kind === "waiting" ? "panel" : "caps");
-        const wasCapsule = shown === "take" || shown === "ending";
-        if (kind !== shown && !(kind !== "waiting" && wasCapsule)) {
+        const surface = el(surfaceOf);
+        const wasCapsule = ["take", "ending", "wrote"].includes(shown);
+        if (kind !== shown && !(surfaceOf === "caps" && wasCapsule)) {
           surface.style.animation = "none";
           void surface.offsetWidth;
           surface.style.animation = "";
@@ -458,6 +489,15 @@
         }
       }
 
+      // The question can come up under a pointer that is on its way to something
+      // else. Such a click is not an answer.
+      let askedAt = 0;
+      const answer = (allow) => {
+        if (latest?.kind !== "asking" || performance.now() - askedAt < 700) return;
+        invoke("let_device_write", { id: latest.id, allow });
+      };
+      el("allow").addEventListener("click", () => answer(true));
+      el("dont-allow").addEventListener("click", () => answer(false));
       el("act").addEventListener("click", () => invoke("take_block_act"));
       el("later").addEventListener("click", () => invoke("take_block_later"));
       el("show-waiting").addEventListener("click", () => {

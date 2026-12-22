@@ -24,6 +24,8 @@ sealed interface DeviceEvent {
     @Serializable @SerialName("add") data class Add(val id: String) : DeviceEvent
     @Serializable @SerialName("compared") data class Compared(val same: Boolean) : DeviceEvent
     @Serializable @SerialName("forget") data class Forget(val id: String) : DeviceEvent
+    /** Words that the person sends to be written on the computer [id]. */
+    @Serializable @SerialName("write") data class Write(val id: String, val text: String) : DeviceEvent
     @Serializable @SerialName("changed") data object Changed : DeviceEvent
     @Serializable @SerialName("noNetwork") data object NoNetwork : DeviceEvent
     @Serializable @SerialName("found") data class Found(val name: String, val text: Map<String, String>) : DeviceEvent
@@ -75,7 +77,36 @@ data class DevicesView(
     val nearby: List<OtherDevice> = emptyList(),
     val asking: Asking? = null,
     val problem: DevicesTrouble? = null,
-)
+    /** The words that were sent last from here. */
+    val sent: Sent? = null,
+) {
+    /** Where a dictation can be written now. Its person may still say no. */
+    val computersNear: List<OtherDevice> get() = devices.filter { it.takes }
+}
+
+@Serializable
+data class Sent(val id: String, val name: String, val fate: Fate)
+
+/** What became of words that were sent to a computer. */
+@Serializable
+enum class Fate {
+    @SerialName("sending") SENDING,
+    @SerialName("asks") ASKS,
+    @SerialName("written") WRITTEN,
+    @SerialName("waits") WAITS,
+    @SerialName("refused") REFUSED,
+    @SerialName("busy") BUSY,
+    @SerialName("notReached") NOT_REACHED,
+    @SerialName("noAnswer") NO_ANSWER,
+    @SerialName("old") OLD,
+    @SerialName("tooLong") TOO_LONG;
+
+    /** Something can still become of them, and nothing else is sent meanwhile. */
+    val isOpen: Boolean get() = this == SENDING || this == ASKS
+
+    /** The computer has them. */
+    val hasArrived: Boolean get() = this == WRITTEN || this == WAITS
+}
 
 @Serializable
 data class OtherDevice(
@@ -84,6 +115,8 @@ data class OtherDevice(
     val kind: String,
     /** When it was last heard, in milliseconds since 1970. */
     val met: Long? = null,
+    /** It is near, and can write what is said here. */
+    val takes: Boolean = false,
 )
 
 @Serializable
@@ -265,7 +298,8 @@ class Devices(
         network = null
         NativeBridge.closeDevices(circle)
         circle = 0L
-        _view.value = _view.value.copy(adding = false, nearby = emptyList(), asking = null)
+        val sent = _view.value.sent?.let { if (it.fate.isOpen) it.copy(fate = Fate.NO_ANSWER) else it }
+        _view.value = _view.value.copy(adding = false, nearby = emptyList(), asking = null, sent = sent)
     }
 
     private fun readBook(): String = runCatching { file.readText() }.getOrDefault("")
