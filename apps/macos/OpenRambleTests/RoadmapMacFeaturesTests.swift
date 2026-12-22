@@ -1001,6 +1001,21 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(hebrew.languageCode?.identifier, "he")
     }
 
+    /// Every permission poll asks for the monitors again. While no button is
+    /// chosen, that must not cost a question to the system each time.
+    func testHardwareTriggersAskTheSystemNothingAtRest() {
+        var questions = 0
+        let controller = HardwareTriggerController(defaults: harness.defaults, isTrusted: {
+            questions += 1
+            return false
+        })
+        for _ in 0..<5 { controller.startMonitoringIfNeeded(accessibilityTrusted: true) }
+        XCTAssertEqual(questions, 0)
+
+        controller.setBluetoothClickerEnabled(true)
+        XCTAssertEqual(questions, 1, "a chosen button is started, and for that the system is asked")
+    }
+
     func testHardwareClickerIgnoresKeyRepeatsAndModifierChords() throws {
         let controller = HardwareTriggerController(defaults: harness.defaults)
         controller.setBluetoothClickerEnabled(true, keyCode: 0x74)
