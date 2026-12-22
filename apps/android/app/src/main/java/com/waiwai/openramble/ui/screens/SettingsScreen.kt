@@ -379,7 +379,7 @@ fun SettingsScreen(
                 NavRow(
                     title = stringResource(R.string.settings_privacy_policy),
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble#privacy"))
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble/blob/main/docs/privacy.md"))
                         runCatching { context.startActivity(intent) }
                     },
                 )
