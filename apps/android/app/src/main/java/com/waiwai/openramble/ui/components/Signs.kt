@@ -159,11 +159,12 @@ fun NoticeCapsule(
     val sign = when (notice) {
         Notice.Copied -> BauspielSign.DONE
         Notice.MicrophoneDenied, is Notice.Error -> BauspielSign.NEEDS_YOU
-        Notice.DiscardUndo, is Notice.Message -> null
+        Notice.DiscardUndo, Notice.DeleteUndo, is Notice.Message -> null
     }
     val text = when (notice) {
         Notice.Copied -> labelResource(R.string.action_copied)
         Notice.DiscardUndo -> labelResource(R.string.notice_discarded)
+        Notice.DeleteUndo -> labelResource(R.string.take_deleted)
         Notice.MicrophoneDenied -> labelResource(R.string.notice_microphone_off)
         is Notice.Message -> notice.text
         is Notice.Error -> notice.text

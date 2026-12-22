@@ -7,7 +7,6 @@
 mod devices;
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
-use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -1202,26 +1201,6 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     }
 }
 
-/// The loudness of a stretch of `samples`.
-///
-/// The audio is read a second at a time. A long import is already in memory
-/// once, and there is no room for a second copy on a small phone.
-fn loudness(env: &mut JNIEnv, samples: &JFloatArray, range: Range<jint>) -> Option<Envelope> {
-    let mut envelope = Envelope::default();
-    let mut second = vec![0.0f32; 16_000];
-    let mut at = range.start;
-    while at < range.end {
-        let count = ((range.end - at) as usize).min(second.len());
-        if let Err(e) = env.get_float_array_region(samples, at, &mut second[..count]) {
-            throw_runtime(env, &format!("failed to read audio samples: {e}"));
-            return None;
-        }
-        second[..count].iter().for_each(|x| envelope.push(*x));
-        at += count as jint;
-    }
-    Some(envelope)
-}
-
 /// What a dictation is multiplied by for the engine: 1 unless its voice is
 /// quiet and the room quieter still (`ramble_audio::quiet`).
 #[no_mangle]
@@ -1230,8 +1209,15 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeQuie
     _class: JClass,
     samples: JFloatArray,
 ) -> jfloat {
-    let total = env.get_array_length(&samples).unwrap_or(0).max(0);
-    loudness(&mut env, &samples, 0..total).map_or(1.0, quiet::quiet_dictation_gain)
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut heard = vec![0.0f32; total];
+    if let Err(e) = env.get_float_array_region(&samples, 0, &mut heard) {
+        throw_runtime(&mut env, &format!("failed to read audio samples: {e}"));
+        return 1.0;
+    }
+    let mut envelope = Envelope::default();
+    heard.iter().for_each(|x| envelope.push(*x));
+    quiet::quiet_dictation_gain(envelope)
 }
 
 /// Raise a piece of a dictation, in place, by the dictation's own gain.
@@ -1255,23 +1241,71 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRais
     }
 }
 
-/// Where each piece of `samples` from `from` on ends, cut at the recording's
-/// own pauses so that none is longer than the engine takes at once: 30 s.
+/// How loud a recording is, heard a stretch at a time: no stretch of it stays here.
+#[derive(Default)]
+struct Loudness {
+    envelope: Envelope,
+    samples: usize,
+}
+
 #[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePieceEnds(
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeLoudnessCreate(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jlong {
+    Box::into_raw(Box::<Loudness>::default()) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeLoudnessAdd(
     mut env: JNIEnv,
     _class: JClass,
+    handle: jlong,
     samples: JFloatArray,
-    from: jint,
+) {
+    if handle == 0 {
+        return;
+    }
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut stretch = vec![0.0f32; total];
+    if let Err(e) = env.get_float_array_region(&samples, 0, &mut stretch) {
+        throw_runtime(&mut env, &format!("failed to read audio samples: {e}"));
+        return;
+    }
+    let heard = unsafe { &mut *(handle as *mut Loudness) };
+    stretch.iter().for_each(|x| heard.envelope.push(*x));
+    heard.samples += total;
+}
+
+/// [`quiet::quiet_dictation_gain`] of everything heard. Ends the listening.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeLoudnessGain(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) -> jfloat {
+    if handle == 0 {
+        return 1.0;
+    }
+    let heard = unsafe { Box::from_raw(handle as *mut Loudness) };
+    quiet::quiet_dictation_gain(heard.envelope)
+}
+
+/// Where each piece of what was heard ends, cut at the recording's own pauses
+/// so that none is longer than the engine takes at once: 30 s. Ends the listening.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeLoudnessPieceEnds(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
 ) -> jintArray {
-    let total = env.get_array_length(&samples).unwrap_or(0).max(0);
-    let from = from.clamp(0, total);
-    let Some(envelope) = loudness(&mut env, &samples, from..total) else {
+    if handle == 0 {
         return std::ptr::null_mut();
-    };
-    let ends: Vec<jint> = pieces_of(&envelope.finish(), (total - from) as usize, 30)
+    }
+    let heard = unsafe { Box::from_raw(handle as *mut Loudness) };
+    let ends: Vec<jint> = pieces_of(&heard.envelope.finish(), heard.samples, 30)
         .into_iter()
-        .map(|piece| from + piece.end as jint)
+        .map(|piece| piece.end as jint)
         .collect();
     match env.new_int_array(ends.len() as jint) {
         Ok(out) => {
@@ -1279,6 +1313,17 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePiec
             out.into_raw()
         }
         Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeLoudnessClose(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle != 0 {
+        drop(unsafe { Box::from_raw(handle as *mut Loudness) });
     }
 }
 

@@ -111,6 +111,12 @@ fun RootScreen(
     val ui by container.dictation.ui.collectAsState()
     val palette = BauspielPaletteCurrent
 
+    // An empty page for a moment, rather than an empty list or the first run of someone who had it long ago.
+    if (!container.takeStore.ready.collectAsState().value) {
+        Box(Modifier.fillMaxSize().background(palette.page))
+        return
+    }
+
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
@@ -319,11 +325,12 @@ fun RootScreen(
         }
 
         // Root-level notice capsule so import feedback, microphone warnings, and
-        // discard Undo appear regardless of which screen is open.
+        // Undo appear regardless of which screen is open.
         ui.notice?.let { notice ->
             val (action, actionLabel) = when (notice) {
                 Notice.MicrophoneDenied -> onOpenMicSettings to stringResource(R.string.action_allow)
                 Notice.DiscardUndo -> ({ container.dictation.undoDiscard() }) to stringResource(R.string.ime_undo)
+                Notice.DeleteUndo -> ({ container.dictation.undoDelete() }) to stringResource(R.string.ime_undo)
                 else -> null to null
             }
             Box(

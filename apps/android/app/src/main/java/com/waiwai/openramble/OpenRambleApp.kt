@@ -17,6 +17,7 @@ import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.DictationWidgetProvider
+import com.waiwai.openramble.system.ModelDownloadJob
 import com.waiwai.openramble.system.Nearby
 import com.waiwai.openramble.system.SystemBonjour
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +38,7 @@ class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = AppSettings(app)
     val engine = SpeechEngine()
-    val takeStore = TakeStore(File(app.filesDir, "takes"), Executors.newSingleThreadExecutor())
+    val takeStore = Executors.newSingleThreadExecutor().let { TakeStore(File(app.filesDir, "takes"), it, it) }
     val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
     lateinit var dictation: DictationController
         private set
@@ -95,6 +96,7 @@ class AppContainer(app: Application) {
             onReadyChanged = { file -> dictation.onModelReady(file) },
             speakerManifest = speakerManifest,
             previousManifests = previousManifests,
+            keeper = ModelDownloadJob.Keeper(app),
         )
         startup = scope.launch { modelSetup.refresh() }
         dictation.opening = startup

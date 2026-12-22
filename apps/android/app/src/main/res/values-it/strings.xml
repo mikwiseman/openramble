@@ -82,8 +82,6 @@
     <string name="take_write_again">Trascrivi di nuovo</string>
     <string name="take_share_audio">Condividi audio</string>
     <string name="take_share_text">Condividi testo</string>
-    <string name="take_delete_title">Eliminare questa dettatura?</string>
-    <string name="take_delete_body">Il testo e l\'audio verranno rimossi da questo telefono.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tastiera Ramble</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Attiva Ramble nelle impostazioni della tastiera di Android. Passa a questa tastiera quando vuoi dettare direttamente in Telegram, WhatsApp, Slack, Gmail o nelle note.</string>
     <string name="guide_clean_title">Intercalari rimossi, comandi capiti</string>
     <string name="guide_clean_body">Quando parli in inglese o in russo, gli intercalari e le parole ripetute spariscono, e nulla viene riformulato. Di\' “scratch that” per annullare la frase precedente, “new paragraph” per iniziare un paragrafo o “bullet point” per iniziare una voce di elenco. In russo, di\' “отмени последнее”, “новый абзац” o “новый пункт”. Una pausa lunga dopo una frase inizia un nuovo paragrafo in qualsiasi lingua.</string>
-    <string name="guide_words_title">Tocca una parola per ascoltarla</string>
-    <string name="guide_words_body">Ogni dettatura conserva il suo audio su questo telefono finché non la elimini. Apri una dettatura e tocca una parola per ascoltare l\'audio da quel punto.</string>
+    <string name="guide_words_title">Tocca una parola per ascoltarla o correggerla</string>
+    <string name="guide_words_body">L’audio di una dettatura resta su questo telefono per il tempo che scegli in Impostazioni.</string>
     <string name="guide_share_title">Condividi i messaggi vocali</string>
     <string name="guide_share_body">Condividi con Ramble un messaggio vocale o un video da Telegram, WhatsApp o Files: le sue parole vengono trascritte su questo telefono, senza internet.</string>
     <string name="guide_dictionary_body">Aggiungi nomi, termini e frammenti in Impostazioni, sotto Dizionario.</string>

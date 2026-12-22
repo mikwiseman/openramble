@@ -83,8 +83,6 @@
     <string name="take_write_again">Transkribēt vēlreiz</string>
     <string name="take_share_audio">Kopīgot audio</string>
     <string name="take_share_text">Kopīgot tekstu</string>
-    <string name="take_delete_title">Dzēst šo diktātu?</string>
-    <string name="take_delete_body">Vārdi un ieraksts tiks izdzēsti no šī tālruņa.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble tastatūra</string>
@@ -124,8 +122,8 @@
     <string name="guide_keyboard_body">Ieslēdziet Ramble Android tastatūras iestatījumos. Pārslēdzieties uz to, kad vēlaties diktēt tieši Telegram, WhatsApp, Slack, Gmail vai piezīmēs.</string>
     <string name="guide_clean_title">Lieki vārdi noņemti, komandas saprastas</string>
     <string name="guide_clean_body">Kad runājat angliski vai krieviski, liekvārdi un divreiz pateikti vārdi tiek izņemti, bet nekas netiek pārfrāzēts. Sakiet „scratch that”, lai atsauktu iepriekšējo teikumu, „new paragraph”, lai sāktu rindkopu, vai „bullet point”, lai sāktu saraksta punktu. Krieviski sakiet „отмени последнее”, „новый абзац” vai „новый пункт”. Gara pauze pēc teikuma sāk jaunu rindkopu jebkurā valodā.</string>
-    <string name="guide_words_title">Pieskarieties jebkuram vārdam, lai to dzirdētu</string>
-    <string name="guide_words_body">Katrs diktāts glabā savu ierakstu šajā tālrunī, līdz to izdzēšat. Atveriet diktātu un pieskarieties jebkuram vārdam, lai dzirdētu ierakstu no šīs vietas.</string>
+    <string name="guide_words_title">Pieskarieties vārdam, lai to dzirdētu vai izlabotu</string>
+    <string name="guide_words_body">Diktāta ieraksts paliek šajā tālrunī tik ilgi, cik izvēlaties sadaļā Iestatījumi.</string>
     <string name="guide_share_title">Kopīgojiet balss ziņas</string>
     <string name="guide_share_body">Kopīgojiet balss ziņu vai video no Telegram, WhatsApp vai lietotnes Faili ar Ramble, un tā vārdi tiks pierakstīti šajā tālrunī bez interneta.</string>
     <string name="guide_dictionary_body">Pievienojiet vārdus, terminus un fragmentus sadaļā Iestatījumi, Vārdnīca.</string>

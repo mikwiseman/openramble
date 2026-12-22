@@ -84,8 +84,6 @@
     <string name="take_write_again">Transkribuoti dar kartą</string>
     <string name="take_share_audio">Bendrinti garsą</string>
     <string name="take_share_text">Bendrinti tekstą</string>
-    <string name="take_delete_title">Ištrinti šį diktavimą?</string>
-    <string name="take_delete_body">Žodžiai ir garso įrašas bus pašalinti iš šio telefono.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble klaviatūra</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">Įjunkite klaviatūrą Ramble Android klaviatūros nustatymuose. Perjunkite į ją, kai norite diktuoti tiesiai į Telegram, WhatsApp, Slack, Gmail ar užrašus.</string>
     <string name="guide_clean_title">Pašalinti užpildai, suprastos komandos</string>
     <string name="guide_clean_body">Kai kalbate angliškai ar rusiškai, žodžiai parazitai ir pakartoti žodžiai pašalinami, bet tekstas neperrašomas. Pasakykite „scratch that“, kad atšauktumėte ankstesnį sakinį, „new paragraph“, kad pradėtumėte pastraipą, arba „bullet point“, kad pradėtumėte sąrašo punktą. Rusiškai sakykite „отмени последнее“, „новый абзац“ arba „новый пункт“. Ilga pauzė po sakinio bet kuria kalba pradeda naują pastraipą.</string>
-    <string name="guide_words_title">Palieskite bet kurį žodį, kad jį išgirstumėte</string>
-    <string name="guide_words_body">Kiekvieno diktavimo garso įrašas lieka šiame telefone, kol jo neištrinsite. Atidarykite diktavimą ir palieskite bet kurį žodį, kad išgirstumėte įrašą nuo tos vietos.</string>
+    <string name="guide_words_title">Palieskite žodį, kad jį išgirstumėte arba pataisytumėte</string>
+    <string name="guide_words_body">Diktavimo garso įrašas lieka šiame telefone tiek laiko, kiek pasirenkate Nustatymuose.</string>
     <string name="guide_share_title">Balso žinutes paverskite tekstu</string>
     <string name="guide_share_body">Balso žinutę ar vaizdo įrašą iš Telegram, WhatsApp ar „Failų“ bendrinkite su Ramble, ir žodžiai bus užrašyti šiame telefone be interneto.</string>
     <string name="guide_dictionary_body">Pridėkite vardus, terminus ir fragmentus Nustatymuose, skiltyje Žodynas.</string>

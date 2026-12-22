@@ -117,7 +117,6 @@ fun SettingsScreen(
     val megabytes = DownloadPace.megabytes(activeManifest.totalBytes + modelSetup.speakerByteCount)
     val upgradeMegabytes = DownloadPace.megabytes(modelSetup.manifest.totalBytes)
 
-    KeepScreenOn(upgradePhase is ModelPhase.Downloading || upgradePhase is ModelPhase.Verifying)
 
     val imm = remember { context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager }
     var imeEnabled by remember {
@@ -370,7 +369,7 @@ fun SettingsScreen(
                 NavRow(
                     title = stringResource(R.string.settings_privacy_policy),
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble#privacy"))
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble/blob/main/docs/privacy.md"))
                         runCatching { context.startActivity(intent) }
                     },
                 )

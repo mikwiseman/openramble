@@ -38,17 +38,20 @@ object AudioDecoder {
             throw AudioImportException(TakeFailure.FILE_NOT_ON_PHONE)
         }
 
-        // Fast path: if it is already a standard WAV file, decode directly via WavFile.
+        // Fast path: if it is already a standard WAV file, no decoder is needed.
         val tempCopy = File.createTempFile("openramble-import-", ".tmp", context.cacheDir)
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(tempCopy).use { output -> input.copyTo(output) }
             } ?: throw AudioImportException(TakeFailure.FILE_UNREADABLE)
 
-            val wavFloats = WavFile.readAsFloats(tempCopy)
-            if (wavFloats.isNotEmpty()) {
-                WavFile.writeFloats(destinationWav, wavFloats)
-                return@withContext wavFloats.size.toDouble() / WavFile.SAMPLE_RATE.toDouble()
+            WavFile.Reader.open(tempCopy)?.use { wav ->
+                if (wav.samples > 0) {
+                    WavFile.Writer(destinationWav, wav.sampleRate).use { out ->
+                        wav.forEachSecond { second -> second.forEach(out::add) }
+                        return@withContext out.finish(destinationWav)
+                    }
+                }
             }
 
             val seconds = decodeWithMediaCodec(tempCopy, destinationWav)

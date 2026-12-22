@@ -82,8 +82,6 @@
     <string name="take_write_again">Транскрибирай отново</string>
     <string name="take_share_audio">Споделяне на звука</string>
     <string name="take_share_text">Споделяне на текста</string>
-    <string name="take_delete_title">Да се изтрие ли тази диктовка?</string>
-    <string name="take_delete_body">Думите и записът ще бъдат премахнати от този телефон.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Клавиатура Ramble</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Включете Ramble в настройките на клавиатурата на Android. Превключвайте към нея винаги когато искате да диктувате направо в Telegram, WhatsApp, Slack, Gmail или бележките си.</string>
     <string name="guide_clean_title">Изчистени пълнежи, разбрани команди</string>
     <string name="guide_clean_body">Когато говорите на английски или руски, паразитните думи и думите, казани два пъти, се махат, без нищо да се преформулира. Кажете „scratch that“, за да махнете изречението преди това, „new paragraph“, за да започнете абзац, или „bullet point“, за да започнете точка от списък. На руски кажете „отмени последнее“, „новый абзац“ или „новый пункт“. Дълга пауза след изречение започва нов абзац на всеки език.</string>
-    <string name="guide_words_title">Докоснете дума, за да я чуете</string>
-    <string name="guide_words_body">Всяка диктовка пази записа си на този телефон, докато не я изтриете. Отворете диктовка и докоснете дума, за да чуете записа от този момент.</string>
+    <string name="guide_words_title">Докоснете дума, за да я чуете или поправите</string>
+    <string name="guide_words_body">Записът на диктовката остава на този телефон толкова, колкото изберете в Настройки.</string>
     <string name="guide_share_title">Споделяйте гласови съобщения</string>
     <string name="guide_share_body">Споделете гласово съобщение или видео от Telegram, WhatsApp или файловия мениджър с Ramble и думите в него ще се изпишат на този телефон, без интернет.</string>
     <string name="guide_dictionary_body">Добавете имена, термини и фрагменти в Настройки, под Речник.</string>

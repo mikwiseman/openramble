@@ -1,7 +1,5 @@
 package com.waiwai.openramble.ui.screens
 
-import android.app.Activity
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,8 +52,6 @@ fun SetupScreen(
     val palette = BauspielPaletteCurrent
     val phase by setup.phase.collectAsState()
     val downloadLabel = stringResource(R.string.setup_download, DownloadPace.megabytes(setup.byteCount))
-
-    KeepScreenOn(phase is ModelPhase.Downloading || phase is ModelPhase.Verifying)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -163,7 +158,7 @@ fun ModelProgress(
             }
             is ModelPhase.Downloading -> {
                 val fraction = if (phase.total > 0L) phase.received.toFloat() / phase.total.toFloat() else 0f
-                val stalled = pace.isStalled(nowMs)
+                val stalled = phase.waiting || pace.isStalled(nowMs)
                 val eta = if (stalled) {
                     stringResource(R.string.setup_waiting_network)
                 } else {
@@ -205,23 +200,6 @@ fun ModelProgress(
                     color = palette.ink,
                     textAlign = textAlign,
                 )
-            }
-        }
-    }
-}
-
-/** Keeps the screen awake while [active]: a phone that sleeps mid-download pauses it. */
-@Composable
-fun KeepScreenOn(active: Boolean) {
-    val context = LocalContext.current
-    DisposableEffect(active) {
-        val window = (context as? Activity)?.window
-        if (active) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            if (active) {
-                window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
     }

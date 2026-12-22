@@ -84,8 +84,6 @@
     <string name="take_write_again">Розшифрувати знову</string>
     <string name="take_share_audio">Поділитися аудіо</string>
     <string name="take_share_text">Поділитися текстом</string>
-    <string name="take_delete_title">Видалити це диктування?</string>
-    <string name="take_delete_body">Слова й запис буде видалено з цього телефону.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Клавіатура Ramble</string>
@@ -126,8 +124,8 @@
     <string name="guide_keyboard_body">Увімкніть Ramble у налаштуваннях клавіатури Android. Перемикайтеся на неї щоразу, коли хочете диктувати просто в Telegram, WhatsApp, Slack, Gmail чи нотатки.</string>
     <string name="guide_clean_title">Без слів-паразитів, із командами</string>
     <string name="guide_clean_body">Коли ви говорите англійською чи російською, слова-паразити й повтори прибираються, а сам текст не переписується. Скажіть «scratch that», щоб скасувати попереднє речення, «new paragraph», щоб почати абзац, або «bullet point», щоб почати пункт списку. Російською скажіть «отмени последнее», «новый абзац» або «новый пункт». Довга пауза після речення починає новий абзац будь-якою мовою.</string>
-    <string name="guide_words_title">Натисніть слово, щоб його почути</string>
-    <string name="guide_words_body">Кожне диктування зберігає свій запис на цьому телефоні, доки ви його не видалите. Відкрийте диктування й натисніть будь-яке слово, щоб почути запис із цього моменту.</string>
+    <string name="guide_words_title">Натисніть слово, щоб почути або виправити його</string>
+    <string name="guide_words_body">Запис диктування зберігається на цьому телефоні стільки, скільки ви виберете в Налаштуваннях.</string>
     <string name="guide_share_title">Голосові повідомлення в текст</string>
     <string name="guide_share_body">Поділіться голосовим повідомленням або відео з Telegram, WhatsApp чи «Файлів», вибравши Ramble, і його слова буде записано на цьому телефоні без інтернету.</string>
     <string name="guide_dictionary_body">Додайте імена, терміни та сніпети в Налаштуваннях у розділі Словник.</string>

@@ -82,8 +82,6 @@
     <string name="take_write_again">Transskriber igen</string>
     <string name="take_share_audio">Del lyd</string>
     <string name="take_share_text">Del tekst</string>
-    <string name="take_delete_title">Slet denne diktering?</string>
-    <string name="take_delete_body">Ordene og optagelsen fjernes fra denne telefon.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-tastatur</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Slå Ramble til i Androids tastaturindstillinger. Skift til det, når du vil diktere direkte i Telegram, WhatsApp, Slack, Gmail eller dine noter.</string>
     <string name="guide_clean_title">Fyldord fjernet, kommandoer forstået</string>
     <string name="guide_clean_body">Når du taler engelsk eller russisk, fjernes fyldord og ord, du siger to gange, og intet bliver formuleret om. Sig »scratch that« for at fjerne den forrige sætning, »new paragraph« for at starte et afsnit eller »bullet point« for at starte et punkt på en liste. På russisk siger du »отмени последнее«, »новый абзац« eller »новый пункт«. En lang pause efter en sætning starter et nyt afsnit på alle sprog.</string>
-    <string name="guide_words_title">Tryk på et ord for at høre det</string>
-    <string name="guide_words_body">Hver diktering beholder sin optagelse på denne telefon, indtil du sletter den. Åbn en diktering, og tryk på et ord for at høre optagelsen fra det sted.</string>
+    <string name="guide_words_title">Tryk på et ord for at høre eller rette det</string>
+    <string name="guide_words_body">Optagelsen af en diktering bliver på denne telefon, så længe du vælger i Indstillinger.</string>
     <string name="guide_share_title">Del talebeskeder</string>
     <string name="guide_share_body">Del en talebesked eller en video fra Telegram, WhatsApp eller Filer med Ramble, så bliver ordene skrevet ned på denne telefon uden internet.</string>
     <string name="guide_dictionary_body">Tilføj navne, udtryk og uddrag i Indstillinger under Ordbog.</string>

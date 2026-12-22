@@ -15,7 +15,6 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.channels.FileChannel
 import java.util.concurrent.atomic.AtomicBoolean
 import com.waiwai.openramble.model.Loudness
 import kotlin.concurrent.thread
@@ -71,7 +70,7 @@ object WavFile {
         private var heard = 0L
         private var written = 0L
 
-        /** The arithmetic of [resampleLinear], one sample after another. */
+        /** Goes from one sample to the next in a straight line, where the rate is another one. */
         fun add(sample: Float) {
             if (sampleRate == SAMPLE_RATE) {
                 write(sample)
@@ -178,101 +177,88 @@ object WavFile {
         }
     }
 
-    fun writeFloats(file: File, samples: FloatArray) {
-        Writer(file, SAMPLE_RATE).use { out ->
-            for (sample in samples) out.add(sample)
-            out.finish(file)
-        }
-    }
-
     /**
-     * Reads a 16 kHz mono 16-bit PCM WAV (or parses RIFF chunks cleanly) into [-1, 1] floats.
+     * Reads a WAV file a stretch at a time, as one channel of [-1, 1], so that its length does not matter:
+     * the recordings of this app, and files of 16-bit or float samples at any rate.
      */
-    fun readAsFloats(file: File, maxSamples: Int = Int.MAX_VALUE): FloatArray {
-        if (file.length() < HEADER_BYTES) return FloatArray(0)
-        // Mapped, not read: an hour of sound has 115 MB, and the numbers made of it need the memory.
-        val bb = FileInputStream(file).channel.use { it.map(FileChannel.MapMode.READ_ONLY, 0L, it.size()) }
-            .order(ByteOrder.LITTLE_ENDIAN)
-        fun name(at: Int) = String(CharArray(4) { bb.get(at + it).toInt().toChar() })
-        val fileSize = bb.capacity()
-        if (name(0) != "RIFF") return FloatArray(0)
-        var pos = 12
-        var channels = 1
-        var sampleRate = SAMPLE_RATE
-        var bitsPerSample = 16
-        var audioFormat = 1
-        var dataStart = -1
-        var dataLength = 0
+    class Reader private constructor(
+        private val file: RandomAccessFile,
+        val sampleRate: Int,
+        private val channels: Int,
+        private val float: Boolean,
+        private val start: Long,
+        /** How many samples there are, whatever the number of channels. */
+        val samples: Int,
+    ) : Closeable {
+        private val frameBytes = channels * if (float) 4 else 2
 
-        while (pos + 8 <= fileSize) {
-            val id = name(pos)
-            val size = bb.getInt(pos + 4)
-            val bodyStart = pos + 8
-            if (size < 0 || bodyStart > fileSize) break
-            val available = min(size, fileSize - bodyStart)
-            when (id) {
-                "fmt " -> if (available >= 16) {
-                    audioFormat = bb.getShort(bodyStart).toInt() and 0xFFFF
-                    channels = (bb.getShort(bodyStart + 2).toInt() and 0xFFFF).coerceAtLeast(1)
-                    sampleRate = bb.getInt(bodyStart + 4).coerceAtLeast(1)
-                    bitsPerSample = bb.getShort(bodyStart + 14).toInt() and 0xFFFF
-                }
-                "data" -> {
-                    dataStart = bodyStart
-                    dataLength = available
-                    break
-                }
-            }
-            pos = bodyStart + size + (size and 1)
-        }
-        if (dataStart < 0 || dataLength <= 0) return FloatArray(0)
-
-        val mono = when {
-            audioFormat == 1 && bitsPerSample == 16 -> {
-                val frameBytes = channels * 2
-                val frames = dataLength / frameBytes
-                FloatArray(frames) { f ->
+        /** The samples from [from] to [to], which is not one of them. */
+        fun read(from: Int, to: Int): FloatArray {
+            val out = FloatArray(to - from)
+            val bytes = ByteBuffer.allocate(min(out.size, 1 shl 14) * frameBytes).order(ByteOrder.LITTLE_ENDIAN)
+            file.seek(start + from.toLong() * frameBytes)
+            var at = 0
+            while (at < out.size) {
+                val count = min(out.size - at, 1 shl 14)
+                file.readFully(bytes.array(), 0, count * frameBytes)
+                bytes.clear()
+                repeat(count) {
                     var sum = 0f
-                    val base = dataStart + f * frameBytes
-                    for (c in 0 until channels) {
-                        sum += bb.getShort(base + c * 2) / 32768f
-                    }
-                    sum / channels
+                    repeat(channels) { sum += if (float) bytes.getFloat() else bytes.getShort() / 32768f }
+                    out[at++] = sum / channels
                 }
             }
-            audioFormat == 3 && bitsPerSample == 32 -> {
-                val frameBytes = channels * 4
-                val frames = dataLength / frameBytes
-                FloatArray(frames) { f ->
-                    var sum = 0f
-                    val base = dataStart + f * frameBytes
-                    for (c in 0 until channels) {
-                        sum += bb.getFloat(base + c * 4)
+            return out
+        }
+
+        /** Hands everything from [from] on to [hear], a second at a time. */
+        inline fun forEachSecond(from: Int = 0, hear: (FloatArray) -> Unit) {
+            for (at in from until samples step sampleRate) hear(read(at, min(at + sampleRate, samples)))
+        }
+
+        override fun close() = file.close()
+
+        companion object {
+            /** Null when [file] is not a WAV file of a kind that can be read here. */
+            fun open(file: File): Reader? {
+                val input = RandomAccessFile(file, "r")
+                val reader = runCatching { read(input) }.getOrNull()
+                if (reader == null) input.close()
+                return reader
+            }
+
+            private fun read(input: RandomAccessFile): Reader? {
+                fun header(at: Long, count: Int): ByteBuffer? {
+                    if (at + count > input.length()) return null
+                    input.seek(at)
+                    return ByteBuffer.wrap(ByteArray(count).also(input::readFully)).order(ByteOrder.LITTLE_ENDIAN)
+                }
+                fun ByteBuffer.name() = String(array(), 0, 4, Charsets.US_ASCII)
+                if (header(0L, 12)?.name() != "RIFF") return null
+                var at = 12L
+                var format: ByteBuffer? = null
+                while (true) {
+                    val chunk = header(at, 8) ?: return null
+                    val size = chunk.getInt(4)
+                    val body = at + 8
+                    if (chunk.name() == "data") {
+                        val kind = format?.getShort(0)?.toInt()
+                        val bits = format?.getShort(14)?.toInt()
+                        val float = kind == 3 && bits == 32
+                        if (!float && !(kind == 1 && bits == 16)) return null
+                        val channels = (format!!.getShort(2).toInt() and 0xFFFF).coerceAtLeast(1)
+                        // A file that was cut off or is a stream can say that it is empty, or endless.
+                        val left = input.length() - body
+                        val bytes = if (size > 0) min(size.toLong(), left) else left
+                        val samples = (bytes / (channels * if (float) 4 else 2)).coerceAtMost(Int.MAX_VALUE.toLong())
+                        return Reader(input, format.getInt(4).coerceAtLeast(1), channels, float, body, samples.toInt())
                     }
-                    sum / channels
+                    if (size < 0) return null
+                    if (chunk.name() == "fmt ") format = header(body, 16)
+                    at = body + size + (size and 1)
                 }
             }
-            else -> return FloatArray(0)
         }
-
-        val resampled = if (sampleRate == SAMPLE_RATE) mono else resampleLinear(mono, sampleRate, SAMPLE_RATE)
-        return if (resampled.size > maxSamples) resampled.copyOf(maxSamples) else resampled
-    }
-
-    fun resampleLinear(input: FloatArray, fromRate: Int, toRate: Int): FloatArray {
-        if (input.isEmpty() || fromRate == toRate) return input
-        val outLen = ((input.size.toLong() * toRate) / fromRate).toInt().coerceAtLeast(1)
-        val out = FloatArray(outLen)
-        val ratio = fromRate.toDouble() / toRate.toDouble()
-        val lastIdx = input.lastIndex
-        for (i in 0 until outLen) {
-            val src = i * ratio
-            val i0 = src.toInt().coerceIn(0, lastIdx)
-            val i1 = (i0 + 1).coerceAtMost(lastIdx)
-            val frac = (src - i0).toFloat()
-            out[i] = input[i0] + (input[i1] - input[i0]) * frac
-        }
-        return out
     }
 }
 

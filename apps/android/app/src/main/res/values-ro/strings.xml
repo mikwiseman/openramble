@@ -83,8 +83,6 @@
     <string name="take_write_again">Transcrie din nou</string>
     <string name="take_share_audio">Distribuiți sunetul</string>
     <string name="take_share_text">Distribuiți textul</string>
-    <string name="take_delete_title">Ștergeți această dictare?</string>
-    <string name="take_delete_body">Cuvintele și înregistrarea vor fi eliminate de pe acest telefon.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tastatura Ramble</string>
@@ -124,8 +122,8 @@
     <string name="guide_keyboard_body">Activați Ramble în setările de tastatură Android. Comutați la ea oricând vreți să dictați direct în Telegram, WhatsApp, Slack, Gmail sau în notițe.</string>
     <string name="guide_clean_title">Fără cuvinte de umplutură, comenzi înțelese</string>
     <string name="guide_clean_body">Când vorbiți în engleză sau în rusă, cuvintele de umplutură și cele spuse de două ori sunt eliminate, fără ca ceva să fie reformulat. Spuneți „scratch that” ca să anulați propoziția dinainte, „new paragraph” ca să începeți un paragraf sau „bullet point” ca să începeți un element de listă. În rusă, spuneți „отмени последнее”, „новый абзац” sau „новый пункт”. În orice limbă, o pauză lungă după o propoziție începe un paragraf nou.</string>
-    <string name="guide_words_title">Atingeți orice cuvânt ca să-l auziți</string>
-    <string name="guide_words_body">Fiecare dictare își păstrează înregistrarea pe acest telefon până când o ștergeți. Deschideți o dictare și atingeți orice cuvânt ca să auziți înregistrarea din acel moment.</string>
+    <string name="guide_words_title">Atingeți un cuvânt ca să-l auziți sau să-l corectați</string>
+    <string name="guide_words_body">Înregistrarea unei dictări rămâne pe acest telefon atât timp cât alegeți în Setări.</string>
     <string name="guide_share_title">Distribuiți mesaje vocale</string>
     <string name="guide_share_body">Distribuiți un mesaj vocal sau un videoclip din Telegram, WhatsApp sau Files către Ramble, iar cuvintele lui sunt transcrise pe acest telefon, fără internet.</string>
     <string name="guide_dictionary_body">Adăugați nume, termeni și fragmente în Setări, la Dicționar.</string>

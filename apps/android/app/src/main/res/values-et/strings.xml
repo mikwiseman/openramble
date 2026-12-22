@@ -82,8 +82,6 @@
     <string name="take_write_again">Transkribeeri uuesti</string>
     <string name="take_share_audio">Jaga heli</string>
     <string name="take_share_text">Jaga teksti</string>
-    <string name="take_delete_title">Kas kustutada see dikteerimine?</string>
-    <string name="take_delete_body">Sõnad ja heli eemaldatakse sellest telefonist.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble klaviatuur</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Lülitage Ramble sisse Androidi klaviatuuriseadetes. Valige see klaviatuur alati, kui soovite dikteerida otse Telegrami, WhatsAppi, Slacki, Gmaili või märkmetesse.</string>
     <string name="guide_clean_title">Täitesõnad eemaldatud, käsud mõistetud</string>
     <string name="guide_clean_body">Kui räägite inglise või vene keeles, eemaldatakse täitesõnad ja kaks korda öeldud sõnad ning midagi ei sõnastata ümber. Eelmise lause tagasivõtmiseks öelge „scratch that“, lõigu alustamiseks „new paragraph“ ja loendipunkti alustamiseks „bullet point“. Vene keeles öelge „отмени последнее“, „новый абзац“ või „новый пункт“. Pikk paus pärast lauset alustab uut lõiku igas keeles.</string>
-    <string name="guide_words_title">Puudutage mis tahes sõna, et seda kuulda</string>
-    <string name="guide_words_body">Iga dikteerimise heli jääb sellesse telefoni, kuni selle kustutate. Avage dikteerimine ja puudutage mis tahes sõna, et kuulata heli sellest kohast.</string>
+    <string name="guide_words_title">Puudutage sõna, et seda kuulda või parandada</string>
+    <string name="guide_words_body">Dikteerimise heli jääb sellesse telefoni nii kauaks, kui valite jaotises Seaded.</string>
     <string name="guide_share_title">Jagage häälsõnumeid</string>
     <string name="guide_share_body">Jagage häälsõnumit või videot Telegramist, WhatsAppist või rakendusest Failid Ramble\'iga ja selle sõnad kirjutatakse selles telefonis üles, ilma internetita.</string>
     <string name="guide_dictionary_body">Lisage nimed, terminid ja tekstilõigud jaotises Seaded, Sõnastiku all.</string>

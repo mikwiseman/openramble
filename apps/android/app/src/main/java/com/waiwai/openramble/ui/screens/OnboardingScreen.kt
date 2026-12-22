@@ -129,7 +129,6 @@ fun OnboardingScreen(
         }
     }
 
-    KeepScreenOn(modelPhase is ModelPhase.Downloading || modelPhase is ModelPhase.Verifying)
 
     if (showsGuide) {
         BackHandler { showsGuide = false }
@@ -466,7 +465,11 @@ private fun FirstRunDownloadLine(
         is ModelPhase.Downloading -> {
             val pct = if (phase.total > 0L) ((phase.received * 100L) / phase.total).toInt().coerceIn(0, 100) else 0
             Text(
-                text = stringResource(R.string.first_run_downloading_pct, pct),
+                text = if (phase.waiting) {
+                    stringResource(R.string.setup_waiting_network)
+                } else {
+                    stringResource(R.string.first_run_downloading_pct, pct)
+                },
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Center,

@@ -35,7 +35,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -91,7 +90,6 @@ import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
 import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.Beside
-import com.waiwai.openramble.ui.components.DangerButton
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.IconBlock
@@ -174,7 +172,6 @@ fun TakeScreen(
 
     var editing by rememberSaveable(take.id) { mutableStateOf(false) }
     var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
-    var confirmDelete by rememberSaveable(take.id) { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     var selectedRecipeKey by rememberSaveable(take.id) { mutableStateOf(ShapeRecipe.ORIGINAL.key) }
@@ -721,7 +718,8 @@ fun TakeScreen(
                                     },
                                     onClick = {
                                         moreOpen = false
-                                        confirmDelete = true
+                                        dictation.deleteTake(take.id)
+                                        onBack()
                                     },
                                 )
                             }
@@ -729,41 +727,6 @@ fun TakeScreen(
                 }
             }
         }
-    }
-
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            containerColor = palette.card,
-            title = {
-                Text(
-                    labelResource(R.string.take_delete_title),
-                    style = Bauspiel.Typography.heading.textStyle(),
-                    color = palette.ink,
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.take_delete_body),
-                    style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
-                )
-            },
-            confirmButton = {
-                DangerButton(
-                    text = stringResource(R.string.action_delete),
-                    onClick = {
-                        confirmDelete = false
-                        player.stop()
-                        dictation.store.delete(take.id)
-                        onBack()
-                    },
-                )
-            },
-            dismissButton = {
-                QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmDelete = false })
-            },
-        )
     }
 }
 

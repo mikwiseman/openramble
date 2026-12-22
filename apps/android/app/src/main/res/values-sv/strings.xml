@@ -82,8 +82,6 @@
     <string name="take_write_again">Transkribera igen</string>
     <string name="take_share_audio">Dela ljud</string>
     <string name="take_share_text">Dela text</string>
-    <string name="take_delete_title">Radera den här dikteringen?</string>
-    <string name="take_delete_body">Orden och inspelningen tas bort från den här telefonen.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-tangentbord</string>
@@ -122,8 +120,8 @@
     <string name="guide_keyboard_body">Slå på Ramble i Androids tangentbordsinställningar. Byt till det när du vill diktera direkt i Telegram, WhatsApp, Slack, Gmail eller en anteckningsapp.</string>
     <string name="guide_clean_title">Fyllnadsord borttagna, kommandon förstådda</string>
     <string name="guide_clean_body">När du pratar engelska eller ryska tas utfyllnadsord och ord som sägs två gånger bort, och inget formuleras om. Säg ”scratch that” för att ta tillbaka meningen före, ”new paragraph” för att börja ett nytt stycke eller ”bullet point” för att börja en ny listpunkt. På ryska säger du ”отмени последнее”, ”новый абзац” eller ”новый пункт”. En lång paus efter en mening börjar ett nytt stycke på alla språk.</string>
-    <string name="guide_words_title">Tryck på ett ord för att höra det</string>
-    <string name="guide_words_body">Varje diktering behåller sin inspelning på den här telefonen tills du raderar den. Öppna en diktering och tryck på ett ord för att höra inspelningen från just det ögonblicket.</string>
+    <string name="guide_words_title">Tryck på ett ord för att höra eller rätta det</string>
+    <string name="guide_words_body">Inspelningen av en diktering finns kvar på den här telefonen så länge du väljer i Inställningar.</string>
     <string name="guide_share_title">Dela röstmeddelanden</string>
     <string name="guide_share_body">Dela ett röstmeddelande eller en video från Telegram, WhatsApp eller Filer med Ramble, så skrivs orden ner på den här telefonen, utan internet.</string>
     <string name="guide_dictionary_body">Lägg till namn, termer och utdrag i Inställningar under Ordlista.</string>
