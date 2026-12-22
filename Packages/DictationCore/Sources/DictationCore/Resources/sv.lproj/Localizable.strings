@@ -840,7 +840,7 @@
 "Last three takes one click away" = "De tre senaste dikteringarna ett klick bort";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Klicka på symbolen i menyraden och välj någon av de tre senaste dikteringarna för att klistra in den igen, eller Option-klicka för att kopiera den. Tryck på %@ i valfri app för att klistra in den senaste dikteringen.";
 "Instant microphone switcher" = "Byt mikrofon direkt";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Växla mellan Macens mikrofon, AirPods eller en USB-mikrofon direkt i menyraden utan att öppna Inställningar. Långa dikteringar på över fem minuter transkriberas medan du fortsätter att prata.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Växla mellan Macens mikrofon, AirPods eller en USB-mikrofon direkt i menyraden utan att öppna Inställningar.";
 "Rule-based cleanup, never AI rewriting" = "Rensning enligt regler, aldrig omskrivning med AI";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim tar bort utfyllnadsord, stamningar, omtag och rättelser som du säger högt, utan att formulera om dig.";
 "You say" = "Du säger";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Avslutar dikteringen med en radbrytning i alla appar.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Börjar ett nytt stycke i Mail, Anteckningar, Slack, webbläsare och dokumentredigerare.";
 "Formats spoken items as a bulleted list in writing apps." = "Gör uppräknade punkter till en punktlista i skrivappar.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Trycker på Return efter inklistringen, bara i terminalappar och aldrig i skrivappar.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Trycker på Return efter inklistringen i terminalappar. Andra appar slår du på i Inställningar under Integrationer.";
 "Typed" = "Skrivet";
 "Spoken" = "Sagt";
 "Formatting adapts to the app in front" = "Formateringen anpassas efter den aktiva appen";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Slå på ”Lär av dina ändringar” i Inställningar om du vill att OpenRamble ska märka när du rättar ett ord efter inklistringen och föreslå att det läggs till i ordlistan. Funktionen är avstängd tills du slår på den.";
 "Voice snippets and sharing" = "Röstsnuttar och delning";
 "Expand short spoken triggers" = "Expandera korta röstfraser";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Koppla en kort fras som ”min kalender” eller ”leveransadress” till en exakt länk, e-postadress eller ett textblock. Snuttar expanderas offline på under en millisekund.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Koppla en kort fras som ”min kalender” eller ”leveransadress” till en exakt länk, e-postadress eller ett textblock. Snuttar expanderas offline.";
 "Meeting recorder and speaker labels" = "Mötesinspelning och talarnamn";
 "Record both sides of a call locally" = "Spela in båda sidor av ett samtal lokalt";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Tryck på %@ i valfri app, eller välj Starta inspelning i menyraden, för att spela in mikrofonen och det din Mac spelar upp. OpenRamble transkriberar medan du spelar in och märker ut Du och Andra.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Öppna inställningar för Hjälpmedel";
 "Open guide" = "Öppna guiden";
 "Open questions" = "Öppna frågor";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Klicka på symbolen i menyraden och välj någon av de tre senaste dikteringarna för att klistra in den igen, eller Option-klicka för att kopiera den. Tryck på %@ i valfri app för att klistra in den senaste dikteringen.";
+"Press %@ from any app to paste the newest dictation." = "Tryck på %@ i valfri app för att klistra in den senaste dikteringen.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Formatering per app för terminaler och skrivappar, plus redigeringsläge på enheten.";
 "Pin" = "Spara";
 "Pin this dictation" = "Spara den här dikteringen";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: ord väntar";
 "Ramble: writing" = "Ramble: skriver";
 "Ready. It loads when you next dictate." = "Redo. Laddas nästa gång du dikterar.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Igenkänningen körs offline i Rambles egen lokala motor. Inget konto, ingen analys, ingen telemetri och ingen molnsynkning. Appen använder bara nätverket för modellhämtningar som du startar och för att söka efter uppdateringar, något du kan stänga av i Inställningar.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Igenkänningen körs offline i Rambles egen lokala motor. Inget konto, ingen analys, ingen telemetri och ingen molnsynkning. Appen använder bara internet för modellhämtningar som du startar och för att söka efter uppdateringar, något du kan stänga av i Inställningar.";
 "Record screen…" = "Spela in skärmen…";
 "Recording details" = "Detaljer om inspelningen";
 "Recording details…" = "Detaljer om inspelningen…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Transkribera inspelningen igen";
 "Try again" = "Försök igen";
 "Turn on" = "Slå på";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Slå på ”Lär av dina ändringar” i Inställningar om du vill att Ramble ska märka när du rättar ett ord efter inklistringen och föreslå att det läggs till i ordlistan. Funktionen är avstängd tills du slår på den.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Slå på ”Meddela när ett samtal startar” i Inställningar för att se en liten inspelningsknapp när Zoom, Meet, Teams eller Slack öppnar mikrofonen. Ramble ansluter aldrig till samtal och läser aldrig din kalender. På macOS 26 klickar du på Sammanfatta på en inspelning för att få beslut och uppgifter på enheten.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Slå på ”Lär av dina ändringar” i Inställningar om du vill att Ramble ska märka när du rättar ett ord efter inklistringen och lägga till det i ordlistan. Funktionen är avstängd tills du slår på den.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "När Zoom, Meet, Teams eller Slack öppnar mikrofonen visas en liten inspelningsknapp. Du kan stänga av den i Inställningar. Ramble ansluter aldrig till samtal och läser aldrig din kalender. På macOS 26 klickar du på Sammanfatta på en inspelning för att få beslut och uppgifter på enheten.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Slå på Ramble i fönstret Systeminställningar som just öppnades och kom sedan tillbaka hit.";
 "Turn on Ramble in the list." = "Slå på Ramble i listan.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Slå på Ramble i listan. Din Mac kan be om ditt lösenord.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Kunde inte hämta identifiering av talare";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock behöver ytterligare en liten hämtning (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "När en röst lämnas ute säger en kort notis det. Om Ramble har fel tar ”Skriv ändå” tillbaka orden.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Orden visas i den flytande dikteringspanelen medan du pratar. Panelen döljs i skärmbilder och vid skärmdelning medan ord visas. I Inställningar kan du placera den överst, under kamerahuset på MacBook eller nederst.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slå på ”Visa ord medan jag talar” i Inställningar för att se orden i den flytande dikteringspanelen medan du pratar. Panelen döljs i skärmbilder och vid skärmdelning medan ord visas. I Inställningar kan du placera den överst, under kamerahuset på MacBook eller nederst.";
 "You are told" = "Du får veta";
 "You can keep working. The download won’t be interrupted." = "Du kan fortsätta arbeta. Hämtningen avbryts inte.";
 "Your last dictation was not pasted." = "Din senaste diktering klistrades inte in.";

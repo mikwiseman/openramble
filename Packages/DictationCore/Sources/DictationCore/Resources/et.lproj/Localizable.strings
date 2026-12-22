@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Kolm viimast dikteerimist ühe klõpsuga";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Avage menüüriba ikoon ja klõpsake mõnda kolmest viimasest dikteerimisest, et see uuesti kleepida, või hoidke all klahvi Option ja klõpsake, et see kopeerida. Uusima dikteerimise kleepimiseks vajutage mis tahes rakenduses %@.";
 "Instant microphone switcher" = "Kiire mikrofonivahetus";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Lülituge Maci mikrofoni, AirPodsi ja USB-mikrofoni vahel otse menüüribalt, seadeid avamata. Üle viie minuti pikkusi dikteerimisi tuvastatakse juba siis, kui te veel räägite.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Lülituge Maci mikrofoni, AirPodsi ja USB-mikrofoni vahel otse menüüribalt, seadeid avamata.";
 "Rule-based cleanup, never AI rewriting" = "Reeglipõhine puhastus, mitte kunagi TI-ümberkirjutus";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim eemaldab täitesõnad, kogelemise, uuesti alustamised ja suulised parandused, ilma teie sõnu ümber sõnastamata.";
 "You say" = "Teie ütlete";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Lõpetab dikteerimise reavahetusega igas rakenduses.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Alustab uut lõiku rakendustes Mail, Notes, Slack, brauserites ja dokumendiredaktorites.";
 "Formats spoken items as a bulleted list in writing apps." = "Vormindab öeldud punktid kirjutamisrakendustes täpploendiks.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Vajutab pärast kleepimist Return, kuid ainult terminalides, mitte kunagi kirjutamisrakendustes.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Vajutab terminalides pärast kleepimist Return. Teised rakendused saate sisse lülitada seadetes jaotises „Integratsioonid“.";
 "Typed" = "Kirjutatud";
 "Spoken" = "Öeldud";
 "Formatting adapts to the app in front" = "Vormindus kohandub esiplaanil oleva rakendusega";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Lülitage seadetes sisse „Õpi teie parandustest“, kui soovite, et OpenRamble märkaks, kui parandate pärast kleepimist sõna, ja pakuks selle sõnastikku lisamist. Kuni te selle sisse ei lülita, on see väljas.";
 "Voice snippets and sharing" = "Kiirtekstid ja jagamine";
 "Expand short spoken triggers" = "Lühikesed öeldud fraasid pikaks tekstiks";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Siduge lühike fraas, näiteks „minu kalender“ või „tarneaadress“, täpse lingi, e-posti aadressi või tekstiplokiga. Kiirtekstid asenduvad võrguühenduseta vähem kui millisekundiga.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Siduge lühike fraas, näiteks „minu kalender“ või „tarneaadress“, täpse lingi, e-posti aadressi või tekstiplokiga. Kiirtekstid asenduvad võrguühenduseta.";
 "Meeting recorder and speaker labels" = "Koosolekute salvestamine ja kõnelejate sildid";
 "Record both sides of a call locally" = "Salvestage kõne mõlemad pooled oma Macis";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Vajutage mis tahes rakenduses %@ või valige menüüribal „Alusta salvestamist“, et salvestada oma mikrofon ja Maci heli. OpenRamble tekstistab salvestamise ajal ning märgistab kõnelejad: Teie ja Teised.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Ava Accessibility-seaded";
 "Open guide" = "Ava juhend";
 "Open questions" = "Lahtised küsimused";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Avage menüüriba ikoon ja klõpsake mõnda kolmest viimasest dikteerimisest, et see uuesti kleepida, või hoidke all klahvi Option ja klõpsake, et see kopeerida. Uusima dikteerimise kleepimiseks vajutage mis tahes rakenduses %@.";
+"Press %@ from any app to paste the newest dictation." = "Uusima dikteerimise kleepimiseks vajutage mis tahes rakenduses %@.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Rakendusepõhine vormindus terminalidele ja kirjutamisrakendustele ning seadmesisene muutmisrežiim.";
 "Pin" = "Säilita";
 "Pin this dictation" = "Säilita see dikteerimine";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: sõnad ootavad";
 "Ramble: writing" = "Ramble: kirjutab";
 "Ready. It loads when you next dictate." = "Valmis. Laaditakse järgmisel dikteerimisel.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Tuvastus töötab võrguühenduseta Ramble'i enda kohalikul mootoril. Pole kontot, analüütikat, telemeetriat ega pilvesünkroonimist. Rakendus kasutab võrku ainult teie alustatud mudelite allalaadimiseks ja värskenduste otsimiseks, mille saab seadetes välja lülitada.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Tuvastus töötab võrguühenduseta Ramble'i enda kohalikul mootoril. Pole kontot, analüütikat, telemeetriat ega pilvesünkroonimist. Rakendus kasutab internetti ainult teie alustatud mudelite allalaadimiseks ja värskenduste otsimiseks, mille saab seadetes välja lülitada.";
 "Record screen…" = "Salvesta ekraan…";
 "Recording details" = "Salvestise üksikasjad";
 "Recording details…" = "Salvestise üksikasjad…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Tuvasta see salvestis uuesti";
 "Try again" = "Proovi uuesti";
 "Turn on" = "Lülita sisse";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Lülitage seadetes sisse „Õpi teie parandustest“, kui soovite, et Ramble märkaks, kui parandate pärast kleepimist sõna, ja pakuks selle sõnastikku lisamist. Kuni te selle sisse ei lülita, on see väljas.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Lülitage seadetes sisse „Teavita kõne algusest“, et näha väikest salvestusnuppu, kui Zoom, Meet, Teams või Slack mikrofoni avab. Ramble ei liitu kunagi kõnedega ega loe teie kalendrit. macOS 26-s klõpsake mis tahes salvestise juures „Tee kokkuvõte“, et saada otsused ja ülesanded seadmes.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Lülitage seadetes sisse „Õpi teie parandustest“, kui soovite, et Ramble märkaks, kui parandate pärast kleepimist sõna, ja lisaks selle sõnastikku. Kuni te selle sisse ei lülita, on see väljas.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Kui Zoom, Meet, Teams või Slack mikrofoni avab, ilmub väike salvestusnupp. Selle saate seadetes välja lülitada. Ramble ei liitu kunagi kõnedega ega loe teie kalendrit. macOS 26-s klõpsake mis tahes salvestise juures „Tee kokkuvõte“, et saada otsused ja ülesanded seadmes.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Lülitage äsja avanenud aknas System Settings Ramble sisse ja tulge siis siia tagasi.";
 "Turn on Ramble in the list." = "Lülitage Ramble loendis sisse.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Lülitage Ramble loendis sisse. Mac võib küsida teie parooli.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Kõnelejate tuvastamise allalaadimine nurjus";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock vajab veel ühte väikest allalaadimist (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kui hääl jäetakse välja, annab lühike teade sellest märku. Kui Ramble eksib, toob „Kirjuta ikkagi“ sõnad tagasi.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Sõnad ilmuvad hõljuvale dikteerimispaneelile juba rääkimise ajal. Kuni sõnad on nähtaval, jääb paneel kuvatõmmistest ja ekraani jagamisest välja. Seadetes saate selle paigutada ekraani ülaserva, MacBooki sälgu alla või alaserva.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Lülitage seadetes sisse „Näita sõnu rääkimise ajal“, et näha rääkimise ajal sõnu hõljuval dikteerimispaneelil. Kuni sõnad on nähtaval, jääb paneel kuvatõmmistest ja ekraani jagamisest välja. Seadetes saate selle paigutada ekraani ülaserva, MacBooki sälgu alla või alaserva.";
 "You are told" = "Teid teavitatakse";
 "You can keep working. The download won’t be interrupted." = "Võite edasi töötada. Allalaadimine ei katke.";
 "Your last dictation was not pasted." = "Teie viimast dikteerimist ei kleebitud.";

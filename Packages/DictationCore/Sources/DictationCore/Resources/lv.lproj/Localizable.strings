@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Pēdējie trīs diktāti viena klikšķa attālumā";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Atveriet ikonu izvēļņu joslā un noklikšķiniet uz jebkura no pēdējiem trim diktātiem, lai to ielīmētu vēlreiz, vai turiet Option un noklikšķiniet, lai to nokopētu. Lai ielīmētu jaunāko diktātu, jebkurā lietotnē nospiediet %@.";
 "Instant microphone switcher" = "Ātra mikrofona pārslēgšana";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Pārslēdzieties starp Mac mikrofonu, AirPods vai USB mikrofonu tieši izvēļņu joslā, neatverot iestatījumus. Diktāti, kas garāki par piecām minūtēm, tiek atpazīti jau runāšanas laikā.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Pārslēdzieties starp Mac mikrofonu, AirPods vai USB mikrofonu tieši izvēļņu joslā, neatverot iestatījumus.";
 "Rule-based cleanup, never AI rewriting" = "Tīrīšana pēc noteikumiem, nevis MI pārrakstīšana";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim izdzēš liekvārdus, stostīšanos, atkārtotus sākumus un mutiskus labojumus, nepārfrāzējot jūsu teikto.";
 "You say" = "Jūs sakāt";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Jebkurā lietotnē pabeidz diktātu ar rindas pārnesumu.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Sāk jaunu rindkopu lietotnēs Mail, Notes, Slack, pārlūkprogrammās un dokumentu redaktoros.";
 "Formats spoken items as a bulleted list in writing apps." = "Rakstīšanas lietotnēs noformē izrunātos punktus kā aizzīmju sarakstu.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Pēc ielīmēšanas nospiež Return tikai termināļos, nekad rakstīšanas lietotnēs.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pēc ielīmēšanas termināļos nospiež Return. Citas lietotnes var ieslēgt iestatījumu sadaļā „Integrācijas”.";
 "Typed" = "Uzrakstīts";
 "Spoken" = "Izrunāts";
 "Formatting adapts to the app in front" = "Formatējums pielāgojas aktīvajai lietotnei";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Iestatījumos ieslēdziet „Mācīties no jūsu labojumiem”, ja vēlaties, lai OpenRamble pamanītu, kad pēc ielīmēšanas izlabojat vārdu, un ieteiktu to pievienot vārdnīcai. Kamēr to neieslēgsiet, funkcija ir izslēgta.";
 "Voice snippets and sharing" = "Balss saīsnes un kopīgošana";
 "Expand short spoken triggers" = "Īsas frāzes kļūst par garu tekstu";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Piesaistiet īsu frāzi, piemēram, „mans kalendārs” vai „piegādes adrese”, precīzai saitei, e-pasta adresei vai teksta blokam. Saīsnes tiek izvērstas bezsaistē mazāk nekā milisekundē.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Piesaistiet īsu frāzi, piemēram, „mans kalendārs” vai „piegādes adrese”, precīzai saitei, e-pasta adresei vai teksta blokam. Saīsnes tiek izvērstas bezsaistē.";
 "Meeting recorder and speaker labels" = "Sapulču ierakstīšana un runātāju atzīmes";
 "Record both sides of a call locally" = "Ierakstiet abas zvana puses lokāli";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Nospiediet %@ jebkurā lietotnē vai izvēļņu joslā izvēlieties „Sākt ierakstu”, lai ierakstītu mikrofonu un to, ko atskaņo jūsu Mac. OpenRamble atšifrē ierakstīšanas laikā un atzīmē „Jūs” un „Sarunbiedri”.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Atvērt pieejamības iestatījumus";
 "Open guide" = "Atvērt ceļvedi";
 "Open questions" = "Atklātie jautājumi";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Atveriet ikonu izvēļņu joslā un noklikšķiniet uz jebkura no pēdējiem trim diktātiem, lai to ielīmētu vēlreiz, vai turiet Option un noklikšķiniet, lai to nokopētu. Lai ielīmētu jaunāko diktātu, jebkurā lietotnē nospiediet %@.";
+"Press %@ from any app to paste the newest dictation." = "Lai ielīmētu jaunāko diktātu, jebkurā lietotnē nospiediet %@.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Atsevišķs formatējums termināļiem un rakstīšanas lietotnēm, kā arī lokālais rediģēšanas režīms.";
 "Pin" = "Saglabāt";
 "Pin this dictation" = "Saglabāt šo diktātu";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: vārdi gaida";
 "Ramble: writing" = "Ramble: raksta";
 "Ready. It loads when you next dictate." = "Gatavs. Ielādēsies nākamajā diktēšanā.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Atpazīšana darbojas bezsaistē Ramble paša lokālajā dzinējā. Nav konta, analītikas, telemetrijas un mākoņa sinhronizācijas. Lietotne izmanto tīklu tikai jūsu sāktām modeļu lejupielādēm un atjauninājumu pārbaudēm, ko var izslēgt iestatījumos.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Atpazīšana darbojas bezsaistē Ramble paša lokālajā dzinējā. Nav konta, analītikas, telemetrijas un mākoņa sinhronizācijas. Lietotne izmanto internetu tikai jūsu sāktām modeļu lejupielādēm un atjauninājumu pārbaudēm, ko var izslēgt iestatījumos.";
 "Record screen…" = "Ierakstīt ekrānu…";
 "Recording details" = "Ieraksta informācija";
 "Recording details…" = "Ieraksta informācija…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Atpazīt šo ierakstu vēlreiz";
 "Try again" = "Mēģināt vēlreiz";
 "Turn on" = "Ieslēgt";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Iestatījumos ieslēdziet „Mācīties no jūsu labojumiem”, ja vēlaties, lai Ramble pamanītu, kad pēc ielīmēšanas izlabojat vārdu, un ieteiktu to pievienot vārdnīcai. Kamēr to neieslēgsiet, funkcija ir izslēgta.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Iestatījumos ieslēdziet „Paziņot, kad sākas zvans”, lai redzētu nelielu ierakstīšanas pogu, kad Zoom, Meet, Teams vai Slack ieslēdz mikrofonu. Ramble nekad nepievienojas zvaniem un nelasa jūsu kalendāru. macOS 26 versijā jebkurā ierakstā noklikšķiniet uz „Apkopot”, lai lokāli iegūtu lēmumus un uzdevumus.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Iestatījumos ieslēdziet „Mācīties no jūsu labojumiem”, ja vēlaties, lai Ramble pamanītu, kad pēc ielīmēšanas izlabojat vārdu, un pievienotu to vārdnīcai. Kamēr to neieslēgsiet, funkcija ir izslēgta.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Kad Zoom, Meet, Teams vai Slack ieslēdz mikrofonu, parādās neliela ierakstīšanas poga. To var izslēgt iestatījumos. Ramble nekad nepievienojas zvaniem un nelasa jūsu kalendāru. macOS 26 versijā jebkurā ierakstā noklikšķiniet uz „Apkopot”, lai lokāli iegūtu lēmumus un uzdevumus.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ieslēdziet Ramble tikko atvērtajā Sistēmas iestatījumu logā un atgriezieties šeit.";
 "Turn on Ramble in the list." = "Sarakstā ieslēdziet Ramble.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Sarakstā ieslēdziet Ramble. Mac var paprasīt jūsu paroli.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Runātāju noteikšanu neizdevās lejupielādēt";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock nepieciešama vēl viena neliela lejupielāde (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kad balss tiek izlaista, īsa piezīme par to paziņo. Ja Ramble kļūdās, “Ierakstīt tik un tā” atgriež vārdus.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Vārdi parādās peldošajā diktēšanas panelī, kamēr runājat. Kamēr vārdi ir redzami, panelis netiek rādīts ekrānuzņēmumos un ekrāna kopīgošanā. Iestatījumos to var novietot augšā, zem MacBook izgriezuma vai apakšā.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Iestatījumos ieslēdziet „Rādīt vārdus runāšanas laikā”, lai runājot redzētu vārdus peldošajā diktēšanas panelī. Kamēr vārdi ir redzami, panelis netiek rādīts ekrānuzņēmumos un ekrāna kopīgošanā. Iestatījumos to var novietot augšā, zem MacBook izgriezuma vai apakšā.";
 "You are told" = "Tev tiek paziņots";
 "You can keep working. The download won’t be interrupted." = "Varat turpināt darbu. Lejupielāde netiks pārtraukta.";
 "Your last dictation was not pasted." = "Pēdējais diktējums netika ielīmēts.";

@@ -840,7 +840,7 @@
 "Last three takes one click away" = "שלוש ההכתבות האחרונות בלחיצה אחת";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "בסמל שבשורת התפריטים אפשר ללחוץ על אחת משלוש ההכתבות האחרונות כדי להדביק אותה שוב, או ללחוץ עליה עם Option כדי להעתיק אותה. לחיצה על %@ בכל יישום מדביקה את ההכתבה האחרונה.";
 "Instant microphone switcher" = "החלפת מיקרופון מיידית";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "אפשר לעבור בין המיקרופון של ה-Mac, AirPods או מיקרופון USB ישירות משורת התפריטים, בלי לפתוח את ההגדרות. הכתבות ארוכות של יותר מחמש דקות מתומללות תוך כדי דיבור.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "אפשר לעבור בין המיקרופון של ה-Mac, AirPods או מיקרופון USB ישירות משורת התפריטים, בלי לפתוח את ההגדרות.";
 "Rule-based cleanup, never AI rewriting" = "ניקוי לפי כללים, בלי שכתוב של AI";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim מוחק מילות מילוי, גמגומים, התחלות מחדש ותיקונים שנאמרו בקול, בלי לנסח מחדש את הדברים שלך.";
 "You say" = "אומרים";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "מסיים את ההכתבה במעבר שורה, בכל יישום.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "מתחיל פסקה חדשה ב״דואר״, ב״פתקים״, ב-Slack, בדפדפנים ובעורכי מסמכים.";
 "Formats spoken items as a bulleted list in writing apps." = "מעצב את הפריטים שנאמרו כרשימת תבליטים ביישומי כתיבה.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "לוחץ על Return אחרי ההדבקה, רק בטרמינלים ולעולם לא ביישומי כתיבה.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "לוחץ על Return אחרי ההדבקה בטרמינלים. אפשר להפעיל יישומים נוספים בהגדרות, תחת ״שילובים״.";
 "Typed" = "מוקלד";
 "Spoken" = "נאמר";
 "Formatting adapts to the app in front" = "העיצוב מתאים את עצמו ליישום הפעיל";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "אפשר להפעיל את ״למידה מהתיקונים שלך״ בהגדרות, כדי ש-OpenRamble ישים לב כשמתקנים מילה אחרי ההדבקה ויציע להוסיף אותה למילון. האפשרות כבויה עד שמפעילים אותה.";
 "Voice snippets and sharing" = "קטעים מוכנים ושיתוף";
 "Expand short spoken triggers" = "ביטויים קצרים שהופכים לטקסט מלא";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "מקשרים ביטוי קצר, כמו ״היומן שלי״ או ״כתובת למשלוח״, לקישור, לכתובת דוא״ל או לקטע טקסט מדויקים. הקטעים המוכנים מוכנסים בלי אינטרנט, בפחות מאלפית שנייה.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "מקשרים ביטוי קצר, כמו ״היומן שלי״ או ״כתובת למשלוח״, לקישור, לכתובת דוא״ל או לקטע טקסט מדויקים. הקטעים המוכנים מוכנסים בלי אינטרנט.";
 "Meeting recorder and speaker labels" = "הקלטת פגישות ותוויות דוברים";
 "Record both sides of a call locally" = "הקלטה מקומית של שני הצדדים בשיחה";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "לוחצים על %@ בכל יישום, או בוחרים ״התחלת הקלטה״ בשורת התפריטים, כדי להקליט את המיקרופון ואת מה שמתנגן ב-Mac. OpenRamble מתמלל תוך כדי הקלטה ומסמן ״אני״ ו״אחרים״.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "פתיחת הגדרות ״נגישות״";
 "Open guide" = "פתיחת המדריך";
 "Open questions" = "שאלות פתוחות";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "בסמל שבשורת התפריטים אפשר ללחוץ על אחת משלוש ההכתבות האחרונות כדי להדביק אותה שוב, או ללחוץ עליה עם Option כדי להעתיק אותה. לחיצה על %@ בכל יישום מדביקה את ההכתבה האחרונה.";
+"Press %@ from any app to paste the newest dictation." = "לחיצה על %@ בכל יישום מדביקה את ההכתבה האחרונה.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "עיצוב לפי יישום לטרמינלים וליישומי כתיבה, ומצב עריכה במכשיר.";
 "Pin" = "שמירה";
 "Pin this dictation" = "שמירת ההכתבה הזו";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: מילים מחכות";
 "Ramble: writing" = "Ramble: כותב";
 "Ready. It loads when you next dictate." = "מוכן. ייטען בהכתבה הבאה.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "הזיהוי פועל בלי אינטרנט, במנוע המקומי של Ramble עצמו. אין חשבון, אין ניתוח נתונים, אין טלמטריה ואין סנכרון בענן. היישום משתמש ברשת רק להורדות מודלים שהתחלת ולבדיקת עדכונים, שאפשר לכבות בהגדרות.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "הזיהוי פועל בלי אינטרנט, במנוע המקומי של Ramble עצמו. אין חשבון, אין ניתוח נתונים, אין טלמטריה ואין סנכרון בענן. היישום משתמש באינטרנט רק להורדות מודלים שהתחלת ולבדיקת עדכונים, שאפשר לכבות בהגדרות.";
 "Record screen…" = "הקלטת המסך…";
 "Recording details" = "פרטי ההקלטה";
 "Recording details…" = "פרטי ההקלטה…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "זיהוי חוזר של ההקלטה הזו";
 "Try again" = "ניסיון חוזר";
 "Turn on" = "הפעלה";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "אפשר להפעיל את ״למידה מהתיקונים שלך״ בהגדרות, כדי ש-Ramble ישים לב כשמתקנים מילה אחרי ההדבקה ויציע להוסיף אותה למילון. האפשרות כבויה עד שמפעילים אותה.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "אפשר להפעיל את ״הודעה כששיחה מתחילה״ בהגדרות כדי לראות כפתור הקלטה קטן כש-Zoom, Meet, Teams או Slack פותחים את המיקרופון. Ramble אף פעם לא מצטרף לשיחות ולא קורא את היומן שלך. ב-macOS 26, לחיצה על ״סיכום״ בכל הקלטה מפיקה החלטות ומשימות במכשיר.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "אפשר להפעיל את ״למידה מהתיקונים שלך״ בהגדרות, כדי ש-Ramble ישים לב כשמתקנים מילה אחרי ההדבקה ויוסיף אותה למילון. האפשרות כבויה עד שמפעילים אותה.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "כש-Zoom, Meet, Teams או Slack פותחים את המיקרופון, מופיע כפתור הקלטה קטן. אפשר לכבות אותו בהגדרות. Ramble אף פעם לא מצטרף לשיחות ולא קורא את היומן שלך. ב-macOS 26, לחיצה על ״סיכום״ בכל הקלטה מפיקה החלטות ומשימות במכשיר.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "יש להפעיל את Ramble בחלון ״הגדרות המערכת״ שנפתח עכשיו, ואז לחזור לכאן.";
 "Turn on Ramble in the list." = "מפעילים את Ramble ברשימה.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "מפעילים את Ramble ברשימה. ייתכן שה-Mac יבקש את הסיסמה שלך.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "הורדת זיהוי הדוברים נכשלה";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock צריך עוד הורדה קטנה אחת (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "כאשר קול מושאר בחוץ, הערה קצרה מציינת זאת. אם Ramble טועה, ״להקליד בכל זאת״ מחזיר את המילים.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "המילים מופיעות בחלונית ההכתבה הצפה תוך כדי דיבור. כל עוד רואים בה מילים, החלונית מוסתרת מצילומי מסך ומשיתופי מסך. בהגדרות אפשר למקם אותה למעלה, מתחת למגרעת של ה-MacBook או למטה.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "אפשר להפעיל את ״הצגת מילים בזמן הדיבור״ בהגדרות כדי לראות את המילים בחלונית ההכתבה הצפה תוך כדי דיבור. כל עוד רואים בה מילים, החלונית מוסתרת מצילומי מסך ומשיתופי מסך. בהגדרות אפשר למקם אותה למעלה, מתחת למגרעת של ה-MacBook או למטה.";
 "You are told" = "תקבל עדכון";
 "You can keep working. The download won’t be interrupted." = "אפשר להמשיך לעבוד. ההורדה לא תיפסק.";
 "Your last dictation was not pasted." = "ההכתבה האחרונה לא הודבקה.";

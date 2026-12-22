@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Az utolsó három diktálás egy kattintásra";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "A menüsor ikonjában kattintson az utolsó három diktálás bármelyikére, hogy újra beillessze, vagy az Option nyomva tartásával kattintson a másoláshoz. A legutóbbi diktálás beillesztéséhez bármely alkalmazásban nyomja meg ezt: %@.";
 "Instant microphone switcher" = "Gyors mikrofonváltás";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Váltson a Mac mikrofonja, az AirPods és egy USB-mikrofon között közvetlenül a menüsorból, a Beállítások megnyitása nélkül. Az öt percnél hosszabb diktálások felismerése már beszéd közben elkezdődik.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Váltson a Mac mikrofonja, az AirPods és egy USB-mikrofon között közvetlenül a menüsorból, a Beállítások megnyitása nélkül.";
 "Rule-based cleanup, never AI rewriting" = "Szabályalapú tisztítás, MI-s újrafogalmazás nélkül";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "A Clean Verbatim törli a töltelékszavakat, a dadogást, az újrakezdéseket és a kimondott javításokat, de nem fogalmazza át, amit mond.";
 "You say" = "Ön ezt mondja";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Bármely alkalmazásban sortöréssel zárja a diktálást.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Új bekezdést kezd a Mailben, a Jegyzetekben, a Slackben, a böngészőkben és a dokumentumszerkesztőkben.";
 "Formats spoken items as a bulleted list in writing apps." = "Szövegszerkesztőkben felsorolásba rendezi a kimondott tételeket.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Beillesztés után lenyomja a Return billentyűt, de csak terminálokban, szövegszerkesztőkben soha.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Beillesztés után a terminálokban lenyomja a Return billentyűt. Más alkalmazásokat a Beállítások „Integrációk” részében kapcsolhat be.";
 "Typed" = "Beírva";
 "Spoken" = "Kimondva";
 "Formatting adapts to the app in front" = "A formázás az előtérben lévő alkalmazáshoz igazodik";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Kapcsolja be a Beállításokban a „Tanulás a javításaiból” lehetőséget, ha szeretné, hogy az OpenRamble észrevegye, amikor beillesztés után kijavít egy szót, és felajánlja, hogy felveszi a szótárba. Alapból ki van kapcsolva.";
 "Voice snippets and sharing" = "Szövegrészletek és megosztás";
 "Expand short spoken triggers" = "Rövid kulcskifejezések kibontása";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Kössön egy rövid kifejezést, például „naptáram” vagy „szállítási cím”, egy pontos hivatkozáshoz, e-mail-címhez vagy szövegblokkhoz. A szövegrészletek offline, egy ezredmásodperc alatt íródnak be.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Kössön egy rövid kifejezést, például „naptáram” vagy „szállítási cím”, egy pontos hivatkozáshoz, e-mail-címhez vagy szövegblokkhoz. A szövegrészletek offline íródnak be.";
 "Meeting recorder and speaker labels" = "Megbeszélések rögzítése és beszélőcímkék";
 "Record both sides of a call locally" = "A hívás mindkét felének rögzítése helyben";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Bármely alkalmazásban nyomja meg ezt: %@, vagy válassza a menüsorban a Felvétel indítása parancsot, hogy rögzítse a mikrofonját és a Macen szóló hangot. Az OpenRamble felvétel közben átír, és „Ön” és „Mások” címkével jelöli a beszélőket.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Kisegítő lehetőségek megnyitása";
 "Open guide" = "Útmutató megnyitása";
 "Open questions" = "Nyitott kérdések";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "A menüsor ikonjában kattintson az utolsó három diktálás bármelyikére, hogy újra beillessze, vagy az Option nyomva tartásával kattintson a másoláshoz. A legutóbbi diktálás beillesztéséhez bármely alkalmazásban nyomja meg ezt: %@.";
+"Press %@ from any app to paste the newest dictation." = "A legutóbbi diktálás beillesztéséhez bármely alkalmazásban nyomja meg ezt: %@.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Alkalmazásonkénti formázás terminálokhoz és szövegszerkesztőkhöz, valamint helyi szerkesztési mód.";
 "Pin" = "Megtartás";
 "Pin this dictation" = "Diktálás megtartása";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: várakozó szavak";
 "Ramble: writing" = "Ramble: ír";
 "Ready. It loads when you next dictate." = "Kész. A következő diktáláskor betöltődik.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "A felismerés offline, a Ramble saját helyi motorján fut. Nincs fiók, analitika, telemetria és felhőszinkronizálás. Az alkalmazás csak a modellek Ön által indított letöltéséhez és a Beállításokban kikapcsolható frissítéskereséshez használja a hálózatot.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "A felismerés offline, a Ramble saját helyi motorján fut. Nincs fiók, analitika, telemetria és felhőszinkronizálás. Az alkalmazás csak a modellek Ön által indított letöltéséhez és a Beállításokban kikapcsolható frissítéskereséshez használja az internetet.";
 "Record screen…" = "Képernyő rögzítése…";
 "Recording details" = "Felvétel adatai";
 "Recording details…" = "Felvétel adatai…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Felvétel újbóli felismerése";
 "Try again" = "Próbálja újra";
 "Turn on" = "Bekapcsolás";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Kapcsolja be a Beállításokban a „Tanulás a javításaiból” lehetőséget, ha szeretné, hogy a Ramble észrevegye, amikor beillesztés után kijavít egy szót, és felajánlja, hogy felveszi a szótárba. Alapból ki van kapcsolva.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Kapcsolja be a Beállításokban az „Értesítés hívás kezdetekor” lehetőséget, és egy kis Felvétel gomb jelenik meg, amikor a Zoom, a Meet, a Teams vagy a Slack bekapcsolja a mikrofont. A Ramble sosem csatlakozik hívásokhoz, és nem olvassa a naptárát. macOS 26 rendszeren bármely felvételnél kattintson az Összefoglalás gombra, és helyben megkapja a döntéseket és a teendőket.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Kapcsolja be a Beállításokban a „Tanulás a javításaiból” lehetőséget, ha szeretné, hogy a Ramble észrevegye, amikor beillesztés után kijavít egy szót, és felvegye a szótárba. Alapból ki van kapcsolva.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Amikor a Zoom, a Meet, a Teams vagy a Slack bekapcsolja a mikrofont, egy kis Felvétel gomb jelenik meg. A Beállításokban kikapcsolhatja. A Ramble sosem csatlakozik hívásokhoz, és nem olvassa a naptárát. macOS 26 rendszeren bármely felvételnél kattintson az Összefoglalás gombra, és helyben megkapja a döntéseket és a teendőket.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Kapcsolja be a Ramble-t a most megnyílt Rendszerbeállítások ablakban, majd térjen vissza ide.";
 "Turn on Ramble in the list." = "Kapcsolja be a Ramble-t a listában.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Kapcsolja be a Ramble-t a listában. A Mac kérheti a jelszavát.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Nem sikerült letölteni a beszélőazonosítást";
 "Voice Lock needs one more small download (%@ MB)." = "A Voice Lockhoz még egy kis letöltés szükséges (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Ha egy hang kimarad, rövid üzenet jelzi. Ha a Ramble téved, a „Mégis írja be” visszahozza a szavakat.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "A szavak beszéd közben megjelennek a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Kapcsolja be a Beállításokban a „Szavak megjelenítése beszéd közben” lehetőséget, és beszéd közben látja a szavakat a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "You are told" = "Mindig tudni fogsz róla";
 "You can keep working. The download won’t be interrupted." = "Nyugodtan dolgozhat tovább. A letöltés nem szakad meg.";
 "Your last dictation was not pasted." = "Az utolsó diktálás nem lett beillesztve.";

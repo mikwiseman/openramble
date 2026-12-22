@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Ultimele trei dictări la un clic distanță";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Deschideți pictograma din bara de meniu și faceți clic pe oricare dintre ultimele trei dictări pentru a o lipi din nou, sau țineți apăsat Option și faceți clic pentru a o copia. Apăsați %@ din orice aplicație pentru a lipi cea mai recentă dictare.";
 "Instant microphone switcher" = "Comutare instantanee a microfonului";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Comutați între microfonul Mac-ului, AirPods sau un microfon USB direct din bara de meniu, fără să deschideți Configurări. Dictările lungi, de peste cinci minute, se transcriu în timp ce vorbiți.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Comutați între microfonul Mac-ului, AirPods sau un microfon USB direct din bara de meniu, fără să deschideți Configurări.";
 "Rule-based cleanup, never AI rewriting" = "Curățare după reguli, fără rescriere cu IA";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim elimină cuvintele de umplutură, bâlbâielile, reluările și corecturile rostite, fără să vă reformuleze.";
 "You say" = "Spuneți";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Încheie dictarea cu un rând nou, în orice aplicație.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Începe un paragraf nou în Mail, Notițe, Slack, browsere și editoare de documente.";
 "Formats spoken items as a bulleted list in writing apps." = "Transformă elementele rostite într-o listă cu marcatori în aplicațiile de scris.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Apasă Return după lipire doar în aplicațiile de terminal, niciodată în aplicațiile de scris.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Apasă Return după lipire în aplicațiile de terminal. Puteți activa și alte aplicații din Configurări, la Integrări.";
 "Typed" = "Tastat";
 "Spoken" = "Rostit";
 "Formatting adapts to the app in front" = "Formatarea se adaptează aplicației din prim-plan";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Activați „Învățare din corecturile dvs.” în Configurări dacă doriți ca OpenRamble să observe când corectați un cuvânt după lipire și să vă propună să-l adăugați în dicționar. Rămâne dezactivată până când o activați.";
 "Voice snippets and sharing" = "Fragmente vocale și partajare";
 "Expand short spoken triggers" = "Extindeți frazele scurte rostite";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Asociați o frază scurtă, cum ar fi „calendarul meu” sau „adresa de livrare”, cu un link exact, o adresă de e-mail sau un bloc de text. Fragmentele se extind offline în mai puțin de o milisecundă.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Asociați o frază scurtă, cum ar fi „calendarul meu” sau „adresa de livrare”, cu un link exact, o adresă de e-mail sau un bloc de text. Fragmentele se extind offline.";
 "Meeting recorder and speaker labels" = "Înregistrarea întâlnirilor și etichete pentru vorbitori";
 "Record both sides of a call locally" = "Înregistrați local ambele părți ale unui apel";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Apăsați %@ din orice aplicație sau alegeți „Începeți înregistrarea” din bara de meniu pentru a capta microfonul și ce redă Mac-ul. OpenRamble transcrie în timp ce înregistrați și etichetează „Dvs.” și „Ceilalți”.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Deschideți configurările Accesibilitate";
 "Open guide" = "Deschideți ghidul";
 "Open questions" = "Întrebări deschise";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Deschideți pictograma din bara de meniu și faceți clic pe oricare dintre ultimele trei dictări pentru a o lipi din nou, sau țineți apăsat Option și faceți clic pentru a o copia. Apăsați %@ din orice aplicație pentru a lipi cea mai recentă dictare.";
+"Press %@ from any app to paste the newest dictation." = "Apăsați %@ din orice aplicație pentru a lipi cea mai recentă dictare.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Formatare adaptată fiecărei aplicații, de la terminale la aplicații de scris, plus modul de editare local.";
 "Pin" = "Păstrați";
 "Pin this dictation" = "Păstrați această dictare";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: cuvinte în așteptare";
 "Ramble: writing" = "Ramble: scrie";
 "Ready. It loads when you next dictate." = "Gata. Se încarcă la următoarea dictare.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Recunoașterea rulează offline, pe motorul local propriu al Ramble. Nu există cont, statistici de utilizare, telemetrie sau sincronizare în cloud. Aplicația folosește rețeaua doar pentru descărcările de modele pe care le porniți dvs. și pentru căutarea actualizărilor, pe care o puteți dezactiva în Configurări.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Recunoașterea rulează offline, pe motorul local propriu al Ramble. Nu există cont, statistici de utilizare, telemetrie sau sincronizare în cloud. Aplicația folosește internetul doar pentru descărcările de modele pe care le porniți dvs. și pentru căutarea actualizărilor, pe care o puteți dezactiva în Configurări.";
 "Record screen…" = "Înregistrați ecranul…";
 "Recording details" = "Detaliile înregistrării";
 "Recording details…" = "Detaliile înregistrării…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Recunoașteți din nou această înregistrare";
 "Try again" = "Încercați din nou";
 "Turn on" = "Activați";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Activați „Învățare din corecturile dvs.” în Configurări dacă doriți ca Ramble să observe când corectați un cuvânt după lipire și să vă propună să-l adăugați în dicționar. Rămâne dezactivată până când o activați.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Activați „Notificare la începerea unui apel” în Configurări pentru a vedea un mic buton „Înregistrați” când Zoom, Meet, Teams sau Slack vă deschide microfonul. Ramble nu intră niciodată în apeluri și nu vă citește niciodată calendarul. Pe macOS 26, faceți clic pe „Rezumați” la orice înregistrare pentru a obține local deciziile și acțiunile de urmat.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Activați „Învățare din corecturile dvs.” în Configurări dacă doriți ca Ramble să observe când corectați un cuvânt după lipire și să-l adauge în dicționar. Rămâne dezactivată până când o activați.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Când Zoom, Meet, Teams sau Slack vă deschide microfonul, apare un mic buton „Înregistrați”. Îl puteți dezactiva în Configurări. Ramble nu intră niciodată în apeluri și nu vă citește niciodată calendarul. Pe macOS 26, faceți clic pe „Rezumați” la orice înregistrare pentru a obține local deciziile și acțiunile de urmat.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activați Ramble în fereastra Configurări sistem care tocmai s-a deschis, apoi reveniți aici.";
 "Turn on Ramble in the list." = "Activați Ramble în listă.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Activați Ramble în listă. Mac-ul vă poate cere parola.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Descărcarea identificării vorbitorilor a eșuat";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock are nevoie de încă o mică descărcare (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Când o voce este lăsată afară, o notă scurtă anunță acest lucru. Dacă Ramble greșește, „Scrie oricum” aduce cuvintele înapoi.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Cuvintele apar în panoul plutitor de dictare pe măsură ce vorbiți. Cât timp se văd cuvintele, panoul rămâne ascuns în capturile de ecran și în partajarea ecranului. Din Configurări îl puteți plasa sus, sub decupajul MacBook-ului sau jos.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Activați „Arată cuvintele în timp ce vorbesc” în Configurări pentru a vedea cuvintele în panoul plutitor de dictare pe măsură ce vorbiți. Cât timp se văd cuvintele, panoul rămâne ascuns în capturile de ecran și în partajarea ecranului. Din Configurări îl puteți plasa sus, sub decupajul MacBook-ului sau jos.";
 "You are told" = "Ești anunțat";
 "You can keep working. The download won’t be interrupted." = "Puteți lucra în continuare. Descărcarea nu va fi întreruptă.";
 "Your last dictation was not pasted." = "Ultima dictare nu a fost lipită.";

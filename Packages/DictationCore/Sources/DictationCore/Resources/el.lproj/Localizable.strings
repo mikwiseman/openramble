@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Οι τρεις τελευταίες υπαγορεύσεις με ένα κλικ";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Ανοίξτε το εικονίδιο στη γραμμή μενού και κάντε κλικ σε μία από τις τρεις τελευταίες υπαγορεύσεις για να την επικολλήσετε ξανά ή κρατήστε πατημένο το Option και κάντε κλικ για να την αντιγράψετε. Πατήστε %@ σε οποιαδήποτε εφαρμογή για να επικολλήσετε την πιο πρόσφατη υπαγόρευση.";
 "Instant microphone switcher" = "Άμεση αλλαγή μικροφώνου";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Αλλάξτε ανάμεσα στο μικρόφωνο του Mac, τα AirPods ή ένα μικρόφωνο USB απευθείας από τη γραμμή μενού, χωρίς να ανοίξετε τις Ρυθμίσεις. Οι μεγάλες υπαγορεύσεις, πάνω από πέντε λεπτά, αναγνωρίζονται όσο συνεχίζετε να μιλάτε.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Αλλάξτε ανάμεσα στο μικρόφωνο του Mac, τα AirPods ή ένα μικρόφωνο USB απευθείας από τη γραμμή μενού, χωρίς να ανοίξετε τις Ρυθμίσεις.";
 "Rule-based cleanup, never AI rewriting" = "Καθαρισμός με κανόνες, ποτέ αναδιατύπωση από ΤΝ";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Το Clean Verbatim αφαιρεί λέξεις-γεμίσματα, κομπιάσματα, φράσεις που ξαναρχίζουν και προφορικές διορθώσεις, χωρίς να αλλάζει τα λόγια σας.";
 "You say" = "Λέτε";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Τελειώνει την υπαγόρευση με αλλαγή γραμμής σε κάθε εφαρμογή.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Ξεκινά νέα παράγραφο στο Mail, στις Σημειώσεις, στο Slack, στα προγράμματα περιήγησης και στους επεξεργαστές εγγράφων.";
 "Formats spoken items as a bulleted list in writing apps." = "Μορφοποιεί όσα υπαγορεύετε ως λίστα κουκκίδων σε εφαρμογές γραφής.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Πατά Return μετά την επικόλληση μόνο σε εφαρμογές τερματικού, ποτέ σε εφαρμογές γραφής.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Πατά Return μετά την επικόλληση σε εφαρμογές τερματικού. Άλλες εφαρμογές ενεργοποιούνται στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις.";
 "Typed" = "Γραπτά";
 "Spoken" = "Προφορικά";
 "Formatting adapts to the app in front" = "Η μορφοποίηση προσαρμόζεται στην ενεργή εφαρμογή";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Ενεργοποιήστε την «Εκμάθηση από τις διορθώσεις σας» στις Ρυθμίσεις αν θέλετε το OpenRamble να προσέχει πότε διορθώνετε μια λέξη μετά την επικόλληση και να προτείνει να την προσθέσετε στο λεξικό σας. Μένει ανενεργή μέχρι να την ενεργοποιήσετε.";
 "Voice snippets and sharing" = "Έτοιμα κείμενα και μεταφορά";
 "Expand short spoken triggers" = "Σύντομες φράσεις που γίνονται ολόκληρα κείμενα";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Συνδέστε μια σύντομη φράση, όπως «το ημερολόγιό μου» ή «διεύθυνση αποστολής», με έναν συγκεκριμένο σύνδεσμο, μια διεύθυνση email ή ένα κείμενο. Τα έτοιμα κείμενα μπαίνουν εκτός σύνδεσης σε λιγότερο από ένα χιλιοστό του δευτερολέπτου.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Συνδέστε μια σύντομη φράση, όπως «το ημερολόγιό μου» ή «διεύθυνση αποστολής», με έναν συγκεκριμένο σύνδεσμο, μια διεύθυνση email ή ένα κείμενο. Τα έτοιμα κείμενα μπαίνουν εκτός σύνδεσης.";
 "Meeting recorder and speaker labels" = "Εγγραφή συσκέψεων και ετικέτες ομιλητών";
 "Record both sides of a call locally" = "Εγγραφή και των δύο πλευρών μιας κλήσης τοπικά";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Πατήστε %@ σε οποιαδήποτε εφαρμογή ή επιλέξτε «Έναρξη εγγραφής» στη γραμμή μενού για να καταγράψετε το μικρόφωνό σας και ό,τι παίζει το Mac σας. Το OpenRamble απομαγνητοφωνεί όσο γίνεται η εγγραφή και σημειώνει ποιος μιλά: Εσείς ή Άλλοι.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Άνοιγμα ρυθμίσεων Προσβασιμότητας";
 "Open guide" = "Άνοιγμα οδηγού";
 "Open questions" = "Ανοιχτά ερωτήματα";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Ανοίξτε το εικονίδιο στη γραμμή μενού και κάντε κλικ σε μία από τις τρεις τελευταίες υπαγορεύσεις για να την επικολλήσετε ξανά ή κρατήστε πατημένο το Option και κάντε κλικ για να την αντιγράψετε. Πατήστε %@ σε οποιαδήποτε εφαρμογή για να επικολλήσετε την πιο πρόσφατη υπαγόρευση.";
+"Press %@ from any app to paste the newest dictation." = "Πατήστε %@ σε οποιαδήποτε εφαρμογή για να επικολλήσετε την πιο πρόσφατη υπαγόρευση.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Μορφοποίηση ανά εφαρμογή για τερματικά και εφαρμογές γραφής, καθώς και τοπική Λειτουργία επεξεργασίας.";
 "Pin" = "Διατήρηση";
 "Pin this dictation" = "Διατήρηση αυτής της υπαγόρευσης";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: οι λέξεις περιμένουν";
 "Ramble: writing" = "Ramble: γράφει";
 "Ready. It loads when you next dictate." = "Έτοιμο. Θα φορτωθεί στην επόμενη υπαγόρευση.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Η αναγνώριση γίνεται εκτός σύνδεσης από την τοπική μηχανή του ίδιου του Ramble. Δεν υπάρχει λογαριασμός, αναλυτικά στοιχεία, τηλεμετρία ή συγχρονισμός στο cloud. Η εφαρμογή χρησιμοποιεί το δίκτυο μόνο για λήψεις μοντέλων που ξεκινάτε εσείς και για ελέγχους ενημερώσεων που μπορείτε να απενεργοποιήσετε στις Ρυθμίσεις.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Η αναγνώριση γίνεται εκτός σύνδεσης από την τοπική μηχανή του ίδιου του Ramble. Δεν υπάρχει λογαριασμός, αναλυτικά στοιχεία, τηλεμετρία ή συγχρονισμός στο cloud. Η εφαρμογή χρησιμοποιεί το διαδίκτυο μόνο για λήψεις μοντέλων που ξεκινάτε εσείς και για ελέγχους ενημερώσεων που μπορείτε να απενεργοποιήσετε στις Ρυθμίσεις.";
 "Record screen…" = "Εγγραφή οθόνης…";
 "Recording details" = "Λεπτομέρειες εγγραφής";
 "Recording details…" = "Λεπτομέρειες εγγραφής…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Νέα αναγνώριση αυτής της εγγραφής";
 "Try again" = "Δοκιμή ξανά";
 "Turn on" = "Ενεργοποίηση";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Ενεργοποιήστε την «Εκμάθηση από τις διορθώσεις σας» στις Ρυθμίσεις αν θέλετε το Ramble να προσέχει πότε διορθώνετε μια λέξη μετά την επικόλληση και να προτείνει να την προσθέσετε στο λεξικό σας. Μένει ανενεργή μέχρι να την ενεργοποιήσετε.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Ενεργοποιήστε την «Ειδοποίηση όταν ξεκινά κλήση» στις Ρυθμίσεις για να βλέπετε ένα μικρό κουμπί Εγγραφής όταν το Zoom, το Meet, το Teams ή το Slack ανοίγει το μικρόφωνό σας. Το Ramble δεν συμμετέχει ποτέ σε κλήσεις και δεν διαβάζει ποτέ το ημερολόγιό σας. Στο macOS 26, κάντε κλικ στη «Σύνοψη» σε οποιαδήποτε εγγραφή για να λάβετε τοπικά αποφάσεις και εργασίες.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Ενεργοποιήστε την «Εκμάθηση από τις διορθώσεις σας» στις Ρυθμίσεις αν θέλετε το Ramble να προσέχει πότε διορθώνετε μια λέξη μετά την επικόλληση και να την προσθέτει στο λεξικό σας. Μένει ανενεργή μέχρι να την ενεργοποιήσετε.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Όταν το Zoom, το Meet, το Teams ή το Slack ανοίγει το μικρόφωνό σας, εμφανίζεται ένα μικρό κουμπί Εγγραφής. Μπορείτε να το απενεργοποιήσετε στις Ρυθμίσεις. Το Ramble δεν συμμετέχει ποτέ σε κλήσεις και δεν διαβάζει ποτέ το ημερολόγιό σας. Στο macOS 26, κάντε κλικ στη «Σύνοψη» σε οποιαδήποτε εγγραφή για να λάβετε τοπικά αποφάσεις και εργασίες.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ενεργοποιήστε το Ramble στο παράθυρο των Ρυθμίσεων συστήματος που μόλις άνοιξε και επιστρέψτε εδώ.";
 "Turn on Ramble in the list." = "Ενεργοποιήστε το Ramble στη λίστα.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Ενεργοποιήστε το Ramble στη λίστα. Το Mac μπορεί να ζητήσει το συνθηματικό σας.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Η λήψη της αναγνώρισης ομιλητών απέτυχε";
 "Voice Lock needs one more small download (%@ MB)." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Όταν παραλείπεται μια φωνή, μια σύντομη ειδοποίηση το αναφέρει. Αν το Ramble κάνει λάθος, το «Πληκτρολόγηση ούτως ή άλλως» επαναφέρει τις λέξεις.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Οι λέξεις εμφανίζονται στην αιωρούμενη ένδειξη υπαγόρευσης καθώς μιλάτε. Όσο φαίνονται λέξεις, η ένδειξη δεν εμφανίζεται σε στιγμιότυπα οθόνης και σε κοινή χρήση οθόνης. Στις Ρυθμίσεις μπορείτε να την τοποθετήσετε πάνω, κάτω από την εγκοπή του MacBook ή κάτω.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ενεργοποιήστε την «Εμφάνιση λέξεων όσο μιλάω» στις Ρυθμίσεις για να βλέπετε τις λέξεις στην αιωρούμενη ένδειξη υπαγόρευσης καθώς μιλάτε. Όσο φαίνονται λέξεις, η ένδειξη δεν εμφανίζεται σε στιγμιότυπα οθόνης και σε κοινή χρήση οθόνης. Στις Ρυθμίσεις μπορείτε να την τοποθετήσετε πάνω, κάτω από την εγκοπή του MacBook ή κάτω.";
 "You are told" = "Ενημερώνεστε πάντα";
 "You can keep working. The download won’t be interrupted." = "Μπορείτε να συνεχίσετε τη δουλειά σας. Η λήψη δεν θα διακοπεί.";
 "Your last dictation was not pasted." = "Η τελευταία υπαγόρευση δεν επικολλήθηκε.";

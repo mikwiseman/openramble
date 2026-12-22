@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Last three takes one click away";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take.";
 "Instant microphone switcher" = "Instant microphone switcher";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings.";
 "Rule-based cleanup, never AI rewriting" = "Rule-based cleanup, never AI rewriting";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you.";
 "You say" = "You say";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Ends the take with a line break in any app.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors.";
 "Formats spoken items as a bulleted list in writing apps." = "Formats spoken items as a bulleted list in writing apps.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Presses Return after pasting in terminal apps only, never in writing apps.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations.";
 "Typed" = "Typed";
 "Spoken" = "Spoken";
 "Formatting adapts to the app in front" = "Formatting adapts to the app in front";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it.";
 "Voice snippets and sharing" = "Voice snippets and sharing";
 "Expand short spoken triggers" = "Expand short spoken triggers";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline.";
 "Meeting recorder and speaker labels" = "Meeting recorder and speaker labels";
 "Record both sides of a call locally" = "Record both sides of a call locally";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Open Accessibility settings";
 "Open guide" = "Open guide";
 "Open questions" = "Open questions";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation.";
+"Press %@ from any app to paste the newest dictation." = "Press %@ from any app to paste the newest dictation.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Per-app formatting for terminals and writing apps, plus on-device editing by voice.";
 "Pin" = "Pin";
 "Pin this dictation" = "Pin this dictation";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: words waiting";
 "Ramble: writing" = "Ramble: writing";
 "Ready. It loads when you next dictate." = "Ready. It loads when you next dictate.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings.";
 "Record screen…" = "Record screen…";
 "Recording details" = "Recording details";
 "Recording details…" = "Recording details…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Transcribe this audio again";
 "Try again" = "Try again";
 "Turn on" = "Turn on";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Turn on Ramble in the System Settings window that just opened, then come back here.";
 "Turn on Ramble in the list." = "Turn on Ramble in the list.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Turn on Ramble in the list. Your Mac may ask for your password.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Voice Lock download failed";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock needs one more small download (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.";
 "You are told" = "You are told";
 "You can keep working. The download won’t be interrupted." = "You can keep working. The download won’t be interrupted.";
 "Your last dictation was not pasted." = "Your last dictation was not pasted.";

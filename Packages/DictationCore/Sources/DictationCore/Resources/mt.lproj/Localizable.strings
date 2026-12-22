@@ -840,7 +840,7 @@
 "Last three takes one click away" = "L-aħħar tliet dettaturi bi klikk biss";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Iftaħ l-ikona fil-bar tal-menu u kklikkja fuq waħda mill-aħħar tliet dettaturi biex terġa' twaħħalha, jew żomm Option u kklikkja biex tikkopjaha. Agħfas %@ minn kull app biex twaħħal l-aħħar dettatura.";
 "Instant microphone switcher" = "Bdil tal-mikrofonu f'mument";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Aqleb bejn il-mikrofonu tal-Mac, l-AirPods jew mikrofonu USB dritt mill-bar tal-menu, mingħajr ma tiftaħ l-Issettjar. Dettaturi twal ta' aktar minn ħames minuti jiġu traskritti waqt li tkompli titkellem.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Aqleb bejn il-mikrofonu tal-Mac, l-AirPods jew mikrofonu USB dritt mill-bar tal-menu, mingħajr ma tiftaħ l-Issettjar.";
 "Rule-based cleanup, never AI rewriting" = "Tindif b'regoli, qatt kitba mill-ġdid bl-AI";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim iħassar kliem żejjed, temtim, bidu mill-ġdid u korrezzjonijiet li tgħid, mingħajr ma jbiddel kliemek.";
 "You say" = "Int tgħid";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Itemm id-dettatura b'linja ġdida, f'kull app.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Jibda paragrafu ġdid f'Mail, Notes, Slack, browsers u editers tad-dokumenti.";
 "Formats spoken items as a bulleted list in writing apps." = "Jifformattja l-elementi li tgħid bħala lista b'punti fl-apps tal-kitba.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Jagħfas Return wara l-waħħil fit-terminals biss, qatt fl-apps tal-kitba.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Jagħfas Return wara l-waħħil fit-terminals. Tista' tixgħel apps oħra mill-Issettjar, taħt “Integrazzjonijiet”.";
 "Typed" = "Miktub";
 "Spoken" = "Bil-vuċi";
 "Formatting adapts to the app in front" = "Il-formattjar jaddatta ruħu għall-app li għandek quddiemek";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Ixgħel “Tgħallem mill-korrezzjonijiet” fl-Issettjar jekk trid li OpenRamble jinduna meta tikkoreġi kelma wara l-waħħil u jissuġġerixxi li jżidha mad-dizzjunarju tiegħek. Jibqa' mitfi sakemm tixegħlu.";
 "Voice snippets and sharing" = "Snippets bil-vuċi u qsim";
 "Expand short spoken triggers" = "Biddel frażijiet qosra f'test sħiħ";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Orbot frażi qasira bħal “il-kalendarju tiegħi” jew “l-indirizz tal-kunsinna” ma' link, indirizz tal-email jew blokk ta' test eżatt. Is-snippets jinbidlu offline f'inqas minn millisekonda.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Orbot frażi qasira bħal “il-kalendarju tiegħi” jew “l-indirizz tal-kunsinna” ma' link, indirizz tal-email jew blokk ta' test eżatt. Is-snippets jinbidlu offline.";
 "Meeting recorder and speaker labels" = "Reġistratur tal-laqgħat u ismijiet tal-kelliema";
 "Record both sides of a call locally" = "Irreġistra ż-żewġ naħat ta' sejħa lokalment";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Agħfas %@ minn kull app, jew agħżel “Ibda r-reġistrazzjoni” fil-bar tal-menu, biex tirreġistra l-mikrofonu tiegħek u dak li jdoqq il-Mac. OpenRamble jittraskrivi waqt li tirreġistra u jimmarka “Int” u “Oħrajn”.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Iftaħ l-issettjar ta' Accessibility";
 "Open guide" = "Iftaħ il-gwida";
 "Open questions" = "Mistoqsijiet miftuħa";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Iftaħ l-ikona fil-bar tal-menu u kklikkja fuq waħda mill-aħħar tliet dettaturi biex terġa' twaħħalha, jew żomm Option u kklikkja biex tikkopjaha. Agħfas %@ minn kull app biex twaħħal l-aħħar dettatura.";
+"Press %@ from any app to paste the newest dictation." = "Agħfas %@ minn kull app biex twaħħal l-aħħar dettatura.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Formattjar għal kull app għat-terminals u l-apps tal-kitba, flimkien mal-Modalità tal-Editjar fuq l-apparat.";
 "Pin" = "Żomm";
 "Pin this dictation" = "Żomm din id-dettatura";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: kliem jistenna";
 "Ramble: writing" = "Ramble: qed jikteb";
 "Ready. It loads when you next dictate." = "Lest. Jitgħabba fid-dettat li jmiss.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Ir-rikonoxximent jaħdem offline fuq il-magna lokali ta' Ramble stess. M'hemmx kont, analitika, telemetrija jew sinkronizzazzjoni mal-cloud. L-app tuża n-netwerk biss għat-tniżżil tal-mudelli li tibda int u għall-iċċekkjar tal-aġġornamenti, li tista' titfi fl-Issettjar.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Ir-rikonoxximent jaħdem offline fuq il-magna lokali ta' Ramble stess. M'hemmx kont, analitika, telemetrija jew sinkronizzazzjoni mal-cloud. L-app tuża l-internet biss għat-tniżżil tal-mudelli li tibda int u għall-iċċekkjar tal-aġġornamenti, li tista' titfi fl-Issettjar.";
 "Record screen…" = "Irreġistra l-iskrin…";
 "Recording details" = "Dettalji tar-reġistrazzjoni";
 "Recording details…" = "Dettalji tar-reġistrazzjoni…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Agħraf din ir-reġistrazzjoni mill-ġdid";
 "Try again" = "Erġa' pprova";
 "Turn on" = "Ixgħel";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Ixgħel “Tgħallem mill-korrezzjonijiet” fl-Issettjar jekk trid li Ramble jinduna meta tikkoreġi kelma wara l-waħħil u jissuġġerixxi li jżidha mad-dizzjunarju tiegħek. Jibqa' mitfi sakemm tixegħlu.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Ixgħel “Avża meta tibda sejħa” fl-Issettjar biex tara buttuna żgħira “Irreġistra” meta Zoom, Meet, Teams jew Slack jiftħu l-mikrofonu tiegħek. Ramble qatt ma jissieħeb f'sejħiet u qatt ma jaqra l-kalendarju tiegħek. Fuq macOS 26, ikklikkja “Sommarju” fuq kull reġistrazzjoni biex tieħu d-deċiżjonijiet u l-kompiti fuq l-apparat.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Ixgħel “Tgħallem mill-korrezzjonijiet” fl-Issettjar jekk trid li Ramble jinduna meta tikkoreġi kelma wara l-waħħil u jżidha mad-dizzjunarju tiegħek. Jibqa' mitfi sakemm tixegħlu.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Meta Zoom, Meet, Teams jew Slack jiftħu l-mikrofonu tiegħek, tidher buttuna żgħira “Irreġistra”. Tista' titfiha fl-Issettjar. Ramble qatt ma jissieħeb f'sejħiet u qatt ma jaqra l-kalendarju tiegħek. Fuq macOS 26, ikklikkja “Sommarju” fuq kull reġistrazzjoni biex tieħu d-deċiżjonijiet u l-kompiti fuq l-apparat.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ixgħel Ramble fit-tieqa ta' System Settings li għadha kif infetħet, imbagħad erġa' lura hawn.";
 "Turn on Ramble in the list." = "Ixgħel Ramble fil-lista.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Ixgħel Ramble fil-lista. Il-Mac jista' jitolbok il-password.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "It-tniżżil tal-identifikazzjoni tal-kelliema ma rnexxiex";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock jeħtieġ tniżżil żgħir ieħor (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Meta vuċi titħalla barra, nota qasira tgħid hekk. Jekk Ramble jiżbalja, “Iktibha xorta waħda” iġġib il-kliem lura.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Il-kliem jidher fil-pannell żgħir tad-dettatura waqt li titkellem. Il-pannell jibqa' moħbi mir-ritratti tal-iskrin u mill-qsim tal-iskrin waqt li jidher il-kliem. Fl-Issettjar tista' tqiegħdu fuq, taħt in-notch tal-MacBook, jew isfel.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ixgħel “Uri l-kliem waqt li nitkellem” fl-Issettjar biex tara l-kliem fil-pannell żgħir tad-dettatura waqt li titkellem. Il-pannell jibqa' moħbi mir-ritratti tal-iskrin u mill-qsim tal-iskrin waqt li jidher il-kliem. Fl-Issettjar tista' tqiegħdu fuq, taħt in-notch tal-MacBook, jew isfel.";
 "You are told" = "Tintqal lilek";
 "You can keep working. The download won’t be interrupted." = "Tista' tkompli taħdem. It-tniżżil mhux se jieqaf.";
 "Your last dictation was not pasted." = "L-aħħar dettat tiegħek ma twaħħalx.";

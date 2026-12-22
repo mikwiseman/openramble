@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Zadnja tri diktata na jedan klik";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Otvorite ikonu u traci s izbornicima i kliknite jedan od zadnja tri diktata da biste ga ponovno zalijepili ili ga kopirajte klikom uz Option. Pritisnite %@ u bilo kojoj aplikaciji da biste zalijepili najnoviji diktat.";
 "Instant microphone switcher" = "Brza promjena mikrofona";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Prebacujte se između mikrofona Maca, slušalica AirPods ili USB mikrofona izravno iz trake s izbornicima, bez otvaranja Postavki. Dugi diktati od preko pet minuta prepoznaju se dok i dalje govorite.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Prebacujte se između mikrofona Maca, slušalica AirPods ili USB mikrofona izravno iz trake s izbornicima, bez otvaranja Postavki.";
 "Rule-based cleanup, never AI rewriting" = "Čišćenje po pravilima, nikad AI prepravljanje";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim briše poštapalice, mucanje, ponovne početke i izgovorene ispravke, a da ne mijenja vaše riječi.";
 "You say" = "Kažete";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Završava diktat prijelomom retka u svakoj aplikaciji.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Započinje novi odlomak u aplikacijama Mail, Bilješke i Slack, u preglednicima i uređivačima dokumenata.";
 "Formats spoken items as a bulleted list in writing apps." = "Oblikuje izgovorene stavke kao natuknice u aplikacijama za pisanje.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Pritišće Return nakon lijepljenja samo u terminalima, nikad u aplikacijama za pisanje.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pritišće Return nakon lijepljenja u terminalima. Druge aplikacije možete uključiti u Postavkama, u odjeljku Integracije.";
 "Typed" = "Upisano";
 "Spoken" = "Izgovoreno";
 "Formatting adapts to the app in front" = "Oblikovanje se prilagođava aktivnoj aplikaciji";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Uključite „Uči iz vaših ispravaka” u Postavkama ako želite da OpenRamble primijeti kad ispravite riječ nakon lijepljenja i predloži da je dodate u rječnik. Isključeno je dok to ne uključite.";
 "Voice snippets and sharing" = "Glasovni isječci i dijeljenje";
 "Expand short spoken triggers" = "Kratke fraze postaju cijeli tekst";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Povežite kratku frazu, npr. „moj kalendar” ili „adresa za dostavu”, s točnim linkom, e-mail adresom ili blokom teksta. Isječci se umeću bez interneta za manje od milisekunde.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Povežite kratku frazu, npr. „moj kalendar” ili „adresa za dostavu”, s točnim linkom, e-mail adresom ili blokom teksta. Isječci se umeću bez interneta.";
 "Meeting recorder and speaker labels" = "Snimanje sastanaka i oznake govornika";
 "Record both sides of a call locally" = "Lokalno snimite obje strane poziva";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Pritisnite %@ u bilo kojoj aplikaciji ili odaberite „Započni snimanje” u traci s izbornicima da biste snimili mikrofon i zvuk koji Mac reproducira. OpenRamble transkribira dok snimate i označava govor kao „Vi” i „Sugovornici”.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Otvori postavke Pristupačnosti";
 "Open guide" = "Otvori vodič";
 "Open questions" = "Otvorena pitanja";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Otvorite ikonu u traci s izbornicima i kliknite jedan od zadnja tri diktata da biste ga ponovno zalijepili ili ga kopirajte klikom uz Option. Pritisnite %@ u bilo kojoj aplikaciji da biste zalijepili najnoviji diktat.";
+"Press %@ from any app to paste the newest dictation." = "Pritisnite %@ u bilo kojoj aplikaciji da biste zalijepili najnoviji diktat.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Oblikovanje prema aplikaciji za terminale i aplikacije za pisanje te lokalni Način uređivanja.";
 "Pin" = "Sačuvaj";
 "Pin this dictation" = "Sačuvaj ovaj diktat";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: riječi čekaju";
 "Ramble: writing" = "Ramble: piše";
 "Ready. It loads when you next dictate." = "Spremno. Učitat će se pri sljedećem diktiranju.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Prepoznavanje radi bez interneta na vlastitom lokalnom mehanizmu aplikacije Ramble. Nema računa, analitike, telemetrije ni sinkronizacije u oblaku. Aplikacija koristi mrežu samo za preuzimanja modela koja sami pokrenete i za provjere ažuriranja koje možete isključiti u Postavkama.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Prepoznavanje radi bez interneta na vlastitom lokalnom mehanizmu aplikacije Ramble. Nema računa, analitike, telemetrije ni sinkronizacije u oblaku. Aplikacija koristi internet samo za preuzimanja modela koja sami pokrenete i za provjere ažuriranja koje možete isključiti u Postavkama.";
 "Record screen…" = "Snimi zaslon…";
 "Recording details" = "Pojedinosti o snimci";
 "Recording details…" = "Pojedinosti o snimci…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Ponovno prepoznaj ovu snimku";
 "Try again" = "Pokušaj ponovno";
 "Turn on" = "Uključi";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Uključite „Uči iz vaših ispravaka” u Postavkama ako želite da Ramble primijeti kad ispravite riječ nakon lijepljenja i predloži da je dodate u rječnik. Isključeno je dok to ne uključite.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Uključite „Obavijesti kad poziv počne” u Postavkama i vidjet ćete mali gumb „Snimi” kad Zoom, Meet, Teams ili Slack uključe vaš mikrofon. Ramble se nikad ne pridružuje pozivima i nikad ne čita vaš kalendar. Na macOS-u 26 kliknite „Sažmi” na bilo kojoj snimci i dobit ćete odluke i zadatke izrađene na uređaju.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Uključite „Uči iz vaših ispravaka” u Postavkama ako želite da Ramble primijeti kad ispravite riječ nakon lijepljenja i doda je u rječnik. Isključeno je dok to ne uključite.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Kad Zoom, Meet, Teams ili Slack uključe vaš mikrofon, pojavljuje se mali gumb „Snimi”. Možete ga isključiti u Postavkama. Ramble se nikad ne pridružuje pozivima i nikad ne čita vaš kalendar. Na macOS-u 26 kliknite „Sažmi” na bilo kojoj snimci i dobit ćete odluke i zadatke izrađene na uređaju.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Uključite Ramble u prozoru Postavki sustava koji se upravo otvorio, pa se vratite ovamo.";
 "Turn on Ramble in the list." = "Uključite Ramble na popisu.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Uključite Ramble na popisu. Mac će vas možda pitati za lozinku.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Preuzimanje prepoznavanja govornika nije uspjelo";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock treba još jedno malo preuzimanje (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kad se glas izostavi, kratka bilješka to javi. Ako Ramble pogriješi, „Ipak upiši“ vraća riječi.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Riječi se pojavljuju u plutajućem panelu diktata dok govorite. Dok su riječi vidljive, panel je skriven od snimki zaslona i dijeljenja zaslona. U Postavkama ga možete smjestiti na vrh, ispod izreza MacBooka ili na dno.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Uključite „Prikaži riječi dok govorim” u Postavkama da biste vidjeli riječi u plutajućem panelu diktata dok govorite. Dok su riječi vidljive, panel je skriven od snimki zaslona i dijeljenja zaslona. U Postavkama ga možete smjestiti na vrh, ispod izreza MacBooka ili na dno.";
 "You are told" = "Uvijek ste obaviješteni";
 "You can keep working. The download won’t be interrupted." = "Možete nastaviti raditi. Preuzimanje se neće prekinuti.";
 "Your last dictation was not pasted." = "Vaš zadnji diktat nije zalijepljen.";

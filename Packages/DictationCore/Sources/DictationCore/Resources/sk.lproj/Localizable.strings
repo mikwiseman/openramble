@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Posledné tri diktáty na jedno kliknutie";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Otvorte ikonu v lište a kliknutím na niektorý z posledných troch diktátov ho znova vložíte, s podržaným klávesom Option ho skopírujete. Stlačením %@ v ľubovoľnej aplikácii vložíte najnovší diktát.";
 "Instant microphone switcher" = "Rýchle prepínanie mikrofónu";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Prepínajte medzi mikrofónom Macu, AirPods a USB mikrofónom priamo z lišty bez otvárania Nastavení. Dlhé diktáty nad päť minút sa prepisujú priebežne, kým hovoríte.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Prepínajte medzi mikrofónom Macu, AirPods a USB mikrofónom priamo z lišty bez otvárania Nastavení.";
 "Rule-based cleanup, never AI rewriting" = "Čistenie podľa pravidiel, žiadne preformulovanie cez AI";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim odstráni výplňové slová, zajakávanie, začiatky odznova a vyslovené opravy, no vaše formulácie nemení.";
 "You say" = "Poviete";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "V každej aplikácii ukončí diktát zalomením riadka.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Začne nový odsek v aplikáciách Mail, Poznámky a Slack, v prehliadačoch a editoroch dokumentov.";
 "Formats spoken items as a bulleted list in writing apps." = "V textových aplikáciách naformátuje vyslovené položky ako zoznam s odrážkami.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Po vložení stlačí Return len v termináloch, nikdy v textových aplikáciách.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Po vložení stlačí Return v termináloch. Ďalšie aplikácie zapnete v Nastaveniach v časti Integrácie.";
 "Typed" = "Napísané";
 "Spoken" = "Vyslovené";
 "Formatting adapts to the app in front" = "Formátovanie sa prispôsobí aktívnej aplikácii";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Keď v Nastaveniach zapnete „Učiť sa z vašich úprav“, OpenRamble si všimne, keď po vložení opravíte slovo, a navrhne vám ho pridať do slovníka. Kým to nezapnete, funkcia je vypnutá.";
 "Voice snippets and sharing" = "Hlasové skratky a zdieľanie";
 "Expand short spoken triggers" = "Rozbaľovanie krátkych fráz";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Priraďte krátku frázu, napríklad „môj kalendár“ alebo „doručovacia adresa“, k presnému odkazu, e-mailovej adrese alebo bloku textu. Hlasové skratky sa rozbalia offline za menej ako milisekundu.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Priraďte krátku frázu, napríklad „môj kalendár“ alebo „doručovacia adresa“, k presnému odkazu, e-mailovej adrese alebo bloku textu. Hlasové skratky sa rozbalia offline.";
 "Meeting recorder and speaker labels" = "Nahrávanie stretnutí a mená hovoriacich";
 "Record both sides of a call locally" = "Nahrajte obe strany hovoru lokálne";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Stlačte %@ v ľubovoľnej aplikácii alebo v lište vyberte „Spustiť nahrávanie“ a nahrá sa váš mikrofón aj to, čo Mac prehráva. OpenRamble prepisuje už počas nahrávania a označuje strany Vy a Ostatní.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Otvoriť nastavenia Prístupnosti";
 "Open guide" = "Otvoriť sprievodcu";
 "Open questions" = "Otvorené otázky";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Otvorte ikonu v lište a kliknutím na niektorý z posledných troch diktátov ho znova vložíte, s podržaným klávesom Option ho skopírujete. Stlačením %@ v ľubovoľnej aplikácii vložíte najnovší diktát.";
+"Press %@ from any app to paste the newest dictation." = "Stlačením %@ v ľubovoľnej aplikácii vložíte najnovší diktát.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Formátovanie podľa aplikácie pre terminály a textové aplikácie a Režim úprav priamo v zariadení.";
 "Pin" = "Ponechať";
 "Pin this dictation" = "Ponechať tento diktát";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: slová čakajú";
 "Ramble: writing" = "Ramble: píše";
 "Ready. It loads when you next dictate." = "Pripravené. Načíta sa pri ďalšom diktovaní.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Rozpoznávanie beží offline na vlastnom lokálnom jadre Ramble. Žiadny účet, analytika, telemetria ani synchronizácia cez cloud. Sieť aplikácia používa len na sťahovanie modelov, ktoré sami spustíte, a na vyhľadávanie aktualizácií, ktoré môžete v Nastaveniach vypnúť.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Rozpoznávanie beží offline na vlastnom lokálnom jadre Ramble. Žiadny účet, analytika, telemetria ani synchronizácia cez cloud. Internet aplikácia používa len na sťahovanie modelov, ktoré sami spustíte, a na vyhľadávanie aktualizácií, ktoré môžete v Nastaveniach vypnúť.";
 "Record screen…" = "Nahrať obrazovku…";
 "Recording details" = "Podrobnosti nahrávky";
 "Recording details…" = "Podrobnosti nahrávky…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Znova rozpoznať túto nahrávku";
 "Try again" = "Skúsiť znova";
 "Turn on" = "Zapnúť";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Keď v Nastaveniach zapnete „Učiť sa z vašich úprav“, Ramble si všimne, keď po vložení opravíte slovo, a navrhne vám ho pridať do slovníka. Kým to nezapnete, funkcia je vypnutá.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Zapnite v Nastaveniach „Upozorniť na začiatok hovoru“ a keď Zoom, Meet, Teams alebo Slack zapne mikrofón, zobrazí sa malé tlačidlo Nahrať. Ramble sa nikdy nepripája k hovorom a nečíta váš kalendár. V macOS 26 kliknite pri ľubovoľnej nahrávke na „Zhrnúť“ a rozhodnutia aj úlohy sa pripravia priamo v zariadení.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Keď v Nastaveniach zapnete „Učiť sa z vašich úprav“, Ramble si všimne, keď po vložení opravíte slovo, a pridá ho do slovníka. Kým to nezapnete, funkcia je vypnutá.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Keď Zoom, Meet, Teams alebo Slack zapne mikrofón, zobrazí sa malé tlačidlo Nahrať. V Nastaveniach ho môžete vypnúť. Ramble sa nikdy nepripája k hovorom a nečíta váš kalendár. V macOS 26 kliknite pri ľubovoľnej nahrávke na „Zhrnúť“ a rozhodnutia aj úlohy sa pripravia priamo v zariadení.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V práve otvorenom okne Systémových nastavení zapnite Ramble a potom sa sem vráťte.";
 "Turn on Ramble in the list." = "V zozname zapnite Ramble.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "V zozname zapnite Ramble. Mac si možno vypýta heslo.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Stiahnutie rozpoznávania hovoriacich zlyhalo";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock potrebuje ešte jedno malé stiahnutie (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Keď je hlas vynechaný, krátka správa to oznámi. Ak sa Ramble pomýli, „Napísať aj tak“ slová vráti.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slová sa počas hovorenia zobrazujú v plávajúcom paneli diktovania. Kým sú slová viditeľné, panel sa neobjaví na snímkach obrazovky ani pri jej zdieľaní. V Nastaveniach ho môžete umiestniť hore, pod výrez MacBooku alebo dole.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Keď v Nastaveniach zapnete „Zobrazovať slová počas hovorenia“, uvidíte slová v plávajúcom paneli diktovania už počas hovorenia. Kým sú slová viditeľné, panel sa neobjaví na snímkach obrazovky ani pri jej zdieľaní. V Nastaveniach ho môžete umiestniť hore, pod výrez MacBooku alebo dole.";
 "You are told" = "Vždy sa to dozviete";
 "You can keep working. The download won’t be interrupted." = "Môžete pokračovať v práci. Sťahovanie sa nepreruší.";
 "Your last dictation was not pasted." = "Posledné diktovanie nebolo vložené.";

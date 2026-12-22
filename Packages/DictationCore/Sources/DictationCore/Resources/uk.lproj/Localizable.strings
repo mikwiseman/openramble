@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Останні три диктування — в один клік";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Клацніть значок у смузі меню й виберіть будь-яке з трьох останніх диктувань, щоб вставити його знову, або клацніть з Option, щоб скопіювати. Натисніть %@ у будь-якій програмі, щоб вставити найновіше диктування.";
 "Instant microphone switcher" = "Миттєве перемикання мікрофона";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Перемикайтеся між мікрофоном Mac, AirPods чи USB-мікрофоном прямо зі смуги меню, не відкриваючи Параметри. Довгі диктування понад п’ять хвилин розпізнаються, поки ви ще говорите.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Перемикайтеся між мікрофоном Mac, AirPods чи USB-мікрофоном прямо зі смуги меню, не відкриваючи Параметри.";
 "Rule-based cleanup, never AI rewriting" = "Очищення за правилами, а не переписування ШІ";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim прибирає слова-паразити, затинання, фальстарти й усні виправлення, не змінюючи ваших слів.";
 "You say" = "Ви кажете";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Завершує диктування переходом на новий рядок у будь-якій програмі.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Починає новий абзац у Пошті, Нотатках, Slack, браузерах і редакторах документів.";
 "Formats spoken items as a bulleted list in writing apps." = "Оформлює продиктовані пункти маркованим списком у текстових програмах.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Натискає Return після вставлення лише в терміналах, ніколи — в текстових програмах.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Натискає Return після вставлення в терміналах. Інші програми можна ввімкнути в Параметрах у розділі «Інтеграції».";
 "Typed" = "У тексті";
 "Spoken" = "Уголос";
 "Formatting adapts to the app in front" = "Форматування підлаштовується під активну програму";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Увімкніть «Навчатися на ваших виправленнях» у Параметрах — і OpenRamble помічатиме, коли ви виправляєте слово після вставлення, та пропонуватиме додати його до словника. Доки ви цього не зробите, функція вимкнена.";
 "Voice snippets and sharing" = "Голосові заготовки й перенесення";
 "Expand short spoken triggers" = "Розгортайте короткі фрази в текст";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Прив’яжіть коротку фразу, як-от «мій календар» чи «адреса доставки», до точного посилання, електронної адреси чи блоку тексту. Заготовки розгортаються офлайн менш ніж за мілісекунду.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Прив’яжіть коротку фразу, як-от «мій календар» чи «адреса доставки», до точного посилання, електронної адреси чи блоку тексту. Заготовки розгортаються офлайн.";
 "Meeting recorder and speaker labels" = "Запис зустрічей і підписи мовців";
 "Record both sides of a call locally" = "Записуйте обидві сторони дзвінка локально";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Натисніть %@ у будь-якій програмі або виберіть «Почати запис» у смузі меню, щоб записати мікрофон і те, що відтворює Mac. OpenRamble розшифровує під час запису й підписує репліки як «Ви» та «Співрозмовники».";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Відкрити розділ «Доступність»";
 "Open guide" = "Відкрити посібник";
 "Open questions" = "Відкриті питання";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Клацніть значок у смузі меню й виберіть будь-яке з трьох останніх диктувань, щоб вставити його знову, або клацніть з Option, щоб скопіювати. Натисніть %@ у будь-якій програмі, щоб вставити найновіше диктування.";
+"Press %@ from any app to paste the newest dictation." = "Натисніть %@ у будь-якій програмі, щоб вставити найновіше диктування.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Форматування під кожну програму — для терміналів і текстових програм, а також режим редагування на пристрої.";
 "Pin" = "Зберігати";
 "Pin this dictation" = "Зберегти це диктування";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: слова чекають";
 "Ramble: writing" = "Ramble: пише";
 "Ready. It loads when you next dictate." = "Готово. Завантажиться під час наступної диктовки.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Розпізнавання працює офлайн на власному локальному рушії Ramble. Немає облікового запису, аналітики, телеметрії й хмарної синхронізації. Мережа потрібна програмі лише для викачування моделей, яке ви запускаєте самі, і перевірки оновлень, яку можна вимкнути в Параметрах.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Розпізнавання працює офлайн на власному локальному рушії Ramble. Немає облікового запису, аналітики, телеметрії й хмарної синхронізації. Інтернет потрібен програмі лише для викачування моделей, яке ви запускаєте самі, і перевірки оновлень, яку можна вимкнути в Параметрах.";
 "Record screen…" = "Записати екран…";
 "Recording details" = "Відомості про запис";
 "Recording details…" = "Відомості про запис…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Розпізнати цей запис ще раз";
 "Try again" = "Повторити спробу";
 "Turn on" = "Увімкнути";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Увімкніть «Навчатися на ваших виправленнях» у Параметрах — і Ramble помічатиме, коли ви виправляєте слово після вставлення, та пропонуватиме додати його до словника. Доки ви цього не зробите, функція вимкнена.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Увімкніть «Сповіщати про початок дзвінка» в Параметрах, щоб бачити невелику кнопку «Записати», коли Zoom, Meet, Teams чи Slack вмикає ваш мікрофон. Ramble ніколи не приєднується до дзвінків і не читає ваш календар. На macOS 26 натисніть «Підсумувати» в будь-якому записі, щоб отримати рішення й завдання прямо на пристрої.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Увімкніть «Навчатися на ваших виправленнях» у Параметрах — і Ramble помічатиме, коли ви виправляєте слово після вставлення, та додаватиме його до словника. Доки ви цього не зробите, функція вимкнена.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Коли Zoom, Meet, Teams чи Slack вмикає ваш мікрофон, з’являється невелика кнопка «Записати». Її можна вимкнути в Параметрах. Ramble ніколи не приєднується до дзвінків і не читає ваш календар. На macOS 26 натисніть «Підсумувати» в будь-якому записі, щоб отримати рішення й завдання прямо на пристрої.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Увімкніть Ramble у вікні Системних параметрів, що щойно відкрилося, і поверніться сюди.";
 "Turn on Ramble in the list." = "Увімкніть Ramble у списку.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Увімкніть Ramble у списку. Mac може попросити пароль.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Не вдалося викачати визначення мовців";
 "Voice Lock needs one more small download (%@ MB)." = "Для Voice Lock потрібне ще одне невелике завантаження (%@ МБ).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Коли чужий голос відсікається, про це повідомляє коротка нотатка. Якщо Ramble помилився, «Усе одно ввести» поверне слова.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Слова з’являються на плаваючій панелі диктування, поки ви говорите. Поки слова видно, панель прихована від знімків екрана й демонстрації екрана. У Параметрах її можна розмістити вгорі, під вирізом MacBook або внизу.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Увімкніть «Показувати слова під час мовлення» у Параметрах, щоб бачити слова на плаваючій панелі диктування, поки ви говорите. Поки слова видно, панель прихована від знімків екрана й демонстрації екрана. У Параметрах її можна розмістити вгорі, під вирізом MacBook або внизу.";
 "You are told" = "Ви завжди знаєте";
 "You can keep working. The download won’t be interrupted." = "Можна працювати далі. Викачування не перерветься.";
 "Your last dictation was not pasted." = "Останню диктовку не вставлено.";

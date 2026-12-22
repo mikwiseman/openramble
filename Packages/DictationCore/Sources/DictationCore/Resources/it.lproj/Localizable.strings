@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Le ultime tre dettature a portata di clic";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Apri l'icona nella barra dei menu e fai clic su una delle ultime tre dettature per incollarla di nuovo, oppure tieni premuto Option e fai clic per copiarla. Premi %@ da qualsiasi app per incollare la dettatura più recente.";
 "Instant microphone switcher" = "Cambio rapido del microfono";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Passa dal microfono del Mac agli AirPods o a un microfono USB direttamente dalla barra dei menu, senza aprire Impostazioni. Le dettature di oltre cinque minuti vengono trascritte mentre continui a parlare.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Passa dal microfono del Mac agli AirPods o a un microfono USB direttamente dalla barra dei menu, senza aprire Impostazioni.";
 "Rule-based cleanup, never AI rewriting" = "Pulizia basata su regole, mai riscritture dell'IA";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim elimina intercalari, balbettii, ripartenze e correzioni a voce senza riformulare le tue frasi.";
 "You say" = "Dici";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Chiude la dettatura con un a capo, in qualsiasi app.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Inizia un nuovo paragrafo in Mail, Note, Slack, nei browser e negli editor di documenti.";
 "Formats spoken items as a bulleted list in writing apps." = "Trasforma i punti dettati in un elenco puntato nelle app di scrittura.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Preme Return dopo aver incollato, solo nelle app di terminale, mai nelle app di scrittura.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Preme Return dopo aver incollato nelle app di terminale. Puoi attivare altre app in Impostazioni, nella sezione Integrazioni.";
 "Typed" = "Scritto";
 "Spoken" = "Detto";
 "Formatting adapts to the app in front" = "La formattazione si adatta all'app in primo piano";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Attiva “Impara dalle tue correzioni” in Impostazioni se vuoi che OpenRamble noti quando correggi una parola dopo averla incollata e ti proponga di aggiungerla al dizionario. Resta disattivato finché non lo attivi.";
 "Voice snippets and sharing" = "Testi rapidi e condivisione";
 "Expand short spoken triggers" = "Brevi frasi che diventano testi completi";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Collega una breve frase come “il mio calendario” o “indirizzo di spedizione” a un link, un indirizzo email o un blocco di testo esatto. I testi rapidi si espandono offline in meno di un millisecondo.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Collega una breve frase come “il mio calendario” o “indirizzo di spedizione” a un link, un indirizzo email o un blocco di testo esatto. I testi rapidi si espandono offline.";
 "Meeting recorder and speaker labels" = "Registratore di riunioni e riconoscimento delle voci";
 "Record both sides of a call locally" = "Registra in locale entrambe le parti di una chiamata";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Premi %@ da qualsiasi app, o scegli “Avvia registrazione” nella barra dei menu, per registrare il tuo microfono e l'audio riprodotto dal Mac. OpenRamble trascrive mentre registri e distingue Tu e Altri.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Apri impostazioni Accessibilità";
 "Open guide" = "Apri guida";
 "Open questions" = "Domande aperte";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Apri l'icona nella barra dei menu e fai clic su una delle ultime tre dettature per incollarla di nuovo, oppure tieni premuto Option e fai clic per copiarla. Premi %@ da qualsiasi app per incollare la dettatura più recente.";
+"Press %@ from any app to paste the newest dictation." = "Premi %@ da qualsiasi app per incollare la dettatura più recente.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Formattazione adatta a terminali e app di scrittura, più la Modalità Modifica sul dispositivo.";
 "Pin" = "Conserva";
 "Pin this dictation" = "Conserva questa dettatura";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: parole in attesa";
 "Ramble: writing" = "Ramble: scrittura";
 "Ready. It loads when you next dictate." = "Pronto. Si caricherà alla prossima dettatura.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Il riconoscimento funziona offline con il motore locale di Ramble. Nessun account, nessuna statistica d'uso, nessuna telemetria e nessuna sincronizzazione nel cloud. L'app usa la rete solo per i download dei modelli che avvii tu e per cercare aggiornamenti, cosa che puoi disattivare in Impostazioni.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Il riconoscimento funziona offline con il motore locale di Ramble. Nessun account, nessuna statistica d'uso, nessuna telemetria e nessuna sincronizzazione nel cloud. L'app usa internet solo per i download dei modelli che avvii tu e per cercare aggiornamenti, cosa che puoi disattivare in Impostazioni.";
 "Record screen…" = "Registra schermo…";
 "Recording details" = "Dettagli registrazione";
 "Recording details…" = "Dettagli registrazione…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Riconosci di nuovo questa registrazione";
 "Try again" = "Riprova";
 "Turn on" = "Attiva";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Attiva “Impara dalle tue correzioni” in Impostazioni se vuoi che Ramble noti quando correggi una parola dopo averla incollata e ti proponga di aggiungerla al dizionario. Resta disattivato finché non lo attivi.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Attiva “Avvisa quando inizia una chiamata” in Impostazioni per vedere un piccolo pulsante Registra quando Zoom, Meet, Teams o Slack aprono il microfono. Ramble non partecipa mai alle chiamate e non legge mai il calendario. Su macOS 26, fai clic su Riassumi in qualsiasi registrazione per ottenere decisioni e cose da fare sul dispositivo.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Attiva “Impara dalle tue correzioni” in Impostazioni se vuoi che Ramble noti quando correggi una parola dopo averla incollata e la aggiunga al dizionario. Resta disattivato finché non lo attivi.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Quando Zoom, Meet, Teams o Slack aprono il microfono, appare un piccolo pulsante Registra. Puoi disattivarlo in Impostazioni. Ramble non partecipa mai alle chiamate e non legge mai il calendario. Su macOS 26, fai clic su Riassumi in qualsiasi registrazione per ottenere decisioni e cose da fare sul dispositivo.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Attiva Ramble nella finestra di Impostazioni di Sistema appena aperta, poi torna qui.";
 "Turn on Ramble in the list." = "Attiva Ramble nell'elenco.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Attiva Ramble nell'elenco. Il Mac potrebbe chiederti la password.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Download del riconoscimento delle voci non riuscito";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock richiede un altro piccolo download (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Quando una voce viene esclusa, una breve nota lo segnala. Se Ramble sbaglia, «Digita comunque» riporta le parole.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Le parole appaiono nel pannello di dettatura fluttuante mentre parli. Finché le parole sono visibili, il pannello resta nascosto da istantanee e condivisioni dello schermo. In Impostazioni puoi metterlo in alto, sotto la tacca del MacBook o in basso.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Attiva “Mostra le parole mentre parlo” in Impostazioni per vedere le parole nel pannello di dettatura fluttuante mentre parli. Finché le parole sono visibili, il pannello resta nascosto da istantanee e condivisioni dello schermo. In Impostazioni puoi metterlo in alto, sotto la tacca del MacBook o in basso.";
 "You are told" = "Vieni avvisato";
 "You can keep working. The download won’t be interrupted." = "Puoi continuare a lavorare. Il download non verrà interrotto.";
 "Your last dictation was not pasted." = "La tua ultima dettatura non è stata incollata.";

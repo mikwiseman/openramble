@@ -840,7 +840,7 @@
 "Last three takes one click away" = "Laatste drie dictaten met één klik";
 "Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take." = "Klik op het symbool in de menubalk en kies een van je laatste drie dictaten om het opnieuw te plakken, of houd Option ingedrukt en klik om het te kopiëren. Druk in elke app op %@ om het nieuwste dictaat te plakken.";
 "Instant microphone switcher" = "Direct van microfoon wisselen";
-"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking." = "Wissel direct vanuit de menubalk tussen de microfoon van je Mac, AirPods of een USB-microfoon, zonder Instellingen te openen. Lange dictaten van meer dan vijf minuten worden al verwerkt terwijl je doorpraat.";
+"Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Wissel direct vanuit de menubalk tussen de microfoon van je Mac, AirPods of een USB-microfoon, zonder Instellingen te openen.";
 "Rule-based cleanup, never AI rewriting" = "Opschonen volgens regels, nooit herschrijven met AI";
 "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim verwijdert stopwoorden, haperingen, herstarts en uitgesproken correcties zonder je woorden te veranderen.";
 "You say" = "Je zegt";
@@ -861,7 +861,7 @@
 "Ends the take with a line break in any app." = "Sluit het dictaat in elke app af met een regeleinde.";
 "Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors." = "Begint een nieuwe alinea in Mail, Notities, Slack, browsers en documenteditors.";
 "Formats spoken items as a bulleted list in writing apps." = "Maakt van uitgesproken punten een opsomming in schrijfapps.";
-"Presses Return after pasting in terminal apps only, never in writing apps." = "Drukt na het plakken op Return, alleen in terminalapps en nooit in schrijfapps.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Drukt na het plakken op Return in terminalapps. Andere apps zet je aan in Instellingen bij Integraties.";
 "Typed" = "Getypt";
 "Spoken" = "Gezegd";
 "Formatting adapts to the app in front" = "Opmaak past zich aan de actieve app aan";
@@ -884,7 +884,7 @@
 "Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Zet “Leer van je correcties” aan in Instellingen. Dan merkt OpenRamble wanneer je na het plakken een woord verbetert en stelt voor het aan je woordenboek toe te voegen. Het staat uit tot je het aanzet.";
 "Voice snippets and sharing" = "Tekstfragmenten en delen";
 "Expand short spoken triggers" = "Van korte zin naar volledige tekst";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Koppel een korte zin zoals “mijn agenda” of “afleveradres” aan een exacte link, een e-mailadres of een tekstblok. Tekstfragmenten worden offline in minder dan een milliseconde ingevuld.";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Koppel een korte zin zoals “mijn agenda” of “afleveradres” aan een exacte link, een e-mailadres of een tekstblok. Tekstfragmenten worden offline ingevuld.";
 "Meeting recorder and speaker labels" = "Vergaderopnamen en sprekerlabels";
 "Record both sides of a call locally" = "Neem beide kanten van een gesprek lokaal op";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Druk in een app op %@ of kies “Start opname” in de menubalk om je microfoon en het geluid van je Mac op te nemen. OpenRamble transcribeert tijdens het opnemen en labelt Jij en Anderen.";
@@ -1183,7 +1183,7 @@
 "Open Accessibility settings" = "Open instellingen voor Toegankelijkheid";
 "Open guide" = "Open gids";
 "Open questions" = "Open vragen";
-"Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation." = "Klik op het symbool in de menubalk en kies een van je laatste drie dictaten om het opnieuw te plakken, of houd Option ingedrukt en klik om het te kopiëren. Druk in elke app op %@ om het nieuwste dictaat te plakken.";
+"Press %@ from any app to paste the newest dictation." = "Druk in elke app op %@ om het nieuwste dictaat te plakken.";
 "Per-app formatting for terminals and writing apps, plus on-device editing by voice." = "Opmaak per app voor terminals en schrijfapps, plus lokale Bewerkmodus.";
 "Pin" = "Bewaar";
 "Pin this dictation" = "Bewaar dit dictaat";
@@ -1225,7 +1225,7 @@
 "Ramble: words waiting" = "Ramble: woorden wachten";
 "Ramble: writing" = "Ramble: schrijft";
 "Ready. It loads when you next dictate." = "Klaar. Wordt geladen bij je volgende dictaat.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings." = "Herkenning draait offline op de eigen lokale engine van Ramble. Geen account, geen analyse, geen telemetrie en geen cloudsynchronisatie. De app gebruikt het netwerk alleen voor modeldownloads die je zelf start en voor updatecontroles die je in Instellingen kunt uitzetten.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Herkenning draait offline op de eigen lokale engine van Ramble. Geen account, geen analyse, geen telemetrie en geen cloudsynchronisatie. De app gebruikt internet alleen voor modeldownloads die je zelf start en voor updatecontroles die je in Instellingen kunt uitzetten.";
 "Record screen…" = "Neem scherm op…";
 "Recording details" = "Opnamegegevens";
 "Recording details…" = "Opnamegegevens…";
@@ -1296,8 +1296,8 @@
 "Transcribe this audio again" = "Herken deze opname opnieuw";
 "Try again" = "Probeer opnieuw";
 "Turn on" = "Zet aan";
-"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it." = "Zet “Leer van je correcties” aan in Instellingen. Dan merkt Ramble wanneer je na het plakken een woord verbetert en stelt voor het aan je woordenboek toe te voegen. Het staat uit tot je het aanzet.";
-"Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Zet “Meld wanneer een gesprek begint” aan in Instellingen om een kleine opnameknop te zien als Zoom, Meet, Teams of Slack je microfoon opent. Ramble neemt nooit deel aan gesprekken en leest nooit je agenda. Klik in macOS 26 bij een opname op “Vat samen” voor lokale besluiten en actiepunten.";
+"Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Zet “Leer van je correcties” aan in Instellingen. Dan merkt Ramble wanneer je na het plakken een woord verbetert en voegt het toe aan je woordenboek. Het staat uit tot je het aanzet.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Als Zoom, Meet, Teams of Slack je microfoon opent, verschijnt een kleine opnameknop. Je kunt die uitzetten in Instellingen. Ramble neemt nooit deel aan gesprekken en leest nooit je agenda. Klik in macOS 26 bij een opname op “Vat samen” voor lokale besluiten en actiepunten.";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Zet Ramble aan in het venster Systeeminstellingen dat net is geopend en kom dan hier terug.";
 "Turn on Ramble in the list." = "Zet Ramble aan in de lijst.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Zet Ramble aan in de lijst. Je Mac kan om je wachtwoord vragen.";
@@ -1305,7 +1305,7 @@
 "Voice Lock download failed" = "Download van sprekerherkenning mislukt";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock heeft nog één kleine download nodig (%@ MB).";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Wanneer een stem wordt weggelaten, meldt een korte melding dat. Als Ramble het mis heeft, brengt ‘Toch typen’ de woorden terug.";
-"Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Woorden verschijnen in het zwevende dicteerpaneel terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Zet “Woorden tonen terwijl ik spreek” aan in Instellingen om de woorden in het zwevende dicteerpaneel te zien terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
 "You are told" = "Je krijgt bericht";
 "You can keep working. The download won’t be interrupted." = "Je kunt gewoon doorwerken. De download wordt niet onderbroken.";
 "Your last dictation was not pasted." = "Je laatste dictaat is niet geplakt.";
