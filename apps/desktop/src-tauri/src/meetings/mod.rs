@@ -654,7 +654,7 @@ mod tests {
             "lang=\"ru\"",
             ">Я</b>",
             "Testing You channel.",
-            "data-kind=\"audio/webm\">GkXf",
+            "src=\"data:audio/webm;base64,GkXf",
         ] {
             assert!(page.contains(part), "{part}");
         }

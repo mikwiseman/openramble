@@ -54,10 +54,13 @@ pub enum DecodeError {
 impl std::fmt::Display for DecodeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            DecodeError::InvalidAudio => write!(f, "no audio could be decoded"),
-            DecodeError::TooLong => write!(f, "the audio is too long"),
+            DecodeError::InvalidAudio => write!(
+                f,
+                "no sound was found in it; it is damaged, or not a sound or video file"
+            ),
+            DecodeError::TooLong => write!(f, "the sound is too long"),
             DecodeError::Cancelled => write!(f, "cancelled"),
-            DecodeError::Io(error) => write!(f, "decoding failed: {error}"),
+            DecodeError::Io(error) => write!(f, "the sound could not be read: {error}"),
         }
     }
 }
@@ -83,7 +86,11 @@ pub fn decode(
         .stdin(Stdio::from(input))
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .spawn()?;
+        .spawn()
+        .map_err(|error| match error.kind() {
+            std::io::ErrorKind::NotFound => std::io::Error::other("ffmpeg is not installed"),
+            _ => error,
+        })?;
     let mut stdout = child.stdout.take().expect("stdout is piped");
     let max_samples = (max_s * RATE as f64) as u64;
     let pumped = pump(&mut stdout, &mut pcm, max_samples, hung_up);
