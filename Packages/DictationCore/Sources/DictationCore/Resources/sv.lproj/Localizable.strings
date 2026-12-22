@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Inga sparade inspelningar än.";
 "No sound arrived last time" = "Inget ljud kom in förra gången";
 "No speech was heard in this recording." = "Inget tal hördes i den här inspelningen.";
-"None" = "Ingen";
 "Not available on this macOS" = "Finns inte i den här macOS-versionen";
 "Not checked yet" = "Inte kontrollerat än";
 "Not dictating" = "Dikterar inte";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Märker när du använder dikteringstangenten och skriver den färdiga texten vid markören.";
 "OK" = "OK";
 "Off" = "Av";
+"On" = "På";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På ett externt tangentbord utan 🌐-tangent startar dikteringen inte alls.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Bara i handsfreeläge. Medan du håller ned tangenten räknas en paus aldrig som slutet.";
 "Only your microphone is being recorded" = "Bara din mikrofon spelas in";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Kunde inte uppdatera inställningarna för AI-arbetsflödet.";
 "Connect Antigravity, Claude, and Codex" = "Anslut Antigravity, Claude och Codex";
 "Reconnect" = "Anslut igen";
-"Set Up Automatically" = "Konfigurera automatiskt";
 "Prompt copied" = "Prompt kopierad";
 "Auto-publish finished recordings" = "Publicera färdiga inspelningar automatiskt";
 "Personalize automatically with AI" = "Anpassa automatiskt med AI";

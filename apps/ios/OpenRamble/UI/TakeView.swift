@@ -779,7 +779,7 @@ struct TakeView: View {
         if result.shaped == nil {
             intelligenceError = String(localized: "Couldn’t shape this dictation. Your words are unchanged.")
         } else {
-            AccessibilityNotification.Announcement(String(localized: "Done")).post()
+            dictation.say(String(localized: "Done"))
         }
     }
 

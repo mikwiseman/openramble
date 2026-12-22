@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Noch keine Aufnahmen aufbewahrt.";
 "No sound arrived last time" = "Beim letzten Mal kam kein Ton an";
 "No speech was heard in this recording." = "In dieser Aufnahme wurde keine Sprache erkannt.";
-"None" = "Keine";
 "Not available on this macOS" = "In dieser macOS-Version nicht verfügbar";
 "Not checked yet" = "Noch nicht geprüft";
 "Not dictating" = "Kein Diktat aktiv";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Reagiert auf deine Diktiertaste und tippt den fertigen Text an der Cursorposition ein.";
 "OK" = "OK";
 "Off" = "Aus";
+"On" = "Ein";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Auf einer externen Tastatur ohne Taste 🌐 startet das Diktat gar nicht.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Nur beim freihändigen Diktieren. Solange du die Taste hältst, gilt eine Pause nie als Ende.";
 "Only your microphone is being recorded" = "Nur dein Mikrofon wird aufgenommen";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Die Einstellungen für KI-Workflows konnten nicht aktualisiert werden.";
 "Connect Antigravity, Claude, and Codex" = "Antigravity, Claude und Codex verbinden";
 "Reconnect" = "Neu verbinden";
-"Set Up Automatically" = "Automatisch einrichten";
 "Prompt copied" = "Prompt kopiert";
 "Auto-publish finished recordings" = "Fertige Aufnahmen automatisch veröffentlichen";
 "Personalize automatically with AI" = "Automatisch mit KI personalisieren";

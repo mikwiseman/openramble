@@ -53,11 +53,22 @@ final class MicrophoneRecorder: VoiceRecording {
     private(set) var writeFailure: (any Error)?
     var preferBuiltInMicOverAirPods: Bool = false
     var duckBackgroundAudio: Bool = true
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
+    /// The system's audio was started afresh. What was made before stays silent.
+    private var needsNewEngine = false
     private var sink: AudioSink?
     private var url: URL?
     private var observers: [any NSObjectProtocol] = []
     private var mediaPolicy = MediaAutoPausePolicy()
+
+    init() {
+        // Heard for as long as the app runs, also while nothing is recorded.
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.needsNewEngine = true }
+        }
+    }
 
     var isAllowed: Bool {
         AVAudioApplication.shared.recordPermission == .granted
@@ -78,6 +89,10 @@ final class MicrophoneRecorder: VoiceRecording {
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
         guard await AVAudioApplication.requestRecordPermission() else {
             throw RecordingError.microphoneDenied
+        }
+        if needsNewEngine {
+            engine = AVAudioEngine()
+            needsNewEngine = false
         }
         let session = AVAudioSession.sharedInstance()
         let availableInputs = (session.availableInputs ?? []).map {

@@ -37,7 +37,7 @@ struct MenuContent: View {
                     isHandsFreeActive: state.isHandsFreeActive,
                     hotkeyTitle: state.hotkey.titleInSentence,
                     waitingLine: state.waitingWords?.menuLine(key: state.hotkey.shortTitle),
-                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone
+                    voiceLockActive: state.isVoiceLockActive
                 )
             )
 
@@ -227,11 +227,11 @@ struct MenuContent: View {
         }
     }
 
-    /// The tick is there only when it is true for the microphone in use. Ticked
+    /// The tick is there only when it is true. Ticked
     /// before Ramble knows the voice, it opens the page that teaches it.
     private var writesOnlyMe: Binding<Bool> {
         Binding {
-            state.isVoiceLockActiveForCurrentMicrophone
+            state.isVoiceLockActive
         } set: { onlyMe in
             guard state.writeOnlyMe(onlyMe) else { return }
             state.showsHistoryVoiceTeaching = true

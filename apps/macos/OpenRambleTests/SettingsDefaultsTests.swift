@@ -72,7 +72,7 @@ final class SettingsDefaultsTests: XCTestCase {
         let onHeadset = harness.makeState()
         XCTAssertNotNil(onHeadset.voiceLockProfile)
         XCTAssertNil(onHeadset.voiceLockProfileForActiveDevice)
-        XCTAssertFalse(onHeadset.isVoiceLockActiveForCurrentMicrophone)
+        XCTAssertTrue(onHeadset.isVoiceLockActive, "a voice taught once counts on every microphone")
 
         // When current microphone matches the enrolled microphone, active profile is found.
         harness.activeInputDeviceUIDOverride = { _ in "BuiltInMic" }

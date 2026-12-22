@@ -66,6 +66,37 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertFalse(app.wasInterrupted(id))
     }
 
+    /// iOS started the app before the iPhone was first unlocked: neither the
+    /// list, nor the voice, nor a setting could be read.
+    func testAfterTheFirstUnlockTheAppIsAsThePersonLeftIt() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let written = Take(recordedAt: .now.addingTimeInterval(-60), duration: 2, text: "Yesterday", state: .written)
+        rig.store.insert(written)
+        let cutOff = try leave(rig, minutesAgo: 1)
+        let index = rig.root.appending(path: "takes.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: index.path)
+        let app = relaunch(rig)
+        XCTAssertFalse(app.voiceLockEnabled)
+        XCTAssertTrue(app.store.takes.isEmpty)
+
+        rig.defaults.set(true, forKey: Dictation.voiceLockKey)
+        rig.defaults.set(true, forKey: Dictation.coverHistoryKey)
+        rig.defaults.set(false, forKey: Dictation.copiesKey)
+        rig.defaults.set(Dictation.KeepDictations.never.rawValue, forKey: Dictation.keepDictationsKey)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: index.path)
+        app.handleApplicationState(active: true)
+
+        XCTAssertTrue(app.voiceLockEnabled)
+        XCTAssertTrue(app.coverHistoryText)
+        XCTAssertFalse(app.copiesEachTake)
+        XCTAssertEqual(app.keepDictations, .never)
+        XCTAssertTrue(KeyboardBridge.loadSnapshot(container: rig.group).requiresHostDictation, "the keyboard asks the app")
+        XCTAssertNil(app.store.take(written.id), "nothing with words is kept")
+        XCTAssertNotNil(app.store.take(cutOff), "and what has none waits, as after any other start")
+        XCTAssertTrue(app.wasInterrupted(cutOff))
+    }
+
     func testADictationThatEndedWellIsNotInterrupted() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }

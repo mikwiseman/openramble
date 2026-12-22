@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Ääntä ei ole vielä säilytetty.";
 "No sound arrived last time" = "Viime kerralla ääntä ei tullut";
 "No speech was heard in this recording." = "Tässä tallenteessa ei kuulunut puhetta.";
-"None" = "Ei mitään";
 "Not available on this macOS" = "Ei käytettävissä tässä macOS-versiossa";
 "Not checked yet" = "Ei vielä tarkistettu";
 "Not dictating" = "Sanelu ei ole käynnissä";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Huomaa sanelunäppäimesi ja kirjoittaa valmiin tekstin kohdistimen kohdalle.";
 "OK" = "OK";
 "Off" = "Pois";
+"On" = "Päällä";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Ulkoisella näppäimistöllä, jossa ei ole 🌐-näppäintä, sanelu ei käynnisty lainkaan.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Vain kädet vapaana -tilassa. Kun pidät näppäintä painettuna, tauko ei koskaan lopeta sanelua.";
 "Only your microphone is being recorded" = "Vain mikrofoniasi tallennetaan";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Tekoälytyönkulun asetuksia ei voitu päivittää.";
 "Connect Antigravity, Claude, and Codex" = "Yhdistä Antigravity, Claude ja Codex";
 "Reconnect" = "Yhdistä uudelleen";
-"Set Up Automatically" = "Määritä automaattisesti";
 "Prompt copied" = "Kehote kopioitu";
 "Auto-publish finished recordings" = "Julkaise valmiit tallenteet automaattisesti";
 "Personalize automatically with AI" = "Personoi automaattisesti tekoälyllä";

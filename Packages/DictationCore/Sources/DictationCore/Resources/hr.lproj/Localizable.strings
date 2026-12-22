@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Još nema sačuvanih snimaka.";
 "No sound arrived last time" = "Prošli put nije stigao zvuk";
 "No speech was heard in this recording." = "U ovoj se snimci ne čuje govor.";
-"None" = "Ništa";
 "Not available on this macOS" = "Nije dostupno u ovoj verziji macOS-a";
 "Not checked yet" = "Još nije provjereno";
 "Not dictating" = "Diktat nije u tijeku";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Prepoznaje tipku za diktat i upisuje gotov tekst na mjestu kursora.";
 "OK" = "U redu";
 "Off" = "Isključeno";
+"On" = "Uključeno";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Na vanjskoj tipkovnici bez tipke 🌐 diktat se uopće neće pokrenuti.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Samo u načinu bez držanja. Dok držite tipku, stanka nikad ne završava diktat.";
 "Only your microphone is being recorded" = "Snima se samo vaš mikrofon";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Nije moguće ažurirati postavke AI tijeka rada.";
 "Connect Antigravity, Claude, and Codex" = "Poveži Antigravity, Claude i Codex";
 "Reconnect" = "Ponovno poveži";
-"Set Up Automatically" = "Postavi automatski";
 "Prompt copied" = "Upit je kopiran";
 "Auto-publish finished recordings" = "Automatski objavi dovršene snimke";
 "Personalize automatically with AI" = "Automatska prilagodba uz AI";

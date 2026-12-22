@@ -112,6 +112,8 @@ final class AppStateWaitingWordsTests: XCTestCase {
         keeping retention: HistoryRetention = .forever, whileRecording: () -> Void = {}
     ) async throws -> AppState {
         try harness.installModelMarker()
+        // The lock can only tell voices apart with its own model.
+        try harness.installDiarizationModelMarker()
         let recognizer = ReadinessControlledRecognizer()
         harness.recognizer = recognizer
         await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))

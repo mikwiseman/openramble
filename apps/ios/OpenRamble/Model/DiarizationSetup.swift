@@ -28,6 +28,9 @@ final class DiarizationSetup {
     private let diarizer = CoreMLSpeakerDiarizer()
     private var observation: Task<Void, Never>?
     private var install: Task<Void, Never>?
+    /// iOS started the app before the iPhone was first unlocked: the model is
+    /// here and could not be opened.
+    private var startedLocked = false
 
     init(store: ModelStore?, byteCount: Int64, modelDirectory: URL? = nil) {
         self.store = store
@@ -68,11 +71,24 @@ final class DiarizationSetup {
         guard let store, observation == nil else { return }
         observation = Task { [weak self] in
             _ = await store.refreshState()
+            let locked = await store.isLocked
+            self?.startedLocked = locked
             for await state in await store.states() {
                 guard let self else { return }
                 self.phase = Self.phase(for: state, directory: self.modelDirectory)
             }
         }
+    }
+
+    /// Looks again when the person opens an app that iOS had started before
+    /// the first unlock. Until then the model only looked missing.
+    func lookAgain() {
+        guard startedLocked, install == nil else { return }
+        startedLocked = false
+        observation?.cancel()
+        observation = nil
+        phase = .checking
+        start()
     }
 
     func download() {

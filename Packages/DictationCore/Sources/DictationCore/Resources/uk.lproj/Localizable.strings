@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Збережених записів поки немає.";
 "No sound arrived last time" = "Минулого разу звук не надходив";
 "No speech was heard in this recording." = "У цьому записі не чути мовлення.";
-"None" = "Немає";
 "Not available on this macOS" = "Недоступно в цій версії macOS";
 "Not checked yet" = "Ще не перевірено";
 "Not dictating" = "Диктування не триває";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Помічає натискання клавіші диктування і вводить готовий текст у місці курсора.";
 "OK" = "OK";
 "Off" = "Вимк.";
+"On" = "Увімк.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На зовнішній клавіатурі без клавіші 🌐 диктування взагалі не запуститься.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Лише в режимі без утримання. Поки ви тримаєте клавішу, пауза ніколи не вважається кінцем.";
 "Only your microphone is being recorded" = "Записується лише ваш мікрофон";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Не вдалося оновити параметри роботи з ШІ.";
 "Connect Antigravity, Claude, and Codex" = "Під’єднати Antigravity, Claude і Codex";
 "Reconnect" = "Під’єднати знову";
-"Set Up Automatically" = "Налаштувати автоматично";
 "Prompt copied" = "Запит скопійовано";
 "Auto-publish finished recordings" = "Автопублікація завершених записів";
 "Personalize automatically with AI" = "Автоматична персоналізація з ШІ";

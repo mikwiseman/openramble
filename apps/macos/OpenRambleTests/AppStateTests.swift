@@ -1959,10 +1959,10 @@ final class AppStateTests: XCTestCase {
             "an ambiguous take is neither imported nor deleted"
         )
         // The state changes before notify dispatches to the overlay.
-        try await waitForNotice(containing: "Automatic audio recovery was disabled")
+        try await waitForNotice(containing: "Automatic audio recovery was turned off")
         let notices = await overlay.notices
         XCTAssertEqual(
-            notices.filter { $0.message.contains("Automatic audio recovery was disabled") }.count,
+            notices.filter { $0.message.contains("Automatic audio recovery was turned off") }.count,
             1
         )
     }

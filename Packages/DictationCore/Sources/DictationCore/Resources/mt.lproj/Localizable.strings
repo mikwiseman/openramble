@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Għad m'hemm l-ebda reġistrazzjoni miżmuma.";
 "No sound arrived last time" = "L-aħħar darba ma wasal l-ebda ħoss";
 "No speech was heard in this recording." = "F'din ir-reġistrazzjoni ma nstema' l-ebda taħdit.";
-"None" = "Xejn";
 "Not available on this macOS" = "Mhux disponibbli f'din il-verżjoni ta' macOS";
 "Not checked yet" = "Għadu ma ġiex iċċekkjat";
 "Not dictating" = "L-ebda dettatura għaddejja";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Jinduna bit-tasta tad-dettatura u jikteb it-test lest fejn hemm il-kursur.";
 "OK" = "OK";
 "Off" = "Mitfi";
+"On" = "Mixgħul";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Fuq tastiera esterna mingħajr tasta 🌐, id-dettatura ma tibda xejn.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Fil-modalità mingħajr idejn biss. Waqt li żżomm it-tasta, pawża qatt ma titqies bħala t-tmiem.";
 "Only your microphone is being recorded" = "Qed jiġi rreġistrat il-mikrofonu tiegħek biss";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "L-issettjar tal-plugin AI ma setax jiġi aġġornat.";
 "Connect Antigravity, Claude, and Codex" = "Qabbad Antigravity, Claude u Codex";
 "Reconnect" = "Erġa' qabbad";
-"Set Up Automatically" = "Issettja awtomatikament";
 "Prompt copied" = "Prompt ikkupjat";
 "Auto-publish finished recordings" = "Ippubblika awtomatikament ir-reġistrazzjonijiet lesti";
 "Personalize automatically with AI" = "Ippersonalizza awtomatikament bl-AI";
