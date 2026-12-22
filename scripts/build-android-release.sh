@@ -26,6 +26,9 @@ export OPENRAMBLE_KEY_PASSWORD="$OPENRAMBLE_KEYSTORE_PASSWORD"
 
 (
   cd apps/android/native
+  # Some of the app's tests load the library that `cargo build` leaves for this
+  # computer, and are skipped without it.
+  cargo build
   cargo test
 )
 
