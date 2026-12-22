@@ -28,6 +28,8 @@ public protocol DevicesNetwork: AnyObject {
     func wait(_ call: Int64, seconds: Double, longest: Int)
     /// Close the call once everything is sent.
     func hang(_ call: Int64)
+    /// Close the call now: it is a stranger's, and others need its place.
+    func cut(_ call: Int64)
     func close()
 }
 
@@ -203,6 +205,7 @@ public final class Devices {
             case "send": network?.send(effect.call ?? 0, frame: effect.frame ?? Data())
             case "wait": network?.wait(effect.call ?? 0, seconds: effect.seconds ?? 0, longest: effect.longest ?? 0)
             case "hang": network?.hang(effect.call ?? 0)
+            case "cut": network?.cut(effect.call ?? 0)
             case "again": if settling == nil { sayChanged(after: .seconds(effect.seconds ?? 60)) }
             default: break
             }

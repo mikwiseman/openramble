@@ -53,15 +53,23 @@ fn as_word(entry: &DictionaryReplacement) -> Word {
     }
 }
 
+fn new_id(kind: &str) -> String {
+    let mut id = [0; 8];
+    random(&mut id);
+    format!("{kind}-{}", u64::from_be_bytes(id))
+}
+
+/// What was said, as two devices compare it.
+fn plain(said: &str) -> String {
+    said.trim().to_lowercase()
+}
+
+fn is_same(entry: &DictionaryReplacement, spoken: &str) -> bool {
+    plain(&entry.spoken) == plain(spoken)
+}
+
 fn as_entry(word: &Word, known: Option<&DictionaryReplacement>) -> DictionaryReplacement {
-    let id = known.map_or_else(
-        || {
-            let mut id = [0; 8];
-            random(&mut id);
-            format!("shared-{}", u64::from_be_bytes(id))
-        },
-        |known| known.id.clone(),
-    );
+    let id = known.map_or_else(|| new_id("shared"), |known| known.id.clone());
     let mut entry = DictionaryReplacement::new(id, &word.spoken, &word.written);
     entry.inflects = word.inflects;
     entry.no_acoustic_boost = word.no_acoustic_boost;
@@ -136,11 +144,46 @@ impl Devices {
         });
     }
 
-    /// Changes the dictionary while nothing from another device is written in
-    /// it: what that brought would be lost, and look like words taken out.
-    pub fn edit<T>(&self, change: impl FnOnce() -> T) -> T {
-        let _circle = hold(&self.circle);
-        change()
+    /// Changes the dictionary as it is now, while nothing from another device
+    /// is written in it: what that brought would be lost, and look like words
+    /// taken out.
+    pub fn edit(
+        &self,
+        change: impl FnOnce(&mut Vec<DictionaryReplacement>),
+    ) -> std::io::Result<()> {
+        if self.dictation.read_personal_terms().is_none() {
+            // It cannot be read. The others may know what was in it.
+            self.tell(Event::Changed);
+        }
+        let circle = hold(&self.circle);
+        let mut entries = self.dictation.personal_terms();
+        change(&mut entries);
+        self.dictation.set_personal_entries(&entries)?;
+        drop(circle);
+        self.touched();
+        Ok(())
+    }
+
+    /// Adds a word, or changes what is written for one that is there.
+    pub fn add_word(&self, spoken: &str, written: &str) -> std::io::Result<()> {
+        let (spoken, written) = (spoken.trim(), written.trim());
+        if spoken.is_empty() || written.is_empty() {
+            return Ok(());
+        }
+        self.edit(
+            |entries| match entries.iter_mut().find(|one| is_same(one, spoken)) {
+                Some(known) => known.written = written.to_string(),
+                None => entries.push(DictionaryReplacement::new(
+                    new_id("personal"),
+                    spoken,
+                    written,
+                )),
+            },
+        )
+    }
+
+    pub fn remove_word(&self, spoken: &str) -> std::io::Result<()> {
+        self.edit(|entries| entries.retain(|one| !is_same(one, spoken)))
     }
 
     /// Everything one event comes to is done before the next one is looked at.
@@ -177,6 +220,7 @@ impl Devices {
                     }
                 }
                 Effect::Hang { call } => self.order(call, Order::Hang),
+                Effect::Cut { call } => self.order(call, Order::Cut),
                 Effect::Save => {
                     if let Err(error) = write_private_json(&self.file, circle.book()) {
                         eprintln!("The list of devices could not be saved: {error}");
@@ -233,11 +277,11 @@ impl Devices {
         let here = self.dictation.personal_terms();
         let known: HashMap<_, _> = here
             .iter()
-            .map(|entry| (entry.spoken.trim().to_lowercase(), entry))
+            .map(|entry| (plain(&entry.spoken), entry))
             .collect();
         let entries: Vec<_> = words
             .iter()
-            .map(|word| as_entry(word, known.get(&word.spoken.trim().to_lowercase()).copied()))
+            .map(|word| as_entry(word, known.get(&plain(&word.spoken)).copied()))
             .collect();
         self.dictation
             .set_personal_entries(&entries)
@@ -254,6 +298,7 @@ impl Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::adapters::nearby::wire::{between, crowd};
     use crate::dictation::tests::dictation_keeping_history_in;
     use ramble_sync::Trouble;
     use std::time::Instant;
@@ -287,8 +332,9 @@ mod tests {
         fn writes(&self, words: &[(&str, &str)]) {
             let words = words
                 .iter()
-                .map(|(said, written)| (said.to_string(), written.to_string()));
-            self.dictation.set_personal_terms(words.collect()).unwrap();
+                .map(|(said, written)| DictionaryReplacement::new(new_id("own"), *said, *written));
+            let words: Vec<_> = words.collect();
+            self.dictation.set_personal_entries(&words).unwrap();
         }
 
         fn dictionary(&self) -> Vec<String> {
@@ -303,11 +349,20 @@ mod tests {
         }
 
         fn finds(&self, other: &Computer) {
+            self.finds_at(other, other.port());
+        }
+
+        /// Finds the other one where somebody else may answer for it.
+        fn finds_at(&self, other: &Computer, port: u16) {
             let found = {
                 let (here, there) = (hold(&self.devices.nearby), hold(&other.devices.nearby));
-                here.as_ref().unwrap().find(there.as_ref().unwrap())
+                here.as_ref().unwrap().find(there.as_ref().unwrap(), port)
             };
             self.devices.tell(found);
+        }
+
+        fn port(&self) -> u16 {
+            hold(&self.devices.nearby).as_ref().unwrap().port()
         }
 
         fn is_open(&self) -> bool {
@@ -338,7 +393,6 @@ mod tests {
         desk.finds(lap);
         let id = desk.devices.view().nearby[0].id.clone();
         desk.devices.tell(Event::Add { id });
-        let digits = |one: &Computer| one.devices.view().asking.map(|asking| asking.digits);
         until("both show digits", || {
             digits(desk).is_some() && digits(lap).is_some()
         });
@@ -413,6 +467,26 @@ mod tests {
         assert_eq!(desk.devices.numbers().words, 120);
     }
 
+    /// The page was drawn before another device brought a word, and then a
+    /// person adds one and takes one out.
+    #[test]
+    fn a_change_on_the_page_keeps_what_another_device_brought() {
+        let desk = Computer::new("desk-page");
+        desk.writes(&[("anna", "Anna"), ("vai vai", "WaiWai")]);
+        let mut ends = desk.dictation.personal_terms();
+        ends[0].inflects = false;
+        desk.dictation.set_personal_entries(&ends).unwrap();
+        desk.devices.add_word(" Li ", "Li").unwrap();
+        desk.devices.remove_word("Vai Vai").unwrap();
+        assert_eq!(desk.dictionary(), ["Anna", "Li"]);
+        // A word that is there is written in another way, and stays one word.
+        desk.devices.add_word("Anna", "Anya").unwrap();
+        desk.devices.add_word("", "nothing").unwrap();
+        let now = desk.dictation.personal_terms();
+        assert_eq!((now.len(), &*now[0].written), (2, "Anya"));
+        assert!(!now[0].inflects && now[0].id == ends[0].id);
+    }
+
     #[test]
     fn digits_that_differ_share_nothing_and_both_say_so() {
         let (desk, lap) = (Computer::new("desk-no"), Computer::new("lap-no"));
@@ -441,6 +515,196 @@ mod tests {
         lap.devices.tell(Event::Changed);
         std::thread::sleep(Duration::from_millis(200));
         assert_eq!(desk.dictionary(), ["Anna"]);
+    }
+
+    fn digits(one: &Computer) -> Option<String> {
+        one.devices.view().asking.map(|asking| asking.digits)
+    }
+
+    fn added(desk: &Computer, lap: &Computer) {
+        compare(desk, lap);
+        desk.says(true);
+        lap.says(true);
+        until("both are added", || {
+            [desk, lap]
+                .iter()
+                .all(|one| one.devices.view().devices.len() == 1)
+                && desk.dictionary() == lap.dictionary()
+        });
+    }
+
+    /// The best that somebody in between can do: be the lap for the desk, and
+    /// the desk for the lap.
+    #[test]
+    fn somebody_in_the_middle_is_seen() {
+        let [desk, lap] = ["desk-mid", "lap-mid"].map(Computer::new);
+        let [as_desk, as_lap] = ["as-desk", "as-lap"].map(Computer::new);
+        desk.writes(&[("anna", "Anna")]);
+        lap.writes(&[("li", "Li")]);
+        as_lap.writes(&[("evil", "Evil")]);
+        let all = [&desk, &lap, &as_desk, &as_lap];
+        all.iter().for_each(|one| one.is_adding());
+        desk.finds_at(&lap, as_lap.port());
+        as_desk.finds(&lap);
+        for one in [&desk, &as_desk] {
+            let id = one.devices.view().nearby[0].id.clone();
+            one.devices.tell(Event::Add { id });
+        }
+        until("all show digits", || {
+            all.iter().all(|one| digits(one).is_some())
+        });
+        assert_eq!(digits(&desk), digits(&as_lap));
+        assert_eq!(digits(&lap), digits(&as_desk));
+        assert_ne!(digits(&desk), digits(&lap), "and a person sees it");
+        as_lap.says(true);
+        as_desk.says(true);
+        desk.says(false);
+        lap.says(false);
+        until("nobody is asked", || {
+            all.iter().all(|one| digits(one).is_none())
+        });
+        assert_eq!(desk.dictionary(), ["Anna"]);
+        assert_eq!(lap.dictionary(), ["Li"]);
+        assert!(all.iter().all(|one| one.devices.view().devices.is_empty()));
+    }
+
+    /// Every frame of a meeting is changed once, and once the line ends there,
+    /// as when a laptop is closed. Nothing that was not said is ever written,
+    /// and the next meeting makes up for it.
+    #[test]
+    fn a_line_that_lies_or_breaks_loses_nothing() {
+        let (desk, lap) = (Computer::new("desk-line"), Computer::new("lap-line"));
+        added(&desk, &lap);
+        let mut all = Vec::new();
+        let mut heard = 0;
+        for (at, breaks) in [(0, true), (1, true), (0, false), (1, false)] {
+            for by_caller in [true, false] {
+                let turn = all.len();
+                let words = [format!("Desk{turn}"), format!("Lap{turn}")];
+                desk.devices.add_word(&words[0], &words[0]).unwrap();
+                lap.devices.add_word(&words[1], &words[1]).unwrap();
+                all.extend(words);
+                all.sort();
+                let (tell, told) = std::sync::mpsc::channel();
+                let port = between(desk.port(), move |is_caller, nth, mut frame| {
+                    let is_it = (is_caller, nth) == (by_caller, at);
+                    let _ = tell.send(is_it);
+                    if is_it && breaks {
+                        return None;
+                    }
+                    if is_it {
+                        let middle = frame.len() / 2;
+                        frame[middle] ^= 1;
+                    }
+                    Some(frame)
+                });
+                lap.finds_at(&desk, port);
+                let wait = Duration::from_secs(5);
+                while !told.recv_timeout(wait).expect("the frame comes by") {}
+                heard += 1;
+                // What arrived is something that was said.
+                std::thread::sleep(Duration::from_millis(100));
+                for one in [&desk, &lap] {
+                    assert!(one.dictionary().iter().all(|word| all.contains(word)));
+                }
+                lap.finds(&desk);
+                until("the next meeting makes up for it", || {
+                    desk.dictionary() == all && lap.dictionary() == all
+                });
+            }
+        }
+        assert_eq!(heard, 8);
+    }
+
+    #[test]
+    fn two_people_who_press_connect_at_once_see_the_same_digits() {
+        for _ in 0..5 {
+            let (desk, lap) = (Computer::new("desk-both"), Computer::new("lap-both"));
+            desk.is_adding();
+            lap.is_adding();
+            desk.finds(&lap);
+            lap.finds(&desk);
+            let both = [&desk, &lap];
+            let start = std::sync::Barrier::new(2);
+            std::thread::scope(|scope| {
+                for one in both {
+                    let id = one.devices.view().nearby[0].id.clone();
+                    let start = &start;
+                    scope.spawn(move || {
+                        start.wait();
+                        one.devices.tell(Event::Add { id });
+                    });
+                }
+            });
+            until("both show digits", || {
+                both.iter().all(|one| digits(one).is_some())
+            });
+            assert_eq!(digits(&desk), digits(&lap));
+            desk.says(true);
+            lap.says(true);
+            until("both are added", || {
+                both.iter().all(|one| {
+                    let view = one.devices.view();
+                    view.devices.len() == 1 && view.problem.is_none()
+                })
+            });
+        }
+    }
+
+    /// They hold the line and say nothing, or something else.
+    #[test]
+    fn strangers_who_crowd_the_door_do_not_keep_a_known_device_out() {
+        let (desk, lap) = (Computer::new("desk-crowd"), Computer::new("lap-crowd"));
+        added(&desk, &lap);
+        let _crowd = crowd(desk.port(), 40);
+        lap.devices.add_word("anna", "Anna").unwrap();
+        lap.finds(&desk);
+        until("it gets in", || desk.dictionary() == ["Anna"]);
+    }
+
+    /// How long a long dictionary takes. By hand:
+    /// `cargo test --release -- --ignored --nocapture five_thousand`.
+    #[test]
+    #[ignore]
+    fn five_thousand_words() {
+        let (desk, lap) = (Computer::new("desk-long"), Computer::new("lap-long"));
+        let words = |who: &str| -> Vec<_> {
+            let word = |at| format!("{who} number {at}");
+            (0..2_500)
+                .map(|at| DictionaryReplacement::new(new_id("own"), word(at), word(at)))
+                .collect()
+        };
+        for (one, who) in [(&desk, "desk"), (&lap, "lap")] {
+            one.dictation.set_personal_entries(&words(who)).unwrap();
+        }
+        let patient = |what: &str, is_so: &dyn Fn() -> bool| {
+            let start = Instant::now();
+            while !is_so() {
+                assert!(start.elapsed() < Duration::from_secs(120), "never: {what}");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            println!("{what}: {} ms", start.elapsed().as_millis());
+        };
+        compare(&desk, &lap);
+        desk.says(true);
+        lap.says(true);
+        let count = |one: &Computer| one.dictation.personal_terms().len();
+        patient("joined", &|| count(&desk) == 5_000 && count(&lap) == 5_000);
+        patient("saved", &|| {
+            [&desk, &lap]
+                .iter()
+                .all(|one| one.devices.view().devices[0].met.is_some())
+        });
+        lap.finds(&desk);
+        std::thread::sleep(Duration::from_secs(2));
+        let start = Instant::now();
+        lap.devices.add_word("anna", "Anna").unwrap();
+        println!("written here: {} ms", start.elapsed().as_millis());
+        lap.devices.tell(Event::Changed);
+        patient("a change, there", &|| count(&desk) == 5_001);
+        println!("from the change: {} ms", start.elapsed().as_millis());
+        let file = std::fs::metadata(desk.root.join(FILE)).unwrap();
+        println!("devices.json: {} KB", file.len() / 1024);
     }
 
     /// Needs a network that carries Bonjour, so it runs by hand:

@@ -160,17 +160,17 @@
     <string name="devices_note">O dicionário e os seus números são iguais em todos, pela sua própria rede e sem internet.</string>
     <string name="devices_add">Adicionar dispositivo</string>
     <string name="devices_looking">No outro dispositivo, abra o Ramble e escolha também “%1$s” nas configurações. Os dois precisam estar na mesma rede.</string>
-    <string name="devices_connect">Ligar</string>
+    <string name="devices_connect">Conectar</string>
     <string name="devices_compare">%1$s mostra o mesmo número?</string>
     <string name="devices_same">Sim, o mesmo</string>
     <string name="devices_different">Não</string>
     <string name="devices_waiting">Agora responda em %1$s.</string>
     <string name="devices_synced">Última sincronização: %1$s</string>
     <string name="devices_forget">Esquecer</string>
-    <string name="devices_no_network">O Ramble não vê a sua rede. Ligue os dois dispositivos ao mesmo Wi-Fi e tente novamente.</string>
+    <string name="devices_no_network">O Ramble não vê a sua rede. Conecte os dois dispositivos ao mesmo Wi-Fi e tente novamente.</string>
     <string name="devices_differed">Os números não eram iguais, por isso nada foi compartilhado. Tente novamente.</string>
     <string name="devices_needs_update">Atualize o Ramble nos dois dispositivos e tente novamente.</string>
-    <string name="devices_lost">A ligação perdeu-se. Tente novamente.</string>
+    <string name="devices_lost">A conexão foi perdida. Tente novamente.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Toque e fale</string>

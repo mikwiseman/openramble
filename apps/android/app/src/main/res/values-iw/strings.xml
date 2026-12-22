@@ -162,7 +162,7 @@
     <string name="devices_note">המילון והמספרים שלכם זהים בכולם, דרך הרשת שלכם ובלי אינטרנט.</string>
     <string name="devices_add">הוספת מכשיר</string>
     <string name="devices_looking">במכשיר השני פתחו את Ramble ובחרו גם שם ״%1$s״ בהגדרות. שני המכשירים צריכים להיות באותה רשת.</string>
-    <string name="devices_connect">התחברות</string>
+    <string name="devices_connect">חיבור</string>
     <string name="devices_compare">האם אותו מספר מופיע ב-%1$s?</string>
     <string name="devices_same">כן, אותו מספר</string>
     <string name="devices_different">לא</string>

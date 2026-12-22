@@ -47,6 +47,14 @@ pub struct Pair {
     /// other's.
     #[serde(default)]
     pub called: bool,
+    /// When the other device had been taken out before, as far as was known
+    /// when the digits were compared. Only a later removal ends this pair.
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub known: u64,
+}
+
+fn is_never(at: &u64) -> bool {
+    *at == 0
 }
 
 impl Pair {
@@ -88,6 +96,22 @@ pub(crate) struct Home<'a> {
     pub pairs: &'a [Pair],
     /// Whether the person is adding a device.
     pub open_to_new: bool,
+    /// What the device goes by that the person chose here.
+    pub chosen: Option<&'a str>,
+}
+
+impl Home<'_> {
+    /// Whether the call of `from`, who wants to be added, is the one to go on
+    /// with. When two people press at once, each device calls the other one:
+    /// then the call of the smaller name counts, on both. The other call is left
+    /// alone, because its end could be heard before the first one is.
+    fn answers(&self, from: &str) -> Result<bool, Problem> {
+        match self.chosen {
+            Some(chosen) if chosen == from => Ok(self.open_to_new && from < self.name),
+            None if self.open_to_new => Ok(true),
+            _ => Err(Problem::Stranger),
+        }
+    }
 }
 
 /// 64 bytes from the system's source of randomness, new for each conversation.
@@ -126,6 +150,8 @@ pub enum Effect {
 enum Open {
     Pair {
         v: u32,
+        /// What the caller goes by on the network.
+        from: String,
         device: Device,
         #[serde(with = "bytes")]
         promise: [u8; 32],
@@ -209,11 +235,12 @@ impl Conversation {
         }
     }
 
-    /// Calls a device that is not known yet.
-    pub fn pair(me: &Device, random: Randomness) -> (Self, Vec<Effect>) {
+    /// Calls a device that is not known yet. This one, `me`, goes by `name`.
+    pub fn pair(me: &Device, name: &str, random: Randomness) -> (Self, Vec<Effect>) {
         let mut this = Self::new(random, true, Step::Promised);
         let first = this.say(&Open::Pair {
             v: VERSION,
+            from: name.to_string(),
             device: me.clone(),
             promise: promise(&this.keys.public, &this.nonce),
         });
@@ -310,8 +337,15 @@ impl Conversation {
         match step {
             Step::Listening => match self.read(frame)? {
                 Open::Pair {
-                    device, promise, ..
-                } if home.open_to_new => {
+                    from,
+                    device,
+                    promise,
+                    ..
+                } => {
+                    if !home.answers(&from)? {
+                        // The other device answers the call of this one.
+                        return Ok(Vec::new());
+                    }
                     let device = introduced(device)?;
                     let key = self.say(&Open::Key {
                         v: VERSION,
@@ -342,7 +376,6 @@ impl Conversation {
                     self.step = Step::Sharing(self.channel(key, &pair.key)?, pair.device.clone());
                     Ok(vec![Effect::Met(pair.device.id.clone()), answer])
                 }
-                Open::Pair { .. } => Err(Problem::Stranger),
                 _ => Err(Problem::Damaged),
             },
             Step::Promised => {
@@ -421,6 +454,7 @@ impl Conversation {
                 device: device.clone(),
                 key: derive(&transcript, &secret, "ramble pair"),
                 called: self.called,
+                known: 0,
             },
             i_agree: false,
             they_agree: false,
@@ -637,6 +671,7 @@ mod tests {
                 name: &self.me.id,
                 pairs: &self.pairs,
                 open_to_new: self.open_to_new,
+                chosen: None,
             };
             self.talk.hear(frame, &home)
         }
@@ -651,7 +686,7 @@ mod tests {
     }
 
     fn adds(id: &str, spoken: &str, seed: u8) -> (Side, Vec<Effect>) {
-        let (talk, first) = Conversation::pair(&device(id), random(seed));
+        let (talk, first) = Conversation::pair(&device(id), id, random(seed));
         (Side::new(id, spoken, vec![], talk), first)
     }
 
@@ -786,6 +821,7 @@ mod tests {
             key: [9; 32],
             device: device("other"),
             called: true,
+            known: 0,
         };
         // As the phone says it.
         let hints = Pair::hints(&[other.clone(), with_mac.clone()], "a1b2");

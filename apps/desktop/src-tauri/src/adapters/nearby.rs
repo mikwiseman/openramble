@@ -25,7 +25,8 @@ const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 /// Longer than the longest wait anyone asks for.
 const SILENT_FOR: Duration = Duration::from_secs(240);
-/// Enough for a household. A stranger who opens many gets no more.
+/// Enough for a household. A stranger who opens many gets fewer: the circle
+/// cuts one off when there are too many that it does not know.
 const MOST_AT_ONCE: usize = 8;
 /// And no more than ten in a second, however often they come.
 const BETWEEN_VISITORS: Duration = Duration::from_millis(100);
@@ -42,6 +43,8 @@ pub enum Order {
     Wait(Duration),
     /// Close it once everything is sent.
     Hang,
+    /// Close it now: others need its place.
+    Cut,
 }
 
 /// Where the orders for one call go, as long as it goes on.
@@ -223,11 +226,17 @@ impl Nearby {
         }
     }
 
-    /// What Bonjour would say of `other`, on the same computer.
     #[cfg(test)]
-    pub fn find(&self, other: &Nearby) -> Event {
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// What Bonjour would say of `other`, on the same computer. `port` is where
+    /// it answers, or somebody in between.
+    #[cfg(test)]
+    pub fn find(&self, other: &Nearby, port: u16) -> Event {
         let name = other.name.clone();
-        let address = (Ipv4Addr::LOCALHOST, other.port).into();
+        let address = (Ipv4Addr::LOCALHOST, port).into();
         hold(&self.found).insert(name.clone(), vec![address]);
         let text = hold(&other.said).clone();
         Event::Found { name, text }
@@ -299,6 +308,7 @@ fn talk(
                 }
                 Ok(Order::Wait(longer)) => wait = longer,
                 Ok(Order::Hang) => break Shutdown::Write,
+                Ok(Order::Cut) => break Shutdown::Both,
                 Err(_) => break Shutdown::Both,
             }
         };
@@ -349,6 +359,69 @@ fn is_local(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => v4.is_private() || v4.is_link_local() || v4.is_loopback(),
         IpAddr::V6(_) => false,
+    }
+}
+
+/// Others on the wire, for the tests of the devices.
+#[cfg(test)]
+pub mod wire {
+    use super::*;
+
+    fn reach(port: u16) -> TcpStream {
+        let here = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+        TcpStream::connect_timeout(&here, CONNECT_WITHIN).unwrap()
+    }
+
+    /// Somebody on the wire who gets every frame in their hands: whether the
+    /// caller said it, which one of theirs it is, and what it says. They pass
+    /// something on, or cut the line. Returns the port where they answer for
+    /// `port`.
+    pub fn between(
+        port: u16,
+        hands: impl FnMut(bool, usize, Vec<u8>) -> Option<Vec<u8>> + Send + 'static,
+    ) -> u16 {
+        let door = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let here = door.local_addr().unwrap().port();
+        let hands = Arc::new(Mutex::new(hands));
+        std::thread::spawn(move || {
+            for visitor in door.incoming().flatten() {
+                let other = reach(port);
+                let ways = [(true, &visitor, &other), (false, &other, &visitor)];
+                for (is_caller, from, to) in ways {
+                    let (mut from, mut to) = (from.try_clone().unwrap(), to.try_clone().unwrap());
+                    let hands = Arc::clone(&hands);
+                    std::thread::spawn(move || {
+                        for nth in 0.. {
+                            let Ok(frame) = read_frame(&mut from, &AtomicUsize::new(usize::MAX))
+                            else {
+                                // It has said everything.
+                                let _ = to.shutdown(Shutdown::Write);
+                                return;
+                            };
+                            let passes = hold(&hands)(is_caller, nth, frame);
+                            if passes.is_none_or(|frame| write_frame(&mut to, &frame).is_err()) {
+                                break;
+                            }
+                        }
+                        let _ = from.shutdown(Shutdown::Both);
+                        let _ = to.shutdown(Shutdown::Both);
+                    });
+                }
+            }
+        });
+        here
+    }
+
+    /// So many who hold the line and say nothing, or something else.
+    pub fn crowd(port: u16, count: usize) -> Vec<TcpStream> {
+        let join = |nth| {
+            let mut one = reach(port);
+            if nth % 2 == 0 {
+                let _ = write_frame(&mut one, b"hello");
+            }
+            one
+        };
+        (0..count).map(join).collect()
     }
 }
 

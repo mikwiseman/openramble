@@ -110,6 +110,28 @@ test("nothing is deleted at the first press", { skip }, async () => {
   await page.context().close();
 });
 
+test("a change in the dictionary leaves alone what came after the page was drawn", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-settings");
+  await page.click("#tab-settings-dictionary");
+  const rows = page.locator("#terms tr");
+  await rows.first().waitFor();
+  const all = await rows.count();
+  const gone = (await rows.first().locator("td").first().innerText()).trim();
+  await page.evaluate(() => window.__TAURI__.core.invoke("add_word", { spoken: "li", written: "Li" }));
+  await rows.first().hover();
+  await rows.first().locator("[data-does=delete]").click();
+  await page.waitForFunction((word) => !document.querySelector("#terms").innerText.includes(word), gone);
+  assert.equal(await rows.count(), all);
+  await page.click("#open-add-term");
+  await page.fill("#term-spoken", "LI");
+  await page.fill("#term-written", "Lee");
+  await page.click("#add-term");
+  await page.waitForFunction(() => document.querySelector("#terms").innerText.includes("Lee"));
+  assert.equal(await rows.count(), all, "a word that is there is written in another way");
+  await page.context().close();
+});
+
 test("a copy that fails is said", { skip }, async () => {
   const page = await open("model=ready&broken=1");
   await page.click("#nav-history");

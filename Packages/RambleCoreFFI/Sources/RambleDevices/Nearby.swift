@@ -18,7 +18,8 @@ public final class Nearby: DevicesNetwork {
     private nonisolated static let service = "_ramble-sync._tcp"
     private nonisolated static let connectWithin = 4
     fileprivate nonisolated static let answerWithin = 10.0
-    /// Enough for a household. A stranger who opens many gets no more.
+    /// Enough for a household. A stranger who opens many gets fewer: the circle
+    /// cuts one off when there are too many that it does not know.
     private nonisolated static let mostAtOnce = 8
     /// And no more than ten in a second, however often they come.
     private nonisolated static let betweenVisitors: Duration = .milliseconds(100)
@@ -106,6 +107,8 @@ public final class Nearby: DevicesNetwork {
     public func wait(_ call: Int64, seconds: Double, longest: Int) { lines[call]?.wait(seconds, longest: longest) }
 
     public func hang(_ call: Int64) { lines[call]?.hang() }
+
+    public func cut(_ call: Int64) { lines[call]?.end() }
 
     public func close() {
         isClosed = true

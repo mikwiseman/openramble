@@ -83,6 +83,8 @@ final class DevicesTests: XCTestCase {
                 }
             }
 
+            func cut(_ call: Int64) { hang(call) }
+
             func close() {
                 room.radios.removeAll { $0 === self }
                 for call in ends.keys { hang(call) }

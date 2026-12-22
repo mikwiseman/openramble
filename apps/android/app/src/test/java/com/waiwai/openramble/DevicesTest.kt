@@ -41,6 +41,9 @@ class DevicesTest {
 
         private val all = mutableListOf<One>()
 
+        /** Where the one who is on the air answers. */
+        val port get() = synchronized(all) { all.single().port }
+
         fun bonjour(lines: Nearby.Lines): Nearby.Bonjour {
             val me = One(lines)
             synchronized(all) {
@@ -153,6 +156,27 @@ class DevicesTest {
         other.devices.tell(DeviceEvent.Compared(false))
         until("both say why") { listOf(one, other).all { it.view.problem == DevicesTrouble.DIFFERED && it.view.asking == null } }
         assertTrue(other.written().isEmpty() && other.view.devices.isEmpty())
+    }
+
+    /** They hold the line and say nothing, or something else. */
+    @Test
+    fun strangersWhoCrowdTheDoorDoNotKeepAKnownDeviceOut() {
+        val room = Room()
+        val (one, other) = Phone("one", room) to Phone("other", room)
+        compare(one, other)
+        listOf(one, other).forEach { it.devices.tell(DeviceEvent.Compared(true)) }
+        until("both are added") { listOf(one, other).all { it.view.devices.size == 1 && it.view.asking == null } }
+        one.devices.tell(DeviceEvent.Stop)
+        one.words.add(spoken = "anna", written = "Anna")
+        Thread.sleep(500)
+        val crowd = List(40) { nth ->
+            Socket(InetAddress.getLoopbackAddress(), room.port).also {
+                if (nth % 2 == 0) runCatching { it.getOutputStream().write(Nearby.framed("hello".toByteArray())) }
+            }
+        }
+        one.devices.tell(DeviceEvent.Start)
+        until("it gets in") { other.written() == listOf("Anna") }
+        crowd.forEach { it.close() }
     }
 
     @Test
