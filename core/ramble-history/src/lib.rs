@@ -10,11 +10,7 @@
 //! differently from its decoder produces a history that reads back empty —
 //! silently, with no error. That has already happened once in this codebase.
 
-pub mod continuity;
 pub mod flags;
-pub mod markdown_vault;
-#[cfg(feature = "orpk")]
-mod orpk;
 pub mod rolling;
 pub mod stats;
 

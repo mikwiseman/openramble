@@ -5,8 +5,6 @@
     <string name="app_name" translatable="false">Ramble</string>
     <!-- The voice keyboard's name in Android's list of keyboards. -->
     <string name="ime_name" translatable="false">Ramble keyboard</string>
-    <!-- While it is on, dictations are not saved. -->
-    <string name="ghost_name" translatable="false">Ghost</string>
 
     <!-- ===== Actions ===== -->
     <!-- Read by TalkBack: the back button. -->
@@ -55,14 +53,14 @@
     <!-- ===== First screen and the list of takes ===== -->
     <!-- The big headline on the first screen. -->
     <string name="home_empty_title">Tap and talk.</string>
-    <!-- Under the headline. -->
-    <string name="home_empty_note">Tap the dot and talk. Text and audio stay on this phone.</string>
     <!-- Placeholder in the search field. A take is one finished dictation or one opened file. -->
     <string name="home_search_placeholder">Search dictations</string>
     <!-- Read by TalkBack. -->
     <string name="home_close_search">Close search</string>
     <!-- Shown when the search finds nothing. -->
     <string name="home_no_matches">No matching dictations.</string>
+    <!-- Heading over search results that only resemble what was asked. -->
+    <string name="history_similar">Similar</string>
     <!-- Menu item: picks an audio or video file to write down. -->
     <string name="home_menu_open_file">Add audio or video</string>
     <!-- Menu item, button and page title. -->
@@ -160,8 +158,6 @@
     <string name="settings_switch_keyboard">Switch keyboard</string>
     <!-- Section heading in Settings and the title of the dictionary page. -->
     <string name="words_title">Dictionary</string>
-    <!-- Row that opens the dictionary page. -->
-    <string name="settings_words_row">Words and snippets</string>
     <!-- Section heading. -->
     <string name="settings_section_dictation">Dictation</string>
     <!-- Switch. -->
@@ -187,8 +183,6 @@
     <!-- Stands in for %1$s in the line above. -->
     <!-- Button. -->
     <string name="settings_remove_model">Delete speech model…</string>
-    <!-- Section heading. -->
-    <string name="settings_section_history">History</string>
     <!-- %1$d is the number of takes. -->
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d dictation saved on this phone</item>
@@ -245,175 +239,31 @@
     <string name="guide_sync_body">Add names, terms and snippets in Settings, under Dictionary. The same file works on Mac and iPhone.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
-    <!-- Button, beside the ink button on steps that can be left undone. -->
-    <string name="onboarding_skip">Skip</string>
     <!-- Button: moves on to the next screen. -->
     <string name="action_continue">Continue</string>
-    <!-- Button: opens OpenRamble's page, or the list of keyboards, in Android's Settings app. -->
-    <string name="action_open_settings">Open Settings</string>
     <!-- Read by TalkBack for the progress blocks at the bottom. %1$d is this step, %2$d all of them. -->
     <string name="first_run_step">Step %1$d of %2$d</string>
     <!-- The big headline on the first screen: the gesture in a few words. Tap the record button, talk, tap it again. Short: it is drawn very large. -->
     <string name="first_run_motto">Think out loud in a loud room.</string>
     <string name="first_run_subtitle">Runs on this phone. No connection needed.</string>
-    <!-- Small label over the example sentence as it is spoken. -->
-    <string name="first_run_you_say">You say</string>
-    <!-- Small label over the same sentence as it lands in the text. “It” is OpenRamble. -->
-    <string name="first_run_it_types">It types</string>
     <string name="first_run_privacy">Your audio stays on this phone.</string>
     <!-- Welcome action when the model is already available. -->
     <string name="first_run_get_started">Get started</string>
     <!-- Under the Download button, which includes the file size. -->
     <string name="first_run_download_note">One %1$d MB download. No account.</string>
 
-    <!-- The first run's example, shown only when the app is in English or Russian, where spoken corrections exist. It is speech: messy on purpose. -->
-    <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
-    <!-- The sentence above as it is typed. -->
-    <string name="demo_typed_clean">Let’s meet Wednesday.</string>
-    <!-- What the try-out suggests saying, in your language's quotation marks. -->
-    <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
-    <!-- Under the try-out. The phrases in quotation marks are the ones in the example above. -->
-    <string name="demo_note_clean">“Um” and “scratch that” disappear by themselves. Your wording stays.</string>
-    <!-- The example in every other language: speech as it is said, all lowercase and with no punctuation on purpose. -->
-    <string name="demo_spoken_plain">can we meet on wednesday at three</string>
-    <!-- The sentence above as it is typed, with capitals and punctuation. -->
-    <string name="demo_typed_plain">Can we meet on Wednesday at three?</string>
-    <!-- What the try-out suggests saying, in your language's quotation marks. -->
-    <string name="demo_suggestion_plain">“Can we meet on Wednesday at three?”</string>
-    <!-- Under the try-out. -->
-    <string name="demo_note_plain">Punctuation and capital letters arrive by themselves.</string>
 
-    <!-- One word in the row that shows what setup still needs. -->
-    <string name="first_run_task_microphone">Microphone</string>
-    <!-- One word in the row that shows what setup still needs. -->
-    <string name="first_run_task_notifications">Notifications</string>
-    <!-- Title. -->
-    <string name="first_run_mic_title">First, your microphone</string>
-    <string name="first_run_mic_why">Ramble listens from the moment you tap Dictate until you tap Finish.</string>
-    <!-- %1$s is the button to press in Android's own question, as Android words it (the string first_run_mic_while_using or action_allow). -->
-    <string name="first_run_android_asks">When Android asks, choose “%1$s”.</string>
-    <!-- Drawn copy of Android's own microphone question: use the words Android uses in your language. -->
-    <string name="first_run_mic_question">Allow Ramble to record audio?</string>
-    <!-- A button in Android's own microphone question: use the words Android uses in your language. -->
-    <string name="first_run_mic_while_using">While using the app</string>
-    <!-- A button in Android's own microphone question: use the words Android uses in your language. -->
-    <string name="first_run_mic_only_once">Only this time</string>
-    <!-- A button in Android 10's microphone question: use the words Android uses in your language. -->
-    <string name="first_run_mic_deny">Deny</string>
-    <!-- The Allow button in Android's own notification question and Android 10's microphone question: use the word Android uses in your language. -->
-    <string name="first_run_android_allow">Allow</string>
-    <!-- A button in Android's own questions about the microphone and notifications: use the words Android uses in your language. -->
-    <string name="first_run_dont_allow">Don’t allow</string>
-    <!-- Title, when the microphone was refused. -->
-    <string name="first_run_mic_off_title">Turn the microphone on</string>
-    <string name="first_run_mic_off_body">Android has the microphone turned off for Ramble. Turn it on in Settings, then come back.</string>
-    <!-- Permissions and Microphone are rows in Android's settings: use the words Android uses in your language. -->
-    <string name="first_run_mic_off_where">In Settings, tap Permissions, then Microphone, and allow it.</string>
-    <!-- Title. -->
-    <string name="first_run_notifications_title">Then, notifications</string>
-    <string name="first_run_notifications_why">While Ramble listens, a notification says so and lets you stop it from any app.</string>
-    <!-- Drawn copy of Android's own notification question: use the words Android uses in your language. -->
-    <string name="first_run_notifications_question">Allow Ramble to send you notifications?</string>
-    <string name="first_run_notifications_privacy">The notification never shows your words.</string>
-    <!-- Title, while the speech model finishes downloading. -->
-    <string name="first_run_model_title">Downloading the speech model</string>
-    <string name="first_run_model_needed">One %1$d MB download. No account.</string>
-    <!-- A small line under the setup questions while the model downloads. %1$d and %2$d are megabytes so far and in all. -->
-    <string name="first_run_model_line">Speech model: %1$d of %2$d MB</string>
-    <!-- Title, when setup is complete. -->
-    <string name="first_run_setup_done_title">Everything is set</string>
-    <string name="first_run_setup_done_body">Next: your first dictation.</string>
     <!-- Under a button that cannot be pressed yet: why. -->
     <string name="first_run_reason_busy">Finish or cancel the current dictation first.</string>
-    <!-- Under a button that cannot be pressed yet: why. -->
-    <string name="first_run_reason_downloading">The speech model is still downloading.</string>
-    <!-- Under a button that cannot be pressed yet: why. -->
-    <string name="first_run_reason_checking">The download is being checked.</string>
-    <!-- Under a button that cannot be pressed yet: why. “Skip” is the button: use the same word as in the string onboarding_skip. -->
-    <string name="first_run_reason_try">Say a few words first, or tap “Skip”.</string>
 
     <!-- Title of the try-out. -->
     <string name="first_run_try_title">Try it.</string>
     <string name="first_run_try_gesture">Hold the red button and talk. Let go to pause, tap to stop.</string>
-    <!-- Small label over a suggested sentence. -->
-    <string name="first_run_try_saying">Try saying</string>
-    <!-- Small label, after the first dictation landed. -->
-    <string name="first_run_try_works">Dictation works</string>
 
-    <!-- Title. -->
-    <string name="first_run_keyboard_title">Dictate in any app</string>
-    <!-- OpenRamble Voice is the keyboard's name: keep it. -->
-    <string name="first_run_keyboard_why">Add the Ramble keyboard to dictate wherever you type.</string>
-    <!-- Step 1 of turning on the keyboard. -->
-    <string name="first_run_keyboard_step_open">Tap the button below. Android’s list of keyboards opens.</string>
-    <!-- Step 2. OpenRamble Voice is the keyboard's name: keep it. -->
-    <string name="first_run_keyboard_step_turn_on">Turn on Ramble keyboard.</string>
-    <!-- Explain the keyboard warning. The exact Android buttons vary by device. -->
-    <string name="first_run_keyboard_step_warning">Android will warn about keyboards. Ramble types only what you dictate, on this phone.</string>
-    <!-- Step 4. -->
-    <string name="first_run_keyboard_step_back">Then come back here.</string>
-    <!-- Title. “It” is the keyboard. -->
-    <string name="first_run_keyboard_pick_title">Now pick it</string>
-    <!-- %1$s is the button below (the string settings_switch_keyboard). OpenRamble Voice is the keyboard's name: keep it. -->
-    <string name="first_run_keyboard_pick_body">Tap “%1$s”, choose Ramble keyboard, then try it here.</string>
-    <!-- Placeholder in a field. Must fit on one line: about 30 characters. -->
-    <string name="first_run_keyboard_field">Dictate here with the keyboard</string>
-    <!-- Title. -->
-    <string name="first_run_keyboard_ready_title">The keyboard is ready</string>
-    <string name="first_run_keyboard_ready_body">To go back to your usual keyboard, tap the globe key.</string>
 
-    <!-- Title of the tour of everything else. -->
-    <string name="first_run_tour_title">And there’s more</string>
-    <string name="first_run_tour_body">A quick look at the rest. All of it runs on this phone.</string>
-    <!-- Tour title, shown only when the app is in English or Russian. -->
-    <string name="first_run_tour_clean_title">Say it messy</string>
-    <!-- Tour sentence, shown only when the app is in English or Russian. -->
-    <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
-    <!-- Tour title. -->
-    <string name="first_run_tour_plain_title">Punctuation by itself</string>
-    <string name="first_run_tour_plain_detail">Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.</string>
-    <!-- Tour sentence about the voice keyboard. -->
-    <string name="first_run_tour_keyboard_detail">Switch to it in any app. Your snippets are one tap away.</string>
-    <!-- Tour title. Quick Settings is the panel that slides down from the top of the screen: use the name Android uses in your language. -->
-    <string name="first_run_tour_tile_title">A tile in Quick Settings</string>
-    <!-- %1$s is the tile's name (the string tile_label). -->
-    <string name="first_run_tour_tile_detail">Add the “%1$s” tile to Quick Settings and start dictating from any screen.</string>
-    <!-- Tour title. -->
-    <string name="first_run_tour_widget_title">On your home screen</string>
-    <!-- %1$s is the widget's name (the string widget_label). -->
-    <string name="first_run_tour_widget_detail">Put the “%1$s” widget on your home screen. One tap, and you are talking.</string>
-    <!-- Tour title. -->
-    <string name="first_run_tour_files_title">Turn files into text</string>
-    <string name="first_run_tour_files_detail">Share a voice message or a video from any app with Ramble, and its words are written down.</string>
-    <!-- Tour title. -->
-    <string name="first_run_tour_history_title">Find what you said</string>
-    <string name="first_run_tour_history_detail">Every dictation stays on this phone. Search them all, and tap any word to hear that moment.</string>
-    <!-- Tour title. “It” is OpenRamble. -->
-    <string name="first_run_tour_words_title">Teach it your words</string>
-    <!-- “Settings” and “Your words” are the page and its section: use the same words as in the strings settings_title and words_title. -->
-    <string name="first_run_tour_words_detail">Add names and terms so they are spelled right.</string>
-    <!-- In a picture: a short spoken phrase, in your language's quotation marks, that turns into an email address. -->
-    <string name="first_run_tour_words_example">“my email”</string>
-    <!-- Tour title. -->
-    <string name="first_run_tour_languages_title">Many languages</string>
-    <string name="first_run_tour_languages_detail">Speak any of them. Ramble hears which one it is by itself.</string>
 
-    <!-- Title of the last screen. -->
-    <string name="first_run_ready_title">You’re all set</string>
-    <string name="first_run_ready_body">Tap the dot and talk here or on the Ramble keyboard in any app.</string>
-    <!-- Small heading over the four signs. -->
-    <string name="first_run_signs">Four signs, four meanings</string>
     <!-- Beside the listening sign: a short label. -->
     <string name="first_run_sign_listening">Listening</string>
-    <string name="first_run_sign_listening_meaning">It hears you.</string>
-    <!-- Under the writing sign. -->
-    <string name="first_run_sign_writing_meaning">Your speech is becoming text.</string>
-    <!-- Under the checkmark. -->
-    <string name="first_run_sign_done_meaning">The words are in place.</string>
-    <!-- Beside the attention sign: a short label. -->
-    <string name="first_run_sign_needs_you">Action needed</string>
-    <string name="first_run_sign_needs_you_meaning">Follow the instructions next to this symbol.</string>
-    <string name="first_run_replay_note">You can open Welcome again anytime in Settings.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <!-- Tab. %1$d is how many there are. -->
@@ -525,26 +375,20 @@
     <string name="notice_voice_lock_ignored">Voice Lock left out another voice.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Focus on your voice. Turn this off to talk together.</string>
-    <string name="settings_voice_lock_active">On. Your voice profile stays on this phone.</string>
     <string name="settings_voice_lock_learning">Learning your voice: %1$d of 12 seconds.</string>
-    <string name="settings_voice_lock_model_missing">Getting Voice Lock ready…</string>
     <string name="settings_voice_lock_reset">Delete voice profile</string>
     <string name="settings_voice_lock_reset_title">Delete your voice profile?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock turns off until you teach Ramble again.</string>
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_note">Also keeps Ramble out of the recent-apps preview.</string>
     <string name="notice_discarded">Discarded · Undo</string>
-    <string name="nav_dictate">Dictate</string>
-    <string name="nav_history">History</string>
     <string name="stage_headline">Tap and talk.</string>
     <string name="stage_tap_to_finish">Tap to finish</string>
-    <string name="stage_following_voice">Following your voice</string>
+    <!-- Voice Lock is off: whoever speaks is written down. -->
+    <string name="stage_everyone">Everyone here</string>
+    <!-- Voice Lock is on: only the person's own words are written. -->
+    <string name="stage_only_me">Only me</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_voice_lock_off">Voice Lock off</string>
-    <string name="stage_voice_lock_learning">Learning your voice</string>
-    <string name="stage_last_dictation">Last dictation · %1$s</string>
-    <string name="stage_migration_note">Your earlier dictations are in History.</string>
-    <string name="stage_show_anyway">Show it anyway</string>
     <string name="stage_copied_seconds">Copied · %1$d s</string>
     <string name="stage_done_seconds">Done · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock left out another voice.</string>
@@ -552,8 +396,6 @@
     <string name="history_cover_note">Text is covered. Tap a dictation to read it, or the eye to show all.</string>
     <string name="history_show_text">Show text</string>
     <string name="history_cover_text">Cover text</string>
-    <string name="history_empty_title">No dictations yet</string>
-    <string name="history_empty_body">Tap the dot and talk. Text and audio stay on this phone.</string>
     <string name="history_covered_label">Covered dictation</string>
     <string name="history_another_voice">Another voice</string>
     <string name="settings_show_words">Show words while I talk</string>
@@ -589,16 +431,11 @@
     <string name="teach_mic_missing">Ramble cannot find a microphone.</string>
     <string name="settings_voice_lock_teach">Teach</string>
     <string name="settings_voice_lock_teach_again">Teach again</string>
-    <string name="settings_voice_lock_new_mic">Not learned yet. Voice Lock is off on this microphone until you teach it.</string>
-    <string name="settings_voice_lock_notify">Tell me when a voice is left out</string>
-    <string name="settings_voice_lock_notify_note">A short note after the dictation.</string>
     <string name="settings_voice_lock_getting_ready">Getting Voice Lock ready…</string>
-    <string name="stage_voice_lock_new_mic">Voice Lock off on this microphone</string>
     <string name="teach_counter">%1$d of 12 s</string>
     <string name="settings_voice_lock_active_mic">On. Following your voice on %1$s.</string>
     <string name="teach_phone_mic">Phone microphone</string>
     <string name="teach_privacy">Your voice profile is about 1 KB. It stays on this phone, and you can delete it in Settings.</string>
-    <string name="settings_voice_lock_keyboard_note">Voice Lock works in the app. The keyboard writes every voice it hears.</string>
     <string name="action_download">Download</string>
     <string name="first_run_wave_you">you</string>
     <string name="first_run_wave_around">around you</string>
@@ -617,9 +454,6 @@
     <string name="word_fix_always">Always write it this way</string>
     <string name="walk_not_recording">Not recording</string>
     <string name="ime_paused_in_app">Paused in Ramble. Tap to open it.</string>
-    <string name="ghost_result_note">Not saved. Gone when you close it or start the next dictation.</string>
-    <string name="notice_ghost_memory_full">Recording stopped: memory is full. What you said so far is written down.</string>
-    <string name="settings_ghost_note">Dictations are not saved in Ramble. A file you open is deleted from Ramble when you close it.</string>
     <string name="file_shown_once_note">The sound and the words are deleted when you close this.</string>
 
     <!-- ===== Walk, flags, recipes for a take, writing styles, files and statistics ===== -->
@@ -632,52 +466,34 @@
     <string name="moment_flag">Flag</string>
     <string name="flags_count">Flags: %1$d</string>
     <string name="history_flagged">Flagged</string>
-    <string name="stats_title">Stats</string>
-    <string name="recall_ask">Ask</string>
-    <string name="recall_placeholder">Ask about your dictations</string>
+    <string name="stats_title">Your numbers</string>
     <string name="take_parts">Parts: %1$d</string>
     <string name="shape_note">Your original text does not change.</string>
+    <!-- Button: opens the forms the words can take, such as a list or an email. -->
+    <string name="shape_title">Shape</string>
     <string name="shape_original">Original</string>
     <string name="shape_bullets">List</string>
     <string name="shape_email">Email</string>
     <string name="shape_spec">Spec</string>
-    <string name="shape_shorten">Shorter</string>
     <string name="shape_post">Post</string>
-    <string name="settings_whisper">Whisper mode</string>
-    <string name="settings_whisper_note">Makes quiet speech louder.</string>
     <string name="settings_style">Writing style</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Casual</string>
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Code</string>
     <string name="ime_style">Style: %1$s</string>
-    <string name="settings_section_files">Stats and files</string>
-    <string name="settings_notes_folder">Markdown or Obsidian folder</string>
-    <string name="settings_notes_choose">Choose</string>
-    <string name="settings_notes_chosen">Chosen</string>
-    <string name="settings_notes_auto">Save new dictations to this folder</string>
-    <string name="settings_notes_auto_note">Not while Ghost is on.</string>
-    <string name="settings_notes_layout">Files</string>
-    <string name="notes_layout_each">One per dictation</string>
-    <string name="notes_layout_daily">One per day</string>
-    <string name="pack_export">Export dictations and dictionary</string>
-    <string name="pack_import">Import dictations and dictionary</string>
-    <string name="notice_folder_connected">New dictations will be saved to this folder.</string>
-    <string name="notice_pack_imported">Dictations added: %1$d. Words added: %2$d.</string>
-    <string name="notice_pack_not_imported">This file could not be imported.</string>
-    <string name="notice_pack_not_exported">The file could not be exported.</string>
-    <string name="stats_dictations">Dictations: %1$d</string>
     <string name="stats_speed">Words per minute</string>
     <string name="stats_time_saved">Time saved</string>
-    <string name="stats_days">Days in a row / best</string>
-    <string name="stats_rescues">Rescued from noise</string>
-    <string name="stats_longest">Longest dictation</string>
+    <string name="stats_days">Days in a row</string>
     <string name="stats_note">Counted on this phone, without your words.</string>
-    <string name="stats_typing">Compared with typing %1$d words a minute.</string>
+    <string name="stats_typing">Time saved is compared with typing %1$s words a minute.</string>
     <string name="action_save">Save</string>
     <string name="state_paused">Paused</string>
     <string name="voice_note_title">Voice note</string>
     <string name="shape_action_items">Action items</string>
     <string name="tone_prose">Prose</string>
-    <string name="stats_words">Words</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s word</item>
+        <item quantity="other">%1$s words</item>
+    </plurals>
 </resources>

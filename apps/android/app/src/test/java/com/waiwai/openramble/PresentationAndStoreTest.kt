@@ -4,7 +4,7 @@ import com.waiwai.openramble.model.DayLabel
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.SettingsState
-import com.waiwai.openramble.model.Skyline
+import com.waiwai.openramble.model.Loudness
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeFailure
 import com.waiwai.openramble.model.TakeGrouping
@@ -14,7 +14,6 @@ import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.system.WavFile
-import com.waiwai.openramble.ui.components.voiceBarHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,30 +30,12 @@ class PresentationAndStoreTest {
     val tmp = TemporaryFolder()
 
     @Test
-    fun skylineRisesImmediatelyAndHoldsBeforeFalling() {
-        val skyline = Skyline(reduceMotion = false, holdMs = 180L)
-        val loud = FloatArray(20) { 0.9f }
-        val quiet = FloatArray(20) { 0.01f }
-
-        val risen = skyline.hear(loud, nowMs = 1000L)
-        assertEquals(List(5) { 5 }, risen)
-
-        // Within hold window: columns stay elevated
-        val held = skyline.hear(quiet, nowMs = 1100L)
-        assertEquals(List(5) { 5 }, held)
-
-        // Past hold window: columns return to 1
-        val settled = skyline.hear(quiet, nowMs = 1250L)
-        assertEquals(List(5) { 1 }, settled)
-    }
-
-    @Test
-    fun threeVoiceBarsKeepTheCentreAndPeaksAtEitherEnd() {
-        fun bars(vararg samples: Int) = (0..2).map { voiceBarHeight(samples.toList(), it) }
-        assertEquals(listOf(2f, 2f, 2f), bars())
-        assertEquals(listOf(8f, 2f, 8f), bars(5, 1, 1, 1, 5))
-        assertEquals(listOf(5f, 8f, 3.5f), bars(1, 3, 5, 2, 1))
-        assertEquals(listOf(2f, 8f, 2f), bars(0, -1, 9))
+    fun loudnessGoesFromAQuietRoomToAVoiceCloseBy() {
+        assertEquals(0f, Loudness.of(0.0))
+        assertEquals(0f, Loudness.of(0.003), 0.01f)
+        assertEquals(1f, Loudness.of(0.18), 0.01f)
+        assertTrue(Loudness.of(0.015) < Loudness.VOICE + 0.01f)
+        assertTrue(Loudness.of(0.03) > Loudness.VOICE)
     }
 
     @Test

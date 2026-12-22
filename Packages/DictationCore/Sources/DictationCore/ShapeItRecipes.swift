@@ -15,9 +15,19 @@ public enum ShapeRecipe: Codable, Sendable, Equatable, Hashable {
         .actionItems,
         .spec,
         .email,
-        .shorten,
         .post,
+        .shorten,
     ]
+
+    /// Rules can arrange a text; only a language model can say it in fewer
+    /// words. Without one there is nothing honest to offer here: a rule that
+    /// makes a text shorter does it by leaving out what was said.
+    public var needsLanguageModel: Bool { self == .shorten }
+
+    /// What to offer on this device, in the order of the menu.
+    public static func offered(withLanguageModel available: Bool) -> [ShapeRecipe] {
+        builtIn.filter { available || !$0.needsLanguageModel }
+    }
 
     public var recipeID: String {
         switch self {
@@ -51,7 +61,7 @@ public enum ShapeRecipe: Codable, Sendable, Equatable, Hashable {
         case .actionItems:
             return "Extract concrete action items as Markdown checkboxes (`- [ ] ...`) in the same language. Keep owners and deadlines if mentioned."
         case .spec:
-            return "Structure this transcript into a concise Markdown specification with `# Summary`, `## Key Points`, and `## Next Steps` in the same language."
+            return "Structure this transcript into a concise Markdown specification: a title, the key points, and the next steps. Write it, headings included, in the language of the transcript."
         case .email:
             return "Format this transcript as a clear, concise, natural email with greeting and sign-off in the same language."
         case .shorten:
@@ -219,22 +229,39 @@ public enum ShapeSuffixDetector {
     }
 }
 
-/// Deterministic 0-ms offline structural shaper that formats transcripts cleanly
-/// even on devices or OS versions where Apple Foundation Models is unavailable.
+/// Arranges a text by rules alone, for devices without a language model.
+///
+/// It moves sentences and marks them; it never rewrites one, and it drops one
+/// only for tasks, where picking them out is the point. It writes no headings
+/// of its own, so what comes out is in the language that was spoken.
 public enum DeterministicRecipeShaper {
     private static let leadingConnectors = [
-        "and then ", "also ", "then ", "first, ", "second, ", "third, ", "finally, ",
-        "next, ", "plus ", "и потом ", "также ", "ещё ", "еще ", "во-первых, ",
-        "во-вторых, ", "в-третьих, ", "потом ",
+        "and then ", "and ", "also, ", "also ", "then ", "first, ", "second, ", "third, ", "finally, ",
+        "next, ", "plus ", "и потом ", "а также ", "также ", "ещё ", "еще ", "во-первых, ",
+        "во-вторых, ", "в-третьих, ", "потом ", "и ",
     ]
 
-    private static let actionCues = [
-        "need to", "should", "must", "will ", "let's", "todo", "to-do", "follow up",
-        "send ", "fix ", "check ", "ship ", "call ", "email ", "schedule ", "review ",
-        "update ", "create ", "build ", "deploy ", "merge ", "test ", "prepare ", "please ",
-        "нужно", "надо", "сделать", "отправить", "проверить", "написать", "позвонить",
-        "обновить", "исправить", "добавить", "согласовать", "купить", "забрать",
+    /// Say that something is to be done, wherever they stand in a sentence.
+    private static let duties = [
+        "need to", "needs to", "have to", "should", "must", "let's", "todo", "to-do", "follow up",
+        "i will", "we will", "i'll", "we'll", "please",
+        "нужно", "нужен", "нужна", "нужны", "надо", "должен", "должна", "должны", "давай", "давайте",
+        "не забыть", "пожалуйста",
     ]
+
+    /// Say it only where a sentence, or a new part of one, begins: "check the
+    /// tests" is a task, "the check came back clean" is not.
+    private static let openingVerbs = [
+        "send", "fix", "check", "ship", "call", "email", "write", "schedule", "review", "update",
+        "create", "add", "build", "deploy", "merge", "test", "prepare", "verify", "buy", "book", "ask",
+        "сделать", "отправить", "проверить", "написать", "позвонить", "обновить", "исправить",
+        "добавить", "согласовать", "купить", "забрать", "заказать", "спросить", "подготовить",
+        "сделай", "отправь", "проверь", "напиши", "позвони", "обнови", "исправь", "добавь",
+        "согласуй", "купи", "забери", "закажи", "спроси", "подготовь",
+    ]
+
+    /// Where one sentence can start a second task.
+    private static let joints = [", and then ", ", and ", ", then ", " and then ", " and ", ", а потом ", ", и ", " и ", "; ", ", "]
 
     public static func shape(_ text: String, recipe: ShapeRecipe) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -242,123 +269,70 @@ public enum DeterministicRecipeShaper {
 
         switch recipe {
         case .bullets:
-            return formatBullets(trimmed)
+            return items(from: trimmed).map { "- \(asItem($0))" }.joined(separator: "\n")
         case .actionItems:
             return formatActionItems(trimmed)
         case .spec:
             return formatSpec(trimmed)
         case .email:
             return formatEmail(trimmed)
-        case .shorten:
-            return formatShorten(trimmed)
         case .post:
             return formatPost(trimmed)
+        case .shorten:
+            return trimmed
         case let .custom(prompt):
             return formatCustom(trimmed, prompt: prompt)
         }
     }
 
-    private static func formatBullets(_ text: String) -> String {
-        let items = extractClauses(from: text)
-        return items.map { "- \(capitalizeFirst(stripLeadingConnector($0)))" }.joined(separator: "\n")
-    }
-
     private static func formatActionItems(_ text: String) -> String {
-        let sentences = splitSentences(text)
-        let matched = sentences.filter { sentence in
-            let lower = sentence.lowercased()
-            return actionCues.contains(where: { lower.contains($0) })
-        }
-        let source = matched.isEmpty ? extractClauses(from: text) : matched
-        return source.map { "- [ ] \(capitalizeFirst(stripLeadingConnector($0)))" }.joined(separator: "\n")
+        let tasks = splitSentences(text).flatMap(tasks(in:))
+        let source = tasks.isEmpty ? items(from: text) : tasks
+        return source.map { "- [ ] \(asItem($0))" }.joined(separator: "\n")
     }
 
     private static func formatSpec(_ text: String) -> String {
         let sentences = splitSentences(text)
-        guard !sentences.isEmpty else { return text }
-        let summary = sentences[0]
-        let remaining = Array(sentences.dropFirst())
-
-        let actions = remaining.filter { sentence in
-            let lower = sentence.lowercased()
-            return actionCues.contains(where: { lower.contains($0) })
+        guard let subject = sentences.first else { return text }
+        var points: [String] = []
+        var steps: [String] = []
+        for sentence in sentences.dropFirst() {
+            let found = tasks(in: sentence)
+            if found.isEmpty { points.append(sentence) } else { steps += found }
         }
-        let keyPoints = remaining.filter { !actions.contains($0) }
-
-        var sections: [String] = [
-            "# Summary",
-            "",
-            summary,
-        ]
-        if !keyPoints.isEmpty {
-            sections += ["", "## Key Points", ""]
-            sections += keyPoints.map { "- \(capitalizeFirst(stripLeadingConnector($0)))" }
-        }
-        if !actions.isEmpty {
-            sections += ["", "## Next Steps", ""]
-            sections += actions.map { "- [ ] \(capitalizeFirst(stripLeadingConnector($0)))" }
-        } else if keyPoints.isEmpty {
-            sections += ["", "## Key Points", "", "- \(summary)"]
-        }
-        return sections.joined(separator: "\n")
+        var sections = [subject.count <= 80 ? "# \(withoutFullStop(subject))" : subject]
+        if !points.isEmpty { sections.append(points.map { "- \(asItem($0))" }.joined(separator: "\n")) }
+        if !steps.isEmpty { sections.append(steps.map { "- [ ] \(asItem($0))" }.joined(separator: "\n")) }
+        return sections.joined(separator: "\n\n")
     }
 
     private static func formatEmail(_ text: String) -> String {
-        let russian = isPredominantlyCyrillic(text)
         let lower = text.lowercased()
-        let hasGreeting = lower.hasPrefix("hi") || lower.hasPrefix("hello") || lower.hasPrefix("dear ")
-            || lower.hasPrefix("привет") || lower.hasPrefix("здравствуй") || lower.hasPrefix("добрый ")
-        let hasSignoff = lower.contains("best,") || lower.contains("thanks,") || lower.contains("regards,")
-            || lower.contains("спасибо,") || lower.contains("с уважением")
-
         let sentences = splitSentences(text)
         let body: String
         if sentences.count >= 4 {
-            let splitAt = sentences.count / 2
-            let firstPara = sentences[..<splitAt].joined(separator: " ")
-            let secondPara = sentences[splitAt...].joined(separator: " ")
-            body = firstPara + "\n\n" + secondPara
+            let middle = sentences.count / 2
+            body = sentences[..<middle].joined(separator: " ") + "\n\n" + sentences[middle...].joined(separator: " ")
         } else {
             body = text
         }
 
+        // A greeting in a language that was not spoken is worse than none.
+        let polite: (greeting: String, signOff: String)?
+        if isPredominantlyCyrillic(text) {
+            polite = CyrillicLanguage.isNotRussian(text) ? nil : ("Привет,", "Спасибо,")
+        } else {
+            polite = looksEnglish(lower) ? ("Hi,", "Best,") : nil
+        }
+        let greets = ["hi", "hey", "hello", "dear", "привет", "здравствуй", "здравствуйте", "добрый", "доброе"]
+            .contains { starts(lower, with: $0) }
+        let signsOff = ["best,", "thanks,", "regards,", "спасибо,", "с уважением"].contains { lower.contains($0) }
+
         var parts: [String] = []
-        if !hasGreeting {
-            parts.append(russian ? "Привет," : "Hi,")
-        }
+        if let polite, !greets { parts.append(polite.greeting) }
         parts.append(body)
-        if !hasSignoff {
-            parts.append(russian ? "Спасибо," : "Best,")
-        }
+        if let polite, !signsOff { parts.append(polite.signOff) }
         return parts.joined(separator: "\n\n")
-    }
-
-    private static func formatShorten(_ text: String) -> String {
-        let sentences = splitSentences(text)
-        guard sentences.count > 1 else { return text }
-        if sentences.count == 2 {
-            return sentences[0]
-        }
-
-        // Keep first sentence (anchor) plus top high-signal action/numeric sentences up to ~half count.
-        let targetCount = max(1, (sentences.count + 1) / 2)
-        var pickedIndices: Set<Int> = [0]
-        let scored = sentences.enumerated().dropFirst().map { idx, sentence -> (Int, Int) in
-            let lower = sentence.lowercased()
-            var score = 0
-            if actionCues.contains(where: { lower.contains($0) }) { score += 3 }
-            if sentence.contains(where: \.isNumber) { score += 2 }
-            if idx == sentences.count - 1 { score += 1 }
-            return (idx, score)
-        }.sorted { lhs, rhs in
-            if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
-            return lhs.0 < rhs.0
-        }
-
-        for candidate in scored where pickedIndices.count < targetCount {
-            pickedIndices.insert(candidate.0)
-        }
-        return pickedIndices.sorted().map { sentences[$0] }.joined(separator: " ")
     }
 
     private static func formatPost(_ text: String) -> String {
@@ -382,7 +356,7 @@ public enum DeterministicRecipeShaper {
     private static func formatCustom(_ text: String, prompt: String) -> String {
         let lower = prompt.lowercased()
         if lower.contains("bullet") || lower.contains("список") {
-            return formatBullets(text)
+            return shape(text, recipe: .bullets)
         }
         if lower.contains("action") || lower.contains("task") || lower.contains("todo") || lower.contains("задач") {
             return formatActionItems(text)
@@ -393,14 +367,64 @@ public enum DeterministicRecipeShaper {
         if lower.contains("spec") || lower.contains("спеку") || lower.contains("тз") {
             return formatSpec(text)
         }
-        if lower.contains("short") || lower.contains("concise") || lower.contains("сократ") || lower.contains("короче") {
-            return formatShorten(text)
-        }
-        if lower.contains("post") || lower.contains("пост") {
-            return formatPost(text)
-        }
         return formatPost(text)
     }
+
+    // MARK: - Tasks
+
+    /// The tasks in a sentence, each on its own, or none.
+    private static func tasks(in sentence: String) -> [String] {
+        guard isTask(sentence) else { return [] }
+        var found: [String] = []
+        var rest = Substring(sentence)
+        var searchFrom = rest.startIndex
+        while searchFrom < rest.endIndex {
+            guard let joint = joints.first(where: { rest[searchFrom...].hasPrefix($0) }) else {
+                searchFrom = rest.index(after: searchFrom)
+                continue
+            }
+            let after = rest.index(searchFrom, offsetBy: joint.count)
+            if searchFrom > rest.startIndex, opensWithVerb(rest[after...].lowercased()) {
+                found.append(String(rest[..<searchFrom]))
+                rest = rest[after...]
+                searchFrom = rest.startIndex
+            } else {
+                searchFrom = after
+            }
+        }
+        return found + [String(rest)]
+    }
+
+    private static func isTask(_ sentence: String) -> Bool {
+        let lower = sentence.lowercased().replacingOccurrences(of: "’", with: "'")
+        return opensWithVerb(stripLeadingConnector(lower)) || duties.contains { containsWords($0, in: lower) }
+    }
+
+    private static func opensWithVerb(_ lower: String) -> Bool {
+        openingVerbs.contains { starts(lower, with: $0) }
+    }
+
+    private static func starts(_ text: String, with words: String) -> Bool {
+        text.hasPrefix(words) && !isWordCharacter(text.dropFirst(words.count).first)
+    }
+
+    /// Whole words only: "надо" is not in "надолго", nor "test" in "latest".
+    private static func containsWords(_ words: String, in text: String) -> Bool {
+        var from = text.startIndex
+        while let found = text.range(of: words, range: from..<text.endIndex) {
+            let before = found.lowerBound > text.startIndex ? text[text.index(before: found.lowerBound)] : nil
+            let after = found.upperBound < text.endIndex ? text[found.upperBound] : nil
+            if !isWordCharacter(before), !isWordCharacter(after) { return true }
+            from = found.upperBound
+        }
+        return false
+    }
+
+    private static func isWordCharacter(_ character: Character?) -> Bool {
+        character.map { $0.isLetter || $0.isNumber } ?? false
+    }
+
+    // MARK: - Sentences
 
     private static func splitSentences(_ text: String) -> [String] {
         let chars = Array(text)
@@ -431,17 +455,27 @@ public enum DeterministicRecipeShaper {
         return sentences
     }
 
-    private static func extractClauses(from text: String) -> [String] {
+    /// Sentences, or what one sentence lists. Two parts are not a list:
+    /// "however, I agree" is one thought.
+    private static func items(from text: String) -> [String] {
         let sentences = splitSentences(text)
-        if sentences.count >= 2 {
-            return sentences
-        }
-        // Single-sentence list separated by commas or semicolons.
+        guard sentences.count == 1 else { return sentences }
         let parts = text
             .split(whereSeparator: { $0 == "," || $0 == ";" })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        return parts.count >= 2 ? parts : sentences
+        return parts.count >= 3 ? parts : sentences
+    }
+
+    /// As a line of a list: no "and then" before it and no full stop after.
+    private static func asItem(_ text: String) -> String {
+        let item = withoutFullStop(stripLeadingConnector(text))
+        guard let first = item.first else { return item }
+        return first.uppercased() + item.dropFirst()
+    }
+
+    private static func withoutFullStop(_ text: String) -> String {
+        text.hasSuffix(".") && !text.hasSuffix("..") ? String(text.dropLast()) : text
     }
 
     private static func stripLeadingConnector(_ text: String) -> String {
@@ -454,9 +488,13 @@ public enum DeterministicRecipeShaper {
         return text
     }
 
-    private static func capitalizeFirst(_ text: String) -> String {
-        guard let first = text.first else { return text }
-        return first.uppercased() + text.dropFirst()
+    // MARK: - Languages
+
+    /// By its small words; a text with none of them passes when nothing in it
+    /// is spelled as English is not.
+    private static func looksEnglish(_ lower: String) -> Bool {
+        ["the", "and", "you", "your", "this", "with", "that", "please", "are", "thanks"]
+            .contains { containsWords($0, in: lower) } || !lower.contains { $0.isLetter && !$0.isASCII }
     }
 
     private static func isPredominantlyCyrillic(_ text: String) -> Bool {
@@ -473,8 +511,8 @@ public enum DeterministicRecipeShaper {
     }
 }
 
-/// Coordinates on-device Apple Intelligence shaping with automatic 0-ms
-/// deterministic fallback while preserving the untouched `original` layer.
+/// Shapes with the language model on the device, or by rules without one, and
+/// always keeps the untouched `original` layer.
 public enum RambleShaper {
     public static func buildPrompt(for text: String, recipe: ShapeRecipe) -> String {
         """
@@ -511,6 +549,8 @@ public enum RambleShaper {
             }
         }
 
+        // Better the text as it was than one with sentences missing.
+        guard !recipe.needsLanguageModel else { return base }
         let deterministic = DeterministicRecipeShaper.shape(trimmed, recipe: recipe)
         return base.withShaped(deterministic, recipe: recipe, usedOnDeviceModel: false, at: now)
     }

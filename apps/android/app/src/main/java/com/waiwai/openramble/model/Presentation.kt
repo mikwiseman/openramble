@@ -1,80 +1,17 @@
 package com.waiwai.openramble.model
 
 import java.util.Locale
+import kotlin.math.log10
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * The listening sign while you speak: five columns of red blocks, the newest
- * fifth of a second on the right. Silence stays one flat row; a raised voice
- * reaches the top; blocks hold briefly before falling so the sign stays calm.
- */
-class Skyline(
-    private val reduceMotion: Boolean = false,
-    private val holdMs: Long = 180L,
-    private val stepMs: Long = 250L,
-) {
-    private val _heights = IntArray(COLUMNS) { 1 }
-    private val risenAtMs = LongArray(COLUMNS) { Long.MIN_VALUE / 2 }
-    private var steppedAtMs: Long = Long.MIN_VALUE / 2
+/** How loud a stretch of sound is, on the scale every platform draws by. */
+object Loudness {
+    /** From here on somebody is speaking, and not only the room. */
+    const val VOICE = 0.4f
 
-    val heights: List<Int>
-        get() = _heights.toList()
-
-    fun hear(levels: FloatArray, nowMs: Long): List<Int> {
-        if (reduceMotion && nowMs - steppedAtMs < stepMs) {
-            return heights
-        }
-        val target = targets(levels)
-        var changed = false
-        for (col in 0 until COLUMNS) {
-            val t = target[col]
-            if (t > _heights[col]) {
-                _heights[col] = t
-                risenAtMs[col] = nowMs
-                changed = true
-            } else if (t < _heights[col] && (reduceMotion || nowMs - risenAtMs[col] >= holdMs)) {
-                _heights[col] = t
-                changed = true
-            }
-        }
-        if (changed) steppedAtMs = nowMs
-        return heights
-    }
-
-    fun reset() {
-        for (i in 0 until COLUMNS) {
-            _heights[i] = 1
-            risenAtMs[i] = Long.MIN_VALUE / 2
-        }
-        steppedAtMs = Long.MIN_VALUE / 2
-    }
-
-    companion object {
-        const val COLUMNS = 5
-        const val ROWS = 5
-        const val WINDOW = 4
-
-        fun targets(levels: FloatArray): IntArray {
-            val out = IntArray(COLUMNS) { 1 }
-            for (col in 0 until COLUMNS) {
-                val end = levels.size - (COLUMNS - 1 - col) * WINDOW
-                val start = max(0, end - WINDOW)
-                if (end <= start) {
-                    out[col] = 1
-                    continue
-                }
-                var loudest = 0f
-                for (i in start until min(end, levels.size)) {
-                    if (levels[i] > loudest) loudest = levels[i]
-                }
-                val reach = (loudest.toDouble() - 0.16) / 0.58
-                out[col] = 1 + min(ROWS - 1, max(0, (reach * (ROWS - 1)).roundToInt()))
-            }
-            return out
-        }
-    }
+    /** 0 is a quiet room, -50 dB, and 1 a voice close to the microphone, -15 dB. */
+    fun of(rms: Double): Float = ((20 * log10(max(rms, 1e-9)) + 50) / 35).coerceIn(0.0, 1.0).toFloat()
 }
 
 /**

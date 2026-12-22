@@ -1,0 +1,506 @@
+use std::collections::{HashMap, HashSet};
+
+use crate::text::{fold, words};
+use crate::{passage, stop_words, Document, Found};
+
+/// How many related results are worth reading.
+const RELATED: usize = 6;
+/// Two words are close when they share this much of their three-letter
+/// pieces: "договора" and "договор", "Kuberntes" and "Kubernetes".
+const CLOSENESS: f64 = 0.5;
+/// A related text holds at least this share of what was asked and is said
+/// anywhere, counted by how rare the words are. One common word out of five
+/// is not an answer.
+const COVERAGE: f64 = 0.3;
+const SATURATION: f64 = 1.5;
+const LENGTH_WEIGHT: f64 = 0.75;
+
+/// Searches `documents` for `query`.
+pub fn find(documents: &[Document], query: &str) -> Found {
+    let terms: Vec<String> = terms(query).into_iter().map(fold).collect();
+    if terms.is_empty() || documents.is_empty() {
+        return Found::default();
+    }
+    let folded: Vec<String> = documents
+        .iter()
+        .map(|document| match document.title.is_empty() {
+            true => fold(&document.text),
+            false => fold(&format!("{}\n{}", document.title, document.text)),
+        })
+        .collect();
+    let holds_all = |text: &String| terms.iter().all(|term| text.contains(term.as_str()));
+
+    let mut exact: Vec<usize> = (0..documents.len())
+        .filter(|at| holds_all(&folded[*at]))
+        .collect();
+    exact.sort_by(|one, two| newer_first(&documents[*one], &documents[*two]));
+    let known: HashSet<usize> = exact.iter().copied().collect();
+    let (related, weights) = related(documents, &folded, &terms, &known);
+    Found {
+        exact: exact
+            .into_iter()
+            .map(|at| passage::exact(&documents[at], &terms))
+            .collect(),
+        related: related
+            .into_iter()
+            .map(|at| passage::related(&documents[at], &weights))
+            .collect(),
+    }
+}
+
+/// The words of a query that are looked for.
+fn terms(query: &str) -> Vec<&str> {
+    let typed: Vec<&str> = query.split_whitespace().map(bare).collect();
+    let words: Vec<String> = typed.iter().map(|term| word(&fold(term))).collect();
+    let ignored = stop_words::ignored(words.iter().map(String::as_str));
+    let left: Vec<&str> = typed
+        .iter()
+        .zip(&words)
+        .filter(|(_, word)| !word.is_empty() && !ignored.contains(word.as_str()))
+        .map(|(term, _)| *term)
+        .collect();
+    match left.is_empty() {
+        true => typed,
+        false => left,
+    }
+}
+
+/// A typed word without the marks a sentence puts around it: "lease?" is a
+/// search for "lease", and "C++" is still "C++".
+fn bare(typed: &str) -> &str {
+    let bare = typed.trim_matches(|mark| ".,;:!?…¿¡\"'«»“”„‘’()[]{}".contains(mark));
+    match bare.is_empty() {
+        true => typed,
+        false => bare,
+    }
+}
+
+/// A folded term as the library keeps it: without punctuation.
+fn word(term: &str) -> String {
+    term.chars().filter(|c| c.is_alphanumeric()).collect()
+}
+
+fn newer_first(one: &Document, two: &Document) -> std::cmp::Ordering {
+    two.created_at_ms
+        .cmp(&one.created_at_ms)
+        .then_with(|| one.id.cmp(&two.id))
+}
+
+/// The closest texts that are not in `exact`, and how much each word of the
+/// library says about the query.
+fn related(
+    documents: &[Document],
+    folded: &[String],
+    terms: &[String],
+    exact: &HashSet<usize>,
+) -> (Vec<usize>, HashMap<String, f64>) {
+    // Every word of the library, and which texts hold it how often.
+    let mut holders: HashMap<&str, HashMap<usize, usize>> = HashMap::new();
+    let mut lengths = vec![0usize; documents.len()];
+    for (at, text) in folded.iter().enumerate() {
+        for word in words(text) {
+            *holders.entry(word).or_default().entry(at).or_default() += 1;
+            lengths[at] += 1;
+        }
+    }
+    let count = documents.len() as f64;
+    let average_length = (lengths.iter().sum::<usize>() as f64 / count).max(1.0);
+
+    let mut weights: HashMap<String, f64> = HashMap::new();
+    let mut scores: HashMap<usize, f64> = HashMap::new();
+    let mut covered: HashMap<usize, f64> = HashMap::new();
+    let mut asked = 0.0;
+    let mut seen = HashSet::new();
+    for term in terms.iter().map(|term| word(term)) {
+        if term.is_empty() || !seen.insert(term.clone()) {
+            continue;
+        }
+        let close = close_words(&term, &holders);
+        // A word that is nowhere in the library tells no text from another.
+        if close.is_empty() {
+            continue;
+        }
+        let mut best: HashMap<usize, (f64, usize)> = HashMap::new();
+        for (word, closeness) in &close {
+            for (at, times) in &holders[word] {
+                let known = best.entry(*at).or_insert((0.0, 0));
+                if (*closeness, *times) > *known {
+                    *known = (*closeness, *times);
+                }
+            }
+        }
+        let holding = best.len() as f64;
+        let rarity = (1.0 + (count - holding + 0.5) / (holding + 0.5)).ln();
+        asked += rarity;
+        for (word, closeness) in close {
+            let weight = weights.entry(word.to_string()).or_default();
+            *weight = weight.max(rarity * closeness);
+        }
+        for (at, (closeness, times)) in best {
+            if exact.contains(&at) {
+                continue;
+            }
+            let times = times as f64;
+            let length = lengths[at] as f64 / average_length;
+            let slowing = SATURATION * (1.0 - LENGTH_WEIGHT + LENGTH_WEIGHT * length);
+            *scores.entry(at).or_default() +=
+                rarity * closeness * times * (SATURATION + 1.0) / (times + slowing);
+            *covered.entry(at).or_default() += rarity * closeness;
+        }
+    }
+    let mut found: Vec<(usize, f64)> = scores
+        .into_iter()
+        .filter(|(at, _)| covered[at] >= COVERAGE * asked)
+        .collect();
+    // Scores that differ by a rounding are the same score.
+    let rounded = |score: f64| (score * 1e9).round();
+    found.sort_by(|(one, score), (two, other)| {
+        rounded(*other)
+            .total_cmp(&rounded(*score))
+            .then_with(|| newer_first(&documents[*one], &documents[*two]))
+    });
+    found.truncate(RELATED);
+    (found.into_iter().map(|(at, _)| at).collect(), weights)
+}
+
+/// The library's words that are `term`, hold it, or are spelled close to it.
+/// Short words are only ever themselves: half of three letters says nothing.
+fn close_words<'a>(
+    term: &str,
+    holders: &HashMap<&'a str, HashMap<usize, usize>>,
+) -> HashMap<&'a str, f64> {
+    let mut close = HashMap::new();
+    if let Some((word, _)) = holders.get_key_value(term) {
+        close.insert(*word, 1.0);
+    }
+    if term.chars().count() < 4 {
+        return close;
+    }
+    let asked = pieces(term);
+    for word in holders.keys().filter(|word| **word != term) {
+        if word.chars().count() < 4 {
+            continue;
+        }
+        let said = pieces(word);
+        let shared = said.intersection(&asked).count();
+        let alike = 2.0 * shared as f64 / (asked.len() + said.len()) as f64;
+        if word.contains(term) {
+            close.insert(word, alike.max(0.9));
+        } else if alike >= CLOSENESS {
+            close.insert(word, alike);
+        }
+    }
+    close
+}
+
+/// Every three neighbouring letters.
+fn pieces(word: &str) -> HashSet<[char; 3]> {
+    let letters: Vec<char> = word.chars().collect();
+    letters
+        .windows(3)
+        .map(|piece| [piece[0], piece[1], piece[2]])
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Hit, Span};
+
+    fn said(id: &str, at: i64, text: &str) -> Document {
+        Document {
+            id: id.into(),
+            created_at_ms: at,
+            text: text.into(),
+            ..Document::default()
+        }
+    }
+
+    fn ids(hits: &[Hit]) -> Vec<&str> {
+        hits.iter().map(|hit| hit.id.as_str()).collect()
+    }
+
+    fn marked(hit: &Hit) -> Vec<String> {
+        let units: Vec<u16> = hit.snippet.encode_utf16().collect();
+        hit.matches
+            .iter()
+            .map(|(from, to)| String::from_utf16(&units[*from..*to]).unwrap())
+            .collect()
+    }
+
+    /// Words said `every` milliseconds, the first at `from`.
+    fn spoken(text: &str, every: u64, from: u64) -> Vec<Span> {
+        text.split(' ')
+            .enumerate()
+            .map(|(at, word)| Span {
+                text: word.into(),
+                start_ms: from + at as u64 * every,
+            })
+            .collect()
+    }
+
+    // What holds every word.
+
+    #[test]
+    fn exact_comes_first_newest_first_and_related_follows() {
+        let library = [
+            said("old", 1, "The lease ends in June."),
+            said("other", 2, "Elena is on holiday."),
+            said("new", 3, "Ask Elena about the lease."),
+        ];
+        assert_eq!(ids(&find(&library, "lease").exact), ["new", "old"]);
+        let found = find(&library, "elena lease");
+        assert_eq!(ids(&found.exact), ["new"], "every word, in any order");
+        let mut related = ids(&found.related);
+        related.sort_unstable();
+        assert_eq!(related, ["old", "other"]);
+    }
+
+    #[test]
+    fn capitals_accents_and_parts_of_words_do_not_matter() {
+        let library = [
+            said("zurich", 1, "Die Überweisung nach Zürich wurde bestätigt."),
+            said("name", 2, "OpenRamble is ready."),
+        ];
+        assert_eq!(ids(&find(&library, "uberweisung ZURICH").exact), ["zurich"]);
+        assert_eq!(ids(&find(&library, "ramble").exact), ["name"]);
+        assert_eq!(marked(&find(&library, "zurich").exact[0]), ["Zürich"]);
+    }
+
+    #[test]
+    fn a_recording_is_found_by_its_name_and_by_its_whole_transcript() {
+        let long = ["and then we talked about other things."; 400].join(" ");
+        let mut recording = said("r", 1, &format!("{long} The budget is forty thousand."));
+        recording.title = "Architecture review".into();
+        let library = [recording];
+        assert_eq!(ids(&find(&library, "forty thousand").exact), ["r"]);
+        assert_eq!(ids(&find(&library, "architecture budget").exact), ["r"]);
+        let by_name = &find(&library, "architecture").exact[0];
+        assert!(by_name.snippet.starts_with("and then we talked"));
+        assert!(by_name.matches.is_empty());
+        assert_eq!(by_name.start_ms, None);
+    }
+
+    #[test]
+    fn nothing_typed_finds_nothing() {
+        let library = [said("a", 1, "Anything at all.")];
+        assert_eq!(find(&library, ""), Found::default());
+        assert_eq!(find(&library, "  \n "), Found::default());
+        assert_eq!(find(&[], "anything"), Found::default());
+    }
+
+    // Words that say nothing.
+
+    #[test]
+    fn the_words_of_a_question_are_ignored() {
+        assert_eq!(
+            terms("What did we decide about the lease?"),
+            ["decide", "lease"]
+        );
+        assert_eq!(terms("что мы говорили про договор"), ["договор"]);
+        assert_eq!(terms("co powiedział był mówiła kontrakt"), ["kontrakt"]);
+        assert_eq!(terms("Was haben wir über den Vertrag gesagt"), ["Vertrag"]);
+        assert_eq!(terms("מה אמרנו על החוזה"), ["החוזה"]);
+        assert_eq!(terms("τι είπαμε για το συμβόλαιο"), ["συμβόλαιο"]);
+    }
+
+    #[test]
+    fn the_marks_of_a_sentence_are_not_searched_for() {
+        assert_eq!(terms("«lease», (rent)"), ["lease", "rent"]);
+        assert_eq!(terms("C++ or C#"), ["C++", "C#"]);
+        assert_eq!(terms("?"), ["?"]);
+        let library = [said("a", 1, "The lease ends in June.")];
+        assert_eq!(
+            ids(&find(&library, "When does the lease end?").exact),
+            ["a"]
+        );
+    }
+
+    #[test]
+    fn a_word_is_ignored_only_in_its_own_language() {
+        assert_eq!(terms("the war in the north"), ["war", "north"]);
+        assert_eq!(terms("our son and the car"), ["son", "car"]);
+        assert_eq!(terms("на back"), ["back"]);
+        assert_eq!(terms("on на back"), ["on", "на", "back"]);
+    }
+
+    #[test]
+    fn a_search_for_nothing_but_such_words_still_searches_for_them() {
+        assert_eq!(terms("where"), ["where"]);
+        let library = [
+            said("be", 1, "To be or not to be."),
+            said("b", 2, "Ship it."),
+        ];
+        assert_eq!(ids(&find(&library, "to be").exact), ["be"]);
+    }
+
+    #[test]
+    fn every_language_of_the_app_has_a_list() {
+        let mut languages: Vec<&str> = stop_words::lists().iter().map(|(code, _)| *code).collect();
+        languages.sort_unstable();
+        let expected =
+            "bg cs da de el en es et fi fr he hr hu it lt lv mt nl pl pt ro ru sk sl sv uk";
+        assert_eq!(languages.join(" "), expected);
+        assert!(stop_words::lists().iter().all(|(_, list)| list.len() > 40));
+    }
+
+    // What says something close to it.
+
+    #[test]
+    fn another_ending_and_a_slip_of_the_finger_are_related() {
+        let library = [
+            said(
+                "contract",
+                1,
+                "Нужно согласовать договор по деплою новой версии.",
+            ),
+            said(
+                "cluster",
+                2,
+                "We decided to move the Kubernetes cluster on Monday.",
+            ),
+            said("other", 3, "Buy lemons and bread."),
+        ];
+        assert_eq!(ids(&find(&library, "договорами").related), ["contract"]);
+        let slip = find(&library, "Kuberntes");
+        assert_eq!(ids(&slip.related), ["cluster"]);
+        assert_eq!(marked(&slip.related[0]), ["Kubernetes"]);
+    }
+
+    #[test]
+    fn one_common_word_out_of_many_is_not_an_answer() {
+        let mut library: Vec<Document> = (0..40)
+            .map(|at| {
+                said(
+                    &at.to_string(),
+                    at,
+                    &format!("Meeting number {at} went fine."),
+                )
+            })
+            .collect();
+        library.push(said("answer", 50, "Elena signed the insurance contract."));
+        let found = find(&library, "Elena insurance contract meeting");
+        assert!(found.exact.is_empty());
+        assert_eq!(ids(&found.related), ["answer"]);
+    }
+
+    #[test]
+    fn related_shows_the_sentence_that_says_the_most() {
+        let library = [said(
+            "a",
+            1,
+            "The contract is long. Then lunch. Elena read the contract twice. The end.",
+        )];
+        let found = find(&library, "Elena contract Friday");
+        let passage = &found.related[0];
+        assert!(passage
+            .snippet
+            .starts_with("Elena read the contract twice."));
+        assert_eq!(marked(passage), ["Elena", "contract"]);
+    }
+
+    #[test]
+    fn related_stops_at_its_limit() {
+        let library: Vec<Document> = (0..30)
+            .map(|at| said(&at.to_string(), at, &format!("Elena called, take {at}.")))
+            .collect();
+        assert_eq!(find(&library, "elena friday").related.len(), RELATED);
+    }
+
+    // The place that is shown.
+
+    #[test]
+    fn a_long_text_is_shown_around_the_first_match() {
+        let (before, after) = (["word"; 40].join(" "), ["more"; 80].join(" "));
+        let library = [said(
+            "a",
+            1,
+            &format!("{before} the needle is here {after}"),
+        )];
+        let passage = &find(&library, "needle").exact[0];
+        assert!(passage.snippet.starts_with("…word "), "{}", passage.snippet);
+        assert!(passage.snippet.ends_with('…'), "{}", passage.snippet);
+        assert!(passage.snippet.chars().count() < 220);
+        assert_eq!(marked(passage), ["needle"]);
+    }
+
+    #[test]
+    fn a_short_text_is_shown_whole() {
+        let library = [said("a", 1, "We ship on Friday.\n\nThen we rest.")];
+        let snippet = &find(&library, "ship").exact[0].snippet;
+        assert_eq!(snippet, "We ship on Friday. Then we rest.", "no dots");
+    }
+
+    #[test]
+    fn every_place_a_word_is_found_is_marked_once() {
+        let library = [said("a", 1, "🌊 Go to town tomorrow, to the market.")];
+        let found = find(&library, "to tomorrow town");
+        assert_eq!(marked(&found.exact[0]), ["town", "tomorrow"]);
+    }
+
+    // When it was said.
+
+    #[test]
+    fn the_time_is_the_one_the_word_was_said_at() {
+        let text = "We met on Monday and again on Tuesday then Monday was over";
+        let mut take = said("a", 1, text);
+        take.spans = spoken(text, 2_000, 10_000);
+        let library = [take];
+        let start = |query| find(&library, query).exact[0].start_ms;
+        assert_eq!(start("monday"), Some(16_000));
+        assert_eq!(start("tuesday"), Some(24_000));
+        let related = &find(&library, "tuesdays").related[0];
+        assert_eq!(related.start_ms, Some(24_000));
+    }
+
+    #[test]
+    fn a_line_of_a_transcript_gives_its_own_start() {
+        let lines = [
+            "Hello everyone.",
+            "The release is on Tuesday, a big release.",
+        ];
+        let mut recording = said("a", 1, &lines.join(" "));
+        recording.spans = [0, 42_000]
+            .into_iter()
+            .zip(lines)
+            .map(|(start_ms, text)| Span {
+                text: text.into(),
+                start_ms,
+            })
+            .collect();
+        assert_eq!(
+            find(&[recording], "release").exact[0].start_ms,
+            Some(42_000)
+        );
+    }
+
+    #[test]
+    fn no_time_is_invented() {
+        let unknown = [said("a", 1, "The release is on Tuesday.")];
+        assert_eq!(find(&unknown, "release").exact[0].start_ms, None);
+        let mut changed = said("b", 1, "The release, yes the release, is on Friday.");
+        changed.spans = spoken("The release is on Tuesday", 1_000, 0);
+        let changed = [changed];
+        assert_eq!(find(&changed, "release").exact[0].start_ms, None);
+        assert_eq!(find(&changed, "friday").exact[0].start_ms, None);
+    }
+
+    #[test]
+    fn documents_and_results_travel_as_json() {
+        let documents =
+            r#"[{"id": "a", "created_at_ms": 10, "text": "The budget is ten thousand."}]"#;
+        let found = crate::find_json(documents, "budget").unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&found).unwrap(),
+            serde_json::json!({
+                "exact": [{
+                    "id": "a",
+                    "snippet": "The budget is ten thousand.",
+                    "matches": [[4, 10]],
+                    "startMs": null,
+                }],
+                "related": [],
+            })
+        );
+    }
+}

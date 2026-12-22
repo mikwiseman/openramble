@@ -71,19 +71,14 @@
       /* The label and clock reserve the same slot. A long take never shifts
          the meter when Listening gives way to the timer. */
       .word, .clock { grid-area: 1 / 2; justify-self: center; }
-      #type-anyway { white-space: nowrap; }
       .caps.has-time .word, .caps:not(.has-time) .clock { visibility: hidden; }
       .word { font: var(--t-label); letter-spacing: var(--t-label-tracking); }
       .clock { direction: ltr; font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
 
-      /* Start flat, then respond only to actual microphone levels. On key
-         release hold the last sample in ink until the next state arrives. */
-      .caps .sky, .caps .dots3 { --unit: 3px; }
-      .caps .sky:not(.is-live) { grid-column: 1 / -1; justify-self: center; }
-      .caps .sky i { height: calc(6px + 9px * var(--level, 0)); transition: height 90ms ease-out; }
-      .caps .sky i:nth-child(2) { height: calc(6px + 18px * var(--level, 0)); }
-      .caps .sky i:last-child { height: calc(6px + 12px * var(--level, 0)); }
-      .caps .sky:not(.is-live) i { transition: none; }
+      /* Reeds in the wind of the voice: red while the microphone is open. On
+         key release they lie down as a line of writing. */
+      .reeds { display: block; width: 72px; height: 28px; color: CanvasText; scale: var(--toward, 1) 1; }
+      .caps:has(.word[hidden]) .reeds { grid-column: 1 / -1; justify-self: center; }
       .caps .sg { width: 18px; height: 18px; }
       .caps .sg.need { width: 20px; height: 20px; }
 
@@ -164,8 +159,6 @@
       @media (prefers-reduced-motion: reduce) {
         .caps, .panel { animation: fade-in var(--cross-fade) linear both; }
         .caps.is-leaving, .panel.is-leaving { animation: fade-out var(--cross-fade) linear forwards; }
-        .caps .sky.is-live { --level: 1 !important; }
-        .caps .sky i { transition: none; }
         kbd, kbd[data-down] { transition: none; }
       }
       @keyframes fade-in { from { opacity: 0; } }
@@ -183,13 +176,11 @@
     <main id="stage">
       <!-- a take, and how it ended: one line (Acrylic + rim on Windows 11, no lens; solid elsewhere) -->
       <div class="caps glass" data-lens="0" id="caps" role="status" hidden>
-        <span class="sky" id="sky" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="dots3" id="dots" aria-hidden="true" hidden></span>
+        <canvas class="reeds" id="reeds" aria-hidden="true"></canvas>
         <i class="sg done" id="done" aria-hidden="true" hidden></i>
         <i class="sg need" id="need" aria-hidden="true" hidden></i>
         <span class="word" id="word"></span>
         <span class="clock" id="clock" aria-hidden="true"></span>
-        <button type="button" class="btn soft" id="type-anyway" hidden></button>
       </div>
 
       <!-- words that wait -->
@@ -218,6 +209,7 @@
 
     <script type="module">
       import { words } from "./l10n.mjs";
+      import { grow } from "./field.js";
 
       const invoke = window.__TAURI__.core.invoke;
       const listen = window.__TAURI__.event.listen;
@@ -232,11 +224,7 @@
       let waitingShown = false;
       let waitingExpanded = false;
 
-      const sky = el("sky");
-      function rest() {
-        sky.classList.remove("is-live");
-        sky.style.removeProperty("--level");
-      }
+      const reeds = grow(el("reeds"), { size: "capsule", seed: 3, ink: "--live" });
 
       // ---------- the clock ----------
       // It runs here while the microphone is open, so it does not depend on a
@@ -264,26 +252,22 @@
 
       // ---------- drawing ----------
       function only(...shown) {
-        for (const id of ["sky", "dots", "done", "need", "word", "clock", "type-anyway"]) el(id).toggleAttribute("hidden", !shown.includes(id));
+        for (const id of ["reeds", "done", "need", "word", "clock"]) el(id).toggleAttribute("hidden", !shown.includes(id));
       }
 
       // ---------- saying ----------
       // What a block says, apart from what it draws. Said when the block
       // arrives and again, on its own, when the language changes.
       function sayTake({ mark }) {
-        const label = mark === "working" ? "take.writing" : mark === "recording" ? "take.listening" : null;
+        const label = mark === "recording" ? "take.listening" : mark === "starting" ? null : "take.writing";
         const word = label ? say.label(label) : "";
         el("word").textContent = word;
-        const spoken =
-          word ||
-          say.label(mark === "starting" ? "take.starting" : mark === "closed" ? "take.writing" : "take.listening");
-        el("caps").setAttribute("aria-label", spoken);
+        el("caps").setAttribute("aria-label", word || say.label("take.starting"));
       }
 
       function sayEnding({ ending }) {
         const word = say.label(`take.${ending}`, { shortcut: say.say("key.paste") });
         el("word").textContent = word;
-        el("type-anyway").textContent = say.label("take.typeAnyway");
         el("caps").setAttribute("aria-label", word);
       }
 
@@ -315,27 +299,19 @@
 
       let mark = "";
       function drawTake({ mark: next, elapsedMs }) {
-        if (next === "working") {
-          // The app sends this only after half a second.
-          rest();
-          only("dots", "word");
-        } else {
-          if (next === "recording") only("sky", "word", "clock");
-          else only("sky");
-          if (next === "starting" || (next === "recording" && mark !== next)) rest();
-          sky.classList.toggle("is-live", next === "recording");
-          if (next === "recording") runClock(elapsedMs);
-        }
+        // Nothing is heard before the microphone is open: the reeds only grow.
+        if (next === "recording") only("reeds", "word", "clock");
+        else if (next === "starting") only("reeds");
+        else only("reeds", "word");
+        reeds.phase(next === "starting" || next === "recording" ? "listening" : "writing");
+        if (next === "recording") runClock(elapsedMs);
         mark = next;
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "vaultMissed"]);
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed"]);
       function drawEnding({ ending }) {
         mark = "";
-        rest();
-        if (ending === "voiceLocked") {
-          only("need", "word", "type-anyway");
-        } else if (ending === "nothingToInsert") {
+        if (ending === "nothingToInsert") {
           // Nothing was done and nothing is wrong: no sign says that.
           only("word");
         } else {
@@ -410,7 +386,7 @@
         waitingExpanded = false;
         el("words").textContent = "";
         el("said").hidden = true;
-        rest();
+        reeds.clear();
       }
 
       // The window is made the size the block came to, and shown then.
@@ -425,7 +401,7 @@
         stopClock();
         el("caps").classList.remove("has-time");
         const kind = block.kind;
-        if (kind !== "take") rest();
+        if (kind === "waiting" || kind === "ending") reeds.clear();
         if (kind === "hidden") {
           leave();
           return;
@@ -477,7 +453,6 @@
 
       el("act").addEventListener("click", () => invoke("take_block_act"));
       el("later").addEventListener("click", () => invoke("take_block_later"));
-      el("type-anyway").addEventListener("click", () => invoke("take_block_type_anyway"));
       el("show-waiting").addEventListener("click", () => {
         waitingShown = !waitingShown;
         if (!waitingShown) waitingExpanded = false;
@@ -495,8 +470,7 @@
       // How loud the microphone is, while it is open. Only drawn, never kept.
       listen("take-level", ({ payload }) => {
         if (mark !== "recording") return;
-        const level = Math.min(1, Math.max(0, Number(payload) || 0));
-        sky.style.setProperty("--level", String(level));
+        reeds.level(Number(payload));
       });
 
       // What the block shows arrives as it changes. A take that began before

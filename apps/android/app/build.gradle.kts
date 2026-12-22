@@ -22,8 +22,8 @@ android {
         applicationId = "is.waiwai.dictation"
         minSdk = 29
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 20
-        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.8.2"
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 21
+        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -122,6 +122,8 @@ tasks.withType<Test>().configureEach {
     inputs.files(
         "../../../core/ramble-text/src/clean.rs",
         "../../../core/ramble-text/src/lists.rs",
+        "../../../core/ramble-text/src/shape.rs",
+        "../../../design/motion/golden.json",
     )
 }
 

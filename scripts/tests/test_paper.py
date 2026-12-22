@@ -61,8 +61,11 @@ class PaperTests(unittest.TestCase):
                     self.assertTrue(text and text.strip(), key)
                     fmt = r"%[0-9]+\$[sd]"
                     self.assertEqual(sorted(re.findall(fmt, text)), sorted(re.findall(fmt, base[key])), key)
-                # The wording and number of Android prompts differ between devices.
-                self.assertNotIn("OK", words["first_run_keyboard_step_warning"])
+                # The wording and number of Android prompts differ between devices, so no
+                # text about the keyboard names one of its buttons.
+                for key, text in words.items():
+                    if "keyboard" in key:
+                        self.assertNotRegex(text, r"\bOK\b", key)
 
     def test_phone_capture_keeps_target(self):
         phone = TOKENS["size"]["iphone"]

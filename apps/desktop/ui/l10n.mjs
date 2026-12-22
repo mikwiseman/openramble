@@ -69,6 +69,11 @@ function usable(locale, language) {
   }
 }
 
+/** `days` before the day `YYYYMMDD`, at noon, so that no clock change moves it. */
+export function dayBefore(today, days) {
+  return new Date(Math.floor(today / 10000), (Math.floor(today / 100) % 100) - 1, (today % 100) - days, 12);
+}
+
 /** Everything a page says, for the table it was sent. */
 export function words(page) {
   const { strings, language, direction, languages } = page;
@@ -94,11 +99,25 @@ export function words(page) {
       : number(megabytes(bytes), { style: "unit", unit: "megabyte" });
   };
 
-  /** "45 min", "1.2 hr": the unit as the language writes it. */
-  const minutes = (value) =>
-    value > 60
+  /** "40 sec", "45 min", "1.2 hr": the unit as the language writes it. */
+  const minutes = (value) => {
+    if (value < 1) return number(Math.round(value * 60), { style: "unit", unit: "second" });
+    return value > 60
       ? number(value / 60, { style: "unit", unit: "hour", maximumFractionDigits: 1 })
       : number(Math.round(value), { style: "unit", unit: "minute" });
+  };
+
+  const known = (format) => format.supportedLocalesOf([locale]).length > 0;
+  const capital = (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  // Numbers where the browser has no dates for the language, as in `when`.
+  const inNumbers = (date) => new Intl.DateTimeFormat("sv").format(date);
+  /** "Today" and, with -1, "Yesterday". */
+  const near = (days) => {
+    if (known(Intl.RelativeTimeFormat)) return capital(new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day"));
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return inNumbers(date);
+  };
 
   return {
     language,
@@ -126,6 +145,31 @@ export function words(page) {
       return say("voice.progress", { received: part, total: size(total) });
     },
 
+    /** "Today". */
+    today: () => near(0),
+
+    /** A day: "Dec 3", or with `length` "long", "Thursday, December 3". */
+    day: (date, length) => {
+      if (!known(Intl.DateTimeFormat)) return inNumbers(date);
+      const parts = length === "long" ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" };
+      return capital(new Intl.DateTimeFormat(locale, parts).format(date));
+    },
+
+    /** Over a day in History: "Today", "Yesterday", "Thursday, December 3", and last year "December 3, 2025". */
+    dayHeading: (seconds, now = new Date()) => {
+      const date = new Date(seconds * 1000);
+      for (const ago of [0, 1]) {
+        if (date.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago).toDateString()) return near(-ago);
+      }
+      if (!known(Intl.DateTimeFormat)) return inNumbers(date);
+      const parts = date.getFullYear() === now.getFullYear() ? { weekday: "long" } : { year: "numeric" };
+      return capital(new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", ...parts }).format(date));
+    },
+
+    /** "5:30 PM". */
+    time: (seconds) =>
+      new Intl.DateTimeFormat(known(Intl.DateTimeFormat) ? locale : "sv", { timeStyle: "short" }).format(new Date(seconds * 1000)),
+
     /**
      * A date and a time, from seconds since 1970. Where the browser has no
      * dates for the language (Chrome has no Maltese), numbers: Intl would
@@ -133,7 +177,7 @@ export function words(page) {
      */
     when: (seconds) => {
       const date = new Date(seconds * 1000);
-      if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length) {
+      if (known(Intl.DateTimeFormat)) {
         return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
       }
       const two = (part) => String(part).padStart(2, "0");

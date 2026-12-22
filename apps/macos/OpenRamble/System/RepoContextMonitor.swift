@@ -58,8 +58,7 @@ public enum RepoContextResolver {
 }
 
 /// Composes the roadmap deterministic text transforms (`SpokenShellIdioms`,
-/// `RepoAtFileFormatter`, `SendItTargetPolicy`, and the chosen Shape recipe) cleanly
-/// around the shared core pipeline without altering conformance fixtures.
+/// `RepoAtFileFormatter`, and `SendItTargetPolicy`) cleanly around the shared core pipeline without altering conformance fixtures.
 struct RoadmapTextPostProcessor: TextProcessing {
     let wrapped: any TextProcessing
     let target: TargetApplication?
@@ -69,8 +68,6 @@ struct RoadmapTextPostProcessor: TextProcessing {
     let useRepoContext: Bool
     let formatShellIdioms: Bool
     let sendItPolicy: SendItTargetPolicy
-    let defaultShapeRecipe: ShapeRecipe?
-    let onDetectedShapeRecipe: (@Sendable (ShapeRecipe, String) -> Void)?
 
     func run(_ recognized: String) -> TextPipeline.Run {
         transform(wrapped.run(recognized))
@@ -109,17 +106,6 @@ struct RoadmapTextPostProcessor: TextProcessing {
             if decision.shouldSubmit {
                 text = decision.strippedText
                 command = .pressReturn
-            }
-        }
-
-        // 4. Apply the active Shape mode's recipe while preserving the untouched verbatim.
-        // Only a mode the person chose reshapes a take. An ending such as "keep it
-        // short" or "короче" is ordinary speech and stays in the text.
-        if let recipe = defaultShapeRecipe {
-            let cleanBody = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !cleanBody.isEmpty {
-                onDetectedShapeRecipe?(recipe, cleanBody)
-                text = DeterministicRecipeShaper.shape(cleanBody, recipe: recipe)
             }
         }
 

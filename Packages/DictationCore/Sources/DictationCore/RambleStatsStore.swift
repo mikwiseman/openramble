@@ -195,8 +195,8 @@ public struct RambleStatsSnapshot: Codable, Sendable, Equatable {
 
 /// Local-only JSON store for strictly numeric `RambleStatsSnapshot` counters.
 ///
-/// Uses `FileManager.default.contents(atPath:)`, atomic writes, backup
-/// exclusion, and obeys `GhostModePolicy`.
+/// Uses `FileManager.default.contents(atPath:)`, atomic writes, and backup
+/// exclusion.
 public struct RambleStatsStore: Sendable {
     public let fileURL: URL
 
@@ -215,11 +215,9 @@ public struct RambleStatsStore: Sendable {
     @discardableResult
     public func record(
         _ metrics: RambleTakeMetrics,
-        ghostMode: GhostModePolicy = .inactive,
         calendar: Calendar = .current
     ) throws -> RambleStatsSnapshot {
         var snapshot = load()
-        guard ghostMode.allowsStatsStoreWrite else { return snapshot }
         guard fileURL.isFileURL else {
             throw LocalFile.Failure.notAFileURL(fileURL.scheme ?? "no scheme")
         }

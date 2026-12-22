@@ -545,7 +545,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "doc.on.doc",
                     title: L10n.tr("Use transcripts with Antigravity, Claude Code, and Codex"),
-                    detail: L10n.tr("Click Copy for agent on any recording, or click Connect below with no terminal required. The Ramble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link.")
+                    detail: L10n.tr("Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask.")
                 )
                 BlockDivider(inset: 44)
                 BlockCell {

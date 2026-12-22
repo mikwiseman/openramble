@@ -72,12 +72,11 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
             keyboardContainer: rig.group,
             autoCopy: { _ in }
         )
+        XCTAssertEqual(relaunched.interruptedToOpen, draftID)
         await relaunched.modelBecameReady(at: rig.root)
 
-        XCTAssertEqual(relaunched.pendingRecoveryDrafts.map(\.id), [draftID])
-
-        await relaunched.recoverCrashDraft(draftID)
-        XCTAssertTrue(relaunched.pendingRecoveryDrafts.isEmpty)
+        // Written by itself: nobody has to ask for it.
+        XCTAssertTrue(relaunched.crashRecoveryStore.loadAll().isEmpty)
         XCTAssertNotNil(rig.store.take(draftID))
         XCTAssertEqual(rig.store.take(draftID)?.state, .written)
     }
@@ -334,7 +333,7 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         let take = Take(duration: 12, text: verbatim, state: .written)
         rig.store.insert(take)
 
-        for recipe in ShapeRecipe.builtIn {
+        for recipe in ShapeRecipe.offered(withLanguageModel: false) {
             let shaped = await rig.dictation.shapeTake(take.id, recipe: recipe, intelligence: nil)
             XCTAssertNotNil(shaped)
             XCTAssertEqual(shaped?.original, verbatim, "Clean Verbatim original must never be overwritten")
@@ -352,133 +351,42 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertNil(reverted.shapeRecipeID)
     }
 
-    // MARK: - #10 Zero-Cloud Continuity Pack (.ramblepack)
+    /// Making a text shorter takes a language model. Without one the dictation
+    /// must stay as it was, not show the original under the name of a recipe.
+    func testAShapeThatNeededAModelAndFailedChangesNothing() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let take = Take(duration: 4, text: "We ship on Friday, and Anna writes the notes.", state: .written)
+        rig.store.insert(take)
 
-    func testContinuityPackExportAndImportRoundTripsTakesFlagsWordsAndVoiceLock() throws {
-        let rootA = URL.temporaryDirectory.appending(path: "pack-a-\(UUID().uuidString)", directoryHint: .isDirectory)
-        let rootB = URL.temporaryDirectory.appending(path: "pack-b-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer {
-            try? FileManager.default.removeItem(at: rootA)
-            try? FileManager.default.removeItem(at: rootB)
-        }
-        try FileManager.default.createDirectory(at: rootA, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: rootB, withIntermediateDirectories: true)
+        let untouched = await rig.dictation.shapeTake(take.id, recipe: .shorten, intelligence: nil)
+        XCTAssertNil(untouched?.shaped, "nil is what makes the page say it failed")
+        XCTAssertNil(rig.store.take(take.id)?.shapedText)
+        XCTAssertNil(rig.store.take(take.id)?.shapeRecipeID)
 
-        let storeA = TakeStore(root: rootA.appending(path: "Takes"))
-        let wordsA = WordBook(fileURL: rootA.appending(path: "words.json"))
-        wordsA.add(spoken: "open ramble", written: "OpenRamble")
-        wordsA.addSnippet(trigger: "my link", expansion: "https://openramble.org")
-
-        var take = Take(duration: 8, text: "Deploy OpenRamble offline.", state: .written)
-        take.momentFlags = [MomentFlag(offsetSeconds: 3.5, label: "Key decision")]
-        take.shapedText = "- Deploy OpenRamble offline."
-        take.shapeRecipeID = ShapeRecipe.bullets.recipeID
-        storeA.insert(take)
-
-        let packURL = rootA.appending(path: "sync.ramblepack")
-        let sha = try ContinuityPackService.exportPack(
-            to: packURL,
-            store: storeA,
-            words: wordsA,
-            voiceLockProfile: nil
-        )
-        XCTAssertEqual(sha.count, 64)
-
-        let storeB = TakeStore(root: rootB.appending(path: "Takes"))
-        let wordsB = WordBook(fileURL: rootB.appending(path: "words.json"))
-        let report = try ContinuityPackService.importPack(from: packURL, into: storeB, words: wordsB)
-        XCTAssertEqual(report.takesAdded, 1)
-        XCTAssertEqual(report.wordsAdded, 2)
-
-        let imported = try XCTUnwrap(storeB.take(take.id))
-        XCTAssertEqual(imported.text, take.text)
-        XCTAssertEqual(imported.momentFlags?.count, 1)
-        XCTAssertEqual(imported.shapedText, take.shapedText)
-        XCTAssertEqual(wordsB.entries.map(\.written), ["OpenRamble"])
-        XCTAssertEqual(wordsB.snippets.map(\.trigger), ["my link"])
-
-        // Second import deduplicates takes cleanly.
-        let secondReport = try ContinuityPackService.importPack(from: packURL, into: storeB, words: wordsB)
-        XCTAssertEqual(secondReport.takesAdded, 0)
-        XCTAssertEqual(storeB.takes.count, 1)
+        _ = await rig.dictation.shapeTake(take.id, recipe: .bullets, intelligence: nil)
+        let bullets = try XCTUnwrap(rig.store.take(take.id)?.shapedText)
+        _ = await rig.dictation.shapeTake(take.id, recipe: .shorten, intelligence: nil)
+        XCTAssertEqual(rig.store.take(take.id)?.shapedText, bullets, "what was on the page stays")
+        XCTAssertEqual(rig.store.take(take.id)?.shapeRecipeID, ShapeRecipe.bullets.recipeID)
     }
 
-    // MARK: - #11 Local Markdown Vault Auto-Export
+    /// Notes are not written any more. The ones there are must survive every
+    /// save of the take they belong to.
+    func testNotesOfAnEarlierVersionAreKept() throws {
+        let root = URL.temporaryDirectory.appending(path: "notes-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = TakeStore(root: root)
+        var take = Take(duration: 60, text: "We agreed to ship on Tuesday.", state: .written)
+        take.manualNotes = [ManualNoteBullet(text: "Beta launch date", offsetSeconds: 5)]
+        store.insert(take)
 
-    func testMarkdownVaultExportsOneFilePerTakeAndDailyLogAndSkipsGhostMode() throws {
-        let vaultDir = URL.temporaryDirectory.appending(path: "vault-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: vaultDir) }
-        try FileManager.default.createDirectory(at: vaultDir, withIntermediateDirectories: true)
-
-        var take = Take(
-            recordedAt: Date(timeIntervalSince1970: 1_800_000_000),
-            duration: 42,
-            text: "Ship the offline markdown vault exporter.",
-            state: .written
-        )
-        take.momentFlags = [MomentFlag(offsetSeconds: 12, label: "Launch gate")]
-        take.shapedText = "- Ship the offline markdown vault exporter."
-        take.shapeRecipeID = ShapeRecipe.bullets.recipeID
-
-        let singleURL = try XCTUnwrap(MarkdownVaultExporter.export(
-            take: take,
-            to: vaultDir,
-            config: MarkdownVaultConfig(layout: .oneFilePerTake),
-            ghostMode: .inactive
-        ))
-        let singleData = try LocalFile.read(singleURL)
-        let singleMarkdown = String(decoding: singleData, as: UTF8.self)
-        XCTAssertTrue(singleMarkdown.contains("Ship the offline markdown vault exporter."))
-        XCTAssertTrue(singleMarkdown.contains("Launch gate"))
-
-        let dailyURL = try XCTUnwrap(MarkdownVaultExporter.export(
-            take: take,
-            to: vaultDir,
-            config: MarkdownVaultConfig(layout: .dailyVoiceLog),
-            ghostMode: .inactive
-        ))
-        XCTAssertTrue(dailyURL.lastPathComponent.hasSuffix(".md"))
-
-        // Ghost mode strictly writes nothing.
-        let ghostResult = try MarkdownVaultExporter.export(
-            take: take,
-            to: vaultDir,
-            config: MarkdownVaultConfig(layout: .oneFilePerTake),
-            ghostMode: .active
-        )
-        XCTAssertNil(ghostResult)
-    }
-
-    // MARK: - #14 In-Person Hybrid Meeting Notepad
-
-    func testHybridMeetingNotepadBlendsManualBulletsAndFlagsWithTranscript() {
-        var take = Take(
-            duration: 60,
-            text: "We agreed to ship beta next Tuesday. Elena will verify the iOS keyboard tests.",
-            state: .written
-        )
-        take.manualNotes = [
-            ManualNoteBullet(text: "Beta launch date", offsetSeconds: 5),
-            ManualNoteBullet(text: "Keyboard verification owner", offsetSeconds: 30),
-        ]
-        take.momentFlags = [
-            MomentFlag(offsetSeconds: 6, label: "Tuesday confirmed"),
-        ]
-        let words = [
-            TimedWord(text: "We", start: 1, end: 1.5),
-            TimedWord(text: "agreed", start: 1.6, end: 2.2),
-            TimedWord(text: "to", start: 2.3, end: 2.6),
-            TimedWord(text: "ship", start: 2.7, end: 3.1),
-            TimedWord(text: "beta", start: 3.2, end: 3.8),
-            TimedWord(text: "next", start: 3.9, end: 4.3),
-            TimedWord(text: "Tuesday.", start: 4.4, end: 5.1),
-        ]
-
-        let blended = HybridTakeBlender.blend(take: take, timedWords: words)
-        XCTAssertEqual(blended.anchoredSections.count, 2)
-        XCTAssertTrue(blended.markdown.contains("Beta launch date"))
-        XCTAssertTrue(blended.markdown.contains("Tuesday confirmed"))
-        XCTAssertTrue(blended.markdown.contains("Keyboard verification owner"))
+        var changed = try XCTUnwrap(TakeStore(root: root).take(take.id))
+        XCTAssertEqual(changed.manualNotes, take.manualNotes)
+        changed.text = "We agreed to ship on Wednesday."
+        let reopened = TakeStore(root: root)
+        reopened.update(changed)
+        XCTAssertEqual(TakeStore(root: root).take(take.id)?.manualNotes, take.manualNotes)
     }
 
     // MARK: - #18 Apple Watch Standalone Capture & CarPlay 2-Block Hands-Free
@@ -817,67 +725,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(TakeList.flagged(rig.store.takes).map(\.id), [flaggedTake.id])
     }
 
-    // MARK: - #22 'Ask My Rambles' Local Semantic Recall
-
-    func testAskMyRamblesReturnsRankedAnswersWithAudioCitationChips() throws {
-        let root = URL.temporaryDirectory.appending(path: "recall-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let store = TakeStore(root: root)
-
-        let k8sTake = Take(
-            duration: 30,
-            text: "We decided to deploy the Kubernetes cluster on Monday morning with zero downtime.",
-            state: .written
-        )
-        let groceryTake = Take(
-            duration: 10,
-            text: "Buy coffee beans and oat milk on the way home.",
-            state: .written
-        )
-        store.insert(k8sTake)
-        store.insert(groceryTake)
-        store.setTimes([
-            TimedWord(text: "We", start: 0.5, end: 0.8),
-            TimedWord(text: "decided", start: 1.0, end: 1.5),
-            TimedWord(text: "to", start: 1.6, end: 1.8),
-            TimedWord(text: "deploy", start: 2.0, end: 2.6),
-            TimedWord(text: "the", start: 2.7, end: 2.9),
-            TimedWord(text: "Kubernetes", start: 12.2, end: 13.0),
-            TimedWord(text: "cluster", start: 13.1, end: 13.8),
-            TimedWord(text: "Monday", start: 14.0, end: 14.6),
-        ], for: k8sTake.id)
-
-        let response = RambleRecallService.ask(query: "Kubernetes deployment Monday", in: store)
-        XCTAssertFalse(response.hits.isEmpty)
-        XCTAssertEqual(response.hits.first?.documentID, k8sTake.id)
-        let citation = try XCTUnwrap(response.hits.first?.citations.first)
-        XCTAssertEqual(citation.formattedTimestamp, "[00:12]")
-        XCTAssertEqual(citation.startSeconds, 12.2, accuracy: 0.1)
-        XCTAssertFalse(response.answerSummary.isEmpty)
-    }
-
-    // MARK: - #23 Ghost Mode & #26 Spoken Action Reminder Pin
-
-    func testGhostModeWritesZeroBytesToTakeStoreCrashStoreAndStats() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        rig.dictation.ghostModeEnabled = true
-        await rig.engine.say("Confidential board note never written to disk.")
-
-        await rig.dictation.start()
-        XCTAssertTrue(rig.dictation.isRecording)
-        XCTAssertTrue(rig.store.takes.isEmpty, "Ghost mode must never insert into TakeStore")
-        XCTAssertTrue(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
-
-        await rig.dictation.finish()
-        XCTAssertTrue(rig.store.takes.isEmpty, "Ghost mode leaves TakeStore completely empty")
-        let audioFiles = (try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? []
-        XCTAssertTrue(audioFiles.isEmpty, "Ghost mode leaves zero audio files in TakeStore")
-        XCTAssertEqual(rig.dictation.statsSnapshot.totalTakes, 0, "Ghost mode skips stats store")
-        XCTAssertTrue(rig.dictation.stageResult?.text.contains("Confidential board note") == true)
-        XCTAssertTrue(rig.dictation.ghostPersistenceAudit().isZeroTraceVerified)
-    }
-
     func testKeepDictationsNeverWritesZeroCrashRecoveryCheckpoints() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
@@ -909,82 +756,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertTrue(rig.store.takes.isEmpty)
         XCTAssertTrue(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: rig.dictation.crashRecoveryStore.indexURL.path))
-    }
-
-    func testGhostModeBlocksPersistentContinuationAndWatchImport() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        rig.dictation.watchesQuietWhileRecording = false
-
-        // Record one normal take before turning Ghost Mode on.
-        await rig.engine.say("Baseline persisted note.")
-        await rig.dictation.start()
-        await rig.dictation.finish()
-        let original = try XCTUnwrap(rig.store.takes.last)
-        let beforeAudioFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
-        XCTAssertEqual(rig.store.takes.count, 1)
-
-        // Enable Ghost Mode: continuation and Watch import must not persist takes or audio segments.
-        rig.dictation.ghostModeEnabled = true
-        let withinWindow = original.recordedAt.addingTimeInterval(60)
-        XCTAssertFalse(rig.dictation.canContinue(original), "Ghost Mode must disallow continuing a persisted take")
-        XCTAssertNil(rig.dictation.latestContinuableTake(at: withinWindow))
-
-        await rig.engine.say("Sensitive ghost continuation never saved.")
-        await rig.dictation.continueRecording(original.id)
-        XCTAssertEqual(rig.dictation.phase, .idle)
-        XCTAssertNil(rig.dictation.continuingID)
-        XCTAssertNil(rig.store.take(original.id)?.pendingContinuation)
-        XCTAssertEqual(rig.store.take(original.id)?.text, original.text)
-        let afterContinueFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
-        XCTAssertEqual(afterContinueFiles, beforeAudioFiles, "Ghost Mode must write zero continuation audio files")
-
-        // Watch clip intake while Ghost Mode is enabled must not insert into TakeStore or copy audio.
-        let inbox = rig.root.appending(path: "WatchGhostInbox", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        let clipURL = inbox.appending(path: "watch-ghost.wav")
-        try writeTone(to: clipURL, seconds: 2.0)
-        let metadata = WatchTransferMetadata(
-            clipID: UUID(),
-            recordedAt: Date(timeIntervalSince1970: 1_800_000_500),
-            durationSeconds: 2.0,
-            flaggedOffsets: [0.5]
-        )
-        let imported = await rig.dictation.importWatchClip(at: clipURL, metadata: metadata)
-        XCTAssertNil(imported, "Ghost Mode must not import persistent Watch takes")
-        XCTAssertEqual(rig.store.takes.count, 1)
-        let afterWatchFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
-        XCTAssertEqual(afterWatchFiles, beforeAudioFiles, "Ghost Mode must copy zero Watch audio into TakeStore")
-        XCTAssertTrue(rig.dictation.ghostPersistenceAudit().isZeroTraceVerified)
-
-        // continueLastTake in Ghost Mode starts a fresh RAM-only ghost recording rather than appending.
-        await rig.engine.say("Fresh ghost ramble from CarPlay or intent.")
-        await rig.dictation.continueLastTake(at: withinWindow)
-        XCTAssertTrue(rig.dictation.isRecording)
-        XCTAssertNil(rig.dictation.continuingID)
-        await rig.dictation.finish()
-        XCTAssertEqual(rig.store.takes.count, 1)
-        XCTAssertEqual(rig.store.take(original.id)?.text, original.text)
-        let afterRollingFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
-        XCTAssertEqual(afterRollingFiles, beforeAudioFiles)
-        XCTAssertTrue(rig.dictation.stageResult?.text.contains("Fresh ghost ramble") == true)
-    }
-
-    func testSpokenReminderExtractorDetectsEnglishAndRussianActionReminders() throws {
-        let english = SpokenReminderExtractor.extract(
-            from: "Great meeting today. Remind me to send the revised contract tomorrow at 3 pm. Also don't forget to call Alex tonight."
-        )
-        XCTAssertEqual(english.count, 2)
-        XCTAssertTrue(english[0].title.lowercased().contains("send the revised contract"))
-        XCTAssertNotNil(english[0].timeHint)
-        XCTAssertTrue(english[1].title.lowercased().contains("call alex"))
-
-        let russian = SpokenReminderExtractor.extract(
-            from: "Обсудили релиз. Напомни мне отправить презентацию завтра в 11:00."
-        )
-        XCTAssertEqual(russian.count, 1)
-        XCTAssertTrue(russian[0].title.lowercased().contains("отправить презентацию"))
-        XCTAssertNotNil(russian[0].timeHint)
     }
 }
 

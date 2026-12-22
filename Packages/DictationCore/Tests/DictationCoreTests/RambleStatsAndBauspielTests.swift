@@ -49,14 +49,6 @@ final class RambleStatsAndBauspielTests: XCTestCase {
         XCTAssertEqual(snapshot.currentDailyStreak(asOf: makeDay(2026, 12, 21), calendar: utcCalendar), 3)
         XCTAssertEqual(snapshot.longestDailyStreak(calendar: utcCalendar), 3)
 
-        // Ghost Mode refuses to write to disk!
-        let ghostResult = try store.record(
-            RambleTakeMetrics(wordCount: 500, audioSeconds: 60, recordedAt: makeDay(2026, 12, 21)),
-            ghostMode: .active,
-            calendar: utcCalendar
-        )
-        XCTAssertEqual(ghostResult.totalTakes, 3)
-        XCTAssertEqual(store.load().totalWords, 530)
     }
 
     func testBauspielSculptureLayoutIsDeterministicBoundedAndNonOverlapping() {

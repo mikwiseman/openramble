@@ -43,32 +43,81 @@ final class ShapeItRecipesTests: XCTestCase {
         XCTAssertEqual(standalone.cleanedText, "As a bullet list.")
     }
 
-    func testDeterministicRecipeShaperProducesCleanOfflineStructures() {
-        let source = "We need to ship v1.4 on Friday. Also check the AudioRoutingPolicy tests. Please email the beta testers with the changelog."
+    func testWithoutALanguageModelNothingIsOfferedThatWouldDropWhatWasSaid() {
+        XCTAssertEqual(ShapeRecipe.offered(withLanguageModel: false), [.bullets, .actionItems, .spec, .email, .post])
+        XCTAssertEqual(ShapeRecipe.offered(withLanguageModel: true), ShapeRecipe.builtIn)
 
-        let bullets = DeterministicRecipeShaper.shape(source, recipe: .bullets)
-        XCTAssertTrue(bullets.contains("- We need to ship v1.4 on Friday."))
-        XCTAssertTrue(bullets.contains("- Check the AudioRoutingPolicy tests.") || bullets.contains("- check the AudioRoutingPolicy tests."))
+        let said = "The room is booked. We meet at ten. Anna brings the contract."
+        for recipe in ShapeRecipe.offered(withLanguageModel: false) {
+            let shaped = DeterministicRecipeShaper.shape(said, recipe: recipe)
+            for words in ["The room is booked", "We meet at ten", "Anna brings the contract"] {
+                XCTAssertTrue(shaped.contains(words), "\(recipe.recipeID) lost: \(words)")
+            }
+        }
+        XCTAssertEqual(DeterministicRecipeShaper.shape(said, recipe: .shorten), said)
+    }
 
-        let actions = DeterministicRecipeShaper.shape(source, recipe: .actionItems)
-        XCTAssertTrue(actions.contains("- [ ] "))
-        XCTAssertTrue(actions.contains("email the beta testers"))
+    func testAListHasOneLineForEachThingSaid() {
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape("We ship on Friday. Also, check the tests. And then rest!", recipe: .bullets),
+            "- We ship on Friday\n- Check the tests\n- Rest!"
+        )
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape("Milk, eggs, and bread.", recipe: .bullets),
+            "- Milk\n- Eggs\n- Bread"
+        )
+        XCTAssertEqual(DeterministicRecipeShaper.shape("Молоко, яйца и хлеб", recipe: .bullets), "- Молоко, яйца и хлеб")
+        // Two parts are one thought, not a list.
+        XCTAssertEqual(DeterministicRecipeShaper.shape("However, I agree.", recipe: .bullets), "- However, I agree")
+    }
 
-        let email = DeterministicRecipeShaper.shape(source, recipe: .email)
-        XCTAssertTrue(email.hasPrefix("Hi,"))
-        XCTAssertTrue(email.contains("Best,"))
+    func testTasksArePickedByWhatIsToBeDone() {
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape(
+                "The latest version is out. We need to call Anna. Send the invoice and book the room, then email Petr.",
+                recipe: .actionItems
+            ),
+            "- [ ] We need to call Anna\n- [ ] Send the invoice\n- [ ] Book the room\n- [ ] Email Petr"
+        )
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape(
+                "Это надолго. Надо позвонить Анне и отправить счёт. Встреча прошла хорошо.",
+                recipe: .actionItems
+            ),
+            "- [ ] Надо позвонить Анне\n- [ ] Отправить счёт"
+        )
+        // Nothing in it is a task: the person asked for tasks, so each thought is one.
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape("Milk for Monday. Bread for Tuesday.", recipe: .actionItems),
+            "- [ ] Milk for Monday\n- [ ] Bread for Tuesday"
+        )
+    }
 
-        let ruEmail = DeterministicRecipeShaper.shape("Нужно перенести созвон на завтра в три часа.", recipe: .email)
-        XCTAssertTrue(ruEmail.hasPrefix("Привет,"))
+    func testASpecHasNoHeadingsInALanguageThatWasNotSpoken() {
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape(
+                "Новый экран входа. Сейчас на нём шесть полей. Нужно оставить два.", recipe: .spec
+            ),
+            "# Новый экран входа\n\n- Сейчас на нём шесть полей\n\n- [ ] Нужно оставить два"
+        )
+        let long = String(repeating: "very ", count: 20) + "long."
+        XCTAssertEqual(DeterministicRecipeShaper.shape(long, recipe: .spec), long)
+    }
 
-        let spec = DeterministicRecipeShaper.shape(source, recipe: .spec)
-        XCTAssertTrue(spec.contains("# Summary"))
-        XCTAssertTrue(spec.contains("## "))
+    func testAnEmailGreetsOnlyInTheLanguageThatWasSpoken() {
+        func email(_ text: String) -> String { DeterministicRecipeShaper.shape(text, recipe: .email) }
+        XCTAssertEqual(email("The invoice is attached."), "Hi,\n\nThe invoice is attached.\n\nBest,")
+        XCTAssertEqual(email("Hi Anna, the invoice is attached."), "Hi Anna, the invoice is attached.\n\nBest,")
+        XCTAssertTrue(email("Highlights of the week are attached.").hasPrefix("Hi,\n\nHighlights"))
+        XCTAssertEqual(email("Созвон перенесли на завтра."), "Привет,\n\nСозвон перенесли на завтра.\n\nСпасибо,")
+        XCTAssertEqual(email("Зустріч перенесли на завтра о третій."), "Зустріч перенесли на завтра о третій.")
+        XCTAssertEqual(email("Die Rechnung für März hängt an."), "Die Rechnung für März hängt an.")
+    }
 
-        let longText = "First sentence states the main decision clearly. Second sentence gives background context that is optional. Third sentence adds extra filler commentary about yesterday. Fourth sentence says we must deploy tomorrow morning."
-        let shortened = DeterministicRecipeShaper.shape(longText, recipe: .shorten)
-        XCTAssertLessThan(shortened.count, longText.count)
-        XCTAssertTrue(shortened.contains("First sentence"))
+    func testShorterLeavesTheTextAloneWithoutAModel() async {
+        let shaped = await RambleShaper.shape("One. Two.", recipe: .shorten, intelligence: nil)
+        XCTAssertNil(shaped.shaped)
+        XCTAssertEqual(shaped.activeText, "One. Two.")
     }
 
     func testTwoLayerShapedRambleAlwaysPreservesUntouchedOriginalAndFallsBackCleanly() async {

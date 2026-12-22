@@ -218,14 +218,6 @@ private struct GeneralSettings: View {
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Dot at the text cursor"),
-                    symbol: "cursorarrow.rays",
-                    hint: L10n.tr("Shows where your words will land while you dictate."),
-                    isOn: $state.cursorLandingDotEnabled,
-                    default: SettingsDefaults.cursorLandingDotEnabled
-                )
-                BlockDivider(inset: 54)
-                toggleRow(
                     L10n.tr("Stay with the first app"),
                     symbol: "lock.rectangle",
                     hint: L10n.tr("Your words go to the app you started in, even if you click another window to read."),
@@ -835,21 +827,8 @@ private struct ShortcutsSettings: View {
                 }
                 .accessibilityHint(L10n.tr("Marks this moment in a dictation or a recording"))
                 BlockDivider(inset: 54)
-                BlockRow(
-                    title: L10n.tr("Dictate as bullet points"),
-                    symbol: "sparkles",
-                    isChanged: state.shapeDictationShortcut != SettingsDefaults.shapeDictationShortcut,
-                    revert: { state.shapeDictationShortcut = SettingsDefaults.shapeDictationShortcut }
-                ) {
-                    ShortcutRecorder(
-                        shortcut: $state.shapeDictationShortcut,
-                        reserved: reservedShortcuts(except: \.shapeDictationShortcut)
-                    )
-                }
-                .accessibilityHint(L10n.tr("Starts hands-free dictation and turns what you say into bullet points"))
+                HardwareTriggersRow(controller: state.hardwareTriggers)
             }
-
-            HardwareTriggersSection(controller: state.hardwareTriggers)
         }
     }
 
@@ -862,7 +841,6 @@ private struct ShortcutsSettings: View {
             (\.recordingShortcut, L10n.tr("Record")),
             (\.screenRecordingShortcut, L10n.tr("Record screen")),
             (\.momentFlagShortcut, L10n.tr("Flag this moment")),
-            (\.shapeDictationShortcut, L10n.tr("Dictate as bullet points")),
         ]
         var reserved: [KeyCombination: String] = [:]
         for (path, name) in all where path != own {
@@ -923,50 +901,50 @@ private struct IntegrationsSettings: View {
 
             SendItSettingsSection(state: state)
 
-            MarkdownVaultSettingsSection(state: state)
-
-            ContinuityPackSettingsSection(state: state)
-
             CommandLineToolSettings()
         }
     }
 }
 
-private struct HardwareTriggersSection: View {
+/// One row for what can start a dictation besides the keyboard.
+private struct HardwareTriggersRow: View {
     @ObservedObject var controller: HardwareTriggerController
 
+    private var mouse: Binding<Bool> {
+        Binding(get: { controller.isMouseSideButtonsEnabled }, set: { controller.setMouseSideButtonsEnabled($0) })
+    }
+
+    private var clicker: Binding<Bool> {
+        Binding(get: { controller.isBluetoothClickerEnabled }, set: { controller.setBluetoothClickerEnabled($0) })
+    }
+
+    private var chosen: String {
+        let names = [
+            mouse.wrappedValue ? L10n.tr("Mouse side buttons") : nil,
+            clicker.wrappedValue ? L10n.tr("Bluetooth clicker") : nil,
+        ].compactMap(\.self)
+        return names.isEmpty ? L10n.tr("Off") : names.joined(separator: ", ")
+    }
+
+    private var detail: String? {
+        let lines = [
+            mouse.wrappedValue
+                ? L10n.tr("Hold Back or Forward to dictate. While this is on, they no longer go back and forward.") : nil,
+            clicker.wrappedValue
+                ? L10n.tr("Its Page Up button starts hands-free dictation. Press it again to finish.") : nil,
+        ].compactMap(\.self)
+        return lines.isEmpty ? nil : lines.joined(separator: " ")
+    }
+
     var body: some View {
-        BlockSection(
-            L10n.tr("Mouse and clicker"),
-            footer: L10n.tr("The left, right, and middle buttons work as usual.")
-        ) {
-            BlockRow(
-                title: L10n.tr("Mouse side buttons"),
-                detail: L10n.tr("Hold Back to dictate, or Forward to dictate as bullet points. While this is on, they no longer go back and forward."),
-                symbol: "computermouse"
-            ) {
-                Toggle("", isOn: Binding(
-                    get: { controller.isMouseSideButtonsEnabled },
-                    set: { controller.setMouseSideButtonsEnabled($0) }
-                ))
-                .labelsHidden()
-                .toggleStyle(BlockSwitchStyle())
-                .accessibilityLabel(L10n.tr("Mouse side buttons"))
+        BlockRow(title: L10n.tr("Mouse and clicker"), detail: detail, symbol: "computermouse") {
+            Menu(chosen) {
+                Toggle(L10n.tr("Mouse side buttons"), isOn: mouse)
+                Toggle(L10n.tr("Bluetooth clicker"), isOn: clicker)
             }
-            BlockDivider(inset: 54)
-            BlockRow(
-                title: L10n.tr("Bluetooth clicker"),
-                detail: L10n.tr("Its Page Up button starts hands-free dictation. Press it again to finish."),
-                symbol: "dot.radiowaves.left.and.right"
-            ) {
-                Toggle("", isOn: Binding(
-                    get: { controller.isBluetoothClickerEnabled },
-                    set: { controller.setBluetoothClickerEnabled($0) }
-                ))
-                .labelsHidden()
-                .toggleStyle(BlockSwitchStyle())
-                .accessibilityLabel(L10n.tr("Bluetooth clicker"))
-            }
+            .fixedSize()
+            .accessibilityLabel(L10n.tr("Mouse and clicker"))
+            .accessibilityValue(chosen)
         }
     }
 }
@@ -994,135 +972,6 @@ private struct SendItSettingsSection: View {
                     .accessibilityLabel(L10n.tr("“Send it” in %@", rule.displayName))
                 }
             }
-        }
-    }
-}
-
-private struct MarkdownVaultSettingsSection: View {
-    @ObservedObject var state: AppState
-
-    var body: some View {
-        BlockSection(
-            L10n.tr("Markdown files"),
-            footer: L10n.tr("Saves every finished dictation and recording as a Markdown file, for Obsidian or any other app. Nothing is saved in Ghost mode.")
-        ) {
-            BlockRow(
-                title: L10n.tr("Save to a folder"),
-                symbol: "doc.plaintext",
-                isChanged: state.markdownVaultEnabled != SettingsDefaults.markdownVaultEnabled,
-                revert: { state.markdownVaultEnabled = SettingsDefaults.markdownVaultEnabled }
-            ) {
-                Toggle("", isOn: $state.markdownVaultEnabled)
-                    .labelsHidden()
-                    .toggleStyle(BlockSwitchStyle())
-                    .disabled(state.markdownVaultPath == nil)
-                    .accessibilityLabel(L10n.tr("Save to a folder"))
-            }
-            BlockDivider(inset: 54)
-            BlockRow(
-                title: L10n.tr("Folder"),
-                detail: state.markdownVaultPath ?? L10n.tr("No folder chosen"),
-                symbol: "folder"
-            ) {
-                HStack(spacing: 8) {
-                    Button(L10n.tr("Choose…"), action: pickVaultFolder)
-                        .buttonStyle(SoftButtonStyle())
-                    if state.markdownVaultPath != nil {
-                        Button(L10n.tr("Clear")) {
-                            state.clearMarkdownVaultDirectory()
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                    }
-                }
-            }
-            BlockDivider(inset: 54)
-            BlockRow(
-                title: L10n.tr("How to save"),
-                symbol: "list.bullet.rectangle"
-            ) {
-                Picker("", selection: $state.markdownVaultConfig.layout) {
-                    Text(L10n.tr("One file per dictation")).tag(MarkdownVaultLayout.oneFilePerTake)
-                    Text(L10n.tr("One file per day")).tag(MarkdownVaultLayout.dailyVoiceLog)
-                }
-                .labelsHidden()
-                .frame(width: 220)
-            }
-            BlockDivider(inset: 54)
-            BlockRow(
-                title: L10n.tr("Obsidian links"),
-                detail: L10n.tr("Writes links to audio as ![[file]] instead of ordinary Markdown links."),
-                symbol: "link"
-            ) {
-                Toggle("", isOn: $state.markdownVaultConfig.useObsidianWikilinks)
-                    .labelsHidden()
-                    .toggleStyle(BlockSwitchStyle())
-                    .accessibilityLabel(L10n.tr("Obsidian links"))
-            }
-        }
-    }
-
-    private func pickVaultFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        state.chooseMarkdownVaultDirectory(url)
-        state.markdownVaultEnabled = true
-    }
-}
-
-private struct ContinuityPackSettingsSection: View {
-    @ObservedObject var state: AppState
-    @State private var statusMessage: String?
-
-    var body: some View {
-        BlockSection(
-            L10n.tr("Move to another device"),
-            footer: L10n.tr("One file with your recent dictations and flags, your dictionary, your snippets, and your voice profile. The sound is not included. Anyone who has the file can read it, so keep it to your own devices.")
-        ) {
-            BlockRow(
-                title: L10n.tr("Between Mac and iPhone"),
-                detail: statusMessage,
-                symbol: "shippingbox"
-            ) {
-                HStack(spacing: 8) {
-                    Button(L10n.tr("Export…"), action: exportPack)
-                        .buttonStyle(SoftButtonStyle())
-                    Button(L10n.tr("Import…"), action: importPack)
-                        .buttonStyle(SoftButtonStyle())
-                }
-            }
-        }
-    }
-
-    private func exportPack() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "OpenRamble.ramblepack"
-        panel.allowedContentTypes = [UTType(filenameExtension: ContinuityBundle.fileExtension) ?? .data]
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            _ = try state.exportContinuityBundle(to: url)
-            statusMessage = L10n.tr("The file is saved.")
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-        } catch {
-            statusMessage = error.localizedDescription
-        }
-    }
-
-    private func importPack() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [UTType(filenameExtension: ContinuityBundle.fileExtension) ?? .data]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            statusMessage = try state.importContinuityBundle(from: url).message
-        } catch {
-            statusMessage = error.localizedDescription
         }
     }
 }
@@ -1209,6 +1058,22 @@ private struct PrivacySettings: View {
     @State private var showAccessibilityRepairConfirmation = false
     @State private var isSavingReport = false
     @State private var reportSaveFailed = false
+    @State private var exportProblem: String?
+
+    private func exportDictations() {
+        guard let text = state.dictationsAsMarkdown() else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.nameFieldStringValue = MarkdownExport.fileNameForAll()
+        panel.canCreateDirectories = true
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try Data(text.utf8).write(to: url, options: .atomic)
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            } catch { exportProblem = error.localizedDescription }
+        }
+    }
 
     private func saveErrorReport() {
         let panel = NSSavePanel()
@@ -1233,24 +1098,6 @@ private struct PrivacySettings: View {
 
     var body: some View {
         BlockPage {
-            BlockSection(
-                L10n.tr("Ghost mode"),
-                footer: L10n.tr("While Ghost mode is on, a dictation leaves nothing behind: nothing goes to History, drafts, Markdown files, Spotlight, or your numbers. Its sound is held in a temporary file and deleted as soon as the dictation ends.")
-            ) {
-                BlockRow(
-                    title: L10n.tr("Ghost mode"),
-                    detail: state.ghostModeEnabled
-                        ? L10n.tr("Active")
-                        : L10n.tr("Off. Dictations follow the History settings below."),
-                    symbol: "eye.slash"
-                ) {
-                    Toggle("", isOn: $state.ghostModeEnabled)
-                        .labelsHidden()
-                        .toggleStyle(BlockSwitchStyle())
-                        .accessibilityLabel(L10n.tr("Ghost mode"))
-                }
-            }
-
             BlockSection(
                 L10n.tr("History"),
                 footer: L10n.mac("Your dictations live in history, next to your recordings. Kept ones stay past the limit.")
@@ -1318,6 +1165,11 @@ private struct PrivacySettings: View {
                         Button { state.revealHistoryAudio() } label: { LabelText(L10n.tr("Show in Finder")) }
                             .buttonStyle(SoftButtonStyle())
                             .disabled(state.history.isEmpty)
+                        Button(L10n.tr("Export…"), action: exportDictations)
+                            .buttonStyle(SoftButtonStyle())
+                            .disabled(!state.history.contains { !$0.text.isEmpty })
+                            .help(L10n.tr("Export all dictations"))
+                            .accessibilityLabel(L10n.tr("Export all dictations"))
                         Button(L10n.tr("Delete all…"), role: .destructive) { showClearConfirmation = true }
                             .buttonStyle(QuietButtonStyle())
                             .disabled(state.history.isEmpty)
@@ -1458,6 +1310,14 @@ private struct PrivacySettings: View {
             Button(L10n.tr("OK"), role: .cancel) {}
         } message: {
             Text(L10n.tr("Try another location with available disk space."))
+        }
+        .alert(L10n.tr("Couldn’t save the file"), isPresented: Binding(
+            get: { exportProblem != nil },
+            set: { if !$0 { exportProblem = nil } }
+        )) {
+            Button(L10n.tr("OK"), role: .cancel) {}
+        } message: {
+            Text(verbatim: exportProblem ?? "")
         }
     }
 

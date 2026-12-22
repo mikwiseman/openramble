@@ -113,6 +113,8 @@ object NativeBridge {
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
     external fun nativePieceEnds(samples: FloatArray, from: Int): IntArray
+    external fun nativeQuietGain(samples: FloatArray): Float
+    external fun nativeRaise(samples: FloatArray, gain: Float)
     external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
     external fun nativeSpeakerOpen(modelPath: String, threads: Int): Long
     external fun nativeSpeakerClose(handle: Long)
@@ -120,11 +122,8 @@ object NativeBridge {
     external fun nativeSpeakerScan(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
     external fun nativeSpeakerBuildFddt(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
     external fun nativeApplyToneProfile(text: String, profile: String, protectedTerms: Array<String>): String
-    external fun nativeRecallQueryJson(documentsJson: String, query: String, limit: Int): String
-    external fun nativeRenderBauspielStatsSvg(statsJson: String, width: Int, height: Int): String
-    external fun nativeRenderMarkdownVaultTake(metaJson: String, transcript: String, dailyLog: Boolean): String
-    external fun nativeSealContinuityPackJson(payloadJson: String): String
-    external fun nativeVerifyContinuityPackJson(bundleJson: String): String
+    external fun nativeShape(text: String, recipe: String): String
+    external fun nativeFindJson(documentsJson: String, query: String): String
 
     fun engineVersion(): String {
         ensureLoaded()
@@ -151,6 +150,21 @@ object NativeBridge {
         return nativePieceEnds(samples, from)
     }
 
+    /**
+     * What a dictation is multiplied by for the engine alone: 1 unless the
+     * voice is quiet and the room quieter still. Voice Lock and the saved
+     * recording get the sound as the microphone heard it.
+     */
+    fun quietGain(samples: FloatArray): Float {
+        ensureLoaded()
+        return nativeQuietGain(samples)
+    }
+
+    /** Raises a piece of a dictation, in place, by [quietGain] of the whole. */
+    fun raise(samples: FloatArray, gain: Float) {
+        if (gain > 1f) nativeRaise(samples, gain)
+    }
+
     fun tailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): Pair<Int, Int> {
         ensureLoaded()
         val pair = nativeTailStart(totalSamples, segmentCounts, minTailSamples)
@@ -162,30 +176,18 @@ object NativeBridge {
         return nativeApplyToneProfile(text, profile, protectedTerms.toTypedArray())
     }
 
-    fun recallQueryJson(documentsJson: String, query: String, limit: Int): String {
+    /** The words of [text] in the shape [recipe], by the rules every app shares. */
+    fun shape(text: String, recipe: String): String {
         ensureLoaded()
-        return nativeRecallQueryJson(documentsJson, query, limit)
+        return nativeShape(text, recipe)
     }
 
-    fun renderBauspielStatsSvg(statsJson: String, width: Int, height: Int): String {
+    /** Everything that was said, searched by the rules every app shares. */
+    fun findJson(documentsJson: String, query: String): String {
         ensureLoaded()
-        return nativeRenderBauspielStatsSvg(statsJson, width, height)
+        return nativeFindJson(documentsJson, query)
     }
 
-    fun renderMarkdownVaultTake(metaJson: String, transcript: String, dailyLog: Boolean): String {
-        ensureLoaded()
-        return nativeRenderMarkdownVaultTake(metaJson, transcript, dailyLog)
-    }
-
-    fun sealContinuityPackJson(payloadJson: String): String {
-        ensureLoaded()
-        return nativeSealContinuityPackJson(payloadJson)
-    }
-
-    fun verifyContinuityPackJson(bundleJson: String): String {
-        ensureLoaded()
-        return nativeVerifyContinuityPackJson(bundleJson)
-    }
 }
 
 /**

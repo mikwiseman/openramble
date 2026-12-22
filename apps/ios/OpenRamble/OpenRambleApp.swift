@@ -53,10 +53,6 @@ struct OpenRambleApp: App {
                     if DictionarySyncLink.isDictionaryURL(url) {
                         app.importDictionaryURL(url)
                     } else if url.isFileURL {
-                        if url.pathExtension.lowercased() == ContinuityBundle.fileExtension {
-                            app.importContinuityPack(url)
-                            return
-                        }
                         if url.pathExtension.lowercased() == "json", app.importDictionaryFileIfValid(url) {
                             return
                         }
@@ -129,6 +125,7 @@ final class AppModel {
             recorder: Self.recorder(),
             voiceLockBackend: voiceLockBackend
         )
+        Task { await LiveActivityController.endLeftBehind() }
         if dictation.voiceLockEnabled, diarization.isReady {
             diarization.warmVoiceLockModel()
         }
@@ -158,6 +155,8 @@ final class AppModel {
                 MainActor.assumeIsolated {
                     self?.dictation.handleApplicationState(active: true)
                     self?.refreshComputePolicy()
+                    // Right after launch the system may not list them all yet.
+                    Task { await LiveActivityController.endLeftBehind() }
                 }
             },
             center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -221,23 +220,6 @@ final class AppModel {
         return true
     }
 
-    /// Imports a zero-cloud `.ramblepack` Continuity Pack from Files or AirDrop.
-    func importContinuityPack(_ url: URL) {
-        do {
-            let report = try ContinuityPackService.importPack(
-                from: url,
-                into: dictation.store,
-                words: words,
-                onVoiceLockProfile: { [dictation] profile in
-                    dictation.importVoiceLockProfile(profile)
-                }
-            )
-            dictation.showMessage(report.summary)
-        } catch {
-            dictation.showMessage(error.localizedDescription)
-        }
-    }
-
     /// Receives a dictionary + snippets bundle over Apple Continuity Handoff (zero cloud).
     func importHandoffDictionary(_ payload: Data) {
         do {
@@ -284,7 +266,13 @@ final class AppModel {
 
 /// Receives what UIKit hands the app outside SwiftUI; the model download's
 /// background events are handled beside the download, in ModelDownload.swift.
-final class AppDelegate: NSObject, UIApplicationDelegate {}
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Closed from the app switcher while it recorded: the recording is on
+    /// disk and is written at the next launch, but the card must go now.
+    func applicationWillTerminate(_ application: UIApplication) {
+        LiveActivityController.endAllBeforeClosing()
+    }
+}
 
 /// Observes `UITraitSceneCaptureState` without deprecated `UIScreen.main` APIs
 /// so screen recording and AirPlay mirroring cover dictated text automatically.

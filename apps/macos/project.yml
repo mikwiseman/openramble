@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.64.2"
-    CURRENT_PROJECT_VERSION: "131"
+    MARKETING_VERSION: "0.65.0"
+    CURRENT_PROJECT_VERSION: "132"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -168,16 +168,6 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
-          - CFBundleTypeName: OpenRamble Continuity Pack
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Owner
-            LSItemContentTypes: [is.waiwai.dictation.ramblepack]
-        UTImportedTypeDeclarations:
-          - UTTypeIdentifier: is.waiwai.dictation.ramblepack
-            UTTypeDescription: OpenRamble Continuity Pack
-            UTTypeConformsTo: [public.data]
-            UTTypeTagSpecification:
-              public.filename-extension: [ramblepack]
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]

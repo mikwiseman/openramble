@@ -131,32 +131,6 @@ class TakeStore(
         commit(updated)
     }
 
-    /**
-     * Adds takes made elsewhere and returns how many it took. Nothing already here gives way to them:
-     * under a limit they fill only what is still free, the newest first, and one older than [maxAgeMs]
-     * would be gone at the next take, so it does not come in at all.
-     */
-    @Synchronized
-    fun merge(
-        incoming: List<Take>,
-        maxCount: Int = 0,
-        maxAgeMs: Long? = null,
-        nowMs: Long = System.currentTimeMillis(),
-    ): Int {
-        // The Mac and the iPhone write ids in capitals, and a take can come back under another id.
-        val ids = _takes.value.mapTo(HashSet()) { it.id.lowercase() }
-        val known = _takes.value.mapTo(HashSet()) { it.text.trim() to it.createdAtMs / 1_000 }
-        val oldest = maxAgeMs?.let { nowMs - it } ?: Long.MIN_VALUE
-        val fresh = incoming
-            .sortedByDescending { it.createdAtMs }
-            .filter { it.createdAtMs >= oldest }
-            .filter { ids.add(it.id.lowercase()) && known.add(it.text.trim() to it.createdAtMs / 1_000) }
-        val free = if (maxCount > 0) (maxCount - _takes.value.size).coerceAtLeast(0) else fresh.size
-        val added = fresh.take(free)
-        if (added.isNotEmpty()) commit(_takes.value + added)
-        return added.size
-    }
-
     @Synchronized
     fun update(id: String, transform: (Take) -> Take) {
         if (isTemporary(id)) {

@@ -6,8 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
@@ -38,11 +36,13 @@ import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Notice
-import com.waiwai.openramble.model.Skyline
+import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.ToneStyle
 import com.waiwai.openramble.model.Wording
-import com.waiwai.openramble.ui.components.voiceBarHeight
+import com.waiwai.openramble.ui.components.ReedMotion
+import com.waiwai.openramble.ui.components.ReedPainter
+import com.waiwai.openramble.ui.components.reedPainter
 import com.waiwai.openramble.ui.theme.Bauspiel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +71,7 @@ class OpenRambleImeService : InputMethodService() {
     private var backspaceRepeater: Runnable? = null
 
     private var statusView: TextView? = null
-    private var skylineView: ImeSkylineView? = null
+    private var reedsView: ReedsView? = null
     private var recordButton: FrameLayout? = null
     private var recordFace: ImageView? = null
     private var discardButton: TextView? = null
@@ -80,7 +80,6 @@ class OpenRambleImeService : InputMethodService() {
     private var snippetsKey: TextView? = null
     private var recentKey: TextView? = null
     private var stylePillKey: TextView? = null
-    private var ghostSign: TextView? = null
     private var currentHostPackage: String? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
@@ -202,19 +201,6 @@ class OpenRambleImeService : InputMethodService() {
         updateStylePill(initialStyle)
         stripRow.addView(stylePill)
 
-        // Says that the next dictation is not kept. The switch itself is in the app.
-        val ghost = makeSoftKey(this, label(R.string.ghost_name), labelFont, 12f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(10f), 0, dp(10f), 0)
-            setTextColor(palette.onInk.toArgb())
-            (background as? GradientDrawable)?.setColor(palette.ink.toArgb())
-            visibility = if (container()?.ghostMode?.isActive?.value == true) View.VISIBLE else View.GONE
-        }
-        ghostSign = ghost
-        stripRow.addView(ghost)
-
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -240,12 +226,13 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val sky = ImeSkylineView(this, palette.live.toArgb(), rightToLeft).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(28f), dp(28f))
-            visibility = View.GONE
+        val reeds = ReedsView(this, reedPainter(palette, resources.displayMetrics.density, ink = palette.live.toArgb())).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(84f), dp(32f)).apply { bottomMargin = dp(6f) }
+            // In a right-to-left language the wind comes from the right.
+            scaleX = if (rightToLeft) -1f else 1f
         }
-        skylineView = sky
-        leftBox.addView(sky)
+        reedsView = reeds
+        leftBox.addView(reeds)
 
         val status = TextView(this).apply {
             text = label(R.string.ime_tap_to_speak)
@@ -532,8 +519,14 @@ class OpenRambleImeService : InputMethodService() {
                     val rec = mic == ImeMic.LISTENING
                     val inApp = mic == ImeMic.APP_PAUSED || mic == ImeMic.APP_RECORDING
                     discardButton?.visibility = if (rec) View.VISIBLE else View.INVISIBLE
-                    skylineView?.visibility = if (rec) View.VISIBLE else View.GONE
-                    skylineView?.updateHeights(ui.skylineHeights)
+                    reedsView?.show(
+                        when (mic) {
+                            ImeMic.LISTENING -> ReedField.Phase.LISTENING
+                            ImeMic.WRITING -> ReedField.Phase.WRITING
+                            else -> ReedField.Phase.RESTING
+                        },
+                        ui.level,
+                    )
 
                     recordFace?.let { face ->
                         if (face.isSelected != rec) {
@@ -594,11 +587,6 @@ class OpenRambleImeService : InputMethodService() {
                             else -> label(R.string.ime_tap_to_speak)
                         }
                     }
-                }
-            }
-            launch {
-                c.ghostMode.isActive.collect { on ->
-                    ghostSign?.visibility = if (on) View.VISIBLE else View.GONE
                 }
             }
             launch {
@@ -709,41 +697,29 @@ class OpenRambleImeService : InputMethodService() {
         return if (oneLine.length <= 32) oneLine else oneLine.take(31) + "…"
     }
 
-    /** The listening sign. In a right-to-left language the newest moment is on the left. */
-    private class ImeSkylineView(
-        context: Context,
-        color: Int,
-        private val rightToLeft: Boolean,
-    ) : View(context) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-        private var heights: List<Int> = List(Skyline.COLUMNS) { 1 }
-        private val rect = RectF()
+    /** The reeds, while the keyboard listens and writes. */
+    private class ReedsView(context: Context, private val painter: ReedPainter) : View(context) {
+        private val motion = ReedMotion(ReedField.Size.CAPSULE)
+        private val density = resources.displayMetrics.density
+        private var level = 0f
 
-        fun updateHeights(next: List<Int>) {
-            if (heights != next) {
-                heights = next
-                invalidate()
-            }
+        init {
+            visibility = GONE
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        fun show(phase: ReedField.Phase, level: Float) {
+            this.level = level
+            motion.turnTo(phase)
+            if (phase != ReedField.Phase.RESTING) visibility = VISIBLE
+            if (visibility == VISIBLE) postInvalidateOnAnimation()
         }
 
         override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val unit = minOf(width, height) / 8f
-            for (i in 0..2) {
-                val h = if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
-                    voiceBarHeight(heights, i)
-                } else {
-                    when (i) {
-                        0 -> 5f
-                        1 -> 8f
-                        else -> 6f
-                    }
-                }
-                val x = (if (rightToLeft) 2 - i else i) * unit * 3f
-                val y = (height - h * unit) / 2f
-                rect.set(x, y, x + 2 * unit, y + h * unit)
-                canvas.drawRoundRect(rect, unit, unit, paint)
-            }
+            motion.grow((width / density).toDouble(), (height / density).toDouble())
+            val more = motion.move(System.nanoTime(), level, still = !android.animation.ValueAnimator.areAnimatorsEnabled())
+            motion.field?.let { painter.draw(canvas, it) }
+            if (more) postInvalidateOnAnimation() else post { visibility = GONE }
         }
     }
 }

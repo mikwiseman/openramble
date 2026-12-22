@@ -37,7 +37,7 @@
 
       html { background: var(--tone); overscroll-behavior: none; }
       :root.is-win11:not(.solid) html,
-      :root.is-win11:not(.solid) body { background: transparent; }
+      :root.is-win11:not(.solid) body:not(.is-onboarding) { background: transparent; }
       body {
         margin: 0;
         min-height: 100vh;
@@ -154,11 +154,6 @@
         border-start-start-radius: 8px;
         border-end-start-radius: 8px;
       }
-      :root.is-win11:not(.solid) body.is-stage .content-scroll {
-        background:
-          radial-gradient(ellipse 56% 42% at 50% 100%, var(--aura) 0%, transparent 72%),
-          var(--page);
-      }
       body.is-onboarding .content-scroll {
         overflow: visible;
         padding: 0;
@@ -178,6 +173,16 @@
         gap: calc(5 * var(--grid));
         padding-bottom: calc(6 * var(--grid));
       }
+      /* The field is the whole window while the microphone is open. */
+      #stage-field {
+        scale: var(--toward) 1;
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; color: CanvasText;
+      }
+      #stage-field + main { position: relative; }
+      .stage.is-recording .stage-center { visibility: hidden; }
+      .stage.is-recording .stage-foot { background: none; }
+      .stage.is-recording #record-status { padding: 2px 10px; border-radius: 999px; background: var(--page); color: var(--ink); }
       .stage-top {
         display: flex;
         align-items: center;
@@ -213,11 +218,7 @@
         color: var(--ink);
         --icon: url(icons/ic-voice-lock-16.svg);
       }
-      .vl-chip[data-state="new-mic"] .vl-sign {
-        color: var(--grey);
-        --icon: url(icons/ic-voice-lock-open-16.svg);
-      }
-      .eye-btn[aria-pressed="true"] .il-eye { --icon: url(icons/il-eye-off.svg); }
+      .eye-btn.is-covered .il-eye { --icon: url(icons/il-eye-off.svg); }
       .teach {
         display: grid;
         gap: calc(3 * var(--grid));
@@ -327,25 +328,6 @@
         align-items: center;
         min-height: 44px;
       }
-      .last-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: calc(3 * var(--grid));
-        height: 40px;
-        padding-inline: 16px 6px;
-        border-radius: 999px;
-        font: var(--t-note);
-        color: var(--ink);
-      }
-      .last-chip .btn {
-        min-height: 28px;
-        height: 28px;
-        padding-inline: 14px;
-        font: var(--t-label-s);
-        border-radius: 999px;
-        box-shadow: none;
-      }
-      .last-chip .btn:hover { background: var(--soft-2); }
 
       /* ---------- history view ---------- */
       .history-bar {
@@ -355,9 +337,14 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
         padding-block: 4px 12px;
       }
+      /* the page itself, so the rows go out under the bar and not through it */
+      .history-bar::before {
+        content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--top-inset)) calc(-1 * var(--size-row-padding-horizontal)) calc(-3 * var(--grid));
+        background: linear-gradient(to top, transparent, var(--page) calc(6 * var(--grid))); pointer-events: none;
+      }
+      .history-bar .btn { flex: none; }
       .history-bar .search-wrap {
         border-radius: 999px;
         height: 36px;
@@ -367,11 +354,6 @@
         box-shadow: none;
         border-radius: 999px;
         min-height: 36px;
-      }
-      .history-bar .eye-btn {
-        height: 36px;
-        min-height: 36px;
-        border-radius: 999px;
       }
       .history-bar .btn.prom {
         border-radius: 999px;
@@ -388,12 +370,17 @@
         min-height: 40px;
         padding-inline: 22px;
       }
-      .history-bar h1 { margin-inline-end: auto; }
+      .history-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-end: auto; }
+      .history-title #open-numbers { color: var(--secondary); }
       .search-wrap {
         position: relative;
         display: inline-flex;
         align-items: center;
+        flex: 0 1 170px;
+        min-width: 130px;
+        transition: flex-basis var(--quick);
       }
+      .search-wrap:has(input:is(:focus, :not(:placeholder-shown))) { flex-basis: 250px; }
       .search-wrap .ic {
         position: absolute;
         inset-inline-start: 11px;
@@ -401,7 +388,7 @@
         pointer-events: none;
       }
       .search-field {
-        width: 170px;
+        width: 100%;
         height: 36px;
         border-radius: 999px;
         padding-inline: 32px 12px;
@@ -412,21 +399,17 @@
         background: transparent;
         box-shadow: none;
       }
+      .search-field::-webkit-search-cancel-button {
+        appearance: none; width: 16px; height: 16px; margin-inline-start: 8px; cursor: pointer;
+        background: var(--grey); -webkit-mask: url(icons/ic-close-16.svg) center / contain no-repeat;
+      }
       .btn.glass { color: var(--ink); }
       .eye-btn {
-        height: 36px;
-        min-height: 36px;
-        padding-inline: 12px;
-        gap: 6px;
-        border-radius: 999px;
-        color: var(--ink);
+        display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+        border: 0; border-radius: 999px; color: var(--ink); cursor: pointer;
       }
-      .eye-btn[aria-pressed="true"] {
-        background: var(--ink);
-        color: var(--on-ink);
-        box-shadow: none;
-      }
-      .eye-icon { width: 16px; height: 16px; flex: none; }
+      .eye-btn:not(.glass) { background: none; color: var(--secondary); margin-inline-end: -10px; }
+      .eye-btn:not(.glass):hover { background: var(--soft); color: var(--ink); }
       .history-empty-box {
         display: grid;
         gap: 6px;
@@ -498,8 +481,12 @@
         padding: 14px 18px;
         min-height: 58px;
       }
-      .settings-row + .settings-row { border-top: 1px solid var(--divider); }
-      .settings-row.is-switch { cursor: pointer; }
+      .settings-row:is(.is-switch, .is-link) { cursor: pointer; }
+      .settings-row.is-link { appearance: none; border: 0; width: 100%; background: none; color: var(--ink); text-align: start; }
+      .settings-row.is-link:hover { background: var(--soft); }
+      .settings-row.is-link .ic { color: var(--grey); }
+      .settings-row > .btn { flex: none; white-space: nowrap; }
+      .settings-card > :is(.settings-row, .settings-danger) + :is(.settings-row, .settings-danger) { border-top: 1px solid var(--divider); }
       .settings-row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
       .settings-row-text { display: grid; gap: 2px; min-width: 0; }
       .settings-row-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
@@ -512,26 +499,13 @@
       }
       .settings-danger-btn:hover { background: var(--danger-tint); }
       .settings-danger-btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: -2px; }
-      .confirm-bar {
-        display: flex; align-items: center; gap: calc(2.5 * var(--grid)); flex-wrap: wrap;
-        padding: 12px 18px;
-      }
-      .confirm-bar .confirm-end { margin-inline-start: auto; }
+      .confirm-bar { display: flex; align-items: center; gap: calc(2 * var(--grid)); padding: 12px 18px; }
+      .confirm-bar .t-note { flex: 1; }
+      .confirm-bar .btn { flex: none; }
       .about-head { display: flex; align-items: center; gap: 12px; }
       .about-mark { width: 32px; height: 32px; }
-      .folder-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: calc(3 * var(--grid));
-      }
-      .folder-path {
-        font: 0.8125rem ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
-        color: var(--grey);
-        overflow-wrap: anywhere;
-      }
       .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
-      .terms-card { padding: 4px 16px 8px; }
+      .terms-card { padding: 14px 18px 8px; }
       .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
       .terms-head-row .btn { flex: 0 0 auto; max-width: 50%; }
       .terms tbody tr .ibtn { opacity: 0; pointer-events: none; transition: opacity var(--quick); }
@@ -548,13 +522,10 @@
       .state .sg { margin-top: 4px; }
 
       /* a switch with its label: the whole row is the target */
-      .switch-row { display: flex; align-items: center; justify-content: space-between; gap: calc(4 * var(--grid)); cursor: pointer; min-height: var(--size-control); }
-      .switch-row > span { display: grid; gap: 2px; }
 
       /* a quiet button at the start or end of a line stands its word, not
          its slab, on the shared edge */
       .line > .btn.quiet:first-child, #wizard-back { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
-      #wizard-skip, #tour-guide { margin-inline: calc(0px - var(--size-quiet-padding)); }
 
       /* limits of this computer: facts, in ink, each with the info tool */
       .limits { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); }
@@ -573,49 +544,43 @@
       .add-term > .ic { color: var(--grey); }
 
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
+      .days { display: grid; gap: calc(6 * var(--grid)); }
+      .days, #history-similar-group > ul { margin-inline: calc(-1 * var(--size-row-padding-horizontal)); } /* its words stand under the title */
+      .days h2 { font: var(--t-label); color: var(--secondary); padding-inline: var(--size-row-padding-horizontal); margin-bottom: calc(1 * var(--grid)); }
       .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
-      .history li {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: start;
-        padding: calc(3.5 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+      .history > li {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
+        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3 * var(--grid)); border-radius: var(--r);
       }
-      .history li:is(:hover, :focus-within) { background: var(--soft); }
-      .history li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
+      .history > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
+      .history > li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
-      .history li:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background: var(--page); }
-      .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
+      .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
+      .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
+      .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .history .acts {
-        grid-column: 2; grid-row: 1 / span 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
+        grid-column: 2; grid-row: 1; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
-      .history li:is(:hover, :focus-within) .acts { opacity: 1; pointer-events: auto; }
+      .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      :is(.said, .meeting-preview) mark { background: var(--ink); color: var(--on-ink); border-radius: 3px; padding: 0 2px; }
 
-      /* ---------- meetings: dual-track local recordings ---------- */
+      /* ---------- a recording: one row that opens to who said what ---------- */
       .meeting-live { display: inline-flex; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--grid)); }
-      .meetings { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
-      .meetings > li {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); align-items: start;
-        padding: calc(3.5 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
-      }
-      .meetings > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
-      .meetings > li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .meetings > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
       .meeting-head {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
-        text-align: start; display: grid; gap: 2px; min-width: 0;
+        grid-column: 1 / -1; grid-row: 1; text-align: start; display: grid; gap: 2px; min-width: 0;
       }
-      .meeting-meta { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; }
-      .meeting-preview { font: var(--t-note); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .meetings .acts {
-        grid-column: 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
-        opacity: 0; pointer-events: none; transition: opacity var(--quick);
-      }
-      .meetings > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      .meeting-meta { display: flex; align-items: center; gap: calc(1.5 * var(--grid)); min-height: 28px; }
+      .meeting-meta .ic { width: 16px; height: 16px; }
+      .meeting-preview { font: var(--t-words-s); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
       .meeting-transcript {
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
       }
       .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: 280px; overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
+      .utterances li.is-found { background: var(--page); border-radius: var(--r); padding: calc(2 * var(--grid)) calc(3 * var(--grid)); margin-inline: calc(-1 * var(--grid)); }
       .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
       .utterance-speaker.is-you { color: var(--ink); }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
@@ -627,63 +592,29 @@
       .promise { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; max-width: 62ch; }
       .promise .ic { margin-top: 1px; color: var(--grey); }
       .sg.mid { width: 20px; height: 20px; }
-      .sg.big { width: 44px; height: 44px; }
 
       .wizard-lang { display: inline-flex; align-items: center; gap: 6px; }
       .wizard-lang .pick select { min-height: 32px; height: 32px; padding-block: 0; font: var(--t-label-s); border-radius: 999px; }
 
-      /* Screen 1: Welcome — waveform band, centered hero, single ink pill */
+      /* Screen 1: Welcome. The words, one button, and the reeds at rest. */
       .welcome-screen {
         justify-items: center;
         align-content: center;
         text-align: center;
         gap: calc(4 * var(--grid));
-        padding-block: calc(2 * var(--grid)) calc(3 * var(--grid));
+        min-height: calc(54vh - var(--top-inset) - 13 * var(--grid));
       }
       .welcome-screen .hero { justify-items: center; max-width: 52ch; }
       .welcome-screen .lead { max-width: 48ch; }
-      .welcome-wave-wrap {
-        position: relative;
-        display: grid;
-        gap: calc(2.5 * var(--grid));
-        justify-items: center;
-        padding: calc(3 * var(--grid)) calc(4 * var(--grid)) calc(1 * var(--grid));
-        background: radial-gradient(ellipse 200px 90px at 50% 42%, color-mix(in srgb, var(--live) 11%, transparent), transparent 72%);
+      /* Reeds along the foot of the window, under the words and over nothing. */
+      #welcome-field {
+        scale: var(--toward) 1;
+        position: fixed; inset: auto 0 0; width: 100%; height: 46vh;
+        pointer-events: none; color: CanvasText;
       }
-      .welcome-wave {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        height: 76px;
-      }
-      .welcome-wave i {
-        display: block;
-        width: 3px;
-        border-radius: 999px;
-        background: var(--soft-3);
-      }
-      .welcome-wave i.is-you { background: var(--live); }
-      .welcome-wave i[data-h="1"] { height: 10px; }
-      .welcome-wave i[data-h="2"] { height: 14px; }
-      .welcome-wave i[data-h="3"] { height: 18px; }
-      .welcome-wave i[data-h="4"] { height: 24px; }
-      .welcome-wave i[data-h="5"] { height: 28px; }
-      .welcome-wave i[data-h="6"] { height: 36px; }
-      .welcome-wave i[data-h="7"] { height: 46px; }
-      .welcome-wave i[data-h="8"] { height: 58px; }
-      .welcome-wave i[data-h="9"] { height: 68px; }
-      .welcome-wave-labels {
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        align-items: center;
-        gap: calc(6 * var(--grid));
-        width: 100%;
-        min-width: 300px;
-        font: var(--t-meta);
-        color: var(--grey);
-      }
-      .welcome-wave-labels .is-you { color: var(--live); font-weight: 500; }
+      #welcome-field ~ * { position: relative; }
+      .wizard.is-welcome .wizard-footer { background: none; }
+      .wizard.is-welcome .wizard-dl { justify-self: center; padding: calc(1 * var(--grid)) calc(3 * var(--grid)); border-radius: 999px; background: var(--page); }
       .welcome-cta { display: grid; gap: calc(2 * var(--grid)); justify-items: center; padding-top: calc(1 * var(--grid)); }
       .welcome-cta .btn { min-width: 152px; min-height: 44px; padding-inline: calc(7 * var(--grid)); border-radius: 999px; }
 
@@ -701,7 +632,6 @@
       .teach .teach-split { max-width: 680px; }
       .teach-privacy { margin-top: calc(1 * var(--grid)); text-align: start; justify-self: start; }
 
-      .history-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
       .cover-bars { display: grid; gap: 6px; padding-block: 4px; cursor: pointer; }
       .cover-bars i { display: block; height: 10px; border-radius: 5px; background: var(--soft-3); }
       .voice-lock-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: var(--soft); font: var(--t-meta); color: var(--grey); }
@@ -824,22 +754,24 @@
       @media (max-height: 560px) {
         body.is-onboarding .page { gap: calc(3 * var(--grid)); }
         .welcome-screen { gap: calc(3 * var(--grid)); padding-block: 0; }
-        .welcome-wave-wrap { padding-block: 0; gap: var(--grid); }
-        .welcome-wave { height: 52px; }
-        .welcome-wave i { max-height: 52px; }
         .welcome-cta { padding-top: 0; }
         .wizard-footer { position: static; padding-block: var(--grid); }
         .foot-row { min-height: 32px; }
       }
       @media (max-width: 720px) {
         .settings-shell { grid-template-columns: minmax(0, 1fr); gap: calc(4 * var(--grid)); }
-        .settings-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .settings-tab { padding-inline: 4px; text-align: center; overflow-wrap: anywhere; }
+        .settings-nav { display: flex; flex-wrap: wrap; }
       }
       @media (max-width: 620px) {
         body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
         .content-scroll { padding-inline: calc(5 * var(--grid)); }
-        .search-field { width: 130px; }
+        .history-bar { flex-wrap: wrap; }
+        /* too narrow for both: the tools take the date's place while they are shown */
+        .history-title { flex: 1 0 100%; }
+        .history-bar .search-wrap { flex: 1 1 100px; }
+        .history > li > .acts { grid-column: 1 / -1; justify-self: end; }
+        .history > li:is(:hover, :focus-within) > .t-meta { opacity: 0; }
+        .history > li > .acts select { min-width: 112px; }
         .guide { grid-template-columns: 1fr; }
         .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
@@ -876,17 +808,14 @@
       .stage-center:has(#recent:not([hidden])) .lead { display:none; }
       .recent-heading, .take-controls { display:flex; align-items:center; justify-content:space-between; gap:16px }
       .recent-heading button, .recent-take { color: var(--ink); font: var(--t-title); background:none; border:none; text-align:start; padding:0; cursor:pointer }
-      .recent-heading #stage-cover { color:var(--caption); font:var(--t-note); padding:10px }
-      .recent-take { display:grid; width:100%; padding-block:16px; gap:5px; font:var(--t-label); border-bottom:1px solid var(--divider) }
-      .recent-take:last-child { border:0 }
+      .recent-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--divider) }
+      .recent-row:last-child { border:0 }
+      .recent-take { display:grid; flex:1; min-width:0; padding-block:16px; gap:4px; font:var(--t-words-s) }
       .recent-take small, #record-status { font:var(--t-meta); color:var(--caption); font-variant-numeric:tabular-nums }
       .recent-take span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
       .recent-take .concealed { width:65%; height:9px; background:var(--soft-3); border-radius:6px; margin-block:6px }
-      #meeting-start::before, #meeting-stop::before {
-        content:""; background:var(--brand-dot); width:14px; height:14px; border-radius:50%; flex:none;
-      }
-      #meeting-stop::before { border-radius:3px; width:12px; height:12px; }
-      .stage-foot .last-chip { font:var(--t-meta); color:var(--caption) }
+      .rec-dot { background:var(--brand-dot); width:10px; height:10px; border-radius:50%; flex:none; }
+      .rec-dot.is-stop { border-radius:3px; }
       .stage-foot { flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
       .take-controls { justify-content:center; position:relative; width:100% }
       .take-controls .btn { position:absolute; inset-inline-start:calc(50% + 62px) }
@@ -909,107 +838,49 @@
       @media (prefers-reduced-motion: no-preference) {
         #take-record, #take-record::before { transition: transform .24s cubic-bezier(.2,.9,.3,1.18), border-radius .2s, box-shadow .16s }
         #take-record:active { transform:scale(.94) }
-        #take-record[data-phase="live"] { box-shadow:0 0 0 calc(4px + 16px * var(--power,0)) #ff3b301e, inset 0 1px 1px #ffffff80; }
         #recent { animation:arrive .24s ease-out both }
         @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
       }
-      @media (max-height:730px) { .recent-take:nth-child(n+3) { display:none } .stage { gap:8px } }
+      @media (max-height:730px) { .recent-row:nth-child(n+3) { display:none } .stage { gap:8px } }
 
-      /* ---------- roadmap controls: Bauspiel restraint ---------- */
-      .stage-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-      .mode-chip {
-        appearance: none; border: 0; margin: 0; height: 32px; padding: 0 12px;
-        border-radius: 999px; color: var(--ink); background: var(--soft);
-        display: inline-flex; align-items: center; gap: 6px;
-        font: var(--t-label-s); cursor: pointer;
-        transition: background-color var(--quick), color var(--quick);
-      }
-      .mode-chip:hover { background: var(--soft-2); }
-      .mode-chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
-      .mode-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .stage-tone-pick select { min-width: 102px; height: 32px; min-height: 32px; border-radius: 999px; font: var(--t-label-s); padding-block: 0; }
+      /* ---------- a dictation's own controls ---------- */
       .take-controls #take-flag { inset-inline-start: auto; inset-inline-end: calc(50% + 148px); }
-
-      /* Ask My Rambles bar & citations */
-      .recall-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .recall-bar .field { flex: 1 1 220px; height: 36px; border-radius: 999px; padding-inline: 14px; }
-      .recall-results {
-        display: grid; gap: calc(2.5 * var(--grid));
-        padding: calc(3.5 * var(--grid)) calc(4 * var(--grid));
-        border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--divider);
-      }
-      .recall-answer { font: var(--t-words-s); color: var(--ink); white-space: pre-wrap; }
-      .recall-citations { display: flex; flex-wrap: wrap; gap: 6px; }
-      .cite-chip {
-        appearance: none; border: 0; margin: 0; padding: 4px 10px; border-radius: 999px;
-        background: var(--soft); color: var(--ink); font: var(--t-meta); cursor: pointer;
-        display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
-        transition: background-color var(--quick);
-      }
-      .cite-chip:hover { background: var(--soft-2); }
-      .cite-chip b { font-variant-numeric: tabular-nums; color: var(--ink); }
-      .cite-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; color: var(--secondary); }
-
-      /* Two-Layer Shape It pills, Rolling Continue, Moment Flags */
-      .shape-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
-      .shape-pill {
-        appearance: none; border: 0; margin: 0; padding: 3px 9px; border-radius: 999px;
-        background: var(--soft); color: var(--secondary); font: var(--t-meta); cursor: pointer;
-        transition: background-color var(--quick), color var(--quick);
-      }
-      .shape-pill:hover { background: var(--soft-2); color: var(--ink); }
-      .shape-pill[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
       .flag-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
       .flag-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
         border-radius: 999px; background: var(--soft); color: var(--secondary);
         font: var(--t-meta); font-variant-numeric: tabular-nums;
       }
-      .continue-box {
-        grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 6px;
-      }
-      .continue-box .field { flex: 1; height: 32px; }
-      .history .state, .history .continue-note { grid-column: 1 / -1; margin: 6px 0 0; }
-      .history li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
-      .item-mini-btn {
-        appearance: none; border: 0; margin: 0; height: 28px; padding: 0 9px; border-radius: 999px;
-        background: var(--soft); color: var(--ink); font: var(--t-meta); cursor: pointer;
-        transition: background-color var(--quick);
-      }
-      .item-mini-btn:hover { background: var(--soft-2); }
-      .history li:is(:hover, :focus-within) .item-mini-btn:not(:hover) { background: var(--page); }
+      .history .state { grid-column: 1 / -1; margin: 6px 0 0; }
+      .history > li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
+      .history .acts .btn, .history .acts select { height: 28px; min-height: 28px; font: var(--t-label-s); }
+      .history .acts select { padding-block: 0; }
+      .history > li:is(:hover, :focus-within) .acts :is(.btn, select):not(:hover) { background: var(--page); }
 
-      /* Vault & Continuity inputs in Settings */
-      .path-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .path-row .field { flex: 1 1 100%; height: 32px; }
-
-      /* Your Numbers Bauspiel SVG modal */
-      .stats-backdrop {
-        position: fixed; inset: 0; z-index: 40;
-        background: color-mix(in srgb, var(--ink) 36%, transparent);
-        display: grid; place-items: center; padding: calc(5 * var(--grid));
+      /* The page of numbers: a reed for each day */
+      .numbers {
+        width: min(640px, 100% - 32px); max-height: calc(100vh - 32px);
+        margin: auto; padding: 0; border: 0; border-radius: 24px;
+        background: var(--page); color: var(--ink); box-shadow: 0 18px 48px #0004, 0 0 0 1px var(--divider);
       }
-      .stats-dialog {
-        width: min(680px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
-        background: var(--page); color: var(--ink); border-radius: 16px;
-        box-shadow: 0 18px 48px #0004, inset 0 0 0 1px var(--divider);
-        padding: calc(5 * var(--grid)); display: grid; gap: calc(4 * var(--grid));
+      .numbers-page { padding: calc(6 * var(--grid)); }
+      .numbers::backdrop { background: color-mix(in srgb, #000 40%, transparent); }
+      .numbers header { display: flex; align-items: center; justify-content: space-between; }
+      .numbers-count { margin: 0; font: var(--t-head); color: var(--secondary); }
+      .numbers-count strong { font: 400 3.5rem/4rem var(--text); letter-spacing: -0.02em; color: var(--ink); margin-inline-end: 4px; }
+      .numbers-field { margin-top: calc(4 * var(--grid)); cursor: crosshair; touch-action: pan-y; border-radius: 12px; }
+      .numbers-field:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+      .numbers-field canvas { display: block; width: 100%; height: 168px; scale: var(--toward) 1; color: CanvasText; }
+      .numbers-span { display: flex; justify-content: space-between; margin: 8px 0 0; font: var(--t-meta); color: var(--secondary); }
+      .numbers-facts {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--grid));
+        margin: calc(6 * var(--grid)) 0 0;
       }
-      .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-      .stats-head .btn { flex: none; }
-      .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-      .stats-cell {
-        padding: 10px 12px; border-radius: 10px; background: var(--card);
-        box-shadow: inset 0 0 0 1px var(--divider); display: grid; gap: 2px;
-      }
-      .stats-cell strong { font: var(--t-head); font-variant-numeric: tabular-nums; }
-      .stats-svg-frame {
-        border-radius: 12px; overflow: hidden; background: var(--card);
-        box-shadow: inset 0 0 0 1px var(--divider);
-      }
-      .stats-svg-frame img { display: block; width: 100%; height: auto; }
-      .stats-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-      @media (max-width: 620px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .numbers-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+      .numbers-facts dd { margin: 0; font: var(--t-title); }
+      .numbers-facts dt { font: var(--t-note); color: var(--secondary); }
+      .numbers-note { margin: calc(5 * var(--grid)) 0 0; font: var(--t-meta); color: var(--secondary); }
+      @media (max-width: 480px) { .numbers-page { padding: calc(5 * var(--grid)); } .numbers-count strong { font-size: 2.75rem; } }
     </style>
   </head>
   <body>
@@ -1033,6 +904,7 @@
       </nav>
 
       <div class="content-scroll" id="content-scroll">
+        <canvas id="stage-field" aria-hidden="true"></canvas>
         <main class="page">
           <header class="top" id="onboarding-top" hidden>
             <span class="ic mark" role="img" aria-label="Ramble"></span>
@@ -1045,25 +917,17 @@
           <!-- The Stage: clean opening surface, never shows dictated words -->
           <div id="view-stage" class="stage" hidden>
             <div class="stage-top">
-              <div class="stage-pills">
-                <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
-                  <span class="ic vl-sign" aria-hidden="true"></span>
-                  <span id="stage-voice-lock-label"></span>
-                </button>
-                <button type="button" class="mode-chip" id="stage-ghost-chip" aria-pressed="false" data-label="ghost.chip"></button>
-                <button type="button" class="mode-chip" id="stage-whisper-chip" aria-pressed="false" data-label="whisper.chip"></button>
-                <span class="pick stage-tone-pick">
-                  <select id="stage-tone-select" data-say-aria-label="tone.title"></select>
-                </span>
-                <button type="button" class="mode-chip" id="stage-stats-btn" data-label="stats.title"></button>
-              </div>
+              <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
+                <span class="ic vl-sign" aria-hidden="true"></span>
+                <span id="stage-voice-lock-label"></span>
+              </button>
               <span class="stage-mic" id="stage-mic" hidden></span>
             </div>
             <div class="stage-center">
               <section id="recent" hidden>
                 <div class="recent-heading">
                   <button id="recent-all" data-label="history.title"></button>
-                  <button id="stage-cover"></button>
+                  <button type="button" class="eye-btn" id="stage-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
                 </div>
                 <div id="recent-takes"></div>
               </section>
@@ -1091,58 +955,44 @@
                   <button type="button" class="btn soft" id="window-take-copy" data-label="history.copy"></button>
                 </div>
               </div>
-              <div class="last-chip" id="stage-last-chip" hidden>
-                <span id="stage-last-label"></span>
-                <button type="button" class="btn soft on-glass" id="stage-last-copy" data-label="history.copy"></button>
-              </div>
             </div>
           </div>
 
-          <!-- History: optional text cover, search, eye toggle, Record meeting -->
+          <!-- History: dictations and recordings in one list, day by day -->
           <div id="view-history" class="groups" hidden>
-            <div class="scroll-edge-top" aria-hidden="true"></div>
             <div class="history-bar">
-              <h1 class="t-title" data-label="history.title"></h1>
+              <div class="history-title">
+                <h1 class="t-title" data-label="history.title"></h1>
+                <button type="button" class="btn quiet" id="open-numbers" hidden></button>
+              </div>
               <span class="search-wrap glass">
                 <span class="ic il-search" aria-hidden="true"></span>
                 <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
               </span>
-              <button type="button" class="btn eye-btn glass" id="toggle-history-cover" aria-pressed="false">
-                <span class="ic il-eye" aria-hidden="true"></span>
-                <span id="toggle-history-cover-label"></span>
-              </button>
-              <button type="button" class="btn prom" id="meeting-start"><span data-label="meetings.start"></span></button>
+              <button type="button" class="eye-btn glass" id="toggle-history-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
+              <button type="button" class="btn prom" id="meeting-start"><i class="rec-dot" aria-hidden="true"></i><span data-label="meetings.start"></span></button>
               <div class="meeting-live" id="meeting-live" hidden>
-                <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
+                <i class="rec-dot" aria-hidden="true"></i>
                 <b class="t-label" data-label="meetings.recording"></b>
                 <span class="t-meta" id="meeting-timer">00:00</span>
-                <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
+                <button type="button" class="btn soft" id="meeting-stop"><i class="rec-dot is-stop" aria-hidden="true"></i><span data-label="meetings.stop"></span></button>
               </div>
               <div class="meeting-live" id="meeting-working" hidden>
                 <span class="dots3" aria-hidden="true"></span>
                 <b class="t-label" data-label="meetings.transcribing"></b>
               </div>
             </div>
-            <div class="recall-bar">
-              <input type="search" class="field" id="recall-query" data-say-placeholder="recall.placeholder" data-say-aria-label="recall.placeholder" />
-              <button type="button" class="btn content" id="recall-ask" data-label="recall.ask"></button>
-              <button type="button" class="btn quiet" id="recall-clear" data-label="try.clear" hidden></button>
-            </div>
-            <div class="recall-results" id="recall-results" hidden>
-              <p class="recall-answer" id="recall-answer" dir="auto"></p>
-              <div class="recall-citations" id="recall-citations"></div>
-            </div>
             <p class="t-note" id="history-note"></p>
             <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-            <section class="group" id="history-meetings-group" hidden>
-              <h2 class="t-head" data-label="meetings.title"></h2>
-              <ul id="meetings-list" class="meetings"></ul>
-            </section>
             <div class="history-empty-box" id="history-empty" hidden>
-              <b class="t-head" data-label="history.emptyTitle"></b>
+              <b class="t-head" id="history-empty-title"></b>
               <p class="t-note" id="history-empty-detail"></p>
             </div>
-            <ul id="history" class="history"></ul>
+            <div id="history" class="days"></div>
+            <section class="group" id="history-similar-group" hidden>
+              <h2 class="t-head" data-label="history.similar"></h2>
+              <ul id="similar" class="history"></ul>
+            </section>
           </div>
 
       <!-- First run: three screens (Welcome, Your voice, Try it) -->
@@ -1150,22 +1000,7 @@
         <div>
           <!-- 1. Welcome -->
           <div id="step-welcome" class="wizard-step welcome-screen">
-            <div class="welcome-wave-wrap" aria-hidden="true">
-              <div class="welcome-wave">
-                <i data-h="3"></i><i data-h="4"></i><i data-h="2"></i><i data-h="5"></i><i data-h="3"></i>
-                <i data-h="1"></i><i data-h="4"></i><i data-h="2"></i><i data-h="5"></i><i data-h="3"></i>
-                <i class="is-you" data-h="6"></i><i class="is-you" data-h="8"></i><i class="is-you" data-h="7"></i>
-                <i class="is-you" data-h="5"></i><i class="is-you" data-h="9"></i><i class="is-you" data-h="8"></i>
-                <i class="is-you" data-h="4"></i><i class="is-you" data-h="9"></i><i class="is-you" data-h="7"></i>
-                <i data-h="3"></i><i data-h="5"></i><i data-h="2"></i><i data-h="4"></i><i data-h="2"></i>
-                <i data-h="5"></i><i data-h="3"></i><i data-h="4"></i><i data-h="2"></i><i data-h="3"></i>
-              </div>
-              <div class="welcome-wave-labels">
-                <span data-label="welcome.aroundYou"></span>
-                <span class="is-you" data-label="welcome.you"></span>
-                <span data-label="welcome.aroundYou"></span>
-              </div>
-            </div>
+            <canvas id="welcome-field" aria-hidden="true"></canvas>
             <div class="hero">
               <h1 class="t-display" id="welcome-title"></h1>
               <p class="lead" id="welcome-intro"></p>
@@ -1314,7 +1149,7 @@
         </div>
       </div>
 
-      <!-- Settings: 6 named pages, each fitting 800x590 without scrolling -->
+      <!-- Settings: 5 named pages, each fitting 800x590 without scrolling -->
       <div id="view-settings" class="settings-view" hidden>
         <h1 class="t-title" data-label="settings"></h1>
         <div class="settings-shell">
@@ -1322,8 +1157,7 @@
             <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
             <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="voiceLock" data-label="voiceLock.toggle"></button>
             <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="dictionary" data-label="terms.title"></button>
-            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="meetings" data-label="meetings.title"></button>
-            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="privacy" data-label="privacy.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="history" data-label="history.title"></button>
             <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="about" data-label="about.title"></button>
           </div>
 
@@ -1369,6 +1203,13 @@
                     <span class="pick content"><select id="language" data-say-aria-label="language.title"></select></span>
                   </div>
                 </div>
+                <label class="settings-row is-switch" id="solid-surfaces-row" hidden>
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="privacy.solidSurfaces"></b>
+                    <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="solid-surfaces" />
+                </label>
               </div>
               <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
               <ul class="limits" id="language-hebrew" hidden>
@@ -1385,13 +1226,6 @@
                     <span class="pick content"><select id="settings-tone-profile" data-say-aria-label="tone.title"></select></span>
                   </div>
                 </div>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="whisper.title"></b>
-                    <span class="t-note" data-say="whisper.note"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="whisper-mode" />
-                </label>
                 <label class="settings-row is-switch" id="media-auto-pause-row" hidden>
                   <span class="settings-row-text">
                     <b class="t-label" data-label="dictating.mediaAutoPause"></b>
@@ -1399,22 +1233,6 @@
                   </span>
                   <input type="checkbox" class="tog" id="media-auto-pause" />
                 </label>
-                <div class="settings-row">
-                  <div class="settings-row-text">
-                    <b class="t-label" data-label="dictating.rollingWindow"></b>
-                    <span class="t-note" data-say="dictating.rollingWindowNote"></span>
-                  </div>
-                  <div class="settings-row-end">
-                    <span class="pick content">
-                      <select id="rolling-window" data-say-aria-label="dictating.rollingWindow">
-                        <option value="15"></option>
-                        <option value="30"></option>
-                        <option value="45"></option>
-                        <option value="60"></option>
-                      </select>
-                    </span>
-                  </div>
-                </div>
               </div>
 
               <div class="settings-card">
@@ -1449,9 +1267,6 @@
                   </span>
                   <input type="checkbox" class="tog" id="voice-lock" />
                 </label>
-              </div>
-
-              <div class="settings-card">
                 <div class="settings-row">
                   <div class="settings-row-text">
                     <span class="t-note" id="voice-lock-detail"></span>
@@ -1461,29 +1276,19 @@
                     <button type="button" class="btn content" id="voice-lock-download" data-label="voice.download" hidden></button>
                   </div>
                 </div>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="voiceLock.notify"></b>
-                    <span class="t-note" data-say="voiceLock.notifyNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="notify-voice-left-out" />
-                </label>
-              </div>
-              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-
-              <div class="settings-card" id="voice-lock-reset-card" hidden>
-                <button type="button" class="settings-danger-btn" id="voice-lock-reset">
-                  <span class="ic il-delete" aria-hidden="true"></span>
-                  <span data-label="voiceLock.reset"></span>
-                </button>
-                <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
-                  <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
-                  <span class="t-note" data-say="voiceLock.resetWarning"></span>
-                  <button type="button" class="btn danger confirm-end" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                <div class="settings-danger" id="voice-lock-reset-card" hidden>
+                  <button type="button" class="settings-danger-btn" id="voice-lock-reset">
+                    <span class="ic il-delete" aria-hidden="true"></span>
+                    <span data-label="voiceLock.reset"></span>
+                  </button>
+                  <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
+                    <span class="t-note" data-say="voiceLock.resetWarning"></span>
+                    <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
+                    <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                  </div>
                 </div>
               </div>
-
-              <p class="t-meta" data-say="teach.privacy"></p>
+              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
 
             <!-- 3. Dictionary -->
@@ -1508,33 +1313,13 @@
               </div>
             </section>
 
-            <!-- 4. Meetings -->
-            <section class="settings-panel" data-settings-panel="meetings" hidden>
-              <div class="settings-card" id="meetings-section">
-                <div class="settings-card-body">
-                  <p class="t-note" data-say="meetings.note"></p>
-                  <div class="folder-row">
-                    <span class="folder-path" id="meetings-folder-path"></span>
-                    <button type="button" class="btn content" id="open-meetings-folder">
-                      <span class="ic il-folder" aria-hidden="true"></span>
-                      <span data-label="meetings.openFolder"></span>
-                    </button>
-                  </div>
+            <!-- 4. History -->
+            <section class="settings-panel" data-settings-panel="history" hidden>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
+                  <span class="pick content"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
                 </div>
-              </div>
-              <p id="meetings-empty" class="t-note" data-say="meetings.empty" hidden></p>
-            </section>
-
-            <!-- 5. Privacy -->
-            <section class="settings-panel" data-settings-panel="privacy" hidden>
-              <div class="settings-card" id="privacy-section">
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="ghost.title"></b>
-                    <span class="t-note" data-say="ghost.note"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="ghost-mode" />
-                </label>
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
                     <b class="t-label" data-label="privacy.coverHistory"></b>
@@ -1542,67 +1327,32 @@
                   </span>
                   <input type="checkbox" class="tog" id="cover-history" />
                 </label>
-                <div class="settings-row">
-                  <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
-                  <span class="pick content"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
+                <div class="settings-danger" id="history-delete">
+                  <button type="button" class="settings-danger-btn" id="clear-history">
+                    <span class="ic il-delete" aria-hidden="true"></span>
+                    <span data-label="history.deleteAll"></span>
+                  </button>
+                  <div class="confirm-bar" id="history-confirm" hidden>
+                    <span class="t-note" data-say="history.deleteAllWarning"></span>
+                    <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
+                    <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
+                  </div>
                 </div>
-                <label class="settings-row is-switch" id="solid-surfaces-row" hidden>
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="privacy.solidSurfaces"></b>
-                    <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="solid-surfaces" />
-                </label>
               </div>
               <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
               <div class="settings-card">
-                <div class="settings-card-body">
+                <div class="settings-row">
                   <div class="settings-row-text">
-                    <b class="t-label" data-label="vault.title"></b>
-                    <span class="t-note" data-say="vault.note"></span>
+                    <b class="t-label" data-label="meetings.title"></b>
+                    <span class="t-note" data-say="meetings.note"></span>
                   </div>
-                  <div class="path-row">
-                    <input class="field" id="vault-dir" data-say-placeholder="vault.folderPlaceholder" data-say-aria-label="vault.title" />
-                    <span class="pick content"><select id="vault-mode" data-say-aria-label="vault.title"></select></span>
-                    <button type="button" class="btn content" id="vault-save" data-label="vault.save"></button>
-                  </div>
-                  <p class="state" id="vault-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+                  <button type="button" class="btn content" id="open-meetings-folder" data-label="meetings.openFolder"></button>
                 </div>
               </div>
-
-              <div class="settings-card">
-                <div class="settings-card-body">
-                  <div class="settings-row-text">
-                    <b class="t-label" data-label="pack.title"></b>
-                    <span class="t-note" data-say="pack.note"></span>
-                  </div>
-                  <div class="path-row">
-                    <input class="field" id="pack-path" data-say-placeholder="pack.pathPlaceholder" data-say-aria-label="pack.title" />
-                    <button type="button" class="btn content" id="pack-export" data-label="pack.export"></button>
-                    <button type="button" class="btn content" id="pack-import" data-label="pack.import"></button>
-                  </div>
-                  <p class="t-meta" id="pack-status" hidden></p>
-                </div>
-              </div>
-
-              <div class="settings-card" id="history-actions">
-                <button type="button" class="settings-danger-btn" id="clear-history">
-                  <span class="ic il-delete" aria-hidden="true"></span>
-                  <span data-label="history.deleteAll"></span>
-                </button>
-              </div>
-              <div class="settings-card" id="history-confirm" hidden>
-                <div class="confirm-bar">
-                  <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
-                  <span class="t-note" data-say="history.deleteAllWarning"></span>
-                  <button type="button" class="btn danger confirm-end" id="clear-history-yes" data-label="history.deleteAll"></button>
-                </div>
-              </div>
-              <p class="t-meta" id="history-kept" data-say="history.local" hidden></p>
             </section>
 
-            <!-- 6. About -->
+            <!-- 5. About -->
             <section class="settings-panel" data-settings-panel="about" hidden>
               <div class="settings-card">
                 <div class="settings-row">
@@ -1638,18 +1388,14 @@
               </div>
 
               <div class="settings-card">
-                <div class="settings-row">
-                  <span class="t-label" data-label="stats.title"></span>
-                  <button type="button" class="btn content" id="about-stats-btn" data-label="stats.title"></button>
-                </div>
-                <div class="settings-row">
+                <button type="button" class="settings-row is-link" id="open-guide">
                   <span class="t-label" data-label="guide.open"></span>
-                  <button type="button" class="btn content" id="open-guide" data-label="guide"></button>
-                </div>
-                <div class="settings-row">
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-row is-link" id="replay-setup">
                   <span class="t-label" data-label="guide.replay"></span>
-                  <button type="button" class="btn content" id="replay-setup" data-label="wizard.getStarted"></button>
-                </div>
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
               </div>
 
               <div class="settings-card settings-card-body" id="limits-section" hidden>
@@ -1681,10 +1427,6 @@
             <div class="item">
               <h3 data-label="guide.noisyPerMic"></h3>
               <p data-say="guide.noisyPerMicText"></p>
-            </div>
-            <div class="item">
-              <h3 data-label="guide.noisyNotified"></h3>
-              <p data-say="guide.noisyNotifiedText"></p>
             </div>
           </div>
 
@@ -1789,35 +1531,31 @@
     </div>
     </div>
 
-    <!-- Your Numbers: Bauspiel SVG telemetry modal -->
-    <div class="stats-backdrop" id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title" hidden>
-      <div class="stats-dialog">
-        <div class="stats-head">
-          <div class="settings-row-text">
-            <h2 class="t-title" id="stats-modal-title" data-label="stats.title"></h2>
-            <p class="t-note" data-say="stats.note"></p>
-          </div>
-          <button type="button" class="btn quiet" id="stats-close" data-label="stats.close"></button>
-        </div>
-        <div class="stats-grid">
-          <div class="stats-cell"><span class="t-cap" data-label="stats.words"></span><strong id="stats-words-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.wpm"></span><strong id="stats-wpm-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0</strong></div>
-        </div>
-        <div class="stats-svg-frame">
-          <img id="stats-svg-img" alt="" />
-        </div>
-        <div class="stats-actions">
-          <button type="button" class="btn content" id="stats-copy-svg" data-label="stats.copySvg"></button>
-        </div>
+    <!-- Your numbers: one reed for every day. -->
+    <dialog class="numbers" id="numbers" aria-labelledby="numbers-title">
+      <div class="numbers-page">
+        <header>
+          <h2 class="t-head" id="numbers-title" data-part="title" aria-live="off"></h2>
+          <form method="dialog"><button class="ibtn" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
+        </header>
+        <p class="numbers-count" data-part="count"></p>
+        <div class="numbers-field" data-part="field" role="slider" tabindex="0" autofocus><canvas aria-hidden="true"></canvas></div>
+        <p class="numbers-span"><span data-part="from"></span><span data-part="today"></span></p>
+        <dl class="numbers-facts">
+          <div><dt data-label="stats.reclaimed"></dt><dd data-part="saved"></dd></div>
+          <div><dt data-label="stats.wpm"></dt><dd data-part="speed"></dd></div>
+          <div><dt data-label="stats.streak"></dt><dd data-part="row"></dd></div>
+        </dl>
+        <p class="numbers-note" data-part="note"></p>
       </div>
-    </div>
+    </dialog>
 
     <script type="module">
       import { words } from "./l10n.mjs";
       import * as first from "./onboarding.mjs";
       import { watchGlass, lens } from "./lens.js";
+      import { grow } from "./field.js";
+      import { openNumbers } from "./numbers.js";
 
       const refreshGlassLenses = watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
@@ -1923,14 +1661,8 @@
         coverHistory: false,
         keepDictations: "forever",
         showWordsWhileTalking: false,
-        notifyWhenVoiceLeftOut: true,
         solidSurfaces: false,
         toneProfile: "auto",
-        whisperMode: false,
-        ghostMode: false,
-        vaultDir: null,
-        vaultMode: "oneFilePerTake",
-        rollingWindowMinutes: 45,
         mediaAutoPause: false,
       };
       let preferencesProblem = null;
@@ -1938,20 +1670,16 @@
       let historyRows = [];
       let historyQuery = "";
       let highlightedHistoryId = null;
-      let continuingEntryId = null;
-      // What is typed into a Continue box, by dictation. The list is drawn
-      // again after every take and meeting, so the box cannot hold it.
-      const continueDrafts = new Map();
+      // The dictation that what is recorded here goes on with.
+      let continuing = null;
       let continueTimer = null;
-      let historyProblem = null;
-      let vaultProblem = null;
-      let vaultSaveProblem = null;
+      // What the search found, or nothing while there is no search.
+      let found = null;
       // What a take recorded in this window left to say: its words, when
       // History has not kept them and this is the only place they are.
       let windowTake = null;
       let windowTakeShown = false;
       const shapedByEntryId = new Map();
-      let lastStatsSvg = "";
       let currentMode = "stage";
       let stageStatusActionFn = null;
 
@@ -2053,6 +1781,7 @@
         openMeetingTranscript = null;
         el("history-search").value = "";
         historyQuery = "";
+        found = null;
       }
 
       function mountTeach(intoId, inOnboarding) {
@@ -2093,7 +1822,6 @@
         } else if (mode === "settings") {
           refreshVoiceLock();
           paintPreferences();
-          refreshVaultProblem();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
         } else if (mode === "teach") {
@@ -2145,12 +1873,25 @@
         el("wizard-steps").appendChild(block);
       }
 
+      // A hand can stroke the reeds of the welcome.
+      const welcomeField = grow(el("welcome-field"), { size: "stage", seed: 7, hears: false });
+      let hand = null;
+      addEventListener("pointermove", (event) => {
+        if (step !== "welcome" || !onboarding()) return;
+        const x = say?.direction === "rtl" ? innerWidth - event.clientX : event.clientX;
+        if (hand) welcomeField.brush(x, ((x - hand.x) * 1000) / Math.max(8, event.timeStamp - hand.time));
+        hand = { x, time: event.timeStamp };
+      });
+
       function renderWizard() {
         if (!say) return;
         const c = conditions();
         const at = first.STEPS.indexOf(step);
         for (const name of first.STEPS) show(el(`step-${name}`), name === step);
         show(el("wizard-lang-wrap"), step === "welcome");
+        show(el("wizard-steps"), step !== "welcome");
+        el("view-onboarding").classList.toggle("is-welcome", step === "welcome");
+        welcomeField.phase(step === "welcome" && onboarding() ? "listening" : "resting");
         [...el("wizard-steps").children].forEach((block, index) => {
           const name = first.STEPS[index];
           block.classList.toggle("on", index === at);
@@ -2202,7 +1943,7 @@
           dlRow.classList.toggle("is-problem", dl.kind === "problem");
           if (dl.kind === "downloading") {
             const pct = figure();
-            dlText.textContent = pct ? `${say.say("voice.downloading")} · ${pct}` : say.say("voice.downloading");
+            dlText.textContent = pct ? `${say.say("voice.downloading")} ${pct}` : say.say("voice.downloading");
             show(dlRetry, false);
           } else if (dl.kind === "problem") {
             dlText.textContent = line(modelReport.detail) || say.say("voice.missing");
@@ -2423,7 +2164,7 @@
       el("open-guide").addEventListener("click", () => showMode("guide"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
-        if (!voiceLockStatus.enabled && (!voiceLockStatus.modelReady || !voiceLockStatus.profileReady)) {
+        if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.hasOtherMicProfile))) {
           openVoiceLockTeaching("stage", false);
           return;
         }
@@ -2468,33 +2209,38 @@
       }
 
       const recordButton = el("take-record");
+      const stageField = grow(el("stage-field"), { size: "stage", seed: 7 });
+      const fieldPhases = { idle: "resting", live: "listening", paused: "paused", working: "writing" };
       let recordPhase = "idle", press = null, elapsed = 0, started = 0, meter = null, chain = Promise.resolve();
       function updateRecorder() {
         const live = recordPhase === "live", paused = recordPhase === "paused";
         recordButton.dataset.phase = recordPhase;
+        el("view-stage").classList.toggle("is-recording", recordPhase !== "idle");
+        stageField.phase(fieldPhases[recordPhase]);
         recordButton.disabled = recordPhase === "working" || !(modelReport.ready || modelReport.previousReady);
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
-        el("take-flag").hidden = !(live || paused);
         clearInterval(meter);
         const tick = () => {
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
           const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
           el("record-status").textContent = recordPhase === "working" ? "…" : recordPhase === "idle" ? say.label("nav.dictate") :
-            (paused ? "Ⅱ " : say.label("meetings.recording") + " · ") + clock;
+            (paused ? "Ⅱ " : say.label(continuing ? "history.continue" : "meetings.recording") + " · ") + clock;
+          // A moment is worth marking once a recording is long enough to lose it in.
+          el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
             if (seconds >= 600) { queueMicrotask(() => recordAction("finish")); return; }
-            invoke("library_level").then(level => recordButton.style.setProperty("--power", level)).catch(() => {});
+            invoke("library_level").then(level => stageField.level(level)).catch(() => {});
           }
         };
         tick();
-        if (live) meter = setInterval(tick, 120);
+        if (live) meter = setInterval(tick, 50);
       }
       function paintWindowTake() {
         const words = windowTake?.unkept || "";
         const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
-          : words && windowTake.voiceLocked ? "take.voiceLocked"
-          : windowTake?.vaultMissed ? "take.vaultMissed" : "";
+          : windowTake?.voiceLocked ? "take.voiceLocked"
+          : windowTake?.keptApart ? "history.keptApart" : "";
         const covered = preferences.coverHistory && !windowTakeShown;
         show(el("window-take"), Boolean(words || note));
         el("window-take-note").textContent = note && say.say(note);
@@ -2529,21 +2275,27 @@
         recordPhase = action === "start" ? "live" : action === "pause" ? "paused" : "working";
         updateRecorder();
         chain = chain.then(async () => {
-          const taken = await invoke("library_record", { action });
+          const taken = await invoke("library_record", { action, continuing: continuing?.id ?? null });
           if (action === "finish") {
             windowTake = taken;
             windowTakeShown = false;
             paintWindowTake();
-            refreshVaultProblem();
           }
           if (action === "finish" || action === "discard") {
+            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.voiceLocked;
             elapsed = 0;
             recordPhase = "idle";
+            continuing = null;
             updateRecorder();
             await refreshHistory();
+            if (returns && currentMode === "stage") {
+              highlightedHistoryId = historyRows[0]?.id;
+              showMode("history");
+            }
           }
         }).catch(error => {
           recordPhase = before === "idle" ? "idle" : "paused";
+          if (recordPhase === "idle") continuing = null;
           updateRecorder();
           el("record-status").textContent = line(error);
         });
@@ -2579,7 +2331,7 @@
       el("stage-cover").onclick = () => el("cover-history").click();
       function paintRecent() {
         el("recent").hidden = !historyRows.length;
-        el("stage-cover").textContent = say.label(preferences.coverHistory ? "history.showText" : "history.coverText");
+        paintEye(el("stage-cover"), preferences.coverHistory);
         el("recent-takes").replaceChildren(...historyRows.slice(0,3).map(row => {
           const button = document.createElement("button");
           button.className = "recent-take";
@@ -2591,7 +2343,11 @@
           words.dir = "auto";
           button.append(time, words);
           button.onclick = () => showMode("history");
-          return button;
+          const item = document.createElement("div");
+          item.className = "recent-row";
+          item.append(button);
+          if (!row.voiceLockSuppressed) item.append(copyButton(() => row.text));
+          return item;
         }));
         if (recordPhase === "idle") updateRecorder();
         paintWindowTake();
@@ -2600,22 +2356,15 @@
       function paintStage() {
         if (!say) return;
         paintRecent();
-        const vlChip = el("stage-voice-lock");
-        const vlLabel = el("stage-voice-lock-label");
-        vlChip.setAttribute("aria-pressed", String(Boolean(voiceLockStatus.enabled)));
-        if (voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady) {
-          vlChip.dataset.state = "on";
-          vlLabel.textContent = say.label("stage.voiceLockOn");
-        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
-          vlChip.dataset.state = "new-mic";
-          vlLabel.textContent = say.label(voiceLockStatus.enabled ? "voiceLock.teach" : "stage.voiceLockNewMic");
-        } else if (voiceLockStatus.enabled && voiceLockStatus.modelReady) {
-          vlChip.dataset.state = "learning";
-          vlLabel.textContent = say.label("stage.voiceLockLearning");
-        } else {
-          vlChip.dataset.state = "off";
-          vlLabel.textContent = say.label("stage.voiceLockOff");
-        }
+        // Whose words are written, in words.
+        const onlyMe = voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady;
+        const learning = voiceLockStatus.enabled && voiceLockStatus.modelReady && !voiceLockStatus.hasOtherMicProfile && !onlyMe;
+        const heard = say.label(onlyMe ? "stage.onlyMe" : learning ? "stage.voiceLockLearning" : "stage.everyone");
+        const chip = el("stage-voice-lock");
+        chip.setAttribute("aria-pressed", String(onlyMe));
+        chip.setAttribute("aria-label", `${say.label("voiceLock.toggle")}: ${heard}`);
+        chip.dataset.state = onlyMe ? "on" : learning ? "learning" : "off";
+        el("stage-voice-lock-label").textContent = heard;
 
         const micNode = el("stage-mic");
         if (micName) {
@@ -2667,14 +2416,6 @@
           statusRow.hidden = true;
         }
 
-        const latest = historyRows.find((row) => !row.voiceLockSuppressed && row.text && row.text.trim().length > 0);
-        const nowSec = Date.now() / 1000;
-        // One Copy at a time: words nothing has kept come before the last row.
-        const recent = latest && nowSec - latest.at < 86_400 && !windowTake?.unkept;
-        show(el("stage-last-chip"), Boolean(recent));
-        if (recent) {
-          el("stage-last-label").textContent = say.say("stage.lastDictation", { time: relativeAge(latest.at) });
-        }
       }
 
       async function refreshStage() {
@@ -2691,66 +2432,25 @@
       el("stage-status-action").addEventListener("click", () => {
         if (stageStatusActionFn) stageStatusActionFn();
       });
-      el("stage-last-copy").addEventListener("click", async () => {
-        const btn = el("stage-last-copy");
-        try {
-          const copied = await invoke("copy_last_dictation");
-          if (!copied) return;
-        } catch {
-          return;
-        }
-        btn.textContent = say.label("history.copied");
-        setTimeout(() => {
-          btn.textContent = say.label("history.copy");
-        }, copiedHold());
-      });
-
       // ---------- privacy & dictation preferences ----------
       const KEEP_CHOICES = ["forever", "30d", "7d", "24h", "never"];
       const TONE_CHOICES = ["auto", "casual", "prose", "code", "literal"];
-      const VAULT_MODES = ["oneFilePerTake", "dailyVoiceLog"];
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
-        el("history-kept").hidden = !preferences.coverHistory;
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
-        el("notify-voice-left-out").checked = preferences.notifyWhenVoiceLeftOut !== false;
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
-        el("ghost-mode").checked = Boolean(preferences.ghostMode);
-        el("whisper-mode").checked = Boolean(preferences.whisperMode);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
-        el("stage-ghost-chip").setAttribute("aria-pressed", String(Boolean(preferences.ghostMode)));
-        el("stage-whisper-chip").setAttribute("aria-pressed", String(Boolean(preferences.whisperMode)));
-        for (const selectId of ["settings-tone-profile", "stage-tone-select"]) {
-          const sel = el(selectId);
-          sel.replaceChildren(
-            ...TONE_CHOICES.map((id) => {
-              const opt = document.createElement("option");
-              opt.value = id;
-              opt.textContent = say.label(`tone.${id}`);
-              return opt;
-            }),
-          );
-          sel.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
-        }
-        for (const opt of el("rolling-window").options) opt.textContent = say.minutes(Number(opt.value));
-        el("rolling-window").value = String(preferences.rollingWindowMinutes || 45);
-        // A folder that could not be saved stays as typed, to be corrected.
-        if (document.activeElement !== el("vault-dir") && !vaultSaveProblem) {
-          el("vault-dir").value = preferences.vaultDir || "";
-        }
-        const vaultSel = el("vault-mode");
-        const typedMode = vaultSaveProblem && vaultSel.value;
-        vaultSel.replaceChildren(
-          ...VAULT_MODES.map((id) => {
+        const style = el("settings-tone-profile");
+        style.replaceChildren(
+          ...TONE_CHOICES.map((id) => {
             const opt = document.createElement("option");
             opt.value = id;
-            opt.textContent = say.label(`vault.mode.${id}`);
+            opt.textContent = say.label(`tone.${id}`);
             return opt;
           }),
         );
-        vaultSel.value = typedMode || (VAULT_MODES.includes(preferences.vaultMode) ? preferences.vaultMode : "oneFilePerTake");
-        paintVaultProblem();
+        style.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
         syncSurfaceClasses();
         const keep = el("keep-dictations");
         keep.replaceChildren(
@@ -2765,36 +2465,6 @@
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
       }
-      // Most notes are written with no window open, so what went wrong with
-      // the last one is asked for rather than caught.
-      function paintVaultProblem() {
-        const problem = vaultSaveProblem || vaultProblem;
-        el("vault-problem").querySelector("span").textContent = line(problem);
-        show(el("vault-problem"), Boolean(problem));
-      }
-      async function refreshVaultProblem() {
-        vaultProblem = await invoke("vault_problem").catch(() => vaultProblem);
-        if (say) paintVaultProblem();
-      }
-      async function updateGhostMode(enabled) {
-        try {
-          preferences = await invoke("set_ghost_mode", { enabled: Boolean(enabled) });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-        renderHistoryList();
-      }
-      async function updateWhisperMode(enabled) {
-        try {
-          preferences = await invoke("set_whisper_mode", { enabled: Boolean(enabled) });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      }
       async function updateToneProfile(profile) {
         try {
           preferences = await invoke("set_tone_profile", { profile });
@@ -2804,12 +2474,7 @@
         }
         paintPreferences();
       }
-      el("ghost-mode").addEventListener("change", (event) => updateGhostMode(event.target.checked));
-      el("stage-ghost-chip").addEventListener("click", () => updateGhostMode(!preferences.ghostMode));
-      el("whisper-mode").addEventListener("change", (event) => updateWhisperMode(event.target.checked));
-      el("stage-whisper-chip").addEventListener("click", () => updateWhisperMode(!preferences.whisperMode));
       el("settings-tone-profile").addEventListener("change", (event) => updateToneProfile(event.target.value));
-      el("stage-tone-select").addEventListener("change", (event) => updateToneProfile(event.target.value));
       el("media-auto-pause").addEventListener("change", async (event) => {
         try {
           preferences = await invoke("set_media_auto_pause", { enabled: event.target.checked });
@@ -2819,105 +2484,16 @@
         }
         paintPreferences();
       });
-      el("rolling-window").addEventListener("change", async (event) => {
-        try {
-          preferences = await invoke("set_rolling_window_minutes", { minutes: Number(event.target.value) || 45 });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-        refreshHistory();
-      });
-      el("vault-save").addEventListener("click", async () => {
-        const btn = el("vault-save");
-        const vaultDir = el("vault-dir").value.trim() || null;
-        const vaultMode = el("vault-mode").value;
-        try {
-          preferences = await invoke("set_vault_settings", { vaultDir, vaultMode });
-          vaultProblem = vaultSaveProblem = null;
-          btn.textContent = say.label("vault.saved");
-          setTimeout(() => (btn.textContent = say.label("vault.save")), copiedHold());
-        } catch (error) {
-          vaultSaveProblem = error;
-        }
-        paintPreferences();
-        renderHistoryList();
-      });
-      el("pack-export").addEventListener("click", async () => {
-        const path = el("pack-path").value.trim();
-        if (!path) return;
-        try {
-          const res = await invoke("export_continuity_pack", { path });
-          preferencesProblem = null;
-          el("pack-status").textContent = say.say("pack.exported", { takes: String(res.takesCount), terms: String(res.wordbookCount) });
-          show(el("pack-status"), true);
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      });
-      el("pack-import").addEventListener("click", async () => {
-        const path = el("pack-path").value.trim();
-        if (!path) return;
-        try {
-          const res = await invoke("import_continuity_pack", { path });
-          preferencesProblem = null;
-          el("pack-status").textContent = say.say("pack.imported", { takes: String(res.addedTakes), terms: String(res.addedWordbook) });
-          show(el("pack-status"), true);
-          refreshHistory();
-          refreshTerms();
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      });
-
-      // ---------- Your Numbers Bauspiel SVG modal ----------
-      async function openStatsModal() {
-        try {
-          const summary = await invoke("get_ramble_stats");
-          const rows = [
-            ["words", say.number(summary.totalWords ?? 0)],
-            ["wpm", say.number(Math.round(summary.averageWpm ?? 0))],
-            ["reclaimed", say.minutes(summary.minutesReclaimed ?? 0)],
-            ["streak", say.number(summary.currentStreakDays ?? 0)],
-          ];
-          for (const [name, value] of rows) el(`stats-${name}-val`).textContent = value;
-          // The picture is drawn from left to right, and "15 min" in Hebrew is not.
-          const written = (value) => (say.direction === "rtl" ? `\u2067${value}\u2069` : value);
-          lastStatsSvg = await invoke("export_bauspiel_stats_svg", {
-            width: 640,
-            height: 360,
-            title: say.label("stats.title"),
-            rows: rows.map(([name, value]) => [say.label(`stats.${name}`), written(value)]),
-          }) || "";
-          if (lastStatsSvg) {
-            el("stats-svg-img").src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(lastStatsSvg)}`;
-          }
-          show(el("stats-modal"), true);
-        } catch {}
+      // ---------- The page of numbers ----------
+      async function paintNumbers() {
+        const numbers = await invoke("numbers");
+        el("open-numbers").textContent = say.count("stats.words", numbers.words);
+        show(el("open-numbers"), numbers.words > 0);
+        return numbers;
       }
-      function closeStatsModal() {
-        show(el("stats-modal"), false);
-      }
-      el("stage-stats-btn").addEventListener("click", openStatsModal);
-      el("about-stats-btn").addEventListener("click", openStatsModal);
-      el("stats-close").addEventListener("click", closeStatsModal);
-      el("stats-modal").addEventListener("click", (event) => {
-        if (event.target === el("stats-modal")) closeStatsModal();
-      });
-      window.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && !el("stats-modal").hidden) closeStatsModal();
-      });
-      el("stats-copy-svg").addEventListener("click", async () => {
-        if (!lastStatsSvg) return;
-        const btn = el("stats-copy-svg");
-        try {
-          await invoke("copy_history_text", { text: lastStatsSvg });
-          btn.textContent = say.label("history.copied");
-          setTimeout(() => (btn.textContent = say.label("stats.copySvg")), copiedHold());
-        } catch {}
+      el("open-numbers").addEventListener("click", async () => openNumbers(el("numbers"), await paintNumbers(), say));
+      el("numbers").addEventListener("click", (event) => {
+        if (event.target === el("numbers")) el("numbers").close();
       });
       el("solid-surfaces").addEventListener("change", async (event) => {
         try {
@@ -2966,17 +2542,6 @@
         }
         paintPreferences();
       });
-      el("notify-voice-left-out").addEventListener("change", async (event) => {
-        const enabled = event.target.checked;
-        try {
-          preferences = await invoke("set_notify_when_voice_left_out", { enabled });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      });
-
       // ---------- the voice model, in settings and in the first run ----------
       function syncModelUI() {
         const detailText = modelReport.ready ? say.say("voice.ready") : line(modelReport.detail);
@@ -3321,7 +2886,7 @@
           const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         } else {
-          detail = say.say("stage.voiceLockOff");
+          detail = say.say("stage.everyone");
         }
         el("voice-lock-detail").textContent = detail;
         const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);
@@ -3395,7 +2960,6 @@
       });
       listen("history-changed", () => {
         if (say) refreshHistory();
-        refreshVaultProblem();
       });
       listen("voice-lock-changed", ({ payload }) => {
         speakerDownloading = false;
@@ -3425,7 +2989,6 @@
         resetHistoryCover();
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
-        refreshVaultProblem();
         if (say) {
           refreshHistory();
           refreshMeetings();
@@ -3622,162 +3185,181 @@
             openMeetingTranscript = null;
           }
         }
-        show(el("meetings-empty"), rows.length === 0);
-        const query = historyQuery.trim().toLowerCase();
-        const visibleMeetings = query
-          ? rows.filter((r) => (r.title || "").toLowerCase().includes(query) || (r.preview || "").toLowerCase().includes(query))
-          : rows;
-        show(el("history-meetings-group"), visibleMeetings.length > 0);
-        const list = el("meetings-list");
-        list.replaceChildren();
-        for (const row of visibleMeetings) {
-          const item = document.createElement("li");
-          item.tabIndex = 0;
-          const isOpen = openMeetingId === row.id;
-          item.classList.toggle("is-open", isOpen);
+        meetingRows = rows;
+        renderHistoryList();
+      }
 
-          const head = document.createElement("button");
-          head.type = "button";
-          head.className = "meeting-head";
-          head.setAttribute("aria-expanded", String(isOpen));
-          head.addEventListener("click", async () => {
+      /** The passage a search found, with the found words on ink. */
+      function foundWords({ snippet, matches }) {
+        const parts = [];
+        let cursor = 0;
+        for (const [from, to] of matches) {
+          const word = document.createElement("mark");
+          word.textContent = snippet.slice(from, to);
+          parts.push(snippet.slice(cursor, from), word);
+          cursor = to;
+        }
+        return [...parts, snippet.slice(cursor)];
+      }
+
+      /** One recording. `hit` is the place in it that the search found. */
+      function meetingItem([row, hit], isSimilar) {
+        const item = document.createElement("li");
+        item.tabIndex = 0;
+        item.dataset.id = row.id;
+        const isOpen = openMeetingId === row.id;
+        item.classList.toggle("is-open", isOpen);
+
+        const head = document.createElement("button");
+        head.type = "button";
+        head.className = "meeting-head";
+        head.setAttribute("aria-expanded", String(isOpen));
+        head.addEventListener("click", async () => {
+          if (openMeetingId === row.id) {
+            openMeetingId = null;
+            openMeetingTranscript = null;
+          } else {
+            openMeetingId = row.id;
+            try {
+              openMeetingTranscript = await invoke("get_meeting_transcript", { id: row.id });
+            } catch (error) {
+              meetingProblem = error;
+              openMeetingTranscript = null;
+            }
+          }
+          refreshMeetings();
+        });
+
+        const meta = document.createElement("span");
+        meta.className = "meeting-meta t-meta";
+        const people = document.createElement("span");
+        people.className = "ic il-meeting";
+        people.setAttribute("aria-hidden", "true");
+        const note = meetingStateNote(row);
+        const metaText = document.createElement("span");
+        metaText.textContent = [momentOf(row, isSimilar), formatDuration(row.duration), note].filter(Boolean).join(" · ");
+        meta.append(people, metaText);
+        head.append(meta);
+        if (row.title) {
+          const title = document.createElement("span");
+          title.className = "t-label";
+          title.dir = "auto";
+          title.textContent = row.title;
+          head.append(title);
+        }
+
+        const excerpt = hit?.snippet || row.preview;
+        if (!isOpen && excerpt) {
+          if (!preferences.coverHistory || historyShowAll) {
+            const preview = document.createElement("span");
+            preview.className = "meeting-preview";
+            preview.dir = "auto";
+            if (hit?.snippet) preview.append(...foundWords(hit));
+            else preview.textContent = excerpt;
+            head.appendChild(preview);
+          } else {
+            const bars = document.createElement("span");
+            bars.className = "cover-bars";
+            bars.setAttribute("aria-hidden", "true");
+            const b1 = document.createElement("i");
+            b1.style.width = "64%";
+            bars.appendChild(b1);
+            head.appendChild(bars);
+          }
+        }
+
+        const copy = toolButton("copy", say.say("meetings.copy"));
+        const done = document.createElement("i");
+        done.className = "sg done";
+        done.setAttribute("aria-hidden", "true");
+        copy.appendChild(done);
+        copy.addEventListener("click", async () => {
+          try {
+            const view =
+              openMeetingId === row.id && openMeetingTranscript
+                ? openMeetingTranscript
+                : await invoke("get_meeting_transcript", { id: row.id });
+            const text = formatMeetingCopyText(view);
+            if (!text) return;
+            await invoke("copy_history_text", { text });
+          } catch {
+            return;
+          }
+          copy.classList.add("is-done");
+          copy.setAttribute("aria-label", say.say("history.copied"));
+          setTimeout(() => {
+            copy.classList.remove("is-done");
+            copy.setAttribute("aria-label", say.say("meetings.copy"));
+          }, copiedHold());
+        });
+
+        const remove = toolButton("delete", say.say("meetings.delete"));
+        remove.addEventListener("click", async () => {
+          try {
+            await invoke("delete_meeting", { id: row.id });
+            meetingProblem = null;
             if (openMeetingId === row.id) {
               openMeetingId = null;
               openMeetingTranscript = null;
-            } else {
-              openMeetingId = row.id;
-              try {
-                openMeetingTranscript = await invoke("get_meeting_transcript", { id: row.id });
-              } catch (error) {
-                meetingProblem = error;
-                openMeetingTranscript = null;
-              }
             }
-            refreshMeetings();
-          });
-
-          const title = document.createElement("span");
-          title.className = "t-words-s";
-          title.dir = "auto";
-          title.textContent = row.title || say.when(row.startedAtUnix);
-
-          const meta = document.createElement("span");
-          meta.className = "meeting-meta t-meta";
-          const people = document.createElement("span");
-          people.className = "ic il-meeting";
-          people.setAttribute("aria-hidden", "true");
-          const note = meetingStateNote(row);
-          const metaText = document.createElement("span");
-          metaText.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
-          meta.append(people, metaText);
-          head.append(title, meta);
-
-          if (!isOpen && row.preview) {
-            if (!preferences.coverHistory || historyShowAll) {
-              const preview = document.createElement("span");
-              preview.className = "meeting-preview";
-              preview.dir = "auto";
-              preview.textContent = row.preview;
-              head.appendChild(preview);
-            } else {
-              const bars = document.createElement("span");
-              bars.className = "cover-bars";
-              bars.setAttribute("aria-hidden", "true");
-              const b1 = document.createElement("i");
-              b1.style.width = "64%";
-              bars.appendChild(b1);
-              head.appendChild(bars);
-            }
+          } catch (error) {
+            meetingProblem = error;
           }
+          refreshMeetings();
+        });
 
-          const copy = toolButton("copy", say.say("meetings.copy"));
-          const done = document.createElement("i");
-          done.className = "sg done";
-          done.setAttribute("aria-hidden", "true");
-          copy.appendChild(done);
-          copy.addEventListener("click", async () => {
-            try {
-              const view =
-                openMeetingId === row.id && openMeetingTranscript
-                  ? openMeetingTranscript
-                  : await invoke("get_meeting_transcript", { id: row.id });
-              const text = formatMeetingCopyText(view);
-              if (!text) return;
-              await invoke("copy_history_text", { text });
-            } catch {
-              return;
-            }
-            copy.classList.add("is-done");
-            copy.setAttribute("aria-label", say.say("history.copied"));
-            setTimeout(() => {
-              copy.classList.remove("is-done");
-              copy.setAttribute("aria-label", say.say("meetings.copy"));
-            }, copiedHold());
-          });
+        const actions = document.createElement("span");
+        actions.className = "acts";
+        actions.append(copy, remove);
+        item.append(head, actions);
 
-          const remove = toolButton("delete", say.say("meetings.delete"));
-          remove.addEventListener("click", async () => {
-            try {
-              await invoke("delete_meeting", { id: row.id });
-              meetingProblem = null;
-              if (openMeetingId === row.id) {
-                openMeetingId = null;
-                openMeetingTranscript = null;
+        if (isOpen && openMeetingTranscript) {
+          const panel = document.createElement("div");
+          panel.className = "meeting-transcript";
+          const utterances = (openMeetingTranscript.utterances || []).filter((u) => (u.text || "").trim().length > 0);
+          if (utterances.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "t-note";
+            empty.textContent =
+              row.transcriptionState === "live"
+                ? say.label("meetings.transcribing")
+                : row.transcriptionState === "waitingForModel"
+                  ? say.say("meetings.waitingForModel")
+                  : say.say("meetings.noTranscript");
+            panel.appendChild(empty);
+          } else {
+            const ul = document.createElement("ul");
+            ul.className = "utterances";
+            for (const utt of utterances) {
+              const li = document.createElement("li");
+              const from = Math.round(utt.start * 1000);
+              if (hit && hit.startMs != null && from <= hit.startMs && hit.startMs < Math.round(utt.end * 1000)) {
+                li.className = "is-found";
+                requestAnimationFrame(() => li.scrollIntoView({ block: "center" }));
               }
-            } catch (error) {
-              meetingProblem = error;
+              const uhead = document.createElement("div");
+              uhead.className = "utterance-head";
+              const speaker = document.createElement("span");
+              const isYou = utt.channel !== "system";
+              speaker.className = "t-cap utterance-speaker" + (isYou ? " is-you" : "");
+              speaker.textContent = say.say(isYou ? "meetings.you" : "meetings.them");
+              const ts = document.createElement("span");
+              ts.className = "t-meta";
+              ts.textContent = formatDuration(utt.start);
+              uhead.append(speaker, ts);
+              const text = document.createElement("p");
+              text.className = "utterance-text";
+              text.dir = "auto";
+              text.textContent = utt.text;
+              li.append(uhead, text);
+              ul.appendChild(li);
             }
-            refreshMeetings();
-          });
-
-          const actions = document.createElement("span");
-          actions.className = "acts";
-          actions.append(copy, remove);
-          item.append(head, actions);
-
-          if (isOpen && openMeetingTranscript) {
-            const panel = document.createElement("div");
-            panel.className = "meeting-transcript";
-            const utterances = (openMeetingTranscript.utterances || []).filter((u) => (u.text || "").trim().length > 0);
-            if (utterances.length === 0) {
-              const empty = document.createElement("p");
-              empty.className = "t-note";
-              empty.textContent =
-                row.transcriptionState === "live"
-                  ? say.label("meetings.transcribing")
-                  : row.transcriptionState === "waitingForModel"
-                    ? say.say("meetings.waitingForModel")
-                    : say.say("meetings.noTranscript");
-              panel.appendChild(empty);
-            } else {
-              const ul = document.createElement("ul");
-              ul.className = "utterances";
-              for (const utt of utterances) {
-                const li = document.createElement("li");
-                const uhead = document.createElement("div");
-                uhead.className = "utterance-head";
-                const speaker = document.createElement("span");
-                const isYou = utt.channel !== "system";
-                speaker.className = "t-cap utterance-speaker" + (isYou ? " is-you" : "");
-                speaker.textContent = say.say(isYou ? "meetings.you" : "meetings.them");
-                const ts = document.createElement("span");
-                ts.className = "t-meta";
-                ts.textContent = formatDuration(utt.start);
-                uhead.append(speaker, ts);
-                const text = document.createElement("p");
-                text.className = "utterance-text";
-                text.dir = "auto";
-                text.textContent = utt.text;
-                li.append(uhead, text);
-                ul.appendChild(li);
-              }
-              panel.appendChild(ul);
-            }
-            item.appendChild(panel);
+            panel.appendChild(ul);
           }
-
-          list.appendChild(item);
+          item.appendChild(panel);
         }
+
+        return item;
       }
 
       el("meeting-start").addEventListener("click", async () => {
@@ -3805,19 +3387,26 @@
       listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
-        refreshVaultProblem();
       });
 
       // ---------- history ----------
       const copiedHold = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--copied-hold")) || 1000;
       let historyShowAll = false;
       const revealedHistoryIds = new Set();
+      /** The found dictations shown whole and not only around the found words. */
+      const wholeHistoryIds = new Set();
+
+      /** The eye shows whether words can be read here, and says what a press does. */
+      function paintEye(button, covered) {
+        button.classList.toggle("is-covered", covered);
+        button.title = say.label(covered ? "history.showText" : "history.coverText");
+        button.setAttribute("aria-label", button.title);
+      }
 
       function syncHistoryCoverButton(hasRows) {
         const btn = el("toggle-history-cover");
         btn.hidden = !hasRows;
-        btn.setAttribute("aria-pressed", String(historyShowAll));
-        el("toggle-history-cover-label").textContent = say.label(!preferences.coverHistory || historyShowAll ? "history.coverText" : "history.showText");
+        paintEye(btn, preferences.coverHistory && !historyShowAll);
         el("history-note").textContent = preferences.coverHistory ? say.say("history.coverNote") : "";
       }
 
@@ -3835,9 +3424,21 @@
 
       el("history-search").addEventListener("input", (event) => {
         historyQuery = event.target.value;
-        renderHistoryList();
-        refreshMeetings();
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(search, 120);
       });
+      // One search over dictations and whole recordings: what holds every
+      // word first, and what resembles it after, under its own heading.
+      let searchTimer = null;
+      async function search() {
+        const query = historyQuery.trim();
+        const answer = query ? await invoke("search_everything", { query }) : null;
+        if (query !== historyQuery.trim()) return;
+        found = answer;
+        wholeHistoryIds.clear();
+        highlightedHistoryId = null;
+        renderHistoryList();
+      }
 
       document.addEventListener("visibilitychange", () => {
         if (document.hidden && (historyShowAll || revealedHistoryIds.size > 0 || openMeetingId)) {
@@ -3848,75 +3449,15 @@
       });
 
       async function refreshHistory() {
+        paintNumbers().catch(() => {});
         historyRows = await invoke("dictation_history");
-        renderHistoryList();
+        if (historyQuery.trim()) await search();
+        else renderHistoryList();
         paintStage();
       }
 
-      // ---------- Ask My Rambles (local hybrid recall) ----------
-      async function runRecallQuery() {
-        const query = el("recall-query").value.trim();
-        if (!query) {
-          show(el("recall-results"), false);
-          show(el("recall-clear"), false);
-          return;
-        }
-        try {
-          const res = await invoke("ask_my_rambles", { query, limit: 6 });
-          show(el("recall-clear"), true);
-          show(el("recall-results"), true);
-          const citations = res.citations || [];
-          el("recall-answer").textContent = res.answer || say.say("recall.empty");
-          const list = el("recall-citations");
-          list.replaceChildren();
-          for (const cite of citations) {
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = "cite-chip";
-            const ts = document.createElement("b");
-            ts.textContent = cite.timestamp_label || "[00:00]";
-            const snip = document.createElement("span");
-            snip.dir = "auto";
-            snip.textContent = cite.snippet || cite.document_title || "";
-            chip.append(ts, snip);
-            chip.addEventListener("click", async () => {
-              if (historyRows.some((row) => row.id === cite.document_id)) {
-                highlightedHistoryId = cite.document_id;
-                revealedHistoryIds.add(cite.document_id);
-                renderHistoryList();
-              } else {
-                openMeetingId = cite.document_id;
-                try {
-                  openMeetingTranscript = await invoke("get_meeting_transcript", { id: cite.document_id });
-                } catch {}
-                refreshMeetings();
-              }
-            });
-            list.appendChild(chip);
-          }
-        } catch {}
-      }
-      el("recall-ask").addEventListener("click", runRecallQuery);
-      el("recall-query").addEventListener("keydown", (event) => {
-        if (event.key === "Enter") runRecallQuery();
-      });
-      el("recall-clear").addEventListener("click", () => {
-        el("recall-query").value = "";
-        highlightedHistoryId = null;
-        show(el("recall-results"), false);
-        show(el("recall-clear"), false);
-        renderHistoryList();
-      });
-
-      const SHAPE_RECIPES = [
-        ["original", "original"],
-        ["bullets", "bullets"],
-        ["actionItems", "action_items"],
-        ["email", "email"],
-        ["spec", "spec"],
-        ["shorten", "shorten"],
-        ["post", "post"],
-      ];
+      // What a dictation's text can be turned into. The dictation keeps its own.
+      const SHAPES = { bullets: "bullets", action_items: "actionItems", email: "email", spec: "spec", post: "post" };
 
       function formatFlagOffset(ms) {
         const total = Math.floor(Math.max(0, ms || 0) / 1000);
@@ -3925,291 +3466,231 @@
         return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       }
 
-      function renderHistoryList() {
-        if (!say) return;
-        const query = historyQuery.trim().toLowerCase();
-        const rows = query ? historyRows.filter((row) => (row.text || "").toLowerCase().includes(query)) : historyRows;
-        el("history-empty").hidden = rows.length > 0;
-        el("history-actions").hidden = historyRows.length === 0;
-        el("history-confirm").hidden = true;
-        syncHistoryCoverButton(historyRows.length > 0);
-        const now = Date.now() / 1000;
-        const typing = document.activeElement?.closest?.(".continue-box") ? document.activeElement : null;
-        const caret = typing?.matches("input") && [typing.selectionStart, typing.selectionEnd, typing.selectionDirection];
-        el("history").replaceChildren();
-        for (const row of rows) {
-          const item = document.createElement("li");
-          item.tabIndex = 0;
-          if (highlightedHistoryId === row.id) item.classList.add("is-highlighted");
-          const suppressed = Boolean(row.voiceLockSuppressed);
-          const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
-          const shapedState = shapedByEntryId.get(row.id);
-          const activeText = shapedState ? shapedState.text : row.text;
-
-          const when = document.createElement("span");
-          when.className = "t-meta";
-          when.textContent = say.when(row.at);
-          if (suppressed) {
-            const tag = document.createElement("span");
-            tag.className = "voice-lock-tag";
-            tag.textContent = say.label("history.anotherVoice");
-            when.appendChild(tag);
+      /** Copies what `text` gives when it is pressed, and says so. */
+      function copyButton(text) {
+        const copy = toolButton("copy", say.say("history.copy"));
+        const done = document.createElement("i");
+        done.className = "sg done";
+        done.setAttribute("aria-hidden", "true");
+        copy.appendChild(done);
+        copy.addEventListener("click", async () => {
+          try {
+            await invoke("copy_history_text", { text: text() });
+          } catch {
+            return;
           }
+          copy.classList.add("is-done");
+          copy.setAttribute("aria-label", say.say("history.copied"));
+          setTimeout(() => {
+            copy.classList.remove("is-done");
+            copy.setAttribute("aria-label", say.say("history.copy"));
+          }, copiedHold());
+        });
+        return copy;
+      }
 
-          let body;
-          if (revealed) {
-            // textContent, never innerHTML: these are dictated words.
-            const said = document.createElement("p");
-            said.className = "said";
-            said.dir = "auto";
-            said.textContent = activeText;
-            said.addEventListener("click", () => {
-              if (!preferences.coverHistory && !suppressed) return;
-              revealedHistoryIds.delete(row.id);
-              renderHistoryList();
-            });
-            body = said;
-          } else {
-            const bars = document.createElement("div");
-            bars.className = "cover-bars";
-            bars.setAttribute("role", "button");
-            bars.setAttribute("tabindex", "0");
-            bars.setAttribute("aria-label", say.label("history.showText"));
-            const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
-            const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
-            const b1 = document.createElement("i");
-            b1.style.width = `${firstWidth}%`;
-            const b2 = document.createElement("i");
-            b2.style.width = `${secondWidth}%`;
-            bars.append(b1, b2);
-            const reveal = () => {
-              revealedHistoryIds.add(row.id);
-              renderHistoryList();
-            };
-            bars.addEventListener("click", reveal);
-            bars.addEventListener("keydown", (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                reveal();
-              }
-            });
-            body = bars;
-          }
-
-          const copy = toolButton("copy", say.say("history.copy"));
-          const done = document.createElement("i");
-          done.className = "sg done";
-          done.setAttribute("aria-hidden", "true");
-          copy.appendChild(done);
-          copy.addEventListener("click", async () => {
+      function shapePicker(row) {
+        const picker = document.createElement("span");
+        picker.className = "pick content";
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", say.label("shape.title"));
+        const shaped = shapedByEntryId.get(row.id);
+        const option = (value, label) => {
+          const one = document.createElement("option");
+          one.value = value;
+          one.textContent = say.label(label);
+          return one;
+        };
+        // Closed, it names what it does, then the shape the text is in.
+        const title = option("", "shape.title");
+        title.hidden = true;
+        select.append(title);
+        if (shaped) select.append(option("original", "shape.original"));
+        for (const [recipe, name] of Object.entries(SHAPES)) select.append(option(recipe, `shape.${name}`));
+        select.value = shaped?.recipe ?? "";
+        select.addEventListener("change", async () => {
+          const recipe = select.value;
+          if (recipe === "original") shapedByEntryId.delete(row.id);
+          else {
             try {
-              await invoke("copy_history_text", { text: activeText });
-            } catch {
+              shapedByEntryId.set(row.id, { recipe, text: await invoke("shape_ramble", { text: row.text, recipe }) });
+            } catch {}
+          }
+          renderHistoryList();
+        });
+        picker.append(select);
+        return picker;
+      }
+
+      /** One dictation. `hit` is the passage in it that the search found; a click shows the rest. */
+      function historyItem([row, hit], isSimilar) {
+        const item = document.createElement("li");
+        item.tabIndex = 0;
+        item.dataset.id = row.id;
+        if (highlightedHistoryId === row.id) item.classList.add("is-highlighted");
+        const suppressed = Boolean(row.voiceLockSuppressed);
+        const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
+        const text = shapedByEntryId.get(row.id)?.text ?? row.text;
+
+        const when = document.createElement("span");
+        when.className = "t-meta";
+        when.textContent = momentOf(row, isSimilar);
+        if (suppressed) {
+          const tag = document.createElement("span");
+          tag.className = "voice-lock-tag";
+          tag.textContent = say.label("history.anotherVoice");
+          when.appendChild(tag);
+        }
+
+        let body;
+        if (revealed) {
+          // textContent, never innerHTML: these are dictated words.
+          body = document.createElement("p");
+          body.className = "said";
+          body.dir = "auto";
+          const isPassage = hit && !wholeHistoryIds.has(row.id);
+          if (isPassage) body.append(...foundWords(hit));
+          else body.textContent = text;
+          body.addEventListener("click", () => {
+            if (isPassage) {
+              wholeHistoryIds.add(row.id);
+              renderHistoryList();
               return;
             }
-            copy.classList.add("is-done");
-            copy.setAttribute("aria-label", say.say("history.copied"));
-            setTimeout(() => {
-              copy.classList.remove("is-done");
-              copy.setAttribute("aria-label", say.say("history.copy"));
-            }, copiedHold());
-          });
-
-          // Past the window there is nothing to offer, but a box that holds
-          // words stays: typed text is not thrown away by a clock.
-          const canContinue = !suppressed && !preferences.ghostMode && row.continueUntil > now;
-          const continuing = continuingEntryId === row.id && (canContinue || Boolean(continueDrafts.get(row.id)));
-          const continueBtn = document.createElement("button");
-          continueBtn.type = "button";
-          continueBtn.className = "item-mini-btn";
-          continueBtn.textContent = say.label("history.continue");
-          continueBtn.addEventListener("click", () => {
-            continuingEntryId = continuing ? null : row.id;
-            if (!continuing) revealedHistoryIds.add(row.id);
-            historyProblem = null;
+            if (!preferences.coverHistory && !suppressed) return;
+            revealedHistoryIds.delete(row.id);
             renderHistoryList();
           });
-
-          const flagBtn = document.createElement("button");
-          flagBtn.type = "button";
-          flagBtn.className = "item-mini-btn";
-          flagBtn.textContent = say.label("history.flag");
-          flagBtn.addEventListener("click", async () => {
-            try {
-              await invoke("add_moment_flag", { entryId: row.id, offsetMs: 0, label: null });
-              flagBtn.textContent = say.label("history.flagAdded");
-              setTimeout(() => refreshHistory(), 350);
-            } catch {}
-          });
-
-          const removeEntry = async () => {
-            revealedHistoryIds.delete(row.id);
-            shapedByEntryId.delete(row.id);
-            continueDrafts.delete(row.id);
-            await invoke("delete_history_entry", { id: row.id });
-            refreshHistory();
-            refreshTerms();
+        } else {
+          body = document.createElement("div");
+          body.className = "cover-bars";
+          body.setAttribute("role", "button");
+          body.setAttribute("tabindex", "0");
+          body.setAttribute("aria-label", say.label("history.showText"));
+          const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
+          const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
+          for (const width of [firstWidth, secondWidth]) {
+            const bar = document.createElement("i");
+            bar.style.width = `${width}%`;
+            body.append(bar);
+          }
+          const reveal = () => {
+            revealedHistoryIds.add(row.id);
+            renderHistoryList();
           };
-          const remove = toolButton("delete", say.say("history.delete"));
-          remove.addEventListener("click", removeEntry);
-          item.addEventListener("keydown", (event) => {
-            if ((event.key === "Delete" || event.key === "Backspace") && event.target === item) {
+          body.addEventListener("click", reveal);
+          body.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              removeEntry();
+              reveal();
             }
           });
-
-          const actions = document.createElement("span");
-          actions.className = "acts";
-          if (canContinue || continuing) actions.append(continueBtn);
-          actions.append(flagBtn);
-          if (preferences.vaultDir && !preferences.ghostMode) {
-            const vaultBtn = document.createElement("button");
-            vaultBtn.type = "button";
-            vaultBtn.className = "item-mini-btn";
-            vaultBtn.textContent = say.label("history.exportVault");
-            vaultBtn.addEventListener("click", async () => {
-              try {
-                const note = await invoke("export_markdown_vault_entry", { entryId: row.id, vaultDir: null, vaultMode: null });
-                if (historyProblem) {
-                  historyProblem = null;
-                  renderHistoryList();
-                }
-                if (!note || !vaultBtn.isConnected) return;
-                vaultBtn.textContent = say.label("vault.saved");
-                setTimeout(() => (vaultBtn.textContent = say.label("history.exportVault")), copiedHold());
-              } catch (error) {
-                historyProblem = { id: row.id, error };
-                renderHistoryList();
-              }
-            });
-            actions.appendChild(vaultBtn);
-          }
-          actions.append(copy, remove);
-          item.append(when, actions, body);
-
-          if (revealed && !suppressed) {
-            const shapeRow = document.createElement("div");
-            shapeRow.className = "shape-row";
-            const activeKey = shapedState ? shapedState.key : "original";
-            for (const [labelKey, recipeId] of SHAPE_RECIPES) {
-              const pill = document.createElement("button");
-              pill.type = "button";
-              pill.className = "shape-pill";
-              pill.setAttribute("aria-pressed", String(activeKey === labelKey));
-              pill.textContent = say.label(`shape.${labelKey}`);
-              pill.addEventListener("click", async () => {
-                if (labelKey === "original") {
-                  shapedByEntryId.delete(row.id);
-                  renderHistoryList();
-                  return;
-                }
-                try {
-                  const res = await invoke("shape_ramble", { text: row.text, recipe: recipeId });
-                  shapedByEntryId.set(row.id, { key: labelKey, text: res.shaped });
-                  renderHistoryList();
-                } catch {}
-              });
-              shapeRow.appendChild(pill);
-            }
-            item.appendChild(shapeRow);
-
-            const flags = row.flags || [];
-            if (flags.length > 0) {
-              const flagRow = document.createElement("div");
-              flagRow.className = "flag-chips";
-              for (const flag of flags) {
-                const chip = document.createElement("span");
-                chip.className = "flag-chip";
-                chip.textContent = flag.label
-                  ? `[${formatFlagOffset(flag.offset_ms)}] ${flag.label}`
-                  : `[${formatFlagOffset(flag.offset_ms)}]`;
-                flagRow.appendChild(chip);
-              }
-              item.appendChild(flagRow);
-            }
-
-            if (continuing) {
-              const box = document.createElement("div");
-              box.className = "continue-box";
-              const input = document.createElement("input");
-              input.className = "field";
-              input.placeholder = say.say("history.continuePlaceholder");
-              input.setAttribute("aria-label", say.say("history.continuePlaceholder"));
-              input.value = continueDrafts.get(row.id) || "";
-              input.addEventListener("input", () => continueDrafts.set(row.id, input.value));
-              const submit = document.createElement("button");
-              submit.type = "button";
-              submit.className = "btn content";
-              submit.textContent = say.label("terms.add");
-              submit.disabled = preferences.ghostMode;
-              const sendContinuation = async () => {
-                const seg = input.value.trim();
-                if (!seg || submit.disabled) return;
-                submit.disabled = true;
-                try {
-                  await invoke("continue_rolling_ramble", {
-                    entryId: row.id,
-                    segmentText: seg,
-                    durationSecs: 10,
-                  });
-                  historyProblem = null;
-                  continuingEntryId = null;
-                  continueDrafts.delete(row.id);
-                  shapedByEntryId.delete(row.id);
-                  refreshHistory();
-                } catch (error) {
-                  historyProblem = { id: row.id, error };
-                  renderHistoryList();
-                }
-              };
-              submit.addEventListener("click", sendContinuation);
-              input.addEventListener("keydown", (event) => {
-                if (event.key === "Enter") sendContinuation();
-              });
-              box.append(input, submit);
-              item.appendChild(box);
-              if (preferences.ghostMode) {
-                const why = document.createElement("p");
-                why.className = "t-note continue-note";
-                why.textContent = say.say("ghost.note");
-                item.appendChild(why);
-              }
-            }
-          }
-
-          if (historyProblem?.id === row.id) {
-            const problem = document.createElement("p");
-            problem.className = "state";
-            problem.setAttribute("role", "alert");
-            const sign = document.createElement("i");
-            sign.className = "sg need";
-            sign.setAttribute("aria-hidden", "true");
-            const words = document.createElement("span");
-            words.textContent = line(historyProblem.error);
-            problem.append(sign, words);
-            item.appendChild(problem);
-          }
-
-          el("history").appendChild(item);
         }
-        if (caret) {
-          const input = el("history").querySelector(".continue-box input");
-          input?.focus({ preventScroll: true });
-          input?.setSelectionRange(...caret);
-        } else if (typing) {
-          el("history").querySelector(".continue-box button")?.focus({ preventScroll: true });
+
+        const removeEntry = async () => {
+          revealedHistoryIds.delete(row.id);
+          shapedByEntryId.delete(row.id);
+          await invoke("delete_history_entry", { id: row.id });
+          refreshHistory();
+          refreshTerms();
+        };
+        const remove = toolButton("delete", say.say("history.delete"));
+        remove.addEventListener("click", removeEntry);
+        item.addEventListener("keydown", (event) => {
+          if ((event.key === "Delete" || event.key === "Backspace") && event.target === item) {
+            event.preventDefault();
+            removeEntry();
+          }
+        });
+
+        const actions = document.createElement("span");
+        actions.className = "acts";
+        if (!suppressed && row.continueUntil > Date.now() / 1000 && recordPhase === "idle") {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "btn content";
+          more.textContent = say.label("history.continue");
+          more.addEventListener("click", () => {
+            continuing = row;
+            showMode("stage");
+            recordAction("start");
+          });
+          actions.append(more);
         }
+        if (revealed && !suppressed) actions.append(shapePicker(row));
+        actions.append(copyButton(() => text), remove);
+        item.append(when, actions, body);
+
+        const flags = revealed && !suppressed ? row.flags || [] : [];
+        if (flags.length > 0) {
+          const flagRow = document.createElement("div");
+          flagRow.className = "flag-chips";
+          for (const flag of flags) {
+            const chip = document.createElement("span");
+            chip.className = "flag-chip";
+            chip.textContent = flag.label ? `${formatFlagOffset(flag.offset_ms)} ${flag.label}` : formatFlagOffset(flag.offset_ms);
+            flagRow.appendChild(chip);
+          }
+          item.appendChild(flagRow);
+        }
+        return item;
+      }
+
+      let meetingRows = [];
+      /** When a dictation or a recording began. */
+      const begun = (row) => row.startedAtUnix ?? row.at;
+      /** Under the heading of its day a row needs only the time. */
+      const momentOf = (row, isSimilar) => (isSimilar ? say.when(begun(row)) : say.time(begun(row)));
+
+      function renderHistoryList() {
+        if (!say) return;
+        const focused = document.activeElement?.closest?.(".history > li")?.dataset.id;
+        const rows = [...historyRows, ...meetingRows];
+        const hitsIn = (hits) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
+        const listed = (found ? hitsIn(found.exact) : rows.map((row) => [row, null])).sort(([a], [b]) => begun(b) - begun(a));
+        const item = (entry, isSimilar) => ("startedAtUnix" in entry[0] ? meetingItem : historyItem)(entry, isSimilar);
+        const days = Map.groupBy(listed, ([row]) => new Date(begun(row) * 1000).toDateString());
+        el("history").replaceChildren(
+          ...[...days.values()].map((entries) => {
+            const day = document.createElement("section");
+            const heading = document.createElement("h2");
+            heading.textContent = say.dayHeading(begun(entries[0][0]));
+            const list = document.createElement("ul");
+            list.className = "history";
+            list.append(...entries.map((entry) => item(entry, false)));
+            day.append(heading, list);
+            return day;
+          }),
+        );
+        el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
+        el("history-delete").hidden = historyRows.length === 0;
+        askToClear(false);
+        syncHistoryCoverButton(rows.length > 0);
+        paintSearchState();
+        if (focused) document.querySelector(`.history > li[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
         // Continue leaves a row the moment its window closes.
         clearTimeout(continueTimer);
+        const now = Date.now() / 1000;
         const next = Math.min(...historyRows.map((row) => row.continueUntil).filter((until) => until > now));
         if (Number.isFinite(next)) continueTimer = setTimeout(renderHistoryList, Math.min(next - now, 3600) * 1000 + 50);
       }
 
+      /** What the page says when a list has nothing in it. */
+      function paintSearchState() {
+        const shown = (id) => el(id).childElementCount > 0;
+        show(el("history-similar-group"), shown("similar"));
+        el("history-empty").hidden = shown("history") || shown("similar");
+        el("history-empty-title").textContent = say.label(found ? "history.nothingFound" : "history.emptyTitle");
+        show(el("history-empty-detail"), !found);
+      }
+
       // Deleting everything asks once, in place: it cannot be undone.
-      function confirmClear(asking) {
-        el("history-actions").hidden = asking;
+      function askToClear(asking) {
+        el("clear-history").hidden = asking;
         el("history-confirm").hidden = !asking;
+      }
+      function confirmClear(asking) {
+        askToClear(asking);
         el(asking ? "clear-history-no" : "clear-history").focus();
       }
       el("clear-history").addEventListener("click", () => confirmClear(true));
@@ -4218,7 +3699,6 @@
       });
       el("clear-history-no").addEventListener("click", () => confirmClear(false));
       el("clear-history-yes").addEventListener("click", async () => {
-        continueDrafts.clear();
         await invoke("clear_history");
         refreshHistory();
         refreshTerms();
@@ -4317,7 +3797,7 @@
         if (surface) platformSurface = surface;
         historyRows = hist ?? [];
         microphone = micState ?? "ready";
-        if (mFolder) el("meetings-folder-path").textContent = mFolder;
+        if (mFolder) el("open-meetings-folder").title = mFolder;
         if (version) el("about-version").textContent = version;
         syncSurfaceClasses();
         paint(page);

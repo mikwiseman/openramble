@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
-import com.waiwai.openramble.model.ContinuityPackStore
 import com.waiwai.openramble.model.DictionarySyncLink
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
@@ -99,28 +98,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val vaultFolderPicker = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree(),
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
-            container.settings.setVaultTreeUri(uri.toString())
-            container.settings.setVaultAutoDropEnabled(true)
-            container.dictation.showMessage(getString(R.string.notice_folder_connected))
-        }
-    }
-
-    private val continuityPackPicker = registerForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) container.dictation.importPack(uri)
-    }
-
     /** The activity draws in the language the person chose, on every Android version. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.localized(newBase))
@@ -164,13 +141,6 @@ class MainActivity : ComponentActivity() {
                     onRequestMicPermission = ::requestMicPermissionFromRoute,
                     onPickAudioFile = {
                         audioFilePicker.launch(arrayOf("audio/*", "video/*"))
-                    },
-                    onPickVaultFolder = {
-                        vaultFolderPicker.launch(null)
-                    },
-                    onExportContinuityPack = ::exportContinuityPack,
-                    onImportContinuityPack = {
-                        continuityPackPicker.launch(arrayOf("*/*"))
                     },
                     onOpenMicSettings = ::openAppSettings,
                     onChooseLanguage = { tag -> AppLanguage.choose(this, tag) },
@@ -230,29 +200,6 @@ class MainActivity : ComponentActivity() {
         }
         pendingContinueTakeId = takeId
         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-    }
-
-    private fun exportContinuityPack() {
-        runCatching {
-            val packJson = ContinuityPackStore.exportPack(
-                takes = container.takeStore.takes.value,
-                wordBook = container.wordBook,
-                sourceDeviceLabel = Build.MODEL,
-            )
-            val stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
-            val exportsDir = File(cacheDir, "exports").apply { mkdirs() }
-            val file = File(exportsDir, "openramble-$stamp.${ContinuityPackStore.EXTENSION}")
-            file.writeText(packJson)
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = "application/octet-stream"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(share, getString(R.string.pack_export)))
-        }.onFailure {
-            container.dictation.showMessage(getString(R.string.notice_pack_not_exported))
-        }
     }
 
     private fun openAppSettings() {

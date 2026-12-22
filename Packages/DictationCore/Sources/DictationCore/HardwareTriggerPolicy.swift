@@ -1,12 +1,5 @@
 import Foundation
 
-/// Whether a dictation trigger requests direct Clean Verbatim insertion or
-/// enters Shape / Command mode.
-public enum DictationActionMode: String, Codable, Sendable, Equatable, CaseIterable {
-    case cleanVerbatim
-    case shapeOrCommand
-}
-
 /// Physical input source capable of triggering dictation without touching the
 /// primary keyboard shortcut.
 public enum HardwareTriggerSource: Codable, Sendable, Equatable, Hashable {
@@ -29,25 +22,22 @@ public enum TriggerGesture: String, Codable, Sendable, Equatable, CaseIterable {
     case doubleTapToggle
 }
 
-/// Configured mapping from a hardware trigger to a dictation gesture and mode.
+/// Configured mapping from a hardware trigger to a dictation gesture.
 public struct HardwareTriggerBinding: Codable, Sendable, Equatable, Identifiable {
     public let id: UUID
     public var source: HardwareTriggerSource
     public var gesture: TriggerGesture
-    public var actionMode: DictationActionMode
     public var isEnabled: Bool
 
     public init(
         id: UUID = UUID(),
         source: HardwareTriggerSource,
         gesture: TriggerGesture,
-        actionMode: DictationActionMode,
         isEnabled: Bool = true
     ) {
         self.id = id
         self.source = source
         self.gesture = gesture
-        self.actionMode = actionMode
         self.isEnabled = isEnabled
     }
 }
@@ -74,7 +64,7 @@ public enum HardwareTriggerEvent: Sendable, Equatable {
 
 /// Pure dictation control command returned by `HardwareTriggerPolicy`.
 public enum HardwareTriggerCommand: Sendable, Equatable {
-    case start(mode: DictationActionMode, handsFree: Bool)
+    case start(handsFree: Bool)
     case stop
     case ignore
 }
@@ -114,33 +104,17 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
         supportedMouseSideButtons.contains(buttonNumber)
     }
 
-    public static func mouseSideButtonDefaults(
-        verbatimButton: Int = 3,
-        shapeButton: Int = 4
-    ) -> [HardwareTriggerBinding] {
-        var result: [HardwareTriggerBinding] = []
-        if isSupportedMouseSideButton(verbatimButton) {
-            result.append(HardwareTriggerBinding(
-                source: .mouseSideButton(buttonNumber: verbatimButton),
-                gesture: .holdToTalk,
-                actionMode: .cleanVerbatim
-            ))
+    /// Hold either side button to talk.
+    public static func mouseSideButtonDefaults() -> [HardwareTriggerBinding] {
+        supportedMouseSideButtons.map {
+            HardwareTriggerBinding(source: .mouseSideButton(buttonNumber: $0), gesture: .holdToTalk)
         }
-        if isSupportedMouseSideButton(shapeButton), shapeButton != verbatimButton {
-            result.append(HardwareTriggerBinding(
-                source: .mouseSideButton(buttonNumber: shapeButton),
-                gesture: .holdToTalk,
-                actionMode: .shapeOrCommand
-            ))
-        }
-        return result
     }
 
     public static func bluetoothClickerDefault(keyCode: UInt16 = 0x74) -> HardwareTriggerBinding {
         HardwareTriggerBinding(
             source: .bluetoothClicker(keyCode: keyCode),
-            gesture: .tapToToggle,
-            actionMode: .cleanVerbatim
+            gesture: .tapToToggle
         )
     }
 
@@ -163,7 +137,7 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
             case .down:
                 guard !isCurrentlyRecording else { return .ignore }
                 activeHoldSource = binding.source
-                return .start(mode: binding.actionMode, handsFree: false)
+                return .start(handsFree: false)
             case .up:
                 guard isCurrentlyRecording, activeHoldSource == binding.source else { return .ignore }
                 activeHoldSource = nil
@@ -176,7 +150,7 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
                 activeHoldSource = nil
                 return isCurrentlyRecording
                     ? .stop
-                    : .start(mode: binding.actionMode, handsFree: true)
+                    : .start(handsFree: true)
             case .up:
                 return .ignore
             }
@@ -195,7 +169,7 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
                    timestamp - previous.timestamp <= doubleTapWindowSeconds {
                     lastDoubleTapCandidate = nil
                     activeHoldSource = nil
-                    return .start(mode: binding.actionMode, handsFree: true)
+                    return .start(handsFree: true)
                 }
                 lastDoubleTapCandidate = (source, timestamp)
                 return .ignore

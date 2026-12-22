@@ -73,8 +73,7 @@ struct WalkModeView: View {
                 Circle()
                     .fill(dictation.isPaused ? Color.yellow : Bauspiel.Brand.dot)
                     .frame(width: 8, height: 8)
-                Text(verbatim: ([String(localized: "Walk Mode")]
-                    + (dictation.ghostModeEnabled ? [String(localized: "Ghost")] : [])).dotted)
+                Text("Walk Mode")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.65))
             }

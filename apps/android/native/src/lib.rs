@@ -5,6 +5,7 @@
 //! shared library (`libopenramble_android.so`). Zero network, zero telemetry.
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -14,12 +15,8 @@ use jni::sys::{
 };
 use jni::JNIEnv;
 use ramble_audio::pauses::{pieces_of, Envelope};
+use ramble_audio::quiet;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
-use ramble_history::continuity::{ContinuityBundle, ContinuityPayload};
-use ramble_history::markdown_vault::{
-    render_daily_log_entry, render_take_markdown, VaultTakeMetadata,
-};
-use ramble_history::stats::RambleStats;
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
 use ramble_text::span;
@@ -480,7 +477,7 @@ pub fn run_pipeline_with_acoustic(
     serde_json::to_string(&response).map_err(|e| e.to_string())
 }
 
-// ---- Roadmap pure Rust helpers (Tone, Recall, Stats, Vault, Continuity) -----
+// ---- Writing style and statistics -------------------------------------------
 
 fn parse_tone_profile(raw: Option<&str>) -> Option<ToneProfile> {
     let normalized = raw?.trim().to_ascii_lowercase();
@@ -501,52 +498,6 @@ pub fn apply_tone_profile(text: &str, profile: &str, protected_terms: &[String])
     let spans = span::detect(text);
     let term_refs: Vec<&str> = protected_terms.iter().map(String::as_str).collect();
     tone::apply(text, tone, &term_refs, &spans)
-}
-
-pub fn recall_query_json(
-    documents_json: &str,
-    query: &str,
-    limit: usize,
-) -> Result<String, String> {
-    ramble_recall::query_json(documents_json, query, limit)
-        .map_err(|e| format!("invalid recall documents: {e}"))
-}
-
-pub fn render_bauspiel_stats_svg(
-    stats_json: &str,
-    width: u32,
-    height: u32,
-) -> Result<String, String> {
-    let stats: RambleStats =
-        serde_json::from_str(stats_json).map_err(|e| format!("invalid stats json: {e}"))?;
-    Ok(stats.render_bauspiel_svg(width, height))
-}
-
-pub fn render_markdown_vault_take(
-    meta_json: &str,
-    transcript: &str,
-    daily_log: bool,
-) -> Result<String, String> {
-    let meta: VaultTakeMetadata =
-        serde_json::from_str(meta_json).map_err(|e| format!("invalid vault metadata: {e}"))?;
-    if daily_log {
-        Ok(render_daily_log_entry(&meta, transcript))
-    } else {
-        Ok(render_take_markdown(&meta, transcript))
-    }
-}
-
-pub fn seal_continuity_pack_json(payload_json: &str) -> Result<String, String> {
-    let payload: ContinuityPayload = serde_json::from_str(payload_json)
-        .map_err(|e| format!("invalid continuity payload: {e}"))?;
-    let bundle = ContinuityBundle::seal(payload).map_err(|e| e.to_string())?;
-    let bytes = bundle.to_bytes().map_err(|e| e.to_string())?;
-    String::from_utf8(bytes).map_err(|e| e.to_string())
-}
-
-pub fn verify_continuity_pack_json(bundle_json: &str) -> Result<String, String> {
-    let bundle = ContinuityBundle::from_bytes(bundle_json.as_bytes()).map_err(|e| e.to_string())?;
-    serde_json::to_string(&bundle).map_err(|e| e.to_string())
 }
 
 // ---- JNI Helpers ------------------------------------------------------------
@@ -1259,11 +1210,61 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     }
 }
 
-/// Where each piece of `samples` from `from` on ends, cut at the recording's
-/// own pauses so that none is longer than the engine takes at once: 30 s.
+/// The loudness of a stretch of `samples`.
 ///
 /// The audio is read a second at a time. A long import is already in memory
 /// once, and there is no room for a second copy on a small phone.
+fn loudness(env: &mut JNIEnv, samples: &JFloatArray, range: Range<jint>) -> Option<Envelope> {
+    let mut envelope = Envelope::default();
+    let mut second = vec![0.0f32; 16_000];
+    let mut at = range.start;
+    while at < range.end {
+        let count = ((range.end - at) as usize).min(second.len());
+        if let Err(e) = env.get_float_array_region(samples, at, &mut second[..count]) {
+            throw_runtime(env, &format!("failed to read audio samples: {e}"));
+            return None;
+        }
+        second[..count].iter().for_each(|x| envelope.push(*x));
+        at += count as jint;
+    }
+    Some(envelope)
+}
+
+/// What a dictation is multiplied by for the engine: 1 unless its voice is
+/// quiet and the room quieter still (`ramble_audio::quiet`).
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeQuietGain(
+    mut env: JNIEnv,
+    _class: JClass,
+    samples: JFloatArray,
+) -> jfloat {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0);
+    loudness(&mut env, &samples, 0..total).map_or(1.0, quiet::quiet_dictation_gain)
+}
+
+/// Raise a piece of a dictation, in place, by the dictation's own gain.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRaise(
+    mut env: JNIEnv,
+    _class: JClass,
+    samples: JFloatArray,
+    gain: jfloat,
+) {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut piece = vec![0.0f32; total];
+    let raised = env
+        .get_float_array_region(&samples, 0, &mut piece)
+        .and_then(|()| {
+            quiet::raise(&mut piece, gain);
+            env.set_float_array_region(&samples, 0, &piece)
+        });
+    if let Err(e) = raised {
+        throw_runtime(&mut env, &format!("failed to raise audio samples: {e}"));
+    }
+}
+
+/// Where each piece of `samples` from `from` on ends, cut at the recording's
+/// own pauses so that none is longer than the engine takes at once: 30 s.
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePieceEnds(
     mut env: JNIEnv,
@@ -1273,18 +1274,9 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePiec
 ) -> jintArray {
     let total = env.get_array_length(&samples).unwrap_or(0).max(0);
     let from = from.clamp(0, total);
-    let mut envelope = Envelope::default();
-    let mut second = vec![0.0f32; 16_000];
-    let mut at = from;
-    while at < total {
-        let count = ((total - at) as usize).min(second.len());
-        if let Err(e) = env.get_float_array_region(&samples, at, &mut second[..count]) {
-            throw_runtime(&mut env, &format!("failed to read audio samples: {e}"));
-            return std::ptr::null_mut();
-        }
-        second[..count].iter().for_each(|x| envelope.push(*x));
-        at += count as jint;
-    }
+    let Some(envelope) = loudness(&mut env, &samples, from..total) else {
+        return std::ptr::null_mut();
+    };
     let ends: Vec<jint> = pieces_of(&envelope.finish(), (total - from) as usize, 30)
         .into_iter()
         .map(|piece| from + piece.end as jint)
@@ -1575,7 +1567,55 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpea
     }
 }
 
-// ---- Additive Roadmap JNI Exports (Tone, Recall, Stats, Vault, Continuity) --
+// ---- Writing style, shapes, search and statistics ----------------------------
+
+/// The words of `text` in the shape `recipe`, by the rules every app shares.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeShape(
+    mut env: JNIEnv,
+    _class: JClass,
+    text: JString,
+    recipe: JString,
+) -> jstring {
+    let (Ok(text), Ok(recipe)) = (
+        env.get_string(&text).map(String::from),
+        env.get_string(&recipe).map(String::from),
+    ) else {
+        throw_runtime(&mut env, "invalid text to shape");
+        return std::ptr::null_mut();
+    };
+    match ramble_text::shape::Recipe::named(&recipe) {
+        Some(recipe) => to_jstring(&mut env, &ramble_text::shape::shape(&text, recipe)),
+        None => {
+            throw_runtime(&mut env, "unknown shape");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Everything that was said, searched. What was found comes back as JSON.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeFindJson(
+    mut env: JNIEnv,
+    _class: JClass,
+    documents_json: JString,
+    query: JString,
+) -> jstring {
+    let (Ok(documents), Ok(query)) = (
+        env.get_string(&documents_json).map(String::from),
+        env.get_string(&query).map(String::from),
+    ) else {
+        throw_runtime(&mut env, "invalid search");
+        return std::ptr::null_mut();
+    };
+    match ramble_recall::find_json(&documents, &query) {
+        Ok(found) => to_jstring(&mut env, &found),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid search documents: {e}"));
+            std::ptr::null_mut()
+        }
+    }
+}
 
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeApplyToneProfile(
@@ -1615,137 +1655,6 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeAppl
     }
     let out = apply_tone_profile(&raw, &prof, &terms);
     to_jstring(&mut env, &out)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRecallQueryJson(
-    mut env: JNIEnv,
-    _class: JClass,
-    documents_json: JString,
-    query: JString,
-    limit: jint,
-) -> jstring {
-    let docs: String = match env.get_string(&documents_json) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid recall documents: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    let q: String = match env.get_string(&query) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid recall query: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    let lim = limit.max(0) as usize;
-    match recall_query_json(&docs, &q, lim) {
-        Ok(out) => to_jstring(&mut env, &out),
-        Err(e) => {
-            throw_runtime(&mut env, &e);
-            std::ptr::null_mut()
-        }
-    }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRenderBauspielStatsSvg(
-    mut env: JNIEnv,
-    _class: JClass,
-    stats_json: JString,
-    width: jint,
-    height: jint,
-) -> jstring {
-    let raw: String = match env.get_string(&stats_json) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid stats json: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    match render_bauspiel_stats_svg(&raw, width.max(0) as u32, height.max(0) as u32) {
-        Ok(svg) => to_jstring(&mut env, &svg),
-        Err(e) => {
-            throw_runtime(&mut env, &e);
-            std::ptr::null_mut()
-        }
-    }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRenderMarkdownVaultTake(
-    mut env: JNIEnv,
-    _class: JClass,
-    meta_json: JString,
-    transcript: JString,
-    daily_log: jboolean,
-) -> jstring {
-    let meta: String = match env.get_string(&meta_json) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid vault metadata: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    let body: String = match env.get_string(&transcript) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid transcript: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    match render_markdown_vault_take(&meta, &body, daily_log != JNI_FALSE) {
-        Ok(md) => to_jstring(&mut env, &md),
-        Err(e) => {
-            throw_runtime(&mut env, &e);
-            std::ptr::null_mut()
-        }
-    }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSealContinuityPackJson(
-    mut env: JNIEnv,
-    _class: JClass,
-    payload_json: JString,
-) -> jstring {
-    let raw: String = match env.get_string(&payload_json) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid continuity payload: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    match seal_continuity_pack_json(&raw) {
-        Ok(sealed) => to_jstring(&mut env, &sealed),
-        Err(e) => {
-            throw_runtime(&mut env, &e);
-            std::ptr::null_mut()
-        }
-    }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeVerifyContinuityPackJson(
-    mut env: JNIEnv,
-    _class: JClass,
-    bundle_json: JString,
-) -> jstring {
-    let raw: String = match env.get_string(&bundle_json) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid continuity bundle: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    match verify_continuity_pack_json(&raw) {
-        Ok(verified) => to_jstring(&mut env, &verified),
-        Err(e) => {
-            throw_runtime(&mut env, &e);
-            std::ptr::null_mut()
-        }
-    }
 }
 
 #[cfg(test)]
@@ -1950,128 +1859,5 @@ mod tests {
         .unwrap();
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["text"], "First. Second");
-    }
-
-    #[test]
-    fn recall_query_json_returns_mm_ss_citations() {
-        let docs = serde_json::json!([
-            {
-                "id": "take-1",
-                "title": "Release sync",
-                "kind": "ramble",
-                "created_at_ms": 1700000000000i64,
-                "text": "Good morning team. We ship offline Android recall on Friday.",
-                "words": [
-                    {"text": "Good", "t0_ms": 0, "t1_ms": 300},
-                    {"text": "morning", "t0_ms": 350, "t1_ms": 700},
-                    {"text": "team.", "t0_ms": 750, "t1_ms": 1100},
-                    {"text": "We", "t0_ms": 65000, "t1_ms": 65200},
-                    {"text": "ship", "t0_ms": 65250, "t1_ms": 65600},
-                    {"text": "offline", "t0_ms": 65650, "t1_ms": 66000},
-                    {"text": "Android", "t0_ms": 66050, "t1_ms": 66400},
-                    {"text": "recall", "t0_ms": 66450, "t1_ms": 66800},
-                    {"text": "on", "t0_ms": 66850, "t1_ms": 67000},
-                    {"text": "Friday.", "t0_ms": 67050, "t1_ms": 67500}
-                ]
-            }
-        ])
-        .to_string();
-        let out = recall_query_json(&docs, "When do we ship Android recall?", 3).unwrap();
-        let parsed: serde_json::Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(parsed["matched_documents"], 1);
-        assert_eq!(parsed["citations"][0]["document_id"], "take-1");
-        assert_eq!(parsed["citations"][0]["timestamp_label"], "[01:05]");
-        assert!(parsed["answer"].as_str().unwrap().contains("[01:05]"));
-    }
-
-    #[test]
-    fn bauspiel_stats_svg_bridge_renders_valid_svg() {
-        let stats_json = serde_json::json!({
-            "total_words": 530,
-            "total_speaking_seconds": 180.0,
-            "total_takes": 4,
-            "longest_unbroken_seconds": 90.0,
-            "longest_unbroken_words": 210,
-            "noisy_rescues": 1,
-            "voice_lock_rescues": 2,
-            "current_streak_days": 3,
-            "longest_streak_days": 5,
-            "daily_activity": [
-                {"day": 20261220, "words": 200, "takes": 2},
-                {"day": 20261221, "words": 330, "takes": 2}
-            ]
-        })
-        .to_string();
-        let svg = render_bauspiel_stats_svg(&stats_json, 640, 400).unwrap();
-        assert!(svg.starts_with("<svg "));
-        assert!(svg.ends_with("</svg>"));
-        assert!(svg.contains("530"));
-        assert!(svg.contains("viewBox=\"0 0 640 400\""));
-    }
-
-    #[test]
-    fn markdown_vault_bridge_renders_take_and_daily_log() {
-        let meta_json = serde_json::json!({
-            "id": "take-42",
-            "timestamp_unix_secs": 1797863405i64,
-            "duration_secs": 35.5,
-            "language": "en",
-            "mode": "prose",
-            "tags": ["walk"],
-            "flags": [
-                {"id": "f1", "offset_ms": 12000, "label": "Key point", "created_at_ms": 100}
-            ],
-            "speaker_labels": [],
-            "audio_file_name": "take-42.wav"
-        })
-        .to_string();
-        let standalone =
-            render_markdown_vault_take(&meta_json, "Local vault export works.", false).unwrap();
-        assert!(standalone.starts_with("---\n"));
-        assert!(standalone.contains("date: \"2026-12-21\""));
-        assert!(standalone.contains("Local vault export works."));
-        assert!(standalone.contains("- [00:12] Key point"));
-
-        let daily =
-            render_markdown_vault_take(&meta_json, "Local vault export works.", true).unwrap();
-        assert!(daily.starts_with("## 14:30:05"));
-        assert!(daily.contains("Local vault export works."));
-    }
-
-    #[test]
-    fn continuity_pack_bridge_seals_verifies_and_rejects_tampering() {
-        let payload_json = serde_json::json!({
-            "exported_at_unix_secs": 1797863405i64,
-            "source_device_label": "Pixel",
-            "takes": [
-                {
-                    "id": "t-1",
-                    "date": 800000000.0,
-                    "text": "Zero cloud continuity pack.",
-                    "audioFileName": "t-1.wav"
-                }
-            ],
-            "moment_flags": [],
-            "wordbook": [
-                {
-                    "id": "w-1",
-                    "spoken": "open ramble",
-                    "written": "OpenRamble",
-                    "inflects": true,
-                    "no_acoustic_boost": false,
-                    "allows_phonetic_matching": true
-                }
-            ],
-            "voice_lock": null
-        })
-        .to_string();
-        let sealed = seal_continuity_pack_json(&payload_json).unwrap();
-        let verified = verify_continuity_pack_json(&sealed).unwrap();
-        let parsed: serde_json::Value = serde_json::from_str(&verified).unwrap();
-        assert_eq!(parsed["format"], "openramble.ramblepack.v1");
-        assert_eq!(parsed["payload"]["takes"][0]["id"], "t-1");
-
-        let tampered = sealed.replace("Zero cloud", "One cloud");
-        assert!(verify_continuity_pack_json(&tampered).is_err());
     }
 }

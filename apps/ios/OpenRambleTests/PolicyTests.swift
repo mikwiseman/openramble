@@ -96,6 +96,18 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(days.map(\.takes.count), [2, 1])
     }
 
+    func testADayHeadingStartsWithACapitalInEveryLanguage() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let day = Date(timeIntervalSince1970: 1_699_963_200)
+        func title(_ language: String, now: TimeInterval) -> String {
+            TakeList.title(for: day, calendar: calendar, now: day.addingTimeInterval(now), locale: Locale(identifier: language))
+        }
+        XCTAssertEqual(title("ru_RU", now: 864_000).first, "В", "вторник is written small inside a sentence")
+        XCTAssertEqual(title("fr_FR", now: 864_000).first, "M")
+        XCTAssertEqual(title("en_US", now: 864_000), "Tuesday, November 14")
+    }
+
     func testLevelsFillTheRangeOfSpeech() {
         XCTAssertEqual(AudioSink.normalized(decibels: -160), 0)
         XCTAssertEqual(AudioSink.normalized(decibels: 0), 1)

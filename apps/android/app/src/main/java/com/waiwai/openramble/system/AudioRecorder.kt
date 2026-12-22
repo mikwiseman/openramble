@@ -12,6 +12,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
+import com.waiwai.openramble.model.Loudness
 import kotlin.concurrent.thread
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -230,13 +231,6 @@ class AudioRecorder {
     private var worker: Thread? = null
     private var audioRecord: AudioRecord? = null
     private var outputFile: File? = null
-    private var ram = PcmBlocks()
-    private var inMemoryMode = false
-
-    /** A recording in memory ended by itself, because there was no room for more of it. */
-    @Volatile
-    var ranOutOfMemory: Boolean = false
-        private set
 
     @Volatile
     private var currentLevel: Float = 0f
@@ -309,8 +303,6 @@ class AudioRecorder {
         currentLevel = 0f
         activeInputDeviceUid = null
         activeInputDeviceName = null
-        inMemoryMode = false
-        ranOutOfMemory = false
         outputFile = destination
         audioRecord = record
         try {
@@ -328,60 +320,10 @@ class AudioRecorder {
         }
     }
 
-    /**
-     * Streams 16 kHz mono audio strictly into RAM without creating or touching
-     * any file on disk (Ghost Mode 0-byte persistence guarantee).
-     */
-    @SuppressLint("MissingPermission")
-    fun startInMemory(
-        append: Boolean = false,
-        onFrame: ((FloatArray) -> Unit)? = null,
-    ) {
-        if (recording.get()) return
-        val minBuf = AudioRecord.getMinBufferSize(
-            WavFile.SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
-        val bufferSize = maxOf(minBuf * 2, 8192)
-        val record = createAudioRecord(bufferSize)
-            ?: throw IllegalStateException("Microphone is unavailable on this device.")
-
-        synchronized(ringLock) {
-            ringWritePos = 0
-            ringCount = 0
-        }
-        if (!append) {
-            ram.wipe()
-            ram = PcmBlocks()
-        }
-        val sound = ram
-        ranOutOfMemory = false
-        totalSamplesWritten = sound.size.toLong()
-        currentLevel = 0f
-        activeInputDeviceUid = null
-        activeInputDeviceName = null
-        inMemoryMode = true
-        outputFile = null
-        audioRecord = record
-        try {
-            record.startRecording()
-        } catch (failure: Throwable) {
-            record.release()
-            audioRecord = null
-            throw failure
-        }
-        recording.set(true)
-        activeInputDeviceUid = formatRoutedDevice(record)
-        activeInputDeviceName = formatRoutedDeviceName(record)
-        worker = thread(name = "openramble-audio-ram-capture", isDaemon = true) {
-            captureLoopInMemory(record, sound, onFrame)
-        }
-    }
-
     private fun formatRoutedDevice(record: AudioRecord): String? {
         val device = runCatching { record.routedDevice }.getOrNull() ?: return null
         val address = runCatching { device.address }.getOrNull().orEmpty()
+            .ifBlank { formatRoutedDeviceName(record).orEmpty() }
         return "${device.type}:${device.id}:$address"
     }
 
@@ -434,7 +376,6 @@ class AudioRecorder {
                         activeInputDeviceName = formatRoutedDeviceName(record)
                     }
 
-                    // Record raw PCM cleanly; full-take WhisperGain calibration runs once in DictationController.
                     val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
 
                     byteBuf.clear()
@@ -457,60 +398,11 @@ class AudioRecorder {
                         onFrame.invoke(rawFloats)
                     }
 
-                    val rms = sqrt(sumSq / read).toFloat()
-                    // Perceptual scaling so normal speech hits ~0.5..0.85 while room noise stays low.
-                    val scaled = (rms * 5.2f).coerceIn(0f, 1f)
-                    currentLevel = scaled
+                    currentLevel = Loudness.of(sqrt(sumSq / read))
                 }
                 out.flush()
             }
             WavFile.patchHeader(destination, dataBytes)
-        } finally {
-            runCatching { record.stop() }
-            runCatching { record.release() }
-            currentLevel = 0f
-        }
-    }
-
-    private fun captureLoopInMemory(
-        record: AudioRecord,
-        sound: PcmBlocks,
-        onFrame: ((FloatArray) -> Unit)?,
-    ) {
-        val shortBuf = ShortArray(1600)
-        try {
-            while (recording.get()) {
-                val read = record.read(shortBuf, 0, shortBuf.size)
-                if (read <= 0) continue
-                if (activeInputDeviceUid == null) {
-                    activeInputDeviceUid = formatRoutedDevice(record)
-                    activeInputDeviceName = formatRoutedDeviceName(record)
-                }
-                // Keep raw PCM in RAM; full-take WhisperGain calibration runs once in DictationController.
-                val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
-                var sumSq = 0.0
-                synchronized(ringLock) {
-                    for (i in 0 until read) {
-                        val f = rawFloats[i]
-                        sumSq += (f * f).toDouble()
-                        previewRing[ringWritePos] = f
-                        ringWritePos = (ringWritePos + 1) % previewRing.size
-                        if (ringCount < previewRing.size) ringCount++
-                    }
-                }
-                if (!sound.append(shortBuf, read)) {
-                    ranOutOfMemory = true
-                    recording.set(false)
-                    break
-                }
-                totalSamplesWritten += read
-                onFrame?.invoke(rawFloats)
-                val rms = sqrt(sumSq / read).toFloat()
-                currentLevel = (rms * 5.2f).coerceIn(0f, 1f)
-            }
-        } catch (_: OutOfMemoryError) {
-            ranOutOfMemory = true
-            recording.set(false)
         } finally {
             runCatching { record.stop() }
             runCatching { record.release() }
@@ -529,28 +421,7 @@ class AudioRecorder {
         return file to dur
     }
 
-    /** Closes the microphone and keeps the sound here, for [startInMemory] to go on with. */
-    fun pauseInMemory() {
-        recording.set(false)
-        worker?.join(3_000L)
-        worker = null
-        audioRecord = null
-    }
-
-    /** Hands the sound over: whoever takes it wipes it. */
-    fun stopInMemory(): Pair<PcmBlocks, Double> {
-        pauseInMemory()
-        val sound = ram
-        ram = PcmBlocks()
-        inMemoryMode = false
-        return sound to durationSeconds
-    }
-
     fun discard() {
-        if (inMemoryMode) {
-            stopInMemory().first.wipe()
-            return
-        }
         val (file, _) = stop()
         file?.delete()
     }

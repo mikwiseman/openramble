@@ -6,7 +6,6 @@ import android.net.Uri
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
-import com.waiwai.openramble.model.GhostModeController
 import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.model.RambleStatsStore
@@ -26,7 +25,6 @@ class AppContainer(app: Application) {
     val engine = SpeechEngine()
     val takeStore = TakeStore(File(app.filesDir, "takes"))
     val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
-    val ghostMode = GhostModeController(settings.state.value.ghostMode, settings::setGhostMode)
     lateinit var dictation: DictationController
         private set
 
@@ -62,7 +60,6 @@ class AppContainer(app: Application) {
             settings = settings,
             engine = engine,
             statsStore = statsStore,
-            ghostMode = ghostMode,
         )
         modelSetup = ModelSetup(
             manifest = manifest,

@@ -80,10 +80,6 @@ struct ActiveSession {
     capture: LiveMeetingCapture,
 }
 
-fn speakers(words: &Words) -> [String; 2] {
-    ["meetings.you", "meetings.them"].map(|id| words.say(id, &[]))
-}
-
 /// Stateful desktop meeting recorder and library service.
 pub struct MeetingService {
     store: MeetingStore,
@@ -112,7 +108,7 @@ impl MeetingService {
     /// What the two sides of a meeting are called: the person at this
     /// computer, and everyone else.
     pub fn speakers(&self) -> [String; 2] {
-        speakers(&self.words)
+        ["meetings.you", "meetings.them"].map(|id| self.words.say(id, &[]))
     }
 
     /// Recover any incomplete recordings left behind by an earlier crash.
@@ -281,7 +277,6 @@ impl MeetingService {
 
         let store = self.store.clone();
         let dictation = Arc::clone(&self.dictation);
-        let words = self.words.clone();
         let transcribing = Arc::clone(&self.transcribing);
 
         let _ = std::thread::Builder::new()
@@ -299,37 +294,6 @@ impl MeetingService {
                     if let Some(mut meta) = store.metadata(&id) {
                         meta.transcription_state = MeetingTranscriptionState::Failed;
                         let _ = store.write_metadata(&meta, false);
-                    }
-                } else {
-                    let prefs = dictation.preferences().get();
-                    if !prefs.ghost_mode {
-                        if let (Some(meta), Some(tx)) = (store.metadata(&id), store.transcript(&id))
-                        {
-                            let labels = speakers(&words);
-                            let plain = format_plain_text(&tx.utterances, &labels[0], &labels[1]);
-                            if !plain.trim().is_empty() {
-                                let vault_meta =
-                                    ramble_history::markdown_vault::VaultTakeMetadata {
-                                        id: meta.id.clone(),
-                                        timestamp_unix_secs: meta.started_at_unix().round() as i64,
-                                        duration_secs: meta.duration,
-                                        language: None,
-                                        mode: "meeting".into(),
-                                        tags: vec!["meeting".into()],
-                                        flags: dictation.roadmap().get_moment_flags(&meta.id),
-                                        speaker_labels: labels.to_vec(),
-                                        audio_file_name: None,
-                                    };
-                                // A failure is remembered there, for settings to show.
-                                let _ = dictation.roadmap().export_markdown_vault_entry(
-                                    &prefs,
-                                    &vault_meta,
-                                    &plain,
-                                    None,
-                                    None,
-                                );
-                            }
-                        }
                     }
                 }
                 transcribing

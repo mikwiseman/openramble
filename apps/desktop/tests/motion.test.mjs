@@ -1,0 +1,46 @@
+// The recording animation, as numbers. `design/motion/golden.json` is what the
+// Swift and Kotlin ports are held to, so it has to be what this page does.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { golden } from "../../../design/motion/golden.mjs";
+import { MOTION, plant, step } from "../ui/reeds.js";
+
+const stage = () => plant({ width: 640, height: 320, seed: 7 });
+const farthest = (field) => Math.max(...field.reeds.map((reed) => Math.abs(reed.lean)));
+/** Moves `field` for `seconds`, `level` being a number or a loudness by time. */
+function move(field, seconds, level, phase = "listening") {
+  for (let time = 0; time < seconds; time += 1 / 60) step(field, 1 / 60, typeof level === "function" ? level(time) : level, phase);
+  return field;
+}
+
+test("the numbers of the other platforms are the ones this page moves by", () => {
+  const recorded = readFileSync(new URL("../../../design/motion/golden.json", import.meta.url), "utf8");
+  assert.deepEqual(JSON.parse(recorded), JSON.parse(golden()), "run node design/motion/golden.mjs, and change the Swift and Kotlin ports with it");
+});
+
+test("a voice bends the reeds, and noise that never stops does not", () => {
+  const noise = move(stage(), 20, 0.4);
+  assert.ok(farthest(noise) < 0.12, `steady noise: ${farthest(noise)}`);
+  const voice = move(noise, 0.5, 0.8);
+  assert.ok(farthest(voice) > 0.4, `a voice above it: ${farthest(voice)}`);
+});
+
+test("no reed is ever blown over", () => {
+  const field = stage();
+  let most = 0;
+  for (let second = 0; second < 8; second += 1) most = Math.max(most, farthest(move(field, 1, (time) => (time % 0.3 < 0.15 ? 1 : 0))));
+  assert.ok(most < Math.PI / 2, String(most));
+});
+
+test("the sun is up only while the microphone is open", () => {
+  const field = move(stage(), 1, 0.3);
+  assert.equal(field.down, 0);
+  assert.equal(move(field, MOTION.sink + 0.05, 0.3, "paused").down, 1);
+  assert.equal(move(field, MOTION.sink + 0.05, 0.3).down, 0);
+  assert.equal(move(field, MOTION.settle + 0.05, 0, "writing").lying, 1);
+  move(field, MOTION.rise + 0.05, 0, "resting");
+  assert.deepEqual([field.grown, field.down], [0, 1], "and does not come up to leave");
+});

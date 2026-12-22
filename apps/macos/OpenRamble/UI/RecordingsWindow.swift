@@ -14,10 +14,8 @@ struct RecordingsWindow: View {
     @StateObject private var dictationPlayer = HistoryAudioPlayer()
     @State private var selection = Set<UUID>()
     @State private var scope = LibraryScope.all
-    @State private var query = ""
-    @State private var isAskMode = false
-    /// What the last question found; `nil` while there is none.
-    @State private var answer: [RecallHit]?
+    /// While the person is still typing there is nothing to look for yet.
+    @State private var search = RecallSearch(pause: .milliseconds(120))
     @State private var isSearchPresented = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
@@ -29,34 +27,57 @@ struct RecordingsWindow: View {
         state.coverHistoryText
     }
 
+    /// What the search found; `nil` while there is none.
+    private var found: RecallResults? { search.results }
+
     private var days: [LibraryDay] {
         LibraryIndex.days(
             dictations: state.history,
             recordings: state.recordings,
             scope: scope,
-            // A question finds its own takes: filtered by its words, the list
-            // would drop the take the person just chose.
-            query: isAskMode ? "" : query
+            found: found.map { Set($0.exact.map(\.id)) }
         )
     }
 
-    private var listedIDs: [UUID] { days.flatMap(\.items).map(\.id) }
+    /// What comes close to the search, the closest first.
+    private var similar: [LibraryItem] {
+        guard let found, !found.related.isEmpty else { return [] }
+        let items = Dictionary(
+            uniqueKeysWithValues: LibraryIndex.days(
+                dictations: state.history, recordings: state.recordings, scope: scope,
+                found: Set(found.related.map(\.id))
+            ).flatMap(\.items).map { ($0.id, $0) }
+        )
+        return found.related.compactMap { items[$0.id] }
+    }
+
+    private var listedIDs: [UUID] { (days.flatMap(\.items) + similar).map(\.id) }
+
+    private var passages: [UUID: RecallPassage] {
+        guard let found else { return [:] }
+        return Dictionary((found.exact + found.related).map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
+    }
 
     var body: some View {
         NavigationSplitView {
-            Group {
-                if isAskMode, !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    askRecallSidebar
-                } else {
-                    RecordingsList(
-                        state: state,
-                        selection: $selection,
-                        days: days,
-                        isTextCovered: isHistoryCovered,
-                        onRename: { id, title in state.renameRecording(id, title: title) },
-                        onDelete: deleteItems
-                    )
-                }
+            RecordingsList(
+                state: state,
+                selection: $selection,
+                days: days,
+                similar: similar,
+                passages: passages,
+                isTextCovered: isHistoryCovered,
+                onRename: { id, title in state.renameRecording(id, title: title) },
+                onDelete: deleteItems
+            )
+            // Another take in the library is looked through as well.
+            .onChange(of: Library(
+                latestTake: state.history.first?.id,
+                takes: state.history.count,
+                recordings: state.recordings.count
+            )) { search.lookAgain() }
+            .onChange(of: search.isBlank) { _, isBlank in
+                if isBlank { state.forgetHistorySearch() }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack {
@@ -83,45 +104,6 @@ struct RecordingsWindow: View {
                     LibraryScopePicker(selection: $scope)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    HStack(spacing: 6) {
-                        Button {
-                            isAskMode.toggle()
-                            if isAskMode { isSearchPresented = true }
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 11, weight: .medium))
-                                Text(L10n.tr("Ask my rambles"))
-                                    .bauspiel(Bauspiel.Typography.meta, weight: isAskMode ? .semibold : .medium)
-                            }
-                            .foregroundStyle(isAskMode ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(
-                                isAskMode ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
-                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(isAskMode ? .isSelected : [])
-                        .help(L10n.tr("Finds where you said it, in your dictations and recordings. Everything stays on this Mac."))
-
-                        Spacer(minLength: 0)
-
-                        if state.ghostModeEnabled {
-                            HStack(spacing: 4) {
-                                Image(systemName: "eye.slash")
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(L10n.tr("Ghost"))
-                                    .bauspiel(Bauspiel.Typography.meta)
-                            }
-                            .foregroundStyle(Bauspiel.Palette.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
-                        }
-                    }
-
                     if !state.pendingRecoveryDrafts.isEmpty {
                         CrashRecoveryDraftBanner(state: state)
                     }
@@ -135,10 +117,10 @@ struct RecordingsWindow: View {
                 .padding(.bottom, 8)
             }
             .searchable(
-                text: $query,
+                text: $search.query,
                 isPresented: $isSearchPresented,
                 placement: .sidebar,
-                prompt: Text(isAskMode ? L10n.tr("Ask a question…") : L10n.mac("Search History"))
+                prompt: Text(L10n.mac("Search History"))
             )
             .background {
                 Button("") { isSearchPresented = true }
@@ -251,7 +233,7 @@ struct RecordingsWindow: View {
                 Group {
                     Button {
                         state.coverHistoryText.toggle()
-                        if state.coverHistoryText { query = ""; player.pause(); dictationPlayer.stop() }
+                        if state.coverHistoryText { search.query = ""; player.pause(); dictationPlayer.stop() }
                     } label: {
                         MenuLabel(
                             !isHistoryCovered ? L10n.tr("Cover text") : L10n.tr("Show text"),
@@ -333,10 +315,11 @@ struct RecordingsWindow: View {
         }
         .onChange(of: selection) { _, id in
             if id.count != 1 || id.first != player.loadedID { player.pause() }
+            openWhereItWasSaid()
         }
         .onDisappear {
             selection = []
-            query = ""
+            search.query = ""
         }
         .sheet(isPresented: $state.showsHistoryVoiceTeaching) {
             VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
@@ -383,12 +366,13 @@ struct RecordingsWindow: View {
             Text(L10n.tr("Hebrew has a speech model of its own. Every other language is recognized without asking."))
         }
         .onAppear {
+            search.find = { [state] in await state.searchHistory($0) }
             state.reloadRecordings()
             let opened = state.takePendingOpenedFiles()
             if !opened.isEmpty { receive(opened) }
             if let spotlightID = state.takePendingSpotlightItemID() {
                 scope = .all
-                query = ""
+                search.query = ""
                 selection = [spotlightID]
             }
             // Respect explicit deep links and the cover preference.
@@ -404,7 +388,7 @@ struct RecordingsWindow: View {
         .onChange(of: state.pendingSpotlightItemID) { _, id in
             guard id != nil, let targetID = state.takePendingSpotlightItemID() else { return }
             scope = .all
-            query = ""
+            search.query = ""
             selection = [targetID]
         }
         // A recording that just started or just finished is what the person
@@ -420,128 +404,30 @@ struct RecordingsWindow: View {
             if !selection.isSubset(of: available) {
                 player.unload()
                 self.selection = selection.intersection(available)
+                // A search shows its first find beside the list, the closest
+                // one when nothing holds the exact words.
+                if selection.isEmpty, !isHistoryCovered, let first = listed.first { selection = [first] }
             }
         }
     }
 
-    /// What an answer belongs to: another question, or another take in the
-    /// library, asks again and cancels the search that was running.
-    private struct Asked: Equatable {
-        let question: String
+    /// What the results belong to.
+    private struct Library: Equatable {
         let latestTake: UUID?
         let takes: Int
         let recordings: Int
     }
 
-    private var hasQuestion: Bool {
-        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var askRecallSidebar: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let answer {
-                    if answer.isEmpty {
-                        Text(L10n.tr("Nothing found"))
-                            .font(.detail)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .padding(12)
-                    }
-                    ForEach(answer, id: \.documentID) { hit in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Button {
-                                selection = [hit.documentID]
-                            } label: {
-                                HStack {
-                                    Text(hit.title ?? (hit.kind == .dictation ? L10n.tr("Dictation") : L10n.tr("Recording")))
-                                        .font(.detail.weight(.semibold))
-                                        .foregroundStyle(Bauspiel.Palette.ink)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text(hit.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.small)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
-                                }
-                            }
-                            .buttonStyle(.plain)
-
-                            ForEach(Array(hit.citations.enumerated()), id: \.offset) { _, chip in
-                                Button {
-                                    jumpToCitation(chip, kind: hit.kind)
-                                } label: {
-                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                        Text(chip.formattedTimestamp)
-                                            .font(.small.monospacedDigit().weight(.semibold))
-                                            .foregroundStyle(Bauspiel.Palette.onInk)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(
-                                                Bauspiel.Palette.ink,
-                                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                            )
-                                        Text(chip.excerpt)
-                                            .font(.small)
-                                            .foregroundStyle(Bauspiel.Palette.secondary)
-                                            .lineLimit(2)
-                                            .multilineTextAlignment(.leading)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(.plain)
-                                .help(L10n.tr("Play from %@", chip.formattedTimestamp))
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentBlock(padding: 10)
-                    }
-                } else if hasQuestion {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(maxWidth: .infinity)
-                        .padding(12)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        }
-        .task(id: Asked(
-            question: query,
-            latestTake: state.history.first?.id,
-            takes: state.history.count,
-            recordings: state.recordings.count
-        )) {
-            // While the person is still typing there is no question yet.
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled, let found = await state.askMyRambles(query), !Task.isCancelled else { return }
-            answer = hasQuestion ? found : nil
-        }
-        .onDisappear {
-            answer = nil
-            state.forgetAskedRambles()
-        }
-    }
-
-    private func jumpToCitation(_ chip: AudioCitationChip, kind: RecallDocument.SourceKind) {
-        scope = .all
-        selection = [chip.documentID]
-        switch kind {
-        case .dictation:
-            if let entry = state.history.first(where: { $0.id == chip.documentID }),
-               let audioURL = state.historyAudioURL(for: entry) {
-                dictationPlayer.playFrom(entry.id, url: audioURL, offset: chip.startSeconds)
-            }
-        case .meeting, .voiceNote:
-            if let recording = state.recordings.first(where: { $0.id == chip.documentID }) {
-                state.loadTranscript(recording.id)
-                player.load(
-                    id: recording.id,
-                    url: state.recordingAudioURL(recording.id),
-                    videoURL: recording.captureKind == .screen ? state.recordingVideoURL(recording.id) : nil
-                )
-                player.seek(to: chip.startSeconds)
-                if !player.isPlaying { player.toggle() }
-            }
-        }
+    /// A recording that was found by its words opens at them, ready to play.
+    private func openWhereItWasSaid() {
+        guard let id = primarySelection, let start = passages[id]?.startSeconds,
+              let recording = state.recordings.first(where: { $0.id == id }) else { return }
+        player.load(
+            id: id,
+            url: state.recordingAudioURL(id),
+            videoURL: recording.captureKind == .screen ? state.recordingVideoURL(id) : nil
+        )
+        player.seek(to: start)
     }
 
     private var showsRecordingActions: Bool {

@@ -5,18 +5,9 @@ import androidx.activity.compose.PredictiveBackHandler
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,16 +29,12 @@ import com.waiwai.openramble.model.FirstRun
 import com.waiwai.openramble.model.FirstRunStep
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Notice
-import com.waiwai.openramble.ui.components.BauspielStatsCard
-import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.NoticeCapsule
-import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
-import com.waiwai.openramble.ui.theme.textStyle
 
 sealed interface Screen {
     data object Home : Screen
-    data class TakeDetail(val takeId: String, val initialSeekSec: Double? = null) : Screen
+    data class TakeDetail(val takeId: String) : Screen
     data object Settings : Screen
     data object Words : Screen
     data class Guide(val returnToSettings: Boolean = false) : Screen
@@ -57,7 +44,7 @@ sealed interface Screen {
     data object Language : Screen
     data class VoiceLockTeaching(val fresh: Boolean, val returnToSettings: Boolean) : Screen
     data object WalkMode : Screen
-    data class Stats(val returnToSettings: Boolean = false) : Screen
+    data object Stats : Screen
 }
 
 /**
@@ -77,7 +64,7 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Language -> "language"
             is Screen.VoiceLockTeaching -> "teach:${screen.fresh}:${screen.returnToSettings}"
             Screen.WalkMode -> "walk"
-            is Screen.Stats -> "stats:${screen.returnToSettings}"
+            Screen.Stats -> "stats"
         }
     },
     restore = { saved ->
@@ -98,7 +85,7 @@ private val ScreenSaver = Saver<Screen, String>(
             saved == "walkthrough" -> Screen.Walkthrough
             saved == "language" -> Screen.Language
             saved == "walk" -> Screen.WalkMode
-            saved.startsWith("stats:") -> Screen.Stats(returnToSettings = saved.removePrefix("stats:") == "true")
+            saved == "stats" -> Screen.Stats
             else -> Screen.Home
         }
     },
@@ -113,9 +100,6 @@ fun RootScreen(
     onRequestContinueTake: (String) -> Unit = {},
     onRequestMicPermission: () -> Unit,
     onPickAudioFile: () -> Unit,
-    onPickVaultFolder: () -> Unit = {},
-    onExportContinuityPack: () -> Unit = {},
-    onImportContinuityPack: () -> Unit = {},
     onOpenMicSettings: () -> Unit,
     onChooseLanguage: (String) -> Unit,
 ) {
@@ -128,7 +112,6 @@ fun RootScreen(
     val palette = BauspielPaletteCurrent
 
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
-    var activeTab by rememberSaveable { mutableStateOf(HomeTab.DICTATE) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
     val modelMegabytes = DownloadPace.megabytes(activeManifest.totalBytes + container.modelSetup.speakerByteCount)
@@ -145,10 +128,7 @@ fun RootScreen(
     LaunchedEffect(pendingRoute, firstRun, modelReady) {
         when (pendingRoute) {
             MainActivity.ROUTE_HISTORY -> {
-                if (!firstRun) {
-                    screen = Screen.Home
-                    activeTab = HomeTab.HISTORY
-                }
+                if (!firstRun) screen = Screen.Home
                 onConsumeRoute()
             }
             MainActivity.ROUTE_MIC -> {
@@ -221,8 +201,6 @@ fun RootScreen(
                             Screen.Walkthrough -> Screen.Settings
                             is Screen.VoiceLockTeaching -> if (cur.returnToSettings) Screen.Settings else Screen.Home
                             is Screen.Guide -> if (cur.returnToSettings) Screen.Settings else Screen.Home
-                            is Screen.Stats -> if (cur.returnToSettings) Screen.Settings else Screen.Home
-                            Screen.WalkMode -> Screen.Home
                             else -> Screen.Home
                         }
                     } catch (_: CancellationException) {
@@ -240,32 +218,25 @@ fun RootScreen(
                     )
                     Screen.Home -> HomeScreen(
                         dictation = container.dictation,
-                        activeTab = activeTab,
-                        onSelectTab = { activeTab = it },
                         onToggleRecord = onRequestRecordToggle,
                         onOpenTake = { id -> screen = Screen.TakeDetail(id) },
-                        onOpenTakeAt = { id, seekSec -> screen = Screen.TakeDetail(id, initialSeekSec = seekSec) },
                         onOpenAudioFile = onPickAudioFile,
-                        onOpenGuide = { screen = Screen.Guide(returnToSettings = false) },
                         onOpenSettings = { screen = Screen.Settings },
                         onOpenVoiceLockTeaching = {
                             screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
                         },
-                        onOpenMicPermission = onOpenMicSettings,
                         onOpenWalkMode = {
                             // Only this tap starts the recording: the page itself can come back on its own.
                             if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
                             screen = Screen.WalkMode
                         },
-                        onOpenStats = { screen = Screen.Stats(returnToSettings = false) },
+                        onOpenStats = { screen = Screen.Stats },
                     )
                     is Screen.TakeDetail -> TakeScreen(
                         takeId = current.takeId,
                         dictation = container.dictation,
-                        initialSeekSec = current.initialSeekSec,
                         onContinueTake = { id ->
                             onRequestContinueTake(id)
-                            activeTab = HomeTab.DICTATE
                             screen = Screen.Home
                         },
                         onBack = { screen = Screen.Home },
@@ -275,43 +246,9 @@ fun RootScreen(
                         onRequestStartRecording = onRequestRecordToggle,
                         onExit = { screen = Screen.Home },
                     )
-                    is Screen.Stats -> {
-                        val rambleStats by container.statsStore.stats.collectAsState()
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(palette.page)
-                                .statusBarsPadding()
-                                .navigationBarsPadding(),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                IconBlock(
-                                    iconRes = R.drawable.bs_il_back,
-                                    contentDesc = stringResource(R.string.action_back),
-                                    onClick = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
-                                )
-                                Text(
-                                    text = stringResource(R.string.stats_title),
-                                    style = Bauspiel.Typography.title.textStyle(),
-                                    color = palette.ink,
-                                    modifier = Modifier.padding(start = 12.dp),
-                                )
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                            ) {
-                                BauspielStatsCard(stats = rambleStats)
-                                Spacer(Modifier.height(24.dp))
-                            }
-                        }
+                    Screen.Stats -> {
+                        val stats by container.statsStore.stats.collectAsState()
+                        NumbersScreen(stats, onBack = { screen = Screen.Home })
                     }
                     Screen.Settings -> SettingsScreen(
                         settings = container.settings,
@@ -325,10 +262,6 @@ fun RootScreen(
                         },
                         onReplayWalkthrough = { screen = Screen.Walkthrough },
                         onOpenLicenses = { screen = Screen.Licenses },
-                        onOpenStats = { screen = Screen.Stats(returnToSettings = true) },
-                        onPickVaultFolder = onPickVaultFolder,
-                        onExportContinuityPack = onExportContinuityPack,
-                        onImportContinuityPack = onImportContinuityPack,
                         onBack = { screen = Screen.Home },
                     )
                     is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(

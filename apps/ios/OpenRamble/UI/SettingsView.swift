@@ -20,14 +20,7 @@ struct SettingsView: View {
     @State private var showsVoiceLockTeaching = false
     @State private var voiceLockTeachingFresh = false
     @State private var showsGuide = false
-    @State private var importingContinuityPack = false
-    @State private var pickingVaultFolder = false
-    @State private var afterVaultFolder: VaultWish?
-    @State private var statusMessage: String?
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 22
-
-    /// What was asked for before there was a vault folder to do it in.
-    private enum VaultWish { case autoExport, exportAll }
 
     var body: some View {
         @Bindable var dictation = dictation
@@ -210,97 +203,6 @@ struct SettingsView: View {
                     note("Only numbers are kept here, never your words. Time saved is an estimate, with typing at 53 words a minute.")
                 }
 
-                // Packs for the Mac, and Markdown files in a folder
-                Section {
-                    Button {
-                        let url = ContinuityPackService.defaultExportURL()
-                        do {
-                            _ = try ContinuityPackService.exportPack(
-                                to: url,
-                                store: store,
-                                words: words,
-                                voiceLockProfile: dictation.voiceLockProfile
-                            )
-                            ShareSheetPresenter.present(items: [url])
-                        } catch {
-                            statusMessage = error.localizedDescription
-                        }
-                    } label: {
-                        row("Export a Ramble pack", tool: "il-export")
-                    }
-
-                    Button {
-                        importingContinuityPack = true
-                    } label: {
-                        row("Import a Ramble pack", tool: "il-download")
-                    }
-
-                    Toggle(isOn: Binding(
-                        get: { dictation.markdownVaultAutoExportEnabled && dictation.markdownVaultFolderName != nil },
-                        set: { enabled in
-                            if enabled && !dictation.hasMarkdownVaultFolder {
-                                pickVaultFolder(for: .autoExport)
-                            } else {
-                                dictation.markdownVaultAutoExportEnabled = enabled
-                            }
-                        }
-                    )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Save each dictation to a folder")
-                            Text("As a Markdown file. Not in Ghost Mode.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
-
-                    Button {
-                        pickVaultFolder()
-                    } label: {
-                        LabeledContent {
-                            if let folder = dictation.markdownVaultFolderName {
-                                Text(verbatim: folder)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                        } label: {
-                            row("Folder", tool: "il-folder")
-                        }
-                    }
-
-                    Picker(selection: $dictation.markdownVaultLayout) {
-                        Text("One file per dictation").tag(MarkdownVaultLayout.oneFilePerTake)
-                        Text("One file per day").tag(MarkdownVaultLayout.dailyVoiceLog)
-                    } label: {
-                        row("Files", tool: "il-file")
-                    }
-
-                    Toggle(isOn: $dictation.markdownVaultUseObsidianWikilinks) {
-                        Text("Links for Obsidian")
-                    }
-                    .tint(Self.switchOn)
-
-                    Button {
-                        if dictation.hasMarkdownVaultFolder {
-                            exportToVault()
-                        } else {
-                            pickVaultFolder(for: .exportAll)
-                        }
-                    } label: {
-                        row("Export all dictations now", tool: "il-share")
-                    }
-                    .disabled(store.takes.isEmpty || dictation.ghostModeEnabled)
-
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    }
-                } header: {
-                    header("Export and import")
-                } footer: {
-                    note("A pack holds your dictations, your words and your Voice Lock profile. Send it to your Mac with AirDrop or Files.")
-                }
-
                 // Privacy
                 Section {
                     Toggle(isOn: $dictation.coverHistoryText) {
@@ -330,6 +232,15 @@ struct SettingsView: View {
                         row("Show dictations in Spotlight", tool: "il-search")
                     }
                     .tint(Self.switchOn)
+
+                    Button {
+                        if let file = dictation.dictationsAsMarkdown() {
+                            ShareSheetPresenter.present(items: [file])
+                        }
+                    } label: {
+                        row("Export all dictations", tool: "il-export")
+                    }
+                    .disabled(!store.takes.contains(where: \.hasWords))
 
                     Button(role: .destructive) { confirmsDeleteAll = true } label: {
                         row("Delete all dictations…", tool: "il-delete")
@@ -449,63 +360,10 @@ struct SettingsView: View {
                     onCompleted: { showsVoiceLockTeaching = false }
                 )
             }
-            .fileImporter(isPresented: $importingContinuityPack, allowedContentTypes: [.data, .item]) { result in
-                switch result {
-                case let .success(url):
-                    do {
-                        let report = try ContinuityPackService.importPack(
-                            from: url,
-                            into: store,
-                            words: words,
-                            onVoiceLockProfile: { dictation.importVoiceLockProfile($0) }
-                        )
-                        statusMessage = report.summary
-                    } catch {
-                        statusMessage = error.localizedDescription
-                    }
-                case let .failure(error):
-                    statusMessage = error.localizedDescription
-                }
-            }
-            // On a view of its own, so the two importers cannot get in each other’s way.
-            .background {
-                Color.clear.fileImporter(
-                    isPresented: $pickingVaultFolder, allowedContentTypes: [.folder], onCompletion: vaultFolderPicked
-                )
-            }
         }
         .tint(Bauspiel.Palette.ink)
         .presentationSizing(.form)
         .presentationDetents([.large])
-    }
-
-    /// Asks for the vault folder, and then does what needed one.
-    private func pickVaultFolder(for wish: VaultWish? = nil) {
-        afterVaultFolder = wish
-        pickingVaultFolder = true
-    }
-
-    private func vaultFolderPicked(_ result: Result<URL, any Error>) {
-        do {
-            let url = try result.get()
-            let movedAll = try dictation.setMarkdownVaultFolder(url)
-            statusMessage = nil
-            switch afterVaultFolder {
-            case .autoExport: dictation.markdownVaultAutoExportEnabled = true
-            case .exportAll: exportToVault()
-            case nil: break
-            }
-            if !movedAll {
-                statusMessage = String(localized: "Some older copies could not be moved to this folder. They are still in Ramble.")
-            }
-        } catch {
-            statusMessage = error.localizedDescription
-        }
-        afterVaultFolder = nil
-    }
-
-    private func exportToVault() {
-        statusMessage = String(localized: "Dictations exported: \(dictation.exportAllTakesToMarkdownVault())")
     }
 
     /// Optional upgrade to the shipping speech model while an earlier verified

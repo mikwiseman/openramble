@@ -5,22 +5,13 @@ import UniformTypeIdentifiers
 
 struct TakeNavigationTarget: Hashable {
     let id: Take.ID
-    let seekSeconds: TimeInterval?
-
-    init(id: Take.ID, seekSeconds: TimeInterval? = nil) {
-        self.id = id
-        self.seekSeconds = seekSeconds
-    }
+    /// The word a search found, counted from zero: the page opens there.
+    var word: Int?
 }
 
 /// The recorder and the archive share a page. At regular width the archive
 /// stays in the sidebar while the recorder or the selected take fills the page.
 struct HomeView: View {
-    enum SearchMode: String, CaseIterable {
-        case find
-        case ask
-    }
-
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
     @Environment(DiarizationSetup.self) private var diarization
@@ -29,13 +20,12 @@ struct HomeView: View {
     @State private var path: [TakeNavigationTarget] = []
     @State private var selectedTarget: TakeNavigationTarget?
     @State private var searching = false
-    @State private var searchMode: SearchMode = .find
     @State private var flaggedOnly = false
     @State private var showsSettings = false
     @State private var showsWalkMode = false
     @State private var teachesVoice = false
     @State private var choosesFile = false
-    @State private var query = ""
+    @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
     @State private var columns: NavigationSplitViewVisibility = .all
     @FocusState private var searchFocused: Bool
@@ -56,11 +46,11 @@ struct HomeView: View {
                         .navigationTitle("History")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { visibilityButton }
-                        .searchable(text: $query, isPresented: $searching, prompt: searchMode == .ask ? "Ask about your dictations" : "Search dictations")
+                        .searchable(text: $finder.query, isPresented: $searching, prompt: "Search dictations")
                         .disabled(active)
                 } detail: {
                     if let target = selectedTarget, store.take(target.id) != nil {
-                        TakeView(id: target.id, initialSeekSeconds: target.seekSeconds).id(target)
+                        TakeView(id: target.id, foundWord: target.word).id(target)
                             .toolbar {
                                 ToolbarItem(placement: .topBarLeading) {
                                     Button("Done") { self.selectedTarget = nil }.disabled(active)
@@ -75,7 +65,7 @@ struct HomeView: View {
                 NavigationStack(path: $path) {
                     recorder
                         .navigationDestination(for: TakeNavigationTarget.self) { target in
-                            TakeView(id: target.id, initialSeekSeconds: target.seekSeconds)
+                            TakeView(id: target.id, foundWord: target.word)
                         }
                 }
             }
@@ -119,16 +109,23 @@ struct HomeView: View {
         .sensoryFeedback(trigger: dictation.isRecording) { _, recording in recording ? .start : .stop }
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+            if phase == .active {
+                showLive()
+            } else {
                 Task { await dictation.cancelPress() }
                 closeSearch()
                 if hidden { selectedTarget = nil; path = [] }
             }
         }
+        .onAppear { if finder.find == nil { startSearchOver() } }
         .onChange(of: dictation.isRecording) { _, recording in
-            guard recording else { return }
-            closeSearch()
-            if dictation.continuingID == nil { selectedTarget = nil; path = [] }
+            if recording { showLive() }
+        }
+        .onChange(of: dictation.interruptedToOpen, initial: true) { _, id in
+            guard let id else { return }
+            dictation.interruptedToOpen = nil
+            // Covered text is opened by the person, never by itself.
+            if !active, !hidden { select(id) }
         }
         .onChange(of: dictation.pendingSpotlightTakeID, initial: true) { _, id in
             guard let id else { return }
@@ -144,13 +141,44 @@ struct HomeView: View {
     }
 
     private func closeSearch() {
-        query = ""
+        finder.query = ""
         searching = false
+        startSearchOver()
     }
 
-    private func select(_ id: Take.ID, seekSeconds: TimeInterval? = nil) {
+    /// The history is read on the first search, and forgotten when the search
+    /// closes.
+    private func startSearchOver() {
+        finder.find = { [store, recall = TakeRecall()] in await recall.find($0, in: store.takes) }
+    }
+
+    /// A dictation that is going on is what the app shows, wherever it was
+    /// started from: the Lock Screen, Control Center, the keyboard or Siri.
+    /// Walk Mode stays, since it shows the same dictation.
+    private func showLive() {
+        guard let page = dictation.livePage else { return }
+        closeSearch()
+        showsSettings = false
+        teachesVoice = false
+        choosesFile = false
+        shareItem = nil
+        switch page {
+        case .recorder:
+            path = []
+            selectedTarget = nil
+        case let .take(id):
+            let target = TakeNavigationTarget(id: id)
+            if wide {
+                if selectedID != id { selectedTarget = target }
+            } else if path.last?.id != id {
+                path = [target]
+            }
+        }
+    }
+
+    private func select(_ id: Take.ID, word: Int? = nil) {
         dictation.endHoldSession()
-        let target = TakeNavigationTarget(id: id, seekSeconds: seekSeconds)
+        let target = TakeNavigationTarget(id: id, word: word)
         if wide { selectedTarget = target } else { path = [target] }
     }
 
@@ -160,7 +188,7 @@ struct HomeView: View {
                 ListeningPage()
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
-                EphemeralResult(take: result, isGhost: dictation.stageIsGhost, share: { openShare(result) })
+                EphemeralResult(take: result, share: { openShare(result) })
             } else if wide {
                 if let take = takes.last {
                     ScrollView {
@@ -191,10 +219,7 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: 12) {
-                    voiceLock
-                    ghostToggle
-                }
+                voiceLock
             }
             if !wide { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
@@ -205,21 +230,19 @@ struct HomeView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if searching && !wide && !active {
-                VStack(spacing: 8) {
-                    searchModeToggle
-                    HStack {
-                        TextField(searchMode == .ask ? "Ask about your dictations" : "Search dictations", text: $query)
-                            .focused($searchFocused)
-                            .submitLabel(.search)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .padding(.horizontal, 18)
-                            .frame(minHeight: 52)
-                            .floatingGlassCapsule(interactive: false)
-                            .onAppear { searchFocused = true }
-                        GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
-                    }
-                }.padding(16)
+                HStack {
+                    TextField("Search dictations", text: $finder.query)
+                        .focused($searchFocused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 52)
+                        .floatingGlassCapsule(interactive: false)
+                        .onAppear { searchFocused = true }
+                    GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
+                }
+                .padding(16)
             } else {
                 RecordingDock(
                     search: search,
@@ -228,53 +251,6 @@ struct HomeView: View {
                 )
             }
         }
-    }
-
-    private var ghostToggle: some View {
-        Button {
-            dictation.ghostModeEnabled.toggle()
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: dictation.ghostModeEnabled ? "eye.slash.circle.fill" : "eye.slash.circle")
-                if dictation.ghostModeEnabled {
-                    Text("Ghost")
-                        .typeset(Bauspiel.Typography.smallLabel)
-                }
-            }
-            .foregroundStyle(dictation.ghostModeEnabled ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-            .padding(.horizontal, dictation.ghostModeEnabled ? 10 : 0)
-            .frame(minHeight: 28)
-            .background(
-                dictation.ghostModeEnabled ? Bauspiel.Palette.ink : .clear,
-                in: Capsule()
-            )
-        }
-        .disabled(active)
-        .accessibilityLabel("Ghost Mode")
-        .accessibilityValue(dictation.ghostModeEnabled ? "On" : "Off")
-    }
-
-    private var searchModeToggle: some View {
-        HStack(spacing: 6) {
-            modePill("Find", mode: .find)
-            modePill("Ask", mode: .ask)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func modePill(_ title: LocalizedStringKey, mode: SearchMode) -> some View {
-        let selected = searchMode == mode
-        return Button {
-            searchMode = mode
-        } label: {
-            Text(title)
-                .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(selected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 32)
-                .background(selected ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     @ToolbarContentBuilder private var visibilityButton: some ToolbarContent {
@@ -312,15 +288,10 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var history: some View {
-        if !TakeSearch.terms(query).isEmpty && !hidden {
-            if searchMode == .ask {
-                AskResultsView(query: query) { id, seek in
-                    select(id, seekSeconds: seek)
-                }
-            } else {
-                SearchResults(query: query, select: { select($0) })
-            }
-        } else if takes.isEmpty && dictation.pendingRecoveryDrafts.isEmpty {
+        if !finder.isBlank && !hidden {
+            SearchResults(results: finder.results, select: { select($0, word: $1) })
+                .onChange(of: store.takes) { finder.lookAgain() }
+        } else if takes.isEmpty {
             if wide {
                 Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
             } else if flaggedOnly {
@@ -335,50 +306,6 @@ struct HomeView: View {
         } else {
             ScrollViewReader { proxy in
                 List {
-                    if wide && searching {
-                        searchModeToggle
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
-                    if dictation.ghostModeEnabled {
-                        HStack(spacing: 8) {
-                            Image(systemName: "eye.slash.circle.fill")
-                            Text("Ghost Mode is on. New dictations are not kept.")
-                                .typeset(Bauspiel.Typography.note)
-                        }
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    }
-                    ForEach(dictation.pendingRecoveryDrafts) { draft in
-                        HStack(spacing: 10) {
-                            SignView(sign: .needsYou, size: 16)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Interrupted dictation")
-                                    .typeset(Bauspiel.Typography.smallLabel)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                Text(Take.length(draft.activeSpeechDuration))
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                            Spacer(minLength: 4)
-                            Button("Recover") {
-                                Task { await dictation.recoverCrashDraft(draft.id) }
-                            }
-                            .buttonStyle(.quiet)
-                            Button("Dismiss") {
-                                dictation.dismissCrashDraft(draft.id)
-                            }
-                            .buttonStyle(.quiet)
-                        }
-                        .padding(12)
-                        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    }
                     if allVisibleTakes.contains(where: \.hasFlags) {
                         HStack(spacing: 8) {
                             filterChip("All", active: !flaggedOnly) { flaggedOnly = false }
@@ -395,7 +322,16 @@ struct HomeView: View {
                             .listRowSeparator(.hidden)
                     }
                     ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
+                        // The day is a row of its own: a pinned heading would
+                        // lie over the words that scroll under it.
                         Section {
+                            Text(TakeList.title(for: group.day))
+                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .accessibilityAddTraits(.isHeader)
+                                .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
@@ -403,12 +339,6 @@ struct HomeView: View {
                                     .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
                                     .listRowSeparator(.hidden)
                             }
-                        } header: {
-                            Text(TakeList.title(for: group.day))
-                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .textCase(nil)
-                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                 }
@@ -534,16 +464,8 @@ struct ListeningPage: View {
         let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
         let hasText = !dictation.coverHistoryText && dictation.showWordsWhileTalking && !(previous + settled + tentative).isEmpty
         VStack(spacing: 20) {
-            if dictation.ghostModeEnabled || dictation.whisperModeEnabled || dictation.isPaused {
+            if dictation.whisperModeEnabled || dictation.isPaused {
                 HStack(spacing: 8) {
-                    if dictation.ghostModeEnabled {
-                        Text("Ghost · Nothing is kept")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.onInk)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.ink, in: Capsule())
-                    }
                     if dictation.whisperModeEnabled {
                         Text("Whisper")
                             .typeset(Bauspiel.Typography.smallLabel)
@@ -594,58 +516,25 @@ struct ListeningPage: View {
     }
 }
 
-/// When retention is Never or Ghost Mode is active, the finished text lives only in RAM.
+/// With "Keep dictations: Never" the finished text lives only in memory.
 /// It stays until the next take starts or the person clears it.
 private struct EphemeralResult: View {
     let take: Take
-    var isGhost: Bool = false
     let share: () -> Void
     @Environment(Dictation.self) private var dictation
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // The sound of a take that waits for another try is still there.
-                if isGhost, take.hasWords {
-                    Text("Ghost · Nothing is kept")
-                        .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Palette.onInk)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .background(Bauspiel.Palette.ink, in: Capsule())
-                }
-                switch take.state {
-                case .writing:
-                    WritingStatus(title: WritingLine.label(for: nil))
-                case let .failed(reason):
-                    VStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            SignView(sign: .needsYou, size: 20)
-                            Text("Couldn’t write this dictation")
-                                .typeset(Bauspiel.Typography.heading)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        Text(reason)
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack {
-                        Button("Try again") { Task { await dictation.retryGhost() } }.prominentGlassAction()
-                        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
-                    }
-                case .written, .silent:
-                    Text(take.text)
-                        .typeset(Bauspiel.Typography.words)
-                        .inItsOwnDirection(take.text)
-                        .privacySensitive()
-                        .textSelection(.enabled)
-                    HStack {
-                        Button("Copy") { dictation.copy(take) }.prominentGlassAction()
-                        Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
-                        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
-                    }
+                Text(take.text)
+                    .typeset(Bauspiel.Typography.words)
+                    .inItsOwnDirection(take.text)
+                    .privacySensitive()
+                    .textSelection(.enabled)
+                HStack {
+                    Button("Copy") { dictation.copy(take) }.prominentGlassAction()
+                    Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
+                    Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
                 }
             }.padding(24)
         }
@@ -679,11 +568,6 @@ private struct CoveredHistoryRow: View {
                             .typeset(Bauspiel.Typography.meta)
                     }
                     .foregroundStyle(Bauspiel.Brand.dot)
-                }
-                if let pinnedCount = take.pinnedReminders?.count, pinnedCount > 0 {
-                    Image(systemName: "pin.fill")
-                        .font(.caption2)
-                        .foregroundStyle(Bauspiel.Palette.ink)
                 }
             }
             if isCovered, take.state == .written {
@@ -749,74 +633,103 @@ enum TakeList {
         takes.filter(\.hasFlags)
     }
 
-    /// Use the locale’s own capitalization for weekday and month names.
-    nonisolated static func title(for day: Date, calendar: Calendar = .current, now: Date = .now) -> String {
+    /// A heading starts with a capital, "Воскресенье, 20 декабря", also where
+    /// weekdays are written small inside a sentence.
+    nonisolated static func title(
+        for day: Date, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
+    ) -> String {
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
-        return day.formatted(sameYear
-            ? .dateTime.weekday(.wide).day().month(.wide)
-            : .dateTime.day().month(.wide).year())
+        return day.formatted((sameYear
+            ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+            : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
     }
 }
+
+extension Date.FormatStyle {
+    /// For a date that stands first, with nothing before it.
+    var startingALine: Self {
+        var style = self
+        style.capitalizationContext = .beginningOfSentence
+        return style
+    }
+}
+
 /// What a search found: each take around the first place the words are, the
-/// found words on an ink block. Newest first, from the top, because the
-/// keyboard has the bottom.
+/// found words on an ink block. Every take that holds all of them, newest
+/// first; then those that come close. From the top, because the keyboard has
+/// the bottom.
 struct SearchResults: View {
     @Environment(TakeStore.self) private var store
-    let query: String
-    let select: (Take.ID) -> Void
+    /// `nil` until the first answer.
+    let results: RecallResults?
+    let select: (Take.ID, Int?) -> Void
 
     var body: some View {
-        let hits = TakeSearch.hits(for: query, in: store.takes)
-        if hits.isEmpty {
-            // Scrolls, so at the largest text it never pushes the field
-            // under the keyboard.
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("No matching dictations")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("Try fewer words or check your spelling.")
-                        .typeset(Bauspiel.Typography.note)
+        ScrollView {
+            if let results {
+                if results.isEmpty { nothing } else { list(results) }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var nothing: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("No matching dictations")
+                .typeset(Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.ink)
+            Text("Try fewer words or check your spelling.")
+                .typeset(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.grey)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 32)
+    }
+
+    private func list(_ results: RecallResults) -> some View {
+        LazyVStack(alignment: .leading, spacing: 4) {
+            ForEach(results.exact) { row($0) }
+            if !results.related.isEmpty {
+                Text("Similar")
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .padding(.horizontal, 16)
+                    .padding(.top, results.exact.isEmpty ? 0 : 20)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(results.related) { row($0) }
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 16)
+    }
+
+    @ViewBuilder
+    private func row(_ match: RecallMatch) -> some View {
+        if let take = store.take(match.id) {
+            Button { select(take.id, match.passage.wordsBefore) } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Self.caption(take))
+                        .typeset(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                        .frame(minHeight: 28, alignment: .leading)
+                    Self.marked(match.passage)
+                        .typeset(Bauspiel.Typography.wordsSmall)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .lineLimit(5)
+                        .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
+                        .inItsOwnDirection(match.passage.text)
+                        .privacySensitive()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 32)
+                .padding(.top, 8)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
             }
-            .scrollDismissesKeyboard(.interactively)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(hits) { hit in
-                        Button { select(hit.take.id) } label: {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(Self.caption(hit.take))
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                                    .frame(minHeight: 28, alignment: .leading)
-                                Self.marked(hit)
-                                    .typeset(Bauspiel.Typography.wordsSmall)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .lineLimit(5)
-                                    .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
-                                    .inItsOwnDirection(hit.snippet)
-                                    .privacySensitive()
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 8)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 12)
-                        }
-                        .buttonStyle(RowStyle())
-                        .accessibilityLabel(hit.snippet)
-                    }
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 16)
-            }
-            .scrollDismissesKeyboard(.interactively)
+            .buttonStyle(RowStyle())
+            .accessibilityLabel(match.passage.text)
         }
     }
 
@@ -831,8 +744,8 @@ struct SearchResults: View {
     /// block's 2 pt of air either side is set as space in the line itself,
     /// on the character before a found word and on its last one, so the
     /// words around it, and the punctuation after it, stay clear of the ink.
-    static func marked(_ hit: TakeSearch.Hit) -> Text {
-        let snippet = hit.snippet
+    static func marked(_ passage: RecallPassage) -> Text {
+        let snippet = passage.text
         let air = FoundWordBlocks.air
         var text = Text(verbatim: "")
         var cursor = snippet.startIndex
@@ -843,7 +756,7 @@ struct SearchResults: View {
             append(Text(verbatim: String(snippet[range.lowerBound..<last])))
             append(Text(verbatim: String(snippet[last])).kerning(air))
         }
-        for (index, match) in hit.matches.enumerated() where match.lowerBound >= cursor && !match.isEmpty {
+        for (index, match) in passage.matches.enumerated() where match.lowerBound >= cursor && !match.isEmpty {
             plain(cursor..<match.lowerBound)
             let last = snippet.index(before: match.upperBound)
             let found = FoundWord(index: index)
@@ -895,88 +808,6 @@ struct FoundWordBlocks: TextRenderer {
         }
         for line in layout {
             context.draw(line)
-        }
-    }
-}
-
-/// Local "Ask My Rambles" semantic recall results with clickable `[mm:ss]`
-/// audio citation chips jumping straight to the exact spoken timestamp.
-struct AskResultsView: View {
-    @Environment(TakeStore.self) private var store
-    let query: String
-    let openCitation: (Take.ID, TimeInterval?) -> Void
-
-    var body: some View {
-        let response = RambleRecallService.ask(query: query, in: store)
-        if response.hits.isEmpty {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("No matching dictations")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("Ask about a topic, a name or a decision.")
-                        .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 32)
-            }
-            .scrollDismissesKeyboard(.interactively)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
-                    ForEach(response.hits, id: \.documentID) { hit in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text(hit.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                                Spacer(minLength: 0)
-                                Button("Open") { openCitation(hit.documentID, nil) }
-                                    .typeset(Bauspiel.Typography.smallLabel)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                            }
-                            if let first = hit.citations.first {
-                                Text(first.excerpt)
-                                    .typeset(Bauspiel.Typography.body)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .lineLimit(4)
-                                    .privacySensitive()
-                            }
-                            if !hit.citations.isEmpty {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 6) {
-                                        ForEach(Array(hit.citations.enumerated()), id: \.offset) { _, chip in
-                                            Button {
-                                                openCitation(chip.documentID, chip.startSeconds)
-                                            } label: {
-                                                HStack(spacing: 4) {
-                                                    Image(systemName: "play.fill")
-                                                        .font(.caption2)
-                                                    Text(chip.formattedTimestamp)
-                                                        .typeset(Bauspiel.Typography.meta)
-                                                }
-                                                .foregroundStyle(Bauspiel.Palette.onInk)
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 6)
-                                                .background(Bauspiel.Palette.ink, in: Capsule())
-                                            }
-                                            .buttonStyle(.plain)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 16)
-            }
-            .scrollDismissesKeyboard(.interactively)
         }
     }
 }
