@@ -18,7 +18,9 @@ struct ScreenRecordingSetup: View {
                     if let issue = permissionIssue {
                         permissionRow(issue)
                     }
-                    displaySelection
+                    if !state.screenDisplays.isEmpty || state.isLoadingScreenDisplays {
+                        displaySelection
+                    }
                     captureControls
                 }
                 .padding(.horizontal, 28)
@@ -35,7 +37,7 @@ struct ScreenRecordingSetup: View {
                 .padding(.horizontal, 28)
                 .padding(.vertical, 16)
         }
-        .frame(width: 500, height: state.screenRecordingOptions.cameraEnabled ? 640 : 480)
+        .frame(width: 500, height: height)
         .background(SurfacePalette.canvas(for: colorScheme))
         .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: state.screenRecordingOptions.cameraEnabled)
         .task {
@@ -50,6 +52,17 @@ struct ScreenRecordingSetup: View {
                 state.dismissScreenRecordingSetup()
             }
         }
+    }
+
+    /// Every row in view, whatever is asked first; the picture of the camera
+    /// only where there is one.
+    private var height: CGFloat {
+        480 + (permissionIssue == nil ? 0 : 128) + (showsCamera ? 160 : 0)
+    }
+
+    private var showsCamera: Bool {
+        guard state.screenRecordingOptions.cameraEnabled else { return false }
+        return state.screenCameraPermission == .granted || state.screenCameraPermission == .notDetermined
     }
 
     private var header: some View {
@@ -143,7 +156,7 @@ struct ScreenRecordingSetup: View {
             }
             .groupedCardSurface()
 
-            if state.screenRecordingOptions.cameraEnabled {
+            if showsCamera {
                 ScreenCameraPreview(
                     cameraAvailable: state.screenCameraPermission == .granted,
                     bubbleScale: state.screenRecordingOptions.bubbleScale,
@@ -178,7 +191,6 @@ struct ScreenRecordingSetup: View {
             .prominentActionButtonStyle()
             .controlSize(.large)
             .disabled(!canStart)
-            .opacity(canStart ? 1 : 0.45)
             .keyboardShortcut(.defaultAction)
             .help(L10n.tr("Start recording"))
             .accessibilityLabel(L10n.tr("Start recording"))
