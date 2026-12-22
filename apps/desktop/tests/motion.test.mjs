@@ -18,7 +18,7 @@ function move(field, seconds, level, phase = "listening") {
 
 test("the numbers of the other platforms are the ones this page moves by", () => {
   const recorded = readFileSync(new URL("../../../design/motion/golden.json", import.meta.url), "utf8");
-  assert.equal(recorded, golden(), "run node design/motion/golden.mjs, and change the Swift and Kotlin ports with it");
+  assert.deepEqual(JSON.parse(recorded), JSON.parse(golden()), "run node design/motion/golden.mjs, and change the Swift and Kotlin ports with it");
 });
 
 test("a voice bends the reeds, and noise that never stops does not", () => {

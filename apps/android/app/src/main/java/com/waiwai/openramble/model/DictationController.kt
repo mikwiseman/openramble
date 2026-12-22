@@ -74,7 +74,8 @@ data class DictationUiState(
     val isTranscribing: Boolean = false,
     val elapsedSec: Double = 0.0,
     val liveDraft: String = "",
-    val skylineHeights: List<Int> = List(Skyline.COLUMNS) { 1 },
+    /** How loud it is now, 0 to 1. */
+    val level: Float = 0f,
     val progressByTakeId: Map<String, Float> = emptyMap(),
     val draftsByTakeId: Map<String, String> = emptyMap(),
     val recentlyKeptTakeId: String? = null,
@@ -108,8 +109,6 @@ class DictationController(
     val statsStore: RambleStatsStore = RambleStatsStore(File(context.filesDir, "stats/ramble-stats.json")),
 ) {
     private val recorder = AudioRecorder()
-    private val skyline = Skyline()
-    private val levelHistory = FloatArray(Skyline.COLUMNS * Skyline.WINDOW) { 0f }
 
     private val _ui = MutableStateFlow(DictationUiState())
     val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
@@ -212,7 +211,7 @@ class DictationController(
                     delay(60L)
                     val level = recorder.level()
                     val nowMs = System.currentTimeMillis()
-                    if (level > 0.08f) {
+                    if (level > Loudness.VOICE) {
                         lastVoicedMs = nowMs
                         if (feedback == VoiceLockTeachingFeedback.SILENCE) feedback = null
                     } else if (nowMs - lastVoicedMs >= 6_000L) {
@@ -619,7 +618,7 @@ class DictationController(
         _ui.value = _ui.value.copy(
             paused = true,
             elapsedSec = recorder.durationSeconds,
-            skylineHeights = List(Skyline.COLUMNS) { 1 },
+            level = 0f,
         )
     }
 
@@ -681,8 +680,6 @@ class DictationController(
         activeTakeId = id
         activeAudioFile = wavFile
         recordingForIme = forIme
-        skyline.reset()
-        levelHistory.fill(0f)
 
         if (!forIme) {
             RecordingService.start(context)
@@ -693,7 +690,7 @@ class DictationController(
             paused = false,
             elapsedSec = 0.0,
             liveDraft = "",
-            skylineHeights = List(Skyline.COLUMNS) { 1 },
+            level = 0f,
             stageResult = null,
             notice = null,
             activeFlags = emptyList(),
@@ -743,7 +740,7 @@ class DictationController(
             paused = false,
             elapsedSec = 0.0,
             liveDraft = "",
-            skylineHeights = List(Skyline.COLUMNS) { 1 },
+            level = 0f,
             activeFlags = emptyList(),
             continuingTakeId = null,
             fromKeyboard = false,
@@ -821,7 +818,7 @@ class DictationController(
             paused = false,
             elapsedSec = 0.0,
             liveDraft = "",
-            skylineHeights = List(Skyline.COLUMNS) { 1 },
+            level = 0f,
             activeFlags = emptyList(),
             continuingTakeId = null,
             fromKeyboard = false,
@@ -1367,12 +1364,9 @@ class DictationController(
                     }
                 }
                 if (route != null) previousRoute = route
-                System.arraycopy(levelHistory, 1, levelHistory, 0, levelHistory.size - 1)
-                levelHistory[levelHistory.lastIndex] = recorder.level()
-                val heights = skyline.hear(levelHistory, System.currentTimeMillis())
                 _ui.value = _ui.value.copy(
                     elapsedSec = recorder.durationSeconds,
-                    skylineHeights = heights,
+                    level = recorder.level(),
                 )
                 delay(50L)
             }

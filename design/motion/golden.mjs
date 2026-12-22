@@ -2,10 +2,9 @@
 // drawing itself lives in apps/desktop/ui/reeds.js; the ports in Swift and
 // Kotlin are tested against these numbers.
 //
-//   node design/motion/golden.mjs          writes the file
-//   node design/motion/golden.mjs --check  fails when it is out of date
+//   node design/motion/golden.mjs
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { plant, plantDays, step } from "../../apps/desktop/ui/reeds.js";
 
 const words = [0, 120, 940, 310, 0, 0, 2210, 1480, 75, 640, 0, 1999, 505, 1210];
@@ -73,14 +72,6 @@ export function golden() {
   return `${JSON.stringify({ frame: FRAME, script, fields: recorded }, null, 1)}\n`;
 }
 
-const file = new URL("golden.json", import.meta.url);
 if (process.argv[1]?.endsWith("golden.mjs")) {
-  if (process.argv.includes("--check")) {
-    if (readFileSync(file, "utf8") !== golden()) {
-      console.error("design/motion/golden.json is out of date; run node design/motion/golden.mjs");
-      process.exit(1);
-    }
-  } else {
-    writeFileSync(file, golden());
-  }
+  writeFileSync(new URL("golden.json", import.meta.url), golden());
 }

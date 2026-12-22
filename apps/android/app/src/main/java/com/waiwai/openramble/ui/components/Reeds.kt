@@ -1,0 +1,226 @@
+package com.waiwai.openramble.ui.components
+
+import android.animation.ValueAnimator
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.LayoutDirection
+import com.waiwai.openramble.model.ReedField
+import com.waiwai.openramble.model.ReedShape
+import com.waiwai.openramble.model.shape
+import com.waiwai.openramble.ui.theme.Bauspiel
+import com.waiwai.openramble.ui.theme.BauspielPalette
+import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/** Moves a field with the frames of the screen, and only while there is something to see. */
+class ReedMotion(private val size: ReedField.Size, private val seed: Int = 7) {
+    var field: ReedField? = null
+        private set
+    private var phase = ReedField.Phase.RESTING
+    private var last = 0L
+
+    /** The field for this many points, a new one when a recording starts. */
+    fun grow(width: Double, height: Double) {
+        if (width <= 0 || height <= 0) return
+        val known = field
+        if (known == null || known.width != width || known.height != height) {
+            field = ReedField.plant(width, height, size, seed).also { next -> known?.let(next::goesOnFrom) }
+        }
+    }
+
+    fun turnTo(next: ReedField.Phase) {
+        // The last field is gone: a new recording starts from bare ground.
+        if (phase == ReedField.Phase.RESTING && next != phase) {
+            field = field?.let { ReedField.plant(it.width, it.height, size, seed) }
+            last = 0L
+        }
+        phase = next
+    }
+
+    /** True while there is more to come. */
+    fun move(nanos: Long, level: Float, still: Boolean): Boolean {
+        val field = field ?: return phase != ReedField.Phase.RESTING
+        if (still) {
+            // Without animations the reeds stand, and only the sun says how loud it is.
+            repeat(12) { field.step(0.1, 0.0, phase) }
+            field.reeds.forEach { it.lean = 0.0 }
+            field.level = if (phase == ReedField.Phase.LISTENING) level.toDouble() else 0.0
+        } else {
+            field.step(if (last == 0L) 0.0 else (nanos - last) / 1e9, level.toDouble(), phase)
+        }
+        last = nanos
+        return phase != ReedField.Phase.RESTING || field.grown > 0
+    }
+}
+
+/** Paints a field. One brush for the page and for the voice keyboard. */
+class ReedPainter(private val ink: Int, private val sun: Int, private val sunHigh: Int, private val density: Float) {
+    private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val eraser = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+    private val path = Path()
+
+    fun draw(canvas: Canvas, field: ReedField) {
+        val stage = field.size == ReedField.Size.STAGE
+        val restore = canvas.save()
+        canvas.scale(density, density)
+        if (stage) canvas.saveLayer(0f, 0f, field.width.toFloat(), field.height.toFloat(), null)
+        if (stage) sun(canvas, field)
+        for (reed in field.reeds) {
+            val shape = field.shape(reed) ?: continue
+            brush.shader = null
+            brush.color = ink.faded(shape.ink)
+            blade(canvas, shape)
+            if (reed.ear && shape.lying == 0.0) ear(canvas, shape, reed)
+        }
+        if (stage && field.lying < 1) mist(canvas, field)
+        canvas.restoreToCount(restore)
+    }
+
+    /** One reed: widest at the foot, thin at the tip, and round at both ends. */
+    private fun blade(canvas: Canvas, shape: ReedShape) = with(shape) {
+        val half = thick / 2
+        val low = atan2(bellyY - footY, bellyX - footX) + PI / 2
+        val high = atan2(tipY - bellyY, tipX - bellyX) + PI / 2
+        val middle = (low + high) / 2
+        val waist = half * ReedField.mix(taper, 1.0, 0.6)
+        path.rewind()
+        path.moveTo(footX, low, half, footY)
+        path.quadTo(
+            (bellyX + cos(middle) * waist).toFloat(), (bellyY + sin(middle) * waist).toFloat(),
+            (tipX + cos(high) * half * taper).toFloat(), (tipY + sin(high) * half * taper).toFloat(),
+        )
+        path.arc(tipX, tipY, half * taper, high)
+        path.quadTo(
+            (bellyX - cos(middle) * waist).toFloat(), (bellyY - sin(middle) * waist).toFloat(),
+            (footX - cos(low) * half).toFloat(), (footY - sin(low) * half).toFloat(),
+        )
+        path.arc(footX, footY, half, low + PI)
+        path.close()
+        canvas.drawPath(path, brush)
+    }
+
+    private fun Path.moveTo(x: Double, angle: Double, by: Double, y: Double) =
+        moveTo((x + cos(angle) * by).toFloat(), (y + sin(angle) * by).toFloat())
+
+    /** Half a circle, against the clock from [from]. */
+    private fun Path.arc(x: Double, y: Double, radius: Double, from: Double) = arcTo(
+        (x - radius).toFloat(), (y - radius).toFloat(), (x + radius).toFloat(), (y + radius).toFloat(),
+        Math.toDegrees(from).toFloat(), -180f, false,
+    )
+
+    /** The seed head on some of the reeds: a slim drop that ends at the tip. */
+    private fun ear(canvas: Canvas, shape: ReedShape, reed: ReedField.Reed) {
+        val angle = atan2(shape.tipY - shape.bellyY, shape.tipX - shape.bellyX)
+        val long = (6 + reed.length * 0.045) * shape.grown
+        val x = shape.tipX - cos(angle) * long * 0.7
+        val y = shape.tipY - sin(angle) * long * 0.7
+        val wide = reed.width * 0.85
+        canvas.save()
+        canvas.rotate(Math.toDegrees(angle).toFloat(), x.toFloat(), y.toFloat())
+        canvas.drawOval((x - long).toFloat(), (y - wide).toFloat(), (x + long).toFloat(), (y + wide).toFloat(), brush)
+        canvas.restore()
+    }
+
+    /** The feet of the reeds are lost in mist, so the field has no hard edge. */
+    private fun mist(canvas: Canvas, field: ReedField) {
+        val top = (field.height * 0.72).toFloat()
+        val bottom = field.height.toFloat()
+        val deep = 1 - ReedField.ease(field.lying)
+        eraser.shader = LinearGradient(0f, top, 0f, bottom, 0, BLACK.faded(deep), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, top, field.width.toFloat(), bottom, eraser)
+    }
+
+    /** The sun is the recording light: up while the microphone is open. */
+    private fun sun(canvas: Canvas, field: ReedField) {
+        val up = ReedField.ease(field.grown) * (1 - ReedField.ease(field.down))
+        if (up <= 0) return
+        val radius = (min(field.width * 0.8, field.height) * 0.145 * (1 + field.level * 0.06)).toFloat()
+        val x = (field.width / 2).toFloat()
+        val y = ReedField.mix(field.height * 0.86, field.height * 0.4, up).toFloat()
+        val reach = radius * (2.3f + field.level.toFloat() * 1.5f)
+        val glow = sunHigh.faded((0.16 + 0.14 * field.level) * up)
+        brush.color = BLACK
+        brush.shader = RadialGradient(
+            x, y, reach, intArrayOf(glow, glow, sunHigh.faded(0.0)), floatArrayOf(0f, radius * 0.7f / reach, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(x, y, reach, brush)
+        brush.shader = LinearGradient(x, y - radius, x, y + radius, sunHigh.faded(up), sun.faded(up), Shader.TileMode.CLAMP)
+        canvas.drawCircle(x, y, radius, brush)
+    }
+
+    private companion object {
+        const val BLACK = 0xFF000000.toInt()
+
+        fun Int.faded(alpha: Double): Int = (this and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255 + 0.5).toInt() shl 24)
+    }
+}
+
+fun reedPainter(palette: BauspielPalette, density: Float, ink: Int = palette.ink.toArgb()) =
+    ReedPainter(ink = ink, sun = palette.live.toArgb(), sunHigh = Bauspiel.Brand.dot.toArgb(), density = density)
+
+/**
+ * The recording, drawn. [level] is the loudness from the microphone, 0 to 1.
+ * It says nothing to a screen reader: the words beside it do.
+ */
+@Composable
+fun Reeds(phase: ReedField.Phase, level: Float, modifier: Modifier = Modifier) {
+    val palette = BauspielPaletteCurrent
+    val motion = remember { ReedMotion(ReedField.Size.STAGE) }
+    val loud by rememberUpdatedState(level)
+    var drawn by remember { mutableLongStateOf(0L) }
+    val density = LocalDensity.current.density
+    LaunchedEffect(phase) {
+        motion.turnTo(phase)
+        do {
+            val more = withFrameNanos { now ->
+                drawn = now
+                motion.move(now, loud, still = !ValueAnimator.areAnimatorsEnabled())
+            }
+        } while (more)
+    }
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Spacer(
+        modifier
+            .clearAndSetSemantics {}
+            // Lines of writing begin where the reader's do, and so does the wind.
+            .scale(scaleX = if (rightToLeft) -1f else 1f, scaleY = 1f)
+            .onSizeChanged { motion.grow((it.width / density).toDouble(), (it.height / density).toDouble()) }
+            .drawWithCache {
+                val painter = reedPainter(palette, density)
+                onDrawBehind {
+                    // Read here, so that every frame is drawn without composing the page again.
+                    drawn
+                    drawIntoCanvas { canvas -> motion.field?.let { painter.draw(canvas.nativeCanvas, it) } }
+                }
+            },
+    )
+}

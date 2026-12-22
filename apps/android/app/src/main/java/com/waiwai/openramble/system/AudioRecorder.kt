@@ -12,6 +12,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
+import com.waiwai.openramble.model.Loudness
 import kotlin.concurrent.thread
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -398,10 +399,7 @@ class AudioRecorder {
                         onFrame.invoke(rawFloats)
                     }
 
-                    val rms = sqrt(sumSq / read).toFloat()
-                    // Perceptual scaling so normal speech hits ~0.5..0.85 while room noise stays low.
-                    val scaled = (rms * 5.2f).coerceIn(0f, 1f)
-                    currentLevel = scaled
+                    currentLevel = Loudness.of(sqrt(sumSq / read))
                 }
                 out.flush()
             }

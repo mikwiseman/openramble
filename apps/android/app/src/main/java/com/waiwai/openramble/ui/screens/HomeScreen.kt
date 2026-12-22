@@ -1,7 +1,10 @@
 package com.waiwai.openramble.ui.screens
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,11 +44,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,7 +63,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -61,6 +70,7 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeepDictations
+import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.SettingsState
 import com.waiwai.openramble.model.StageContent
 import com.waiwai.openramble.model.Take
@@ -70,11 +80,9 @@ import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.RecordBlock
-import com.waiwai.openramble.ui.components.SkylineView
+import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
-import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.floatingGlass
-import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.components.rememberGlassAccessibility
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -82,12 +90,18 @@ import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Marks are worth making once a recording is long enough to look for a place in it. */
 private const val FLAGS_FROM_SEC = 60.0
 
 /** Room the record button takes at the bottom of the page. */
 private val DOCK_HEIGHT = 164.dp
+
+/** How much of the stage the reeds have. Words stand above them, in the sky. */
+private const val FIELD_SHARE = 0.62f
 
 /** The whole app on one page: what was said above, the record button below. */
 @Composable
@@ -157,31 +171,25 @@ fun HomeScreen(
                 hasTakes = takes.isNotEmpty(),
                 coversText = covers,
             )
-            if (content == StageContent.HISTORY) {
-                HistoryList(
-                    dictation = dictation,
-                    ui = ui,
-                    takes = takes,
-                    covers = covers,
-                    query = if (searching) query else "",
-                    flaggedOnly = flaggedOnly,
-                    onToggleFlaggedOnly = { flaggedOnly = !flaggedOnly },
-                    onOpenTake = onOpenTake,
-                    onOpenStats = onOpenStats,
-                    state = listState,
-                    bottomRoom = if (searching) 24.dp else DOCK_HEIGHT,
-                    modifier = Modifier.weight(1f).imePadding(),
-                )
-            } else {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, bottom = DOCK_HEIGHT),
-                ) {
-                    StageBody(content, dictation, ui, settingsState, onOpenTake)
+            val shown = if (liesDown(dictation, ui)) StageContent.WRITING else content
+            Crossfade(shown == StageContent.HISTORY, Modifier.weight(1f), label = "page") { isList ->
+                if (isList) {
+                    HistoryList(
+                        dictation = dictation,
+                        ui = ui,
+                        takes = takes,
+                        covers = covers,
+                        query = if (searching) query else "",
+                        flaggedOnly = flaggedOnly,
+                        onToggleFlaggedOnly = { flaggedOnly = !flaggedOnly },
+                        onOpenTake = onOpenTake,
+                        onOpenStats = onOpenStats,
+                        state = listState,
+                        bottomRoom = if (searching) 24.dp else DOCK_HEIGHT,
+                        modifier = Modifier.fillMaxSize().imePadding(),
+                    )
+                } else {
+                    Stage(shown, dictation, ui, settingsState, onOpenTake)
                 }
             }
         }
@@ -197,6 +205,28 @@ fun HomeScreen(
             )
         }
     }
+}
+
+/**
+ * True for the moment after a recording in which its reeds lie down as lines
+ * of writing. Words that are ready sooner end it sooner.
+ */
+@Composable
+private fun liesDown(dictation: DictationController, ui: DictationUiState): Boolean {
+    val wasRecording = remember { booleanArrayOf(false) }
+    var lying by remember(ui.isRecording) { mutableStateOf(wasRecording[0] && !ui.isRecording) }
+    LaunchedEffect(ui.isRecording) {
+        wasRecording[0] = ui.isRecording
+        if (!lying) return@LaunchedEffect
+        // A deleted recording is not written.
+        delay(120)
+        if (dictation.ui.value.isTranscribing && ValueAnimator.areAnimatorsEnabled()) {
+            delay(400)
+            withTimeoutOrNull(400) { dictation.ui.first { !it.isTranscribing } }
+        }
+        lying = false
+    }
+    return lying
 }
 
 @Composable
@@ -386,45 +416,81 @@ private fun StagePill(text: String, onClick: () -> Unit) {
     }
 }
 
-/** What stands above the record button when it is not the list. */
+/** What stands above the record button when it is not the list: words, and below them the reeds. */
 @Composable
-private fun StageBody(
+private fun Stage(
     content: StageContent,
     dictation: DictationController,
     ui: DictationUiState,
     settingsState: SettingsState,
     onOpenTake: (String) -> Unit,
 ) {
-    val palette = BauspielPaletteCurrent
-    when (content) {
-        StageContent.HISTORY -> Unit
-        StageContent.PAUSED, StageContent.EMPTY -> Text(
-            text = stringResource(if (content == StageContent.PAUSED) R.string.action_continue else R.string.stage_headline),
-            style = Bauspiel.Typography.display.textStyle(),
-            color = palette.secondary,
-            textAlign = TextAlign.Center,
+    val phase = when (content) {
+        StageContent.LISTENING -> ReedField.Phase.LISTENING
+        StageContent.PAUSED -> ReedField.Phase.PAUSED
+        StageContent.WRITING -> ReedField.Phase.WRITING
+        else -> ReedField.Phase.RESTING
+    }
+    Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+        Reeds(
+            phase = phase,
+            level = ui.level,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = DOCK_HEIGHT - 44.dp)
+                .fillMaxWidth()
+                .fillMaxHeight(FIELD_SHARE),
         )
-        StageContent.LISTENING -> LiveListeningStage(
-            heights = ui.skylineHeights,
-            liveDraft = if (settingsState.showWordsWhileTalking && !settingsState.coverHistoryText) ui.liveDraft else "",
-            modifier = Modifier.fillMaxSize(),
-        )
-        StageContent.RESULT -> ui.stageResult?.let { StageResult(it, dictation, settingsState, onOpenTake) }
-        StageContent.WRITING -> {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                WritingDots()
-                Text(
-                    text = stringResource(R.string.state_writing_now),
-                    style = Bauspiel.Typography.display.textStyle(),
-                    color = palette.secondary,
-                )
+        val hasField = phase != ReedField.Phase.RESTING
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(if (hasField) 1 - FIELD_SHARE else 1f)
+                .padding(start = 20.dp, end = 20.dp, bottom = if (hasField) 0.dp else DOCK_HEIGHT),
+        ) {
+            when (content) {
+                StageContent.HISTORY -> Unit
+                StageContent.EMPTY -> StageLine(R.string.stage_headline)
+                StageContent.PAUSED -> StageLine(R.string.state_paused)
+                StageContent.WRITING -> StageLine(R.string.state_writing_now)
+                StageContent.LISTENING -> {
+                    val shows = settingsState.showWordsWhileTalking && !settingsState.coverHistoryText
+                    if (shows && ui.liveDraft.isNotBlank()) LiveWords(ui.liveDraft) else StageLine(R.string.state_listening)
+                }
+                StageContent.RESULT -> ui.stageResult?.let { StageResult(it, dictation, settingsState, onOpenTake) }
             }
         }
     }
 }
+
+@Composable
+private fun StageLine(@StringRes text: Int) = Text(
+    text = stringResource(text),
+    style = Bauspiel.Typography.display.textStyle(),
+    color = BauspielPaletteCurrent.secondary,
+    textAlign = TextAlign.Center,
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+)
+
+/** The words as they are heard. The newest stay in sight, and older ones leave at the top. */
+@Composable
+private fun LiveWords(words: String) = Text(
+    text = words,
+    style = Bauspiel.Typography.words.contentStyle(),
+    color = BauspielPaletteCurrent.ink,
+    modifier = Modifier
+        .fillMaxSize()
+        .padding(bottom = 12.dp)
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val fade = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = 48.dp.toPx())
+            drawRect(fade, blendMode = BlendMode.DstIn)
+        }
+        .clipToBounds()
+        .wrapContentHeight(align = Alignment.Bottom, unbounded = true),
+)
 
 /** The words of a dictation that History does not keep. */
 @Composable
@@ -594,40 +660,5 @@ private fun Dock(
             style = Bauspiel.Typography.note.textStyle(),
             color = palette.secondary,
         )
-    }
-}
-
-@Composable
-private fun LiveListeningStage(
-    heights: List<Int>,
-    liveDraft: String,
-    modifier: Modifier = Modifier,
-) {
-    val palette = BauspielPaletteCurrent
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier.padding(horizontal = 8.dp),
-    ) {
-        SkylineView(heights = heights, size = 64.dp)
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = labelResource(R.string.state_listening),
-            style = Bauspiel.Typography.label.textStyle(),
-            color = palette.secondary,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (liveDraft.isNotBlank()) {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = liveDraft,
-                style = Bauspiel.Typography.words.contentStyle(),
-                color = palette.ink,
-                textAlign = TextAlign.Start,
-                maxLines = 8,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
