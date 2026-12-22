@@ -347,8 +347,10 @@ int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t
 // A piece's bytes with the word-boundary marker written as a space, appended
 // to out (which has room for 4 * len + 1). Returns the bytes written.
 size_t ore_piece_text(const struct ore_model * m, int id, char * out);
-// Control, unknown and language-tag pieces, which never reach the transcript.
+// Control, unknown and language-tag pieces. Of these only an unknown piece can
+// reach the transcript, as the letter its word shows it stands for.
 int ore_piece_is_special(const struct ore_model * m, int id);
+int ore_piece_is_unknown(const struct ore_model * m, int id);
 // True when the piece opens a new word.
 int ore_piece_starts_word(const struct ore_model * m, int id);
 
@@ -381,6 +383,10 @@ int ore_needs_segments(const struct ore_model * m, int64_t n_samples);
 
 double ore_now_ms(void);
 void   ore_fix_greek_final_sigma(char * s, size_t n);
+// The bytes raw token i writes, appended to out (room as for ore_piece_text, and
+// at least 4): its piece, or for an unknown piece the letter that its
+// neighbours in the word show was meant, "ς", "ё" or "'". 0 when it writes nothing.
+size_t ore_raw_text(const struct ore_model * m, const ore_raw_token * raw, int n, int i, char * out);
 
 // Internal recovery & stitching helpers exposed for selftest verification.
 int ore_recover_blank(struct ore_session * s, const float * samples, int n_samples, double offset_ms,

@@ -118,6 +118,173 @@ void ore_fix_greek_final_sigma(char * s, size_t n) {
     }
 }
 
+// ---- letters the alphabet lacks ---------------------------------------------------
+
+// The recognizer's alphabet has no "ς", no "ё" and no typographic apostrophe, so
+// a model trained on texts that carry them writes the unknown piece in their
+// place: "τη?", "вс?", "l?hôtel". Dropping it loses a letter the model heard.
+// Within a word its neighbours say which letter it is. Where they don't (a
+// quote mark, a dash), nothing is written, as before.
+
+enum { LETTER_NONE, LETTER_GREEK, LETTER_CYRILLIC, LETTER_LATIN };
+
+static int letter_script(uint32_t cp) {
+    if (is_greek_letter(cp)) return LETTER_GREEK;
+    if ((cp >= 0x0400u && cp <= 0x0481u) || (cp >= 0x048Au && cp <= 0x052Fu)) return LETTER_CYRILLIC;
+    if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z')) return LETTER_LATIN;
+    if (cp >= 0x00C0u && cp <= 0x024Fu && cp != 0x00D7u && cp != 0x00F7u) return LETTER_LATIN;
+    return LETTER_NONE;
+}
+
+// Small form of ASCII and Cyrillic capitals; everything else stays.
+static uint32_t small_letter(uint32_t cp) {
+    if (cp >= 'A' && cp <= 'Z') return cp + 32u;
+    if (cp >= 0x0410u && cp <= 0x042Fu) return cp + 32u;
+    if (cp >= 0x0400u && cp <= 0x040Fu) return cp + 80u;
+    return cp;
+}
+
+static int is_greek_vowel(uint32_t cp) {
+    switch (cp) {
+        case 0x03B1u: case 0x03B5u: case 0x03B7u: case 0x03B9u: case 0x03BFu: case 0x03C5u: case 0x03C9u:
+        case 0x03ACu: case 0x03ADu: case 0x03AEu: case 0x03AFu: case 0x03CCu: case 0x03CDu: case 0x03CEu:
+        case 0x03CAu: case 0x03CBu: return 1;
+        default: return 0;
+    }
+}
+
+enum { UNKNOWN_CONTEXT = 24 };
+
+static int same_letters(const uint32_t * a, int n, const char * word) {
+    const size_t len = strlen(word);
+    size_t       at  = 0;
+    for (int i = 0; i < n; ++i) {
+        uint32_t cp = 0;
+        if (at >= len) return 0;
+        at += decode_utf8(word + at, len - at, &cp);
+        if (cp != a[i]) return 0;
+    }
+    return at == len;
+}
+
+static int one_of(const uint32_t * a, int n, const char * const * words, size_t count) {
+    for (size_t i = 0; i < count; ++i) {
+        if (same_letters(a, n, words[i])) return 1;
+    }
+    return 0;
+}
+
+// `left`: the letters that end right before the unknown one, `right`: those
+// that start right after it, both small and of one script. `right_capitals`:
+// how many capitals `right` had at its start.
+static const char * unknown_letter(const uint32_t * left, int nl, const uint32_t * right, int nr,
+                                   int right_capitals) {
+    // Russian words that end in ё, without it.
+    static const char * const yo_end[] = { "вс",   "е",    "не",    "мо",   "тво",  "сво",  "ещ",   "ч",    "чь",
+                                           "ничь", "бель", "врань", "жиль", "ружь", "сырь", "старь", "тряпь" };
+    // What stands before an apostrophe in French, Italian, Catalan and English.
+    static const char * const elided[] = { "l",      "d",      "n",     "s",      "c",     "j",     "m",    "t",
+                                           "qu",     "jusqu",  "lorsqu", "puisqu", "quoiqu", "quelqu", "entr", "presqu",
+                                           "aujourd", "un",    "dell",  "all",    "nell",  "sull",  "dall", "quest",
+                                           "quell",  "bell",   "sant",  "tutt",   "mezz",  "anch",  "com",  "dov",
+                                           "cos",    "senz",   "nient", "gl",     "o" };
+    // What stands after it in English.
+    static const char * const clitic[] = { "s", "t", "d", "m", "ll", "re", "ve" };
+    const int l = nl ? letter_script(left[nl - 1]) : LETTER_NONE;
+    const int r = nr ? letter_script(right[0]) : LETTER_NONE;
+    if (l == LETTER_GREEK && r != LETTER_GREEK) return is_greek_vowel(left[nl - 1]) ? "ς" : NULL;
+    if (r == LETTER_CYRILLIC && l == LETTER_CYRILLIC) {
+        // Ukrainian п'ять, об'єкт: я, ю, є and ї follow an apostrophe.
+        return right[0] == 0x044Fu || right[0] == 0x044Eu || right[0] == 0x0454u || right[0] == 0x0457u ? "'" : "ё";
+    }
+    if (l == LETTER_CYRILLIC && r == LETTER_NONE) {
+        return one_of(left, nl, yo_end, sizeof(yo_end) / sizeof(yo_end[0])) ? "ё" : NULL;
+    }
+    if (l == LETTER_NONE && r == LETTER_CYRILLIC) {
+        // ёлка, ёлочка, ёмкий, ёрш: no Russian word begins with what is left.
+        return same_letters(right, nr < 2 ? nr : 2, "лк") || same_letters(right, nr < 2 ? nr : 2, "мк") ||
+                       same_letters(right, nr < 2 ? nr : 2, "рш") || same_letters(right, nr < 3 ? nr : 3, "лоч")
+                   ? "ё"
+                   : NULL;
+    }
+    if (l == LETTER_LATIN && r == LETTER_LATIN) {
+        // L'Oréal takes an apostrophe, R&D and AT&T don't.
+        if (right_capitals > 1 || (right_capitals == 1 && nr < 2)) return NULL;
+        return one_of(left, nl, elided, sizeof(elided) / sizeof(elided[0])) ||
+                       (!right_capitals && one_of(right, nr, clitic, sizeof(clitic) / sizeof(clitic[0])))
+                   ? "'"
+                   : NULL;
+    }
+    return NULL;
+}
+
+// The letters of one script next to the piece at `at`, within its word:
+// `step` -1 reads to the left, +1 to the right. In reading order, the nearest
+// ones when more than fit.
+static int letters_beside(const struct ore_model * m, const ore_raw_token * raw, int n, int at, int step,
+                          uint32_t out[UNKNOWN_CONTEXT]) {
+    int  first = at, last = at;
+    if (step < 0) {
+        while (first > 0) {
+            if (ore_piece_is_special(m, raw[first - 1].id)) break;
+            --first;
+            if (ore_piece_starts_word(m, raw[first].id)) break;
+        }
+        last = at - 1;
+    } else {
+        first = at + 1;
+        while (last + 1 < n && !ore_piece_is_special(m, raw[last + 1].id) &&
+               !ore_piece_starts_word(m, raw[last + 1].id)) ++last;
+    }
+    int count = 0, script = LETTER_NONE;
+    for (int i = first; i <= last; ++i) {
+        char piece[256];
+        if (4 * (size_t) m->vocab.piece_len[raw[i].id] + 1 > sizeof(piece)) return 0;
+        const size_t bytes = ore_piece_text(m, raw[i].id, piece);
+        for (size_t b = 0; b < bytes;) {
+            uint32_t cp = 0;
+            b += decode_utf8(piece + b, bytes - b, &cp);
+            const int sc = letter_script(cp);
+            if (step > 0 && (sc == LETTER_NONE || (count > 0 && sc != script))) return count;
+            if (sc == LETTER_NONE || sc != script) count = 0;
+            script = sc;
+            if (sc == LETTER_NONE) continue;
+            if (count == UNKNOWN_CONTEXT) {
+                if (step > 0) return count;
+                memmove(out, out + 1, sizeof(out[0]) * (UNKNOWN_CONTEXT - 1));
+                --count;
+            }
+            out[count++] = cp;
+        }
+    }
+    return count;
+}
+
+size_t ore_raw_text(const struct ore_model * m, const ore_raw_token * raw, int n, int i, char * out) {
+    if (!ore_piece_is_special(m, raw[i].id)) return ore_piece_text(m, raw[i].id, out);
+    if (!ore_piece_is_unknown(m, raw[i].id)) return 0;
+    uint32_t  left[UNKNOWN_CONTEXT], right[UNKNOWN_CONTEXT];
+    const int nl       = letters_beside(m, raw, n, i, -1, left);
+    const int nr       = letters_beside(m, raw, n, i, 1, right);
+    int       capitals = 0;
+    while (capitals < nr && small_letter(right[capitals]) != right[capitals]) ++capitals;
+    for (int k = 0; k < nl; ++k) left[k] = small_letter(left[k]);
+    for (int k = 0; k < nr; ++k) right[k] = small_letter(right[k]);
+    const char * letter = unknown_letter(left, nl, right, nr, capitals);
+    if (!letter) return 0;
+    const size_t bytes = strlen(letter);
+    memcpy(out, letter, bytes);
+    return bytes;
+}
+
+// True when the token writes something: its own piece, or the letter an
+// unknown piece stands for.
+static int raw_is_written(const struct ore_model * m, const ore_raw_token * raw, int n, int i) {
+    char letter[8];
+    return !ore_piece_is_special(m, raw[i].id) ||
+           (ore_piece_is_unknown(m, raw[i].id) && ore_raw_text(m, raw, n, i, letter) > 0);
+}
+
 static int is_ascii_punct(unsigned char c) {
     return c == '.' || c == ',' || c == '!' || c == '?' || c == ';' || c == ':' || c == '"' || c == '\'';
 }
@@ -169,7 +336,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
             return 0;
         }
         for (int i = 0; i < d->n_raw; ++i) {
-            if (!ore_piece_is_special(m, d->raw[i].id)) ns_i[n_ns++] = i;
+            if (raw_is_written(m, d->raw, d->n_raw, i)) ns_i[n_ns++] = i;
         }
         // Group non-special tokens into whole words and keep words whose midpoint
         // falls in [keep_lo_ms, keep_hi_ms), skipping boundary duplicates.
@@ -197,7 +364,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
                     for (int q = wi; q < wj; ++q) {
                         const int tid = d->raw[ns_i[q]].id;
                         if (wn + (size_t) m->vocab.piece_len[tid] + 4 < sizeof(wbuf)) {
-                            wn += ore_piece_text(m, tid, wbuf + wn);
+                            wn += ore_raw_text(m, d->raw, d->n_raw, ns_i[q], wbuf + wn);
                         }
                     }
                     wbuf[wn] = 0;
@@ -218,7 +385,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
 
     for (int i = 0; i < d->n_raw; ++i) {
         const ore_raw_token * rt = &d->raw[i];
-        if (ore_piece_is_special(m, rt->id)) continue;
+        if (!raw_is_written(m, d->raw, d->n_raw, i)) continue;
         if (keep_tok && !keep_tok[i]) continue;
         if (r->n_tok == r->cap_tok) {
             const int   cap = r->cap_tok ? r->cap_tok * 2 : 256;
@@ -230,12 +397,12 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
             r->tok     = nt;
             r->cap_tok = cap;
         }
-        char * dst = arena_room(r, (size_t) m->vocab.piece_len[rt->id] + 2);
+        char * dst = arena_room(r, (size_t) m->vocab.piece_len[rt->id] + 8);
         if (!dst) {
             free(keep_tok);
             return 0;
         }
-        const size_t n = ore_piece_text(m, rt->id, dst);
+        const size_t n = ore_raw_text(m, d->raw, d->n_raw, i, dst);
         dst[n]         = 0;
         res_token * t  = &r->tok[r->n_tok++];
         t->id          = rt->id;
