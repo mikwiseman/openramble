@@ -50,7 +50,7 @@ On macOS, OpenRamble stores audio and transcripts only on your Mac in `~/Library
 - **Local numbers and recovery.**
   - **Your numbers (local stats)** stores only numeric counters and calendar dates (`YYYY-MM-DD`), never a single spoken word. Only the devices you add yourself are told the counts.
   - **Crash recovery drafts** keep local checkpoints of in-progress or Esc-canceled takes until cleared or recovered, until your History setting says that a take of that age goes, or until you choose Delete all in History.
-  - **Beside a take** History keeps when each word was said, and any moments you flagged with their labels. Deleting the take deletes them too. A recording's folder also keeps the notes you typed.
+  - **Beside a take** History keeps when each word was said, and any moments you flagged with their labels. Deleting the take deletes them too. A recording made in 0.64 may also hold the notes you typed beside it; they stay with it until you delete it.
   - **Zero-config repo context** reads repository filenames and documentation into ephemeral RAM for the active take only and never writes paths or symbols to disk or logs.
   - **Local MCP server (`plugins/openramble`)** runs strictly over local `stdio` pipes with zero sockets and zero cloud tokens.
 

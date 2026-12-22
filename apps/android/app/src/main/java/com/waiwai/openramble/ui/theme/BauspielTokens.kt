@@ -255,7 +255,6 @@ object Bauspiel {
         val selectionBar: Dp = 3.dp
         val contrastEdge: Dp = 1.dp
         val segmentEdge: Dp = 1.dp
-        val quietUnderline: Dp = 2.dp
         val capsuleEdge: Dp = 1.5.dp
     }
 
@@ -269,11 +268,7 @@ object Bauspiel {
         val quietPadding: Dp = 8.dp
         val record: Dp = 84.dp
         val recordFace: Dp = 64.dp
-        val recordRim: Dp = 6.dp
-        val recordLift: Dp = 2.dp
         val stop: Dp = 72.dp
-        val stopRim: Dp = 5.dp
-        val stopRadius: Dp = 6.dp
         val iconBlock: Dp = 36.dp
         val icon: Dp = 20.dp
         val keyCap: Dp = 28.dp
@@ -340,26 +335,15 @@ object Bauspiel {
             const val capsuleOut: Int = 200
             const val doneIn: Int = 150
             const val settle: Int = 500
-            const val skylinePack: Int = 300
-            const val skylineHold: Int = 180
-            const val skylineStep: Int = 250
-            const val dotsLand: Int = 120
-            const val dotsStagger: Int = 60
-            const val dotsHop: Int = 300
-            const val dotsLoop: Int = 900
             const val dotsPulse: Int = 1000
             const val crossFade: Int = 120
-            const val doneHold: Int = 1500
             const val copiedHold: Int = 1000
             const val stalled: Int = 10000
         }
 
         val flatTravel: Dp = 1.dp
         val capsuleTravel: Dp = 4.dp
-        val dotsDrop: Dp = 4.dp
-        val dotsHopHeight: Dp = 3.dp
         const val doneScale: Float = 0.8f
-        const val stopScale: Float = 0.857f
         const val pulseLow: Float = 0.4f
     }
 }

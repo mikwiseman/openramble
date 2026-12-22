@@ -252,7 +252,7 @@ jobs:
             model-manifest.json Sparkle-LICENSE.txt \
             ore-NOTICE.txt \
             Parakeet-CC-BY-4.0.txt \
-            GeologicaBauspiel-Light.ttf GeologicaBauspiel-Medium.ttf GeologicaBauspiel-Bold.ttf Geologica-OFL.txt
+            Onest.ttf Onest-OFL.txt
           do
             test -s "$RESOURCES/$file" || { echo "No required resource: $file" >&2; exit 1; }
           done
