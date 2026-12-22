@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,9 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,7 +43,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.Notice
-import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
@@ -57,7 +52,6 @@ enum class BauspielSign {
     DONE,
     NEEDS_YOU,
     RECORD,
-    SKYLINE,
     DOTS,
 }
 
@@ -72,7 +66,6 @@ fun SignView(
         BauspielSign.DONE -> if (size <= 16.dp) R.drawable.bs_sg_done_16 else R.drawable.bs_sg_done
         BauspielSign.NEEDS_YOU -> R.drawable.bs_sg_need
         BauspielSign.RECORD -> R.drawable.bs_sg_rec
-        BauspielSign.SKYLINE -> R.drawable.bs_sg_sky
         BauspielSign.DOTS -> R.drawable.bs_sg_dots
     }
     Icon(
@@ -86,42 +79,6 @@ fun SignView(
 @Composable
 fun WritingDots(modifier: Modifier = Modifier, dotSize: Dp = 6.dp) =
     SignView(BauspielSign.DOTS, modifier, size = dotSize * 4)
-
-/** Fold the five audio samples into three bars, keeping the centre peak. */
-@Composable
-fun SkylineView(
-    heights: List<Int>,
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-) {
-    val live = BauspielPaletteCurrent.live
-    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
-        SignView(BauspielSign.SKYLINE, modifier, size, tint = live)
-        return
-    }
-    Canvas(modifier.size(size)) {
-        val unit = this.size.minDimension / 8f
-        for (i in 0..2) {
-            val h = voiceBarHeight(heights, i) * unit
-            drawRoundRect(
-                live,
-                topLeft = Offset(i * 3f * unit, (this.size.height - h) / 2),
-                size = Size(2 * unit, h),
-                cornerRadius = CornerRadius(unit),
-            )
-        }
-    }
-}
-
-internal fun voiceBarHeight(heights: List<Int>, index: Int): Float {
-    fun sample(i: Int) = heights.getOrElse(i) { 1 }
-    val peak = when (index) {
-        0 -> maxOf(sample(0), sample(1))
-        1 -> sample(2)
-        else -> maxOf(sample(3), sample(4))
-    }.coerceIn(1, Skyline.ROWS)
-    return 2f + 6f * (peak - 1) / (Skyline.ROWS - 1)
-}
 
 /**
  * Copies text with haptic confirmation and swaps the copy icon to the done sign for 1 second.

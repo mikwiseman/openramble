@@ -77,7 +77,7 @@
 
       /* Reeds in the wind of the voice: red while the microphone is open. On
          key release they lie down as a line of writing. */
-      .reeds { display: block; width: 72px; height: 28px; color: CanvasText; }
+      .reeds { display: block; width: 72px; height: 28px; color: CanvasText; scale: var(--toward, 1) 1; }
       .caps:has(.word[hidden]) .reeds { grid-column: 1 / -1; justify-self: center; }
       .caps .sg { width: 18px; height: 18px; }
       .caps .sg.need { width: 20px; height: 20px; }

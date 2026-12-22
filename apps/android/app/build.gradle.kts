@@ -123,6 +123,7 @@ tasks.withType<Test>().configureEach {
         "../../../core/ramble-text/src/clean.rs",
         "../../../core/ramble-text/src/lists.rs",
         "../../../core/ramble-text/src/shape.rs",
+        "../../../design/motion/golden.json",
     )
 }
 
