@@ -214,15 +214,6 @@ pub fn set_solid_surfaces(
     Ok(prefs)
 }
 
-#[tauri::command]
-pub fn copy_last_dictation(dictation: State<'_, Arc<Dictation>>) -> Result<bool, String> {
-    let Some(text) = dictation.last_dictation_text() else {
-        return Ok(false);
-    };
-    crate::adapters::inject::copy(&text).map_err(|error| error.to_string())?;
-    Ok(true)
-}
-
 /// Open Windows Settings at its microphone switches.
 #[tauri::command]
 pub fn open_microphone_settings() -> Result<(), Line> {
@@ -274,15 +265,12 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
 }
 
 #[tauri::command]
-pub fn copy_history_text(text: String) -> Result<(), String> {
-    crate::adapters::inject::copy(&text).map_err(|error| error.to_string())
+pub fn copy_history_text(text: String) -> Result<(), Line> {
+    crate::adapters::inject::copy(&text).map_err(|error| action_error("error.copy", &error))
 }
 
 #[tauri::command]
-pub fn delete_history_entry(
-    dictation: State<'_, Arc<Dictation>>,
-    id: String,
-) -> Result<(), String> {
+pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) -> Result<(), Line> {
     dictation
         .history()
         .delete(&id)
@@ -291,11 +279,11 @@ pub fn delete_history_entry(
                 .roadmap()
                 .forget_deleted(dictation.history(), &[id])
         })
-        .map_err(|error| error.to_string())
+        .map_err(|error| action_error("error.delete", &error))
 }
 
 #[tauri::command]
-pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), String> {
+pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
     dictation.clear_last_dictation();
     let gone: Vec<String> = dictation
         .history()
@@ -311,7 +299,7 @@ pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), String>
                 .roadmap()
                 .forget_deleted(dictation.history(), &gone)
         })
-        .map_err(|error| error.to_string())
+        .map_err(|error| action_error("error.delete", &error))
 }
 
 /// A personal replacement, as the window edits it.
@@ -344,7 +332,7 @@ pub fn set_dictionary(
     dictation: State<'_, Arc<Dictation>>,
     devices: State<'_, Arc<Devices>>,
     rows: Vec<DictionaryRow>,
-) -> Result<(), String> {
+) -> Result<(), Line> {
     dictation
         .set_personal_terms(
             rows.into_iter()
@@ -352,7 +340,7 @@ pub fn set_dictionary(
                 .map(|row| (row.spoken, row.written))
                 .collect(),
         )
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| action_error("error.dictionary", &error))?;
     devices.touched();
     Ok(())
 }
@@ -609,18 +597,35 @@ pub fn stop_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
 ) -> Result<MeetingRow, Line> {
-    let emit_app = app.clone();
     let row = meetings
-        .stop(
-            MeetingEndReason::StoppedByUser,
-            Some(Box::new(move |_id| {
-                let _ = emit_app.emit("meetings-changed", ());
-            })),
-        )
+        .stop(MeetingEndReason::StoppedByUser, meetings_changed(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     crate::tray::speak(&app);
     Ok(row)
+}
+
+/// Tells the page that a recording changed.
+pub fn meetings_changed(app: &tauri::AppHandle) -> crate::meetings::Changed {
+    let app = app.clone();
+    Box::new(move || {
+        let _ = app.emit("meetings-changed", ());
+    })
+}
+
+/// Write the words of a recording down once more, after that failed.
+#[tauri::command]
+pub fn transcribe_meeting(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    dictation: State<'_, Arc<Dictation>>,
+    id: String,
+) -> Result<(), Line> {
+    if !dictation.model_is_ready() {
+        return Err(Line::new("voice.missing"));
+    }
+    meetings.transcribe(vec![id], meetings_changed(&app));
+    Ok(())
 }
 
 /// List every locally published meeting recording, newest first.
@@ -700,7 +705,7 @@ pub fn app_version() -> &'static str {
 
 /// Per-action failure line: names what could not be done, then includes the
 /// underlying system detail.
-fn action_error(id: &'static str, error: &dyn std::fmt::Display) -> Line {
+pub fn action_error(id: &'static str, error: &dyn std::fmt::Display) -> Line {
     Line::new(id).with("detail", error.to_string())
 }
 
@@ -842,6 +847,8 @@ pub fn install_model(
         let message = match result {
             Ok(()) => {
                 dictation.retire_previous_model();
+                app.state::<Arc<MeetingService>>()
+                    .transcribe_waiting(meetings_changed(&app));
                 None
             }
             Err(error) => failure(error),
@@ -874,20 +881,12 @@ pub fn install_speaker_model(
 
     let dictation = Arc::clone(&dictation);
     std::thread::spawn(move || {
-        let emit = app.clone();
-        let result = download::install(
-            dictation.speaker_store(),
-            &move |received, total| {
-                let _ = emit.emit("model-progress", Progress { received, total });
-            },
-            &|| CANCEL.load(Ordering::SeqCst),
-        );
-        let message = match result {
-            Ok(()) => None,
-            Err(error) => failure(error),
-        };
+        let result = download::install(dictation.speaker_store(), &|_, _| {}, &|| {
+            CANCEL.load(Ordering::SeqCst)
+        });
         DOWNLOADING.store(false, Ordering::SeqCst);
-        let _ = app.emit("model-finished", message);
+        // Its own event: the speech model has nothing to do with it.
+        let _ = app.emit("voice-lock-problem", result.err().and_then(failure));
         let _ = app.emit("voice-lock-changed", current_voice_lock_status(&dictation));
     });
     Ok(())
@@ -1131,6 +1130,11 @@ mod tests {
             failure(DownloadError::Write("disk full".into())).unwrap(),
             failure(DownloadError::Corrupt("checksum".into())).unwrap(),
             action_error("error.microphoneSettings", &"access denied"),
+            action_error("error.copy", &"no clipboard"),
+            action_error("error.delete", &"access denied"),
+            action_error("error.dictionary", &"disk full"),
+            action_error("error.settings", &"disk full"),
+            action_error("error.page", &"disk full"),
             action_error("error.startAtLogin", &"access denied"),
             action_error("error.voiceLock", &"access denied"),
             action_error("error.meeting", &"access denied"),
@@ -1200,6 +1204,16 @@ mod tests {
 
 #[derive(Default)]
 pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
+
+impl LibraryRecorder {
+    /// The app leaves: what was recorded in the window goes into History.
+    pub fn keep(&self, dictation: &Dictation) {
+        let mut take = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if take.finish(dictation).is_err() {
+            eprintln!("The recording in the window could not be turned into text.");
+        }
+    }
+}
 
 /// Why the microphone did not start, as the block says it.
 fn capture_line(error: &CaptureError) -> Line {
