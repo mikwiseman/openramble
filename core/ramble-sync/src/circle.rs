@@ -111,7 +111,10 @@ pub enum Effect {
 /// and is not in here yet would look like one that the person took out.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Here {
-    pub words: Vec<Word>,
+    /// Nothing when the dictionary could not be read. It is then written again
+    /// from what the devices know together: an empty one would look like a
+    /// person who took every word out.
+    pub words: Option<Vec<Word>>,
     /// Nothing for an app that has no snippets.
     #[serde(default)]
     pub snippets: Option<Vec<Snippet>>,
@@ -252,8 +255,33 @@ impl Circle {
 
     pub fn on(&mut self, event: Event, here: &Here, random: Random) -> Vec<Effect> {
         let mut effects = Vec::new();
-        self.answer(event, here, random, &mut effects);
+        if here.words.is_some() {
+            self.answer(event, here, random, &mut effects);
+        } else {
+            let here = self.known(&Here {
+                words: Some(Vec::new()),
+                snippets: here.snippets.as_ref().map(|_| Vec::new()),
+                ..here.clone()
+            });
+            if here.words.as_ref().is_some_and(|words| !words.is_empty()) {
+                effects.push(write(&here));
+            }
+            self.answer(event, &here, random, &mut effects);
+        }
         effects
+    }
+
+    /// `here` with the words and snippets of the ledger.
+    fn known(&self, here: &Here) -> Here {
+        let ledger = &self.book.ledger;
+        let words = here.words.as_deref().unwrap_or_default();
+        let snippets = here.snippets.as_ref();
+        Here {
+            words: Some(ledger.words(words, Word::clone, |word, _| word.clone())),
+            snippets: snippets
+                .map(|own| ledger.snippets(own, Snippet::clone, |one, _| one.clone())),
+            ..here.clone()
+        }
     }
 
     fn answer(&mut self, event: Event, here: &Here, random: Random, to: &mut Vec<Effect>) {
@@ -406,7 +434,8 @@ impl Circle {
     fn ledger(&mut self, here: &Here) -> crate::Ledger {
         let me = &self.book.me;
         let ledger = &mut self.book.ledger;
-        ledger.observe(&here.words, here.snippets.as_deref(), me, here.now);
+        let words = here.words.as_deref().unwrap_or_default();
+        ledger.observe(words, here.snippets.as_deref(), me, here.now);
         ledger.count(me, &here.numbers);
         ledger.clone()
     }
@@ -554,24 +583,12 @@ impl Circle {
                 Next::Join { from, ledger } => {
                     // What changed here while the two talked is noted first.
                     let before = self.ledger(here);
-                    let ours = &mut self.book.ledger;
-                    ours.join(&ledger, &self.book.me);
-                    let after = Here {
-                        words: ours.words(&here.words, Word::clone, |word, _| word.clone()),
-                        snippets: here
-                            .snippets
-                            .as_ref()
-                            .map(|own| ours.snippets(own, Snippet::clone, |one, _| one.clone())),
-                        numbers: here.numbers.clone(),
-                        now: here.now,
-                    };
-                    let is_news = *ours != before;
+                    self.book.ledger.join(&ledger, &self.book.me);
+                    let is_news = self.book.ledger != before;
                     self.book.met.insert(from, here.now);
+                    let after = self.known(here);
                     if after != *here {
-                        to.push(Effect::Write {
-                            words: after.words.clone(),
-                            snippets: after.snippets.clone(),
-                        });
+                        to.push(write(&after));
                     }
                     to.push(Effect::Save);
                     to.push(Effect::Show);
@@ -617,6 +634,13 @@ impl Circle {
             self.problem = trouble;
             to.push(Effect::Show);
         }
+    }
+}
+
+fn write(here: &Here) -> Effect {
+    Effect::Write {
+        words: here.words.clone().unwrap_or_default(),
+        snippets: here.snippets.clone(),
     }
 }
 
@@ -679,7 +703,15 @@ mod tests {
         }
     }
 
+    fn all(words: &[(&str, &str)]) -> Option<Vec<Word>> {
+        Some(words.iter().map(|(said, is)| word(said, is)).collect())
+    }
+
     impl App {
+        fn writes(&mut self, words: &[(&str, &str)]) {
+            self.here.words = all(words);
+        }
+
         fn new(name: &str, seed: u8, words: &[(&str, &str)], takes: u64) -> Self {
             let mut numbers = RambleStats::default();
             for _ in 0..takes {
@@ -688,7 +720,7 @@ mod tests {
             Self {
                 circle: Circle::new(Book::default(), name, "linux"),
                 here: Here {
-                    words: words.iter().map(|(said, is)| word(said, is)).collect(),
+                    words: all(words),
                     snippets: Some(Vec::new()),
                     numbers,
                     now: 1_000,
@@ -702,7 +734,8 @@ mod tests {
         }
 
         fn written(&self) -> Vec<&str> {
-            let mut all: Vec<_> = self.here.words.iter().map(|w| &*w.written).collect();
+            let words = self.here.words.iter().flatten();
+            let mut all: Vec<_> = words.map(|word| &*word.written).collect();
             all.sort_unstable();
             all
         }
@@ -805,7 +838,7 @@ mod tests {
                         serde_json::from_str(&serde_json::to_string(book).unwrap()).unwrap();
                 }
                 Effect::Write { words, snippets } => {
-                    self.apps[at].here.words = words;
+                    self.apps[at].here.words = Some(words);
                     self.apps[at].here.snippets = snippets;
                 }
                 Effect::Wait { .. } | Effect::Show => {}
@@ -878,26 +911,26 @@ mod tests {
         }
 
         // A change travels by itself, and so does a word that was taken out.
-        home.apps[1].here.words = vec![word("vai vai", "WaiWai"), word("anna", "Anya")];
+        home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya")]);
         home.tell(1, Event::Changed);
         assert_eq!(home.apps[0].written(), ["Anya", "WaiWai"]);
 
         // A phone that leaves the screen is not here, and comes back by itself.
         home.tell(0, Event::Stop);
         assert!(home.apps[0].said.is_none());
-        home.apps[1].here.words.push(word("bo", "Bo"));
+        home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya"), ("bo", "Bo")]);
         home.tell(1, Event::Changed);
         assert_eq!(home.apps[0].written(), ["Anya", "WaiWai"]);
         home.tell(0, Event::Start);
         assert_eq!(home.apps[0].written(), ["Anya", "Bo", "WaiWai"]);
-        home.apps[1].here.words.pop();
+        home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya")]);
         home.tell(1, Event::Changed);
 
         // Off and on again, with what was saved. Meanwhile the other one changed.
         let saved = home.apps[0].saved.clone();
         home.apps[0].circle = Circle::new(saved, "desk", "linux");
         home.apps[0].said = None;
-        home.apps[1].here.words.push(word("li", "Li"));
+        home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya"), ("li", "Li")]);
         home.tell(0, Event::Start);
         assert_eq!(home.apps[0].written(), ["Anya", "Li", "WaiWai"]);
 
@@ -905,7 +938,7 @@ mod tests {
         let id = home.apps[0].circle.view().devices[0].device.id.clone();
         let view = home.tell(0, Event::Forget { id });
         assert!(view.devices.is_empty() && home.apps[0].said.is_none());
-        home.apps[1].here.words.clear();
+        home.apps[1].writes(&[]);
         home.tell(1, Event::Changed);
         assert_eq!(home.apps[0].written(), ["Anya", "Li", "WaiWai"]);
         assert_eq!(home.numbers(0), 120);
@@ -957,6 +990,21 @@ mod tests {
         // Without a network it says that instead.
         let view = home.tell(0, Event::NoNetwork);
         assert_eq!(view.problem, Some(Trouble::NoNetwork));
+    }
+
+    #[test]
+    fn a_dictionary_that_cannot_be_read_comes_back_and_takes_nothing_away() {
+        let mut home = two();
+        home.apps[1].here.words = None;
+        home.tell(1, Event::Start);
+        assert!(home.apps[1].here.words.is_none(), "nothing better is known");
+        home.apps[1].writes(&[("vai vai", "WaiWai")]);
+        home.add(0, 1);
+        home.apps[1].here.words = None;
+        home.tell(1, Event::Changed);
+        for at in [0, 1] {
+            assert_eq!(home.apps[at].written(), ["Anna", "Kubernetes", "WaiWai"]);
+        }
     }
 
     #[test]

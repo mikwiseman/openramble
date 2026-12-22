@@ -463,13 +463,23 @@ impl Dictation {
     /// `DictionaryTransfer` v1 envelope (`{"openRambleDictionary": 1, "replacements": [...]}`),
     /// so one exported dictionary file works across macOS, iPhone, Windows, and Linux.
     pub fn personal_terms(&self) -> Vec<ramble_text::dictionary::DictionaryReplacement> {
-        let Ok(bytes) = std::fs::read(self.dictionary_path()) else {
-            return Vec::new();
+        self.read_personal_terms().unwrap_or_default()
+    }
+
+    /// Nothing when there is a file and it cannot be read, which is not the
+    /// same as a dictionary without words.
+    pub fn read_personal_terms(
+        &self,
+    ) -> Option<Vec<ramble_text::dictionary::DictionaryReplacement>> {
+        let bytes = match std::fs::read(self.dictionary_path()) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+            Err(_) => return None,
         };
         if let Ok(entries) =
             serde_json::from_slice::<Vec<ramble_text::dictionary::DictionaryReplacement>>(&bytes)
         {
-            return entries;
+            return Some(entries);
         }
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
@@ -493,13 +503,10 @@ impl Dictation {
         fn default_portable_true() -> bool {
             true
         }
-        let Ok(envelope) = serde_json::from_slice::<PortableEnvelope>(&bytes) else {
-            return Vec::new();
-        };
-        if envelope.open_ramble_dictionary > 1 {
-            return Vec::new();
-        }
-        envelope
+        let envelope = serde_json::from_slice::<PortableEnvelope>(&bytes)
+            .ok()
+            .filter(|envelope| envelope.open_ramble_dictionary <= 1)?;
+        let entries = envelope
             .replacements
             .into_iter()
             .enumerate()
@@ -519,7 +526,8 @@ impl Dictation {
                 item.allows_phonetic_matching = entry.allows_phonetic_matching;
                 Some(item)
             })
-            .collect()
+            .collect();
+        Some(entries)
     }
 
     /// Store the person's replacements and put them into effect at once.
@@ -555,15 +563,7 @@ impl Dictation {
         &self,
         entries: &[ramble_text::dictionary::DictionaryReplacement],
     ) -> std::io::Result<()> {
-        let path = self.dictionary_path();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(
-            &path,
-            serde_json::to_vec(entries).map_err(std::io::Error::other)?,
-        )?;
-
+        crate::roadmap::write_private_json(&self.dictionary_path(), &entries)?;
         self.reload_pipeline();
         Ok(())
     }

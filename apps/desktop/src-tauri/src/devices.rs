@@ -197,13 +197,9 @@ impl Devices {
     }
 
     fn here(&self) -> Here {
+        let words = self.dictation.read_personal_terms();
         Here {
-            words: self
-                .dictation
-                .personal_terms()
-                .iter()
-                .map(as_word)
-                .collect(),
+            words: words.map(|all| all.iter().map(as_word).collect()),
             snippets: None,
             numbers: self.dictation.roadmap().stats(),
             now: now_unix_ms().max(0) as u64,
@@ -374,6 +370,10 @@ mod tests {
         until("the change arrives", || {
             desk.dictionary() == ["Anya", "WaiWai"]
         });
+        // A file that broke comes back, and takes no words from the other one.
+        std::fs::write(lap.root.join("dictionary.json"), "[{").unwrap();
+        lap.devices.tell(Event::Changed);
+        assert_eq!(lap.dictionary(), ["Anya", "WaiWai"]);
         assert!(desk.devices.view().asking.is_none());
 
         #[cfg(unix)]

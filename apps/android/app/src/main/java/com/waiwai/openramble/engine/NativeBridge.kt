@@ -124,6 +124,18 @@ object NativeBridge {
     external fun nativeApplyToneProfile(text: String, profile: String, protectedTerms: Array<String>): String
     external fun nativeShape(text: String, recipe: String): String
     external fun nativeFindJson(documentsJson: String, query: String): String
+    external fun nativeDevicesOpen(bookJson: String, name: String): Long
+    external fun nativeDevicesTell(handle: Long, eventJson: String, hereJson: String): String
+    external fun nativeDevicesClose(handle: Long)
+
+    fun openDevices(book: String, name: String): Long {
+        ensureLoaded()
+        return nativeDevicesOpen(book, name)
+    }
+
+    fun tellDevices(handle: Long, event: String, here: String): String = nativeDevicesTell(handle, event, here)
+
+    fun closeDevices(handle: Long) = nativeDevicesClose(handle)
 
     fun engineVersion(): String {
         ensureLoaded()
