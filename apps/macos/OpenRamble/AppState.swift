@@ -6859,7 +6859,10 @@ public final class AppState: ObservableObject {
 
         diarizingRecordingID = id
         Task { [weak self] in
-            defer { self?.diarizingRecordingID = nil }
+            defer {
+                self?.diarizingRecordingID = nil
+                Task { await diarizer.releaseRecordingModels() }
+            }
             do {
                 let samples: [Float]
                 let channelsToDiarize: Set<MeetingChannel>
