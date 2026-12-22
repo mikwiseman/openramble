@@ -48,7 +48,7 @@
     <string name="failure_recording_missing">A hangfelvétel nem található.</string>
     <string name="failure_file_no_sound">Ebben a fájlban nincs hang.</string>
     <string name="failure_file_not_on_phone">Csak a telefonon tárolt fájlok nyithatók meg.</string>
-    <string name="failure_file_unreadable">Ezt a fájlt nem sikerült megnyitni az Ramble-ben.</string>
+    <string name="failure_file_unreadable">Ezt a fájlt nem sikerült megnyitni a Ramble-ben.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">A mikrofon nincs engedélyezve</string>
@@ -116,13 +116,13 @@
     <string name="guide_on_phone_title">Minden ezen a telefonon történik</string>
     <string name="guide_on_phone_body">A Ramble ezen a telefonon alakítja a beszédet szöveggé. Az egyszeri letöltés után repülőgép módban is működik.</string>
     <string name="guide_keyboard_title">Hangbillentyűzet bármely alkalmazásban</string>
-    <string name="guide_keyboard_body">Kapcsolja be az Ramble-t az Android billentyűzetbeállításaiban. Váltson rá, amikor közvetlenül a Telegramba, a WhatsAppba, a Slackbe, a Gmailbe vagy a jegyzeteibe szeretne diktálni.</string>
+    <string name="guide_keyboard_body">Kapcsolja be a Ramble-t az Android billentyűzetbeállításaiban. Váltson rá, amikor közvetlenül a Telegramba, a WhatsAppba, a Slackbe, a Gmailbe vagy a jegyzeteibe szeretne diktálni.</string>
     <string name="guide_clean_title">Töltelékszavak eltávolítva, parancsok felismerve</string>
     <string name="guide_clean_body">Ha angolul vagy oroszul beszél, a töltelékszavak és a kétszer kimondott szavak kimaradnak, a megfogalmazás pedig nem változik. Mondja ki: „scratch that”, és az előző mondat törlődik, „new paragraph”, és új bekezdés kezdődik, vagy „bullet point”, és új listaelem kezdődik. Oroszul: „отмени последнее”, „новый абзац” vagy „новый пункт”. Ha egy mondat után hosszabb szünetet tart, bármely nyelven új bekezdés kezdődik.</string>
     <string name="guide_words_title">Koppintson bármelyik szóra, és meghallgathatja</string>
     <string name="guide_words_body">Minden diktálás hangja a telefonon marad, amíg nem törli. Nyisson meg egy diktálást, és koppintson bármelyik szóra: a hangfelvétel attól a pillanattól szólal meg.</string>
     <string name="guide_share_title">Hangüzenetek megosztása</string>
-    <string name="guide_share_body">Ossza meg az Ramble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
+    <string name="guide_share_body">Ossza meg a Ramble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
     <string name="guide_dictionary_body">Adj hozzá neveket, kifejezéseket és szövegrészleteket a Beállítások Szótár részében.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
@@ -147,7 +147,7 @@
     <string name="words_trigger_placeholder">Kulcskifejezés (pl. naptáram)</string>
     <string name="words_expansion_placeholder">Pontos szöveg vagy link</string>
     <string name="words_add_snippet">Hozzáadás</string>
-    <string name="words_empty_words">Az itt megadott nevek, rövidítések és projektkifejezések ezen a telefonon maradnak, és segítenek az Ramble-nek helyesen leírni őket.</string>
+    <string name="words_empty_words">Az itt megadott nevek, rövidítések és projektkifejezések ezen a telefonon maradnak, és segítenek a Ramble-nek helyesen leírni őket.</string>
     <string name="words_empty_snippets">A szövegrészlet egy rövid kimondott kifejezést pontos linkké, címmé vagy sablonná alakít.</string>
     <string name="words_heard_as">Hallott alak: „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>

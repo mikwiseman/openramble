@@ -31,7 +31,7 @@ Clean Verbatim also formats spoken email addresses and URLs (such as `john dot s
 
 ## Command-line tool (`openramble`)
 
-Install the CLI link at `~/.local/bin/openramble` from Settings, Setup, Install command-line tool:
+Install the CLI link at `~/.local/bin/openramble` from Settings, Integrations, Install command-line tool:
 
 ```bash
 openramble interview.m4a > transcript.txt

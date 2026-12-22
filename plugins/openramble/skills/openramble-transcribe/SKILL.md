@@ -8,7 +8,7 @@ description: Transcribe local audio or video files offline with OpenRamble on a 
 Find `openramble` on PATH, then `~/.local/bin/openramble`, then
 `/Applications/OpenRamble.app/Contents/MacOS/openramble-cli`. Run `--help`
 and `--check-model` before a job. If the model is missing or damaged, explain
-the reported problem and direct the user to OpenRamble Settings → Setup. Do not
+the reported problem and direct the user to Settings → About. Do not
 download a second model or switch to a cloud service.
 
 Use the installed CLI; the GUI can be closed. Quote paths. For a single file:
