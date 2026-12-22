@@ -154,11 +154,14 @@ final class TakeStore {
     }
 
     /// Removes completed takes older than `maxAge` relative to `now`, and says
-    /// which ones they were.
+    /// which ones they were. One with an addition that is not written yet is
+    /// not completed: the addition may be a minute old.
     @discardableResult
     func prune(olderThan maxAge: TimeInterval, now: Date = .now) -> Set<Take.ID> {
         let cutoff = now.addingTimeInterval(-maxAge)
-        let expired = takes.filter { $0.state != .writing && ($0.countsFrom ?? $0.recordedAt) < cutoff }
+        let expired = takes.filter {
+            $0.state != .writing && $0.pendingContinuation == nil && ($0.countsFrom ?? $0.recordedAt) < cutoff
+        }
         guard !expired.isEmpty else { return [] }
         let expiredIDs = Set(expired.map(\.id))
         for take in expired { removeFiles(for: take) }

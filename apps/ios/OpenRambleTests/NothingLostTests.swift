@@ -158,6 +158,35 @@ final class NothingLostTests: XCTestCase {
         XCTAssert(rig.dictation.crashRecoveryStore.loadAll().isEmpty, "nothing is kept, drafts included")
     }
 
+    // MARK: - Keep dictations
+
+    /// A dictation of two days ago, being continued when the app was closed.
+    private func oldTakeWithAnAddition(in rig: Rig) throws -> Take {
+        var old = Take(
+            recordedAt: .now.addingTimeInterval(-2 * 86_400), duration: 2, text: "Two days ago", state: .written,
+            audioFileName: "old.wav"
+        )
+        old.pendingContinuation = Take.PendingContinuation(
+            audioFileName: "part.wav", baseText: old.text, baseDuration: 2, voiceLockDeviceKey: nil
+        )
+        for name in ["old.wav", "part.wav"] { try writeTone(to: rig.store.audioFolder.appending(path: name), seconds: 2) }
+        rig.store.insert(old)
+        return old
+    }
+
+    func testAnAdditionNotWrittenYetOutlivesKeepDictations() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let old = try oldTakeWithAnAddition(in: rig)
+        rig.dictation.keepDictations = .twentyFourHours
+        XCTAssertNotNil(rig.store.take(old.id))
+        XCTAssertNotNil(rig.store.pendingAudioURL(for: old))
+
+        await rig.engine.say("and one more thing")
+        await rig.dictation.modelBecameReady(at: rig.root)
+        XCTAssertEqual(rig.store.take(old.id)?.text.contains("one more thing"), true)
+    }
+
     // MARK: - Export
 
     func testAllDictationsLeaveAsOneFileInTheOrderTheyWereSaid() async throws {
