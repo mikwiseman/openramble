@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofón prestal reagovať: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Vybraný mikrofón nie je pripojený. Diktovanie používa predvolený mikrofón systému.";
 "The model didn't load. An explicit repair will redownload " = "Model sa nenačítal. Oprava znova stiahne ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Model je poškodený alebo neúplný: %@. Stiahnite ho znova.";
+"The model is damaged or incomplete: %@. Download it again." = "Model je poškodený alebo neúplný: %@. Stiahnite ho znova.";
 "The model's file list is corrupted: %@" = "Zoznam súborov modelu je poškodený: %@";
 "The other side is being captured." = "Druhá strana sa nahráva.";
 "The other side is not being captured." = "Druhá strana sa nenahráva.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Znova spustiť úvodného sprievodcu…";
 "Show support folder" = "Zobraziť priečinok podpory";
 "Shows Welcome again from the beginning" = "Znova spustí úvodného sprievodcu od začiatku";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Hovorte po anglicky, rusky, nemecky, francúzsky, španielsky, taliansky, poľsky, ukrajinsky alebo v ďalších 17 európskych jazykoch, v každom diktáte jedným jazykom. Ramble jazyk rozpozná automaticky.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Hovorte po anglicky, rusky, nemecky, francúzsky, španielsky, taliansky, poľsky, ukrajinsky alebo v ďalších 17 európskych jazykoch, v každom diktáte jedným jazykom. Ramble jazyk rozpozná automaticky.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Hovorte ktorýmkoľvek z nich. Ramble sám rozpozná, ktorý to je. Hebrejčina sa sťahuje osobitne v Nastaveniach.";
 "Speaker identification and saved speakers" = "Rozpoznávanie hovoriacich a uložení hovoriaci";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Reč sa rozpoznáva na tomto Macu. Ramble sa pripája na internet len na stiahnutie rečového modelu a vyhľadanie aktualizácií.";

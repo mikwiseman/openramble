@@ -526,7 +526,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "globe",
                     title: L10n.tr("25 European languages detected automatically"),
-                    detail: L10n.tr("Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself.")
+                    detail: L10n.tr("Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself.")
                 )
                 BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(

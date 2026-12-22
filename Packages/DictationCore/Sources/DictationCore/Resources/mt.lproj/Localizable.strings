@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Il-mikrofonu waqaf iwieġeb: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Il-mikrofonu li għażilt mhux imqabbad. Id-dettatura qed tuża d-default tas-sistema.";
 "The model didn't load. An explicit repair will redownload " = "Il-mudell ma tgħabbiex. Tiswija espliċita terġa' tniżżel ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Il-mudell għandu ħsara jew mhux komplut: %@. Erġa' niżżlu.";
+"The model is damaged or incomplete: %@. Download it again." = "Il-mudell għandu ħsara jew mhux komplut: %@. Erġa' niżżlu.";
 "The model's file list is corrupted: %@" = "Il-lista tal-fajls tal-mudell għandha ħsara: %@";
 "The other side is being captured." = "In-naħa l-oħra qed tiġi rreġistrata.";
 "The other side is not being captured." = "In-naħa l-oħra mhix qed tiġi rreġistrata.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Erġa' ibda l-introduzzjoni…";
 "Show support folder" = "Uri l-folder tal-appoġġ";
 "Shows Welcome again from the beginning" = "Jibda l-introduzzjoni interattiva mill-bidu";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Tkellem bl-Ingliż, bir-Russu, bil-Ġermaniż, bil-Franċiż, bl-Ispanjol, bit-Taljan, bil-Pollakk, bl-Ukren u 17-il lingwa Ewropea oħra, lingwa waħda għal kull dettatura. Ramble jagħraf il-lingwa waħdu.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Tkellem bl-Ingliż, bir-Russu, bil-Ġermaniż, bil-Franċiż, bl-Ispanjol, bit-Taljan, bil-Pollakk, bl-Ukren u 17-il lingwa Ewropea oħra, lingwa waħda għal kull dettatura. Ramble jagħraf il-lingwa waħdu.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Tkellem b'liema waħda trid. Ramble jagħraf waħdu liema hi. L-Ebrajk jitniżżel separatament fl-Issettjar.";
 "Speaker identification and saved speakers" = "Identifikazzjoni tal-kelliema u kelliema ssejvjati";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "It-taħdit jingħaraf fuq dan il-Mac. Ramble jmur online biss biex iniżżel il-mudell tad-diskors u jiċċekkja għal aġġornamenti.";

@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "O microfone parou de responder: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "O microfone escolhido não está conectado. O ditado está usando o padrão do sistema.";
 "The model didn't load. An explicit repair will redownload " = "O modelo não carregou. Um reparo vai baixar novamente ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "O modelo está danificado ou incompleto: %@. Baixe-o novamente.";
+"The model is damaged or incomplete: %@. Download it again." = "O modelo está danificado ou incompleto: %@. Baixe-o novamente.";
 "The model's file list is corrupted: %@" = "A lista de arquivos do modelo está corrompida: %@";
 "The other side is being captured." = "O outro lado está sendo gravado.";
 "The other side is not being captured." = "O outro lado não está sendo gravado.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Mostrar boas-vindas novamente…";
 "Show support folder" = "Mostrar pasta de suporte";
 "Shows Welcome again from the beginning" = "Mostra as boas-vindas novamente desde o começo";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Fale inglês, russo, alemão, francês, espanhol, italiano, polonês, ucraniano e mais 17 idiomas europeus, um idioma por ditado. O Ramble detecta o idioma sozinho.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Fale inglês, russo, alemão, francês, espanhol, italiano, polonês, ucraniano e mais 17 idiomas europeus, um idioma por ditado. O Ramble detecta o idioma sozinho.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Fale em qualquer um deles. O Ramble percebe sozinho qual é o idioma. O hebraico é um download à parte, nos Ajustes.";
 "Speaker identification and saved speakers" = "Identificação de falantes e falantes salvos";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "A fala é reconhecida neste Mac. O Ramble só acessa a internet para baixar o modelo de fala e verificar atualizações.";

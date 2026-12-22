@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Το μικρόφωνο σταμάτησε να αποκρίνεται: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Το μικρόφωνο που επιλέξατε δεν είναι συνδεδεμένο. Η υπαγόρευση χρησιμοποιεί την προεπιλογή συστήματος.";
 "The model didn't load. An explicit repair will redownload " = "Το μοντέλο δεν φορτώθηκε. Μια επιδιόρθωση θα κάνει ξανά λήψη ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Το μοντέλο είναι κατεστραμμένο ή ελλιπές: %@. Κάντε ξανά λήψη του.";
+"The model is damaged or incomplete: %@. Download it again." = "Το μοντέλο είναι κατεστραμμένο ή ελλιπές: %@. Κάντε ξανά λήψη του.";
 "The model's file list is corrupted: %@" = "Η λίστα αρχείων του μοντέλου είναι κατεστραμμένη: %@";
 "The other side is being captured." = "Οι συνομιλητές καταγράφονται.";
 "The other side is not being captured." = "Οι συνομιλητές δεν καταγράφονται.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Γνωριμία από την αρχή…";
 "Show support folder" = "Εμφάνιση φακέλου υποστήριξης";
 "Shows Welcome again from the beginning" = "Ξεκινά ξανά τη γνωριμία από την αρχή";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Μιλήστε ελληνικά, αγγλικά, γερμανικά, γαλλικά, ισπανικά, ιταλικά, πολωνικά, ρωσικά, ουκρανικά και άλλες 16 ευρωπαϊκές γλώσσες, μία γλώσσα σε κάθε υπαγόρευση. Το Ramble αναγνωρίζει τη γλώσσα μόνο του.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Μιλήστε ελληνικά, αγγλικά, γερμανικά, γαλλικά, ισπανικά, ιταλικά, πολωνικά, ρωσικά, ουκρανικά και άλλες 16 ευρωπαϊκές γλώσσες, μία γλώσσα σε κάθε υπαγόρευση. Το Ramble αναγνωρίζει τη γλώσσα μόνο του.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Μιλήστε σε όποια θέλετε. Το Ramble καταλαβαίνει μόνο του ποια είναι. Τα εβραϊκά είναι ξεχωριστή λήψη στις Ρυθμίσεις.";
 "Speaker identification and saved speakers" = "Αναγνώριση ομιλητών και αποθηκευμένοι ομιλητές";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Η ομιλία αναγνωρίζεται σε αυτό το Mac. Το Ramble συνδέεται στο διαδίκτυο μόνο για τη λήψη του μοντέλου ομιλίας και τον έλεγχο για ενημερώσεις.";

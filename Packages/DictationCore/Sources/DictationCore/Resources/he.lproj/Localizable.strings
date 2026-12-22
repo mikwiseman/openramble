@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "המיקרופון הפסיק להגיב: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "המיקרופון שבחרת לא מחובר. ההכתבה משתמשת בברירת המחדל של המערכת.";
 "The model didn't load. An explicit repair will redownload " = "המודל לא נטען. תיקון יוריד מחדש ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "המודל פגום או חסר: %@. יש להוריד אותו מחדש.";
+"The model is damaged or incomplete: %@. Download it again." = "המודל פגום או חסר: %@. יש להוריד אותו מחדש.";
 "The model's file list is corrupted: %@" = "רשימת הקבצים של המודל פגומה: %@";
 "The other side is being captured." = "הצד השני מוקלט.";
 "The other side is not being captured." = "הצד השני לא מוקלט.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "סיור ההיכרות מההתחלה…";
 "Show support folder" = "הצגת תיקיית התמיכה";
 "Shows Welcome again from the beginning" = "מציג שוב את סיור ההיכרות מההתחלה";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "אפשר לדבר אנגלית, רוסית, גרמנית, צרפתית, ספרדית, איטלקית, פולנית, אוקראינית ועוד 17 שפות אירופיות, שפה אחת בכל הכתבה. Ramble מזהה את השפה לבד.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "אפשר לדבר אנגלית, רוסית, גרמנית, צרפתית, ספרדית, איטלקית, פולנית, אוקראינית ועוד 17 שפות אירופיות, שפה אחת בכל הכתבה. Ramble מזהה את השפה לבד.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "אפשר לדבר בכל אחת מהן. Ramble מזהה לבד באיזו שפה מדובר. את העברית מורידים בנפרד, בהגדרות.";
 "Speaker identification and saved speakers" = "זיהוי דוברים ודוברים שמורים";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק כדי להוריד את מודל הדיבור ולבדוק עדכונים.";

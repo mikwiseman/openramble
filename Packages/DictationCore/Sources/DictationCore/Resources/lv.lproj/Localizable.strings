@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofons pārstāja reaģēt: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Izvēlētais mikrofons nav pievienots. Diktēšanai tiek izmantots sistēmas noklusējuma mikrofons.";
 "The model didn't load. An explicit repair will redownload " = "Modelis netika ielādēts. Labošanai būs atkārtoti jālejupielādē ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modelis ir bojāts vai nepilnīgs: %@. Lejupielādējiet to vēlreiz.";
+"The model is damaged or incomplete: %@. Download it again." = "Modelis ir bojāts vai nepilnīgs: %@. Lejupielādējiet to vēlreiz.";
 "The model's file list is corrupted: %@" = "Modeļa failu saraksts ir bojāts: %@";
 "The other side is being captured." = "Sarunbiedri tiek ierakstīti.";
 "The other side is not being captured." = "Sarunbiedri netiek ierakstīti.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Sākt iepazīšanos no jauna…";
 "Show support folder" = "Rādīt atbalsta mapi";
 "Shows Welcome again from the beginning" = "Sāk iepazīšanos no sākuma";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Runājiet latviski, angliski, krieviski, vāciski, franciski, spāniski, itāliski, poliski, ukrainiski un vēl 16 Eiropas valodās, vienā diktātā vienā valodā. Ramble pats nosaka valodu.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Runājiet latviski, angliski, krieviski, vāciski, franciski, spāniski, itāliski, poliski, ukrainiski un vēl 16 Eiropas valodās, vienā diktātā vienā valodā. Ramble pats nosaka valodu.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Runājiet jebkurā no tām. Ramble pats nosaka, kura tā ir. Ivrits ir jālejupielādē atsevišķi iestatījumos.";
 "Speaker identification and saved speakers" = "Runātāju noteikšana un saglabātie runātāji";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Runa tiek atpazīta šajā Mac. Ramble izmanto internetu tikai runas modeļa lejupielādei un atjauninājumu pārbaudei.";

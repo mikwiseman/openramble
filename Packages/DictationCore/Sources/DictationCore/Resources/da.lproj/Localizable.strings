@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofonen holdt op med at svare: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Den valgte mikrofon er ikke tilsluttet. Diktering bruger systemets standardmikrofon.";
 "The model didn't load. An explicit repair will redownload " = "Modellen blev ikke indlæst. En reparation henter den igen: ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modellen er beskadiget eller ufuldstændig: %@. Hent den igen.";
+"The model is damaged or incomplete: %@. Download it again." = "Modellen er beskadiget eller ufuldstændig: %@. Hent den igen.";
 "The model's file list is corrupted: %@" = "Modellens filliste er beskadiget: %@";
 "The other side is being captured." = "De andre optages.";
 "The other side is not being captured." = "De andre optages ikke.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Start introduktionen forfra…";
 "Show support folder" = "Vis supportmappe";
 "Shows Welcome again from the beginning" = "Starter den interaktive introduktion forfra";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Tal dansk, engelsk, russisk, tysk, fransk, spansk, italiensk, polsk og 17 andre europæiske sprog, ét sprog pr. diktering. Ramble genkender selv sproget.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Tal dansk, engelsk, russisk, tysk, fransk, spansk, italiensk, polsk og 17 andre europæiske sprog, ét sprog pr. diktering. Ramble genkender selv sproget.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Tal bare et af dem. Ramble hører selv, hvilket det er. Hebraisk hentes for sig i Indstillinger.";
 "Speaker identification and saved speakers" = "Identifikation af talere og gemte talere";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Tale genkendes på denne Mac. Ramble går kun på nettet for at hente talemodellen og søge efter opdateringer.";

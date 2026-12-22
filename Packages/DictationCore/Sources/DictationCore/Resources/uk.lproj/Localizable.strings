@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Мікрофон перестав відповідати: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Вибраний мікрофон не під’єднано. Для диктування використовується системний.";
 "The model didn't load. An explicit repair will redownload " = "Модель не завантажилася. Відновлення знову викачає ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Модель пошкоджена або неповна: %@. Викачайте її знову.";
+"The model is damaged or incomplete: %@. Download it again." = "Модель пошкоджена або неповна: %@. Викачайте її знову.";
 "The model's file list is corrupted: %@" = "Список файлів моделі пошкоджено: %@";
 "The other side is being captured." = "Звук співрозмовників записується.";
 "The other side is not being captured." = "Звук співрозмовників не записується.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Пройти знайомство знову…";
 "Show support folder" = "Показати папку підтримки";
 "Shows Welcome again from the beginning" = "Запускає інтерактивне знайомство з самого початку";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Говоріть українською, англійською, російською, німецькою, французькою, іспанською, італійською, польською та ще 17 європейськими мовами — однією мовою за одне диктування. Мову Ramble визначає автоматично.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Говоріть українською, англійською, російською, німецькою, французькою, іспанською, італійською, польською та ще 17 європейськими мовами — однією мовою за одне диктування. Мову Ramble визначає автоматично.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Говоріть будь-якою з них. Ramble сам розуміє, яка це мова. Іврит викачується окремо в Параметрах.";
 "Speaker identification and saved speakers" = "Визначення мовців і збережені голоси";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Мовлення розпізнається на цьому Mac. Ramble виходить у мережу лише для викачування моделі мовлення й перевірки оновлень.";

@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofon više ne reagira: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Odabrani mikrofon nije spojen. Diktat koristi zadani mikrofon sustava.";
 "The model didn't load. An explicit repair will redownload " = "Model se nije učitao. Popravak će ponovno preuzeti ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Model je oštećen ili nepotpun: %@. Ponovno ga preuzmite.";
+"The model is damaged or incomplete: %@. Download it again." = "Model je oštećen ili nepotpun: %@. Ponovno ga preuzmite.";
 "The model's file list is corrupted: %@" = "Popis datoteka modela je oštećen: %@";
 "The other side is being captured." = "Sugovornici se snimaju.";
 "The other side is not being captured." = "Sugovornici se ne snimaju.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Ponovno pokreni uvodni vodič…";
 "Show support folder" = "Prikaži mapu podrške";
 "Shows Welcome again from the beginning" = "Pokreće interaktivni uvodni vodič od početka";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Govorite hrvatski, engleski, ruski, njemački, francuski, španjolski, talijanski, poljski, ukrajinski i još 16 europskih jezika, jedan jezik po diktatu. Ramble sam prepoznaje jezik.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Govorite hrvatski, engleski, ruski, njemački, francuski, španjolski, talijanski, poljski, ukrajinski i još 16 europskih jezika, jedan jezik po diktatu. Ramble sam prepoznaje jezik.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Govorite bilo koji od njih. Ramble sam prepoznaje koji je. Hebrejski se zasebno preuzima u Postavkama.";
 "Speaker identification and saved speakers" = "Prepoznavanje govornika i spremljeni govornici";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Govor se prepoznaje na ovom Macu. Ramble se spaja na internet samo da bi preuzeo govorni model i provjerio ažuriranja.";

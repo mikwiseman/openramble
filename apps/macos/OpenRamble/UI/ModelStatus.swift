@@ -518,7 +518,7 @@ struct ModelStatus: Equatable {
         case let .install(detail):
             return L10n.tr("Couldn't put the files in place: %@", String(describing: detail))
         case let .repairRequired(detail):
-            return L10n.tr("The model is damaged or incomplete: %@. Redownload it explicitly.", String(describing: detail))
+            return L10n.tr("The model is damaged or incomplete: %@. Download it again.", String(describing: detail))
         case let .manifest(detail):
             return L10n.tr("The model's file list is corrupted: %@", String(describing: detail))
         case let .importSource(detail):

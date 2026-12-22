@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "De microfoon reageert niet meer: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "De gekozen microfoon is niet aangesloten. Dicteren gebruikt de systeemstandaard.";
 "The model didn't load. An explicit repair will redownload " = "Het model is niet geladen. Voor herstel is een nieuwe download nodig van ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Het model is beschadigd of onvolledig: %@. Download het opnieuw.";
+"The model is damaged or incomplete: %@. Download it again." = "Het model is beschadigd of onvolledig: %@. Download het opnieuw.";
 "The model's file list is corrupted: %@" = "De bestandslijst van het model is beschadigd: %@";
 "The other side is being captured." = "De anderen worden opgenomen.";
 "The other side is not being captured." = "De anderen worden niet opgenomen.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Start rondleiding opnieuw…";
 "Show support folder" = "Toon ondersteuningsmap";
 "Shows Welcome again from the beginning" = "Toont de rondleiding nog een keer vanaf het begin";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Spreek Engels, Russisch, Duits, Frans, Spaans, Italiaans, Pools, Oekraïens en nog 17 andere Europese talen, één taal per dictaat. Ramble herkent de taal zelf.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Spreek Engels, Russisch, Duits, Frans, Spaans, Italiaans, Pools, Oekraïens en nog 17 andere Europese talen, één taal per dictaat. Ramble herkent de taal zelf.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Spreek welke je maar wilt. Ramble hoort zelf welke taal het is. Hebreeuws download je apart in Instellingen.";
 "Speaker identification and saved speakers" = "Sprekerherkenning en bewaarde sprekers";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Spraak wordt op deze Mac herkend. Ramble gaat alleen online om het spraakmodel te downloaden en op updates te controleren.";

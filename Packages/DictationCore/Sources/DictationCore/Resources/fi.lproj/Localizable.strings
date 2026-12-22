@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofoni lakkasi vastaamasta: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitsemasi mikrofoni ei ole liitettynä. Sanelu käyttää järjestelmän oletusmikrofonia.";
 "The model didn't load. An explicit repair will redownload " = "Malli ei käynnistynyt. Korjaus lataa uudelleen ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Malli on vioittunut tai keskeneräinen: %@. Lataa se uudelleen.";
+"The model is damaged or incomplete: %@. Download it again." = "Malli on vioittunut tai keskeneräinen: %@. Lataa se uudelleen.";
 "The model's file list is corrupted: %@" = "Mallin tiedostoluettelo on vioittunut: %@";
 "The other side is being captured." = "Toista osapuolta tallennetaan.";
 "The other side is not being captured." = "Toista osapuolta ei tallenneta.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Näytä aloitusopastus uudelleen…";
 "Show support folder" = "Näytä tukikansio";
 "Shows Welcome again from the beginning" = "Näyttää aloitusopastuksen uudelleen alusta";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Puhu englantia, venäjää, saksaa, ranskaa, espanjaa, italiaa, puolaa, ukrainaa tai 17 muuta eurooppalaista kieltä, yhtä kieltä sanelua kohden. Ramble tunnistaa kielen itse.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Puhu englantia, venäjää, saksaa, ranskaa, espanjaa, italiaa, puolaa, ukrainaa tai 17 muuta eurooppalaista kieltä, yhtä kieltä sanelua kohden. Ramble tunnistaa kielen itse.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Puhu mitä tahansa niistä. Ramble tunnistaa kielen itse. Heprean voi ladata erikseen asetuksista.";
 "Speaker identification and saved speakers" = "Puhujien tunnistus ja tallennetut puhujat";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Puhe tunnistetaan tällä Macilla. Ramble käyttää verkkoa vain puhemallin lataamiseen ja päivitysten etsimiseen.";

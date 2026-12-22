@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "A mikrofon nem válaszol: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "A kiválasztott mikrofon nincs csatlakoztatva. A diktálás a rendszer alapértelmezett mikrofonját használja.";
 "The model didn't load. An explicit repair will redownload " = "A modell nem töltődött be. Javításkor újra le kell tölteni: ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "A modell sérült vagy hiányos: %@. Töltse le újra.";
+"The model is damaged or incomplete: %@. Download it again." = "A modell sérült vagy hiányos: %@. Töltse le újra.";
 "The model's file list is corrupted: %@" = "A modell fájllistája sérült: %@";
 "The other side is being captured." = "A másik fél hangja rögzül.";
 "The other side is not being captured." = "A másik fél hangja nem rögzül.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Bemutató újraindítása…";
 "Show support folder" = "Támogatási mappa megjelenítése";
 "Shows Welcome again from the beginning" = "Elölről indítja a bemutatót";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Beszéljen magyarul, angolul, oroszul, németül, franciául, spanyolul, olaszul, lengyelül, ukránul vagy további 16 európai nyelven, diktálásonként egy nyelven. A Ramble magától felismeri a nyelvet.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Beszéljen magyarul, angolul, oroszul, németül, franciául, spanyolul, olaszul, lengyelül, ukránul vagy további 16 európai nyelven, diktálásonként egy nyelven. A Ramble magától felismeri a nyelvet.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Beszéljen bármelyiken. A Ramble magától felismeri, melyik az. A héber külön tölthető le a Beállításokban.";
 "Speaker identification and saved speakers" = "Beszélőazonosítás és mentett beszélők";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "A beszédfelismerés ezen a Macen történik. A Ramble csak a beszédmodell letöltéséhez és a frissítések kereséséhez csatlakozik az internethez.";

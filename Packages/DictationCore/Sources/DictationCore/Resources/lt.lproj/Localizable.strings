@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofonas nustojo reaguoti: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Pasirinktas mikrofonas neprijungtas. Diktavimui naudojamas sistemos numatytasis.";
 "The model didn't load. An explicit repair will redownload " = "Modelio įkelti nepavyko. Pataisant bus iš naujo atsisiųsta ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modelis pažeistas arba nepilnas: %@. Atsisiųskite jį iš naujo.";
+"The model is damaged or incomplete: %@. Download it again." = "Modelis pažeistas arba nepilnas: %@. Atsisiųskite jį iš naujo.";
 "The model's file list is corrupted: %@" = "Modelio failų sąrašas sugadintas: %@";
 "The other side is being captured." = "Pašnekovai įrašomi.";
 "The other side is not being captured." = "Pašnekovai neįrašomi.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Pradėti susipažinimą iš naujo…";
 "Show support folder" = "Rodyti duomenų aplanką";
 "Shows Welcome again from the beginning" = "Paleidžia susipažinimą nuo pradžių";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Kalbėkite angliškai, rusiškai, vokiškai, prancūziškai, ispaniškai, itališkai, lenkiškai, ukrainietiškai ar bet kuria iš dar 17 Europos kalbų – viena kalba per diktavimą. Kalbą Ramble atpažįsta automatiškai.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Kalbėkite angliškai, rusiškai, vokiškai, prancūziškai, ispaniškai, itališkai, lenkiškai, ukrainietiškai ar bet kuria iš dar 17 Europos kalbų – viena kalba per diktavimą. Kalbą Ramble atpažįsta automatiškai.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Kalbėkite bet kuria iš jų. Ramble pats supranta, kuria kalba kalbate. Hebrajų kalbą galima papildomai atsisiųsti Nustatymuose.";
 "Speaker identification and saved speakers" = "Kalbėtojų atpažinimas ir įsiminti balsai";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Kalba atpažįstama šiame Mac kompiuteryje. Ramble jungiasi prie interneto tik kalbos modeliui atsisiųsti ir naujiniams patikrinti.";

@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "The microphone stopped responding: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "The microphone you chose isn't connected. Dictation is using the system default.";
 "The model didn't load. An explicit repair will redownload " = "The model didn't load. An explicit repair will redownload ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "The model is damaged or incomplete: %@. Redownload it explicitly.";
+"The model is damaged or incomplete: %@. Download it again." = "The model is damaged or incomplete: %@. Download it again.";
 "The model's file list is corrupted: %@" = "The model's file list is corrupted: %@";
 "The other side is being captured." = "The other side is being captured.";
 "The other side is not being captured." = "The other side is not being captured.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Show Welcome again…";
 "Show support folder" = "Show support folder";
 "Shows Welcome again from the beginning" = "Shows Welcome again from the beginning";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings.";
 "Speaker identification and saved speakers" = "Speaker identification and saved speakers";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates.";

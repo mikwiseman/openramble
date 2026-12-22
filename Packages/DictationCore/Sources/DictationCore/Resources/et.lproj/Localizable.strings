@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofon lakkas vastamast: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitud mikrofon pole ühendatud. Dikteerimiseks kasutatakse süsteemi vaikemikrofoni.";
 "The model didn't load. An explicit repair will redownload " = "Mudelit ei õnnestunud laadida. Parandamine laadib uuesti alla ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Mudel on kahjustatud või puudulik: %@. Laadige see uuesti alla.";
+"The model is damaged or incomplete: %@. Download it again." = "Mudel on kahjustatud või puudulik: %@. Laadige see uuesti alla.";
 "The model's file list is corrupted: %@" = "Mudeli faililoend on rikutud: %@";
 "The other side is being captured." = "Teist poolt salvestatakse.";
 "The other side is not being captured." = "Teist poolt ei salvestata.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Näita tutvustust uuesti…";
 "Show support folder" = "Näita tugikausta";
 "Shows Welcome again from the beginning" = "Näitab tutvustust uuesti algusest";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Rääkige inglise, vene, saksa, prantsuse, hispaania, itaalia, poola, ukraina ja veel 17 Euroopa keeles, üks keel dikteerimise kohta. Ramble tuvastab keele ise.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Rääkige inglise, vene, saksa, prantsuse, hispaania, itaalia, poola, ukraina ja veel 17 Euroopa keeles, üks keel dikteerimise kohta. Ramble tuvastab keele ise.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Rääkige neist ükskõik millises. Ramble tunneb keele ise ära. Heebrea keele saab seadetes eraldi alla laadida.";
 "Speaker identification and saved speakers" = "Kõnelejate tuvastamine ja salvestatud kõnelejad";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult kõnemudeli allalaadimiseks ja värskenduste otsimiseks.";

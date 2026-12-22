@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Mikrofon přestal reagovat: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Vybraný mikrofon není připojený. Diktování používá výchozí mikrofon systému.";
 "The model didn't load. An explicit repair will redownload " = "Model se nenačetl. Oprava znovu stáhne ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Model je poškozený nebo neúplný: %@. Stáhněte ho znovu.";
+"The model is damaged or incomplete: %@. Download it again." = "Model je poškozený nebo neúplný: %@. Stáhněte ho znovu.";
 "The model's file list is corrupted: %@" = "Seznam souborů modelu je poškozený: %@";
 "The other side is being captured." = "Druhá strana se nahrává.";
 "The other side is not being captured." = "Druhá strana se nenahrává.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Projít seznámení znovu…";
 "Show support folder" = "Zobrazit složku podpory";
 "Shows Welcome again from the beginning" = "Znovu spustí seznámení od začátku";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Mluvte anglicky, rusky, německy, francouzsky, španělsky, italsky, polsky, ukrajinsky a dalšími 17 evropskými jazyky, v jednom diktování vždy jedním jazykem. Ramble jazyk rozpozná sám.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Mluvte anglicky, rusky, německy, francouzsky, španělsky, italsky, polsky, ukrajinsky a dalšími 17 evropskými jazyky, v jednom diktování vždy jedním jazykem. Ramble jazyk rozpozná sám.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Mluvte kterýmkoli z nich. Ramble sám pozná, který to je. Hebrejština se stahuje zvlášť v Nastavení.";
 "Speaker identification and saved speakers" = "Rozlišení mluvčích a uložení mluvčí";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Řeč se rozpoznává na tomto Macu. Ramble se připojuje k internetu jen kvůli stažení řečového modelu a kontrole aktualizací.";

@@ -317,7 +317,7 @@
 "The microphone stopped responding: %@" = "Microfonul nu mai răspunde: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Microfonul ales nu este conectat. Dictarea folosește microfonul implicit al sistemului.";
 "The model didn't load. An explicit repair will redownload " = "Modelul nu s-a încărcat. O reparare explicită va descărca din nou ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modelul este deteriorat sau incomplet: %@. Descărcați-l din nou manual.";
+"The model is damaged or incomplete: %@. Download it again." = "Modelul este deteriorat sau incomplet: %@. Descărcați-l din nou manual.";
 "The model's file list is corrupted: %@" = "Lista de fișiere a modelului este coruptă: %@";
 "The other side is being captured." = "Ceilalți participanți sunt captați.";
 "The other side is not being captured." = "Ceilalți participanți nu sunt captați.";
@@ -912,7 +912,7 @@
 "Show Welcome again…" = "Reluați prezentarea inițială…";
 "Show support folder" = "Afișați dosarul de suport";
 "Shows Welcome again from the beginning" = "Afișează din nou prezentarea inițială, de la început";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Vorbiți în engleză, rusă, germană, franceză, spaniolă, italiană, poloneză, ucraineană și alte 17 limbi europene, câte o limbă pe dictare. Ramble detectează singur limba.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Vorbiți în engleză, rusă, germană, franceză, spaniolă, italiană, poloneză, ucraineană și alte 17 limbi europene, câte o limbă pe dictare. Ramble detectează singur limba.";
 "Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Vorbiți în oricare dintre ele. Ramble își dă seama singur care este. Ebraica se descarcă separat, din Configurări.";
 "Speaker identification and saved speakers" = "Identificarea vorbitorilor și vorbitorii salvați";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Vorbirea este recunoscută pe acest Mac. Ramble se conectează la internet doar pentru a descărca modelul de vorbire și pentru a căuta actualizări.";
