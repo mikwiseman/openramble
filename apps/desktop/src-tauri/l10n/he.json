@@ -224,7 +224,7 @@
   "stats.words#other": "{n} מילים",
   "stats.wpm": "מילים בדקה",
   "take.allow": "לאשר",
-  "take.asks": "המכשיר {name} רוצה לכתוב כאן.",
+  "take.asks": "המכשיר ״{name}״ רוצה לכתוב כאן.",
   "take.asksNote": "מה שמכתיבים בו יופיע במקום הסמן. אפשר לשנות את זה בהגדרות.",
   "take.copied": "הועתק. להדבקה יש ללחוץ על {shortcut}.",
   "take.copy": "העתקה",

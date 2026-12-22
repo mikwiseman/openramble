@@ -226,7 +226,7 @@
   "stats.words#two": "{n} besedi",
   "stats.wpm": "Besede na minuto",
   "take.allow": "Dovoli",
-  "take.asks": "Naprava {name} želi pisati tukaj.",
+  "take.asks": "Naprava »{name}« želi pisati tukaj.",
   "take.asksNote": "Kar narekujete tam, se bo pojavilo na mestu kazalke. To lahko spremenite v Nastavitvah.",
   "take.copied": "Kopirano. Za lepljenje pritisnite {shortcut}.",
   "take.copy": "Kopiraj",

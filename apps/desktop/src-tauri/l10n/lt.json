@@ -226,7 +226,7 @@
   "stats.words#other": "{n} žodžių",
   "stats.wpm": "Žodžiai per minutę",
   "take.allow": "Leisti",
-  "take.asks": "Įrenginys {name} nori čia rašyti.",
+  "take.asks": "Įrenginys „{name}“ nori čia rašyti.",
   "take.asksNote": "Jame padiktuotas tekstas atsiras žymeklio vietoje. Tai galite pakeisti Nustatymuose.",
   "take.copied": "Nukopijuota. Paspauskite {shortcut}, kad įklijuotumėte.",
   "take.copy": "Kopijuoti",

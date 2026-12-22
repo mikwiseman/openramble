@@ -225,7 +225,7 @@
   "stats.words#other": "{n} de cuvinte",
   "stats.wpm": "Cuvinte pe minut",
   "take.allow": "Permiteți",
-  "take.asks": "{name} vrea să scrie aici.",
+  "take.asks": "Dispozitivul „{name}” vrea să scrie aici.",
   "take.asksNote": "Ce dictați acolo va apărea la cursor. Puteți schimba asta în Setări.",
   "take.copied": "Copiat. Apăsați {shortcut} pentru a lipi.",
   "take.copy": "Copiați",

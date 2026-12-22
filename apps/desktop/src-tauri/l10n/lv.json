@@ -225,7 +225,7 @@
   "stats.words#zero": "{n} vārdi",
   "stats.wpm": "Vārdi minūtē",
   "take.allow": "Atļaut",
-  "take.asks": "Ierīce {name} vēlas rakstīt šeit.",
+  "take.asks": "Ierīce „{name}” vēlas rakstīt šeit.",
   "take.asksNote": "Tajā diktētais parādīsies kursora vietā. To varat mainīt iestatījumos.",
   "take.copied": "Nokopēts. Lai ielīmētu, nospiediet {shortcut}.",
   "take.copy": "Kopēt",

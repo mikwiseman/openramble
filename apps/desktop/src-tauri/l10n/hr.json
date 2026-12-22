@@ -225,7 +225,7 @@
   "stats.words#other": "{n} riječi",
   "stats.wpm": "Riječi u minuti",
   "take.allow": "Dozvoli",
-  "take.asks": "Uređaj {name} želi pisati ovdje.",
+  "take.asks": "Uređaj „{name}” želi pisati ovdje.",
   "take.asksNote": "Ono što na njemu izdiktirate pojavit će se na mjestu kursora. To možete promijeniti u Postavkama.",
   "take.copied": "Kopirano. Pritisnite {shortcut} za lijepljenje.",
   "take.copy": "Kopiraj",

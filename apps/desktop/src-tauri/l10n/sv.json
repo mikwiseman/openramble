@@ -224,7 +224,7 @@
   "stats.words#other": "{n} ord",
   "stats.wpm": "Ord per minut",
   "take.allow": "Tillåt",
-  "take.asks": "{name} vill skriva här.",
+  "take.asks": "Enheten ”{name}” vill skriva här.",
   "take.asksNote": "Det du dikterar där visas vid markören. Du kan ändra det i Inställningar.",
   "take.copied": "Kopierad. Tryck på {shortcut} för att klistra in.",
   "take.copy": "Kopiera",

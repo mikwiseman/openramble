@@ -224,7 +224,7 @@
   "stats.words#other": "{n} sõna",
   "stats.wpm": "Sõna minutis",
   "take.allow": "Luba",
-  "take.asks": "Seade {name} soovib siia kirjutada.",
+  "take.asks": "Seade „{name}“ soovib siia kirjutada.",
   "take.asksNote": "Seal dikteeritu ilmub kursori kohale. Saate seda seadetes muuta.",
   "take.copied": "Kopeeritud. Kleepimiseks vajutage {shortcut}.",
   "take.copy": "Kopeeri",

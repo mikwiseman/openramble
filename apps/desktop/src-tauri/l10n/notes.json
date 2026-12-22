@@ -234,7 +234,7 @@
   "stats.words#other": "How many words were dictated, altogether or on one day. The number is shown large, the word beside it. Also a button in History that opens the numbers.",
   "stats.wpm": "Above a number: the speaking speed.",
   "take.allow": "The block, button under take.asks: the device may write here from now on.",
-  "take.asks": "The block: {name} is another device of the person, such as Anna’s phone. It sent a dictation to this computer for the first time.",
+  "take.asks": "The block: {name} is another device of the person, such as Anna’s phone. It sent a dictation to this computer for the first time. A device can have any name, also one that reads like a message, so keep the word device and the quotation marks.",
   "take.asksNote": "The block, under take.asks.",
   "take.copied": "On the floating indicator: the text is on the clipboard. {shortcut} is Ctrl+V. Keep it short.",
   "take.copy": "Button that copies the text to the clipboard.",

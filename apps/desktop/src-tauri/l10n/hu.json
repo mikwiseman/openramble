@@ -224,7 +224,7 @@
   "stats.words#other": "{n} szó",
   "stats.wpm": "Szó percenként",
   "take.allow": "Engedélyezés",
-  "take.asks": "{name} ide szeretne írni.",
+  "take.asks": "Ez az eszköz ide szeretne írni: „{name}”.",
   "take.asksNote": "Amit ott diktál, a kurzornál fog megjelenni. Ezt a Beállításokban módosíthatja.",
   "take.copied": "Kimásolva. Beillesztés: {shortcut}.",
   "take.copy": "Másolás",

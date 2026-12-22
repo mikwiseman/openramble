@@ -225,7 +225,7 @@
   "stats.words#other": "{n} palabras",
   "stats.wpm": "Palabras por minuto",
   "take.allow": "Permitir",
-  "take.asks": "{name} quiere escribir aquí.",
+  "take.asks": "El dispositivo «{name}» quiere escribir aquí.",
   "take.asksNote": "Lo que dictes allí aparecerá donde esté el cursor. Puedes cambiarlo en Ajustes.",
   "take.copied": "Copiado. Pulsa {shortcut} para pegar.",
   "take.copy": "Copiar",

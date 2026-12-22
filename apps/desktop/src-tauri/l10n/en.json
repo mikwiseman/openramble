@@ -234,7 +234,7 @@
   "stats.words#other": "{n} words",
   "stats.wpm": "Words per minute",
   "take.allow": "Allow",
-  "take.asks": "{name} wants to write here.",
+  "take.asks": "The device “{name}” wants to write here.",
   "take.asksNote": "What you dictate on it will appear at your cursor. You can change this in Settings.",
   "take.copied": "Copied. Press {shortcut} to paste.",
   "take.copy": "Copy",

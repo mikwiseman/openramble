@@ -226,7 +226,7 @@
   "stats.words#other": "{n} slov",
   "stats.wpm": "Slova za minutu",
   "take.allow": "Povolit",
-  "take.asks": "Zařízení {name} zde chce psát.",
+  "take.asks": "Zařízení „{name}“ zde chce psát.",
   "take.asksNote": "To, co na něm nadiktujete, se objeví u kurzoru. Změnit to můžete v Nastavení.",
   "take.copied": "Zkopírováno. Vložte stisknutím {shortcut}.",
   "take.copy": "Zkopírovat",

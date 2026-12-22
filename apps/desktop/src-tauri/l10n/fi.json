@@ -224,7 +224,7 @@
   "stats.words#other": "{n} sanaa",
   "stats.wpm": "Sanaa minuutissa",
   "take.allow": "Salli",
-  "take.asks": "Laite {name} haluaa kirjoittaa tänne.",
+  "take.asks": "Laite ”{name}” haluaa kirjoittaa tänne.",
   "take.asksNote": "Sillä sanelemasi teksti ilmestyy kohdistimen kohdalle. Voit muuttaa sen asetuksissa.",
   "take.copied": "Kopioitu. Liitä painamalla {shortcut}.",
   "take.copy": "Kopioi",

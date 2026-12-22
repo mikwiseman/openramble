@@ -224,7 +224,7 @@
   "stats.words#other": "{n} woorden",
   "stats.wpm": "Woorden per minuut",
   "take.allow": "Toestaan",
-  "take.asks": "{name} wil hier typen.",
+  "take.asks": "Het apparaat “{name}” wil hier typen.",
   "take.asksNote": "Wat je erop dicteert, verschijnt bij je cursor. Je kunt dat wijzigen in Instellingen.",
   "take.copied": "Gekopieerd. Druk op {shortcut} om te plakken.",
   "take.copy": "Kopiëren",

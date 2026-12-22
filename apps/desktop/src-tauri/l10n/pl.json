@@ -226,7 +226,7 @@
   "stats.words#other": "{n} słowa",
   "stats.wpm": "Słowa na minutę",
   "take.allow": "Zezwól",
-  "take.asks": "Urządzenie {name} chce tu pisać.",
+  "take.asks": "Urządzenie „{name}” chce tu pisać.",
   "take.asksNote": "To, co na nim podyktujesz, pojawi się w miejscu kursora. Możesz to zmienić w Ustawieniach.",
   "take.copied": "Skopiowano. Naciśnij {shortcut}, aby wkleić.",
   "take.copy": "Kopiuj",

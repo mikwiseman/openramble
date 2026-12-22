@@ -227,7 +227,7 @@
   "stats.words#two": "{n} kelmiet",
   "stats.wpm": "Kliem fil-minuta",
   "take.allow": "Ippermetti",
-  "take.asks": "L-apparat {name} irid jikteb hawn.",
+  "take.asks": "L-apparat “{name}” irid jikteb hawn.",
   "take.asksNote": "Dak li tiddetta fuqu jidher fejn hemm il-kursur. Tista’ tbiddel dan fl-Issettjar.",
   "take.copied": "Ikkupjat. Agħfas {shortcut} biex twaħħal.",
   "take.copy": "Ikkopja",
