@@ -15,21 +15,22 @@ struct OpenRambleWidgets: WidgetBundle {
 
 private typealias Stage = DictationActivityAttributes.ContentState.Stage
 
-/// The take that is recorded now, for the control and the widget.
+/// The take that is recorded now, for the control and the widget, and how
+/// long to believe it.
 ///
 /// A card the app no longer keeps up to date belongs to an app that was
 /// closed: there is nothing to stop, so it does not count.
-private func runningTake() -> DictationActivityAttributes.ContentState? {
+private func runningTake() -> ActivityContent<DictationActivityAttributes.ContentState>? {
     Activity<DictationActivityAttributes>.activities.lazy
         .filter { $0.activityState == .active }
-        .map(\.content.state).first(where: \.stage.isRunning)
+        .map(\.content).first(where: \.state.stage.isRunning)
 }
 
 /// Control Center toggle bound to the dictation that is currently running.
 private struct DictateControlProvider: ControlValueProvider {
     var previewValue: Stage? { nil }
 
-    func currentValue() async throws -> Stage? { runningTake()?.stage }
+    func currentValue() async throws -> Stage? { runningTake()?.state.stage }
 }
 
 struct DictateControl: ControlWidget {
@@ -79,17 +80,17 @@ private struct DictateTimeline: TimelineProvider {
     func placeholder(in _: Context) -> Entry { Entry(date: .now, take: nil) }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-        completion(Entry(date: .now, take: context.isPreview ? nil : runningTake()))
+        completion(Entry(date: .now, take: context.isPreview ? nil : runningTake()?.state))
     }
 
     /// The app draws the tile again whenever a recording begins, waits or
-    /// ends. The second look is for an app that was closed in the middle.
+    /// ends, and twice a minute in between. Once it no longer does, it was
+    /// closed in the middle, and the tile offers to start by itself.
     func getTimeline(in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let take = runningTake()
-        completion(Timeline(
-            entries: [Entry(date: .now, take: take)],
-            policy: take == nil ? .never : .after(.now.addingTimeInterval(DictationActivityAttributes.patience))
-        ))
+        var entries = [Entry(date: .now, take: take?.state)]
+        if let end = take?.staleDate { entries.append(Entry(date: end, take: nil)) }
+        completion(Timeline(entries: entries, policy: .never))
     }
 }
 
@@ -97,6 +98,9 @@ private struct DictateTimeline: TimelineProvider {
 /// carries: a red disc to start, a square to stop.
 private struct DictateTile: View {
     let take: DictationActivityAttributes.ContentState?
+    /// As large as the smallest tile holds above a line of text: in the car it
+    /// is found and pressed at arm's length.
+    private static let side: CGFloat = 76
 
     var body: some View {
         if take == nil {
@@ -108,15 +112,17 @@ private struct DictateTile: View {
     }
 
     private var face: some View {
-        VStack(spacing: 12) {
-            RecordFace(recording: take != nil)
-                .frame(width: Bauspiel.Size.recordFace, height: Bauspiel.Size.recordFace)
+        VStack(spacing: 10) {
+            RecordFace(recording: take != nil, side: Self.side)
+                .frame(width: Self.side, height: Self.side)
                 .widgetAccentable()
             Group {
                 if let take, take.stage == .listening {
-                    Elapsed(state: take).font(.headline.monospacedDigit()).multilineTextAlignment(.center)
+                    Elapsed(state: take)
+                        .font(.title3.weight(.semibold).monospacedDigit())
+                        .multilineTextAlignment(.center)
                 } else {
-                    Text(take == nil ? "Dictate" : "Paused").typeset(Bauspiel.Typography.label)
+                    Text(take == nil ? "Dictate" : "Paused").typeset(Bauspiel.Typography.heading)
                 }
             }
             .foregroundStyle(Bauspiel.Palette.ink)
@@ -147,6 +153,7 @@ struct DictationLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     Elapsed(state: state)
                         .font(.body.monospacedDigit())
+                        .multilineTextAlignment(.trailing)
                         .foregroundStyle(.white)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.trailing, 8)
@@ -171,6 +178,7 @@ struct DictationLiveActivity: Widget {
                 if state.stage.isRunning {
                     Elapsed(state: state)
                         .font(.body.monospacedDigit())
+                        .multilineTextAlignment(.trailing)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
@@ -192,6 +200,7 @@ struct DictationLiveActivity: Widget {
         case .paused: String(localized: "Paused")
         case .writing: String(localized: "Writing")
         case .written: String(localized: "Done")
+        case .silent: String(localized: "No speech detected")
         case .failed: String(localized: "Couldn’t write this dictation")
         case .interrupted: String(localized: "Interrupted dictation")
         }
@@ -200,7 +209,7 @@ struct DictationLiveActivity: Widget {
     /// The small facts under the headline: the length, the words, copied.
     static func facts(_ state: DictationActivityAttributes.ContentState) -> String? {
         switch state.stage {
-        case .listening, .paused, .writing, .interrupted:
+        case .listening, .paused, .writing, .silent:
             return nil
         case .written:
             var parts: [String] = []
@@ -209,6 +218,8 @@ struct DictationLiveActivity: Widget {
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         case .failed:
             return String(localized: "Open Ramble to try again.")
+        case .interrupted:
+            return String(localized: "Open Ramble to finish it.")
         }
     }
 }
@@ -229,20 +240,25 @@ private struct SmallTake: View {
     let state: DictationActivityAttributes.ContentState
 
     var body: some View {
+        let timed = state.stage.needsTheApp || state.stage == .written
         HStack(spacing: 12) {
-            StageSign(stage: state.stage, size: 24)
+            StageSign(stage: state.stage, size: 28)
             VStack(alignment: .leading, spacing: 0) {
+                // A state is one word and stays whole. What went wrong is a
+                // sentence and has the lines of the time as well.
                 Text(DictationLiveActivity.headline(state))
                     .font(.headline)
-                    .lineLimit(2)
+                    .lineLimit(timed ? 1 : 3)
                     .minimumScaleFactor(0.7)
-                if state.stage != .failed, state.stage != .interrupted {
+                if timed {
                     Elapsed(state: state)
-                        .font(.title2.monospacedDigit().weight(.semibold))
+                        .font(.title.monospacedDigit().weight(.semibold))
                         .multilineTextAlignment(.leading)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(Bauspiel.Palette.ink)
         .padding(.horizontal, 12)
@@ -279,6 +295,7 @@ private struct LockScreenTake: View {
             Spacer(minLength: 8)
             Elapsed(state: state)
                 .font(.body.monospacedDigit())
+                .multilineTextAlignment(.trailing)
                 .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
             if state.stage.isRunning {
                 StopBlock()
@@ -322,9 +339,11 @@ private struct StageSign: View {
                 Image(systemName: "pause.fill").resizable().scaledToFit().frame(height: size)
             case .writing: SignView(sign: .writing, size: size)
             case .written: SignView(sign: .done, size: size)
-            case .failed, .interrupted: SignView(sign: .needsYou, size: size)
+            case .silent, .failed, .interrupted: SignView(sign: .needsYou, size: size)
             }
         }
+        // One width for every sign, so the words stay put when the state changes.
+        .frame(width: size)
         .accessibilityElement()
         .accessibilityLabel(DictationLiveActivity.headline(.init(stage: stage, startedAt: .now, copied: false)))
     }
@@ -343,14 +362,14 @@ private struct CompactSign: View {
 }
 
 /// The running time while listening (the system counts it, no updates
-/// needed), the take's length while paused and afterwards.
+/// needed), the take's length while paused and afterwards. A counted time
+/// takes all the room there is, so each place says where its digits stand.
 private struct Elapsed: View {
     let state: DictationActivityAttributes.ContentState
 
     var body: some View {
         if state.stage == .listening {
             Text(timerInterval: state.startedAt...state.startedAt.addingTimeInterval(24 * 3600), countsDown: false)
-                .multilineTextAlignment(.trailing)
         } else if let duration = state.duration {
             Text(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))
         }

@@ -19,6 +19,8 @@ final class LiveActivityController {
 
     private(set) var activityID: String?
     private var startedAt = Date.now
+    /// When the card was last told anything.
+    private var toldAt = Date.distantPast
     /// The last thing said, whether or not this iPhone shows it.
     private(set) var state: State?
     /// Changes go out one after another: a quick pause and continue must not
@@ -38,13 +40,16 @@ final class LiveActivityController {
             attributes: DictationActivityAttributes(),
             content: Self.content(state)
         ).id
+        toldAt = .now
         if let activityID { Self.started.insert(activityID) }
         Self.redraw()
     }
 
-    /// The app is still here and still recording: the card stays believed.
+    /// The app is still here and still at it: the card and the tile stay
+    /// believed. Asked as often as the caller likes, told every half minute.
     func stillGoing() {
-        guard let state, state.stage.isRunning else { return }
+        guard let state, state.stage.needsTheApp,
+              Date.now.timeIntervalSince(toldAt) >= Self.patience / 4 else { return }
         update(state)
     }
 
@@ -83,7 +88,7 @@ final class LiveActivityController {
     }
 
     func written(wordCount: Int, copied: Bool, duration: TimeInterval) {
-        end(State(stage: .written, startedAt: startedAt, duration: duration, wordCount: wordCount, copied: copied),
+        end(State(stage: wordCount == 0 ? .silent : .written, startedAt: startedAt, duration: duration, wordCount: wordCount, copied: copied),
             after: 4)
     }
 
@@ -98,17 +103,14 @@ final class LiveActivityController {
     }
 
     private func update(_ state: State) {
-        // The tile counts the time itself, so "still recording" is no news to it.
-        let news = self.state?.stage != state.stage
         self.state = state
-        send(tile: news) { await $0.update(Self.content(state)) }
+        toldAt = .now
+        send { await $0.update(Self.content(state)) }
     }
 
-    /// Only what needs the app to go on being true can go out of date. A
-    /// paused take waits as long as the person likes, with nothing to say.
+    /// Only what needs the app to go on being true can go out of date.
     private nonisolated static func content(_ state: State) -> ActivityContent<State> {
-        let ages = state.stage == .listening || state.stage == .writing
-        return ActivityContent(state: state, staleDate: ages ? .now.addingTimeInterval(patience) : nil)
+        ActivityContent(state: state, staleDate: state.stage.needsTheApp ? .now.addingTimeInterval(patience) : nil)
     }
 
     private func end(_ state: State, after seconds: TimeInterval) {
@@ -123,7 +125,6 @@ final class LiveActivityController {
 
     private func send(
         last: Bool = false,
-        tile: Bool = true,
         _ change: @escaping @Sendable (Activity<DictationActivityAttributes>) async -> Void
     ) {
         guard let id = activityID else { return }
@@ -132,15 +133,16 @@ final class LiveActivityController {
         sending = Task.detached {
             await earlier?.value
             if let activity = Self.find(id) { await change(activity) }
-            Self.redraw(tile: tile)
+            Self.redraw()
         }
     }
 
     /// The control in Control Center and the tile on the Home Screen and in
-    /// the car read their state from the activity.
-    private nonisolated static func redraw(tile: Bool = true) {
+    /// the car read their state from the activity. Redrawing costs nothing
+    /// while the app is on the screen or its audio session is open.
+    private nonisolated static func redraw() {
         ControlCenter.shared.reloadControls(ofKind: "is.waiwai.dictation.dictate")
-        if tile { WidgetCenter.shared.reloadTimelines(ofKind: DictationActivityAttributes.widgetKind) }
+        WidgetCenter.shared.reloadTimelines(ofKind: DictationActivityAttributes.widgetKind)
     }
 
     private nonisolated static func find(_ id: String) -> Activity<DictationActivityAttributes>? {

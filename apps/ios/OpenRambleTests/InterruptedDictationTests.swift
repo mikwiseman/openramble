@@ -196,4 +196,33 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssert(running.contains(own))
         ours.cancel()
     }
+
+    /// Whatever needs the app is believed only as long as the app says so: a
+    /// paused recording ends with the app like one that listens.
+    func testEveryCardThatNeedsTheAppGoesOutOfDate() async throws {
+        try XCTSkipUnless(ActivityAuthorizationInfo().areActivitiesEnabled, "Live Activities are off on this Simulator")
+        typealias Card = Activity<DictationActivityAttributes>
+        let card = LiveActivityController()
+        func stale(_ stage: DictationActivityAttributes.ContentState.Stage) async throws -> Date? {
+            let id = try XCTUnwrap(card.activityID)
+            for _ in 0..<100 {
+                if let content = Card.activities.first(where: { $0.id == id })?.content, content.state.stage == stage {
+                    return content.staleDate
+                }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            XCTFail("the card never said \(stage)")
+            return nil
+        }
+        card.listening(since: .now)
+        let listening = try await stale(.listening)
+        XCTAssertNotNil(listening)
+        card.paused(duration: 3)
+        let paused = try await stale(.paused)
+        XCTAssertNotNil(paused)
+        card.writing(duration: 3)
+        let writing = try await stale(.writing)
+        XCTAssertNotNil(writing)
+        card.cancel()
+    }
 }
