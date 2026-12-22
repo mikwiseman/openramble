@@ -209,6 +209,28 @@ final class NothingLostTests: XCTestCase {
         XCTAssertNil(rig.store.take(take.id), "and then its day is over")
     }
 
+    func testUnderNeverARecordingThatCouldNotBeWrittenIsThereAfterARestart() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.keepDictations = .never
+        await rig.engine.fail(.inferenceFailed("boom"))
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let failed = try XCTUnwrap(rig.store.takes.last)
+
+        let store = TakeStore(root: rig.root)
+        let next = Dictation(
+            store: store, writer: Writer(transcriber: LocalTranscriber(engine: FakeEngine())), recorder: FakeRecorder(),
+            liveActivity: nil, defaults: rig.defaults, keyboardContainer: rig.group,
+            spotlight: rig.spotlight.shelf, oldVault: rig.oldVault, autoCopy: { _ in }
+        )
+        XCTAssertNotNil(store.audioURL(for: failed))
+        await next.modelBecameReady(at: rig.root)
+        await next.write(failed.id)
+        XCTAssertEqual(next.stageResult?.hasWords, true)
+        XCTAssertTrue(store.takes.isEmpty, "written, it is not kept")
+    }
+
     // MARK: - Export
 
     func testAllDictationsLeaveAsOneFileInTheOrderTheyWereSaid() async throws {

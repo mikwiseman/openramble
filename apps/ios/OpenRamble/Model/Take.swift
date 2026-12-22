@@ -124,6 +124,12 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         state == .written && !text.isEmpty
     }
 
+    /// Its sound, or the sound of an addition, is still to be written.
+    var lacksWords: Bool {
+        if case .failed = state { return true }
+        return state == .writing || pendingContinuation != nil
+    }
+
     /// Voice Lock was on and heard nothing of its person here.
     var leftOutByLock: Bool {
         state == .silent && voiceLockDeviceKey != nil

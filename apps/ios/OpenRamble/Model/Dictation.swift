@@ -459,7 +459,7 @@ final class Dictation {
                 Task { await self?.finish() }
             }
         }
-        applyRetention()
+        applyRetention(atLaunch: true)
         takeUpInterrupted()
         store.onChange = { [weak self] in self?.takesChanged() }
         if spotlightIndexingEnabled { spotlight.rebuild(takesForSpotlight) }
@@ -487,10 +487,12 @@ final class Dictation {
         markShown()
     }
 
-    func applyRetention(now: Date = .now) {
+    /// At launch "Never" leaves alone what still has no words: the person was
+    /// told that it can be written again.
+    func applyRetention(now: Date = .now, atLaunch: Bool = false) {
         if keepDictations == .never {
             let completed = store.takes.filter {
-                $0.state != .writing && $0.id != current?.id
+                $0.state != .writing && $0.id != current?.id && !(atLaunch && $0.lacksWords)
                     && $0.countsFrom.map { $0.addingTimeInterval(Self.watchGrace) < now } ?? true
             }
             for take in completed { store.delete(take.id) }
