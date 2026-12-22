@@ -368,15 +368,10 @@ struct TakeView: View {
                 Label { Text("More") } icon: { Image("il-more") }
             }
             // Asked where the question was asked: at the button, by the thumb.
-            .confirmationDialog("Delete this dictation?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    player.stop()
-                    dictation.delete(id)
-                    dismiss()
-                }
-            } message: {
-                Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
-                Text("The text and its audio are deleted from this \(DeviceName.current).")
+            .asksToDelete(take, isPresented: $confirmsDelete) {
+                player.stop()
+                dictation.delete(id)
+                dismiss()
             }
             .confirmationDialog("Transcribe this dictation again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
                 Button("Transcribe again") {
@@ -849,6 +844,18 @@ struct TakeView: View {
             parts.append(String(localized: "written in \(took)"))
         }
         return parts
+    }
+}
+
+extension View {
+    /// The question before a dictation goes, the same on its page and in the list.
+    func asksToDelete(_ take: Take, isPresented: Binding<Bool>, delete: @escaping () -> Void) -> some View {
+        confirmationDialog("Delete this dictation?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: delete)
+        } message: {
+            Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
+            Text("The text and its audio are deleted from this \(DeviceName.current).")
+        }
     }
 }
 

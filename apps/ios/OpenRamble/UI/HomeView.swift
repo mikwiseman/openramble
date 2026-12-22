@@ -30,6 +30,7 @@ struct HomeView: View {
     @State private var choosesFile = false
     @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
+    @State private var deleting: Take.ID?
     @State private var columns: NavigationSplitViewVisibility = .all
     /// The dictation that has just stopped. Its page stays while the reeds lie
     /// down as lines and the words are written.
@@ -433,8 +434,10 @@ struct HomeView: View {
             }
         }
         .draggable(take.hasWords && !covered ? take.text : "")
+        // Without the destructive role: the row would leave before the answer.
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { delete(take) } label: { Label("Delete", systemImage: "trash") }
+            Button { deleting = take.id } label: { Label("Delete", image: "il-delete") }
+                .tint(.red)
         }
         .swipeActions(edge: .leading) {
             if !covered && take.hasWords {
@@ -449,8 +452,11 @@ struct HomeView: View {
             if !covered && (take.hasWords || store.audioURL(for: take) != nil) {
                 Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
             }
-            Button(role: .destructive) { delete(take) } label: { Label("Delete", systemImage: "trash") }
+            Button(role: .destructive) { deleting = take.id } label: { Label("Delete", image: "il-delete") }
         }
+        .asksToDelete(take, isPresented: Binding(
+            get: { deleting == take.id }, set: { if !$0 { deleting = nil } }
+        )) { delete(take) }
     }
 
     private func delete(_ take: Take) {
