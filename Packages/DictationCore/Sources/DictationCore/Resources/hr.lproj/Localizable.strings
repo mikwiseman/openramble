@@ -43,7 +43,7 @@
 "Camera Settings" = "Postavke kamere";
 "Camera access is restricted" = "Pristup kameri je ograničen";
 "Camera preview unavailable" = "Pregled kamere nije dostupan";
-"Cancel" = "Poništi";
+"Cancel" = "Odustani";
 "Change" = "Promijeni";
 "Check for updates automatically" = "Automatski provjeravaj ažuriranja";
 "Check that your display and selected devices are available, then try again." = "Provjerite jesu li zaslon i odabrani uređaji dostupni, pa pokušajte ponovno.";
@@ -100,7 +100,7 @@
 "Dock" = "U Docku";
 "Done" = "Gotovo";
 "Double-click to rename" = "Dvaput kliknite za preimenovanje";
-"Download cancelled." = "Preuzimanje je poništeno.";
+"Download cancelled." = "Preuzimanje je otkazano.";
 "Download failed: %@" = "Preuzimanje nije uspjelo: %@";
 "Downloads and verifies a fresh copy of the model. The damaged copy is not used." = "Preuzima i provjerava novu kopiju modela. Oštećena kopija se ne koristi.";
 "Drag to move the camera bubble" = "Povucite da biste pomaknuli kružić kamere";
@@ -110,8 +110,8 @@
 "Export…" = "Eksportiraj…";
 "File %@ of %@" = "Datoteka %@ od %@";
 "Finish hands-free dictation on silence" = "Završi diktat bez držanja kad nastupi tišina";
-"Finish or cancel the current dictation first" = "Najprije završite ili poništite trenutačni diktat";
-"Finish or cancel the current dictation first." = "Najprije završite ili poništite trenutačni diktat.";
+"Finish or cancel the current dictation first" = "Najprije završite trenutačni diktat ili odustanite od njega";
+"Finish or cancel the current dictation first." = "Najprije završite trenutačni diktat ili odustanite od njega.";
 "Finish the current recording first. Relaunching now would end it." = "Najprije završite trenutačno snimanje. Ponovno pokretanje sada bi ga prekinulo.";
 "Finished text is pasted through the clipboard; its previous contents are restored shortly afterward." = "Gotov tekst lijepi se putem međuspremnika; njegov se prethodni sadržaj ubrzo vraća.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Oslobađa prostor na disku. Diktat ne radi dok se model ponovno ne preuzme.";
@@ -209,7 +209,7 @@
 "Position" = "Položaj";
 "Preparing the audio" = "Priprema zvuka";
 "Press keys" = "Pritisnite tipke";
-"Press the keys you want. Escape cancels, Delete removes it." = "Pritisnite željene tipke. Escape poništava, Delete uklanja prečac.";
+"Press the keys you want. Escape cancels, Delete removes it." = "Pritisnite željene tipke. Escape za odustajanje, Delete za uklanjanje prečaca.";
 "Press this shortcut to start or stop a recording" = "Ovaj prečac pokreće ili zaustavlja snimanje";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Pritisak na 🌐 već pokreće %@ – diktat i ta radnja pokretat će se zajedno. Za promjenu: Postavke sustava → Tipkovnica → „Pritisnite tipku 🌐 za”. %@";
 "Privacy" = "Privatnost";
@@ -303,7 +303,7 @@
 "The dictionary file couldn't be read." = "Datoteku rječnika nije moguće pročitati.";
 "The dictionary wasn't saved: %@" = "Rječnik nije spremljen: %@";
 "The download didn't match its checksums: %@" = "Preuzete datoteke ne odgovaraju kontrolnim zbrojevima: %@";
-"The export was cancelled." = "Eksportiranje je poništeno.";
+"The export was cancelled." = "Eksportiranje je otkazano.";
 "The file couldn't be opened." = "Datoteku nije moguće otvoriti.";
 "The file couldn't be opened: %@" = "Datoteku nije moguće otvoriti: %@";
 "The key you hold down while dictating" = "Tipka koju držite dok diktirate";
@@ -597,7 +597,7 @@
 "Hold to talk" = "Držite za govor";
 "Hold %@, speak, and let go. Your words land at the cursor in any app that accepts text." = "Držite %@, govorite i pustite. Riječi stižu na mjesto kursora u svakoj aplikaciji koja prima tekst.";
 "Hands-free mode" = "Način bez držanja";
-"Cancel anytime" = "Poništite kad god želite";
+"Cancel anytime" = "Odustanite kad god želite";
 "Live preview, clipboard, and waiting words" = "Pregled uživo, međuspremnik i riječi na čekanju";
 "Live preview and panel placement" = "Pregled uživo i položaj panela";
 "Your clipboard comes back" = "Međuspremnik se vraća";
@@ -728,8 +728,8 @@
 "Another language" = "Drugi jezik";
 "App language" = "Jezik aplikacije";
 "Apps and editing by voice" = "Aplikacije i uređivanje glasom";
-"Cancel dictation" = "Poništi diktat";
-"Cancel download" = "Poništi preuzimanje";
+"Cancel dictation" = "Odustani od diktata";
+"Cancel download" = "Odustani od preuzimanja";
 "Check now" = "Provjeri sada";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Provjerava jednom dnevno. Provjera šalje verziju aplikacije i vašu IP adresu, ništa drugo. Isključite za zaustavljanje zakazanog mrežnog prometa.";
 "Clean-up" = "Čišćenje";
@@ -750,7 +750,7 @@
 "Delete the speech model?" = "Obrisati govorni model?";
 "Delete voice profile" = "Obriši glasovni profil";
 "Deleting speech model" = "Brisanje govornog modela";
-"Dictation cancelled." = "Diktat je poništen.";
+"Dictation cancelled." = "Diktat je otkazan.";
 "Dictation received from iPhone and copied. Press %@ to paste." = "Diktat je primljen s iPhonea i kopiran. Pritisnite %@ za lijepljenje.";
 "Dictation received from iPhone." = "Diktat je primljen s iPhonea.";
 "Didn’t paste while typing is protected." = "Nije zalijepljeno jer je unos zaštićen.";
@@ -768,7 +768,7 @@
 "Getting ready · %@ s" = "Priprema · %@ s";
 "Hears you, not the room." = "Čuje vas, ne prostoriju.";
 "How Ramble works" = "Kako Ramble radi";
-"How to start, lock, and cancel a dictation" = "Kako započeti, zaključati i poništiti diktat";
+"How to start, lock, and cancel a dictation" = "Kako započeti i zaključati diktat te odustati od njega";
 "Identify speakers" = "Prepoznaj govornike";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ako je pristup uključen u Postavkama, a ponovni pokušaj ne pomaže, zatvorite i ponovno otvorite Ramble.";
 "Import audio or video…" = "Importiraj zvuk ili video…";
@@ -835,7 +835,7 @@
 "Relaunch Ramble" = "Ponovno pokreni Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Uklanja stari unos aplikacije Ramble u Pristupačnosti i ponovno pokreće aplikaciju.";
 "Removing the old entry and relaunching Ramble." = "Uklanjanje starog unosa i ponovno pokretanje aplikacije Ramble.";
-"Rename speaker or remember this voice locally" = "Preimenuj govornika ili spremi lokalni otisak glasa";
+"Rename speaker or remember this voice locally" = "Preimenuj govornika ili zapamti ovaj glas lokalno";
 "Reset Ramble’s access and relaunch" = "Resetiraj pristup i ponovno pokreni Ramble";
 "Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Odmah nakon lijepljenja Ramble vraća sve što je bilo u međuspremniku, uključujući slike. Izdiktirani tekst ne ide u Univerzalni međuspremnik ni u upravitelje međuspremnika.";
 "Rule-based Clean-up, never AI rewriting" = "Čišćenje po pravilima, nikad AI prepravljanje";
@@ -1063,7 +1063,7 @@
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Preuzmite hebrejski u Postavkama, u odjeljku O aplikaciji. Kad je tipkovnica Maca postavljena na hebrejski, Ramble automatski sluša hebrejski i vraća se kad promijenite tipkovnicu.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "U Postavkama, u odjeljku Integracije, instalirajte alat za naredbeni redak da biste zvučne datoteke transkribirali u običan tekst, JSON s vremenskim oznakama riječi ili titlove SRT i VTT, ili pokrenite --diarize za oznake govornika.";
 "Every microphone" = "Svaki mikrofon";
-"Teach your voice once. Voice Lock knows it on every microphone." = "Nauči Ramble svoj glas jednom. Voice Lock ga prepoznaje na svakom mikrofonu.";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Naučite Ramble svoj glas samo jednom. Voice Lock ga prepoznaje na svakom mikrofonu.";
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Prebacujte se između mikrofona Maca, slušalica AirPods ili USB mikrofona izravno iz trake s izbornicima, bez otvaranja Postavki.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pritišće Return nakon lijepljenja u terminalima. Druge aplikacije možete uključiti u Postavkama, u odjeljku Integracije.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Povežite kratku frazu, npr. „moj kalendar” ili „adresa za dostavu”, s točnim linkom, e-mail adresom ili blokom teksta. Isječci se umeću bez interneta.";

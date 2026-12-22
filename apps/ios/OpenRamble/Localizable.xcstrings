@@ -8958,7 +8958,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poništi"
+            "value": "Odustani"
           }
         },
         "hu": {
@@ -17388,7 +17388,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Готово. Вернитесь в приложение — текст уже на клавиатуре."
+            "value": "Готово. Вернитесь в приложение — текст уже на клавиатуре."
           }
         },
         "sk": {
@@ -17412,7 +17412,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Готово. Поверніться у свою програму — текст уже на клавіатурі."
+            "value": "Готово. Поверніться у свою програму — текст уже на клавіатурі."
           }
         }
       }
@@ -31202,7 +31202,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тут зберігаються лише числа, а не ваші слова. Заощаджений час — приблизна оцінка порівняно з набором 53 слів за хвилину."
+            "value": "Тут зберігаються лише числа, а не ваші слова. Заощаджений час — приблизна оцінка порівняно з набором 53 слів за хвилину."
           }
         }
       }
@@ -39416,7 +39416,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se alt hvad Ramble kan"
+            "value": "Se alt, hvad Ramble kan"
           }
         },
         "de": {
@@ -39446,7 +39446,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vaata kõike, mida Ramble suudab"
+            "value": "Vaadake kõike, mida Ramble suudab"
           }
         },
         "fi": {
@@ -47351,7 +47351,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δίδαξε τη φωνή σου μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο."
+            "value": "Μάθετε στο Ramble τη φωνή σας μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο."
           }
         },
         "es": {
@@ -47387,7 +47387,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauči Ramble svoj glas jednom. Voice Lock ga prepoznaje na svakom mikrofonu."
+            "value": "Naučite Ramble svoj glas samo jednom. Voice Lock ga prepoznaje na svakom mikrofonu."
           }
         },
         "hu": {
@@ -47405,19 +47405,19 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Išmokyk Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną."
+            "value": "Išmokykite Ramble atpažinti jūsų balsą vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iemāci Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā."
+            "value": "Iemāciet Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għallem leħnek lil Ramble darba biss. Voice Lock jagħrfu fuq kull mikrofonu."
+            "value": "Għallem lil Ramble leħnek darba biss. Voice Lock jagħrfu fuq kull mikrofonu."
           }
         },
         "nl": {
@@ -47441,7 +47441,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învață-l pe Ramble vocea ta o singură dată. Voice Lock o recunoaște la orice microfon."
+            "value": "Învățați-l pe Ramble vocea dvs. o singură dată. Voice Lock o recunoaște la orice microfon."
           }
         },
         "ru": {
@@ -47459,7 +47459,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble nauči svojega glasu enkrat. Voice Lock ga prepozna na vsakem mikrofonu."
+            "value": "Naučite Ramble svojega glasu samo enkrat. Voice Lock ga prepozna na vsakem mikrofonu."
           }
         },
         "sv": {
@@ -49401,7 +49401,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preuzimanje je poništeno."
+            "value": "Preuzimanje je otkazano."
           }
         },
         "hu": {

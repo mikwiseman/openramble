@@ -835,7 +835,7 @@
 "Relaunch Ramble" = "Genstart Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Fjerner Rambles gamle post under Tilgængelighed og genstarter appen.";
 "Removing the old entry and relaunching Ramble." = "Fjerner den gamle post og genstarter Ramble.";
-"Rename speaker or remember this voice locally" = "Omdøb taler, eller gem stemmeaftryk lokalt";
+"Rename speaker or remember this voice locally" = "Omdøb taleren, eller husk stemmen lokalt";
 "Reset Ramble’s access and relaunch" = "Nulstil Rambles adgang, og genstart";
 "Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Lige efter indsættelsen gendanner Ramble det, der lå i udklipsholderen, også billeder. Dikteret tekst holdes uden for Universel udklipsholder og programmer til udklipsholderen.";
 "Rule-based Clean-up, never AI rewriting" = "Oprydning efter regler, aldrig omskrivning med AI";
@@ -945,7 +945,7 @@
 "Change key" = "Skift tast";
 "Ramble can type for you" = "Ramble kan skrive for dig";
 "Not in the list?" = "Ikke på listen?";
-"See everything Ramble can do" = "Se alt hvad Ramble kan";
+"See everything Ramble can do" = "Se alt, hvad Ramble kan";
 "Still recording?" = "Optager du stadig?";
 "Keep going" = "Fortsæt";
 "Recording stopped after a quiet stretch" = "Optagelsen stoppede efter lang tids stilhed";

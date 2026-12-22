@@ -26,7 +26,7 @@
 "Activate, then press the keys you want" = "Активируйте поле и нажмите нужные клавиши";
 "Add" = "Добавить";
 "Add a space after each dictation" = "Добавлять пробел после диктовки";
-"Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Добавьте ⌘, ⌃ или ⌥ — обычная клавиша будет срабатывать при наборе текста.";
+"Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Добавьте ⌘, ⌃ или ⌥ — обычная клавиша будет срабатывать при наборе текста.";
 "Allow camera access" = "Разрешите доступ к камере";
 "Allow in Settings" = "Разрешите в Настройках";
 "Allow microphone access" = "Разрешите доступ к микрофону";
@@ -34,7 +34,7 @@
 "Allow the microphone to record." = "Разрешите доступ к микрофону для записи.";
 "Apple's built-in dictation" = "встроенную диктовку Apple";
 "Ask on start" = "Запрос при запуске";
-"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Автоматическое восстановление звука отключено после ошибки хранилища. Выберите в меню «Восстановление выключено: показать файлы…»: записи с неопределённым состоянием оставлены без изменений — они не удалены и не импортированы.";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Автоматическое восстановление звука отключено после ошибки хранилища. Выберите в меню «Восстановление выключено: показать файлы…»: записи с неопределённым состоянием оставлены без изменений — они не удалены и не импортированы.";
 "Back" = "Назад";
 "Bottom" = "Внизу";
 "Bubble off" = "Камера выключена";
@@ -106,7 +106,7 @@
 "Drag to move the camera bubble" = "Перетащите кружок с камерой";
 "Ends the recording and keeps it" = "Завершает и сохраняет запись";
 "Everything recorded so far will be kept." = "Всё, что уже записано, будет сохранено.";
-"Everything stays on this Mac. Nothing is uploaded, and no other app is told you are recording. In many places recording a conversation without everyone's consent is illegal; asking is your responsibility." = "Всё остаётся на этом Mac. Звук никуда не загружается, а другие приложения не получают уведомление о записи. Во многих странах записывать разговор без согласия участников незаконно. Получить согласие — ваша ответственность.";
+"Everything stays on this Mac. Nothing is uploaded, and no other app is told you are recording. In many places recording a conversation without everyone's consent is illegal; asking is your responsibility." = "Всё остаётся на этом Mac. Звук никуда не загружается, а другие приложения не получают уведомление о записи. Во многих странах записывать разговор без согласия участников незаконно. Получить согласие — ваша ответственность.";
 "Export…" = "Экспорт…";
 "File %@ of %@" = "Файл %@ из %@";
 "Finish hands-free dictation on silence" = "Завершать диктовку по тишине";
@@ -209,7 +209,7 @@
 "Position" = "Позиция";
 "Preparing the audio" = "Подготовка звука";
 "Press keys" = "Нажмите клавиши";
-"Press the keys you want. Escape cancels, Delete removes it." = "Нажмите нужные клавиши. Escape — отмена, Delete — удаление.";
+"Press the keys you want. Escape cancels, Delete removes it." = "Нажмите нужные клавиши. Escape — отмена, Delete — удаление.";
 "Press this shortcut to start or stop a recording" = "Эта комбинация начинает или останавливает запись";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Нажатие 🌐 уже вызывает %@. Диктовка и это действие сработают вместе. Изменить назначение можно в Системных настройках → Клавиатура → «Нажатие клавиши 🌐». %@";
 "Privacy" = "Приватность";
@@ -297,7 +297,7 @@
 "The app has no bundle identifier." = "У приложения нет идентификатора пакета.";
 "The audio and transcript are still available." = "Звук и расшифровка по-прежнему доступны.";
 "The audio file could not be written. %@" = "Не удалось сохранить звуковой файл. %@";
-"The audio is complete; the transcript is not." = "Звук сохранён полностью, текст — частично.";
+"The audio is complete; the transcript is not." = "Звук сохранён полностью, текст — частично.";
 "The dictionary can't be edited until the previous data has been read" = "Словарь нельзя редактировать, пока прежние данные не прочитаны";
 "The dictionary couldn't be exported: %@" = "Не удалось экспортировать словарь: %@";
 "The dictionary file couldn't be read." = "Не удалось прочитать файл словаря.";
@@ -323,7 +323,7 @@
 "The recording could not be read. %@" = "Не удалось прочитать запись. %@";
 "The recording ended but couldn't be filed: %@" = "Запись завершена, но её не удалось сохранить: %@";
 "The recording is in an unexpected format." = "Неожиданный формат записи.";
-"The replacement dictionary couldn't be read, so it can't be edited. The previous data is preserved — nothing is lost." = "Не удалось прочитать словарь замен, поэтому его нельзя редактировать. Прежние данные сохранены — ничего не потеряно.";
+"The replacement dictionary couldn't be read, so it can't be edited. The previous data is preserved — nothing is lost." = "Не удалось прочитать словарь замен, поэтому его нельзя редактировать. Прежние данные сохранены — ничего не потеряно.";
 "The replacement dictionary was written by a newer version of the app (format %@). It can't be edited so that version's data isn't lost." = "Словарь замен создан в более новой версии приложения (формат %@). Редактирование недоступно, чтобы не повредить данные.";
 "The rest of this recording is being transcribed. The audio is complete." = "Остаток записи ещё расшифровывается. Звук сохранён полностью.";
 "The speech model isn't ready yet." = "Речевая модель ещё не готова.";
@@ -378,7 +378,7 @@
 "Your microphone went quiet." = "Звук микрофона пропал.";
 "Your transcript appears here as you speak." = "Текст появляется здесь, пока вы говорите.";
 "Your voice" = "Ваш голос";
-"Your words are waiting, not lost." = "Ваши слова ждут — они не потеряны.";
+"Your words are waiting, not lost." = "Ваши слова ждут — они не потеряны.";
 "a system action" = "системное действие";
 "input source switching" = "переключение источника ввода";
 "other side via %@" = "собеседники через %@";
@@ -482,7 +482,7 @@
 "Remove" = "Удалить";
 "Downloads about %@ MB. Dictation keeps working meanwhile." = "Будет скачано около %@ МБ. Диктовка при этом работает.";
 "Frees up disk space. Dictation in other languages is not affected." = "Освобождает место на диске. На диктовку на других языках это не влияет.";
-"The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Необязательная модель иврита — Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, лицензия CC BY 4.0, обучена на аудио ivrit.ai. Конвертация в GGUF — vladkens.";
+"The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Необязательная модель иврита — Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, лицензия CC BY 4.0, обучена на аудио ivrit.ai. Конвертация в GGUF — vladkens.";
 "Remove Hebrew?" = "Удалить иврит?";
 "Dictation in other languages keeps working. Getting Hebrew back is another %@ MB over the network." = "Диктовка на других языках продолжит работать. Чтобы вернуть иврит, придётся снова скачать %@ МБ.";
 "Didn't paste while typing is protected. Your words are waiting." = "Не вставилось, пока ввод защищён. Слова ждут.";
@@ -682,10 +682,10 @@
 "heard as" = "слышится как";
 "Delete word “%@”" = "Удалить слово «%@»";
 "Remove variant “%@”" = "Удалить вариант «%@»";
-"Text only — replaces exact matches without guiding speech recognition" = "Только текст — заменяет точные совпадения, не влияя на распознавание речи";
+"Text only — replaces exact matches without guiding speech recognition" = "Только текст — заменяет точные совпадения, не влияя на распознавание речи";
 "Word “%@”" = "Слово «%@»";
 "Word “%@”, heard as %@" = "Слово «%@», слышится как %@";
-"Word “%@”, heard as %@, text only — not used to help recognition" = "Слово «%@», слышится как %@. Только текст — не помогает распознаванию";
+"Word “%@”, heard as %@, text only — not used to help recognition" = "Слово «%@», слышится как %@. Только текст — не помогает распознаванию";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Не удалось открыть выбранный файл.";
@@ -941,7 +941,7 @@
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock будет выключен, пока вы снова не научите Ramble узнавать ваш голос.";
 "Try it." = "Попробуйте.";
 "One %@ MB download. No account." = "Одна загрузка %@ МБ. Без аккаунта.";
-"Hold %@ and talk. Let go, and your words are typed." = "Зажмите %@ и говорите. Отпустите — и текст появится.";
+"Hold %@ and talk. Let go, and your words are typed." = "Зажмите %@ и говорите. Отпустите — и текст появится.";
 "Change key" = "Сменить клавишу";
 "Ramble can type for you" = "Ramble может печатать за вас";
 "Not in the list?" = "Нет в списке?";

@@ -835,7 +835,7 @@
 "Relaunch Ramble" = "Znova zaženi Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Odstrani stari vnos aplikacije Ramble v Dostopnosti in znova zažene aplikacijo.";
 "Removing the old entry and relaunching Ramble." = "Odstranjevanje starega vnosa in ponovni zagon aplikacije Ramble.";
-"Rename speaker or remember this voice locally" = "Preimenuj govorca ali shrani lokalni glasovni odtis";
+"Rename speaker or remember this voice locally" = "Preimenuj govorca ali si zapomni ta glas lokalno";
 "Reset Ramble’s access and relaunch" = "Ponastavi dostop in znova zaženi Ramble";
 "Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Takoj po lepljenju Ramble obnovi vse, kar je bilo v odložišču, tudi slike. Narekovano besedilo ne pride v Univerzalno odložišče in upravitelje odložišča.";
 "Rule-based Clean-up, never AI rewriting" = "Čiščenje po pravilih, nikoli preoblikovanje z UI";
@@ -1063,7 +1063,7 @@
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hebrejščino prenesite v Nastavitvah v razdelku O aplikaciji. Ko je tipkovnica Maca nastavljena na hebrejščino, Ramble samodejno posluša v hebrejščini in preklopi nazaj, ko zamenjate tipkovnico.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "V Nastavitvah v razdelku Integracije namestite orodje za ukazno vrstico, s katerim zvočne datoteke prepišete v navadno besedilo, JSON s časovnimi oznakami besed ali podnapise SRT ali VTT, z --diarize pa dobite oznake govorcev.";
 "Every microphone" = "Vsak mikrofon";
-"Teach your voice once. Voice Lock knows it on every microphone." = "Ramble nauči svojega glasu enkrat. Voice Lock ga prepozna na vsakem mikrofonu.";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Naučite Ramble svojega glasu samo enkrat. Voice Lock ga prepozna na vsakem mikrofonu.";
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Preklapljajte med mikrofonom Maca, slušalkami AirPods ali mikrofonom USB neposredno v menijski vrstici, ne da bi odprli Nastavitve.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Po lepljenju pritisne Return v terminalih. Druge aplikacije lahko vklopite v Nastavitvah v razdelku Integracije.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Kratko frazo, na primer „moj koledar“ ali „naslov za dostavo“, povežite z natančno povezavo, e-poštnim naslovom ali blokom besedila. Izrezki se razširijo brez povezave.";

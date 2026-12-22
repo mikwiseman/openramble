@@ -9,7 +9,7 @@
 "not your microphone" = "bez vašeg mikrofona";
 "nothing arriving" = "zvuk ne stiže";
 "Pasted" = "Zalijepljeno";
-"Press Escape to cancel" = "Pritisnite Escape za poništavanje";
+"Press Escape to cancel" = "Pritisnite Escape za odustajanje";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Preuzmi · %@ MB";
