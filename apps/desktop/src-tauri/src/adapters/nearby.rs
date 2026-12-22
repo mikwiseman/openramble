@@ -11,12 +11,12 @@
 //! frame is ever written in a log.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mdns_sd::{IfKind, ServiceDaemon, ServiceEvent, ServiceInfo};
 use ramble_sync::{Event, SERVICE};
@@ -25,6 +25,8 @@ const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 /// Longer than the longest wait anyone asks for.
 const SILENT_FOR: Duration = Duration::from_secs(240);
+/// How soon a line that was cut is let go.
+const LETS_GO_WITHIN: Duration = Duration::from_millis(100);
 /// Enough for a household. A stranger who opens many gets fewer: the circle
 /// cuts one off when there are too many that it does not know.
 const MOST_AT_ONCE: usize = 8;
@@ -299,7 +301,14 @@ fn talk(
     } = line;
     let (calls, listener) = (Arc::clone(calls), Arc::clone(listener));
     std::thread::spawn(move || {
-        let reader = connect().and_then(|stream| Some((stream.try_clone().ok()?, stream)));
+        let is_cut = Arc::new(AtomicBool::new(false));
+        let hear = |stream: &TcpStream| {
+            Some(Ear {
+                stream: stream.try_clone().ok()?,
+                is_cut: Arc::clone(&is_cut),
+            })
+        };
+        let reader = connect().and_then(|stream| Some((hear(&stream)?, stream)));
         let Some((mut reader, mut stream)) = reader else {
             hold(&calls).remove(&call);
             listener(Event::Closed { call });
@@ -307,7 +316,7 @@ fn talk(
         };
         let _ = stream.set_nodelay(true);
         let _ = stream.set_write_timeout(Some(ANSWER_WITHIN));
-        let _ = stream.set_read_timeout(Some(SILENT_FOR));
+        let _ = stream.set_read_timeout(Some(LETS_GO_WITHIN));
         let is_over = Arc::new(AtomicBool::new(false));
         let (ear, silence) = channel::<()>();
         let (hears, lines) = (Arc::clone(&is_over), Arc::clone(&calls));
@@ -341,12 +350,38 @@ fn talk(
         };
         hold(&calls).remove(&call);
         is_over.store(true, Ordering::Relaxed);
+        is_cut.store(end == Shutdown::Both, Ordering::Relaxed);
         let _ = stream.shutdown(end);
         // The other device closes its side when it has read everything. One
         // that does not is not waited for.
         let _ = silence.recv_timeout(ANSWER_WITHIN);
+        is_cut.store(true, Ordering::Relaxed);
         let _ = stream.shutdown(Shutdown::Both);
     });
+}
+
+/// Hears what comes on a line until that is cut. Windows does not wake somebody
+/// who waits for bytes when the line is closed, and a stranger who says nothing
+/// would keep their place.
+struct Ear {
+    stream: TcpStream,
+    is_cut: Arc<AtomicBool>,
+}
+
+impl Read for Ear {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        let since = Instant::now();
+        loop {
+            let read = self.stream.read(bytes);
+            let is_early = read.as_ref().is_err_and(|error| {
+                matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+            }) && !self.is_cut.load(Ordering::Relaxed)
+                && since.elapsed() < SILENT_FOR;
+            if !is_early {
+                return read;
+            }
+        }
+    }
 }
 
 fn write_frame(to: &mut impl Write, frame: &[u8]) -> std::io::Result<()> {
@@ -360,7 +395,7 @@ fn read_frame(from: &mut impl Read, longest: &AtomicUsize) -> std::io::Result<Ve
     from.read_exact(&mut length)?;
     let length = u32::from_be_bytes(length) as usize;
     if length > longest.load(Ordering::Relaxed) {
-        return Err(std::io::ErrorKind::InvalidData.into());
+        return Err(ErrorKind::InvalidData.into());
     }
     // Grows as the bytes come, so a length alone takes no memory.
     let mut frame = Vec::new();
@@ -368,7 +403,7 @@ fn read_frame(from: &mut impl Read, longest: &AtomicUsize) -> std::io::Result<Ve
     if frame.len() == length {
         Ok(frame)
     } else {
-        Err(std::io::ErrorKind::UnexpectedEof.into())
+        Err(ErrorKind::UnexpectedEof.into())
     }
 }
 
