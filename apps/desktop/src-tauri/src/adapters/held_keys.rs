@@ -10,6 +10,11 @@ use rdev::Key;
 /// So many answers of "up", one after another, are a release.
 const UPS: u8 = 2;
 
+/// After so many the system will not say that a key is down, and it is not
+/// asked about any more: nothing may be asked all night because the screen was
+/// locked with the Windows key.
+const NEVER_DOWN: u8 = 10;
+
 struct Held {
     key: Key,
     /// The system has said itself that this key is down. Until then its "up"
@@ -47,13 +52,17 @@ impl HeldKeys {
             if is_down(held.key) {
                 held.seen_down = true;
                 held.ups = 0;
-            } else if held.seen_down {
+            } else {
                 held.ups += 1;
             }
         }
-        let gone = self.0.iter().filter(|held| held.ups >= UPS);
+        let gone = self
+            .0
+            .iter()
+            .filter(|held| held.seen_down && held.ups >= UPS);
         let gone = gone.map(|held| held.key).collect();
-        self.0.retain(|held| held.ups < UPS);
+        let enough = |held: &Held| if held.seen_down { UPS } else { NEVER_DOWN };
+        self.0.retain(|held| held.ups < enough(held));
         gone
     }
 }
@@ -92,11 +101,12 @@ mod tests {
     fn a_key_the_system_never_saw_down_is_left_to_its_own_release() {
         let mut keys = HeldKeys::default();
         keys.heard(KEY, true);
+        assert_eq!(keys.let_go(|_| false), []);
+        assert!(!keys.is_empty(), "the state may only be late");
         for _ in 0..50 {
             assert_eq!(keys.let_go(|_| false), []);
         }
-        keys.heard(KEY, false);
-        assert!(keys.is_empty());
+        assert!(keys.is_empty(), "nothing is asked for ever");
     }
 
     #[test]

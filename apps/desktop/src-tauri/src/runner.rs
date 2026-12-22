@@ -455,7 +455,7 @@ mod tests {
             copy,
             types_for_you: true,
         });
-        assert!(!dictation.land("Ship it Friday.".into(), kept_nowhere_else, None));
+        assert!(!dictation.land("Ship it Friday.".into(), |_| !kept_nowhere_else, None));
         dictation.delivery.paste = retry;
         let dictation = Arc::new(dictation);
 

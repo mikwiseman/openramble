@@ -2687,16 +2687,23 @@
         }
         document.querySelectorAll("[data-stalled]").forEach((node) => show(node, stalled));
       }
-      setInterval(() => {
-        if (!say || !downloading) return;
+      // Runs only while something is downloaded: this page lives all day.
+      let stalledClock = null;
+      function watchDownload() {
+        if (!downloading) {
+          clearInterval(stalledClock);
+          stalledClock = null;
+          return;
+        }
         paintStalled();
         paintStageStatus();
         if (onboarding()) renderWizard();
-      }, 1000);
+      }
 
       async function startDownload() {
         if (downloading) return;
         downloading = true;
+        stalledClock ??= setInterval(watchDownload, 1000);
         modelReport = { ...modelReport, problem: false, detail: { id: "voice.downloading" } };
         lastBytesAt = performance.now();
         downloaded = null;
@@ -3267,16 +3274,24 @@
       }
       const historySays = (problem) => complain("history-problem", problem);
 
-      setInterval(() => {
-        if (say && meetingStatus.state === "recording") paintMeetingControls();
-      }, 1000);
+      // The same: a second hand only for a recording that runs.
+      let meetingClock = null;
+      function watchMeeting() {
+        paintMeetingControls();
+        if (meetingStatus.state === "recording") {
+          meetingClock ??= setInterval(watchMeeting, 1000);
+        } else {
+          clearInterval(meetingClock);
+          meetingClock = null;
+        }
+      }
 
       async function refreshMeetingStatus() {
         try {
           meetingStatus = await invoke("meeting_status");
           meetingStartedAtMs =
             meetingStatus.state === "recording" ? performance.now() - (meetingStatus.elapsedSeconds || 0) * 1000 : 0;
-          paintMeetingControls();
+          watchMeeting();
         } catch {}
       }
 
