@@ -25,11 +25,7 @@ data class SettingsState(
     val onboardingCompleted: Boolean = false,
     val firstRunStep: String? = null,
     val autoCopy: Boolean = true,
-    val proseMode: Boolean = true,
-    val spokenCorrections: Boolean = true,
-    val includeStarterDictionary: Boolean = true,
     val voiceLockEnabled: Boolean = false,
-    val showRecentDictationsOnKeyboard: Boolean = false,
     val coverHistoryText: Boolean = false,
     val showWordsWhileTalking: Boolean = true,
     val keepDictations: KeepDictations = KeepDictations.FOREVER,
@@ -52,11 +48,7 @@ class AppSettings(context: Context) {
         onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING, false),
         firstRunStep = prefs.getString(KEY_FIRST_RUN_STEP, null),
         autoCopy = prefs.getBoolean(KEY_AUTO_COPY, true),
-        proseMode = prefs.getBoolean(KEY_PROSE_MODE, true),
-        spokenCorrections = prefs.getBoolean(KEY_SPOKEN_CORRECTIONS, true),
-        includeStarterDictionary = prefs.getBoolean(KEY_STARTER_DICT, true),
         voiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK, false),
-        showRecentDictationsOnKeyboard = prefs.getBoolean(KEY_KEYBOARD_RECENT, false),
         coverHistoryText = prefs.getBoolean(KEY_COVER_HISTORY, false),
         showWordsWhileTalking = prefs.getBoolean(KEY_SHOW_WORDS, true),
         keepDictations = KeepDictations.fromKey(prefs.getString(KEY_KEEP_DICTATIONS, null)),
@@ -89,29 +81,9 @@ class AppSettings(context: Context) {
         it.copy(autoCopy = enabled)
     }
 
-    fun setProseMode(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_PROSE_MODE, enabled).apply()
-        it.copy(proseMode = enabled)
-    }
-
-    fun setSpokenCorrections(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_SPOKEN_CORRECTIONS, enabled).apply()
-        it.copy(spokenCorrections = enabled)
-    }
-
-    fun setIncludeStarterDictionary(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_STARTER_DICT, enabled).apply()
-        it.copy(includeStarterDictionary = enabled)
-    }
-
     fun setVoiceLockEnabled(enabled: Boolean) = update {
         prefs.edit().putBoolean(KEY_VOICE_LOCK, enabled).apply()
         it.copy(voiceLockEnabled = enabled)
-    }
-
-    fun setShowRecentDictationsOnKeyboard(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_KEYBOARD_RECENT, enabled).apply()
-        it.copy(showRecentDictationsOnKeyboard = enabled)
     }
 
     fun setCoverHistoryText(enabled: Boolean) = update {
@@ -162,11 +134,7 @@ class AppSettings(context: Context) {
         private const val KEY_ONBOARDING = "onboarding_completed"
         private const val KEY_FIRST_RUN_STEP = "first_run_step"
         private const val KEY_AUTO_COPY = "auto_copy"
-        private const val KEY_PROSE_MODE = "prose_mode"
-        private const val KEY_SPOKEN_CORRECTIONS = "spoken_corrections"
-        private const val KEY_STARTER_DICT = "include_starter_dictionary"
         private const val KEY_VOICE_LOCK = "voice_lock_enabled"
-        private const val KEY_KEYBOARD_RECENT = "show_recent_dictations_on_keyboard"
         private const val KEY_COVER_HISTORY = "cover_history_text"
         private const val KEY_SHOW_WORDS = "show_words_while_talking"
         private const val KEY_APPEARANCE = "appearance"

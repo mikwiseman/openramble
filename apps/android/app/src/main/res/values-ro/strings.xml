@@ -7,7 +7,6 @@
     <string name="action_done">Gata</string>
     <string name="action_delete">Ștergeți</string>
     <string name="action_remove">Eliminați</string>
-    <string name="action_import">Importați</string>
     <string name="action_try_again">Încercați din nou</string>
     <string name="action_copy">Copiați</string>
     <string name="action_copied">Copiat</string>
@@ -85,24 +84,15 @@
     <string name="take_delete_body">Cuvintele și înregistrarea vor fi eliminate de pe acest telefon.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Tastatură vocală</string>
     <string name="settings_keyboard_name">Tastatura Ramble</string>
     <string name="settings_keyboard_on">Activată. Schimbați tastatura în orice aplicație ca să dictați fără internet.</string>
     <string name="settings_keyboard_off">Activați-o în setările de tastatură Android ca să dictați în orice aplicație.</string>
-    <string name="settings_switch_keyboard">Schimbați tastatura</string>
     <string name="words_title">Dicționar</string>
     <string name="settings_section_dictation">Dictare</string>
     <string name="settings_auto_copy">Copiază fiecare dictare</string>
     <string name="settings_auto_copy_note">O copiază când este gata. Clipboardul rămâne pe acest telefon.</string>
-    <string name="settings_paragraphs">Paragrafe și liste dictate</string>
-    <string name="settings_paragraphs_note">O pauză lungă după o propoziție începe un paragraf nou. În engleză sau în rusă puteți spune și „new paragraph” sau „bullet point” (în rusă, „новый абзац” sau „новый пункт”).</string>
-    <string name="settings_corrections">Corecturi rostite</string>
-    <string name="settings_corrections_note">Spuneți „scratch that” ca să anulați propoziția dinainte. În rusă, spuneți „отмени последнее”. Funcționează pentru vorbirea în engleză și în rusă.</string>
-    <string name="settings_starter">Dicționar de bază pentru programatori</string>
-    <string name="settings_starter_note">Pentru vorbirea în rusă: scrie termeni de programare precum pull request și deploy așa cum se scriu în engleză.</string>
     <string name="settings_section_model">Model de vorbire</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Funcționează fără internet.</string>
     <string name="settings_remove_model">Șterge modelul vocal…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d dictare salvată pe acest telefon</item>
@@ -117,7 +107,6 @@
     <string name="settings_remove_model_body">Eliberează %1$d MB. Îl puteți descărca din nou oricând.</string>
     <string name="settings_section_language">Limba aplicației</string>
     <string name="language_note">Aceasta este limba aplicației. Nu schimbă limba în care dictați.</string>
-    <string name="settings_section_about">Confidențialitate și despre aplicație</string>
     <string name="settings_walkthrough">Arată Bun venit din nou…</string>
     <string name="settings_privacy_policy">Politica de confidențialitate</string>
     <string name="settings_licences">Licențe open source</string>
@@ -136,8 +125,7 @@
     <string name="guide_words_body">Fiecare dictare își păstrează înregistrarea pe acest telefon până când o ștergeți. Deschideți o dictare și atingeți orice cuvânt ca să auziți înregistrarea din acel moment.</string>
     <string name="guide_share_title">Distribuiți mesaje vocale</string>
     <string name="guide_share_body">Distribuiți un mesaj vocal sau un videoclip din Telegram, WhatsApp sau Files către Ramble, iar cuvintele lui sunt transcrise pe acest telefon, fără internet.</string>
-    <string name="guide_sync_title">Dicționar și sincronizare</string>
-    <string name="guide_sync_body">Adaugă nume, termeni și fragmente în Setări, la Dicționar. Același fișier funcționează pe Mac și iPhone.</string>
+    <string name="guide_dictionary_body">Adaugă nume, termeni și fragmente în Setări, la Dicționar.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Continuați</string>
@@ -153,26 +141,19 @@
     <string name="first_run_sign_listening">Ascult</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Cuvinte (%1$d)</string>
-    <string name="words_tab_snippets">Fragmente (%1$d)</string>
+    <string name="words_tab_words">Cuvinte</string>
+    <string name="words_tab_snippets">Fragmente</string>
     <string name="words_written_placeholder">Scrie așa (de ex. Kubernetes)</string>
     <string name="words_spoken_placeholder">Auzit ca (opțional)</string>
     <string name="words_add_word">Adăugați cuvântul</string>
     <string name="words_trigger_placeholder">Fraza (ex. calendarul meu)</string>
     <string name="words_expansion_placeholder">Text sau link de inserat exact</string>
     <string name="words_add_snippet">Adăugați fragmentul</string>
-    <string name="words_import_json">Importați JSON</string>
-    <string name="words_paste_link">Inserați linkul</string>
-    <string name="words_export">Exportați</string>
-    <string name="words_copy_link">Copiați linkul</string>
-    <string name="words_link_copied">Linkul de sincronizare a fost copiat.</string>
     <string name="words_empty_words">Numele, acronimele și termenii de proiect pe care îi adăugați aici rămân pe acest telefon și ajută Ramble să-i scrie corect.</string>
     <string name="words_empty_snippets">Un fragment vocal transformă o frază scurtă rostită într-un link, o adresă sau un șablon exact.</string>
     <string name="words_heard_as">Auzit ca „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Eliminați %1$s</string>
-    <string name="words_import_link_title">Importați un link de sincronizare</string>
-    <string name="words_export_title">Exportați dicționarul</string>
     <string name="dictionary_nothing_new">Nimic nou. Fiecare frază este deja în dicționar.</string>
     <plurals name="dictionary_added">
         <item quantity="one">%1$d frază adăugată.</item>
@@ -191,23 +172,16 @@
     <string name="dictionary_link_unreadable">Linkul de sincronizare a dicționarului nu a putut fi citit.</string>
     <string name="dictionary_link_needs_newer">Acest link de dicționar necesită o versiune mai nouă de Ramble (formatul %1$d).</string>
     <string name="dictionary_link_too_large">Linkul de sincronizare a dicționarului este prea mare.</string>
-    <string name="dictionary_import_failed">Dicționarul nu a putut fi importat.</string>
-    <string name="dictionary_export_failed">Dicționarul nu a putut fi exportat.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Fragmente</string>
-    <string name="ime_recent">Recente</string>
     <string name="ime_tap_to_speak">Atinge și vorbește</string>
     <string name="ime_tap_download">Atingeți ca să descărcați modelul</string>
     <string name="ime_tap_allow_mic">Atingeți pentru acces la microfon</string>
-    <string name="ime_listening">Ascult · %1$s</string>
     <string name="ime_next_keyboard">Tastatura următoare</string>
     <string name="ime_undo">Anulați</string>
     <string name="ime_space">Spațiu</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Backspace</string>
-    <string name="ime_snippets_hint">Adăugați fragmente vocale în Ramble.</string>
-    <string name="ime_recent_hint">Aici apar dictările recente. Atingeți una ca s-o inserați.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Dictați</string>
@@ -244,9 +218,6 @@
     <string name="history_another_voice">Altă voce</string>
     <string name="settings_show_words">Arată cuvintele în timp ce vorbesc</string>
     <string name="settings_show_words_note">Cuvintele acestei dictări pe măsură ce le spui.</string>
-    <string name="settings_keyboard_recent">Arată dictările recente pe tastatură</string>
-    <string name="settings_keyboard_recent_note">Oricine îți vede tastatura le poate vedea.</string>
-    <string name="settings_section_privacy">Confidențialitate</string>
     <string name="settings_cover_history">Acoperă textul în Istoric</string>
     <string name="settings_cover_history_note">Textul rămâne acoperit până când îl ceri.</string>
     <string name="settings_keep_dictations">Păstrează dictările</string>
@@ -281,8 +252,6 @@
     <string name="teach_phone_mic">Microfonul telefonului</string>
     <string name="teach_privacy">Profilul tău vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl poți șterge din Setări.</string>
     <string name="action_download">Descarcă</string>
-    <string name="first_run_wave_you">tu</string>
-    <string name="first_run_wave_around">în jurul tău</string>
     <string name="first_run_almost_ready">Aproape gata</string>
     <string name="first_run_see_all">Vezi tot ce poate face Ramble</string>
     <string name="first_run_downloading_pct">Se descarcă modelul vocal · %1$d%%</string>
@@ -321,7 +290,6 @@
     <string name="tone_casual">Relaxat</string>
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Cod</string>
-    <string name="ime_style">Stil: %1$s</string>
     <string name="stats_speed">Cuvinte pe minut</string>
     <string name="stats_time_saved">Timp economisit</string>
     <string name="stats_days">Zile la rând</string>

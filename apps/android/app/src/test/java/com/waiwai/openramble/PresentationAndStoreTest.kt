@@ -180,7 +180,6 @@ class PresentationAndStoreTest {
         val defaults = SettingsState()
         assertFalse(defaults.coverHistoryText)
         assertTrue(defaults.showWordsWhileTalking)
-        assertFalse(defaults.showRecentDictationsOnKeyboard)
         assertEquals(KeepDictations.FOREVER, defaults.keepDictations)
         assertEquals(KeepDictations.DAYS_7, KeepDictations.fromKey("7d"))
         assertEquals(KeepDictations.NEVER, KeepDictations.fromKey("never"))
