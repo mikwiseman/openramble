@@ -321,6 +321,10 @@ struct RecordingsWindow: View {
         .onDisappear {
             selection = []
             search.query = ""
+            // SwiftUI keeps the state of a closed window, and with it the open
+            // recording, its film and the still picture of it.
+            player.unload()
+            dictationPlayer.stop()
         }
         .sheet(isPresented: $state.showsHistoryVoiceTeaching) {
             VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
