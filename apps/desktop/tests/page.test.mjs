@@ -1,0 +1,159 @@
+// The app's pages in a real browser, with preview.mjs in place of the app's
+// own side.
+//
+//   NODE_PATH=$(npm root -g) node --test apps/desktop/tests/page.test.mjs
+//
+// Playwright is found through NODE_PATH, and CHROMIUM names another browser.
+// Without Playwright these tests are skipped.
+
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+let chromium;
+try {
+  ({ chromium } = createRequire(import.meta.url)("playwright"));
+} catch {
+  // no browser here
+}
+const skip = chromium ? false : "Playwright is not installed";
+const tables = fileURLToPath(new URL("../src-tauri/l10n", import.meta.url));
+const languages = readdirSync(tables).filter((name) => /^[a-z]{2}\.json$/.test(name)).map((name) => name.slice(0, 2));
+
+let server, home, browser;
+const troubles = [];
+
+before(async () => {
+  if (skip) return;
+  const port = 20000 + (process.pid % 20000);
+  server = spawn(process.execPath, [fileURLToPath(new URL("./preview.mjs", import.meta.url)), String(port)], { stdio: ["ignore", "pipe", "inherit"] });
+  await new Promise((ready, failed) => {
+    server.stdout.once("data", ready);
+    server.once("exit", () => failed(new Error("preview.mjs did not start")));
+  });
+  home = `http://localhost:${port}/index.html`;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.kill();
+});
+
+async function open(query, { width = 800, height = 590 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => troubles.push(`${query}: ${error.message}`));
+  page.on("console", (line) => { if (["error", "warning"].includes(line.type())) troubles.push(`${query}: ${line.text()}`); });
+  await page.goto(`${home}?platform=win11&voicelock=on&${query}`);
+  return page;
+}
+
+const phase = (page, name) => page.waitForSelector(`#take-record[data-phase="${name}"]`, { state: "attached" });
+const middle = (page) => page.$eval("#take-record", (button) => {
+  const box = button.getBoundingClientRect();
+  return Math.round(box.top + box.height / 2);
+});
+
+test("the microphone does not stay open behind another page", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.focus("#take-record");
+  await page.keyboard.press("Enter");
+  await phase(page, "live");
+  await page.click("#nav-history");
+  await phase(page, "paused");
+  await page.context().close();
+});
+
+test("the red button stays where it is through a whole take", { skip }, async () => {
+  for (const size of [{ width: 800, height: 590 }, { width: 520, height: 480 }]) {
+    for (const language of ["en", "de"]) {
+      const page = await open(`model=ready&language=${language}`, size);
+      await phase(page, "idle");
+      const places = [await middle(page)];
+      await page.hover("#take-record");
+      await page.mouse.down();
+      await phase(page, "live");
+      places.push(await middle(page));
+      await page.waitForTimeout(600);
+      await page.mouse.up();
+      await phase(page, "paused");
+      places.push(await middle(page));
+      await page.click("#take-done");
+      await phase(page, "idle");
+      places.push(await middle(page));
+      assert.ok(Math.max(...places) - Math.min(...places) <= 2, `${language} ${size.width}: ${places}`);
+      await page.context().close();
+    }
+  }
+});
+
+test("nothing is deleted at the first press", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  const rows = page.locator("#view-history .history > li");
+  const all = await rows.count();
+  const remove = rows.first().locator("[data-does=delete]");
+  await rows.first().hover();
+  await remove.click();
+  await page.waitForTimeout(500);
+  assert.equal(await rows.count(), all);
+  await page.keyboard.press("Escape");
+  await remove.click();
+  await page.waitForTimeout(500);
+  assert.equal(await rows.count(), all, "Escape takes the question back");
+  await remove.click();
+  await page.waitForFunction((count) => document.querySelectorAll("#view-history .history > li").length === count, all - 1);
+  await page.context().close();
+});
+
+test("a copy that fails is said", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-history");
+  await page.locator("#view-history .history > li").first().hover();
+  await page.locator("#view-history .history [data-does=copy]").first().click();
+  await page.waitForFunction(() => document.querySelector("#history-problem").innerText.trim() !== "");
+  await page.context().close();
+});
+
+test("the first page needs no scrolling in the smallest window, in any language", { skip }, async () => {
+  for (const language of languages) {
+    const page = await open(`model=ready&language=${language}`, { width: 520, height: 480 });
+    await phase(page, "idle");
+    await page.evaluate(() => document.fonts.ready);
+    const over = await page.$eval("#content-scroll", (box) => [box.scrollHeight - box.clientHeight, box.scrollWidth - box.clientWidth]);
+    assert.deepEqual(over, [0, 0], language);
+    await page.context().close();
+  }
+});
+
+test("whatever Tab reaches has a name and shows that it is reached", { skip }, async () => {
+  for (const view of [[], ["#nav-history"], ["#nav-settings"], ["#nav-settings", "#tab-settings-voiceLock"], ["#nav-settings", "#tab-settings-dictionary"], ["#nav-settings", "#tab-settings-history"], ["#nav-settings", "#tab-settings-about"]]) {
+    const page = await open("model=ready&devices=known");
+    for (const press of view) await page.click(press);
+    await page.evaluate(() => document.activeElement.blur());
+    const seen = new Set();
+    for (let i = 0; i < 30; i += 1) {
+      await page.keyboard.press("Tab");
+      const at = await page.evaluate(() => {
+        const node = document.activeElement;
+        if (node === document.body) return null;
+        const name = node.getAttribute("aria-label") || node.labels?.[0]?.innerText || node.innerText || node.title;
+        return { what: node.id || node.className || node.tagName, name: Boolean(name?.trim()), ring: getComputedStyle(node).outlineStyle !== "none" };
+      });
+      if (!at) break;
+      seen.add(at.what);
+      assert.ok(at.name, `${view.at(-1) ?? "first page"}: ${at.what} has no name`);
+      assert.ok(at.ring, `${view.at(-1) ?? "first page"}: ${at.what} shows no focus`);
+    }
+    assert.ok(seen.size >= 2, `${view.at(-1) ?? "first page"}: Tab reaches the page`);
+    await page.context().close();
+  }
+});
+
+test("nothing went wrong on the way", { skip }, () => {
+  assert.deepEqual(troubles, []);
+});

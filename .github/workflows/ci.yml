@@ -461,6 +461,13 @@ jobs:
         shell: bash
         run: node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/onboarding.test.mjs apps/desktop/tests/motion.test.mjs apps/desktop/tests/shape.test.mjs
 
+      # The runner's own Chrome.
+      - name: The pages in a browser
+        if: runner.os == 'Linux'
+        run: |
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) node --test apps/desktop/tests/page.test.mjs
+
       - name: Lint
         shell: bash
         run: cargo clippy -p openramble-desktop --all-targets -- -D warnings
