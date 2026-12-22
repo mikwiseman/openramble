@@ -690,7 +690,7 @@ struct RecordingsPlaceholderView: View {
                 .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                 .accessibilityHidden(true)
 
-            PageTitle(placeholder.title)
+            LabelText(placeholder.title, role: Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

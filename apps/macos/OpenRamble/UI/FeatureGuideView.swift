@@ -151,8 +151,9 @@ struct FeatureGuideView: View {
 
     private var topicHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PageTitle(selectedTopic.title(), role: Bauspiel.Typography.title)
+            LabelText(selectedTopic.title(), role: Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(selectedTopic.summary())
                 .bauspiel(Bauspiel.Typography.body)
