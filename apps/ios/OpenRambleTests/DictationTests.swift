@@ -163,10 +163,19 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(rig.store.takes.last?.momentFlags?.count, 1, "its flags come back too")
 
         // After the hold expires, the audio is deleted and Undo does nothing.
+        // The test waits for the deletion itself: a busy machine is late with it.
+        let held = {
+            try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
+                .filter { $0.hasPrefix("ramble-discard-") }
+        }
+        let before = try held()
         rig.dictation.discardHoldDuration = .milliseconds(40)
         await rig.dictation.start()
         rig.dictation.discard()
-        try await Task.sleep(for: .milliseconds(120))
+        for _ in 0..<500 where try !Set(held()).isSubset(of: before) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(try Set(held()).isSubset(of: before), "the sound is gone")
         rig.dictation.undoDiscard()
         XCTAssertEqual(rig.store.takes.count, 1)
     }
