@@ -378,9 +378,9 @@ extension ReedField {
         let long = (6 + reed.length * 0.045) * up
         let half = reed.width * 0.85
         context.saveGState()
-        context.translateBy(x: tip.x - cos(angle) * long * 0.7, y: tip.y - sin(angle) * long * 0.7)
+        context.translateBy(x: tip.x, y: tip.y)
         context.rotate(by: angle)
-        context.fillEllipse(in: CGRect(x: -long, y: -half, width: long * 2, height: half * 2))
+        context.fillEllipse(in: CGRect(x: -long * 1.7, y: -half, width: long * 2, height: half * 2))
         context.restoreGState()
     }
 
