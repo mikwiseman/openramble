@@ -135,6 +135,9 @@ pub fn run() {
         eprintln!("OpenRamble could not find a place to keep its files.");
         return;
     };
+    if let Err(error) = on_disk::close_to_others(&root) {
+        eprintln!("Other accounts of this computer can open the app's folder: {error}");
+    }
     let dictation = Arc::new(dictation);
     // The language the app speaks: the person's choice, or the system's.
     let words = l10n::Words::open(&root);

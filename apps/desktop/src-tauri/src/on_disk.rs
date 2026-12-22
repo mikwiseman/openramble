@@ -212,6 +212,15 @@ fn write_down(mut file: File, sound: &Receiver<Vec<f32>>) {
     }
 }
 
+/// Close the app's own folder to other accounts of this computer: the sound of
+/// dictations and recordings is in it. Also one that an earlier version made.
+pub fn close_to_others(folder: &Path) -> io::Result<()> {
+    make_private(folder)?;
+    #[cfg(unix)]
+    fs::set_permissions(folder, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    Ok(())
+}
+
 /// On Windows the folder already belongs to the person's account alone.
 fn make_private(folder: &Path) -> io::Result<()> {
     let mut builder = fs::DirBuilder::new();
@@ -232,6 +241,19 @@ fn create_private(path: &Path) -> io::Result<File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn nobody_else_can_open_the_folder_of_an_earlier_version_either() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("openramble-closed-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::set_permissions(&root, PermissionsExt::from_mode(0o755)).unwrap();
+        close_to_others(&root).unwrap();
+        let mode = fs::metadata(&root).unwrap().permissions().mode();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(mode & 0o777, 0o700);
+    }
 
     fn folder(name: &str) -> (PathBuf, TakeFolder) {
         let root = std::env::temp_dir().join(format!("openramble-{name}-{}", std::process::id()));
