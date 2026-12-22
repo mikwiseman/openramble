@@ -252,6 +252,44 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertTrue(store.load().isEmpty)
     }
 
+    /// A list that is there and cannot be read is not an empty one. The next
+    /// dictation used to be written over all the others.
+    func testAListThatCannotBeReadIsNeverWrittenOver() throws {
+        _ = try store.record(text: "yesterday", audio: nil, limit: 0)
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: index.path)
+        XCTAssertThrowsError(try store.record(text: "today", audio: makeAudio("a.wav"), limit: 0), "and the app says so")
+        XCTAssertThrowsError(try store.prune(olderThan: 60))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: index.path)
+        XCTAssertEqual(store.load().map(\.text), ["yesterday"])
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        XCTAssertEqual(Set(names), ["a.wav", "history.json"], "nor is a second copy of the sound left behind")
+    }
+
+    func testOneDamagedEntryDoesNotTakeTheOthersWithIt() throws {
+        for text in ["one", "two", "three"] { _ = try store.record(text: text, audio: nil, limit: 0) }
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        var list = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: index)) as? [[String: Any]])
+        list[1]["date"] = "yesterday"
+        let damaged = try JSONSerialization.data(withJSONObject: list)
+        try damaged.write(to: index)
+
+        XCTAssertEqual(store.load().map(\.text), ["three", "one"])
+        // The app does this at every start, and there is nothing to drop.
+        _ = try store.prune(olderThan: 3_600)
+        XCTAssertEqual(store.load().map(\.text), ["three", "one"])
+        XCTAssertEqual(try store.record(text: "four", audio: nil, limit: 0).map(\.text), ["four", "three", "one"])
+        func aside() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("history-unreadable-") }
+        }
+        let kept = try XCTUnwrap(aside().first)
+        XCTAssertEqual(try Data(contentsOf: directory.appending(path: kept)), damaged, "the damaged list is still there")
+
+        try store.deleteAll()
+        XCTAssertEqual(try aside(), [], "and goes when everything is deleted")
+    }
+
     // MARK: - Word times
 
     private var wordFiles: [String] {
