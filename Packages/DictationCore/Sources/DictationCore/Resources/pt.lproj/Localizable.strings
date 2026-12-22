@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Gravação interrompida após um longo silêncio";
 "Start recording again" = "Gravar de novo";
 "Your voice wasn’t heard" = "Sua voz não foi ouvida";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Sua voz não foi ouvida. A gravação fica no Histórico só até você sair do Ramble.";
 "Always write it this way" = "Escrever sempre assim";
 "The draft was empty and was removed." = "O rascunho estava vazio e foi removido.";
 "The draft is back in History." = "O rascunho está de volta ao Histórico.";

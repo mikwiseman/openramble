@@ -147,9 +147,9 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertTrue(typed.isEmpty)
     }
 
-    /// With History off nothing stays: not in History, not for recovery at the
-    /// next start, and nobody is told that audio was saved.
-    func testATakeOfAnotherVoiceIsDeletedWhenHistoryIsOff() async throws {
+    /// The lock can miss its own person. With History off they are told, and
+    /// the sound stays until Ramble quits, not for recovery at the next start.
+    func testATakeOfAnotherVoiceStaysUntilQuitWhenHistoryIsOff() async throws {
         let state = try await takeOfAnotherVoice(keeping: .never)
         let paths = AppPaths(root: harness.root)
         for _ in 0..<400 where try !recordings(in: paths.takes()).isEmpty {
@@ -157,9 +157,27 @@ final class AppStateWaitingWordsTests: XCTestCase {
         }
         XCTAssertEqual(try recordings(in: paths.takes()), [])
         XCTAssertEqual(try recordings(in: paths.audioRecovery()), [])
-        XCTAssertTrue(state.history.isEmpty)
-        XCTAssertNil(state.lastNotice)
         XCTAssertNil(state.waitingWords)
+        for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(
+            state.lastNotice?.message,
+            "Your voice wasn’t heard. The recording stays in History only until you quit Ramble."
+        )
+        let held = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(state.history.map(\.text), [""])
+        XCTAssertNotNil(held.voiceLockDeviceKey, "recognized again, it still belongs to the same voice")
+        let sound = try XCTUnwrap(state.historyAudioURL(for: held))
+
+        state.forgetWhatStaysUntilQuit()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertTrue(harness.makeState().history.isEmpty)
+    }
+
+    /// Quitting takes nothing from a History that is kept.
+    func testQuittingLeavesAKeptHistoryAlone() async throws {
+        let state = try await takeOfAnotherVoice()
+        state.forgetWhatStaysUntilQuit()
+        XCTAssertNotNil(state.historyAudioURL(for: try XCTUnwrap(state.history.first)))
     }
 
     /// Headphones can go away before the words are ready. The take belongs to

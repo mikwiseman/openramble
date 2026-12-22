@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Inspelningen stoppades efter en lång tystnad";
 "Start recording again" = "Spela in igen";
 "Your voice wasn’t heard" = "Din röst hördes inte";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Din röst hördes inte. Ljudet finns i historiken bara tills du avslutar Ramble.";
 "Always write it this way" = "Skriv alltid så här";
 "The draft was empty and was removed." = "Utkastet var tomt och togs bort.";
 "The draft is back in History." = "Utkastet är tillbaka i Historik.";

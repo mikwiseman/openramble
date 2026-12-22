@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Ir-reġistrazzjoni waqfet wara skiet twil";
 "Start recording again" = "Erġa’ rreġistra";
 "Your voice wasn’t heard" = "Leħnek ma nstemax";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Leħnek ma nstemax. Ir-reġistrazzjoni tibqa’ fl-Istorja biss sakemm toħroġ minn Ramble.";
 "Always write it this way" = "Iktibha dejjem hekk";
 "The draft was empty and was removed." = "L-abbozz kien vojt u tneħħa.";
 "The draft is back in History." = "L-abbozz reġa' fl-Istorja.";

@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Snemanje se je ustavilo po dolgi tišini";
 "Start recording again" = "Znova začni snemanje";
 "Your voice wasn’t heard" = "Vašega glasu ni bilo slišati";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Vašega glasu ni bilo slišati. Posnetek ostane v Zgodovini le, dokler ne končate Ramble.";
 "Always write it this way" = "Vedno zapiši tako";
 "The draft was empty and was removed." = "Osnutek je bil prazen in je odstranjen.";
 "The draft is back in History." = "Osnutek je spet v Zgodovini.";

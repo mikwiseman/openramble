@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "ההקלטה נעצרה אחרי שקט ארוך";
 "Start recording again" = "הקלטה מחדש";
 "Your voice wasn’t heard" = "הקול שלך לא נשמע";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "הקול שלך לא נשמע. ההקלטה נשארת בהיסטוריה רק עד ליציאה מ-Ramble.";
 "Always write it this way" = "לכתוב כך תמיד";
 "The draft was empty and was removed." = "הטיוטה הייתה ריקה והוסרה.";
 "The draft is back in History." = "הטיוטה חזרה להיסטוריה.";

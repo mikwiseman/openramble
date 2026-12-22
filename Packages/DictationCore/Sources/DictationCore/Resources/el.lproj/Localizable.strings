@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Η εγγραφή σταμάτησε μετά από μεγάλη σιωπή";
 "Start recording again" = "Νέα εγγραφή";
 "Your voice wasn’t heard" = "Η φωνή σας δεν ακούστηκε";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Η φωνή σας δεν ακούστηκε. Η εγγραφή μένει στο Ιστορικό μόνο μέχρι να κλείσετε το Ramble.";
 "Always write it this way" = "Να γράφεται πάντα έτσι";
 "The draft was empty and was removed." = "Το προσχέδιο ήταν κενό και διαγράφηκε.";
 "The draft is back in History." = "Το προσχέδιο βρίσκεται ξανά στο Ιστορικό.";
