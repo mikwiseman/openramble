@@ -1,12 +1,13 @@
 // lay.mjs OUT [HOME] - lays out everything of the page but the engines: its own
 // files, the look it shares with the desktop app, one table of words per
-// language, and page.json, which says what languages there are and which model
-// the page asks for. OUT holds ramble_web.wasm already. HOME is the path of the folder on its server, for a server that
+// language, and page.json, which says what languages there are, which model
+// the page asks for, and which build this is. OUT holds ramble_web.wasm already. HOME is the path of the folder on its server, for a server that
 // gives the page out at another address than its files.
 //
 // The page's words are words.json, and every other string it names comes from
 // the desktop app's tables, so the same button has the same word in both.
 
+import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +26,15 @@ async function model(out) {
   const length = ramble_model();
   const [address, size, sum] = new TextDecoder().decode(new Uint8Array(memory.buffer, ramble_answer(), length)).split("\n");
   return { address, size: Number(size), sum };
+}
+
+/** One name for all the files as they are: a page that was opened before a change knows it by this. */
+async function build(out) {
+  const sum = createHash("sha256");
+  for (const name of (await readdir(out, { recursive: true })).sort()) {
+    if (/\.(js|mjs|wasm|json|css|html)$/.test(name) && name !== "page.json") sum.update(name).update(await readFile(join(out, name)));
+  }
+  return sum.digest("hex").slice(0, 12);
 }
 
 const json = async (path) => JSON.parse(await readFile(path, "utf8"));
@@ -63,7 +73,8 @@ async function lay(out, home = "") {
   }
   const all = await tables();
   for (const [language, words] of Object.entries(all)) await writeFile(join(out, `words/${language}.json`), JSON.stringify(words));
-  await writeFile(join(out, "page.json"), JSON.stringify({ languages: Object.keys(all), right: RIGHT, model: await model(out) }));
+  const facts = { languages: Object.keys(all), right: RIGHT, model: await model(out), build: await build(out) };
+  await writeFile(join(out, "page.json"), JSON.stringify(facts));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await lay(...process.argv.slice(2));

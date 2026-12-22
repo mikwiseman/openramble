@@ -24,6 +24,8 @@ const languages = Object.keys(JSON.parse(await readFile(new URL("../words.json",
 
 let server, home, folder, context, page;
 const outside = [];
+/** One connection after another, each going on where the last one stopped. */
+const RANGES = ["all", ...Array.from({ length: 6 }, (_, at) => `bytes=${(at + 1) * 80_000_000}-`)];
 const troubles = [];
 
 before(async () => {
@@ -39,13 +41,16 @@ before(async () => {
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${CLIP}%noloop`],
   });
   context.on("request", (request) => { if (!request.url().startsWith(home) && !request.url().startsWith("blob:")) outside.push(request.url()); });
-  await context.route("https://huggingface.co/**", (route) =>
-    route.fulfill({ status: 302, headers: { Location: `${home}voice.gguf`, "Access-Control-Allow-Origin": "*" } }));
+  await redirect();
   page = context.pages()[0];
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (error) => troubles.push(error.message));
   page.on("console", (line) => { if (line.type() === "error" && !/ERR_CONTENT_LENGTH_MISMATCH|ERR_CONNECTION/.test(line.text())) troubles.push(line.text()); });
 });
+
+/** Hugging Face, which sends the browser on to a file on this computer. */
+const redirect = () => context.route("https://huggingface.co/**", (route) =>
+  route.fulfill({ status: 302, headers: { Location: `${home}voice.gguf`, "Access-Control-Allow-Origin": "*" } }));
 
 after(async () => {
   await context?.close();
@@ -53,7 +58,26 @@ after(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const stage = (name, timeout = 60_000) => page.waitForFunction((name) => document.body.dataset.stage === name, name, { timeout });
+const stage = (name, on = page) => on.waitForFunction((name) => document.body.dataset.stage === name, name, { timeout: 60_000 });
+/** Opens the page in another tab, where the files that `changes` names are changed on their way. */
+async function another(changes = {}) {
+  const other = await context.newPage();
+  for (const [name, change] of Object.entries(changes)) {
+    await context.route(`${home}${name}`, async (route) => {
+      const answer = await route.fetch();
+      const body = change && change(await answer.text());
+      return body ? route.fulfill({ response: answer, body }) : route.abort();
+    });
+  }
+  await other.goto(`${home}?lang=en`);
+  return Object.assign(other, {
+    async done() {
+      for (const name of Object.keys(changes)) await context.unroute(`${home}${name}`);
+      await other.close();
+      troubles.length = 0;
+    },
+  });
+}
 const words = async () => {
   await page.waitForFunction(() => document.getElementById("paper").value && !document.body.classList.contains("busy"), null, { timeout: 60_000 });
   return page.inputValue("#paper");
@@ -75,20 +99,85 @@ test("a browser that keeps memory from threads says so and downloads nothing", a
   await other.waitForFunction(() => document.body.dataset.stage !== "opening");
   assert.equal(await other.textContent("#headline"), "This browser can’t run Ramble. The app can.");
   assert.equal(await other.isVisible("#download"), false);
+  assert.equal(await other.getAttribute("#the-app:visible", "href"), "https://ramble.is/");
   await other.close();
 });
 
-test("a window that keeps no files says so before anything is downloaded", async () => {
-  const other = await context.newPage();
-  await other.addInitScript(() => { navigator.storage.getDirectory = async () => { throw new DOMException("", "SecurityError"); }; });
-  await other.goto(`${home}?lang=en`);
-  await other.waitForFunction(() => document.body.dataset.stage !== "opening");
-  assert.match(await other.textContent("#lead"), /private window/);
-  assert.equal(await other.isVisible("#download"), false);
-  await other.close();
+test("a window that keeps no files says so, and has the model in memory", async () => {
+  // As Safari and Firefox answer in a private window, to the page and to its worker.
+  const other = await another({ "model.js": (text) => text.replace("navigator.storage.getDirectory()", 'Promise.reject(new DOMException("", "UnknownError"))') });
+  await stage("away", other);
+  assert.match(await other.textContent("#small"), /^The speech model is 489 MB\. This window can’t keep it/);
+  await other.click("#download");
+  await stage("ready", other);
+  await other.setInputFiles("#file", CLIP);
+  await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: 60_000 });
+  assert.match(await other.inputValue("#paper"), SAID);
+  assert.deepEqual(server.manner.asked, RANGES);
+  assert.deepEqual(await other.evaluate(async () => Array.fromAsync((await navigator.storage.getDirectory()).keys())), []);
+  await other.evaluate(() => localStorage.clear());
+  await other.done();
+  server.manner.asked.length = outside.length = 0;
+});
+
+test("a page that lost one of its files says so", async () => {
+  const other = await another({ "worker.js": null });
+  await stage("away", other);
+  await other.click("#download");
+  await stage("stopped", other);
+  assert.equal(await other.textContent("#small"), "Something went wrong on this page. Reload it.");
+  await context.unroute(`${home}worker.js`);
+  await context.route("https://huggingface.co/**", (route) => route.abort());
+  await other.click("#again");
+  await stage("coming", other);
+  await context.unroute("https://huggingface.co/**");
+  await redirect();
+  await other.done();
+
+  const none = await another({ "l10n.mjs": null });
+  assert.equal(await none.isVisible("#lost"), false);
+  await none.evaluate(() => document.getAnimations().forEach((it) => it.finish()));
+  assert.equal(await none.isVisible("#lost"), true);
+  await none.done();
+  outside.length = 0;
+});
+
+test("a server that does not work is not a lost connection", async () => {
+  const other = await another({ "model.js": (text) => text.replace(/TRIES = \[.*?\]/, "TRIES = [0]") });
+  await stage("away", other);
+  await context.unroute("https://huggingface.co/**");
+  await context.route("https://huggingface.co/**", (route) => route.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" } }));
+  await other.click("#download");
+  await stage("stopped", other);
+  assert.equal(await other.textContent("#small"), "The server with the speech model is not working right now. Try again later.");
+  await context.unroute("https://huggingface.co/**");
+  await context.route("https://huggingface.co/**", (route) => route.abort());
+  await other.click("#again");
+  await other.waitForFunction(() => document.getElementById("small").textContent === "Download failed. Check your connection and try again.");
+  await context.unroute("https://huggingface.co/**");
+  await redirect();
+  await other.done();
+  outside.length = 0;
+});
+
+test("a page that is older than the site starts again before it asks for the engine", async () => {
+  const other = await another();
+  await stage("away", other);
+  await context.route(`${home}page.json`, async (route) => {
+    const answer = await route.fetch();
+    return route.fulfill({ response: answer, json: { ...(await answer.json()), build: "newer" } });
+  });
+  await Promise.all([other.waitForEvent("load"), other.click("#download")]);
+  await stage("away", other);
+  await context.unroute(`${home}page.json`);
+  await other.done();
+  assert.deepEqual(outside, []);
 });
 
 test("words said during the download come when the model is here", async () => {
+  // The first connection brings 80 MB. The next one waits until the second tab is there.
+  let release;
+  server.manner.held = new Promise((done) => { release = done; });
   await page.click("#download");
   await stage("coming");
   // A second tab does not download, and tells how far the first one is.
@@ -97,6 +186,7 @@ test("words said during the download come when the model is here", async () => {
   const far = () => other.evaluate(() => parseInt(document.getElementById("small").textContent));
   await other.waitForFunction(() => document.body.dataset.stage === "coming");
   const seen = await far();
+  release();
   await other.waitForFunction((seen) => parseInt(document.getElementById("small").textContent) > seen, seen, { timeout: 30_000 });
   await other.close();
   await page.click("#record");
@@ -108,7 +198,7 @@ test("words said during the download come when the model is here", async () => {
   // One address outside, and each connection went on where the last one stopped.
   assert.equal(new Set(outside).size, 1);
   assert.match(outside[0], /^https:\/\/huggingface\.co\/.*\.gguf$/);
-  assert.deepEqual(server.manner.asked, ["all", ...Array.from({ length: 6 }, (_, at) => `bytes=${(at + 1) * 80_000_000}-`)]);
+  assert.deepEqual(server.manner.asked, RANGES);
 });
 
 test("a second visit starts without the internet and with the words of the first", async () => {
@@ -135,7 +225,8 @@ test("two tabs show the same words, and neither writes over the other", async ()
   const first = await page.inputValue("#paper");
   await other.locator("#paper").press("ControlOrMeta+End");
   await other.keyboard.type(" And more.");
-  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`);
+  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`).catch(() => {});
+  assert.equal(await page.inputValue("#paper"), `${first} And more.`);
   await page.fill("#paper", first);
   await other.waitForFunction((words) => document.getElementById("paper").value === words, first);
   await other.close();
@@ -158,6 +249,46 @@ test("Space is held to talk, and only while it is held", async () => {
   assert.equal(await page.getAttribute("body", "class"), "busy");
   await page.keyboard.up("Space");
   assert.match(await words(), SAID);
+});
+
+test("a tap starts a dictation that goes on, however late the page hears of it", async () => {
+  await page.reload();
+  await stage("ready");
+  await page.evaluate(() => addEventListener("pointerdown", () => { for (const end = performance.now() + 900; performance.now() < end; ); }, { once: true, capture: true }));
+  await page.hover("#record");
+  await Promise.all([page.mouse.down(), new Promise((go) => setTimeout(go, 80)).then(() => page.mouse.up())]);
+  await page.waitForFunction(() => /0:0[1-9]/.test(document.getElementById("status").textContent));
+  const before = await page.inputValue("#paper");
+  await page.click("#record");
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: 60_000 });
+  await page.fill("#paper", before);
+});
+
+test("the reeds take the colours of the page when those change", async () => {
+  const other = await another();
+  await other.click("#clear");
+  const ink = (dark) => other.waitForFunction((dark) => {
+    const canvas = document.getElementById("meadow");
+    const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+    let seen = 0;
+    for (let at = 0; at < data.length; at += 4) if (data[at + 3] > 60) seen += data[at] > 128 === dark ? 1 : -1;
+    return seen > 100;
+  }, dark);
+  await other.emulateMedia({ colorScheme: "light" });
+  await ink(false);
+  await other.emulateMedia({ colorScheme: "dark" });
+  await ink(true);
+  assert.equal(await other.evaluate(() => getComputedStyle(document.querySelector(".name path")).fill), "rgb(245, 245, 246)");
+  await other.click("#undo");
+  await other.done();
+});
+
+test("too little memory is named", async () => {
+  const empty = () => 'export default async () => { throw new RangeError("Out of memory"); };';
+  const other = await another({ "engine.js": empty, "engine-relaxed.js": empty });
+  await stage("stopped", other);
+  assert.match(await other.textContent("#small"), /too little memory.*Close this tab/);
+  await other.done();
 });
 
 test("a shape is tried on, and the first words are kept", async () => {
@@ -208,7 +339,7 @@ test("a damaged model is not used, and what was said meanwhile is not lost", asy
   await page.waitForFunction(() => /0:0[2-9]/.test(document.getElementById("status").textContent));
   await page.click("#record");
   await stage("stopped");
-  assert.match(await page.textContent("#small"), /^The speech model is damaged/);
+  assert.equal(await page.textContent("#small"), "The speech model is damaged. Download it again.");
   await page.waitForSelector("#failed li");
   assert.match(await page.textContent("#failed li"), /Your sound is still here/);
 
