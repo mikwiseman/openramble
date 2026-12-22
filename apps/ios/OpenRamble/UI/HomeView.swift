@@ -156,6 +156,7 @@ struct HomeView: View {
     }
 
     private func search() {
+        guard !hidden else { return }
         path = []
         if wide { columns = .all }
         searching = true
@@ -268,7 +269,8 @@ struct HomeView: View {
                 .padding(16)
             } else {
                 RecordingDock(
-                    search: allVisibleTakes.isEmpty ? nil : { search() },
+                    // Covered text is not found either.
+                    search: allVisibleTakes.isEmpty || hidden ? nil : { search() },
                     openFile: { choosesFile = true },
                     openWalkMode: { showsWalkMode = true }
                 )
@@ -408,8 +410,11 @@ struct HomeView: View {
                 .padding(.horizontal, 12)
                 .frame(minHeight: 30)
                 .background(active ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .frame(minHeight: Bauspiel.Size.target)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private func historyRow(_ take: Take, featured: Bool) -> some View {
@@ -605,14 +610,19 @@ private struct EphemeralResult: View {
                     .inItsOwnDirection(take.text)
                     .privacySensitive()
                     .textSelection(.enabled)
-                HStack {
-                    Button("Copy") { dictation.copy(take) }.prominentGlassAction()
-                    Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
-                    Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
+                ViewThatFits(in: .horizontal) {
+                    HStack { actions }
+                    VStack(spacing: 12) { actions }
                 }
             }.padding(24)
         }
         .defaultScrollAnchor(.center, for: .alignment)
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("Copy") { dictation.copy(take) }.prominentGlassAction()
+        Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
+        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
     }
 }
 
