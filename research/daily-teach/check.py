@@ -117,28 +117,29 @@ class Table:
 
 
 def public(k, folder, strength, table):
-    here = {n: teach.HOME / "sets" / n for n in ("known", "cafe", "lock")}
-    sets, code = {n: rows(p / "clips.jsonl") for n, p in here.items()}, digest(os.path.expanduser(k["model"]))
-    base = {n: kept(p / f"plain-{code}.jsonl", lambda: read(k, k["model"], sets[n])) for n, p in here.items()}
-    out = folder / f"read-{strength}"
+    here, tools = teach.HOME / "sets", [os.path.expanduser(k[x]) for x in ("engine", "model", "lock")]
+    sets = {n: rows(here / n / "clips.jsonl") for n in ("known", "cafe", "lock")}
+    clips = [r for rs in sets.values() for r in rs]
+    base = kept(here / f"plain-{digest(*tools)}.jsonl", lambda: read(k, k["model"], clips))
+    out = folder / f"read-{strength}-{digest(*tools, *(folder / f'{s}.f16' for s in THREE))}"
     with folded(k, folder, THREE, strength) as m:
-        new = {n: kept(out / f"{n}.jsonl", lambda: read(k, m, sets[n])) for n in sets}
-    away = sum(runs_away(new[n][r["id"]], base[n][r["id"]], r["text"]) for n in sets for r in sets[n] if r["group"] != "strangers")
+        new = kept(out / "average.jsonl", lambda: read(k, m, clips))
+    away = sum(runs_away(new[r["id"]], base[r["id"]], r["text"]) for r in clips if r["group"] != "strangers")
     for s in THREE:
         with folded(k, folder, [s], strength) as m:
-            one = kept(out / f"known-{s}.jsonl", lambda: read(k, m, sets["known"]))
-        away += sum(runs_away(one[r["id"]], base["known"][r["id"]], r["text"]) for r in sets["known"])
+            one = kept(out / f"{s}.jsonl", lambda: read(k, m, sets["known"]))
+        away += sum(runs_away(one[r["id"]], base[r["id"]], r["text"]) for r in sets["known"])
     apart = lambda mine, theirs: 100 * sum(rules.wrong(mine[i], theirs[i])[0] for i in theirs) / max(1, sum(rules.wrong("", theirs[i])[1] for i in theirs))
-    f, usual = folder / f"known-{strength}.jsonl", {r["id"]: r["text"] for r in rows(here["known"] / "training.jsonl")}
-    a, b = apart(base["known"], usual), apart(new["known"], {r["id"]: r["text"] for r in rows(f)}) if f.exists() else 100
+    f, usual = folder / f"known-{strength}.jsonl", {r["id"]: r["text"] for r in rows(here / "known/training.jsonl")}
+    a, b = apart(base, usual), apart(new, {r["id"]: r["text"] for r in rows(f)}) if f.exists() else 100
     table.add("the engine writes what the training wrote", b <= a + RULES["engine"], f"{b:.2f} of 100 words differ, {a:.2f} do for 5.1 itself")
     for name, n, group in (("public speech", "known", "mozilla"), ("cafe", "cafe", "cafe"), ("cafe with Voice Lock", "lock", "cafe")):
         clips = [r for r in sets[n] if r["group"] == group]
-        d, lo, hi = spread(cells(clips, base[n], new[n]), more)
-        each = ", ".join(f"{lang} {more(cells([r for r in clips if r['lang'] == lang], base[n], new[n])):+.2f}" for lang in ("en", "ru"))
+        d, lo, hi = spread(cells(clips, base, new), more)
+        each = ", ".join(f"{lang} {more(cells([r for r in clips if r['lang'] == lang], base, new)):+.2f}" for lang in ("en", "ru"))
         table.add(name, d <= RULES["harm"], f"{d:+.2f} wrong words of 100 [{lo:+.2f}, {hi:+.2f}], {each} ({len(clips)} clips)")
     clips = [r for r in sets["lock"] if r["group"] == "strangers"]
-    a, b = (60 * sum(len(rules.words(t["lock"][r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
+    a, b = (60 * sum(len(rules.words(t[r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
     table.add("strangers with Voice Lock", b <= a + RULES["strangers"], f"{b:.1f} words a minute, {a:.1f} with 5.1 ({len(clips)} clips)")
     table.add("no runaway", not away, f"{away} clips repeat themselves or have far more words than were said, the three trainings one by one included")
 
