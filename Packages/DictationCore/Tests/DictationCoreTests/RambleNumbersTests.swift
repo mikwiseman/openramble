@@ -100,6 +100,34 @@ final class RambleNumbersTests: XCTestCase {
         XCTAssertEqual(store.load().totalWords, 275)
     }
 
+    /// Somebody who goes back to 0.65 keeps every number: that version asks for
+    /// five keys in each day and starts from nothing when one is missing.
+    func test0_65StillReadsWhatIsWritten() throws {
+        struct Day: Decodable { let dayKey: String, takeCount, wordCount: Int, audioSeconds: Double, noisyRescues: Int }
+        struct File: Decodable { let totalTakes, totalWords: Int, totalAudioSeconds: Double, dailyCounts: [Day] }
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = RambleStatsStore(fileURL: folder.appending(path: "stats.json"))
+        try store.record(RambleTakeMetrics(wordCount: 159, audioSeconds: 60, recordedAt: day("2026-12-21")), timeZone: utc)
+        try store.record(RambleTakeMetrics(wordCount: 106, audioSeconds: 60, recordedAt: day("2026-12-22")), timeZone: utc)
+
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: store.fileURL.path))
+        let file = try JSONDecoder().decode(File.self, from: data)
+        XCTAssertEqual(file.totalWords, 265)
+        XCTAssertEqual(file.dailyCounts.map(\.wordCount), [159, 106])
+        XCTAssertEqual(file.dailyCounts.map(\.dayKey), ["2026-12-21", "2026-12-22"])
+        XCTAssertEqual(store.load().dailyCounts.map(\.takeCount), [1, 1])
+    }
+
+    /// The version before this one wrote days without those two keys.
+    func testADayWithoutTheOldKeysOpens() throws {
+        let stats = try JSONDecoder().decode(RambleStatsSnapshot.self, from: Data("""
+        {"totalTakes":1,"totalWords":7,"totalAudioSeconds":3,
+         "dailyCounts":[{"dayKey":"2026-12-22","takeCount":1,"wordCount":7}]}
+        """.utf8))
+        XCTAssertEqual(numbers(stats, "2026-12-22").days.last, 7)
+    }
+
     func testTheDayIsTheOneWhereThePersonIs() {
         // 23:30 in New York is already the next day in London.
         let late = ISO8601DateFormatter().date(from: "2026-12-23T04:30:00Z")!

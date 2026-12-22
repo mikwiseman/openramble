@@ -13,6 +13,32 @@ public struct DailyRambleCounts: Codable, Sendable, Equatable {
         self.takeCount = max(0, takeCount)
         self.wordCount = max(0, wordCount)
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case dayKey, takeCount, wordCount
+        case audioSeconds, noisyRescues
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            dayKey: try values.decode(String.self, forKey: .dayKey),
+            takeCount: try values.decode(Int.self, forKey: .takeCount),
+            wordCount: try values.decode(Int.self, forKey: .wordCount)
+        )
+    }
+
+    /// 0.65 and older ask for two more numbers in every day, and start from
+    /// nothing when one is missing. So a way back keeps the totals, both are
+    /// written, and nothing reads them here.
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(dayKey, forKey: .dayKey)
+        try values.encode(takeCount, forKey: .takeCount)
+        try values.encode(wordCount, forKey: .wordCount)
+        try values.encode(0, forKey: .audioSeconds)
+        try values.encode(0, forKey: .noisyRescues)
+    }
 }
 
 /// One finished dictation, as numbers.
