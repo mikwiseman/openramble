@@ -10,6 +10,7 @@ use crate::on_disk::{Sink, TakeFiles};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use ramble_core::segmenter::{peak_magnitude, SpeechSegmenter};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// How long one dictation may run before capture stops on its own.
@@ -214,6 +215,30 @@ impl std::fmt::Display for CaptureError {
 
 impl std::error::Error for CaptureError {}
 
+/// How many recordings run.
+static RUNNING: AtomicUsize = AtomicUsize::new(0);
+
+/// Lives as long as Ramble records: a dictation, a recording in the window, the
+/// lesson of Voice Lock, or a meeting.
+pub struct Recording(());
+
+impl Recording {
+    pub fn begins() -> Self {
+        RUNNING.fetch_add(1, Ordering::SeqCst);
+        Self(())
+    }
+
+    pub fn is_running() -> bool {
+        RUNNING.load(Ordering::SeqCst) > 0
+    }
+}
+
+impl Drop for Recording {
+    fn drop(&mut self) {
+        RUNNING.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 /// A live microphone stream writing into a shared buffer.
 ///
 /// Dropping this stops the capture, which is what makes "the light goes out when
@@ -221,6 +246,7 @@ impl std::error::Error for CaptureError {}
 /// something.
 pub struct Capture {
     _stream: cpal::Stream,
+    _recording: Recording,
     buffer: Arc<Mutex<TakeBuffer>>,
     sample_rate: u32,
     channels: u16,
@@ -282,6 +308,7 @@ impl Capture {
     where
         F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
+        let recording = Recording::begins();
         let host = cpal::default_host();
         let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
         let config = device.default_input_config();
@@ -353,6 +380,7 @@ impl Capture {
 
         Ok(Capture {
             _stream: stream,
+            _recording: recording,
             buffer,
             sample_rate,
             channels,
@@ -404,6 +432,16 @@ impl Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// No other test opens a microphone.
+    #[test]
+    fn a_recording_runs_until_the_last_one_is_over() {
+        let (one, other) = (Recording::begins(), Recording::begins());
+        drop(one);
+        assert!(Recording::is_running());
+        drop(other);
+        assert!(!Recording::is_running());
+    }
 
     #[test]
     fn denied_microphone_explains_how_to_continue() {
