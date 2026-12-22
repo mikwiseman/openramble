@@ -237,8 +237,9 @@ const STDIN: &str = "-";
 struct Job {
     /// What the person calls it.
     name: String,
-    /// Nothing for standard input, which is read when its turn comes.
-    file: Option<File>,
+    /// Nothing for standard input. Either is opened when its turn comes: a
+    /// system lets a program hold only so many files at once.
+    input: Option<PathBuf>,
     /// Where the words go, or nothing for standard output.
     output: Option<PathBuf>,
 }
@@ -273,32 +274,48 @@ fn jobs(options: &Options) -> Result<(Vec<Job>, usize), String> {
             }
             folder.join(name)
         });
-        let file = match File::open(path).and_then(|file| Ok((file.metadata()?.is_dir(), file))) {
-            _ if is_stdin => Ok(None),
-            Ok((false, file)) => Ok(Some(file)),
-            Ok((true, _)) => Err("it is a folder".into()),
-            Err(error) => Err(plain(&error)),
+        let can_be_read = is_stdin || {
+            match readable(path) {
+                Ok(()) => true,
+                Err(problem) => {
+                    eprintln!("{input}: {problem}");
+                    false
+                }
+            }
         };
-        match (file, output) {
-            (Err(problem), _) => eprintln!("{input}: {problem}"),
+        match (can_be_read, output) {
+            (false, _) => {}
             (_, Some(there)) if there.exists() => {
                 eprintln!(
                     "{input}: {} is there already, left as it is",
                     there.display()
                 )
             }
-            (Ok(file), output) => jobs.push(Job {
+            (true, output) => jobs.push(Job {
                 name: match is_stdin {
                     true => "standard input".into(),
                     false => input.clone(),
                 },
-                file,
+                input: (!is_stdin).then(|| path.to_path_buf()),
                 output,
             }),
         }
     }
     let failed = options.inputs.len() - jobs.len();
     Ok((jobs, failed))
+}
+
+/// Whether there is a file that may be read. A pipe gives what is in it once,
+/// so it is not opened to find out.
+fn readable(path: &Path) -> Result<(), String> {
+    let kind = std::fs::metadata(path).map_err(|error| plain(&error))?;
+    if kind.is_dir() {
+        return Err("it is a folder".into());
+    }
+    if kind.is_file() {
+        File::open(path).map_err(|error| plain(&error))?;
+    }
+    Ok(())
 }
 
 /// Standard input, whole, in a file without a name: a decoder has to be able
@@ -311,7 +328,7 @@ fn received() -> io::Result<File> {
 
 fn transcribe(
     pool: &Pool,
-    job: &mut Job,
+    job: &Job,
     spans: Option<&Spans>,
     options: &Options,
     model: &str,
@@ -322,10 +339,11 @@ fn transcribe(
     if watched {
         eprint!("{name}: reading the sound\r");
     }
-    let file = match job.file.take() {
-        Some(file) => file,
-        None => received().map_err(|error| plain(&error))?,
-    };
+    let file = match &job.input {
+        Some(path) => File::open(path),
+        None => received(),
+    }
+    .map_err(|error| plain(&error))?;
     let decoded = decode::decode(file, &std::env::temp_dir(), f64::INFINITY, &|| false)
         .map_err(|error| error.to_string())?;
     let whole = vec![(0..decoded.samples, None)];
@@ -464,9 +482,9 @@ fn run(options: Options) -> Result<(), Stop> {
                 .collect(),
         );
         let model = model::stem(&model_file);
-        for mut job in jobs {
+        for job in jobs {
             let started = Instant::now();
-            let done = transcribe(&pool, &mut job, spans.as_ref(), &options, &model)
+            let done = transcribe(&pool, &job, spans.as_ref(), &options, &model)
                 .and_then(|text| keep(&text, job.output.as_deref()));
             match (done, &job.output) {
                 (Err(problem), _) => {
