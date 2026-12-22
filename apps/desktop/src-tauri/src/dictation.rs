@@ -424,8 +424,9 @@ impl Dictation {
         }
     }
 
-    /// Rebuild the pipeline from the supplied terms plus the person's own,
-    /// and sync the person's boostable terms to the recognition engine.
+    /// Rebuild the pipeline from the supplied terms plus the person's own, and
+    /// note the terms to boost. Every recognition gives them to the engine
+    /// before it begins, so nobody waits here for the one that is running.
     fn reload_pipeline(&self) {
         let personal = self.personal_terms();
         let vocab: Vec<String> = {
@@ -440,15 +441,7 @@ impl Dictation {
         *self
             .vocabulary
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = vocab.clone();
-        if let Some((_, engine)) = self
-            .engine
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .as_ref()
-        {
-            let _ = engine.set_vocabulary(&vocab);
-        }
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = vocab;
 
         let mut replacements = ramble_text::starter::developer();
         replacements.extend(personal);
@@ -3106,6 +3099,29 @@ pub(crate) mod tests {
             .find(|path| path.to_string_lossy().contains("dictionary.damaged-"))
             .expect("the damaged file is there");
         assert_eq!(std::fs::read(aside).unwrap(), b"[{\"id\":\"b");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The window asks for the devices while the dictionary changes, and must
+    /// not stand still for as long as the engine is busy.
+    #[test]
+    fn a_change_of_the_dictionary_does_not_wait_for_the_engine() {
+        let root = fresh_root("busy-engine");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let word = ramble_text::dictionary::DictionaryReplacement::new("a", "wai wai", "WaiWai");
+        let busy = dictation.engine.lock().unwrap();
+        std::thread::scope(|scope| {
+            let (done, is_done) = std::sync::mpsc::channel();
+            let dictation = &dictation;
+            scope.spawn(move || {
+                dictation.set_personal_entries(&[word]).unwrap();
+                done.send(()).unwrap();
+            });
+            let waited = is_done.recv_timeout(std::time::Duration::from_secs(20));
+            drop(busy);
+            assert!(waited.is_ok(), "it waited for the engine");
+        });
+        assert_eq!(*dictation.vocabulary.lock().unwrap(), ["WaiWai"]);
         let _ = std::fs::remove_dir_all(&root);
     }
 
