@@ -317,6 +317,7 @@ struct VoiceLockTeachingView: View {
                 }
             }
             .menuStyle(.borderlessButton)
+            .accessibilityValue(state.activeMicrophoneDisplayName)
             .fixedSize()
             .disabled(isListening)
         }

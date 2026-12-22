@@ -654,6 +654,7 @@ private struct IntegrationsSettings: View {
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .help(L10n.tr("Remove saved Voiceprint"))
                             .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
+                            .accessibilityValue(vp.name)
                         }
                     }
                 }

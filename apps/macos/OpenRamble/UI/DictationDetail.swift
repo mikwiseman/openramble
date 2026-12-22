@@ -261,7 +261,6 @@ struct DictationDetail: View {
                     .buttonStyle(SoftButtonStyle())
                     .disabled(state.isRetranscribing)
                     .help(L10n.tr("Transcribe this audio again"))
-                    .accessibilityLabel(L10n.tr("Transcribe this audio again"))
             }
         } else {
             Text(L10n.mac("Audio unavailable"))

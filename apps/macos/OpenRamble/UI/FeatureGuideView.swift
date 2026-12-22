@@ -680,6 +680,7 @@ private struct GuideTopicRow: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isSelected)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
         .accessibilityLabel("\(index). \(topic.title())")
+        .accessibilityInputLabels([topic.title()])
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

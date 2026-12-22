@@ -84,6 +84,7 @@ struct RecordingsWindow: View {
                 HStack {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
                         .help(L10n.tr("Import audio or video…"))
+                        .accessibilityLabel(L10n.tr("Import audio or video…"))
                     Spacer()
                     LibraryRecorder(state: state)
                     Spacer()
@@ -92,6 +93,7 @@ struct RecordingsWindow: View {
                         openWindow(id: "settings")
                     } label: { ToolIcon(symbol: "slider.horizontal.3") }
                         .help(L10n.tr("Settings"))
+                        .accessibilityLabel(L10n.tr("Settings"))
                 }
                 .buttonStyle(IconBlockButtonStyle())
                 .padding(.horizontal, 24)
@@ -445,6 +447,7 @@ struct RecordingsWindow: View {
         .help(L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."))
         .accessibilityLabel(L10n.tr("Voice Lock"))
         .accessibilityValue(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
+        .accessibilityInputLabels([onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"), L10n.tr("Voice Lock")])
         .accessibilityIdentifier("voice-lock")
         .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
     }
