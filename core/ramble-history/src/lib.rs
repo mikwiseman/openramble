@@ -276,6 +276,11 @@ impl HistoryStore {
         Ok(entries)
     }
 
+    /// Whether the sound of the entry `id` is here.
+    pub fn has_sound(&self, id: &str) -> bool {
+        self.directory.join(format!("{id}{SOUND}")).is_file()
+    }
+
     /// Put new text on an entry and leave its date and its sound alone: the
     /// take was recognized again. An entry that is gone stays gone.
     pub fn replace_text(

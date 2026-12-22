@@ -77,13 +77,15 @@ fn spawn_hotkey_listener(
                 // `after` is what is left of the moment in which a second
                 // press makes a tap hands-free. After a hold it is zero.
                 Action::Release { after } => {
+                    let began = Instant::now();
                     runner.key_up(after);
-                    finished_at = Instant::now();
+                    finished_at = runner.finished_since(began);
                 }
                 Action::StopHandsFree => {
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
+                    let began = Instant::now();
                     runner.stop_hands_free(target);
-                    finished_at = Instant::now();
+                    finished_at = runner.finished_since(began);
                 }
                 // The hold turned out to be a shortcut.
                 Action::AbortShortcut => runner.shortcut(),

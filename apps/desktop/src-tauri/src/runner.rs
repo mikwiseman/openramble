@@ -252,6 +252,13 @@ impl Runner {
         self.finish_take();
     }
 
+    /// When the dictation that ended after `began` had its words out. Without
+    /// words that is now.
+    pub fn finished_since(&self, began: Instant) -> Instant {
+        let landed_at = self.dictation.landed_at().filter(|at| *at >= began);
+        landed_at.unwrap_or_else(Instant::now)
+    }
+
     /// The app leaves with the microphone open: what was said so far is kept.
     pub fn keep_running_take(&self) {
         let _take = self.take();

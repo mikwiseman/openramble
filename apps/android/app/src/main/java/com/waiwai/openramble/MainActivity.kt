@@ -140,6 +140,10 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settingsState.blockScreenshots) {
                 applyScreenshotPolicy(settingsState.blockScreenshots)
             }
+            // Until the system forgets the last choice, it would say that choice is the colour of the phone.
+            LaunchedEffect(settingsState.appearance) {
+                if (settingsState.appearance == Appearance.SYSTEM) tellSystemAppearance()
+            }
             val dark = isDark(settingsState.appearance, isSystemInDarkTheme())
             LaunchedEffect(dark) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -185,6 +189,11 @@ class MainActivity : ComponentActivity() {
         container.devices.tell(DeviceEvent.Stop)
         // The system draws the first picture of the next start by itself, so it has to know the choice.
         // Said while nobody looks: the page is laid out anew after a change.
+        tellSystemAppearance()
+        super.onStop()
+    }
+
+    private fun tellSystemAppearance() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
                 when (container.settings.state.value.appearance) {
@@ -194,7 +203,6 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
-        super.onStop()
     }
 
     override fun onDestroy() {

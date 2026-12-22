@@ -28,6 +28,7 @@ use ramble_text::pipeline::TextPipeline;
 use ramble_text::TimedWordSpan;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Instant;
 
 /// Voice 5.2 can emit a full sentence from continuous babble with the owner
 /// silent. Only hold a *whole* take for review. Never remove individual words.
@@ -309,6 +310,9 @@ pub struct Dictation {
     /// The sound of those words, while they are nowhere but in the block: when
     /// Ramble quits or ends, the next start finds it.
     waiting_files: Mutex<Option<TakeFiles>>,
+    /// When words last came out, landed or not. What is written afterwards is
+    /// not part of the wait: a key pressed meanwhile starts the next dictation.
+    landed_at: Mutex<Option<Instant>>,
     /// Most recent non-suppressed dictation text, kept in memory so tray
     /// "Copy last dictation" works even when retention is Never.
     last_dictation: Mutex<Option<String>>,
@@ -372,6 +376,7 @@ impl Dictation {
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
             waiting_files: Mutex::new(None),
+            landed_at: Mutex::new(None),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -426,6 +431,7 @@ impl Dictation {
             delivery,
             waiting: Mutex::new(None),
             waiting_files: Mutex::new(None),
+            landed_at: Mutex::new(None),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -1202,14 +1208,19 @@ impl Dictation {
         let mut keep = |words: &str, has_landed: bool| {
             let mut written =
                 self.remember_marked(stamp.clone(), words, samples, suppressed_all, &[]);
-            if written.is_err() && has_landed {
-                // On a full disk it is often the raw sound of this very take
-                // that is in the way, and with its words landed it has done
-                // its work.
+            // On a full disk it is often the raw sound of this very take that is
+            // in the way of the words, or of the sound beside them. With its
+            // words landed it has done its work.
+            let whole = match written {
+                Ok(kept) => !kept || self.history.has_sound(&stamp.id),
+                Err(_) => false,
+            };
+            if has_landed && !whole {
                 if let Some(files) = files.take() {
                     files.remove();
                 }
                 let stamp = stamp.clone();
+                let _ = self.history.delete(&stamp.id);
                 written = self.store_take(stamp, words, samples, rate, suppressed_all, &[]);
             }
             refused = written.is_err();
@@ -1350,6 +1361,10 @@ impl Dictation {
         } else {
             (self.delivery.copy)(&words).map_err(|_| None)
         };
+        *self
+            .landed_at
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Instant::now());
         let has_landed = matches!(landed, Ok(()) | Err(Some(InjectError::Keystroke(_))));
         let nowhere_else = !keep(&words, has_landed);
         let waiting = match landed {
@@ -1359,6 +1374,13 @@ impl Dictation {
         };
         *self.waiting_slot() = Some(waiting);
         false
+    }
+
+    pub(crate) fn landed_at(&self) -> Option<Instant> {
+        *self
+            .landed_at
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn waiting_slot(&self) -> MutexGuard<'_, Option<Waiting>> {
@@ -2166,6 +2188,7 @@ pub(crate) mod tests {
             delivery: typing(pastes),
             waiting: Mutex::new(None),
             waiting_files: Mutex::new(None),
+            landed_at: Mutex::new(None),
             last_dictation: Mutex::new(None),
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
@@ -2419,7 +2442,10 @@ pub(crate) mod tests {
                 let sound = (samples.as_slice(), 16_000);
                 dictation.hold(Stamp::now(), "Ask Sentri, now.", true, sound, &mut None);
             } else {
-                dictation.remember("Ask Sentri, now.", &samples).unwrap();
+                let stamp = Stamp::now();
+                let kept =
+                    dictation.remember_marked(stamp, "Ask Sentri, now.", &samples, false, &[]);
+                assert!(kept.unwrap());
             }
             let row = || {
                 let mut rows = dictation.held().list();
@@ -3068,6 +3094,52 @@ pub(crate) mod tests {
         assert_eq!(said(&dictation, &mut files), Outcome::WordsWait);
         assert_eq!(dictation.history().load().len(), 2);
         assert!(!dictation.waiting().unwrap().kept_nowhere_else);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Writing is not part of the wait: a key that is pressed while History is
+    /// written starts the next dictation, which may be typed.
+    #[test]
+    fn the_wait_ends_with_the_words_and_not_with_the_disk() {
+        let dictation = dictation_delivering(typing(pastes));
+        let slow_disk = std::time::Duration::from_millis(50);
+        let keep = |_: &str, _: bool| {
+            std::thread::sleep(slow_disk);
+            true
+        };
+        assert!(dictation.land("Ship it Friday.".into(), keep, None));
+        assert!(dictation.landed_at().unwrap().elapsed() >= slow_disk);
+    }
+
+    /// The words fit on a full disk and their sound does not: the raw sound
+    /// goes, now that the words have landed, and the row is written once.
+    #[test]
+    fn the_raw_sound_makes_room_for_the_sound_in_history() {
+        let root = fresh_root("room-for-sound");
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.delivery = typing(pastes);
+        let mut files = Some(on_disk(&dictation, &[0.25; 16_000]));
+        let id = Stamp::of(files.as_ref()).id;
+        // Nothing can be written where the sound belongs.
+        std::fs::create_dir_all(root.join("History").join(format!("{id}.wav"))).unwrap();
+
+        let outcome = dictation.process_and_deliver_recognized(
+            "Ship it Friday.".into(),
+            vec![],
+            false,
+            VoiceRoute::Conditioned,
+            &[0.25; 16_000],
+            None,
+            false,
+            None,
+            &mut files,
+        );
+
+        assert_eq!(outcome, Outcome::Inserted);
+        assert!(files.is_none(), "the raw sound makes room");
+        let rows = dictation.history().load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "Ship it Friday.");
         let _ = std::fs::remove_dir_all(&root);
     }
 

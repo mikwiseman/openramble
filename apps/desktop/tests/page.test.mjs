@@ -288,6 +288,7 @@ test("a button under the pointer stays readable", { skip }, async () => {
         });
         const still = await look();
         await page.hover(button);
+        await page.$eval(button, (node) => Promise.all(node.getAnimations().map((change) => change.finished)));
         const under = await look();
         assert.notEqual(under.background, still.background, `${button} answers on ${platform}, ${colorScheme}`);
         assert.ok(under.contrast >= 4.5, `${button} on ${platform}, ${colorScheme}: ${under.contrast.toFixed(1)}`);
