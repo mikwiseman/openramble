@@ -1,0 +1,735 @@
+use super::*;
+use std::collections::VecDeque;
+
+/// A device with its app, as far as the circle can tell.
+struct App {
+    circle: Circle,
+    here: Here,
+    seed: u64,
+    /// The name it goes by, and what it says with it.
+    said: Option<(String, BTreeMap<String, String>)>,
+    saved: Book,
+    calls_received: i64,
+    /// The other end of each call.
+    lines: BTreeMap<i64, (usize, i64)>,
+}
+
+/// Several devices on one network.
+struct Home {
+    apps: Vec<App>,
+    ahead: VecDeque<(usize, Event)>,
+}
+
+fn word(spoken: &str, written: &str) -> Word {
+    Word {
+        spoken: spoken.into(),
+        written: written.into(),
+        inflects: true,
+        no_acoustic_boost: false,
+        allows_phonetic_matching: true,
+    }
+}
+
+fn all(words: &[(&str, &str)]) -> Option<Vec<Word>> {
+    Some(words.iter().map(|(said, is)| word(said, is)).collect())
+}
+
+impl App {
+    fn writes(&mut self, words: &[(&str, &str)]) {
+        self.here.words = all(words);
+    }
+
+    fn new(name: &str, seed: u64, words: &[(&str, &str)], takes: u64) -> Self {
+        let mut numbers = RambleStats::default();
+        for _ in 0..takes {
+            numbers.record_take(10, 5.0, 20_261_222);
+        }
+        Self {
+            circle: Circle::new(Book::default(), name, "linux"),
+            here: Here {
+                words: all(words),
+                snippets: Some(Vec::new()),
+                numbers,
+                now: 1_000,
+            },
+            seed,
+            said: None,
+            saved: Book::default(),
+            calls_received: 0,
+            lines: BTreeMap::new(),
+        }
+    }
+
+    /// Something happens on this device alone, and nobody carries out what
+    /// comes of it.
+    fn hears(&mut self, event: Event) -> Vec<Effect> {
+        self.here.now += 1;
+        let (here, seed) = (self.here.clone(), &mut self.seed);
+        let effects = self.circle.on(event, &here, &mut |bytes| {
+            for byte in bytes {
+                *seed = seed
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
+                *byte = (*seed >> 56) as u8;
+            }
+        });
+        // An app that stops between the two would otherwise find words missing
+        // that it was told about, and take them out everywhere.
+        let first = |is_it: fn(&Effect) -> bool| effects.iter().position(is_it);
+        if let Some(writes) = first(|one| matches!(one, Effect::Write { .. })) {
+            assert!(first(|one| *one == Effect::Save).is_none_or(|saves| writes < saves));
+        }
+        effects
+    }
+
+    fn id(&self) -> &str {
+        &self.circle.book().me
+    }
+
+    fn written(&self) -> Vec<&str> {
+        let words = self.here.words.iter().flatten();
+        let mut all: Vec<_> = words.map(|word| &*word.written).collect();
+        all.sort_unstable();
+        all
+    }
+}
+
+impl Home {
+    fn new(apps: Vec<App>) -> Self {
+        Self {
+            apps,
+            ahead: VecDeque::new(),
+        }
+    }
+
+    /// Tells one device something, and carries everything out until all
+    /// are quiet. Returns what the page of that device shows.
+    fn tell(&mut self, at: usize, event: Event) -> View {
+        self.ahead.push_back((at, event));
+        let mut steps = 0;
+        while let Some((at, event)) = self.ahead.pop_front() {
+            steps += 1;
+            assert!(steps < 1_000, "they never stop talking");
+            self.step(at, event);
+        }
+        self.apps[at].circle.view()
+    }
+
+    fn step(&mut self, at: usize, event: Event) {
+        // What the app would send as JSON comes back the same.
+        let event = serde_json::from_str(&serde_json::to_string(&event).unwrap()).unwrap();
+        for effect in self.apps[at].hears(event) {
+            self.carry(at, effect);
+        }
+    }
+
+    fn carry(&mut self, at: usize, effect: Effect) {
+        match effect {
+            Effect::Open { name } => {
+                self.apps[at].said = Some((name, BTreeMap::new()));
+                for other in 0..self.apps.len() {
+                    if let Some((name, text)) = self.apps[other].said.clone() {
+                        if other != at && !text.is_empty() {
+                            self.ahead.push_back((at, Event::Found { name, text }));
+                        }
+                    }
+                }
+            }
+            Effect::Announce { text } => {
+                let (name, said) = self.apps[at].said.as_mut().unwrap();
+                *said = text.clone();
+                let name = name.clone();
+                for other in 0..self.apps.len() {
+                    if self.apps[other].said.is_some() {
+                        let (name, text) = (name.clone(), text.clone());
+                        self.ahead.push_back((other, Event::Found { name, text }));
+                    }
+                }
+            }
+            Effect::Close => {
+                let (name, _) = self.apps[at].said.take().unwrap();
+                for other in 0..self.apps.len() {
+                    let name = name.clone();
+                    self.ahead.push_back((other, Event::Gone { name }));
+                }
+            }
+            Effect::Call { call, name } => {
+                let is_it = |app: &App| app.said.as_ref().is_some_and(|(it, _)| *it == name);
+                let Some(other) = self.apps.iter().position(is_it) else {
+                    self.ahead.push_back((at, Event::Closed { call }));
+                    return;
+                };
+                self.apps[other].calls_received += 1;
+                let theirs = self.apps[other].calls_received;
+                self.apps[at].lines.insert(call, (other, theirs));
+                self.apps[other].lines.insert(theirs, (at, call));
+                self.ahead
+                    .push_back((other, Event::Called { call: theirs }));
+            }
+            Effect::Send { call, frame } => {
+                if let Some((other, call)) = self.apps[at].lines.get(&call).copied() {
+                    self.ahead.push_back((other, Event::Heard { call, frame }));
+                }
+            }
+            Effect::Hang { call } => {
+                if let Some((other, call)) = self.apps[at].lines.remove(&call) {
+                    self.ahead.push_back((other, Event::Closed { call }));
+                }
+            }
+            Effect::Save => {
+                let book = self.apps[at].circle.book();
+                self.apps[at].saved =
+                    serde_json::from_str(&serde_json::to_string(book).unwrap()).unwrap();
+            }
+            Effect::Write { words, snippets } => {
+                self.apps[at].here.words = Some(words);
+                self.apps[at].here.snippets = snippets;
+            }
+            Effect::Wait { .. } | Effect::Show | Effect::Again { .. } => {}
+        }
+    }
+
+    fn add(&mut self, one: usize, other: usize) {
+        self.tell(one, Event::Adding { adding: true });
+        self.tell(other, Event::Adding { adding: true });
+        let wanted = self.apps[other].said.clone().unwrap().0;
+        let nearby = self.apps[one].circle.view().nearby;
+        assert!(nearby.iter().any(|device| device.id == wanted));
+        self.tell(one, Event::Add { id: wanted });
+        let digits = |home: &Self, at: usize| home.apps[at].circle.view().asking.unwrap();
+        assert_eq!(digits(self, one).digits, digits(self, other).digits);
+        let waits = self.tell(one, Event::Compared { same: true });
+        assert!(waits.asking.unwrap().waits);
+        self.tell(other, Event::Compared { same: true });
+        for at in [one, other] {
+            let view = self.apps[at].circle.view();
+            assert!(view.asking.is_none() && !view.adding && view.problem.is_none());
+        }
+    }
+
+    fn numbers(&self, at: usize) -> u64 {
+        let app = &self.apps[at];
+        app.circle.numbers(&app.here.numbers).total_words
+    }
+}
+
+fn two() -> Home {
+    Home::new(vec![
+        App::new(
+            "desk",
+            1,
+            &[("kuber neties", "Kubernetes"), ("anna", "Anna")],
+            10,
+        ),
+        App::new("lap", 2, &[("vai vai", "WaiWai")], 2),
+    ])
+}
+
+#[test]
+fn nothing_is_open_before_a_device_is_added() {
+    let mut home = two();
+    home.tell(0, Event::Start);
+    home.tell(0, Event::Changed);
+    assert!(home.apps[0].said.is_none());
+    let view = home.tell(0, Event::Adding { adding: true });
+    assert!(view.adding && view.nearby.is_empty());
+    let text = home.apps[0].said.clone().unwrap().1;
+    assert_eq!((&*text["n"], &*text["k"]), ("desk", "linux"));
+    home.tell(0, Event::Adding { adding: false });
+    assert!(
+        home.apps[0].said.is_none(),
+        "and nothing after a change of mind"
+    );
+}
+
+#[test]
+fn two_devices_are_added_and_then_meet_by_themselves() {
+    let mut home = two();
+    home.add(0, 1);
+    for at in [0, 1] {
+        assert_eq!(home.apps[at].written(), ["Anna", "Kubernetes", "WaiWai"]);
+        assert_eq!(home.numbers(at), 120);
+        let text = home.apps[at].said.clone().unwrap().1;
+        assert!(!text.contains_key("n"), "the name is not said any longer");
+        assert!(home.apps[at].circle.view().devices[0].met.is_some());
+    }
+
+    // A change travels by itself, and so does a word that was taken out.
+    home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya")]);
+    home.tell(1, Event::Changed);
+    assert_eq!(home.apps[0].written(), ["Anya", "WaiWai"]);
+
+    // A phone that leaves the screen is not here, and comes back by itself.
+    home.tell(0, Event::Stop);
+    assert!(home.apps[0].said.is_none());
+    home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya"), ("bo", "Bo")]);
+    home.tell(1, Event::Changed);
+    assert_eq!(home.apps[0].written(), ["Anya", "WaiWai"]);
+    home.tell(0, Event::Start);
+    assert_eq!(home.apps[0].written(), ["Anya", "Bo", "WaiWai"]);
+    home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya")]);
+    home.tell(1, Event::Changed);
+
+    // Off and on again, with what was saved. Meanwhile the other one changed.
+    let saved = home.apps[0].saved.clone();
+    home.apps[0].circle = Circle::new(saved, "desk", "linux");
+    home.apps[0].said = None;
+    home.apps[1].writes(&[("vai vai", "WaiWai"), ("anna", "Anya"), ("li", "Li")]);
+    home.tell(0, Event::Start);
+    assert_eq!(home.apps[0].written(), ["Anya", "Li", "WaiWai"]);
+
+    // A forgotten device is not answered. Its words and numbers stay.
+    let id = home.apps[0].circle.view().devices[0].device.id.clone();
+    let view = home.tell(0, Event::Forget { id });
+    assert!(view.devices.is_empty() && home.apps[0].said.is_none());
+    home.apps[1].writes(&[]);
+    home.tell(1, Event::Changed);
+    assert_eq!(home.apps[0].written(), ["Anya", "Li", "WaiWai"]);
+    assert_eq!(home.numbers(0), 120);
+}
+
+#[test]
+fn digits_that_differ_share_nothing_and_both_say_so() {
+    let mut home = two();
+    for at in [0, 1] {
+        home.tell(at, Event::Adding { adding: true });
+    }
+    let id = home.apps[1].said.clone().unwrap().0;
+    home.tell(0, Event::Add { id });
+    home.tell(1, Event::Compared { same: false });
+    for at in [0, 1] {
+        let view = home.apps[at].circle.view();
+        assert_eq!(view.problem, Some(Trouble::Differed));
+        assert!(view.asking.is_none() && view.devices.is_empty());
+    }
+    assert_eq!(home.apps[1].written(), ["WaiWai"]);
+    // Another try begins clean.
+    assert!(home
+        .tell(1, Event::Adding { adding: true })
+        .problem
+        .is_none());
+}
+
+#[test]
+fn a_stranger_and_a_lost_call_do_not_bother_anyone() {
+    let mut home = two();
+    home.add(0, 1);
+    // Somebody connects and says nothing that counts.
+    home.tell(0, Event::Called { call: 77 });
+    let frame = b"{\"t\":\"pair\"}".to_vec();
+    let view = home.tell(0, Event::Heard { call: 77, frame });
+    assert!(view.problem.is_none());
+    home.tell(0, Event::Called { call: 78 });
+    assert!(home.tell(0, Event::Closed { call: 78 }).problem.is_none());
+    // The one a person waits for is another matter.
+    home.tell(0, Event::Adding { adding: true });
+    let text = [("i", "gone"), ("n", "Phone")]
+        .map(|(key, said)| (key.to_string(), said.to_string()))
+        .into();
+    let name = "gone".to_string();
+    let id = name.clone();
+    home.tell(0, Event::Found { name, text });
+    let view = home.tell(0, Event::Add { id });
+    assert_eq!(view.problem, Some(Trouble::Lost));
+    // Without a network it says that instead.
+    let view = home.tell(0, Event::NoNetwork);
+    assert_eq!(view.problem, Some(Trouble::NoNetwork));
+}
+
+#[test]
+fn a_dictionary_that_cannot_be_read_comes_back_and_takes_nothing_away() {
+    let mut home = two();
+    home.apps[1].here.words = None;
+    home.tell(1, Event::Start);
+    assert!(home.apps[1].here.words.is_none(), "nothing better is known");
+    home.apps[1].writes(&[("vai vai", "WaiWai")]);
+    home.add(0, 1);
+    home.apps[1].here.words = None;
+    home.tell(1, Event::Changed);
+    for at in [0, 1] {
+        assert_eq!(home.apps[at].written(), ["Anna", "Kubernetes", "WaiWai"]);
+    }
+}
+
+#[test]
+fn a_third_device_hears_from_the_second() {
+    let mut home = two();
+    home.apps.push(App::new("phone", 3, &[("li", "Li")], 1));
+    home.add(0, 1);
+    home.add(1, 2);
+    let all = ["Anna", "Kubernetes", "Li", "WaiWai"];
+    for at in 0..3 {
+        assert_eq!(home.apps[at].written(), all, "{at}");
+        assert_eq!(home.numbers(at), 130);
+    }
+}
+
+#[test]
+fn another_language_tells_it_what_happened() {
+    let mut circle = Circle::new(Book::default(), "Pixel", "android");
+    let here = r#"{"words":[{"spoken":"anna","written":"Anna"}],"snippets":[],
+        "numbers":{"total_words":5,"total_speaking_seconds":1.0,"total_takes":1,"daily_activity":[]},
+        "now":1}"#;
+    let random = &mut |bytes: &mut [u8]| bytes.fill(7);
+    let told = circle
+        .tell(r#"{"t":"adding","adding":true}"#, here, random)
+        .unwrap();
+    let told: serde_json::Value = serde_json::from_str(&told).unwrap();
+    let effects = told["effects"].as_array().unwrap();
+    let kinds: Vec<_> = effects.iter().map(|one| &one["t"]).collect();
+    assert_eq!(kinds, ["open", "save", "announce", "show"]);
+    assert_eq!(told["effects"][2]["text"]["n"], "Pixel");
+    assert_eq!(told["view"]["adding"], true);
+    assert_eq!(told["others"]["total_words"], 0);
+    let book: Book = serde_json::from_str(told["book"].as_str().unwrap()).unwrap();
+    assert_eq!(&book, circle.book());
+    assert!(circle.tell(r#"{"t":"unheard of"}"#, here, random).is_err());
+}
+
+// Somebody else on the same network, who speaks the protocol by hand.
+
+/// What a caller says first and last while a device is added.
+fn a_strangers_words(nonce: u8) -> (Vec<u8>, String) {
+    use crate::channel::Keys;
+    use base64::prelude::{Engine as _, BASE64_STANDARD};
+    use sha2::{Digest, Sha256};
+    let (key, nonce) = (Keys::new([7; 32]).public, [nonce; 32]);
+    let promise = Sha256::new()
+        .chain_update(b"ramble promise")
+        .chain_update(key)
+        .chain_update(nonce)
+        .finalize();
+    let [promise, key, nonce] =
+        [&promise[..], &key[..], &nonce[..]].map(|bytes| BASE64_STANDARD.encode(bytes));
+    let device = r#"{"id":"abc","name":"lap","kind":"linux"}"#;
+    let first = format!(r#"{{"t":"pair","v":1,"device":{device},"promise":"{promise}"}}"#);
+    let last = format!(r#"{{"t":"shown","key":"{key}","nonce":"{nonce}"}}"#);
+    (first.into_bytes(), last)
+}
+
+fn sends(effects: &[Effect]) -> Vec<Vec<u8>> {
+    let frames = effects.iter().filter_map(|effect| match effect {
+        Effect::Send { frame, .. } => Some(frame.clone()),
+        _ => None,
+    });
+    frames.collect()
+}
+
+/// Whoever may write the last open frame in more than one way can try ways
+/// until the digits are the ones they need.
+#[test]
+fn there_is_one_way_to_write_a_frame() {
+    let question = |last: &dyn Fn(String) -> String| {
+        let mut lap = two().apps.remove(1);
+        lap.hears(Event::Adding { adding: true });
+        let (first, shown) = a_strangers_words(1);
+        lap.hears(Event::Called { call: 1 });
+        let frame = first;
+        assert_eq!(sends(&lap.hears(Event::Heard { call: 1, frame })).len(), 1);
+        let frame = last(shown).into_bytes();
+        lap.hears(Event::Heard { call: 1, frame });
+        lap.circle.view().asking
+    };
+    assert!(question(&|shown| shown).is_some());
+    let others: [&dyn Fn(String) -> String; 4] = [
+        &|shown| format!("{shown} "),
+        &|shown| shown.replace(r#"","n"#, r#"", "n"#),
+        &|shown| shown.replace('}', r#","x":1}"#),
+        &|shown| shown.replace("nonce", r"nonc\u0065"),
+    ];
+    for other in others {
+        assert_eq!(question(other), None);
+    }
+}
+
+/// A caller knows the digits before this screen shows them, so one who does
+/// not like them can go away and call again. Nobody would see it.
+#[test]
+fn a_stranger_has_few_tries_and_the_person_sees_it() {
+    let mut lap = two().apps.remove(1);
+    let mut calls = 0;
+    let mut tries = |lap: &mut App| {
+        (0..20)
+            .filter(|nonce| {
+                calls += 1;
+                let (call, frame) = (calls, a_strangers_words(*nonce).0);
+                lap.hears(Event::Called { call });
+                let answer = lap.hears(Event::Heard { call, frame });
+                lap.hears(Event::Closed { call });
+                !sends(&answer).is_empty()
+            })
+            .count()
+    };
+    lap.hears(Event::Adding { adding: true });
+    assert_eq!(tries(&mut lap), 5);
+    let view = lap.circle.view();
+    assert_eq!((view.adding, view.problem), (false, Some(Trouble::Lost)));
+    lap.hears(Event::Adding { adding: true });
+    assert_eq!(tries(&mut lap), 5, "the person tried again");
+}
+
+#[test]
+fn nobody_is_asked_after_a_change_of_mind() {
+    let mut home = two();
+    home.add(0, 1);
+    let lap = &mut home.apps[1];
+    let (first, shown) = a_strangers_words(1);
+    lap.hears(Event::Adding { adding: true });
+    lap.hears(Event::Called { call: 90 });
+    lap.hears(Event::Called { call: 91 });
+    lap.hears(Event::Heard {
+        call: 90,
+        frame: first.clone(),
+    });
+    lap.hears(Event::Adding { adding: false });
+    let (call, frame) = (91, first);
+    assert!(sends(&lap.hears(Event::Heard { call, frame })).is_empty());
+    let (call, frame) = (90, shown.into_bytes());
+    lap.hears(Event::Heard { call, frame });
+    assert!(lap.circle.view().asking.is_none());
+}
+
+/// The first frame that `at` says to the other device.
+fn greeting(home: &mut Home, at: usize) -> Vec<u8> {
+    sends(&home.apps[at].hears(Event::Changed)).remove(0)
+}
+
+#[test]
+fn a_device_does_not_take_itself_for_the_other_one() {
+    let mut home = two();
+    home.add(0, 1);
+    let frame = greeting(&mut home, 0);
+    let desk = &mut home.apps[0];
+    desk.hears(Event::Called { call: 90 });
+    assert!(sends(&desk.hears(Event::Heard { call: 90, frame })).is_empty());
+
+    // A copy of this device, or the same one started twice, is no other device.
+    let text = desk.said.clone().unwrap().1;
+    let mut copy = App::new("desk", 9, &[], 0);
+    copy.circle = Circle::new(desk.circle.book().clone(), "desk", "linux");
+    copy.hears(Event::Start);
+    let name = "desk again".to_string();
+    assert!(sends(&copy.hears(Event::Found { name, text })).is_empty());
+}
+
+/// Somebody who heard a greeting at home may say it again somewhere else, to
+/// learn whether the same device is there.
+#[test]
+fn an_old_greeting_is_not_answered_at_another_time() {
+    let mut home = two();
+    home.add(0, 1);
+    let frame = greeting(&mut home, 0);
+    let lap = &mut home.apps[1];
+    lap.hears(Event::Stop);
+    lap.hears(Event::Start);
+    lap.hears(Event::Called { call: 90 });
+    assert!(sends(&lap.hears(Event::Heard { call: 90, frame })).is_empty());
+}
+
+#[test]
+fn a_change_made_alone_keeps_its_time() {
+    let mut home = two();
+    home.add(0, 1);
+    home.tell(0, Event::Stop);
+    home.tell(1, Event::Stop);
+    // The first one is changed on Monday, the second one on Tuesday.
+    home.apps[0].here.now = 1_000_000;
+    home.apps[0].writes(&[("anna", "Monday"), ("vai vai", "WaiWai")]);
+    home.tell(0, Event::Changed);
+    home.apps[1].here.now = 2_000_000;
+    home.apps[1].writes(&[("anna", "Tuesday"), ("vai vai", "WaiWai")]);
+    home.tell(1, Event::Changed);
+    for (at, now) in [(0, 3_000_000), (1, 3_000_000)] {
+        home.apps[at].here.now = now;
+        home.tell(at, Event::Start);
+    }
+    for at in [0, 1] {
+        assert_eq!(home.apps[at].written(), ["Tuesday", "WaiWai"]);
+    }
+}
+
+#[test]
+fn a_forgotten_device_is_cut_off_in_the_middle_of_a_talk() {
+    let mut home = two();
+    home.apps.push(App::new("phone", 3, &[], 1));
+    home.add(0, 1);
+    home.add(0, 2);
+    let id = home.apps[1].id().to_string();
+    let frame = greeting(&mut home, 1);
+    let desk = &mut home.apps[0];
+    desk.hears(Event::Called { call: 90 });
+    assert_eq!(
+        sends(&desk.hears(Event::Heard { call: 90, frame })).len(),
+        1
+    );
+    let effects = desk.hears(Event::Forget { id: id.clone() });
+    assert!(effects.contains(&Effect::Hang { call: 90 }));
+    assert!(!desk.circle.book().met.contains_key(&id));
+}
+
+#[test]
+fn a_device_that_is_not_reached_is_called_again_less_and_less_often() {
+    let mut home = two();
+    home.add(0, 1);
+    let desk = &mut home.apps[0];
+    let mut waits = Vec::new();
+    for _ in 0..9 {
+        let calls: Vec<_> = desk
+            .hears(Event::Changed)
+            .into_iter()
+            .filter_map(|effect| match effect {
+                Effect::Call { call, .. } => Some(call),
+                _ => None,
+            })
+            .collect();
+        for call in calls {
+            waits.extend(
+                desk.hears(Event::Closed { call })
+                    .into_iter()
+                    .filter_map(|effect| match effect {
+                        Effect::Again { seconds } => Some(seconds),
+                        _ => None,
+                    }),
+            );
+        }
+    }
+    let minutes: Vec<_> = waits.iter().map(|wait| wait / 60).collect();
+    assert_eq!(minutes, [1, 2, 4, 8, 16, 32, 64, 64, 64]);
+    // Once it was reached, it begins with a minute again.
+    home.tell(0, Event::Changed);
+    let desk = &mut home.apps[0];
+    desk.hears(Event::Changed);
+    let call = desk.circle.made;
+    let after = desk.hears(Event::Closed { call });
+    assert_eq!(after, [Effect::Again { seconds: 60 }]);
+}
+
+#[test]
+fn a_computer_that_is_never_switched_off_takes_another_name() {
+    let mut home = two();
+    home.add(0, 1);
+    let name = |home: &Home| home.apps[0].said.clone().unwrap().0;
+    let first = name(&home);
+    home.tell(0, Event::Changed);
+    assert_eq!(name(&home), first);
+    home.apps[0].here.now += SAME_NAME_FOR;
+    home.apps[0].writes(&[("anna", "Anya")]);
+    home.tell(0, Event::Changed);
+    assert_ne!(name(&home), first);
+    assert_eq!(home.apps[1].written(), ["Anya"], "and is found again");
+}
+
+#[test]
+fn the_network_comes_back_by_itself() {
+    let mut home = two();
+    home.add(0, 1);
+    let desk = &mut home.apps[0];
+    let effects = desk.hears(Event::NoNetwork);
+    assert!(effects.contains(&Effect::Close) && effects.contains(&Effect::Again { seconds: 60 }));
+    let effects = desk.hears(Event::Changed);
+    assert!(matches!(
+        effects[..],
+        [Effect::Open { .. }, Effect::Announce { .. }]
+    ));
+    // Not on a phone that has left the screen.
+    desk.hears(Event::Stop);
+    desk.writes(&[("anna", "Anya")]);
+    assert_eq!(desk.hears(Event::Changed), [Effect::Save]);
+}
+
+#[test]
+fn what_a_known_device_says_is_repeated_by_others_and_leads_to_few_calls() {
+    let mut home = two();
+    home.add(0, 1);
+    let text = home.apps[1].said.clone().unwrap().1;
+    let desk = &mut home.apps[0];
+    let calls: usize = (0..1_000)
+        .map(|at| {
+            let (name, text) = (format!("copy {at}"), text.clone());
+            let effects = desk.hears(Event::Found { name, text });
+            sends(&effects).len()
+        })
+        .sum();
+    assert_eq!(calls, MOST_CALLS);
+    for at in 0..1_000 {
+        let text = BTreeMap::from([("i".to_string(), format!("{at}"))]);
+        let name = format!("stranger {at}");
+        desk.hears(Event::Found { name, text });
+    }
+    assert_eq!(desk.circle.found.len(), 2 * MOST_FOUND);
+}
+
+/// Three devices, of which the first and the last do not know each other. They
+/// come and go, break down, change words and count dictations. In the end all
+/// have the last thing that was said about each word, and every dictation once.
+#[test]
+fn devices_that_come_and_go_end_up_the_same() {
+    let mut seed = 5u64;
+    let mut chance = |end: u64| {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((seed >> 33) % end) as usize
+    };
+    for turn in 0..6 {
+        let mut home = two();
+        home.apps[0].writes(&[]);
+        home.apps[1].writes(&[]);
+        home.apps.push(App::new("phone", 3 + turn, &[], 0));
+        home.add(0, 1);
+        home.add(1, 2);
+        let mut last: BTreeMap<&str, Option<String>> = BTreeMap::new();
+        let mut words = 120;
+        let mut now = 10_000;
+        for step in 0..60 {
+            now += 1_000;
+            home.apps.iter_mut().for_each(|app| app.here.now = now);
+            let at = chance(3);
+            match chance(6) {
+                0 => drop(home.tell(at, Event::Stop)),
+                1 => drop(home.tell(at, Event::Start)),
+                2 => {
+                    // It breaks down, and starts with what was saved.
+                    let app = &mut home.apps[at];
+                    let name = app.said.take().map(|(name, _)| name);
+                    app.circle = Circle::new(app.saved.clone(), "again", "linux");
+                    app.lines.clear();
+                    for other in (0..3).filter(|other| *other != at) {
+                        if let Some(name) = name.clone() {
+                            home.tell(other, Event::Gone { name });
+                        }
+                    }
+                }
+                3 => {
+                    let count = 1 + chance(20) as u64;
+                    let numbers = &mut home.apps[at].here.numbers;
+                    numbers.record_take(count, 1.0, 20_261_220 + chance(3) as u32);
+                    words += count;
+                    home.tell(at, Event::Changed);
+                }
+                _ => {
+                    let said = ["a", "b", "c", "d"][chance(4)];
+                    let list = home.apps[at].here.words.as_mut().unwrap();
+                    let had = list.len();
+                    list.retain(|word| word.spoken != said);
+                    let is = (chance(3) > 0).then(|| format!("{said}{step}"));
+                    list.extend(is.iter().map(|is| word(said, is)));
+                    // Nobody takes out a word that is not in front of them.
+                    if is.is_some() || list.len() < had {
+                        last.insert(said, is);
+                    }
+                    home.tell(at, Event::Changed);
+                }
+            }
+        }
+        for at in [0, 1, 2, 0] {
+            home.tell(at, Event::Stop);
+            home.tell(at, Event::Start);
+        }
+        let last: Vec<_> = last.values().flatten().collect();
+        for at in 0..3 {
+            assert_eq!(home.apps[at].written(), last, "turn {turn}, device {at}");
+            assert_eq!(home.numbers(at), words, "turn {turn}, device {at}");
+        }
+    }
+}

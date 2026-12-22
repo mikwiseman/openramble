@@ -4,14 +4,15 @@
 //! key, the caller shows the one it promised. Both screens then show six
 //! digits made of everything said. Somebody in the middle would have to choose
 //! keys before seeing the other ones, so the digits would match once in a
-//! million tries, and each try is in front of the person. When both people say
+//! million tries. A caller knows the digits before the listener shows them, so
+//! [`Circle`](crate::Circle) lets only a few of them try. When both people say
 //! that the digits match, the pair is kept.
 //!
 //! A known pair: each side shows that it holds the pair's key, over a fresh
 //! key for this conversation only. Then the caller sends its ledger, the
 //! listener joins it and sends the result back.
 
-use hmac::Mac;
+use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -21,8 +22,10 @@ use crate::LONGEST_FRAME;
 
 const VERSION: u32 = 1;
 /// The longest frame before the other side is known.
-const LONGEST_GREETING: usize = 2 * 1024;
-const LONGEST_NAME: usize = 64;
+pub(crate) const LONGEST_GREETING: usize = 2 * 1024;
+const MOST_LETTERS: usize = 64;
+/// What Bonjour carries as one value is at most 255 bytes, with its name.
+const LONGEST_NAME: usize = 200;
 
 /// A device, as it introduces itself.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,31 +42,52 @@ pub struct Pair {
     pub device: Device,
     #[serde(with = "bytes")]
     pub key: [u8; 32],
+    /// Whether this device called when the two were added. The other one did
+    /// not, so neither takes its own words, or those of its copy, for the
+    /// other's.
+    #[serde(default)]
+    pub called: bool,
 }
 
 impl Pair {
+    /// Shows that this device, or the other one, holds the key of the pair.
+    fn shows(&self, is_me: bool, what: &str, parts: &[&[u8]]) -> Hmac<Sha256> {
+        let mut mac = tag(&self.key, what, &[&[u8::from(self.called == is_me)]]);
+        parts.iter().for_each(|part| mac.update(part));
+        mac
+    }
+
     /// What a device says about this pair to everybody on the network, so that
     /// the other one knows whom to call. It is made with the key they share and
     /// the `name` it goes by today, so it tells nobody else anything.
-    fn hint(&self, name: &str) -> String {
-        let code = tag(&self.key, "ramble here", &[name.as_bytes()])
-            .finalize()
-            .into_bytes();
+    fn hint(&self, is_me: bool, name: &str) -> String {
+        let code = self.shows(is_me, "ramble here", &[name.as_bytes()]);
+        let code = code.finalize().into_bytes();
         code[..4].iter().map(|byte| format!("{byte:02x}")).collect()
     }
 
-    /// The hints of all pairs, for a device that goes by `name`.
-    pub fn hints(pairs: &[Pair], name: &str) -> String {
-        pairs.iter().map(|pair| pair.hint(name)).collect()
+    /// The hints of all pairs, for this device, which goes by `name`.
+    pub(crate) fn hints(pairs: &[Pair], name: &str) -> String {
+        pairs.iter().map(|pair| pair.hint(true, name)).collect()
     }
 
     /// Which of `pairs` the device that goes by `name` is, by its hints.
-    pub fn find<'a>(pairs: &'a [Pair], name: &str, hints: &str) -> Option<&'a Pair> {
+    pub(crate) fn find<'a>(pairs: &'a [Pair], name: &str, hints: &str) -> Option<&'a Pair> {
         pairs.iter().find(|pair| {
-            let hint = pair.hint(name);
+            let hint = pair.hint(false, name);
             hints.as_bytes().chunks(8).any(|one| one == hint.as_bytes())
         })
     }
+}
+
+/// What this device is at the moment, for a conversation that hears something.
+pub(crate) struct Home<'a> {
+    pub me: &'a Device,
+    /// What it goes by on the network.
+    pub name: &'a str,
+    pub pairs: &'a [Pair],
+    /// Whether the person is adding a device.
+    pub open_to_new: bool,
 }
 
 /// 64 bytes from the system's source of randomness, new for each conversation.
@@ -78,6 +102,10 @@ pub enum Effect {
         digits: String,
         device: Device,
     },
+    /// Somebody who is not known wants to be added, and was answered.
+    Tried,
+    /// This is the device with this id, which is known.
+    Met(String),
     /// Keep the pair.
     Paired(Pair),
     /// Join what the device `from` sent into the ledger of the app.
@@ -85,6 +113,8 @@ pub enum Effect {
         from: String,
         ledger: Ledger,
     },
+    /// Give the ledger as it is now to [`Conversation::share`].
+    Share,
     /// Everything is said. Close the connection.
     Done,
     /// Close the connection. Nothing was joined after this.
@@ -123,6 +153,7 @@ enum Open {
     },
 }
 
+/// `Ledger` is written by [`Conversation::share`].
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "lowercase")]
 enum Sealed {
@@ -133,10 +164,7 @@ enum Sealed {
 
 enum Step {
     /// Waits for the first word of whoever called.
-    Listening {
-        pairs: Vec<Pair>,
-        open_to_new: bool,
-    },
+    Listening,
     /// Has promised a key, waits for the other one.
     Promised,
     /// Has sent its key, waits for the promised one.
@@ -159,26 +187,22 @@ enum Step {
 }
 
 /// One conversation, from the side of one device.
-pub struct Conversation {
-    me: Device,
+pub(crate) struct Conversation {
     keys: Keys,
     nonce: [u8; 32],
-    ledger: Ledger,
     called: bool,
     transcript: Transcript,
     step: Step,
 }
 
 impl Conversation {
-    fn new(me: Device, ledger: Ledger, random: Randomness, called: bool, step: Step) -> Self {
+    fn new(random: Randomness, called: bool, step: Step) -> Self {
         let (mut key, mut nonce) = ([0; 32], [0; 32]);
         key.copy_from_slice(&random[..32]);
         nonce.copy_from_slice(&random[32..]);
         Self {
-            me,
             keys: Keys::new(key),
             nonce,
-            ledger,
             called,
             transcript: Transcript::default(),
             step,
@@ -186,65 +210,78 @@ impl Conversation {
     }
 
     /// Calls a device that is not known yet.
-    pub fn pair(me: Device, ledger: Ledger, random: Randomness) -> (Self, Vec<Effect>) {
-        let mut this = Self::new(me, ledger, random, true, Step::Promised);
+    pub fn pair(me: &Device, random: Randomness) -> (Self, Vec<Effect>) {
+        let mut this = Self::new(random, true, Step::Promised);
         let first = this.say(&Open::Pair {
             v: VERSION,
-            device: this.me.clone(),
+            device: me.clone(),
             promise: promise(&this.keys.public, &this.nonce),
         });
         (this, vec![first])
     }
 
-    /// Calls a device that is known.
-    pub fn greet(
-        me: Device,
-        with: Pair,
-        ledger: Ledger,
-        random: Randomness,
-    ) -> (Self, Vec<Effect>) {
-        let mut this = Self::new(me, ledger, random, true, Step::Over);
+    /// Calls a device that is known and goes by `name`. The greeting is made
+    /// for that name, so nobody can say it again when the device has another.
+    pub fn greet(with: Pair, name: &str, random: Randomness) -> (Self, Vec<Effect>) {
+        let mut this = Self::new(random, true, Step::Over);
+        let parts = [&this.keys.public[..], name.as_bytes()];
+        let shown = with.shows(true, "ramble hello", &parts);
         let first = this.say(&Open::Hello {
             v: VERSION,
             key: this.keys.public,
-            tag: tag(&with.key, "ramble hello", &[&this.keys.public])
-                .finalize()
-                .into_bytes()
-                .into(),
+            tag: shown.finalize().into_bytes().into(),
         });
         this.step = Step::Greeted(with);
         (this, vec![first])
     }
 
-    /// Answers whoever calls. A device that is not known is answered only while
-    /// the person is adding one, which is what `open_to_new` says.
-    pub fn listen(
-        me: Device,
-        pairs: Vec<Pair>,
-        open_to_new: bool,
-        ledger: Ledger,
-        random: Randomness,
-    ) -> Self {
-        let step = Step::Listening { pairs, open_to_new };
-        Self::new(me, ledger, random, false, step)
+    /// Answers whoever calls.
+    pub fn listen(random: Randomness) -> Self {
+        Self::new(random, false, Step::Listening)
+    }
+
+    /// Whether this is about adding a device, and both have not agreed yet.
+    pub fn is_new(&self) -> bool {
+        matches!(
+            self.step,
+            Step::Promised | Step::Waiting { .. } | Step::Comparing { .. }
+        )
     }
 
     /// The other device sent `frame`.
-    pub fn hear(&mut self, frame: &[u8]) -> Vec<Effect> {
+    pub fn hear(&mut self, frame: &[u8], home: &Home) -> Vec<Effect> {
         let limit = match self.step {
-            Step::Comparing { .. } | Step::Sharing(..) => LONGEST_FRAME,
+            Step::Sharing(..) => LONGEST_FRAME,
             _ => LONGEST_GREETING,
         };
         let step = std::mem::replace(&mut self.step, Step::Over);
         let heard = if frame.len() > limit {
             Err(Problem::Damaged)
         } else {
-            self.answer(step, frame)
+            self.answer(step, frame, home)
         };
         heard.unwrap_or_else(|problem| {
             self.step = Step::Over;
             vec![Effect::Failed(problem)]
         })
+    }
+
+    /// Sends the ledger, after [`Effect::Share`]. The listener's is the last
+    /// word.
+    pub fn share(&mut self, ledger: &Ledger) -> Effect {
+        #[derive(Serialize)]
+        #[serde(tag = "t", rename = "ledger")]
+        struct Words<'a> {
+            ledger: &'a Ledger,
+        }
+        let Step::Sharing(channel, _) = &mut self.step else {
+            return Effect::Failed(Problem::Damaged);
+        };
+        let shared = seal(channel, &Words { ledger });
+        if !self.called {
+            self.step = Step::Over;
+        }
+        shared
     }
 
     /// The person looked at both screens.
@@ -269,43 +306,41 @@ impl Conversation {
         effects
     }
 
-    fn answer(&mut self, step: Step, frame: &[u8]) -> Result<Vec<Effect>, Problem> {
+    fn answer(&mut self, step: Step, frame: &[u8], home: &Home) -> Result<Vec<Effect>, Problem> {
         match step {
-            Step::Listening { pairs, open_to_new } => match self.read(frame)? {
+            Step::Listening => match self.read(frame)? {
                 Open::Pair {
                     device, promise, ..
-                } if open_to_new => {
+                } if home.open_to_new => {
                     let device = introduced(device)?;
                     let key = self.say(&Open::Key {
                         v: VERSION,
-                        device: self.me.clone(),
+                        device: home.me.clone(),
                         key: self.keys.public,
                         nonce: self.nonce,
                     });
                     self.step = Step::Waiting { device, promise };
-                    Ok(vec![key])
+                    Ok(vec![Effect::Tried, key])
                 }
-                Open::Hello {
-                    key, tag: shown, ..
-                } => {
-                    let pair = pairs
-                        .into_iter()
+                Open::Hello { key, tag, .. } => {
+                    let parts = [&key[..], home.name.as_bytes()];
+                    let pair = home
+                        .pairs
+                        .iter()
                         .find(|pair| {
-                            tag(&pair.key, "ramble hello", &[&key])
-                                .verify_slice(&shown)
+                            pair.shows(false, "ramble hello", &parts)
+                                .verify_slice(&tag)
                                 .is_ok()
                         })
                         .ok_or(Problem::Stranger)?;
+                    let shown = pair.shows(true, "ramble answer", &[&key, &self.keys.public]);
                     let answer = self.say(&Open::Hello {
                         v: VERSION,
                         key: self.keys.public,
-                        tag: tag(&pair.key, "ramble answer", &[&key, &self.keys.public])
-                            .finalize()
-                            .into_bytes()
-                            .into(),
+                        tag: shown.finalize().into_bytes().into(),
                     });
-                    self.step = Step::Sharing(self.channel(key, &pair.key)?, pair.device);
-                    Ok(vec![answer])
+                    self.step = Step::Sharing(self.channel(key, &pair.key)?, pair.device.clone());
+                    Ok(vec![Effect::Met(pair.device.id.clone()), answer])
                 }
                 Open::Pair { .. } => Err(Problem::Stranger),
                 _ => Err(Problem::Damaged),
@@ -349,29 +384,25 @@ impl Conversation {
                 Sealed::Ledger { .. } => Err(Problem::Damaged),
             },
             Step::Greeted(pair) => {
-                let Open::Hello {
-                    key, tag: shown, ..
-                } = self.read(frame)?
-                else {
+                let Open::Hello { key, tag, .. } = self.read(frame)? else {
                     return Err(Problem::Damaged);
                 };
-                tag(&pair.key, "ramble answer", &[&self.keys.public, &key])
-                    .verify_slice(&shown)
+                pair.shows(false, "ramble answer", &[&self.keys.public, &key])
+                    .verify_slice(&tag)
                     .map_err(|_| Problem::Stranger)?;
-                let mut channel = self.channel(key, &pair.key)?;
-                let ledger = self.share(&mut channel);
-                self.step = Step::Sharing(channel, pair.device);
-                Ok(vec![ledger])
+                let met = Effect::Met(pair.device.id.clone());
+                self.step = Step::Sharing(self.channel(key, &pair.key)?, pair.device);
+                Ok(vec![met, Effect::Share])
             }
             Step::Sharing(mut channel, device) => {
                 let Sealed::Ledger { ledger } = unseal(&mut channel, frame)? else {
                     return Err(Problem::Damaged);
                 };
-                self.ledger.join(&ledger, &self.me.id);
-                let from = device.id;
+                let from = device.id.clone();
                 let mut effects = vec![Effect::Join { from, ledger }];
                 if !self.called {
-                    effects.push(self.share(&mut channel));
+                    self.step = Step::Sharing(channel, device);
+                    effects.push(Effect::Share);
                 }
                 effects.push(Effect::Done);
                 Ok(effects)
@@ -389,6 +420,7 @@ impl Conversation {
             pair: Pair {
                 device: device.clone(),
                 key: derive(&transcript, &secret, "ramble pair"),
+                called: self.called,
             },
             i_agree: false,
             they_agree: false,
@@ -401,7 +433,7 @@ impl Conversation {
 
     fn agree(
         &mut self,
-        mut channel: Channel,
+        channel: Channel,
         pair: Pair,
         i_agree: bool,
         they_agree: bool,
@@ -416,22 +448,17 @@ impl Conversation {
             };
             return;
         }
-        effects.push(Effect::Paired(pair.clone()));
+        self.step = Step::Sharing(channel, pair.device.clone());
+        effects.push(Effect::Paired(pair));
         if self.called {
-            effects.push(self.share(&mut channel));
+            effects.push(Effect::Share);
         }
-        self.step = Step::Sharing(channel, pair.device);
     }
 
     fn channel(&self, theirs: [u8; 32], pair: &[u8; 32]) -> Result<Channel, Problem> {
         let mut secret = self.keys.agree(theirs)?.to_vec();
         secret.extend_from_slice(pair);
         Ok(Channel::new(&self.transcript.hash(), &secret, self.called))
-    }
-
-    fn share(&self, channel: &mut Channel) -> Effect {
-        let ledger = self.ledger.clone();
-        seal(channel, &Sealed::Ledger { ledger })
     }
 
     /// Something said in the open. Both sides add it to the transcript.
@@ -441,6 +468,8 @@ impl Conversation {
         Effect::Send(frame)
     }
 
+    /// There is one way to write a frame. If there were two, somebody could try
+    /// ways to write their last one until the six digits fit.
     fn read(&mut self, frame: &[u8]) -> Result<Open, Problem> {
         #[derive(Deserialize)]
         struct Version {
@@ -450,8 +479,12 @@ impl Conversation {
         if version.v.is_some_and(|version| version > VERSION) {
             return Err(Problem::NeedsUpdate);
         }
+        let words = serde_json::from_slice(frame).map_err(|_| Problem::Damaged)?;
+        if serde_json::to_vec(&words).ok().as_deref() != Some(frame) {
+            return Err(Problem::Damaged);
+        }
         self.transcript.add(frame);
-        serde_json::from_slice(frame).map_err(|_| Problem::Damaged)
+        Ok(words)
     }
 }
 
@@ -464,25 +497,57 @@ fn promise(key: &[u8; 32], nonce: &[u8; 32]) -> [u8; 32] {
         .into()
 }
 
-/// A name is shown on this screen, so it is one short line.
-fn introduced(mut device: Device) -> Result<Device, Problem> {
-    let is_id = (1..=64).contains(&device.id.len())
-        && device.id.bytes().all(|byte| byte.is_ascii_alphanumeric());
-    if !is_id {
+fn introduced(device: Device) -> Result<Device, Problem> {
+    if !is_id(&device.id) {
         return Err(Problem::Damaged);
     }
-    device.name = device
-        .name
-        .chars()
-        .filter(|letter| !letter.is_control())
-        .take(LONGEST_NAME)
-        .collect();
-    Ok(device)
+    Ok(Device {
+        id: device.id,
+        name: one_line(&device.name),
+        kind: one_word(&device.kind),
+    })
 }
 
-fn seal(channel: &mut Channel, words: &Sealed) -> Effect {
+/// Whether `text` can be the id of a device.
+pub(crate) fn is_id(text: &str) -> bool {
+    (1..=64).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
+/// A name as it is shown and said: one short line, and nothing that turns the
+/// words around it.
+pub(crate) fn one_line(name: &str) -> String {
+    let turns = |letter| matches!(letter, '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let mut line = String::new();
+    for letter in name
+        .trim()
+        .chars()
+        .filter(|&one| !one.is_control() && !turns(one))
+        .take(MOST_LETTERS)
+    {
+        if line.len() + letter.len_utf8() <= LONGEST_NAME {
+            line.push(letter);
+        }
+    }
+    line
+}
+
+/// The kind of a device, or nothing when it is no word.
+pub(crate) fn one_word(kind: &str) -> String {
+    let is_word = kind.len() <= 16 && kind.bytes().all(|byte| byte.is_ascii_lowercase());
+    if is_word {
+        kind.to_string()
+    } else {
+        String::new()
+    }
+}
+
+fn seal(channel: &mut Channel, words: &impl Serialize) -> Effect {
     let plain = serde_json::to_vec(words).expect("these are plain values");
-    Effect::Send(channel.seal(&plain))
+    let sealed = channel.seal(&plain);
+    if sealed.len() > LONGEST_FRAME {
+        return Effect::Failed(Problem::Damaged);
+    }
+    Effect::Send(sealed)
 }
 
 fn unseal(channel: &mut Channel, frame: &[u8]) -> Result<Sealed, Problem> {
@@ -538,21 +603,71 @@ mod tests {
         std::array::from_fn(|at| seed.wrapping_mul(31).wrapping_add(at as u8))
     }
 
-    /// What each side was told, without the frames.
-    #[derive(Default, Debug)]
-    struct Told {
-        caller: Vec<Effect>,
-        listener: Vec<Effect>,
+    /// One side: a conversation, and the device that has it.
+    struct Side {
+        talk: Conversation,
+        me: Device,
+        ledger: Ledger,
+        pairs: Vec<Pair>,
+        open_to_new: bool,
+        /// What it was told, without the frames.
+        told: Vec<Effect>,
+    }
+
+    impl Side {
+        fn new(id: &str, spoken: &str, pairs: Vec<Pair>, talk: Conversation) -> Self {
+            Self {
+                talk,
+                me: device(id),
+                ledger: ledger(id, spoken),
+                open_to_new: pairs.is_empty(),
+                pairs,
+                told: Vec::new(),
+            }
+        }
+
+        /// Answers, waiting for somebody to call.
+        fn listens(id: &str, spoken: &str, pairs: Vec<Pair>, seed: u8) -> Self {
+            Self::new(id, spoken, pairs, Conversation::listen(random(seed)))
+        }
+
+        fn hear(&mut self, frame: &[u8]) -> Vec<Effect> {
+            let home = Home {
+                me: &self.me,
+                name: &self.me.id,
+                pairs: &self.pairs,
+                open_to_new: self.open_to_new,
+            };
+            self.talk.hear(frame, &home)
+        }
+
+        /// What was told here since the last look, but for the news that are
+        /// not about words.
+        fn news(&mut self) -> Vec<Effect> {
+            let told = std::mem::take(&mut self.told).into_iter();
+            told.filter(|one| !matches!(one, Effect::Tried | Effect::Met(_)))
+                .collect()
+        }
+    }
+
+    fn adds(id: &str, spoken: &str, seed: u8) -> (Side, Vec<Effect>) {
+        let (talk, first) = Conversation::pair(&device(id), random(seed));
+        (Side::new(id, spoken, vec![], talk), first)
+    }
+
+    /// `id` calls the phone.
+    fn greets(id: &str, spoken: &str, with: &Pair, seed: u8) -> (Side, Vec<Effect>) {
+        let (talk, first) = Conversation::greet(with.clone(), "phone", random(seed));
+        (Side::new(id, spoken, vec![with.clone()], talk), first)
     }
 
     /// Carries frames both ways until nobody has anything to say. `wire` may
     /// change a frame on its way.
     fn carry(
-        caller: &mut Conversation,
-        listener: &mut Conversation,
+        caller: &mut Side,
+        listener: &mut Side,
         first: Vec<Effect>,
         from_caller: bool,
-        told: &mut Told,
         wire: &mut dyn FnMut(&mut Vec<u8>),
     ) {
         let mut waiting: std::collections::VecDeque<_> = first
@@ -560,114 +675,102 @@ mod tests {
             .map(|effect| (from_caller, effect))
             .collect();
         while let Some((from_caller, effect)) = waiting.pop_front() {
+            let (from, to) = if from_caller {
+                (&mut *caller, &mut *listener)
+            } else {
+                (&mut *listener, &mut *caller)
+            };
             match effect {
                 Effect::Send(mut frame) => {
                     wire(&mut frame);
-                    let to = if from_caller {
-                        &mut *listener
-                    } else {
-                        &mut *caller
-                    };
                     let next = to.hear(&frame);
                     waiting.extend(next.into_iter().map(|effect| (!from_caller, effect)));
                 }
-                other if from_caller => told.caller.push(other),
-                other => told.listener.push(other),
+                Effect::Share => waiting.push_front((from_caller, from.talk.share(&from.ledger))),
+                other => {
+                    if let Effect::Join { ledger, .. } = &other {
+                        from.ledger.join(ledger);
+                    }
+                    from.told.push(other);
+                }
             }
         }
     }
 
-    fn paired() -> (Pair, Pair, Told) {
-        let (mut mac, first) = Conversation::pair(device("mac"), ledger("mac", "anna"), random(1));
-        let mut phone = Conversation::listen(
-            device("phone"),
-            vec![],
-            true,
-            ledger("phone", "boris"),
-            random(2),
-        );
-        let mut told = Told::default();
-        carry(&mut mac, &mut phone, first, true, &mut told, &mut |_| {});
+    /// The pair as the Mac keeps it, as the phone keeps it, and what both were
+    /// told after that.
+    fn paired() -> (Pair, Pair, Vec<Effect>, Vec<Effect>) {
+        let (mut mac, first) = adds("mac", "anna", 1);
+        let mut phone = Side::listens("phone", "boris", vec![], 2);
+        carry(&mut mac, &mut phone, first, true, &mut |_| {});
+        let (on_mac, on_phone) = (mac.news(), phone.news());
         let [Effect::Compare {
-            digits: on_mac,
+            digits: mine,
             device: seen,
-        }] = &told.caller[..]
+        }] = &on_mac[..]
         else {
-            panic!("{told:?}")
+            panic!("{on_mac:?}")
         };
-        let [Effect::Compare {
-            digits: on_phone, ..
-        }] = &told.listener[..]
-        else {
-            panic!("{told:?}")
+        let [Effect::Compare { digits, .. }] = &on_phone[..] else {
+            panic!("{on_phone:?}")
         };
-        assert_eq!(on_mac, on_phone);
-        assert_eq!((on_mac.len(), seen), (6, &device("phone")));
+        assert_eq!(mine, digits);
+        assert_eq!((digits.len(), seen), (6, &device("phone")));
 
-        let mut told = Told::default();
-        let yes = phone.compared(true);
-        carry(&mut mac, &mut phone, yes, false, &mut told, &mut |_| {});
+        let yes = phone.talk.compared(true);
+        carry(&mut mac, &mut phone, yes, false, &mut |_| {});
         assert!(
-            told.caller.is_empty() && told.listener.is_empty(),
+            mac.told.is_empty() && phone.told.is_empty(),
             "one yes is not enough"
         );
-        let yes = mac.compared(true);
-        carry(&mut mac, &mut phone, yes, true, &mut told, &mut |_| {});
+        let yes = mac.talk.compared(true);
+        carry(&mut mac, &mut phone, yes, true, &mut |_| {});
         assert!([&mac, &phone]
             .iter()
-            .all(|one| matches!(one.step, Step::Over)));
+            .all(|one| matches!(one.talk.step, Step::Over)));
         let (Effect::Paired(with_phone), Effect::Paired(with_mac)) =
-            (told.caller.remove(0), told.listener.remove(0))
+            (mac.told.remove(0), phone.told.remove(0))
         else {
             panic!("no pair")
         };
-        (with_phone, with_mac, told)
+        (with_phone, with_mac, mac.told, phone.told)
     }
 
     #[test]
     fn two_people_compare_six_digits_and_the_dictionaries_meet() {
-        let (with_phone, with_mac, told) = paired();
+        let (with_phone, with_mac, on_mac, on_phone) = paired();
         assert_eq!(with_phone.key, with_mac.key);
+        assert_eq!((with_phone.called, with_mac.called), (true, false));
         assert_eq!(with_mac.device, device("mac"));
-        let [Effect::Join {
-            from,
-            ledger: on_mac,
-        }, Effect::Done] = &told.caller[..]
-        else {
-            panic!("{told:?}")
+        let [Effect::Join { from, ledger }, Effect::Done] = &on_mac[..] else {
+            panic!("{on_mac:?}")
         };
-        let [Effect::Join { .. }, Effect::Done] = &told.listener[..] else {
-            panic!("{told:?}")
-        };
-        assert_eq!((from.as_str(), on_mac.entries.len()), ("phone", 2));
+        assert!(matches!(on_phone[..], [Effect::Join { .. }, Effect::Done]));
+        assert_eq!((from.as_str(), ledger.entries.len()), ("phone", 2));
     }
 
     #[test]
     fn a_known_device_is_greeted_without_a_question() {
-        let (with_phone, with_mac, _) = paired();
+        let (with_phone, with_mac, ..) = paired();
         let other = Pair {
             key: [9; 32],
             ..with_mac.clone()
         };
-        let (mut mac, first) =
-            Conversation::greet(device("mac"), with_phone, ledger("mac", "vera"), random(3));
-        let mut phone = Conversation::listen(
-            device("phone"),
-            vec![other, with_mac],
-            false,
-            ledger("phone", "gleb"),
-            random(4),
-        );
-        let mut told = Told::default();
+        let (mut mac, first) = greets("mac", "vera", &with_phone, 3);
+        let mut phone = Side::listens("phone", "gleb", vec![other, with_mac], 4);
         let mut open = Vec::new();
-        carry(&mut mac, &mut phone, first, true, &mut told, &mut |frame| {
+        carry(&mut mac, &mut phone, first, true, &mut |frame| {
             open.push(frame.clone())
         });
-        for side in [&told.caller, &told.listener] {
+        assert_eq!(mac.told[0], Effect::Met("phone".into()));
+        assert_eq!(phone.told[0], Effect::Met("mac".into()));
+        for side in [&mut mac, &mut phone] {
+            let told = side.news();
             assert!(
-                matches!(&side[..], [Effect::Join { .. }, Effect::Done]),
+                matches!(told[..], [Effect::Join { .. }, Effect::Done]),
                 "{told:?}"
             );
+            assert_eq!(side.ledger.entries.len(), 2);
         }
         // Nothing on the wire says a word, a name or which device it is.
         for frame in open {
@@ -678,54 +781,48 @@ mod tests {
 
     #[test]
     fn a_known_device_is_found_by_a_hint_that_changes_with_its_name() {
-        let (with_phone, with_mac, _) = paired();
+        let (with_phone, with_mac, ..) = paired();
         let other = Pair {
             key: [9; 32],
             device: device("other"),
+            called: true,
         };
-        let hints = Pair::hints(&[other.clone(), with_mac], "a1b2");
+        // As the phone says it.
+        let hints = Pair::hints(&[other.clone(), with_mac.clone()], "a1b2");
         let pairs = [with_phone.clone(), other.clone()];
-        assert_eq!(Pair::find(&pairs[..1], "a1b2", &hints), Some(&with_phone));
+        assert_eq!(Pair::find(&pairs, "a1b2", &hints), Some(&with_phone));
         assert_eq!(Pair::find(&pairs, "c3d4", &hints), None);
-        assert_eq!(Pair::find(&pairs[1..], "a1b2", &hints[8..]), None);
+        assert_eq!(Pair::find(&pairs[1..], "a1b2", &hints), None);
         assert_eq!(Pair::find(&pairs, "a1b2", "é"), None);
+        // The phone does not find itself.
+        assert_eq!(Pair::find(&[with_mac], "a1b2", &hints), None);
     }
 
     #[test]
     fn a_stranger_is_not_answered() {
-        let (with_phone, _, _) = paired();
-        let forgotten = |first: Vec<Effect>| {
-            let mut phone =
-                Conversation::listen(device("phone"), vec![], false, Ledger::default(), random(4));
+        let (with_phone, ..) = paired();
+        for (_, first) in [greets("mac", "", &with_phone, 3), adds("mac", "", 3)] {
+            let mut phone = Side::listens("phone", "", vec![], 4);
+            phone.open_to_new = false;
             let Effect::Send(frame) = &first[0] else {
                 panic!()
             };
             assert_eq!(phone.hear(frame), [Effect::Failed(Problem::Stranger)]);
-            assert!(matches!(phone.step, Step::Over));
-        };
-        forgotten(Conversation::greet(device("mac"), with_phone, Ledger::default(), random(3)).1);
-        forgotten(Conversation::pair(device("mac"), Ledger::default(), random(3)).1);
+            assert!(matches!(phone.talk.step, Step::Over));
+        }
     }
 
     #[test]
     fn digits_that_differ_keep_nothing() {
-        let (mut mac, first) = Conversation::pair(device("mac"), ledger("mac", "anna"), random(1));
-        let mut phone =
-            Conversation::listen(device("phone"), vec![], true, Ledger::default(), random(2));
-        carry(
-            &mut mac,
-            &mut phone,
-            first,
-            true,
-            &mut Told::default(),
-            &mut |_| {},
-        );
-        let mut told = Told::default();
-        let no = phone.compared(false);
-        carry(&mut mac, &mut phone, no, false, &mut told, &mut |_| {});
-        assert_eq!(told.caller, [Effect::Failed(Problem::Refused)]);
-        assert_eq!(told.listener, [Effect::Failed(Problem::Refused)]);
-        assert!(mac.compared(true).is_empty());
+        let (mut mac, first) = adds("mac", "anna", 1);
+        let mut phone = Side::listens("phone", "boris", vec![], 2);
+        carry(&mut mac, &mut phone, first, true, &mut |_| {});
+        (mac.told, phone.told) = (Vec::new(), Vec::new());
+        let no = phone.talk.compared(false);
+        carry(&mut mac, &mut phone, no, false, &mut |_| {});
+        assert_eq!(mac.told, [Effect::Failed(Problem::Refused)]);
+        assert_eq!(phone.told, [Effect::Failed(Problem::Refused)]);
+        assert!(mac.talk.compared(true).is_empty());
     }
 
     /// Somebody between the two, with keys of their own on both sides.
@@ -741,16 +838,14 @@ mod tests {
             Effect::Send(frame) => frame.clone(),
             other => panic!("{other:?}"),
         };
-        let (mut mac, asked) = Conversation::pair(device("mac"), Ledger::default(), random(1));
-        let mut as_phone =
-            Conversation::listen(device("phone"), vec![], true, Ledger::default(), random(5));
-        let (mut as_mac, forged) = Conversation::pair(device("mac"), Ledger::default(), random(6));
-        let mut phone =
-            Conversation::listen(device("phone"), vec![], true, Ledger::default(), random(2));
+        let (mut mac, asked) = adds("mac", "", 1);
+        let mut as_phone = Side::listens("phone", "", vec![], 5);
+        let (mut as_mac, forged) = adds("mac", "", 6);
+        let mut phone = Side::listens("phone", "", vec![], 2);
 
-        let key = as_phone.hear(&frame(&asked));
+        let key = as_phone.hear(&frame(&asked)).split_off(1);
         let on_mac = digits_of(mac.hear(&frame(&key)));
-        let key = phone.hear(&frame(&forged));
+        let key = phone.hear(&frame(&forged)).split_off(1);
         let shown = as_mac.hear(&frame(&key));
         let on_phone = digits_of(phone.hear(&frame(&shown)));
         assert!(on_mac.is_some() && on_phone.is_some());
@@ -759,34 +854,24 @@ mod tests {
 
     #[test]
     fn a_frame_changed_on_the_way_ends_the_conversation() {
-        let (with_phone, with_mac, _) = paired();
+        let (with_phone, with_mac, ..) = paired();
         for damaged in 0..4 {
             for at in [0.2, 0.5, 0.9] {
-                let (mut mac, first) = Conversation::greet(
-                    device("mac"),
-                    with_phone.clone(),
-                    ledger("mac", "vera"),
-                    random(3),
-                );
-                let mut phone = Conversation::listen(
-                    device("phone"),
-                    vec![with_mac.clone()],
-                    false,
-                    ledger("phone", "gleb"),
-                    random(4),
-                );
-                let (mut told, mut count) = (Told::default(), 0);
-                carry(&mut mac, &mut phone, first, true, &mut told, &mut |frame| {
+                let (mut mac, first) = greets("mac", "vera", &with_phone, 3);
+                let mut phone = Side::listens("phone", "gleb", vec![with_mac.clone()], 4);
+                let mut count = 0;
+                carry(&mut mac, &mut phone, first, true, &mut |frame| {
                     if count == damaged {
                         let at = (frame.len() as f64 * at) as usize;
                         frame[at] ^= 1;
                     }
                     count += 1;
                 });
-                let failed = |side: &[Effect]| matches!(side.last(), Some(Effect::Failed(_)));
+                let failed = |side: &Side| matches!(side.told.last(), Some(Effect::Failed(_)));
                 assert!(
-                    failed(&told.caller) || failed(&told.listener),
-                    "frame {damaged}: {told:?}"
+                    failed(&mac) || failed(&phone),
+                    "frame {damaged}: {:?}",
+                    mac.told
                 );
             }
         }
@@ -794,8 +879,7 @@ mod tests {
 
     #[test]
     fn a_later_version_asks_for_an_update_and_noise_is_closed() {
-        let listener =
-            || Conversation::listen(device("phone"), vec![], true, Ledger::default(), random(2));
+        let listener = || Side::listens("phone", "", vec![], 2);
         assert_eq!(
             listener().hear(br#"{"t":"something new","v":2}"#),
             [Effect::Failed(Problem::NeedsUpdate)]
@@ -805,6 +889,33 @@ mod tests {
         }
     }
 
+    /// Until the digits are compared, the other one can be anybody.
+    #[test]
+    fn a_long_frame_is_heard_only_from_a_known_device() {
+        let (mut mac, first) = adds("mac", "", 1);
+        let mut phone = Side::listens("phone", "", vec![], 2);
+        carry(&mut mac, &mut phone, first, true, &mut |_| {});
+        let long = [0; LONGEST_GREETING + 1];
+        assert_eq!(phone.hear(&long), [Effect::Failed(Problem::Damaged)]);
+    }
+
+    #[test]
+    fn a_ledger_that_is_too_long_is_not_sent() {
+        let (with_phone, with_mac, ..) = paired();
+        let (mut mac, first) = greets("mac", "vera", &with_phone, 3);
+        let mut phone = Side::listens("phone", "gleb", vec![with_mac], 4);
+        let word = Word {
+            spoken: "a".into(),
+            written: "b".repeat(LONGEST_FRAME),
+            inflects: true,
+            no_acoustic_boost: false,
+            allows_phonetic_matching: true,
+        };
+        mac.ledger.entries.values_mut().next().unwrap().word = Some(word);
+        carry(&mut mac, &mut phone, first, true, &mut |_| {});
+        assert_eq!(mac.told.last(), Some(&Effect::Failed(Problem::Damaged)));
+    }
+
     #[test]
     fn a_name_is_one_short_line() {
         let long = Device {
@@ -812,7 +923,17 @@ mod tests {
             ..device("mac")
         };
         let name = introduced(long).unwrap().name;
-        assert!(name.starts_with("ab") && name.len() == LONGEST_NAME);
+        assert!(name.starts_with("ab") && name.len() == MOST_LETTERS);
+        assert!(one_line(&"😀".repeat(80)).len() <= LONGEST_NAME);
+        // Nothing in it turns the digits beside it around.
+        assert_eq!(
+            one_line(" Mik\u{2019}s \u{202e}Mac\u{2028} "),
+            "Mik\u{2019}s Mac"
+        );
+        assert_eq!(
+            (one_word("iphone"), one_word("<b>")),
+            ("iphone".into(), String::new())
+        );
         assert!(introduced(Device {
             id: "../x".into(),
             ..device("mac")

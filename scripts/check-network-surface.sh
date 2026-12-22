@@ -375,7 +375,7 @@ if [[ -d core ]]; then
   # it has no business owning one. The app shell's own network use is confined to
   # the declared areas and is caught by the source scan below.
   if command -v cargo > /dev/null && [[ -f Cargo.lock ]]; then
-    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync ramble-page ramble-web; do
+    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync ramble-page ramble-web ramble-ffi; do
       while IFS= read -r hit; do
         if [[ $status -eq 0 ]]; then
           echo ""
@@ -398,7 +398,8 @@ if [[ -d core ]]; then
   # • nearby.rs — the person's own devices on the local network, once they have
   #   added one; held to that network below
   RUST_ALLOWED='^apps/desktop/src-tauri/src/adapters/(download|nearby)\.rs$'
-  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|TcpListener|UdpSocket|std::net|mdns_sd'
+  # The library inside the Android app has no network area at all.
+  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|TcpListener|UdpSocket|UnixStream|std::net|socket2|tokio::net|libc::(socket|connect)|mdns_sd'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $RUST_ALLOWED ]] && continue
@@ -410,7 +411,7 @@ if [[ -d core ]]; then
     echo "  $hit"
   # Comment lines are excluded: the crates below are named in prose that
   # explains why the boundary exists, and a word in a comment is not a call.
-  done < <(grep -rnE "$RUST_CLIENTS" apps/desktop/src-tauri/src core --include=*.rs \
+  done < <(grep -rnE "$RUST_CLIENTS" apps/desktop/src-tauri/src apps/android/native core --include=*.rs --include=Cargo.toml --exclude-dir=target \
              | grep -vE "^[^:]+:[0-9]+:[[:space:]]*//" || true)
 
   # The way to the person's other devices stays on the local network: no HTTP
@@ -577,7 +578,7 @@ fi
 if [[ -d apps/android/app/src/main ]]; then
   echo "Checking the Android app..."
   ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/(ModelDownload|Nearby)\.kt$'
-  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|MulticastSocket|java\.net\.Socket|java\.nio\.channels\.Socket|NsdManager|firebase|analytics|crashlytics'
+  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|MulticastSocket|java\.net\.Socket|java\.nio\.channels\.Socket|java\.net\.\*|java\.nio\.channels\.\*|\bSocket\(|openStream\(|toURL\(|NsdManager|firebase|analytics|crashlytics'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $ANDROID_ALLOWED ]] && continue
