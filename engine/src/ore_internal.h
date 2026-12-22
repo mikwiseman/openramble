@@ -223,6 +223,7 @@ struct ore_session {
     const struct ore_bpe_lm * bpe_lm;         // optional borrowed BPE LM (NULL = disabled)
     float                     lm_weight;      // mass-preserving LM scale lambda in [0, 2] (0 = disabled)
     float                     lm_token_bonus; // optional additive nudge in [-4, 4]
+    int    marks_off;          // 1 = leave text without marks as it is
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -266,6 +267,11 @@ typedef enum {
 // Greedy TDT decoding of [T][d_model] encoder frames into dec->raw.
 // Returns 0 when out of memory or aborted.
 int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
+
+// Puts commas, full stops and capitals into the settled words of dec->raw when
+// they are English and came without any. Never changes a word, its order or
+// its time. `opens_text`: what stands before these words ended a sentence.
+void ore_restore_marks(struct ore_session * s, int opens_text);
 
 // Retry only a speech-filled hole in the cached projection, between
 // tokens at split - 1 and split. Leave the first pass intact on rejection.

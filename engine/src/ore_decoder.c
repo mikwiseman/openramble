@@ -2606,3 +2606,300 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
     }
     return 1;
 }
+
+// ---- marks for words that came without any --------------------------------------
+//
+// In hesitating English the model can write a whole take without a comma, a
+// full stop or a capital. It still hears where they belong: at such a place the
+// mark is the second choice, a few nats behind writing nothing. So the settled
+// words are read to the model once more, and between two words a mark needs a
+// little less than usual to win. The words are given, not guessed again, which
+// is why this pass can add marks and capitals and nothing else.
+//
+// It runs only on English that ends without a mark and has had none for a
+// dozen words. Read text ends with a full stop, so it never gets here, and
+// neither does a model that writes its own marks. The numbers come from
+// research/marks-2026-12.
+
+#define ORE_BARE_WORDS 12
+#define ORE_COMMA_LIFT 4.0f  // nats
+#define ORE_STOP_LIFT  2.0f
+
+typedef struct {
+    int     first, end;  // its tokens
+    uint8_t marked;      // a mark or a dash follows already
+    uint8_t fixed;       // taught, or spelled with a capital: keeps its letters
+    uint8_t is_i;        // "i", "i'm", "i've", ...
+    uint8_t letter;      // one letter of a name spelled out, as in "x m l"
+} mark_word;
+
+static int is_mark(char c) { return c == '.' || c == ',' || c == '?' || c == '!' || c == ':' || c == ';'; }
+static int is_lower(char c) { return c >= 'a' && c <= 'z'; }
+static int is_ascii_alnum(char c) { return is_lower(c) || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
+
+// Words that English is full of and other languages in Latin letters lack.
+// Left out for that reason: "to", "is", "in", "was", "we", "of", "are".
+static int is_english_word(const char * w) {
+    static const char * const k_words[] = {
+        "the", "and", "that", "this", "with", "you", "they", "there", "what", "which", "because", "would",
+        "could", "should", "about", "think", "know", "just", "from", "your", "our", "it", "it's", "that's",
+        "but", "were", "when", "yeah", "not", "then", "some", "been", "into", "than", "now", "where", "how",
+        "we're", "i'm", "don't", "very", "also",
+    };
+    for (size_t i = 0; i < sizeof(k_words) / sizeof(k_words[0]); ++i) {
+        if (strcmp(w, k_words[i]) == 0) return 1;
+    }
+    return 0;
+}
+
+// Splits raw tokens into words. Returns their count, or 0 when the text is not
+// English or does not end in a stretch without marks, which begins at
+// `*first_bare`.
+static int find_bare_words(const struct ore_session * s, const ore_raw_token * raw, int n_raw, mark_word * words,
+                           int * first_bare) {
+    const struct ore_model * m = s->m;
+    int                      n = 0, english = 0;
+    for (int i = 0; i < n_raw;) {
+        char   buf[64];
+        size_t len = 0;
+        int    j   = i;
+        do {
+            if (!ore_piece_is_special(m, raw[j].id)) {
+                const size_t room = (size_t) m->vocab.piece_len[raw[j].id] + 4;
+                if (len + room < sizeof(buf)) len += ore_piece_text(m, raw[j].id, buf + len);
+            }
+            ++j;
+        } while (j < n_raw && !ore_piece_starts_word(m, raw[j].id));
+        buf[len]     = 0;
+        char * word  = buf;
+        while (*word == ' ') ++word;
+        len -= (size_t) (word - buf);
+
+        int alnum = 0, capital = 0;
+        for (size_t k = 0; k < len;) {
+            uint32_t     cp = 0;
+            const size_t l  = dec_utf8_cp(word + k, len - k, &cp);
+            // Letters of other alphabets and accented ones. Quotes, dashes and
+            // currency signs lie between the two ranges.
+            if ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u) return 0;
+            alnum += cp < 0x80u && is_ascii_alnum((char) cp);
+            capital += cp >= 'A' && cp <= 'Z';
+            k += l;
+        }
+        if (!alnum) {
+            // A dash on its own parts the words around it as a mark does.
+            if (n > 0) {
+                words[n - 1].marked = 1;
+                words[n - 1].end    = j;
+            }
+            i = j;
+            continue;
+        }
+        mark_word * w = &words[n++];
+        *w            = (mark_word) { i, j, 0, 0, 0, 0 };
+        w->marked     = is_mark(word[len - 1]) || word[len - 1] == '-' || (word[len - 1] & 0x80);
+        w->fixed      = capital > 0;
+        w->is_i       = word[0] == 'i' && (word[1] == '\'' || !is_ascii_alnum(word[1]));
+        while (len > 0 && is_mark(word[len - 1])) word[--len] = 0;
+        w->letter = len == 1 && !w->is_i;
+        utf8_case_copy(word, word, 0);
+        english += is_english_word(word);
+        i = j;
+    }
+    if (english < 2 || english * 12 < n) return 0;
+    int bare = n;
+    while (bare > 0 && !words[bare - 1].marked) --bare;
+    if (n - bare < ORE_BARE_WORDS) return 0;
+    *first_bare = bare;
+
+    // Taught words keep the spelling the person gave them.
+    const struct ore_trie * bo = s->dec.boost;
+    for (int state = 0, i = 0, w = 0; bo && i < n_raw; ++i) {
+        state = ore_trie_next(bo, state, raw[i].id, NULL);
+        if (!ore_trie_state_is_end(bo, state)) continue;
+        const int from = i + 1 - ore_trie_state_depth(bo, state);
+        while (w > 0 && words[w].first > from) --w;
+        for (; w < n && words[w].first <= i; ++w) {
+            if (words[w].end <= from) continue;
+            words[w].fixed = 1;
+            // No mark inside a term of several words.
+            if (words[w].end <= i) words[w].marked = 1;
+        }
+        if (w == n) --w;
+    }
+    return n;
+}
+
+// The pieces that spell token `id` with its first letter large. Returns their
+// count, 0 when there is none.
+static int capital_pieces(const struct ore_model * m, const piece_map * pm, int id, int out[8]) {
+    char         buf[64];
+    const size_t n = m->vocab.piece_len[id];
+    if (n <= k_marker_len || n > sizeof(buf) || !ore_piece_starts_word(m, id)) return 0;
+    memcpy(buf, m->vocab.piece[id], n);
+    if (!is_lower(buf[k_marker_len])) return 0;
+    buf[k_marker_len] = (char) (buf[k_marker_len] - 'a' + 'A');
+    int count = 0;
+    for (size_t i = 0; i < n; ++count) {
+        size_t l     = n - i;
+        int    piece = -1;
+        while (l > 0 && (piece = piece_map_find(m, pm, buf + i, l)) < 0) --l;
+        if (piece < 0 || count == 8) return 0;
+        out[count] = piece;
+        i += l;
+    }
+    return count;
+}
+
+// The prediction after one more token. `*next` holds the newest state.
+static void feed_token(struct ore_session * s, float ** cur, float ** next, int id) {
+    ore_dec * d    = &s->dec;
+    float *   swap = *cur;
+    *cur           = *next;
+    *next          = swap;
+    predictor_step(s, *cur, id, *next, d->pred_proj.p, d->x.p, d->gates.p, d->recur.p);
+}
+
+// Scores a few tokens and every duration at one frame.
+static void joint_rows(struct ore_session * s, const float * ep, const int * ids, int n, float * logits) {
+    const struct ore_model * m      = s->m;
+    const int                JH     = m->joint_hidden;
+    const float *            pred_p = s->dec.pred_proj.p;
+    float *                  act    = s->dec.act.p;
+    for (int i = 0; i < JH; ++i) {
+        const float summed = ep[i] + pred_p[i];
+        act[i]             = summed > 0.f ? summed : 0.f;
+    }
+    const size_t row = m->out_w.q80 ? (size_t) (JH / ORE_Q80_BLOCK) * ORE_Q80_BYTES : (size_t) JH;
+    for (int i = 0; i <= n; ++i) {
+        const int         at   = i < n ? ids[i] : m->n_token_cls;
+        const int         rows = i < n ? 1 : m->n_dur;
+        const ore_dec_mat w    = { m->out_w.q80 ? m->out_w.q80 + (size_t) at * row : NULL,
+                                   m->out_w.f32 ? m->out_w.f32 + (size_t) at * row : NULL };
+        gemv_mat(s, &w, rows, JH, act, logits + at);
+        for (int k = at; k < at + rows; ++k) logits[k] += m->out_b[k];
+    }
+}
+
+// True when `b` is `a` with nothing but marks put in and letters made large.
+static int only_marks_differ(const struct ore_model * m, const ore_raw_token * a, int na, const ore_raw_token * b,
+                             int nb, const int mark_ids[3]) {
+    char   ta[512], tb[512];
+    size_t la = 0, lb = 0, ia = 0, ib = 0;
+    int    i = 0, j = 0;
+    for (;;) {
+        while (ia == la && i < na) {
+            if (m->vocab.piece_len[a[i].id] >= sizeof(ta)) return 0;
+            la = ore_piece_text(m, a[i++].id, ta);
+            ia = 0;
+        }
+        while (ib == lb && j < nb) {
+            // Pieces of the pass that are marks and are not the next of `a`.
+            const int id   = b[j].id;
+            const int mark = id == mark_ids[0] || id == mark_ids[1] || id == mark_ids[2];
+            if (mark && !(ia < la && ta[ia] == m->vocab.piece[id][0])) {
+                ++j;
+                continue;
+            }
+            if (m->vocab.piece_len[id] >= sizeof(tb)) return 0;
+            lb = ore_piece_text(m, b[j++].id, tb);
+            ib = 0;
+        }
+        if (ia == la || ib == lb) return ia == la && ib == lb;
+        const char ca = ta[ia++], cb = tb[ib++];
+        if (ca != cb && !(is_lower(ca) && cb == (char) (ca - 'a' + 'A'))) return 0;
+    }
+}
+
+void ore_restore_marks(struct ore_session * s, int opens_text) {
+    const struct ore_model * m    = s->m;
+    ore_dec *                d    = &s->dec;
+    const float *            proj = d->last_proj;
+    const int                T = d->last_T, n_raw = d->n_raw, JH = m->joint_hidden;
+    if (s->marks_off || !proj || T <= 0 || n_raw < ORE_BARE_WORDS) return;
+
+    mark_word * words = (mark_word *) malloc(sizeof(*words) * (size_t) n_raw);
+    // Room for a mark after every token and eight pieces for its capital.
+    ore_raw_token * out = NULL;
+    piece_map       pm;
+    int             bare = 0;
+    const int       n    = words ? find_bare_words(s, d->raw, n_raw, words, &bare) : 0;
+    if (!n || !ensure_piece_map(s, &pm) || !ensure_decode_buffers(s)) goto done;
+    const int marks[3] = { piece_map_find(m, &pm, ",", 1), piece_map_find(m, &pm, ".", 1),
+                           piece_map_find(m, &pm, "?", 1) };
+    if (marks[0] < 0 || marks[1] < 0 || marks[2] < 0) goto done;
+    out = (ore_raw_token *) malloc(sizeof(*out) * (size_t) n_raw * 9);
+    if (!out) goto done;
+
+    const size_t hc     = (size_t) 2 * m->pred_layers * m->pred_hidden;
+    float *      cur    = d->state.p, *nxt = cur + hc;
+    float *      logits = d->logits.p;
+    int          n_out = 0, fed = 0, stopped = 0;
+    while (n_out < words[bare].first) {
+        out[n_out] = d->raw[n_out];
+        ++n_out;
+    }
+    // The words are read as if a full stop stood before them: a model that has
+    // just seen a mark is readier to write the next one.
+    memset(cur, 0, sizeof(float) * hc);
+    predictor_step(s, cur, -1, nxt, d->pred_proj.p, d->x.p, d->gates.p, d->recur.p);
+    feed_token(s, &cur, &nxt, marks[1]);
+    for (int i = bare; i < n; ++i) {
+        // Bring the prediction up to the word's first token.
+        while (fed < n_out) feed_token(s, &cur, &nxt, out[fed++].id);
+        const mark_word *   w     = &words[i];
+        const ore_raw_token head  = d->raw[w->first];
+        int                 pieces[8];
+        int                 large = 0;
+        if (!w->fixed && (large = capital_pieces(m, &pm, head.id, pieces)) > 0 && !w->is_i && !stopped) {
+            const int ids[2] = { head.id, pieces[0] };
+            const int at     = head.step < T ? head.step : T - 1;
+            joint_rows(s, proj + (size_t) at * JH, ids, 2, logits);
+            if ((i == 0 && !opens_text) || logits[pieces[0]] <= logits[head.id]) large = 0;
+        }
+        for (int k = 0; k < large; ++k) {
+            out[n_out]    = head;
+            out[n_out].id = pieces[k];
+            if (k + 1 < large) out[n_out].duration = 0;
+            ++n_out;
+        }
+        for (int k = w->first + (large > 0); k < w->end; ++k) out[n_out++] = d->raw[k];
+        stopped = 0;
+        if (w->marked) continue;
+
+        while (fed < n_out) feed_token(s, &cur, &nxt, out[fed++].id);
+        // Every frame the model looks at from this word's end to the next word.
+        const ore_raw_token tail = d->raw[w->end - 1];
+        const int           next = i + 1 < n ? d->raw[words[i + 1].first].id : -1;
+        const int           hi   = ORE_MIN(T - 1, i + 1 < n ? d->raw[words[i + 1].first].step : T - 1);
+        const int           from = tail.step + tail.duration;
+        for (int t = ORE_MIN(from, hi); t <= hi;) {
+            const int ids[5] = { marks[0], marks[1], marks[2], m->blank_id, next };
+            joint_rows(s, proj + (size_t) t * JH, ids, next < 0 ? 4 : 5, logits);
+            float rest = logits[m->blank_id];
+            if (next >= 0 && logits[next] > rest) rest = logits[next];
+            // Nothing follows the last word, so no comma does either.
+            const int   stop       = logits[marks[2]] > logits[marks[1]] ? marks[2] : marks[1];
+            const float stop_lead  = w->letter ? -1.f : logits[stop] + ORE_STOP_LIFT - rest;
+            const float comma_lead = next < 0 ? -1.f : logits[marks[0]] + ORE_COMMA_LIFT - rest;
+            if (stop_lead > 0.f || comma_lead > 0.f) {
+                stopped = stop_lead >= comma_lead;
+                // The mark takes no time: the word before keeps its end.
+                out[n_out++] = (ore_raw_token) { stopped ? stop : marks[0], tail.p, from, 0 };
+                break;
+            }
+            const int skip = m->durations[argmax(logits + m->n_token_cls, m->n_dur)];
+            t              = t < hi ? ORE_MIN(hi, t + ORE_MAX(1, skip)) : hi + 1;
+        }
+    }
+    if (only_marks_differ(m, d->raw, n_raw, out, n_out, marks)) {
+        free(d->raw);
+        d->raw     = out;
+        d->n_raw   = n_out;
+        d->cap_raw = n_raw * 9;
+        out        = NULL;
+    }
+done:
+    free(out);
+    free(words);
+}
