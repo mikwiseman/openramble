@@ -77,6 +77,15 @@ class LongSoundTest {
     }
 
     @Test
+    fun aSilentEndIsNoWhisper() = runBlocking {
+        LongSound(WavFile.Reader.open(speech(minutes = 1))!!).use { sound ->
+            assertTrue(sound.isSilentFrom(sound.samples - ROUND + SPOKEN))
+            assertTrue("a second of it is spoken", !sound.isSilentFrom(sound.samples - ROUND + SPOKEN - RATE))
+            assertTrue("nothing is left", sound.isSilentFrom(sound.samples))
+        }
+    }
+
+    @Test
     fun anOrdinaryDictationIsHeardWhole() = runBlocking {
         LongSound(WavFile.Reader.open(speech(minutes = 2))!!).use { sound ->
             val heard = mutableListOf<Int>()

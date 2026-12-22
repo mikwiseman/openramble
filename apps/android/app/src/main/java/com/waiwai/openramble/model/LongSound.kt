@@ -6,6 +6,7 @@ import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.Closeable
+import kotlin.math.abs
 
 /**
  * A recording that is written down straight from its file. Never more than [stretch] samples of it are in
@@ -30,6 +31,16 @@ internal class LongSound(
 
     /** What a dictation is raised by for the engine, see [com.waiwai.openramble.engine.NativeBridge.quietGain]. */
     suspend fun quietGain(): Float = listen(0) { it.quietGain() }
+
+    /**
+     * Whether nobody speaks from the sample [from] on. The engine can write words that nobody said into a long
+     * silence, so it does not hear one. A whisper is louder than -54 dBFS.
+     */
+    suspend fun isSilentFrom(from: Int): Boolean = withContext(Dispatchers.IO) {
+        var loudest = 0f
+        file.forEachSecond(from) { second -> second.forEach { loudest = maxOf(loudest, abs(it)) } }
+        loudest < SILENCE
+    }
 
     private suspend fun <T> listen(from: Int, answer: (NativeLoudness) -> T): T = withContext(Dispatchers.IO) {
         NativeLoudness().use { loudness ->
@@ -134,5 +145,7 @@ internal class LongSound(
         /** Samples in 80 ms. */
         const val STEP = 1280
         const val MARGIN_MS = 1_000L
+        /** -54 dBFS: `DEFAULT_NEURAL_VAD_FLOOR` of the shared core. */
+        const val SILENCE = 0.002f
     }
 }

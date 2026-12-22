@@ -16,6 +16,7 @@ use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
+use ramble_core::segmenter;
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
@@ -962,7 +963,8 @@ impl Dictation {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
                 let outcome = stream.finish();
-                finish_streamed(outcome, &raw_samples, rate, |tail| {
+                let is_silent = |after| self.is_silent_after(&raw_samples, rate, after);
+                finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
                         ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
                     self.recognize_for_dictation(&resampled, device_uid.as_deref(), false)
@@ -1973,6 +1975,31 @@ impl Dictation {
             Some((&self.voice_lock, device_uid)),
             check_pause,
         )
+    }
+
+    /// Whether nobody speaks after the first `cut` samples, as the Mac decides
+    /// it: where it is not quite still, only the engine's ear for speech may
+    /// say so, because a last word can be whispered.
+    fn is_silent_after(&self, samples: &[f32], rate: u32, cut: usize) -> bool {
+        if !segmenter::can_skip_silent_tail(samples, cut, segmenter::DEFAULT_SPEECH_PEAK) {
+            return false;
+        }
+        if segmenter::post_cut_peak(samples, cut) < segmenter::DEFAULT_NEURAL_VAD_FLOOR {
+            return true;
+        }
+        let start = cut.saturating_sub(2 * rate as usize);
+        let Ok(heard) = ramble_audio::resample(&samples[start..], rate) else {
+            return false;
+        };
+        let cut = (cut - start) as u64 * u64::from(ramble_audio::ENGINE_SAMPLE_RATE);
+        let slot = self
+            .engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        slot.as_ref().is_some_and(|(_, loaded)| {
+            let speaks = loaded.has_speech_after((cut / u64::from(rate)) as usize, &heard);
+            matches!(speaks, Ok(Some(false)))
+        })
     }
 
     fn score_span(&self, text: &str, start_ms: i64, end_ms: i64) -> Option<f32> {
@@ -3159,6 +3186,19 @@ pub(crate) mod tests {
         assert_eq!(dictation.history().load().len(), 2);
         assert!(!dictation.waiting().unwrap().kept_nowhere_else);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Without an engine to ask, only a real silence is one: -54 dBFS at most.
+    #[test]
+    fn a_whispered_end_is_not_a_silent_one() {
+        let dictation = dictation_delivering(typing(pastes));
+        let mut sound = vec![0.25; 48_000];
+        sound.extend([0.001; 48_000]);
+        assert!(dictation.is_silent_after(&sound, 48_000, 48_000));
+        assert!(!dictation.is_silent_after(&sound, 48_000, 40_000));
+        assert!(!dictation.is_silent_after(&sound, 48_000, 0));
+        sound.extend([0.003; 4_800]);
+        assert!(!dictation.is_silent_after(&sound, 48_000, 48_000));
     }
 
     /// Writing is not part of the wait: a key that is pressed while History is
