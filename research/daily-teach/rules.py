@@ -328,6 +328,12 @@ def one_run(settings):
         raise ValueError("one run starts the large teacher or the small ones, so on the server both languages need the same kind")
 
 
+def same(a, b):
+    """One model under two spellings of its name."""
+    a, b = (re.sub(r"[^a-z0-9.]+", "", x.lower().split("/")[-1]) for x in (a, b))
+    return a == b
+
+
 def judge(lang, settings):
     """The independent model for the test-only takes of a language, always on this Mac: {"name", "run"}. None if config.json has none under
     "judges". It may never be the teacher of that language: of several judges the first that is not the teacher is taken."""
@@ -335,8 +341,7 @@ def judge(lang, settings):
     js = js if isinstance(js, list) else [js]
     if not all(j.get("name") and j.get("run") for j in js):
         raise ValueError(f"the {lang} judge needs a name and a program to run")
-    same = lambda name: re.sub(r"[^a-z0-9.]+", "", name.lower().split("/")[-1])
-    free = [j for j in js if same(j["name"]) != same(teacher(lang, settings)["name"])]
+    free = [j for j in js if not same(j["name"], teacher(lang, settings)["name"])]
     if js and not free:
         raise ValueError(f"the {lang} judge is also the {lang} teacher")
     return free[0] if js else None

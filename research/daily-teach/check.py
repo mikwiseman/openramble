@@ -149,7 +149,7 @@ def own_takes(c, state, person, teachers, to):
     for lang in ("en", "ru"):
         for f in sorted((teach.HOME / "judged").glob(f"{lang}*.json")):
             had = json.loads(f.read_text(encoding="utf-8"))
-            if had["name"] not in teachers:
+            if not any(rules.same(had["name"], t) for t in teachers):
                 texts[lang] = had
                 break
         else:

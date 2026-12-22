@@ -13,7 +13,7 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
 hides that from a daily job). Single recordings work there, and so does the whole History folder of another Mac, whose list gives the dates and
 languages. Recordings of meetings are left out. Puts whole sessions on the teaching or the test-only list. Checks each take for other voices. When half an hour of new teaching sound is ready, rents
 one card, sends pieces of 2 to 20 seconds under codes, gets a spoken and a clean text from a stronger model, deletes everything there,
-stops the machine, drops texts it does not believe, and writes `lessons/<date>.jsonl`. **Training on the lessons is not connected yet.**
+stops the machine, drops texts it does not believe, and writes `lessons/<date>.jsonl`. **Training on the lessons is not connected yet** (see below for what is ready).
 
 **What never leaves the Mac.** `rules.may_leave` decides, and only a clear "solo" passes: another voice, perhaps another voice, too short,
 check failed or not run all stay. So does everyone without both dates in `people.json` (signed agreement, filed notice about sending
@@ -88,6 +88,39 @@ Measured on 23 December 2026 with 36 public minutes (71 takes, 179 pieces) on on
 
 42 English takes (1,799 words) and 27 Russian ones (2,057 words): enough to see that nothing is wired wrongly, not enough to rank teachers.
 GigaAM writes no clean text, so its lessons hold the spoken text alone.
+
+## From lessons to one person's model
+
+**What is trained** is very small: for each of the 32 blocks of the encoder a scale and a shift for the 1,024 values that enter it, 65,536
+numbers in all. The big model does not change.
+
+**`fold.py MODEL.gguf OUT.gguf STRENGTH s1.f16 s2.f16 s3.f16`** writes the average of three trainings into a copy of the app's model file, so
+the engine needs no change and the machine sends back 128 KB a training. Strength 0 to 1 is a factor on the numbers; 0 gives the original file
+bit for bit. Inside the engine a block hears the scaled and shifted values to within 0.00003 (the first block, whose 8-bit weights are
+rounded, to within 1 part in 300 of the typical value). Over 820 public clips the engine's words differ from the training code's in 1.32 of 100
+for plain Voice 5.1, and in 1.03 to 1.29 with an add-on, while an add-on itself changes about 4.5.
+
+**`check.py CANDIDATE STRENGTH`** decides with the app's own engine, prints PASS or FAIL for each rule and one plain line at the end. The public rules
+come first. Only a candidate that passes all of them is read on the person's own test-only takes, once; `own-scored.jsonl` keeps every time.
+
+| rule | limit |
+|---|---|
+| the engine writes what the training wrote | at most 0.5 words of 100 more apart than for 5.1 itself |
+| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (320) | at most 0.3 more wrong words of 100, each |
+| strangers with Voice Lock (320) | at most 0.5 more words a minute |
+| no runaway, the three trainings one by one | not one clip with far more words than were said |
+| own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
+| neither language worse; each training helps | on the own takes |
+
+The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...). `config.json` needs
+`"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
+put before the command (a queue for heavy work).
+
+**`cafe.py`** makes the large cafe test on the Mac from public sound: 1,029 clips of the FLEURS test (CC BY 4.0) with four other people behind the
+speaker, each once in the cafeteria and once in the restaurant of DEMAND (zenodo.org/records/1227121; its data field says CC BY 4.0, its text
+CC BY-SA 3.0). Our training scripts refuse DEMAND, and FLEURS' test part is a test for all our models. For testing only: no sound of it is shared.
+
+**Not connected yet:** the training itself on the rented machine. Nothing of this reaches the app: that needs the person's yes and a change in the app.
 
 **Private things** live in `~/.openramble/teach`, never here: `config.json` (project, subnet, disk, key, places of the weights), `people.json`,
 `state.json`, `voices/`, `lessons/`, `money.json`, `log.txt`. The tool prints counts, never words or names of files.

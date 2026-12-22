@@ -60,7 +60,7 @@ class Check(unittest.TestCase):
         teach.save("people.json", [{"code": "P1", "name": "Owner", "owner": True, "own_yes": "2026-12-22"}])
         teach.save("config.json", {"history": str(self.d), "folder": str(self.d), "old_lists": str(self.d),
                                    "check": {"first": ["/usr/bin/nice"], "engine": str(self.d / "engine"), "model": str(self.d / "m"), "lock": "lock"}})
-        teach.save("candidates/A/candidate.json", {"person": "P1", "teachers": ["teacher R", "teacher E"]})
+        teach.save("candidates/A/candidate.json", {"person": "P1", "teachers": ["somebody/Teacher-R", "teacher E"]})
         count = 2 * test_fold.D * test_fold.BLOCKS
         for i in (1, 2, 3):
             (teach.HOME / f"candidates/A/s{i}.f16").write_bytes(struct.pack(f"<{count}e", *[.01 * i] * count))
