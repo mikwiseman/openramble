@@ -486,7 +486,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konnte hier nicht schreiben. Das Diktat ist in Ramble gespeichert."
+            "value": "Konnte hier nicht schreiben. Das Diktat ist in Ramble gesichert."
           }
         },
         "el": {
@@ -564,7 +564,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kon hier niet schrijven. De dictatie is opgeslagen in Ramble."
+            "value": "Kan hier niet schrijven. Het dictaat is bewaard in Ramble."
           }
         },
         "pl": {
@@ -872,7 +872,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicteren"
+            "value": "Dicteer"
           }
         },
         "pl": {
@@ -1032,7 +1032,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eén keer dicteren zonder Voice Lock"
+            "value": "Dicteer één keer zonder Voice Lock"
           }
         },
         "pl": {
@@ -1186,7 +1186,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicteren met Ramble"
+            "value": "Dicteer met Ramble"
           }
         },
         "pl": {
@@ -1340,7 +1340,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltooien"
+            "value": "Rond af"
           }
         },
         "pl": {
@@ -1570,7 +1570,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktat einfügen"
+            "value": "Diktat einsetzen"
           }
         },
         "el": {
@@ -1648,7 +1648,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictee invoegen"
+            "value": "Voeg dictaat in"
           }
         },
         "pl": {
@@ -1724,7 +1724,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eingefügt."
+            "value": "Eingesetzt."
           }
         },
         "el": {
@@ -2814,7 +2814,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Ramble einmal, um das Sprachmodell zu laden."
+            "value": "Öffne Ramble einmal, um das Sprachmodell herunterzuladen."
           }
         },
         "el": {
@@ -2968,7 +2968,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Fließtext"
           }
         },
         "el": {
@@ -3858,7 +3858,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa röstsnuttar"
+            "value": "Visa textsnuttar"
           }
         },
         "uk": {
@@ -4200,7 +4200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beendet das Zuhören und schreibt deinen Text hier hin."
+            "value": "Beendet das Zuhören und schreibt deinen Text hierhin."
           }
         },
         "el": {
@@ -4810,13 +4810,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå Tillad fuld adgang til for Ramble i Indstillinger i iOS under Tastaturer."
+            "value": "Slå »Tillad fuld adgang« til for Ramble i Indstillinger i iOS under Tastaturer."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiviere Vollen Zugriff erlauben für Ramble in den iOS-Einstellungen unter Tastaturen."
+            "value": "Aktiviere „Vollen Zugriff erlauben“ für Ramble in den iOS-Einstellungen unter „Tastaturen“."
           }
         },
         "el": {
@@ -4894,7 +4894,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schakel Sta volledige toegang toe in voor Ramble in iOS-instellingen onder Toetsenborden."
+            "value": "Zet “Geef volledige toegang” aan voor Ramble in de iOS-instellingen, bij Toetsenborden."
           }
         },
         "pl": {
@@ -4936,7 +4936,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå på Tillåt full åtkomst för Ramble i iOS-inställningar under Tangentbord."
+            "value": "Slå på ”Tillåt full åtkomst” för Ramble i Inställningar i iOS under Tangentbord."
           }
         },
         "uk": {

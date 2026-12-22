@@ -345,7 +345,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble hört zu, während du diktierst, und wandelt deine Sprache auf diesem Gerät in Text um. Das Audio wird nie irgendwohin gesendet."
+            "value": "Ramble hört zu, während du diktierst, und wandelt deine Sprache auf diesem Gerät in Text um. Das Audio wird nirgendwohin gesendet."
           }
         },
         "el": {
@@ -429,7 +429,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble luistert terwijl je dicteert en zet je spraak op dit apparaat om in tekst. De audio wordt nooit ergens heen gestuurd."
+            "value": "Ramble luistert terwijl je dicteert en zet je spraak op dit apparaat om in tekst. De audio wordt nergens heen gestuurd."
           }
         },
         "pl": {

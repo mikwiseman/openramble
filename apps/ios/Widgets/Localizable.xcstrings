@@ -646,7 +646,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laatste dictaat voortzetten"
+            "value": "Ga verder met laatste dictaat"
           }
         },
         "pl": {
@@ -954,7 +954,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kon deze dictatie niet schrijven"
+            "value": "Kan dit dictaat niet opschrijven"
           }
         },
         "pl": {
@@ -1416,7 +1416,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltooien"
+            "value": "Rond af"
           }
         },
         "pl": {
@@ -1724,7 +1724,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onderbroken dictee"
+            "value": "Onderbroken dictaat"
           }
         },
         "pl": {
@@ -3420,7 +3420,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijft op"
+            "value": "Schrijft"
           }
         },
         "pl": {

@@ -651,7 +651,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Hämta min senaste diktering i ${applicationName}"
+              "Hämta min senaste diktering från ${applicationName}"
             ]
           }
         },
@@ -826,7 +826,7 @@
             "state": "translated",
             "values": [
               "Stop ${applicationName}",
-              "Dicteren met ${applicationName} beëindigen"
+              "Stop dicteren met ${applicationName}"
             ]
           }
         },

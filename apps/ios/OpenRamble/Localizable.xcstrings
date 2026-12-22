@@ -655,7 +655,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · klar til at sende"
+            "value": "%@ · klar til at blive sendt"
           }
         },
         "de": {
@@ -781,7 +781,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · redo att skicka"
+            "value": "%@ · redo att skickas"
           }
         },
         "uk": {
@@ -826,7 +826,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, Warten auf das Netzwerk"
+            "value": "%@, wartet auf das Netzwerk"
           }
         },
         "el": {
@@ -904,7 +904,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, wachten op het netwerk"
+            "value": "%@, wacht op het netwerk"
           }
         },
         "pl": {
@@ -5670,7 +5670,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein kleines Modell, das mit dem Sprachmodell geladen wird, unterscheidet Stimmen in Aufnahmen mit mehreren Personen."
+            "value": "Ein kleines Modell, das zusammen mit dem Sprachmodell heruntergeladen wird, unterscheidet Stimmen in Aufnahmen mit mehreren Personen."
           }
         },
         "el": {
@@ -5748,7 +5748,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Een klein model, samen met het spraakmodel gedownload, onderscheidt stemmen in opnames met meerdere mensen."
+            "value": "Een klein model, samen met het spraakmodel gedownload, onderscheidt stemmen in opnamen met meerdere mensen."
           }
         },
         "pl": {
@@ -6098,7 +6098,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åtgärdsknapp"
+            "value": "Snabbknapp"
           }
         },
         "uk": {
@@ -6672,7 +6672,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apparaat toevoegen"
+            "value": "Voeg apparaat toe"
           }
         },
         "pl": {
@@ -6826,7 +6826,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio of video toevoegen"
+            "value": "Voeg audio of video toe"
           }
         },
         "pl": {
@@ -7056,7 +7056,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge Namen und Begriffe hinzu, damit sie richtig geschrieben werden, und kurze Stichwörter, aus denen längerer Text wird. Beides findest du in den Einstellungen unter „Deine Wörter“."
+            "value": "Füge Namen und Begriffe hinzu, damit sie richtig geschrieben werden, und kurze Stichwörter, aus denen längerer Text wird. Beides findest du in den Einstellungen unter „Wörterbuch“."
           }
         },
         "el": {
@@ -7134,7 +7134,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voeg namen en termen toe, zodat ze goed worden geschreven, en korte zinnen die een langere tekst worden. Je vindt ze in Instellingen, bij Je woorden."
+            "value": "Voeg namen en termen toe, zodat ze goed worden geschreven, en korte zinnen die een langere tekst worden. Je vindt ze in Instellingen, bij Woordenboek."
           }
         },
         "pl": {
@@ -7364,7 +7364,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fügen Sie die Ramble-Tastatur hinzu, um überall zu diktieren."
+            "value": "Füge die Ramble-Tastatur hinzu, um überall zu diktieren."
           }
         },
         "el": {
@@ -7910,7 +7910,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sta volledige toegang toe"
+            "value": "Geef volledige toegang"
           }
         },
         "pl": {
@@ -8454,7 +8454,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereits gespeichert"
+            "value": "Bereits gesichert"
           }
         },
         "el": {
@@ -8532,7 +8532,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al opgeslagen"
+            "value": "Al bewaard"
           }
         },
         "pl": {
@@ -8686,7 +8686,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Altijd zo schrijven"
+            "value": "Schrijf het altijd zo"
           }
         },
         "pl": {
@@ -9076,7 +9076,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede app"
+            "value": "Jede App"
           }
         },
         "el": {
@@ -9230,7 +9230,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeder, der deine Tastatur sieht, sieht sie."
+            "value": "Wer deine Tastatur sieht, sieht auch die Diktate."
           }
         },
         "el": {
@@ -9314,7 +9314,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iedereen die je toetsenbord ziet, ziet ze."
+            "value": "Wie je toetsenbord ziet, ziet ook de dictaten."
           }
         },
         "pl": {
@@ -9384,13 +9384,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-sprog"
+            "value": "Appens sprog"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-Sprache"
+            "value": "Sprache der App"
           }
         },
         "el": {
@@ -9468,7 +9468,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-taal"
+            "value": "Taal van de app"
           }
         },
         "pl": {
@@ -9510,7 +9510,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appspråk"
+            "value": "Appens språk"
           }
         },
         "uk": {
@@ -9858,7 +9858,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio gespeichert, noch nicht geschrieben."
+            "value": "Audio gesichert, noch nicht geschrieben."
           }
         },
         "el": {
@@ -10166,7 +10166,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punkte"
+            "value": "Stichpunkte"
           }
         },
         "el": {
@@ -10244,7 +10244,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punten"
+            "value": "Opsomming"
           }
         },
         "pl": {
@@ -10622,7 +10622,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrollerer download"
+            "value": "Kontrollerer overførslen"
           }
         },
         "de": {
@@ -10754,7 +10754,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrollerar nedladdningen"
+            "value": "Kontrollerar hämtningen"
           }
         },
         "uk": {
@@ -10788,7 +10788,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lege die Schreibweise von Namen fest und wähle, welche Phrasen zu Texten oder Links werden."
+            "value": "Lege fest, wie Namen geschrieben werden und welche Stichwörter zu Text oder Links werden."
           }
         },
         "el": {
@@ -11062,7 +11062,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Städning"
+            "value": "Rensning"
           }
         },
         "uk": {
@@ -11950,7 +11950,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinden"
+            "value": "Koppel"
           }
         },
         "pl": {
@@ -12258,7 +12258,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neem verder op"
+            "value": "Ga door met opnemen"
           }
         },
         "pl": {
@@ -12566,7 +12566,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laatste dictaat voortzetten"
+            "value": "Ga verder met laatste dictaat"
           }
         },
         "pl": {
@@ -12720,7 +12720,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verder opnemen"
+            "value": "Ga door met opnemen"
           }
         },
         "pl": {
@@ -13720,7 +13720,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiér hver diktering"
+            "value": "Kopier hver diktering"
           }
         },
         "de": {
@@ -13804,7 +13804,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elke dictatie kopiëren"
+            "value": "Kopieer elk dictaat"
           }
         },
         "pl": {
@@ -14342,7 +14342,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Stimmprofil konnte nicht gespeichert werden."
+            "value": "Dein Stimmprofil konnte nicht gesichert werden."
           }
         },
         "el": {
@@ -14420,7 +14420,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je stemprofiel kon niet worden opgeslagen."
+            "value": "Kan je stemprofiel niet bewaren."
           }
         },
         "pl": {
@@ -14574,7 +14574,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kon dit dictaat niet omvormen. Je woorden zijn ongewijzigd."
+            "value": "Kan dit dictaat niet omvormen. Je woorden zijn ongewijzigd."
           }
         },
         "pl": {
@@ -14728,7 +14728,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kon deze dictatie niet schrijven"
+            "value": "Kan dit dictaat niet opschrijven"
           }
         },
         "pl": {
@@ -14888,7 +14888,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst bedekken"
+            "value": "Dek tekst af"
           }
         },
         "pl": {
@@ -15048,7 +15048,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst in Geschiedenis afdekken"
+            "value": "Dek tekst af in Geschiedenis"
           }
         },
         "pl": {
@@ -15090,7 +15090,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Täck text i Historik"
+            "value": "Dölj text i Historik"
           }
         },
         "uk": {
@@ -15208,7 +15208,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afgedekt dictee"
+            "value": "Afgedekt dictaat"
           }
         },
         "pl": {
@@ -15250,7 +15250,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Täckt diktering"
+            "value": "Dold diktering"
           }
         },
         "uk": {
@@ -15990,7 +15990,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles verwijderen"
+            "value": "Verwijder alles"
           }
         },
         "pl": {
@@ -16032,7 +16032,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radera allt"
+            "value": "Radera alla"
           }
         },
         "uk": {
@@ -16150,7 +16150,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle dictees verwijderen?"
+            "value": "Alle dictaten verwijderen?"
           }
         },
         "pl": {
@@ -16226,7 +16226,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Diktate löschen…"
+            "value": "Alle Diktate löschen …"
           }
         },
         "el": {
@@ -16310,7 +16310,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle dictees verwijderen…"
+            "value": "Verwijder alle dictaten…"
           }
         },
         "pl": {
@@ -16386,7 +16386,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell löschen…"
+            "value": "Sprachmodell löschen …"
           }
         },
         "el": {
@@ -16464,7 +16464,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spraakmodel verwijderen…"
+            "value": "Verwijder spraakmodel…"
           }
         },
         "pl": {
@@ -16926,7 +16926,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stemprofiel verwijderen"
+            "value": "Verwijder stemprofiel"
           }
         },
         "pl": {
@@ -17002,7 +17002,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Stimmprofil löschen?"
+            "value": "Stimmprofil löschen?"
           }
         },
         "el": {
@@ -17738,7 +17738,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktera och infoga röstsnuttar i Meddelanden, Telegram, WhatsApp, Mail, Safari och Anteckningar."
+            "value": "Diktera och infoga textsnuttar i Meddelanden, Telegram, WhatsApp, Mail, Safari och Anteckningar."
           }
         },
         "uk": {
@@ -18074,13 +18074,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ord og Mac"
+            "value": "Ordbog og Mac"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wörter und Mac"
+            "value": "Wörterbuch und Mac"
           }
         },
         "el": {
@@ -18158,7 +18158,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Woorden en Mac"
+            "value": "Woordenboek en Mac"
           }
         },
         "pl": {
@@ -18200,7 +18200,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ord och Mac"
+            "value": "Ordlista och Mac"
           }
         },
         "uk": {
@@ -18774,7 +18774,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwijderd"
+            "value": "Weggegooid"
           }
         },
         "pl": {
@@ -18816,7 +18816,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kasserat"
+            "value": "Slängd"
           }
         },
         "uk": {
@@ -19082,7 +19082,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klaar"
+            "value": "Gereed"
           }
         },
         "pl": {
@@ -19124,7 +19124,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klart"
+            "value": "Klar"
           }
         },
         "uk": {
@@ -19318,7 +19318,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fertig. Gehe zurück in deine App; der Text ist auf der Tastatur."
+            "value": "Fertig. Geh zurück in deine App. Der Text steht auf der Tastatur."
           }
         },
         "el": {
@@ -19626,7 +19626,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden"
+            "value": "Herunterladen"
           }
         },
         "el": {
@@ -19704,7 +19704,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloaden"
+            "value": "Download"
           }
         },
         "pl": {
@@ -19780,7 +19780,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden\n%@"
+            "value": "Herunterladen\n%@"
           }
         },
         "el": {
@@ -19934,7 +19934,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden · %@"
+            "value": "Herunterladen · %@"
           }
         },
         "el": {
@@ -20088,7 +20088,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden, %@"
+            "value": "Herunterladen, %@"
           }
         },
         "el": {
@@ -20236,13 +20236,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloader talemodellen · %lld%%"
+            "value": "Henter talemodellen · %lld%%"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell wird geladen · %lld%%"
+            "value": "Sprachmodell wird heruntergeladen · %lld%%"
           }
         },
         "el": {
@@ -20368,7 +20368,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laddar ned talmodellen · %lld%%"
+            "value": "Hämtar talmodellen · %lld%%"
           }
         },
         "uk": {
@@ -20830,7 +20830,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-post"
+            "value": "Mejl"
           }
         },
         "uk": {
@@ -20864,7 +20864,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-mail-adresse"
+            "value": "E-Mail-Adresse"
           }
         },
         "el": {
@@ -21012,7 +21012,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver diktering beholder sin optagelse. Åbn en diktering, og tryk på et ord for at springe direkte til det sted i afspilningen."
+            "value": "Hver diktering beholder sin lyd. Åbn en diktering, og tryk på et ord for at springe direkte til det sted i afspilningen."
           }
         },
         "de": {
@@ -21138,7 +21138,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varje diktering behåller sin inspelning. Öppna en diktering och tryck på ett ord för att hoppa direkt till just det ögonblicket."
+            "value": "Varje diktering behåller sitt ljud. Öppna en diktering och tryck på ett ord för att hoppa direkt till just det ögonblicket."
           }
         },
         "uk": {
@@ -21754,7 +21754,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allt stannar på den här %@n"
+            "value": "Allt stannar på den här %@-enheten"
           }
         },
         "uk": {
@@ -22020,7 +22020,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle dictees exporteren"
+            "value": "Exporteer alle dictaten"
           }
         },
         "pl": {
@@ -22482,7 +22482,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltooien"
+            "value": "Rond af"
           }
         },
         "pl": {
@@ -22558,7 +22558,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zuerst dein mikrofon"
+            "value": "Zuerst dein Mikrofon"
           }
         },
         "el": {
@@ -22790,7 +22790,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle keren verbeteren (%lld)"
+            "value": "Verbeter alle treffers (%lld)"
           }
         },
         "pl": {
@@ -22944,7 +22944,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Woord verbeteren"
+            "value": "Verbeter woord"
           }
         },
         "pl": {
@@ -23014,7 +23014,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markér"
+            "value": "Marker"
           }
         },
         "de": {
@@ -24040,7 +24040,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vergeten"
+            "value": "Vergeet"
           }
         },
         "pl": {
@@ -24270,7 +24270,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vier zeichen, vier bedeutungen"
+            "value": "Vier Zeichen, vier Bedeutungen"
           }
         },
         "el": {
@@ -24732,7 +24732,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voller Zugriff lässt die Tastatur auf das Sprachmodell auf diesem %@ zugreifen. Nichts wird irgendwohin gesendet."
+            "value": "Mit vollem Zugriff kann die Tastatur das Sprachmodell auf diesem %@ nutzen. Es wird nichts gesendet."
           }
         },
         "el": {
@@ -24810,7 +24810,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volledige toegang laat het toetsenbord het spraakmodel op deze %@ bereiken. Er wordt niets verzonden."
+            "value": "Met volledige toegang kan het toetsenbord bij het spraakmodel op deze %@. Er wordt niets verstuurd."
           }
         },
         "pl": {
@@ -25194,7 +25194,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock wird vorbereitet…"
+            "value": "Voice Lock wird vorbereitet …"
           }
         },
         "el": {
@@ -25894,7 +25894,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nog eens horen"
+            "value": "Luister nog eens"
           }
         },
         "pl": {
@@ -25936,7 +25936,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hör igen"
+            "value": "Lyssna igen"
           }
         },
         "uk": {
@@ -26124,7 +26124,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klingt wie (optional)"
+            "value": "Erkannt als (optional)"
           }
         },
         "el": {
@@ -26202,7 +26202,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klinkt als (optioneel)"
+            "value": "Gehoord als (optioneel)"
           }
         },
         "pl": {
@@ -26244,7 +26244,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låter som (valfritt)"
+            "value": "Hörs som (valfritt)"
           }
         },
         "uk": {
@@ -27048,13 +27048,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sådan virker hver funktion på denne %@ uden internet."
+            "value": "Sådan virker Ramble på denne %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "So funktioniert alles auf diesem %@, ohne Internet."
+            "value": "So funktioniert Ramble auf diesem %@."
           }
         },
         "el": {
@@ -27132,7 +27132,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoe elke functie werkt op deze %@, zonder internet."
+            "value": "Hoe Ramble werkt op deze %@."
           }
         },
         "pl": {
@@ -27174,7 +27174,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Så fungerar varje funktion på den här %@n, utan internet."
+            "value": "Så fungerar Ramble på den här %@-enheten."
           }
         },
         "uk": {
@@ -27830,7 +27830,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe in den iOS-Einstellungen auf Tastaturen, aktiviere Ramble und dann Vollen Zugriff erlauben."
+            "value": "Tippe in den iOS-Einstellungen auf „Tastaturen“, aktiviere Ramble und dann „Vollen Zugriff erlauben“."
           }
         },
         "el": {
@@ -27908,7 +27908,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tik in iOS-instellingen op Toetsenborden, schakel Ramble in en daarna Sta volledige toegang toe."
+            "value": "Tik in de iOS-instellingen op Toetsenborden, zet Ramble aan en daarna “Geef volledige toegang”."
           }
         },
         "pl": {
@@ -28216,7 +28216,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onderbroken dictee"
+            "value": "Onderbroken dictaat"
           }
         },
         "pl": {
@@ -28844,7 +28844,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictees bewaren"
+            "value": "Bewaar dictaten"
           }
         },
         "pl": {
@@ -29152,7 +29152,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blijft luisteren als je iPhone is vergrendeld"
+            "value": "Blijft luisteren met vergrendeld scherm"
           }
         },
         "pl": {
@@ -29312,7 +29312,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laatste dictee · %@"
+            "value": "Laatste dictaat · %@"
           }
         },
         "pl": {
@@ -29690,7 +29690,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lærer din stemme: %lld af 12 sekunder."
+            "value": "Lærer din stemme at kende: %lld af 12 sekunder."
           }
         },
         "de": {
@@ -30466,7 +30466,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-aktiviteter viser kun optagestatus og antal ord. Det, du siger, vises aldrig på låseskærmen."
+            "value": "Liveaktiviteter viser kun optagestatus og antal ord. Det, du siger, vises aldrig på låseskærmen."
           }
         },
         "de": {
@@ -30550,7 +30550,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live Activity’s tonen alleen de opnamestatus en het aantal woorden. Wat je zegt, verschijnt nooit op het toegangsscherm."
+            "value": "Live activiteiten tonen alleen de opnamestatus en het aantal woorden. Wat je zegt, verschijnt nooit op het toegangsscherm."
           }
         },
         "pl": {
@@ -30620,13 +30620,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-tekst"
+            "value": "Ord i realtid"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text in echtzeit"
+            "value": "Text in Echtzeit"
           }
         },
         "el": {
@@ -30900,7 +30900,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Urklipp bara lokalt"
+            "value": "Endast lokalt urklipp"
           }
         },
         "uk": {
@@ -31088,7 +31088,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andere Töne leiser stellen"
+            "value": "Anderen Ton leiser stellen"
           }
         },
         "el": {
@@ -31166,7 +31166,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ander geluid zachter zetten"
+            "value": "Zet ander geluid zachter"
           }
         },
         "pl": {
@@ -31390,7 +31390,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markér dette øjeblik"
+            "value": "Marker dette øjeblik"
           }
         },
         "de": {
@@ -32090,7 +32090,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muziek in je AirPods houdt haar volle klank."
+            "value": "Muziek in je AirPods behoudt de volle klank."
           }
         },
         "pl": {
@@ -32480,7 +32480,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neuer Teil gespeichert, noch nicht geschrieben."
+            "value": "Neuer Teil gesichert, noch nicht geschrieben."
           }
         },
         "el": {
@@ -33026,7 +33026,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nog geen dictees"
+            "value": "Nog geen dictaten"
           }
         },
         "pl": {
@@ -33334,7 +33334,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geen gemarkeerde dictees"
+            "value": "Geen gemarkeerde dictaten"
           }
         },
         "pl": {
@@ -33404,7 +33404,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingen matchende optagelser"
+            "value": "Ingen matchende dikteringer"
           }
         },
         "de": {
@@ -33956,7 +33956,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drukke ruimtes"
+            "value": "Rumoerige ruimtes"
           }
         },
         "pl": {
@@ -34270,7 +34270,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Later"
+            "value": "Niet nu"
           }
         },
         "pl": {
@@ -35116,7 +35116,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Én download på %@. Ingen konto."
+            "value": "Hentes én gang (%@). Ingen konto."
           }
         },
         "de": {
@@ -35242,7 +35242,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En nedladdning på %@. Inget konto."
+            "value": "Hämtas en gång (%@). Inget konto."
           }
         },
         "uk": {
@@ -35270,7 +35270,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Én download tilbage"
+            "value": "Kun én overførsel tilbage"
           }
         },
         "de": {
@@ -35396,7 +35396,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En nedladdning kvar"
+            "value": "Bara en hämtning kvar"
           }
         },
         "uk": {
@@ -35704,7 +35704,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Här sparas bara siffror, aldrig dina ord. Sparad tid är en uppskattning, med 53 skrivna ord i minuten."
+            "value": "Här sparas bara siffror, aldrig dina ord. Sparad tid är en uppskattning som utgår från 53 skrivna ord i minuten."
           }
         },
         "uk": {
@@ -35732,7 +35732,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn Ramble på listen, og slå Tillad fuld adgang til."
+            "value": "Åbn Ramble på listen, og slå »Tillad fuld adgang« til."
           }
         },
         "de": {
@@ -35816,7 +35816,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Ramble in de lijst en zet “Sta volledige toegang toe” aan."
+            "value": "Open Ramble in de lijst en zet “Geef volledige toegang” aan."
           }
         },
         "pl": {
@@ -36200,7 +36200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Ramble einmal, um das Sprachmodell zu laden."
+            "value": "Öffne Ramble einmal, um das Sprachmodell herunterzuladen."
           }
         },
         "el": {
@@ -36348,7 +36348,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn indstillinger"
+            "value": "Åbn Indstillinger"
           }
         },
         "de": {
@@ -36432,7 +36432,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open instellingen"
+            "value": "Open Instellingen"
           }
         },
         "pl": {
@@ -36474,7 +36474,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna inställningar"
+            "value": "Öppna Inställningar"
           }
         },
         "uk": {
@@ -36628,7 +36628,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Inställningar på den här %@n."
+            "value": "Öppna Inställningar på den här %@-enheten."
           }
         },
         "uk": {
@@ -36810,13 +36810,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn Indstillinger, tryk på Handlingsknap, vælg Betjening, og vælg Dikter for at begynde at optage med ét tryk."
+            "value": "Åbn Indstillinger, tryk på Handlingsknap, vælg Betjening, og vælg Dikter, så starter du en diktering med ét tryk."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne die iOS-Einstellungen, tippe auf „Aktionstaste“, wähle „Steuerelemente“ und dann „Diktieren“, um ein Diktat mit einem Druck zu starten."
+            "value": "Öffne die iOS-Einstellungen, tippe auf „Aktionstaste“, wähle „Steuerung“ und dann „Diktieren“, um ein Diktat mit einem Druck zu starten."
           }
         },
         "el": {
@@ -36894,7 +36894,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Instellingen, tik op Actieknop, kies Regelaars en dan “Dicteer” om met één druk een opname te starten."
+            "value": "Open Instellingen, tik op Actieknop, kies Regelaars en dan “Dicteer” om met één druk een dictaat te starten."
           }
         },
         "pl": {
@@ -36936,7 +36936,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Inställningar i iOS, tryck på Åtgärdsknapp, välj Reglage och sedan Diktera, så startar du en diktering med ett enda tryck."
+            "value": "Öppna Inställningar i iOS, tryck på Snabbknapp, välj Reglage och sedan Diktera, så startar du en diktering med ett enda tryck."
           }
         },
         "uk": {
@@ -36970,7 +36970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offene fragen"
+            "value": "Offene Fragen"
           }
         },
         "el": {
@@ -37124,7 +37124,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ganze anleitung öffnen"
+            "value": "Ganze Anleitung öffnen"
           }
         },
         "el": {
@@ -37894,7 +37894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausiert · Fortsetzen oder Stopp tippen"
+            "value": "Pausiert · „Fortsetzen“ oder „Stoppen“ tippen"
           }
         },
         "el": {
@@ -38048,7 +38048,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reiner text"
+            "value": "Reiner Text"
           }
         },
         "el": {
@@ -38588,7 +38588,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Post"
+            "value": "Bericht"
           }
         },
         "pl": {
@@ -38742,7 +38742,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@-microfoon gebruiken in plaats van AirPods"
+            "value": "Gebruik %@-microfoon in plaats van AirPods"
           }
         },
         "pl": {
@@ -39274,13 +39274,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryk på optageknappen, og tal. Ord, der er på plads, bliver mørke undervejs, og lange optagelser skrives ned bid for bid."
+            "value": "Tryk på optageknappen, og tal. Færdige ord vises, mens du taler, og lange optagelser skrives ned bid for bid."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf die Aufnahmetaste und sprich. Feststehende Wörter werden nach und nach dunkel, und lange Aufnahmen werden Stück für Stück aufgeschrieben."
+            "value": "Tippe auf die Aufnahmetaste und sprich. Bestätigte Wörter erscheinen, während du sprichst, und lange Aufnahmen werden Stück für Stück aufgeschrieben."
           }
         },
         "el": {
@@ -39358,7 +39358,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Druk op de opnameknop en praat. Woorden die vaststaan, worden gaandeweg donker, en lange opnamen worden stukje bij beetje opgeschreven."
+            "value": "Druk op de opnameknop en praat. Woorden die vaststaan, verschijnen terwijl je praat, en lange opnamen worden stukje bij beetje opgeschreven."
           }
         },
         "pl": {
@@ -39400,7 +39400,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck på inspelningsknappen och prata. Ord som är klara blir mörka efter hand, och långa inspelningar skrivs ner bit för bit."
+            "value": "Tryck på inspelningsknappen och prata. Färdiga ord visas medan du pratar, och långa inspelningar skrivs ner bit för bit."
           }
         },
         "uk": {
@@ -40364,7 +40364,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble kan ikke se dit netværk. Forbind begge enheder til samme wi-fi, og prøv igen."
+            "value": "Ramble kan ikke se dit netværk. Forbind begge enheder til samme Wi-Fi-netværk, og prøv igen."
           }
         },
         "de": {
@@ -40490,7 +40490,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ser inte ditt nätverk. Anslut båda enheterna till samma wifi och försök igen."
+            "value": "Ramble ser inte ditt nätverk. Anslut båda enheterna till samma Wi-Fi-nätverk och försök igen."
           }
         },
         "uk": {
@@ -40916,7 +40916,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble hoorde ook iemand anders. Lees de regel alleen."
+            "value": "Ramble hoorde ook iemand anders. Lees de regel in je eentje."
           }
         },
         "pl": {
@@ -40958,7 +40958,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble hörde någon annan också. Läs raden på egen hand."
+            "value": "Ramble hörde någon annan också. Läs raden medan ingen annan pratar."
           }
         },
         "uk": {
@@ -41460,7 +41460,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble hört nur zu, während du aufnimmst."
+            "value": "Ramble hört nur zu, während du diktierst."
           }
         },
         "el": {
@@ -41538,7 +41538,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble luistert alleen terwijl je opneemt."
+            "value": "Ramble luistert alleen terwijl je dicteert."
           }
         },
         "pl": {
@@ -41608,7 +41608,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble lytter til optagelsen igen. De nye ord erstatter de nuværende, også de ændringer, du har lavet."
+            "value": "Ramble lytter til lyden igen. Den nye tekst erstatter den nuværende, også de ændringer, du har lavet."
           }
         },
         "de": {
@@ -41692,7 +41692,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble luistert de opname nog een keer af. De nieuwe woorden vervangen deze, ook de wijzigingen die je hebt gemaakt."
+            "value": "Ramble luistert de opname nog een keer af. De nieuwe tekst vervangt de huidige, ook de wijzigingen die je hebt gemaakt."
           }
         },
         "pl": {
@@ -41734,7 +41734,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble lyssnar på inspelningen en gång till. Den nya texten ersätter den nuvarande, inklusive ändringar som du har gjort."
+            "value": "Ramble lyssnar på ljudet en gång till. Den nya texten ersätter den nuvarande, inklusive ändringar som du har gjort."
           }
         },
         "uk": {
@@ -44630,7 +44630,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewaar namen en termen zoals je ze geschreven wilt hebben, of tik op een woord in een dictee om het te horen en te verbeteren."
+            "value": "Bewaar namen en termen zoals je ze geschreven wilt hebben, of tik op een woord in een dictaat om het te horen en te verbeteren."
           }
         },
         "pl": {
@@ -44706,7 +44706,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichere Namen und Begriffe in der gewünschten Schreibweise."
+            "value": "Sichere Namen und Begriffe so, wie sie geschrieben werden sollen."
           }
         },
         "el": {
@@ -45008,7 +45008,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sig en kort udløsersætning som »min kalender«, så bliver den til et link, en mailadresse eller en skabelon."
+            "value": "Sig en kort sætning som »min kalender«, så bliver den til et link, en mailadresse eller en skabelon."
           }
         },
         "de": {
@@ -45624,13 +45624,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Søg i optagelser"
+            "value": "Søg i dikteringer"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufnahmen durchsuchen"
+            "value": "Diktate durchsuchen"
           }
         },
         "el": {
@@ -45708,7 +45708,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoek in opnamen"
+            "value": "Zoek in dictaten"
           }
         },
         "pl": {
@@ -45750,7 +45750,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sök i inspelningar"
+            "value": "Sök i dikteringar"
           }
         },
         "uk": {
@@ -46798,7 +46798,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instellen"
+            "value": "Stel in"
           }
         },
         "pl": {
@@ -47106,7 +47106,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omvormen"
+            "value": "Vorm om"
           }
         },
         "pl": {
@@ -47490,7 +47490,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teile eine Sprachnachricht oder ein Video mit Ramble und erhalte es als Text. Sprecher erkennen kennzeichnet danach, wer was gesagt hat."
+            "value": "Teile eine Sprachnachricht oder ein Video mit Ramble und erhalte es als Text. „Sprecher erkennen“ zeigt danach, wer was gesagt hat."
           }
         },
         "el": {
@@ -47568,7 +47568,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deel een spraakbericht of video met Ramble en ontvang het als tekst. Sprekers herkennen geeft daarna aan wie wat zei."
+            "value": "Deel een spraakbericht of video met Ramble en ontvang het als tekst. “Herken sprekers” geeft daarna aan wie wat zei."
           }
         },
         "pl": {
@@ -47638,13 +47638,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Del en lyd- eller videobesked med Ramble via Del i en anden app, eller tryk på Mere, og vælg Åbn lydfil."
+            "value": "Del en lyd- eller videobesked med Ramble via Del i en anden app, eller tryk på »Mere«, og vælg »Tilføj lyd eller video«."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teile eine Audio- oder Videonachricht aus einer anderen App über „Teilen“ mit Ramble, oder tippe auf „Mehr“ und wähle „Audiodatei öffnen“."
+            "value": "Teile eine Audio- oder Videonachricht aus einer anderen App über „Teilen“ mit Ramble, oder tippe auf „Mehr“ und wähle „Audio oder Video hinzufügen“."
           }
         },
         "el": {
@@ -47722,7 +47722,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deel een audio- of videobericht met Ramble via het deelmenu van een andere app, of druk op “Meer” en kies “Open audiobestand”."
+            "value": "Deel een audio- of videobericht met Ramble via het deelmenu van een andere app, of druk op “Meer” en kies “Voeg audio of video toe”."
           }
         },
         "pl": {
@@ -47764,7 +47764,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dela ett ljud- eller videomeddelande till Ramble från delningsmenyn i en annan app, eller tryck på ”Mer” och välj ”Öppna ljudfil”."
+            "value": "Dela ett ljud- eller videomeddelande med Ramble från delningsmenyn i en annan app, eller tryck på ”Mer” och välj ”Lägg till ljud eller video”."
           }
         },
         "uk": {
@@ -48184,7 +48184,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inkorten"
+            "value": "Kort in"
           }
         },
         "pl": {
@@ -48338,7 +48338,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles tonen"
+            "value": "Toon alles"
           }
         },
         "pl": {
@@ -48652,7 +48652,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toch tonen"
+            "value": "Toon toch"
           }
         },
         "pl": {
@@ -48806,7 +48806,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Origineel tonen"
+            "value": "Toon origineel"
           }
         },
         "pl": {
@@ -48966,7 +48966,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recente dictees op het toetsenbord tonen"
+            "value": "Toon recente dictaten op het toetsenbord"
           }
         },
         "pl": {
@@ -49126,7 +49126,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst tonen"
+            "value": "Toon tekst"
           }
         },
         "pl": {
@@ -49286,7 +49286,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Woorden tonen terwijl ik spreek"
+            "value": "Toon woorden terwijl ik praat"
           }
         },
         "pl": {
@@ -49328,7 +49328,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa ord medan jag talar"
+            "value": "Visa ord medan jag pratar"
           }
         },
         "uk": {
@@ -49818,7 +49818,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stumper"
+            "value": "Tekststumper"
           }
         },
         "de": {
@@ -49902,7 +49902,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teksten"
+            "value": "Fragmenten"
           }
         },
         "pl": {
@@ -49944,7 +49944,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snuttar"
+            "value": "Textsnuttar"
           }
         },
         "uk": {
@@ -51210,7 +51210,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talemodel klar"
+            "value": "Talemodellen er klar"
           }
         },
         "de": {
@@ -51342,7 +51342,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talmodellen är klar"
+            "value": "Talmodellen är redo"
           }
         },
         "uk": {
@@ -51608,7 +51608,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spraakherkenning, sprekerlabels, tekstfragmenten en herschrijven gebeuren op deze %@. Er is geen account, geen analyse en geen telemetrie."
+            "value": "Spraakherkenning, sprekerlabels, tekstfragmenten en herschrijven gebeuren op deze %@. Er is geen account, geen tracking en geen telemetrie."
           }
         },
         "pl": {
@@ -51650,7 +51650,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taligenkänning, talarnamn, snuttar och omskrivningar körs på den här %@n. Inget konto, ingen analysdata och ingen telemetri."
+            "value": "Taligenkänning, talarnamn, textsnuttar och omskrivningar körs på den här %@-enheten. Inget konto, ingen spårning och ingen telemetri."
           }
         },
         "uk": {
@@ -54631,7 +54631,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf „Neue Tastatur hinzufügen“ und wähle Ramble."
+            "value": "Tippe auf „Tastatur hinzufügen“ und wähle Ramble."
           }
         },
         "el": {
@@ -56107,7 +56107,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tik om te stoppen"
+            "value": "Tik om af te ronden"
           }
         },
         "pl": {
@@ -56331,7 +56331,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryk på »Åbn indstillinger« nedenfor."
+            "value": "Tryk på »Åbn Indstillinger« nedenfor."
           }
         },
         "de": {
@@ -56415,7 +56415,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tik hieronder op “Open instellingen”."
+            "value": "Tik hieronder op “Open Instellingen”."
           }
         },
         "pl": {
@@ -56457,7 +56457,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck på ”Öppna inställningar” nedan."
+            "value": "Tryck på ”Öppna Inställningar” nedan."
           }
         },
         "uk": {
@@ -56639,7 +56639,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lær"
+            "value": "Oplær"
           }
         },
         "de": {
@@ -56729,7 +56729,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leren"
+            "value": "Leer stem"
           }
         },
         "pl": {
@@ -56959,7 +56959,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lær igen"
+            "value": "Oplær igen"
           }
         },
         "de": {
@@ -57049,7 +57049,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opnieuw leren"
+            "value": "Leer opnieuw"
           }
         },
         "pl": {
@@ -57125,7 +57125,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine wörter beibringen"
+            "value": "Deine Wörter beibringen"
           }
         },
         "el": {
@@ -57363,7 +57363,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vertel het me als een stem wordt weggelaten"
+            "value": "Meld het als een stem wordt weggelaten"
           }
         },
         "pl": {
@@ -57747,7 +57747,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textdatei & audio"
+            "value": "Textdatei und Audio"
           }
         },
         "el": {
@@ -57985,7 +57985,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst is afgedekt. Tik op een dictee om het te lezen of op het oog om alles te tonen."
+            "value": "Tekst is afgedekt. Tik op een dictaat om het te lezen of op het oog om alles te tonen."
           }
         },
         "pl": {
@@ -58027,7 +58027,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texten är täckt. Tryck på en diktering för att läsa den, eller på ögat för att visa alla."
+            "value": "Texten är dold. Tryck på en diktering för att läsa den, eller på ögat för att visa alla."
           }
         },
         "uk": {
@@ -58061,7 +58061,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text bleibt verdeckt, bis du danach fragst."
+            "value": "Text bleibt verdeckt, bis du ihn aufdeckst."
           }
         },
         "el": {
@@ -58187,7 +58187,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texten förblir täckt tills du ber om den."
+            "value": "Texten är dold tills du ber om den."
           }
         },
         "uk": {
@@ -58837,7 +58837,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Diktat konnte nicht neu erkannt werden. Der Text bleibt, wie er war."
+            "value": "Das Diktat konnte nicht neu transkribiert werden. Der Text bleibt, wie er war."
           }
         },
         "el": {
@@ -59069,7 +59069,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Het woordenboek en je cijfers zijn op allemaal gelijk, via je eigen netwerk en zonder internet."
+            "value": "Het woordenboek en je cijfers zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet."
           }
         },
         "pl": {
@@ -59607,7 +59607,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die geladene Datei ist beschädigt. Lade das Modell erneut."
+            "value": "Die heruntergeladene Datei ist beschädigt. Lade das Modell erneut herunter."
           }
         },
         "el": {
@@ -59761,7 +59761,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die tastatur"
+            "value": "Die Tastatur"
           }
         },
         "el": {
@@ -59915,7 +59915,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die tastatur ist bereit"
+            "value": "Die Tastatur ist bereit"
           }
         },
         "el": {
@@ -61427,7 +61427,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Numren var inte samma, så inget delades. Försök igen."
+            "value": "Numren stämde inte överens, så inget delades. Försök igen."
           }
         },
         "uk": {
@@ -61763,13 +61763,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talemodellen kunne ikke åbnes. Fjern den i Indstillinger, og hent den igen."
+            "value": "Talemodellen kunne ikke åbnes. Slet den i Indstillinger, og hent den igen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Sprachmodell konnte nicht geöffnet werden. Entferne es in den Einstellungen und lade es erneut herunter."
+            "value": "Das Sprachmodell konnte nicht geöffnet werden. Lösche es in den Einstellungen und lade es erneut herunter."
           }
         },
         "el": {
@@ -61889,7 +61889,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talmodellen kunde inte öppnas. Ta bort den i Inställningar och hämta den igen."
+            "value": "Talmodellen kunde inte öppnas. Radera den i Inställningar och hämta den igen."
           }
         },
         "uk": {
@@ -62379,13 +62379,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dens ord og optagelse fjernes fra denne %@."
+            "value": "Teksten og lyden slettes fra denne %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text und Aufnahme werden von diesem %@ entfernt."
+            "value": "Text und Aufnahme werden von diesem %@ gelöscht."
           }
         },
         "el": {
@@ -62505,7 +62505,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texten och inspelningen tas bort från den här %@n."
+            "value": "Texten och ljudet raderas från den här %@-enheten."
           }
         },
         "uk": {
@@ -63149,13 +63149,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der er ikke nok ledig plads. Modellen kræver %1$@, og denne %2$@ har %3$@ ledig."
+            "value": "Der er ikke nok ledig plads. Talemodellen kræver %1$@, og denne %2$@ har %3$@ ledig."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht genug Speicherplatz frei. Das Modell braucht %1$@, auf diesem %2$@ sind noch %3$@ frei."
+            "value": "Nicht genug Speicherplatz frei. Das Sprachmodell braucht %1$@, auf diesem %2$@ sind noch %3$@ frei."
           }
         },
         "el": {
@@ -63239,7 +63239,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er is niet genoeg vrije ruimte. Het model heeft %1$@ nodig en deze %2$@ heeft %3$@ vrij."
+            "value": "Er is niet genoeg vrije ruimte. Het spraakmodel heeft %1$@ nodig en deze %2$@ heeft %3$@ vrij."
           }
         },
         "pl": {
@@ -63281,7 +63281,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det finns inte tillräckligt med ledigt utrymme. Modellen behöver %1$@ och den här %2$@n har %3$@ ledigt."
+            "value": "Det finns inte tillräckligt med ledigt utrymme. Talmodellen behöver %1$@ och den här %2$@-enheten har %3$@ ledigt."
           }
         },
         "uk": {
@@ -63315,7 +63315,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laut denken in einem lauten Raum."
+            "value": "Denk laut, auch in einem lauten Raum."
           }
         },
         "el": {
@@ -63393,7 +63393,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denk hardop in een drukke ruimte."
+            "value": "Denk hardop in een rumoerige ruimte."
           }
         },
         "pl": {
@@ -63867,7 +63867,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De woorden van dit dictee terwijl je ze uitspreekt."
+            "value": "De woorden van dit dictaat terwijl je ze uitspreekt."
           }
         },
         "pl": {
@@ -64335,7 +64335,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tijd bespaard"
+            "value": "Bespaarde tijd"
           }
         },
         "pl": {
@@ -64531,7 +64531,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "I dag"
+            "value": "Idag"
           }
         },
         "uk": {
@@ -64719,7 +64719,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erneut transkribieren"
+            "value": "Neu transkribieren"
           }
         },
         "el": {
@@ -64797,7 +64797,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opnieuw transcriberen"
+            "value": "Transcribeer opnieuw"
           }
         },
         "pl": {
@@ -64867,13 +64867,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriv denne diktering ned igen?"
+            "value": "Transskriber denne diktering igen?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Diktat neu erkennen?"
+            "value": "Dieses Diktat neu transkribieren?"
           }
         },
         "el": {
@@ -64951,7 +64951,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dit dictaat opnieuw opschrijven?"
+            "value": "Dit dictaat opnieuw transcriberen?"
           }
         },
         "pl": {
@@ -64993,7 +64993,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriv ner den här dikteringen igen?"
+            "value": "Transkribera den här dikteringen igen?"
           }
         },
         "uk": {
@@ -65181,7 +65181,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederholen"
+            "value": "Erneut versuchen"
           }
         },
         "el": {
@@ -65259,7 +65259,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opnieuw"
+            "value": "Probeer opnieuw"
           }
         },
         "pl": {
@@ -65643,7 +65643,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sag zum beispiel"
+            "value": "Sag zum Beispiel"
           }
         },
         "el": {
@@ -65917,7 +65917,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gör om en diktering till en lista, uppgifter, ett mejl eller en översättning på den här %@n. Dina ursprungliga ord är bara ett tryck bort."
+            "value": "Gör om en diktering till en lista, uppgifter, ett mejl eller en översättning på den här %@-enheten. Dina ursprungliga ord är bara ett tryck bort."
           }
         },
         "uk": {
@@ -66105,7 +66105,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schalte das mikrofon ein"
+            "value": "Schalte das Mikrofon ein"
           }
         },
         "el": {
@@ -66253,13 +66253,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "el": {
@@ -66337,7 +66337,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "pl": {
@@ -66379,7 +66379,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "uk": {
@@ -66567,7 +66567,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rückgängig"
+            "value": "Widerrufen"
           }
         },
         "el": {
@@ -66651,7 +66651,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ongedaan maken"
+            "value": "Herstel"
           }
         },
         "pl": {
@@ -66805,7 +66805,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bijwerken"
+            "value": "Werk bij"
           }
         },
         "pl": {
@@ -67741,7 +67741,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock is niet beschikbaar. Controleer het bij Instellingen."
+            "value": "Voice Lock is niet beschikbaar. Controleer Voice Lock in Instellingen."
           }
         },
         "pl": {
@@ -68125,7 +68125,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock slår fra, indtil du lærer Ramble din stemme igen."
+            "value": "Voice Lock slås fra, indtil du lærer Ramble din stemme igen."
           }
         },
         "de": {
@@ -68593,7 +68593,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachnachrichten als text"
+            "value": "Sprachnachrichten als Text"
           }
         },
         "el": {
@@ -68741,7 +68741,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talebeskeder"
+            "value": "Stemmenoter"
           }
         },
         "de": {
@@ -69021,7 +69021,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Röstsnuttar"
+            "value": "Textsnuttar"
           }
         },
         "uk": {
@@ -69055,7 +69055,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warten auf das netzwerk"
+            "value": "Warten auf das Netzwerk"
           }
         },
         "el": {
@@ -69357,7 +69357,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Når Kopier hver diktering er slået til, bliver kopierede ord kun på denne %@ og sendes aldrig til Universel udklipsholder på andre enheder."
+            "value": "Når »Kopier hver diktering« er slået til, bliver kopierede ord kun på denne %@ og sendes aldrig til Universel udklipsholder på andre enheder."
           }
         },
         "de": {
@@ -69483,7 +69483,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "När ”Kopiera varje diktering” är på stannar kopierade ord bara på den här %@n och skickas aldrig till Universellt urklipp på andra enheter."
+            "value": "När ”Kopiera varje diktering” är på stannar kopierade ord bara på den här %@-enheten och skickas aldrig till Universellt urklipp på andra enheter."
           }
         },
         "uk": {
@@ -69671,7 +69671,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine Stimme ausgelassen wird, weist ein kurzer Hinweis darauf hin. Irren wir uns, holt „Trotzdem anzeigen“ die Wörter zurück."
+            "value": "Wenn eine Stimme ausgelassen wird, erscheint ein kurzer Hinweis. Irrt sich Ramble, holt „Trotzdem anzeigen“ die Wörter zurück."
           }
         },
         "el": {
@@ -69755,7 +69755,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als een andere stem wordt weggelaten, verschijnt een korte melding. Vergist Ramble zich, dan haalt «Toch tonen» de woorden terug."
+            "value": "Als een andere stem wordt weggelaten, verschijnt een korte melding. Vergist Ramble zich, dan haalt “Toon toch” de woorden terug."
           }
         },
         "pl": {
@@ -69985,7 +69985,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Når du taler engelsk eller russisk, fjerner oprydningen efter faste regler tøven, stammen og rettelser, du siger højt, og bevarer dine egne formuleringer."
+            "value": "Når du taler engelsk eller russisk, fjerner den regelbaserede oprydning tøvelyde, stammen og rettelser, du siger højt, og bevarer dine egne formuleringer."
           }
         },
         "de": {
@@ -70139,7 +70139,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Når du ser en diktering på %@, kan du med Handoff åbne den på din Mac via Bluetooth og direkte Wi-Fi uden lagring i skyen."
+            "value": "Når du ser en diktering på denne %@, kan du med Handoff åbne den på din Mac via Bluetooth og direkte Wi-Fi uden lagring i skyen."
           }
         },
         "de": {
@@ -70265,7 +70265,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "När du tittar på en diktering på %@ kan du öppna den på din Mac med Handoff, lokalt via Bluetooth och Wi-Fi direkt mellan enheterna, utan lagring i molnet."
+            "value": "När du tittar på en diktering på den här %@-enheten kan du öppna den på din Mac med Handoff, lokalt via Bluetooth och Wi-Fi direkt mellan enheterna, utan lagring i molnet."
           }
         },
         "uk": {
@@ -70727,7 +70727,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ord och röstsnuttar"
+            "value": "Ord och textsnuttar"
           }
         },
         "uk": {
@@ -71189,7 +71189,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arbetar på den här %@n"
+            "value": "Arbetar på den här %@-enheten"
           }
         },
         "uk": {
@@ -71609,7 +71609,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijft op"
+            "value": "Schrijft"
           }
         },
         "pl": {
@@ -71679,7 +71679,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nedskrivningen blev stoppet."
+            "value": "Transskriptionen blev stoppet."
           }
         },
         "de": {
@@ -71805,7 +71805,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nedskrivningen stoppades."
+            "value": "Transkriberingen stoppades."
           }
         },
         "uk": {
@@ -71917,7 +71917,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijft op · %@"
+            "value": "Schrijft · %@"
           }
         },
         "pl": {
@@ -71993,7 +71993,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als text"
+            "value": "Geschrieben"
           }
         },
         "el": {
@@ -72421,7 +72421,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "I går"
+            "value": "Igår"
           }
         },
         "uk": {
@@ -72455,7 +72455,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie erfahren es"
+            "value": "Du erfährst es"
           }
         },
         "el": {
@@ -73379,13 +73379,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dine dikteringer bliver. Vil du lave nye, skal modellen hentes igen."
+            "value": "Dine dikteringer bliver. Vil du lave nye, skal talemodellen hentes igen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Diktate bleiben. Für neue wird das Modell erneut heruntergeladen."
+            "value": "Deine Diktate bleiben. Für neue wird das Sprachmodell erneut heruntergeladen."
           }
         },
         "el": {
@@ -73463,7 +73463,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je dictaten blijven staan. Voor nieuwe dictaten wordt het model opnieuw gedownload."
+            "value": "Je dictaten blijven staan. Voor nieuwe dictaten wordt het spraakmodel opnieuw gedownload."
           }
         },
         "pl": {
@@ -73505,7 +73505,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteringarna finns kvar. För nya dikteringar måste modellen hämtas igen."
+            "value": "Dikteringarna finns kvar. För nya dikteringar måste talmodellen hämtas igen."
           }
         },
         "uk": {
@@ -73533,7 +73533,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dine dikteringer, optagelser, ord og modeller holdes uden for iCloud-sikkerhedskopien og fjernes, når du sletter dem eller appen."
+            "value": "Dikteringer, lyd, ord og modeller holdes uden for iCloud-sikkerhedskopien og fjernes, når du sletter dem eller appen."
           }
         },
         "de": {
@@ -73659,7 +73659,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteringar, inspelningar, ord och modeller hålls utanför iCloud-säkerhetskopian och tas bort när du raderar dem eller appen."
+            "value": "Dikteringar, ljud, ord och modeller hålls utanför iCloud-säkerhetskopian och tas bort när du raderar dem eller appen."
           }
         },
         "uk": {
@@ -73687,7 +73687,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din tidligere diktering og dens optagelse forbliver urørt."
+            "value": "Din tidligere diktering og dens lyd forbliver urørt."
           }
         },
         "de": {
@@ -73813,7 +73813,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den tidigare dikteringen och dess inspelning lämnas orörda."
+            "value": "Den tidigare dikteringen och dess ljud lämnas orörda."
           }
         },
         "uk": {
@@ -73931,7 +73931,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je eerdere dictees staan in Geschiedenis."
+            "value": "Je eerdere dictaten staan in Geschiedenis."
           }
         },
         "pl": {
@@ -75399,7 +75399,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne cloud"
+            "value": "Ohne Cloud"
           }
         },
         "el": {
@@ -76015,7 +76015,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "meine e-mail"
+            "value": "meine E-Mail"
           }
         },
         "el": {
@@ -76933,13 +76933,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” eller “новый пункт”"
+            "value": "»Bullet point« eller »новый пункт«"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” oder “новый пункт”"
+            "value": "„Bullet point“ oder „новый пункт“"
           }
         },
         "el": {
@@ -77059,7 +77059,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” eller “новый пункт”"
+            "value": "”Bullet point” eller ”новый пункт”"
           }
         },
         "uk": {
@@ -77395,13 +77395,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” og “new line”"
+            "value": "»New paragraph« og »new line«"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” und “new line”"
+            "value": "„New paragraph“ und „new line“"
           }
         },
         "el": {
@@ -77521,7 +77521,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” och “new line”"
+            "value": "”New paragraph” och ”new line”"
           }
         },
         "uk": {
@@ -77549,13 +77549,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” eller “отмени последнее”"
+            "value": "»Scratch that« eller »отмени последнее«"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” oder “отмени последнее”"
+            "value": "„Scratch that“ oder „отмени последнее“"
           }
         },
         "el": {
@@ -77675,7 +77675,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” eller “отмени последнее”"
+            "value": "”Scratch that” eller ”отмени последнее”"
           }
         },
         "uk": {
