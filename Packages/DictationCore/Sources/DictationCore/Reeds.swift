@@ -411,10 +411,8 @@ extension ReedField {
         let half = reed.width * 0.85
         // Turned over, so it winds the way the reed does and leaves no hole.
         path.addEllipse(
-            in: CGRect(x: -long, y: -half, width: long * 2, height: half * 2),
-            transform: CGAffineTransform(
-                translationX: tip.x - cos(angle) * long * 0.7, y: tip.y - sin(angle) * long * 0.7
-            ).rotated(by: angle).scaledBy(x: 1, y: -1)
+            in: CGRect(x: -long * 1.7, y: -half, width: long * 2, height: half * 2),
+            transform: CGAffineTransform(translationX: tip.x, y: tip.y).rotated(by: angle).scaledBy(x: 1, y: -1)
         )
     }
 

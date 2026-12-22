@@ -107,6 +107,18 @@ export function words(page) {
       : number(Math.round(value), { style: "unit", unit: "minute" });
   };
 
+  const known = (format) => format.supportedLocalesOf([locale]).length > 0;
+  const capital = (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  // Numbers where the browser has no dates for the language, as in `when`.
+  const inNumbers = (date) => new Intl.DateTimeFormat("sv").format(date);
+  /** "Today" and, with -1, "Yesterday". */
+  const near = (days) => {
+    if (known(Intl.RelativeTimeFormat)) return capital(new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day"));
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return inNumbers(date);
+  };
+
   return {
     language,
     locale,
@@ -133,22 +145,30 @@ export function words(page) {
       return say("voice.progress", { received: part, total: size(total) });
     },
 
-    /** The day it is, as the language says it: "Today". */
-    today: () => {
-      const now = Intl.RelativeTimeFormat.supportedLocalesOf([locale]).length
-        ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "day")
-        : new Intl.DateTimeFormat("sv").format(new Date());
-      return now.charAt(0).toLocaleUpperCase(locale) + now.slice(1);
-    },
+    /** "Today". */
+    today: () => near(0),
 
     /** A day: "Dec 3", or with `length` "long", "Thursday, December 3". */
     day: (date, length) => {
-      // Numbers where the browser has no dates for the language, as in `when`.
-      if (!Intl.DateTimeFormat.supportedLocalesOf([locale]).length) return new Intl.DateTimeFormat("sv").format(date);
+      if (!known(Intl.DateTimeFormat)) return inNumbers(date);
       const parts = length === "long" ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" };
-      const said = new Intl.DateTimeFormat(locale, parts).format(date);
-      return said.charAt(0).toLocaleUpperCase(locale) + said.slice(1);
+      return capital(new Intl.DateTimeFormat(locale, parts).format(date));
     },
+
+    /** Over a day in History: "Today", "Yesterday", "Thursday, December 3", and last year "December 3, 2025". */
+    dayHeading: (seconds, now = new Date()) => {
+      const date = new Date(seconds * 1000);
+      for (const ago of [0, 1]) {
+        if (date.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago).toDateString()) return near(-ago);
+      }
+      if (!known(Intl.DateTimeFormat)) return inNumbers(date);
+      const parts = date.getFullYear() === now.getFullYear() ? { weekday: "long" } : { year: "numeric" };
+      return capital(new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", ...parts }).format(date));
+    },
+
+    /** "5:30 PM". */
+    time: (seconds) =>
+      new Intl.DateTimeFormat(known(Intl.DateTimeFormat) ? locale : "sv", { timeStyle: "short" }).format(new Date(seconds * 1000)),
 
     /**
      * A date and a time, from seconds since 1970. Where the browser has no
@@ -157,7 +177,7 @@ export function words(page) {
      */
     when: (seconds) => {
       const date = new Date(seconds * 1000);
-      if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length) {
+      if (known(Intl.DateTimeFormat)) {
         return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
       }
       const two = (part) => String(part).padStart(2, "0");

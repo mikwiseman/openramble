@@ -126,6 +126,17 @@ test("a day is named the way the language names it, today with its own word", ()
   assert.equal(words(page("ru", russian)).today(), "Сегодня");
 });
 
+test("a day in History has a name, a weekday, or a year", () => {
+  const now = new Date(2026, 11, 22, 9);
+  const heading = (language, strings, date) => words(page(language, strings)).dayHeading(date.getTime() / 1000, now);
+  assert.equal(heading("en", {}, new Date(2026, 11, 22, 0, 1)), "Today");
+  assert.equal(heading("en", {}, new Date(2026, 11, 21, 23, 59)), "Yesterday");
+  assert.equal(heading("ru", russian, new Date(2026, 11, 21, 23, 59)), "Вчера");
+  assert.equal(heading("en", {}, new Date(2026, 11, 20, 12)), "Sunday, December 20");
+  assert.equal(plain(heading("ru", russian, new Date(2025, 11, 3, 12))), "3 декабря 2025 г.");
+  assert.equal(words(page("ru", russian)).time(new Date(2026, 11, 22, 17, 5).getTime() / 1000), "17:05");
+});
+
 test("the days of the numbers go back over months and years", () => {
   const written = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()];
   assert.deepEqual(written(dayBefore(20270101, 0)), [2027, 1, 1]);
