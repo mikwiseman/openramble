@@ -354,6 +354,7 @@ struct HomeView: View {
                             filterChip("Flagged", active: flaggedOnly) { flaggedOnly = true }
                             Spacer(minLength: 0)
                         }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
@@ -361,19 +362,19 @@ struct HomeView: View {
                         Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
                             .typeset(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.secondary)
+                            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
                             .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                     }
                     ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
                         // The day is a row of its own: a pinned heading would
                         // lie over the words that scroll under it.
                         Section {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(TakeList.title(for: group.day))
-                                    .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .accessibilityAddTraits(.isHeader)
+                                DayHeading(day: group.day)
                                 Spacer(minLength: 0)
-                                if group.takes.last?.id == takes.last?.id { numbers }
+                                // They count every dictation, so not beside a part of them.
+                                if !flaggedOnly, group.takes.last?.id == takes.last?.id { numbers }
                             }
                             .id(group.day)
                             .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
@@ -382,7 +383,7 @@ struct HomeView: View {
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
-                                    .listRowInsets(EdgeInsets(top: 16, leading: 22, bottom: 16, trailing: 16))
+                                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
                                     .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
                                     .listRowSeparator(.hidden)
                             }
@@ -728,14 +729,39 @@ enum TakeList {
     /// A heading starts with a capital, "Воскресенье, 20 декабря", also where
     /// weekdays are written small inside a sentence.
     nonisolated static func title(
-        for day: Date, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
+        for day: Date, shortWeekday: Bool = false, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
     ) -> String {
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
         return day.formatted((sameYear
-            ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+            ? Date.FormatStyle.dateTime.weekday(shortWeekday ? .abbreviated : .wide).day().month(.wide)
             : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
+    }
+}
+
+/// The day over its dictations, on one line in every language: a date is set
+/// smaller than "Today", and its weekday gives way before a line breaks. Only
+/// the accessibility sizes may take two lines.
+private struct DayHeading: View {
+    let day: Date
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(TakeList.title(for: day)).lineLimit(1)
+            line(TakeList.title(for: day, shortWeekday: true))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.7)
+        }
+        .accessibilityRepresentation { Text(TakeList.title(for: day)).accessibilityAddTraits(.isHeader) }
+    }
+
+    private func line(_ title: String) -> some View {
+        let near = Calendar.current.isDateInToday(day) || Calendar.current.isDateInYesterday(day)
+        return Text(title)
+            .onest("Onest-SemiBold", size: near ? 34 : 24, relativeTo: near ? .largeTitle : .title2)
+            .foregroundStyle(Bauspiel.Palette.ink)
     }
 }
 

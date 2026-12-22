@@ -106,6 +106,9 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(title("ru_RU", now: 864_000).first, "В", "вторник is written small inside a sentence")
         XCTAssertEqual(title("fr_FR", now: 864_000).first, "M")
         XCTAssertEqual(title("en_US", now: 864_000), "Tuesday, November 14")
+        XCTAssertEqual(
+            TakeList.title(for: day, shortWeekday: true, calendar: calendar, now: day.addingTimeInterval(864_000), locale: Locale(identifier: "en_US")),
+            "Tue, November 14", "where the long weekday does not fit on the line")
     }
 
     @MainActor
