@@ -760,6 +760,14 @@ private struct LibraryRecorder: View {
                 if !held && down { down = false; state.releaseRecorder(cancelled: true) }
             }
             .onDisappear { if down { down = false; state.releaseRecorder(cancelled: true) } }
+            .contentShape(.focusEffect, Circle())
+            .focusable(interactions: .activate)
+            .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                let now = ContinuousClock.now
+                state.pressRecorder(at: now)
+                state.releaseRecorder(at: now)
+                return .handled
+            }
             .disabled(state.meetingState == .stopping)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)

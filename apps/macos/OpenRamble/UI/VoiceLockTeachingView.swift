@@ -244,6 +244,7 @@ struct VoiceLockTeachingView: View {
                     onSkip()
                 }
                 .buttonStyle(QuietButtonStyle())
+                .keyboardShortcut(.cancelAction)
             }
         }
         .padding(28)

@@ -164,6 +164,7 @@ private struct SpeakerSectionHeader: View {
                             Spacer()
                             Button(L10n.tr("Cancel")) { isEditing = false }
                                 .buttonStyle(QuietButtonStyle())
+                                .keyboardShortcut(.cancelAction)
                             Button(L10n.tr("Save"), action: commit)
                                 .buttonStyle(InkButtonStyle())
                         }
