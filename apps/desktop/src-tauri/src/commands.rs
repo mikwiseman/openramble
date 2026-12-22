@@ -12,6 +12,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
+use crate::adapters::player::Player;
 use crate::devices::Devices;
 use crate::dictation::{Continuing, Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
@@ -736,13 +737,44 @@ pub fn delete_meeting(
     Ok(())
 }
 
-#[tauri::command]
+/// Play a recording from a moment, in seconds. The page hears where it is.
+#[tauri::command(async)]
+pub fn play_recording(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    player: State<'_, Player>,
+    id: String,
+    from: f64,
+) -> Result<(), Line> {
+    let tell = move |playing| {
+        let _ = app.emit_to("main", "recording-plays", playing);
+    };
+    meetings
+        .sound_file(&id)
+        .and_then(|file| player.play(&id, &file, from, tell))
+        .map_err(|error| action_error("error.play", &error))
+}
+
+#[tauri::command(async)]
+pub fn pause_recording(player: State<'_, Player>) {
+    player.pause();
+}
+
+/// How loud a recording is along its length, for the field that shows it.
+#[tauri::command(async)]
+pub fn recording_loudness(meetings: State<'_, Arc<MeetingService>>, id: String) -> Vec<u32> {
+    meetings.loudness(&id)
+}
+
+#[tauri::command(async)]
 pub fn meetings_folder(meetings: State<'_, Arc<MeetingService>>) -> String {
     meetings.store().root().display().to_string()
 }
 
+    player: State<'_, Player>,
 #[tauri::command]
 pub fn open_meetings_folder(meetings: State<'_, Arc<MeetingService>>) -> Result<(), Line> {
+    player.let_go(&id);
     let root = meetings.store().root();
     let _ = std::fs::create_dir_all(root);
     tauri_plugin_opener::open_path(root, None::<&str>)
@@ -1204,6 +1236,7 @@ mod tests {
             let with: Vec<(&str, &str)> = line
                 .with
                 .iter()
+            action_error("error.play", &"no speakers"),
                 .map(|(name, value)| (*name, value.as_str()))
                 .collect();
             let said = crate::l10n::say(english, line.id, &with);

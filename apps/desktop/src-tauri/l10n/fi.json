@@ -44,6 +44,7 @@
   "error.meeting": "Kokoustallennusta ei voitu päivittää: {detail}",
   "error.microphoneSettings": "Mikrofoniasetuksia ei voitu avata: {detail}",
   "error.page": "Sivua ei voitu tehdä: {detail}",
+  "error.play": "Tallennetta ei voitu toistaa: {detail}",
   "error.settings": "Tätä asetusta ei voitu muuttaa: {detail}",
   "error.startAtLogin": "Käynnistystä kirjautuessa ei voitu päivittää: {detail}",
   "error.voiceLock": "Voice Lockia ei voitu päivittää: {detail}",

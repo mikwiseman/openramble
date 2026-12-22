@@ -44,6 +44,7 @@
   "error.meeting": "Não foi possível atualizar a gravação da reunião: {detail}",
   "error.microphoneSettings": "Não foi possível abrir as configurações do microfone: {detail}",
   "error.page": "Não foi possível criar a página: {detail}",
+  "error.play": "Não foi possível reproduzir a gravação: {detail}",
   "error.settings": "Não foi possível alterar esta configuração: {detail}",
   "error.startAtLogin": "Não foi possível atualizar iniciar ao entrar: {detail}",
   "error.voiceLock": "Não foi possível atualizar o Voice Lock: {detail}",

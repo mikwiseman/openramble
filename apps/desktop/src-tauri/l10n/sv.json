@@ -44,6 +44,7 @@
   "error.meeting": "Kunde inte uppdatera mötesinspelningen: {detail}",
   "error.microphoneSettings": "Kunde inte öppna mikrofoninställningar: {detail}",
   "error.page": "Det gick inte att skapa sidan: {detail}",
+  "error.play": "Det gick inte att spela upp inspelningen: {detail}",
   "error.settings": "Det gick inte att ändra inställningen: {detail}",
   "error.startAtLogin": "Kunde inte uppdatera start vid inloggning: {detail}",
   "error.voiceLock": "Kunde inte uppdatera Voice Lock: {detail}",

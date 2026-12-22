@@ -44,6 +44,7 @@
   "error.meeting": "Nepodarilo sa aktualizovať záznam stretnutia: {detail}",
   "error.microphoneSettings": "Nepodarilo sa otvoriť nastavenia mikrofónu: {detail}",
   "error.page": "Stránku sa nepodarilo vytvoriť: {detail}",
+  "error.play": "Nahrávku sa nepodarilo prehrať: {detail}",
   "error.settings": "Toto nastavenie sa nepodarilo zmeniť: {detail}",
   "error.startAtLogin": "Nepodarilo sa zmeniť spustenie pri prihlásení: {detail}",
   "error.voiceLock": "Nepodarilo sa aktualizovať Voice Lock: {detail}",

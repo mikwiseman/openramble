@@ -241,6 +241,9 @@ pub fn run() {
             commands::install_speaker_model,
             commands::cancel_install,
             commands::take_block,
+            commands::play_recording,
+            commands::pause_recording,
+            commands::recording_loudness,
             commands::take_block_fits,
             commands::take_block_act,
             commands::take_block_later,
@@ -316,6 +319,7 @@ pub fn run() {
                 for_block.state::<tray::Tray>().show(&for_block, block);
                 let phase = take::Phase::of(block);
                 // The first run's try-out shows the take live: its state, never its words.
+            app.manage(adapters::player::Player::default());
                 let _ = for_block.emit_to("main", "take-phase", phase);
                 let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
@@ -324,6 +328,10 @@ pub fn run() {
                     if let Some(devices) = for_block.try_state::<Arc<devices::Devices>>() {
                         devices.touched();
                     }
+                // The microphone would hear the recording that plays.
+                if phase == take::Phase::Listening {
+                    for_block.state::<adapters::player::Player>().pause();
+                }
                     if let Some(d) = for_block.try_state::<Arc<Dictation>>() {
                         let _ = for_block.emit_to(
                             "main",

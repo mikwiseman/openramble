@@ -14,6 +14,7 @@ pub mod linux_x11;
 pub mod media;
 pub mod microphone;
 pub mod nearby;
+pub mod player;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows_keyboard;

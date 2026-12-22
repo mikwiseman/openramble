@@ -44,6 +44,7 @@
   "error.meeting": "Posnetka sestanka ni bilo mogoče posodobiti: {detail}",
   "error.microphoneSettings": "Nastavitev mikrofona ni bilo mogoče odpreti: {detail}",
   "error.page": "Strani ni bilo mogoče ustvariti: {detail}",
+  "error.play": "Posnetka ni bilo mogoče predvajati: {detail}",
   "error.settings": "Te nastavitve ni bilo mogoče spremeniti: {detail}",
   "error.startAtLogin": "Zagona ob prijavi ni bilo mogoče posodobiti: {detail}",
   "error.voiceLock": "Voice Lock ni bilo mogoče posodobiti: {detail}",

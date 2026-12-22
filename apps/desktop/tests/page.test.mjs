@@ -179,3 +179,62 @@ test("whatever Tab reaches has a name and shows that it is reached", { skip }, a
 test("nothing went wrong on the way", { skip }, () => {
   assert.deepEqual(troubles, []);
 });
+
+test("an opened recording plays, from a word and from the field, and stops when it closes", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  await page.click(".meeting-head");
+  const button = page.locator(".player [data-does=play]");
+  const time = () => page.$eval(".player-time", (node) => node.textContent);
+  const until = (text) => page.waitForFunction((text) => document.querySelector(".player-time").textContent === text, text);
+  await page.waitForSelector(".player-field:not([hidden])");
+  assert.equal(await time(), "00:00");
+  assert.equal(await page.$$eval(".is-now", (all) => all.length), 0, "nothing is being said before it plays");
+
+  // A word: the second line runs from 12 to 21 seconds, and "disk" is its last.
+  const text = page.locator(".utterance-text").nth(1);
+  await text.scrollIntoViewIfNeeded();
+  const word = await text.evaluate((node) => {
+    const range = document.createRange();
+    range.setStart(node.firstChild, node.textContent.indexOf("disk") + 1);
+    range.setEnd(node.firstChild, node.textContent.indexOf("disk") + 2);
+    const box = range.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  await page.mouse.click(word.x, word.y);
+  await until("00:20");
+  assert.equal(await button.getAttribute("aria-label"), "Pause");
+  assert.match(await page.$eval(".is-now", (node) => node.textContent), /Sounds great/);
+
+  // Another list drawn over it leaves the sound alone.
+  await page.evaluate(() => window.__preview.emit("meetings-changed"));
+  await until("00:21");
+  await button.click();
+  await page.waitForSelector(".player [aria-label=Play]");
+  const at = await time();
+  await page.waitForTimeout(200);
+  assert.equal(await time(), at, "a pause stays where it is");
+
+  await page.focus(".player-field");
+  await page.keyboard.press("End");
+  assert.equal(await time(), "03:04");
+  assert.equal(await page.getAttribute(".player-field", "aria-valuetext"), "03:04");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".player [aria-label=Pause]");
+  assert.equal(await time(), "00:00");
+
+  await page.click(".meeting-head");
+  await page.waitForFunction(() => !document.querySelector(".player") && !window.__preview.sounds);
+  await page.context().close();
+});
+
+test("a recording that cannot be played says why", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-history");
+  await page.click(".meeting-head");
+  await page.click(".player [data-does=play]");
+  await page.waitForFunction(() => document.body.innerText.includes("Couldn’t play the recording: no speakers"));
+  assert.equal(await page.getAttribute(".player [data-does=play]", "aria-label"), "Play");
+  await page.context().close();
+});

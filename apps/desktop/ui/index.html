@@ -592,11 +592,19 @@
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
       }
+      .player { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(4 * var(--grid)); min-width: 0; padding-block: calc(2 * var(--grid)); }
+      .player svg { width: var(--size-icon); height: var(--size-icon); fill: currentColor; }
+      .player-field { flex: 1; min-width: 0; margin-inline: calc(2 * var(--grid)); border-radius: 4px; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+      .player-field canvas { display: block; width: calc(100% + 40px); height: 56px; margin-inline: -20px; } /* the outermost reeds bend beyond it */
+      [dir="rtl"] .player-field canvas { transform: scaleX(-1); }
+      .player-time { min-width: 5ch; text-align: end; }
       .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: max(280px, 60vh); overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
       .utterances li.is-found { background: var(--page); border-radius: var(--r); padding: calc(2 * var(--grid)) calc(3 * var(--grid)); margin-inline: calc(-1 * var(--grid)); }
       .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
       .utterance-speaker.is-you { color: var(--ink); }
+      .utterances.is-heard li:not(.is-now) .utterance-text { color: var(--caption); }
+      .player ~ .meeting-transcript .utterance-text { cursor: pointer; }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 
       /* ---------- the first run: three screens, one idea each ---------- */
@@ -1559,6 +1567,7 @@
       import { watchGlass, lens } from "./lens.js";
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
+      import { recordingPlayer } from "./player.js";
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
 
@@ -1738,6 +1747,8 @@
       /** The recording a page was last made of, and why it could not be. */
       let pageNews = null;
       let openMeetingId = null;
+      // The sound of the opened recording. It outlives a redrawn list.
+      let player = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
       let preferences = {
@@ -1850,7 +1861,13 @@
         el(intoId).appendChild(guide);
       }
 
+      function closePlayer() {
+        player?.close();
+        player = null;
+      }
+
       function resetHistoryCover() {
+        closePlayer();
         historyShowAll = false;
         windowTakeShown = false;
         revealedHistoryIds.clear();
@@ -3424,6 +3441,14 @@
 
         const utterances = (openMeetingTranscript?.utterances ?? []).filter((u) => (u.text || "").trim().length > 0);
         // Where there are no words, the line above says why, if there is a reason.
+        if (isOpen && row.duration > 0) {
+          if (player?.id !== row.id) {
+            closePlayer();
+            player = recordingPlayer({ id: row.id, seconds: row.duration, say, clock: formatDuration, invoke, failed: historySays });
+          }
+          item.append(player.node);
+          requestAnimationFrame(player.grow);
+        }
         if (isOpen && openMeetingTranscript && (utterances.length > 0 || !note)) {
           const panel = document.createElement("div");
           panel.className = "meeting-transcript";
@@ -3437,6 +3462,7 @@
             ul.className = "utterances";
             ul.tabIndex = 0;
             for (const utt of utterances) {
+            const lines = [];
               const li = document.createElement("li");
               const from = Math.round(utt.start * 1000);
               if (hit && hit.startMs != null && from <= hit.startMs && hit.startMs < Math.round(utt.end * 1000)) {
@@ -3460,7 +3486,9 @@
               li.append(uhead, text);
               ul.appendChild(li);
             }
+              lines.push({ item: li, text, start: utt.start, end: utt.end });
             panel.appendChild(ul);
+            player?.reads(lines);
           }
           item.appendChild(panel);
         }
@@ -3491,6 +3519,9 @@
         historySays(payload);
       });
       listen("meetings-changed", () => {
+      listen("recording-plays", ({ payload }) => {
+        if (payload.id === player?.id) player.heard(payload);
+      });
         if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
       });
@@ -3854,6 +3885,7 @@
         );
         el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
         syncHistoryCoverButton(rows.length > 0);
+        if (player && !player.node.isConnected) closePlayer();
         paintSearchState();
         // Continue leaves a row the moment its window closes.
         clearTimeout(continueTimer);

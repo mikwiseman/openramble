@@ -44,6 +44,7 @@
   "error.meeting": "Не вдалося оновити запис зустрічі: {detail}",
   "error.microphoneSettings": "Не вдалося відкрити налаштування мікрофона: {detail}",
   "error.page": "Не вдалося зробити сторінку: {detail}",
+  "error.play": "Не вдалося відтворити запис: {detail}",
   "error.settings": "Не вдалося змінити це налаштування: {detail}",
   "error.startAtLogin": "Не вдалося змінити запуск під час входу: {detail}",
   "error.voiceLock": "Не вдалося оновити Voice Lock: {detail}",

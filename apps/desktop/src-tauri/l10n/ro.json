@@ -44,6 +44,7 @@
   "error.meeting": "Nu s-a putut actualiza înregistrarea întâlnirii: {detail}",
   "error.microphoneSettings": "Nu s-au putut deschide setările microfonului: {detail}",
   "error.page": "Pagina nu a putut fi creată: {detail}",
+  "error.play": "Înregistrarea nu a putut fi redată: {detail}",
   "error.settings": "Nu s-a putut modifica această setare: {detail}",
   "error.startAtLogin": "Nu s-a putut actualiza pornirea la conectare: {detail}",
   "error.voiceLock": "Nu s-a putut actualiza Voice Lock: {detail}",

@@ -44,6 +44,7 @@
   "error.meeting": "Kon vergaderopname niet bijwerken: {detail}",
   "error.microphoneSettings": "Kon microfooninstellingen niet openen: {detail}",
   "error.page": "De pagina kon niet worden gemaakt: {detail}",
+  "error.play": "De opname kon niet worden afgespeeld: {detail}",
   "error.settings": "Kan deze instelling niet wijzigen: {detail}",
   "error.startAtLogin": "Kon starten bij aanmelden niet bijwerken: {detail}",
   "error.voiceLock": "Kon Voice Lock niet bijwerken: {detail}",

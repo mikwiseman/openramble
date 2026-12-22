@@ -44,6 +44,7 @@
   "error.meeting": "Záznam schůzky se nepodařilo aktualizovat: {detail}",
   "error.microphoneSettings": "Nastavení mikrofonu se nepodařilo otevřít: {detail}",
   "error.page": "Stránku se nepodařilo vytvořit: {detail}",
+  "error.play": "Nahrávku se nepodařilo přehrát: {detail}",
   "error.settings": "Nastavení se nepodařilo změnit: {detail}",
   "error.startAtLogin": "Spuštění při přihlášení se nepodařilo změnit: {detail}",
   "error.voiceLock": "Voice Lock se nepodařilo aktualizovat: {detail}",

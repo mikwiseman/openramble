@@ -44,6 +44,7 @@
   "error.meeting": "Nepavyko atnaujinti susitikimo įrašo: {detail}",
   "error.microphoneSettings": "Nepavyko atidaryti mikrofono nustatymų: {detail}",
   "error.page": "Nepavyko sukurti puslapio: {detail}",
+  "error.play": "Nepavyko paleisti įrašo: {detail}",
   "error.settings": "Nepavyko pakeisti šio nustatymo: {detail}",
   "error.startAtLogin": "Nepavyko pakeisti paleidimo prisijungiant: {detail}",
   "error.voiceLock": "Nepavyko atnaujinti Voice Lock: {detail}",

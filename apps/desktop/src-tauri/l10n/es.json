@@ -44,6 +44,7 @@
   "error.meeting": "No se pudo actualizar la grabación de la reunión: {detail}",
   "error.microphoneSettings": "No se pudieron abrir los ajustes del micrófono: {detail}",
   "error.page": "No se pudo crear la página: {detail}",
+  "error.play": "No se pudo reproducir la grabación: {detail}",
   "error.settings": "No se pudo cambiar este ajuste: {detail}",
   "error.startAtLogin": "No se pudo actualizar el inicio al iniciar sesión: {detail}",
   "error.voiceLock": "No se pudo actualizar Voice Lock: {detail}",

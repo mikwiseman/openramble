@@ -48,6 +48,7 @@
   "error.meeting": "Couldn’t update meeting recording: {detail}",
   "error.microphoneSettings": "Couldn’t open microphone settings: {detail}",
   "error.page": "Couldn’t make the page: {detail}",
+  "error.play": "Couldn’t play the recording: {detail}",
   "error.settings": "Couldn’t change this setting: {detail}",
   "error.startAtLogin": "Couldn’t update start at sign-in: {detail}",
   "error.voiceLock": "Couldn’t update Voice Lock: {detail}",

@@ -37,8 +37,8 @@
 //             &recording=failed      where the words of the recording stand:
 //                                    live, partial, failed, waitingForModel
 //             &many=2000             that many dictations more
-//             &broken=1              no clipboard, and a disk nothing can be
-//                                    written to
+//             &broken=1              no clipboard, no speakers, and a disk
+//                                    nothing can be written to
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
@@ -235,6 +235,8 @@ function standIn(languages, tables, manifestTotalBytes) {
     else if (asked.has("devices")) mine = { ...mine, adding: true, nearby: near, asking };
   }
   let meetings = asked.has("empty")
+  let playing = null;
+  let stopped = null;
     ? []
     : [
         {
@@ -361,6 +363,28 @@ function standIn(languages, tables, manifestTotalBytes) {
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
     make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
+    recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
+    play_recording: ({ id, from }) => {
+      refused("error.play", "no speakers");
+      clearInterval(playing);
+      let at = from;
+      const { duration } = meetings.find((one) => one.id === id);
+      const tell = (more) => {
+        window.__preview.sounds = more?.playing ?? true;
+        emit("recording-plays", { id, at, level: 0.4 + 0.3 * Math.sin(at * 9), playing: true, ended: false, ...more });
+      };
+      playing = setInterval(() => {
+        at = Math.min(duration, at + 0.05);
+        if (at < duration) return tell();
+        clearInterval(playing);
+        tell({ playing: false, ended: true });
+      }, 50);
+      stopped = () => tell({ playing: false });
+    },
+    pause_recording: () => {
+      clearInterval(playing);
+      stopped?.();
+    },
     delete_meeting: ({ id }) => {
       refused("error.meeting", "Access is denied. (os error 5)");
       meetings = meetings.filter((row) => row.id !== id);

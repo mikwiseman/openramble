@@ -48,6 +48,7 @@
   "error.meeting": "Shown when starting, stopping, reading, or deleting a meeting recording failed. {detail} is the system error.",
   "error.microphoneSettings": "Shown when Windows/OS microphone settings could not be opened. {detail} is the system error.",
   "error.page": "Shown when the page could not be written. {detail} comes from the system.",
+  "error.play": "Shown when a recording could not be played. {detail} comes from the system.",
   "error.settings": "Error shown when a preference could not be saved. {detail} is the OS error.",
   "error.startAtLogin": "Shown when changing start-at-login failed. {detail} is the system error.",
   "error.voiceLock": "Shown when updating or resetting Voice Lock failed. {detail} is the system error.",

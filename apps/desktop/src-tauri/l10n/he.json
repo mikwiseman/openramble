@@ -44,6 +44,7 @@
   "error.meeting": "לא ניתן לעדכן את הקלטת הפגישה: {detail}",
   "error.microphoneSettings": "לא ניתן לפתוח את הגדרות המיקרופון: {detail}",
   "error.page": "לא ניתן היה ליצור את הדף: {detail}",
+  "error.play": "לא ניתן היה להפעיל את ההקלטה: {detail}",
   "error.settings": "לא ניתן היה לשנות הגדרה זו: {detail}",
   "error.startAtLogin": "לא ניתן לעדכן הפעלה בכניסה: {detail}",
   "error.voiceLock": "לא ניתן לעדכן את Voice Lock: {detail}",

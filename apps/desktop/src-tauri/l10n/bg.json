@@ -44,6 +44,7 @@
   "error.meeting": "Записът на среща не можа да се обнови: {detail}",
   "error.microphoneSettings": "Настройките за микрофона не можаха да се отворят: {detail}",
   "error.page": "Страницата не можа да бъде създадена: {detail}",
+  "error.play": "Записът не можа да бъде пуснат: {detail}",
   "error.settings": "Настройката не можа да бъде променена: {detail}",
   "error.startAtLogin": "Стартирането при влизане не можа да се промени: {detail}",
   "error.voiceLock": "Voice Lock не можа да се обнови: {detail}",

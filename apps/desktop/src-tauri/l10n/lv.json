@@ -44,6 +44,7 @@
   "error.meeting": "Neizdevās atjaunināt sapulces ierakstu: {detail}",
   "error.microphoneSettings": "Neizdevās atvērt mikrofona iestatījumus: {detail}",
   "error.page": "Neizdevās izveidot lapu: {detail}",
+  "error.play": "Neizdevās atskaņot ierakstu: {detail}",
   "error.settings": "Nevarēja mainīt šo iestatījumu: {detail}",
   "error.startAtLogin": "Neizdevās atjaunināt palaišanu piesakoties: {detail}",
   "error.voiceLock": "Neizdevās atjaunināt Voice Lock: {detail}",

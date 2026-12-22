@@ -44,6 +44,7 @@
   "error.meeting": "Nem sikerült frissíteni a megbeszélés-felvételt: {detail}",
   "error.microphoneSettings": "Nem sikerült megnyitni a mikrofonbeállításokat: {detail}",
   "error.page": "Nem sikerült elkészíteni az oldalt: {detail}",
+  "error.play": "Nem sikerült lejátszani a felvételt: {detail}",
   "error.settings": "Nem sikerült módosítani ezt a beállítást: {detail}",
   "error.startAtLogin": "Nem sikerült módosítani a bejelentkezéskori indítást: {detail}",
   "error.voiceLock": "Nem sikerült frissíteni a Voice Lockot: {detail}",

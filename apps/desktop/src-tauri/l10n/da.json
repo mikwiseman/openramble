@@ -44,6 +44,7 @@
   "error.meeting": "Kunne ikke opdatere mødeoptagelsen: {detail}",
   "error.microphoneSettings": "Kunne ikke åbne mikrofonindstillinger: {detail}",
   "error.page": "Siden kunne ikke laves: {detail}",
+  "error.play": "Optagelsen kunne ikke afspilles: {detail}",
   "error.settings": "Kunne ikke ændre denne indstilling: {detail}",
   "error.startAtLogin": "Kunne ikke opdatere start ved login: {detail}",
   "error.voiceLock": "Kunne ikke opdatere Voice Lock: {detail}",

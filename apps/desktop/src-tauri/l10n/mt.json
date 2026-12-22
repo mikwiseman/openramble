@@ -44,6 +44,7 @@
   "error.meeting": "Ma setax jiġi aġġornat ir-reġistrazzjoni tal-laqgħa: {detail}",
   "error.microphoneSettings": "Ma setgħux jinfetħu s-settings tal-mikrofonu: {detail}",
   "error.page": "Il-paġna ma setgħetx tinħoloq: {detail}",
+  "error.play": "Ir-reġistrazzjoni ma setgħetx tindaqq: {detail}",
   "error.settings": "Ma setgħetx tinbidel din l-issettjar: {detail}",
   "error.startAtLogin": "Ma setax jinbidel il-bidu mal-aċċess: {detail}",
   "error.voiceLock": "Ma setax jiġi aġġornat Voice Lock: {detail}",

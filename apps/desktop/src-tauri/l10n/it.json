@@ -44,6 +44,7 @@
   "error.meeting": "Impossibile aggiornare la registrazione riunione: {detail}",
   "error.microphoneSettings": "Impossibile aprire le impostazioni del microfono: {detail}",
   "error.page": "Impossibile creare la pagina: {detail}",
+  "error.play": "Impossibile riprodurre la registrazione: {detail}",
   "error.settings": "Impossibile modificare questa impostazione: {detail}",
   "error.startAtLogin": "Impossibile aggiornare l’avvio all’accesso: {detail}",
   "error.voiceLock": "Impossibile aggiornare Voice Lock: {detail}",

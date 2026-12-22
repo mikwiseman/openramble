@@ -44,6 +44,7 @@
   "error.meeting": "Koosoleku salvestust ei saanud uuendada: {detail}",
   "error.microphoneSettings": "Mikrofoni sätteid ei saanud avada: {detail}",
   "error.page": "Lehte ei saanud luua: {detail}",
+  "error.play": "Salvestist ei saanud esitada: {detail}",
   "error.settings": "Seda seadet ei saanud muuta: {detail}",
   "error.startAtLogin": "Sisselogimisel käivitamist ei saanud muuta: {detail}",
   "error.voiceLock": "Voice Locki ei saanud uuendada: {detail}",

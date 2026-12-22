@@ -44,6 +44,7 @@
   "error.meeting": "Nie udało się zaktualizować nagrania spotkania: {detail}",
   "error.microphoneSettings": "Nie udało się otworzyć ustawień mikrofonu: {detail}",
   "error.page": "Nie udało się utworzyć strony: {detail}",
+  "error.play": "Nie udało się odtworzyć nagrania: {detail}",
   "error.settings": "Nie udało się zmienić tego ustawienia: {detail}",
   "error.startAtLogin": "Nie udało się zmienić uruchamiania przy logowaniu: {detail}",
   "error.voiceLock": "Nie udało się zaktualizować Voice Lock: {detail}",

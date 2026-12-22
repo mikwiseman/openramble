@@ -44,6 +44,7 @@
   "error.meeting": "Nije moguće ažurirati snimanje sastanka: {detail}",
   "error.microphoneSettings": "Nije moguće otvoriti postavke mikrofona: {detail}",
   "error.page": "Stranicu nije bilo moguće izraditi: {detail}",
+  "error.play": "Snimku nije bilo moguće reproducirati: {detail}",
   "error.settings": "Nije bilo moguće promijeniti ovu postavku: {detail}",
   "error.startAtLogin": "Nije moguće ažurirati pokretanje pri prijavi: {detail}",
   "error.voiceLock": "Nije moguće ažurirati Voice Lock: {detail}",
