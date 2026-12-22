@@ -252,6 +252,48 @@ test("whatever Tab reaches has a name and shows that it is reached", { skip }, a
   }
 });
 
+// The window is hidden and not closed, so this page lives as long as Ramble.
+test("a page at rest has no clock and draws nothing", { skip }, async () => {
+  const context = await browser.newContext({ viewport: { width: 800, height: 590 } });
+  const page = await context.newPage();
+  // The preview's own clocks are faster than a second.
+  await page.addInitScript(() => {
+    window.clocks = new Set();
+    window.drawings = 0;
+    const { setInterval, clearInterval, requestAnimationFrame } = window;
+    window.setInterval = (work, wait) => {
+      const clock = setInterval(work, wait);
+      if (wait >= 1000) window.clocks.add(clock);
+      return clock;
+    };
+    window.clearInterval = (clock) => {
+      window.clocks.delete(clock);
+      clearInterval(clock);
+    };
+    window.requestAnimationFrame = (draw) => {
+      window.drawings += 1;
+      return requestAnimationFrame(draw);
+    };
+  });
+  await page.goto(`${home}?platform=win11&model=ready&voicelock=on`);
+  await says(page, "stage-voice-lock-label", "Only me");
+  const clocks = () => page.evaluate(() => window.clocks.size);
+  await page.click("#nav-history");
+  await page.waitForTimeout(500);
+  assert.equal(await clocks(), 0);
+  const drawn = await page.evaluate(() => window.drawings);
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.drawings), drawn);
+
+  await page.click("#meeting-toggle");
+  await page.waitForSelector("#meeting-toggle.is-recording");
+  assert.equal(await clocks(), 1, "a recording has its second hand");
+  await page.click("#meeting-toggle");
+  await page.waitForSelector("#meeting-toggle:not(.is-recording)");
+  await page.waitForFunction(() => window.clocks.size === 0);
+  await context.close();
+});
+
 test("nothing went wrong on the way", { skip }, () => {
   assert.deepEqual(troubles, []);
 });
