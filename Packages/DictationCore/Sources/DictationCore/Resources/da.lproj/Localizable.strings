@@ -810,7 +810,7 @@
 "Check now" = "Søg nu";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Tjekker én gang om dagen. Tjekket sender app-versionen og din IP-adresse, intet andet. Slå det fra for at stoppe al planlagt netværksbrug.";
 "Clean-up" = "Oprydning";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim fjerner fyldord, stammen, omstarter og rettelser, du siger højt, uden at ændre dine formuleringer.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Oprydningen fjerner fyldord, stammen, omstarter og rettelser, du siger højt, uden at ændre dine formuleringer.";
 "Command-line tool" = "Kommandolinjeværktøj";
 "Connect" = "Forbind";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Blev ikke indsat: %@ blokerer indsætning.";
 "Downloading the speech model" = "Henter model";
 "Downloads once. After that it works without the internet." = "Hentes én gang. Derefter virker det uden internet.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Redigeringstilstand kører kun, når du trykker på %@. Almindelig diktering bruger altid Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Redigeringstilstand kører kun, når du trykker på %@. Almindelig diktering bruger oprydning efter regler.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Slå Ramble til i indstillingerne for Kamera, eller slå kameraboblen fra.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Slå Ramble til i indstillingerne for Mikrofon, eller slå mikrofonen fra.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Slå Ramble til under »Optagelse af skærm og systemlyd«. Kom så tilbage hertil for at tjekke igen.";
@@ -933,7 +933,7 @@
 "Saving report" = "Gemmer rapport";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Marker tekst i en hvilken som helst app, tryk på %@, og sig, hvordan den skal ændres, f.eks. »gør det kortere«, »lav det til tre punkter« eller »oversæt til engelsk«. Ramble erstatter markeringen med Apples Foundation Models på enheden og sender aldrig din tekst på nettet.";
 "Separates your voice from others on this Mac." = "Adskiller din stemme fra andre på denne Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Genveje, stemmekommandoer, Clean Verbatim og mødeværktøjer.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Genveje, stemmekommandoer, oprydning og mødeværktøjer.";
 "Show Ramble in" = "Vis Ramble i";
 "Show Welcome again…" = "Start introduktionen forfra…";
 "Show support folder" = "Vis supportmappe";

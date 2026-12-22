@@ -810,7 +810,7 @@
 "Check now" = "Kontrolli kohe";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Kontrollib kord päevas. Kontroll saadab ainult rakenduse versiooni ja teie IP-aadressi. Lülitage välja, et peatada kogu ajastatud võrgukasutus.";
 "Clean-up" = "Puhastamine";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim eemaldab täitesõnad, kogelemise, uuesti alustamised ja suulised parandused, ilma teie sõnu ümber sõnastamata.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Puhastamine eemaldab täitesõnad, kogelemise, uuesti alustamised ja suulised parandused, ilma teie sõnu ümber sõnastamata.";
 "Command-line tool" = "Käsureatööriist";
 "Connect" = "Ühenda";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopeeritud. %@ blokeerib kleepimist. Vajutage ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Ei kleebitud: %@ blokeerib kleepimist.";
 "Downloading the speech model" = "Mudeli allalaadimine";
 "Downloads once. After that it works without the internet." = "Laaditakse alla ühe korra. Pärast seda töötab ilma internetita.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Muutmisrežiim käivitub ainult siis, kui vajutate %@. Tavaline dikteerimine on alati Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Muutmisrežiim käivitub ainult siis, kui vajutate %@. Tavaline dikteerimine kasutab reeglipõhist puhastust.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Lubage Ramble kaamera seadetes või lülitage kaameramull välja.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Lubage Ramble mikrofoni seadetes või lülitage mikrofon välja.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Lubage Ramble jaotises „Screen & System Audio Recording“. Seejärel naaske siia ja kontrollige uuesti.";
@@ -933,7 +933,7 @@
 "Saving report" = "Aruande salvestamine";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Valige mis tahes rakenduses tekst, vajutage %@ ja öelge, kuidas seda muuta, näiteks „tee lühemaks“, „tee sellest kolm punkti“ või „tõlgi inglise keelde“. Ramble asendab valiku Apple'i seadmesiseste mudelitega Foundation Models ega saada teie teksti kunagi internetti.";
 "Separates your voice from others on this Mac." = "Eraldab teie hääle teistest selles Macis.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Kiirklahvid, häälkäsklused, Clean Verbatim ja koosolekute tööriistad.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Kiirklahvid, häälkäsklused, puhastamine ja koosolekute tööriistad.";
 "Show Ramble in" = "Näita Ramble'it";
 "Show Welcome again…" = "Alusta tutvustust uuesti…";
 "Show support folder" = "Näita tugikausta";

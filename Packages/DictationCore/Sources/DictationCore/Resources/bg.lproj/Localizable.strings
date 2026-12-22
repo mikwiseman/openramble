@@ -810,7 +810,7 @@
 "Check now" = "Проверка сега";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Проверява веднъж дневно. Проверката изпраща версията на приложението и вашия IP адрес, нищо друго. Изключете, за да спрете планирания мрежов достъп.";
 "Clean-up" = "Почистване";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim маха паразитните думи, заекванията, започванията отначало и изговорените поправки, без да преформулира думите ви.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Почистването маха паразитните думи, заекванията, започванията отначало и изговорените поправки, без да преформулира думите ви.";
 "Command-line tool" = "Инструмент за команден ред";
 "Connect" = "Свържи";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Копирано. %@ блокира поставянето. Натиснете ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Не бе поставено: %@ блокира поставянето.";
 "Downloading the speech model" = "Изтегляне на модела";
 "Downloads once. After that it works without the internet." = "Изтегля се веднъж. След това работи без интернет.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Режимът на редактиране работи само когато натиснете %@. Обикновената диктовка винаги остава Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Режимът на редактиране работи само когато натиснете %@. Обикновената диктовка използва почистване по правила.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Разрешете Ramble в настройките на камерата или изключете кръгчето с камерата.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Разрешете Ramble в настройките на микрофона или изключете микрофона.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Разрешете Ramble в „Screen & System Audio Recording“. После се върнете тук, за да проверите отново.";
@@ -933,7 +933,7 @@
 "Saving report" = "Запазване на отчета";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Изберете текст в което и да е приложение, натиснете %@ и кажете как да се промени, например „направи го по-кратко“, „направи го на три точки“ или „преведи на английски“. Ramble заменя избрания текст с помощта на локалните Foundation Models на Apple и никога не изпраща текста ви онлайн.";
 "Separates your voice from others on this Mac." = "Отделя гласа ви от другите на този Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Клавишни комбинации, гласови команди, Clean Verbatim и инструменти за срещи.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Клавишни комбинации, гласови команди, почистване и инструменти за срещи.";
 "Show Ramble in" = "Показване на Ramble";
 "Show Welcome again…" = "Повтаряне на въведението…";
 "Show support folder" = "Показване на папката за поддръжка";

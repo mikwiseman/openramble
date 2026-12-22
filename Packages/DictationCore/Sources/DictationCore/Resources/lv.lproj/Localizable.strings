@@ -810,7 +810,7 @@
 "Check now" = "Pārbaudīt tūlīt";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Pārbauda reizi dienā. Nosūta tikai lietotnes versiju un jūsu IP adresi. Izslēdziet, lai apturētu visu ieplānoto tīkla lietošanu.";
 "Clean-up" = "Attīrīšana";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim izdzēš liekvārdus, stostīšanos, atkārtotus sākumus un mutiskus labojumus, nepārfrāzējot jūsu teikto.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Attīrīšana izdzēš liekvārdus, stostīšanos, atkārtotus sākumus un mutiskus labojumus, nepārfrāzējot jūsu teikto.";
 "Command-line tool" = "Komandrindas rīks";
 "Connect" = "Savienot";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nokopēts. %@ bloķē ielīmēšanu. Nospiediet ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Netika ielīmēts: %@ bloķē ielīmēšanu.";
 "Downloading the speech model" = "Modeļa lejupielāde";
 "Downloads once. After that it works without the internet." = "Lejupielādē vienreiz. Pēc tam darbojas bez interneta.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Rediģēšanas režīms darbojas tikai tad, kad nospiežat %@. Parastā diktēšana vienmēr paliek Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Rediģēšanas režīms darbojas tikai tad, kad nospiežat %@. Parastā diktēšana izmanto tīrīšanu pēc noteikumiem.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Atļaujiet Ramble kameras iestatījumos vai izslēdziet kameras apli.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Atļaujiet Ramble mikrofona iestatījumos vai izslēdziet mikrofonu.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Atļaujiet Ramble sadaļā „Screen & System Audio Recording”. Pēc tam atgriezieties šeit un pārbaudiet vēlreiz.";
@@ -933,7 +933,7 @@
 "Saving report" = "Saglabā pārskatu";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Atlasiet tekstu jebkurā lietotnē, nospiediet %@ un pasakiet, kā to mainīt, piemēram, „padari īsāku”, „pārveido trīs punktos” vai „pārtulko angliski”. Ramble aizstāj atlasi, izmantojot Apple lokālos Foundation Models, un nekad nesūta jūsu tekstu internetā.";
 "Separates your voice from others on this Mac." = "Atdala tavu balsi no citām šajā Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Īsinājumtaustiņi, balss komandas, Clean Verbatim un sapulču rīki.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Īsinājumtaustiņi, balss komandas, attīrīšana un sapulču rīki.";
 "Show Ramble in" = "Rādīt Ramble";
 "Show Welcome again…" = "Sākt iepazīšanos no jauna…";
 "Show support folder" = "Rādīt atbalsta mapi";

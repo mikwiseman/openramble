@@ -810,7 +810,7 @@
 "Check now" = "Preveri zdaj";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Preveri enkrat na dan. Pošlje samo različico aplikacije in vaš IP-naslov. Izklopite, da ustavite vso načrtovano uporabo omrežja.";
 "Clean-up" = "Čiščenje";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim izbriše mašila, jecljanje, ponovne začetke in izgovorjene popravke, vaših besed pa ne preoblikuje.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Čiščenje izbriše mašila, jecljanje, ponovne začetke in izgovorjene popravke, vaših besed pa ne preoblikuje.";
 "Command-line tool" = "Orodje ukazne vrstice";
 "Connect" = "Poveži";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopirano. %@ blokira lepljenje. Pritisnite ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Ni prilepljeno: %@ blokira lepljenje.";
 "Downloading the speech model" = "Prenašanje modela";
 "Downloads once. After that it works without the internet." = "Prenese se enkrat. Nato deluje brez interneta.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Način urejanja se zažene samo, ko pritisnete %@. Običajno narekovanje vedno ostane Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Način urejanja se zažene samo, ko pritisnete %@. Običajno narekovanje uporablja čiščenje po pravilih.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Vklopite Ramble v nastavitvah kamere ali izklopite krogec kamere.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Vklopite Ramble v nastavitvah mikrofona ali izklopite mikrofon.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Vklopite Ramble v razdelku „Snemanje zaslona in sistemskega zvoka“. Nato se vrnite sem in preverite znova.";
@@ -933,7 +933,7 @@
 "Saving report" = "Shranjevanje poročila";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "V kateri koli aplikaciji izberite besedilo, pritisnite %@ in povejte, kako naj se spremeni, na primer „skrajšaj“, „naredi tri alineje“ ali „prevedi v angleščino“. Ramble zamenja izbor z Applovimi lokalnimi modeli Foundation Models in vašega besedila nikoli ne pošlje v splet.";
 "Separates your voice from others on this Mac." = "Loči vaš glas od drugih na tem Macu.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Bližnjice, glasovni ukazi, Clean Verbatim in orodja za sestanke.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Bližnjice, glasovni ukazi, čiščenje in orodja za sestanke.";
 "Show Ramble in" = "Kje prikazati Ramble";
 "Show Welcome again…" = "Znova začni uvod …";
 "Show support folder" = "Prikaži podporno mapo";

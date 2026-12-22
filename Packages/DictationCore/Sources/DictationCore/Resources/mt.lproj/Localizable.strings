@@ -810,7 +810,7 @@
 "Check now" = "Iċċekkja issa";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Jiċċekkja darba kuljum. Il-kontroll jibgħat il-verżjoni tal-app u l-indirizz IP tiegħek, xejn aktar. Itfih biex twaqqaf l-użu skedat tan-netwerk.";
 "Clean-up" = "Tindif";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim iħassar kliem żejjed, temtim, bidu mill-ġdid u korrezzjonijiet li tgħid, mingħajr ma jbiddel kliemek.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "It-tindif iħassar kliem żejjed, temtim, bidu mill-ġdid u korrezzjonijiet li tgħid, mingħajr ma jbiddel kliemek.";
 "Command-line tool" = "Għodda tal-linja tal-kmand";
 "Connect" = "Qabbad";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Ikkupjat. %@ jimblokka t-twaħħil. Agħfas ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Ma twaħħalx: %@ qed jimblokka t-twaħħil.";
 "Downloading the speech model" = "Qed jitniżżel il-mudell";
 "Downloads once. After that it works without the internet." = "Jitniżżel darba. Wara jaħdem mingħajr internet.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Il-Modalità tal-Editjar taħdem biss meta tagħfas %@. Id-dettatura normali dejjem tibqa' Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Il-Modalità tal-Editjar taħdem biss meta tagħfas %@. Id-dettatura normali tuża tindif b'regoli.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Ippermetti lil Ramble fl-issettjar tal-kamera, jew itfi l-bużżieqa tal-kamera.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ippermetti lil Ramble fl-issettjar tal-mikrofonu, jew itfi l-mikrofonu.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ippermetti lil Ramble f'“Screen & System Audio Recording”. Erġa' lura hawn biex terġa' tiċċekkja.";
@@ -933,7 +933,7 @@
 "Saving report" = "Qed jiġi ssejvjat ir-rapport";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Agħżel test f'kull app, agħfas %@ u għid kif tibdlu, pereżempju \"make this shorter\", \"turn into three bullets\" jew \"translate to English\". Ramble jibdel l-għażla bil-Foundation Models ta' Apple fuq l-apparat, u qatt ma jibgħat it-test tiegħek online.";
 "Separates your voice from others on this Mac." = "Jifred il-vuċi tiegħek minn oħrajn fuq dan il-Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Shortcuts, kmandi bil-vuċi, Clean Verbatim u għodod għall-laqgħat.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Shortcuts, kmandi bil-vuċi, tindif u għodod għall-laqgħat.";
 "Show Ramble in" = "Fejn jidher Ramble";
 "Show Welcome again…" = "Erġa' ibda l-introduzzjoni…";
 "Show support folder" = "Uri l-folder tal-appoġġ";

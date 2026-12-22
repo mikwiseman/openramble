@@ -810,7 +810,7 @@
 "Check now" = "Перевірити зараз";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Перевіряє раз на день. Запит надсилає лише версію програми та вашу IP-адресу. Вимкніть, щоб зупинити будь-який запланований мережевий доступ.";
 "Clean-up" = "Очищення";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim прибирає слова-паразити, затинання, фальстарти й усні виправлення, не змінюючи ваших слів.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Очищення прибирає слова-паразити, затинання, фальстарти й усні виправлення, не змінюючи ваших слів.";
 "Command-line tool" = "Інструмент командного рядка";
 "Connect" = "Підключити";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Скопійовано. %@ блокує вставлення. Натисніть ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Не вставлено: %@ блокує вставлення.";
 "Downloading the speech model" = "Викачування моделі";
 "Downloads once. After that it works without the internet." = "Завантажується один раз. Після цього працює без інтернету.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Режим редагування вмикається лише тоді, коли ви натискаєте %@. Звичайне диктування завжди працює за правилами Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Режим редагування вмикається лише тоді, коли ви натискаєте %@. Звичайне диктування очищується за правилами.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Дозвольте Ramble у розділі «Камера» або вимкніть кружок камери.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Дозвольте Ramble у розділі «Мікрофон» або вимкніть мікрофон.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Дозвольте Ramble у розділі «Записування системного звуку й екрана». Потім поверніться сюди й перевірте ще раз.";
@@ -933,7 +933,7 @@
 "Saving report" = "Збереження звіту";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Виділіть текст у будь-якій програмі, натисніть %@ і скажіть, як його змінити, наприклад «зроби коротше», «оформи трьома пунктами» або «переклади англійською». Ramble замінить виділене за допомогою локальних моделей Apple Foundation Models і ніколи не надсилає ваш текст у мережу.";
 "Separates your voice from others on this Mac." = "Відокремлює ваш голос від інших на цьому Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Скорочення, голосові команди, Clean Verbatim і запис зустрічей.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Скорочення, голосові команди, очищення і запис зустрічей.";
 "Show Ramble in" = "Показувати Ramble";
 "Show Welcome again…" = "Пройти знайомство знову…";
 "Show support folder" = "Показати папку підтримки";

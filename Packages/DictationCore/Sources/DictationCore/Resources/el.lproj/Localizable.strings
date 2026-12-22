@@ -810,7 +810,7 @@
 "Check now" = "Έλεγχος τώρα";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Ελέγχει μία φορά την ημέρα. Στέλνει μόνο την έκδοση της εφαρμογής και τη διεύθυνση IP σας. Απενεργοποιήστε το για να σταματήσει κάθε προγραμματισμένη χρήση δικτύου.";
 "Clean-up" = "Καθαρισμός";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Το Clean Verbatim αφαιρεί λέξεις-γεμίσματα, κομπιάσματα, φράσεις που ξαναρχίζουν και προφορικές διορθώσεις, χωρίς να αλλάζει τα λόγια σας.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Ο καθαρισμός αφαιρεί λέξεις-γεμίσματα, κομπιάσματα, φράσεις που ξαναρχίζουν και προφορικές διορθώσεις, χωρίς να αλλάζει τα λόγια σας.";
 "Command-line tool" = "Εργαλείο γραμμής εντολών";
 "Connect" = "Σύνδεση";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Αντιγράφηκε. Το %@ αποκλείει την επικόλληση. Πατήστε ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Δεν επικολλήθηκε: το %@ αποκλείει την επικόλληση.";
 "Downloading the speech model" = "Λήψη μοντέλου";
 "Downloads once. After that it works without the internet." = "Κατεβαίνει μία φορά. Μετά λειτουργεί χωρίς διαδίκτυο.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Η Λειτουργία επεξεργασίας ενεργοποιείται μόνο όταν πατάτε %@. Η απλή υπαγόρευση μένει πάντα Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Η Λειτουργία επεξεργασίας ενεργοποιείται μόνο όταν πατάτε %@. Η απλή υπαγόρευση χρησιμοποιεί καθαρισμό με κανόνες.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Ενεργοποιήστε το Ramble στις ρυθμίσεις Κάμερας ή απενεργοποιήστε τον κύκλο κάμερας.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ενεργοποιήστε το Ramble στις ρυθμίσεις Μικροφώνου ή απενεργοποιήστε το μικρόφωνο.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ενεργοποιήστε το Ramble στην «Εγγραφή οθόνης και ήχου συστήματος». Επιστρέψτε εδώ για νέο έλεγχο.";
@@ -933,7 +933,7 @@
 "Saving report" = "Αποθήκευση αναφοράς";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Επιλέξτε κείμενο σε οποιαδήποτε εφαρμογή, πατήστε %@ και πείτε πώς να αλλάξει, για παράδειγμα «κάν’ το πιο σύντομο», «κάν’ το τρεις κουκκίδες» ή «μετάφρασέ το στα αγγλικά». Το Ramble αντικαθιστά την επιλογή με τα τοπικά Foundation Models της Apple και δεν στέλνει ποτέ το κείμενό σας στο διαδίκτυο.";
 "Separates your voice from others on this Mac." = "Διαχωρίζει τη φωνή σας από άλλες σε αυτό το Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Συντομεύσεις, φωνητικές εντολές, Clean Verbatim και εργαλεία συσκέψεων.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Συντομεύσεις, φωνητικές εντολές, καθαρισμός και εργαλεία συσκέψεων.";
 "Show Ramble in" = "Εμφάνιση του Ramble";
 "Show Welcome again…" = "Γνωριμία από την αρχή…";
 "Show support folder" = "Εμφάνιση φακέλου υποστήριξης";

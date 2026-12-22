@@ -810,7 +810,7 @@
 "Check now" = "בדיקה עכשיו";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "בודק פעם ביום. הבדיקה שולחת רק את גרסת האפליקציה וכתובת ה-IP שלך. כבה זאת כדי לעצור כל שימוש מתוזמן ברשת.";
 "Clean-up" = "ניקוי";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim מוחק מילות מילוי, גמגומים, התחלות מחדש ותיקונים שנאמרו בקול, בלי לנסח מחדש את הדברים שלך.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "הניקוי מוחק מילות מילוי, גמגומים, התחלות מחדש ותיקונים שנאמרו בקול, בלי לנסח מחדש את הדברים שלך.";
 "Command-line tool" = "כלי שורת פקודה";
 "Connect" = "חיבור";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "הועתק. %@ חוסם הדבקה. לחצו ⌘V כדי להדביק.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "לא הודבק: %@ חוסם הדבקה.";
 "Downloading the speech model" = "מוריד את המודל";
 "Downloads once. After that it works without the internet." = "מוריד פעם אחת. אחר כך עובד ללא אינטרנט.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "מצב עריכה פועל רק בלחיצה על %@. הכתבה רגילה תמיד נשארת Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "מצב עריכה פועל רק בלחיצה על %@. הכתבה רגילה משתמשת בניקוי לפי כללים.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "יש להפעיל את Ramble בהגדרות ״מצלמה״, או לכבות את בועת המצלמה.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "יש להפעיל את Ramble בהגדרות ״מיקרופון״, או לכבות את המיקרופון.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "יש להפעיל את Ramble ב״הקלטת המסך ושמע המערכת״, ולחזור לכאן לבדיקה נוספת.";
@@ -933,7 +933,7 @@
 "Saving report" = "שומר את הדוח";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "בוחרים טקסט בכל יישום, לוחצים על %@ ואומרים איך לשנות אותו, למשל ״לקצר״, ״להפוך לשלושה תבליטים״ או ״לתרגם לאנגלית״. Ramble מחליף את הטקסט שנבחר בעזרת Foundation Models של Apple במכשיר, ולעולם לא שולח את הטקסט שלך לאינטרנט.";
 "Separates your voice from others on this Mac." = "מפריד את הקול שלך מאחרים ב-Mac הזה.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "קיצורי מקלדת, פקודות קוליות, Clean Verbatim וכלים לפגישות.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "קיצורי מקלדת, פקודות קוליות, ניקוי וכלים לפגישות.";
 "Show Ramble in" = "הצגת Ramble";
 "Show Welcome again…" = "סיור ההיכרות מההתחלה…";
 "Show support folder" = "הצגת תיקיית התמיכה";

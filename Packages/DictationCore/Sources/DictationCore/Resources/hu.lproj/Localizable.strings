@@ -810,7 +810,7 @@
 "Check now" = "Ellenőrzés most";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Naponta egyszer ellenőriz. Csak az alkalmazás verzióját és az IP-címét küldi el. Az ütemezett hálózati forgalom leállításához kapcsolja ki.";
 "Clean-up" = "Tisztítás";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "A Clean Verbatim törli a töltelékszavakat, a dadogást, az újrakezdéseket és a kimondott javításokat, de nem fogalmazza át, amit mond.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "A tisztítás törli a töltelékszavakat, a dadogást, az újrakezdéseket és a kimondott javításokat, de nem fogalmazza át, amit mond.";
 "Command-line tool" = "Parancssori eszköz";
 "Connect" = "Csatlakoztatás";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Másolva. A(z) %@ blokkolja a beillesztést. Nyomja meg a ⌘V-t.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Nem lett beillesztve: a(z) %@ blokkolja a beillesztést.";
 "Downloading the speech model" = "Modell letöltése";
 "Downloads once. After that it works without the internet." = "Egyszer töltődik le. Utána internet nélkül működik.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "A szerkesztési mód csak akkor indul el, ha megnyomja ezt: %@. A normál diktálás mindig Clean Verbatim marad.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "A szerkesztési mód csak akkor indul el, ha megnyomja ezt: %@. A normál diktálás szabályalapú tisztítást használ.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Engedélyezze a Ramble-t a Kamera beállításaiban, vagy kapcsolja ki a kamerabuborékot.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Engedélyezze a Ramble-t a Mikrofon beállításaiban, vagy kapcsolja ki a mikrofont.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Engedélyezze a Ramble-t a Képernyő- és rendszerhangfelvétel részben. Utána térjen vissza ide, és ellenőrizze újra.";
@@ -933,7 +933,7 @@
 "Saving report" = "Jelentés mentése";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Jelöljön ki szöveget bármely alkalmazásban, nyomja meg ezt: %@, és mondja el, hogyan változtassa meg, például „rövidítsd le”, „szedd három pontba” vagy „fordítsd le angolra”. A Ramble az Apple helyi Foundation Models modelljeivel cseréli le a kijelölést, és a szöveget sosem küldi az internetre.";
 "Separates your voice from others on this Mac." = "Elkülöníti a hangját másokétól ezen a Macen.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Billentyűparancsok, hangparancsok, Clean Verbatim és a megbeszélések eszközei.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Billentyűparancsok, hangparancsok, tisztítás és a megbeszélések eszközei.";
 "Show Ramble in" = "Ramble megjelenítése";
 "Show Welcome again…" = "Bemutató újraindítása…";
 "Show support folder" = "Támogatási mappa megjelenítése";

@@ -810,7 +810,7 @@
 "Check now" = "Jetzt prüfen";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Prüft einmal täglich. Dabei werden nur App-Version und IP-Adresse gesendet, sonst nichts. Ausschalten stoppt jeden geplanten Netzwerkzugriff.";
 "Clean-up" = "Bereinigung";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim entfernt Füllwörter, Stottern, Neuanfänge und gesprochene Korrekturen, ohne deine Worte umzuformulieren.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Die Bereinigung entfernt Füllwörter, Stottern, Neuanfänge und gesprochene Korrekturen, ohne deine Worte umzuformulieren.";
 "Command-line tool" = "Befehlszeilenwerkzeug";
 "Connect" = "Verbinden";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopiert. %@ blockiert das Einfügen. Drücke ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Nicht eingefügt: %@ blockiert das Einfügen.";
 "Downloading the speech model" = "Modell wird heruntergeladen";
 "Downloads once. After that it works without the internet." = "Wird einmal heruntergeladen. Danach funktioniert es ohne Internet.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Der Bearbeitungsmodus läuft nur, wenn du %@ drückst. Normales Diktieren bleibt immer bei Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Der Bearbeitungsmodus läuft nur, wenn du %@ drückst. Normales Diktieren nutzt die Bereinigung nach Regeln.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Aktiviere Ramble unter „Kamera“ oder schalte den Kamerakreis aus.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Aktiviere Ramble unter „Mikrofon“ oder schalte das Mikrofon aus.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Aktiviere Ramble unter „Aufnahme von Bildschirm & Systemaudio“. Komm dann hierher zurück, um erneut zu prüfen.";
@@ -933,7 +933,7 @@
 "Saving report" = "Bericht wird gesichert";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Wähle in einer beliebigen App Text aus, drücke %@ und sag, wie er sich ändern soll, zum Beispiel „mach das kürzer“, „mach daraus drei Stichpunkte“ oder „übersetze ins Englische“. Ramble ersetzt die Auswahl mit Apples lokalen Foundation Models und sendet deinen Text nie ins Internet.";
 "Separates your voice from others on this Mac." = "Trennt deine Stimme von anderen auf diesem Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Tastenkombinationen, Sprachbefehle, Clean Verbatim und Meeting-Werkzeuge.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Tastenkombinationen, Sprachbefehle, Bereinigung und Meeting-Werkzeuge.";
 "Show Ramble in" = "Ramble anzeigen in";
 "Show Welcome again…" = "Einführung neu starten …";
 "Show support folder" = "Support-Ordner anzeigen";

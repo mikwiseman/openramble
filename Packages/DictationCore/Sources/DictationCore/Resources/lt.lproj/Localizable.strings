@@ -810,7 +810,7 @@
 "Check now" = "Tikrinti dabar";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Tikrina kartą per dieną. Siunčia tik programos versiją ir jūsų IP adresą. Išjunkite, kad sustabdytumėte visą suplanuotą tinklo naudojimą.";
 "Clean-up" = "Valymas";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim pašalina žodžius parazitus, mikčiojimą, pradžios kartojimus ir žodinius pataisymus, neperrašydamas to, ką sakote.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Valymas pašalina žodžius parazitus, mikčiojimą, pradžios kartojimus ir žodinius pataisymus, neperrašydamas to, ką sakote.";
 "Command-line tool" = "Komandinės eilutės įrankis";
 "Connect" = "Prijungti";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nukopijuota. %@ blokuoja įklijavimą. Spauskite ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Neįklijuota: %@ blokuoja įklijavimą.";
 "Downloading the speech model" = "Atsisiunčiamas modelis";
 "Downloads once. After that it works without the internet." = "Atsisiunčiama vieną kartą. Vėliau veikia be interneto.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Redagavimo režimas įsijungia tik paspaudus %@. Įprastas diktavimas visada lieka Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Redagavimo režimas įsijungia tik paspaudus %@. Įprastas diktavimas naudoja valymą pagal taisykles.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Įjunkite Ramble kameros nustatymuose arba išjunkite kameros langelį.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Įjunkite Ramble mikrofono nustatymuose arba išjunkite mikrofoną.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Įjunkite Ramble skiltyje „Screen & System Audio Recording“. Tada grįžkite čia ir patikrinkite dar kartą.";
@@ -933,7 +933,7 @@
 "Saving report" = "Išsaugoma ataskaita";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Pažymėkite tekstą bet kurioje programoje, paspauskite %@ ir pasakykite, kaip jį pakeisti, pvz., „padaryk trumpiau“, „paversk trimis punktais“ arba „išversk į anglų kalbą“. Ramble pakeičia pažymėtą tekstą su Apple Foundation Models įrenginyje ir niekada nesiunčia jūsų teksto į internetą.";
 "Separates your voice from others on this Mac." = "Atskiria tavo balsą nuo kitų šiame Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Spartieji klavišai, balso komandos, Clean Verbatim ir susitikimų įrankiai.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Spartieji klavišai, balso komandos, valymas ir susitikimų įrankiai.";
 "Show Ramble in" = "Rodyti Ramble";
 "Show Welcome again…" = "Pradėti susipažinimą iš naujo…";
 "Show support folder" = "Rodyti duomenų aplanką";

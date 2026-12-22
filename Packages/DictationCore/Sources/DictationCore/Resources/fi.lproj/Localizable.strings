@@ -810,7 +810,7 @@
 "Check now" = "Tarkista nyt";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Tarkistaa kerran päivässä. Tarkistus lähettää vain sovellusversion ja IP-osoitteesi. Poista käytöstä lopettaaksesi kaiken ajoitetun verkkoliikenteen.";
 "Clean-up" = "Siistiminen";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim poistaa täytesanat, takeltelut, uudelleenaloitukset ja puhutut korjaukset muuttamatta sanojasi.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Siistiminen poistaa täytesanat, takeltelut, uudelleenaloitukset ja puhutut korjaukset muuttamatta sanojasi.";
 "Command-line tool" = "Komentorivityökalu";
 "Connect" = "Yhdistä";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopioitu. %@ estää liittämisen. Liitä painamalla ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Ei liitetty: %@ estää liittämisen.";
 "Downloading the speech model" = "Ladataan mallia";
 "Downloads once. After that it works without the internet." = "Ladataan kerran. Sen jälkeen toimii ilman internetiä.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Muokkaustila toimii vain, kun painat %@. Tavallinen sanelu pysyy aina Clean Verbatim -tilassa.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Muokkaustila toimii vain, kun painat %@. Tavallinen sanelu siistitään säännöillä.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Salli Ramble Kamera-asetuksissa tai laita kamerakupla pois päältä.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Salli Ramble Mikrofoni-asetuksissa tai laita mikrofoni pois päältä.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Salli Ramble kohdassa ”Näytön ja järjestelmän äänen tallennus”. Palaa sitten tänne tarkistamaan uudelleen.";
@@ -933,7 +933,7 @@
 "Saving report" = "Tallennetaan raporttia";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Valitse tekstiä missä tahansa apissa, paina %@ ja kerro, miten sitä muutetaan, esimerkiksi ”lyhennä tätä”, ”tee kolmen kohdan luettelo” tai ”käännä englanniksi”. Ramble korvaa valinnan Applen laitteella toimivilla Foundation Models -malleilla eikä koskaan lähetä tekstiäsi verkkoon.";
 "Separates your voice from others on this Mac." = "Erottaa äänesi muista tällä Macilla.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Oikotiet, äänikomennot, Clean Verbatim ja kokoustyökalut.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Oikotiet, äänikomennot, siistiminen ja kokoustyökalut.";
 "Show Ramble in" = "Missä Ramble näkyy";
 "Show Welcome again…" = "Aloita opastus alusta…";
 "Show support folder" = "Näytä tukikansio";

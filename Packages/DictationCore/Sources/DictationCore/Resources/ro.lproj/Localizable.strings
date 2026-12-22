@@ -810,7 +810,7 @@
 "Check now" = "Verificați acum";
 "Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use." = "Verifică o dată pe zi. Trimite doar versiunea aplicației și adresa IP. Oprește pentru a înceta orice trafic de rețea programat.";
 "Clean-up" = "Curățare";
-"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Clean Verbatim elimină cuvintele de umplutură, bâlbâielile, reluările și corecturile rostite, fără să vă reformuleze.";
+"Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Curățarea elimină cuvintele de umplutură, bâlbâielile, reluările și corecturile rostite, fără să vă reformuleze.";
 "Command-line tool" = "Instrument de linie de comandă";
 "Connect" = "Conectare";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiat. %@ blochează lipirea. Apăsați ⌘V.";
@@ -834,7 +834,7 @@
 "Didn’t paste: %@ is blocking paste." = "Nu s-a lipit: %@ blochează lipirea.";
 "Downloading the speech model" = "Se descarcă modelul";
 "Downloads once. After that it works without the internet." = "Se descarcă o singură dată. Apoi funcționează fără internet.";
-"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Modul de editare pornește doar când apăsați %@. Dictarea obișnuită rămâne mereu Clean Verbatim.";
+"Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up." = "Modul de editare pornește doar când apăsați %@. Dictarea obișnuită folosește curățarea după reguli.";
 "Enable Ramble in Camera settings, or turn off the camera bubble." = "Activați Ramble în configurările pentru Cameră sau dezactivați bula camerei.";
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Activați Ramble în configurările pentru Microfon sau dezactivați microfonul.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Activați Ramble în „Înregistrare ecran și audio sistem”. Reveniți aici pentru a verifica din nou.";
@@ -933,7 +933,7 @@
 "Saving report" = "Se salvează raportul";
 "Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online." = "Selectați text în orice aplicație, apăsați %@ și spuneți cum să fie modificat, de exemplu „fă-l mai scurt”, „transformă-l în trei puncte” sau „tradu-l în engleză”. Ramble înlocuiește selecția folosind modelele Apple Foundation Models de pe dispozitiv și nu trimite niciodată textul online.";
 "Separates your voice from others on this Mac." = "Separă vocea ta de celelalte pe acest Mac.";
-"Shortcuts, voice commands, Clean-up, and meeting tools." = "Scurtături, comenzi vocale, Clean Verbatim și instrumente pentru întâlniri.";
+"Shortcuts, voice commands, Clean-up, and meeting tools." = "Scurtături, comenzi vocale, curățare și instrumente pentru întâlniri.";
 "Show Ramble in" = "Afișați Ramble";
 "Show Welcome again…" = "Reluați prezentarea inițială…";
 "Show support folder" = "Afișați dosarul de suport";
