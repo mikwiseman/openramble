@@ -11,8 +11,10 @@ import Foundation
 /// instead; such a look may end inside a word.
 public struct LiveLooks: Sendable, Equatable {
     public struct Parameters: Sendable, Equatable {
-        /// Quiet this long after speech is a breath: time for a look.
-        public var breath: Duration
+        /// Quiet this long after speech is a breath: time for a look. Nil when
+        /// somebody else reads the breaths: the Mac recognizes every pause for
+        /// the take itself (`SpeechSegmenter.Event.startSpeculative`).
+        public var breath: Duration?
         /// Speech this long without a breath is looked at anyway. Such a look
         /// may end inside a word, which the next look puts right.
         public var steady: Duration
@@ -24,7 +26,7 @@ public struct LiveLooks: Sendable, Equatable {
         public var longest: Duration
 
         public init(
-            breath: Duration = .milliseconds(300),
+            breath: Duration? = .milliseconds(300),
             steady: Duration = .seconds(4),
             shortest: Duration = .seconds(2),
             longest: Duration = .seconds(30)
@@ -68,7 +70,7 @@ public struct LiveLooks: Sendable, Equatable {
         }
         since += count
         guard allowed, said,
-              quiet >= samples(parameters.breath) || since >= samples(parameters.steady),
+              parameters.breath.map({ quiet >= samples($0) }) == true || since >= samples(parameters.steady),
               waiting >= samples(parameters.shortest),
               waiting <= samples(parameters.longest)
         else { return false }

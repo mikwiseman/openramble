@@ -465,6 +465,58 @@ final class StreamedDictationTests: XCTestCase {
         func abortRecording() async {}
     }
 
+    /// The words shown while a take runs come from the take's own work and from
+    /// looks, and the text that is inserted is the one that comes without them.
+    func testShowingWordsChangesNothingAboutTheText() async {
+        let specEnd = 4 * 16_000
+        let samples = [Float](repeating: 0.35, count: 6 * 16_000)
+        @Sendable func words(_ text: String) -> [ASRResult.Word] {
+            text.split(separator: " ").enumerated().map {
+                .init(text: String($0.element), start: Double($0.offset) / 2, end: Double($0.offset) / 2 + 0.5)
+            }
+        }
+        func dictate(showing: Bool) async -> (inserted: [String], decoded: [Int], shown: [String?]) {
+            let capture = LiveEventCapture(samples: samples)
+            let inserter = FakeInserter(), decoded = UncheckedBox<[Int]>([]), shown = UncheckedBox<[String?]>([])
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+                transcribeSamples: { chunk in
+                    decoded.value.append(chunk.count)
+                    let text = chunk.count == specEnd ? "ship this take" : "ship this take today."
+                    return ASRResult(text: text, words: words(text), audioDuration: 0, processingDuration: 0)
+                },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+            )
+            if showing {
+                controller.liveWordsSource = {
+                    .init(looks: .init(), look: { _ in
+                        ASRResult(text: "chip this", words: words("chip this"), audioDuration: 0, processingDuration: 0)
+                    })
+                }
+            }
+            controller.onLiveWordsChange = { shown.value.append($0) }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await settle()
+            if showing { await capture.emit(.look(samples: Array(samples.prefix(3 * 16_000)), baseOffset: 0)) }
+            await settle()
+            await capture.emit(.startSpeculative(samples: Array(samples.prefix(specEnd)), baseOffset: 0))
+            await settle()
+            await capture.emit(.cancelSpeculative)
+            controller.stop()
+            await settle(40)
+            return (await inserter.insertedTexts, decoded.value, shown.value)
+        }
+        let plain = await dictate(showing: false)
+        let read = await dictate(showing: true)
+        XCTAssertEqual(plain.inserted, ["Ship this take today."])
+        XCTAssertEqual(read.inserted, plain.inserted)
+        XCTAssertEqual(read.decoded, plain.decoded, "the take asks the engine for the same audio")
+        XCTAssertEqual(plain.shown.compactMap { $0 }, [])
+        XCTAssertEqual(read.shown.compactMap { $0 }, ["chip this", "chip this take"], "a shown word stays")
+        XCTAssertEqual(read.shown.last, .some(nil), "the words leave with the take")
+    }
+
     /// 1. Speculative finish on a 5 s take followed by key-up -> instant hit,
     /// zero re-decode, exact text match.
     func testSpeculativeFinishOnFiveSecondTakeHitsInstantlyWithZeroRedecode() async {
