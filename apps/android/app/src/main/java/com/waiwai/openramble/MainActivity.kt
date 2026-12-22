@@ -5,6 +5,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
@@ -129,7 +130,8 @@ class MainActivity : ComponentActivity() {
         }
         applyScreenshotPolicy(container.settings.state.value.blockScreenshots)
         // The first frame already has the colour the person chose, not the one of the phone.
-        val startsDark = isDark(container.settings.state.value.appearance, resources.configuration.isNightModeActive)
+        val phoneIsDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val startsDark = isDark(container.settings.state.value.appearance, phoneIsDark)
         window.setBackgroundDrawable(ColorDrawable((if (startsDark) Bauspiel.DarkPalette else Bauspiel.LightPalette).page.toArgb()))
 
         setContent {
