@@ -1,0 +1,23 @@
+name: An idea, or a better translation
+description: Something Ramble should do, do differently, or stop doing
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Please leave out names and anything private.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What were you trying to do, and what got in the way?
+      description: For a translation, give the language, the sentence as it is now, and a better one.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: input
+    id: platform
+    attributes:
+      label: Where do you use Ramble?
+      placeholder: "Mac and Android"

@@ -1,15 +1,26 @@
 package com.waiwai.openramble
 
+import android.content.ComponentName
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.SharedPreferences
 import java.io.File
 
 internal class FakeTestContext(private val root: File) : ContextWrapper(null) {
     private val prefs = InMemorySharedPreferences()
 
+    /** Whether Android lets a recording go on in other apps. */
+    var allowsServices = true
+
     override fun getFilesDir(): File = File(root, "files").apply { mkdirs() }
     override fun getCacheDir(): File = File(root, "cache").apply { mkdirs() }
     override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = prefs
+    override fun getSystemService(name: String): Any? = null
+    override fun startForegroundService(service: Intent?): ComponentName? {
+        check(allowsServices) { "not from the background" }
+        return null
+    }
+    override fun stopService(name: Intent?): Boolean = true
 }
 
 internal class InMemorySharedPreferences : SharedPreferences {

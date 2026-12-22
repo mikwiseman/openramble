@@ -9,7 +9,6 @@ import androidx.core.service.quicksettings.TileServiceCompat
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
-import com.waiwai.openramble.model.ModelPhase
 
 class DictationTileService : TileService() {
     override fun onStartListening() {
@@ -21,7 +20,7 @@ class DictationTileService : TileService() {
         super.onClick()
         val dictation = (application as? OpenRambleApp)?.container?.dictation
         if (dictation != null && dictation.ui.value.isRecording) {
-            dictation.stopFromExternal()
+            dictation.stopAndTranscribe()
             updateTile()
             return
         }
@@ -38,14 +37,10 @@ class DictationTileService : TileService() {
     private fun updateTile() {
         val tile = qsTile ?: return
         val container = (application as? OpenRambleApp)?.container
-        val modelReady = container?.modelSetup?.phase?.value is ModelPhase.Ready
         val recording = container?.dictation?.ui?.value?.isRecording == true
         val strings = AppLanguage.localized(this)
-        tile.state = when {
-            !modelReady -> Tile.STATE_UNAVAILABLE
-            recording -> Tile.STATE_ACTIVE
-            else -> Tile.STATE_INACTIVE
-        }
+        // Without the speech model a tap opens the app, where it is downloaded.
+        tile.state = if (recording) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.icon = Icon.createWithResource(
             this,
             if (recording) R.drawable.bs_sg_stop else R.drawable.bs_il_record,

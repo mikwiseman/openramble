@@ -25,9 +25,19 @@ struct OpenRambleApp: App {
                     .environment(app.words)
                     .environment(app.devices)
                 if scenePhase != .active || isSceneCaptured {
-                    Bauspiel.Palette.page
-                        .ignoresSafeArea()
-                        .accessibilityHidden(true)
+                    ZStack {
+                        Bauspiel.Palette.page.ignoresSafeArea()
+                        // An empty page looks broken. In the app switcher it is
+                        // only a picture, and says nothing.
+                        if scenePhase == .active {
+                            Text("Hidden while the screen is recorded or shared.")
+                                .typeset(Bauspiel.Typography.body)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(32)
+                        }
+                    }
+                    .accessibilityHidden(scenePhase != .active)
                 }
             }
             .preferredColorScheme(appearance.scheme)
@@ -64,6 +74,10 @@ struct OpenRambleApp: App {
                                     await app.dictation.startForKeyboard(field: KeyboardBridge.requestedField(for: url))
                                 }
                             }
+                        } else if url.host?.lowercased() == "dictionary" {
+                            // "Sync to iPhone" of a Mac up to 0.65. Devices
+                            // share the dictionary by themselves now.
+                            app.dictation.showMessage(String(localized: "Update Ramble on both devices, then try again."))
                         } else {
                             Task { await app.dictation.importPendingSharedFiles() }
                         }
@@ -157,6 +171,8 @@ final class AppModel {
         lifecycleObservers = [
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
+                    self?.diarization.lookAgain()
+                    self?.setup.lookAgain()
                     self?.dictation.handleApplicationState(active: true)
                     self?.refreshComputePolicy()
                     self?.words.readAgain()

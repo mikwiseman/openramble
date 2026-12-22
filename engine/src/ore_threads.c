@@ -76,6 +76,12 @@ static double now_us(void) {
     QueryPerformanceCounter(&c);
     return (double) c.QuadPart * 1e6 / (double) f.QuadPart;
 }
+#elif defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+// clock_gettime hands its numbers through JavaScript as BigInts. These threads
+// never return to their event loop, and Safari collected none of them there:
+// the page kept half a gigabyte for five minutes of speech.
+static double now_us(void) { return emscripten_get_now() * 1e3; }
 #else
 #include <time.h>
 static double now_us(void) {

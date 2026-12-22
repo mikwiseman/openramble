@@ -15,8 +15,9 @@ export async function listen() {
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       }),
       context.audioWorklet.addModule(new URL("./ear.js", import.meta.url)),
-      context.resume(),
     ]);
+    // Firefox never starts it on a computer without a sound device.
+    await Promise.race([context.resume(), new Promise((_, gone) => setTimeout(gone, 10_000, new Error("no sound device")))]);
   } catch (error) {
     stream?.getTracks().forEach((track) => track.stop());
     context.close();
@@ -50,7 +51,7 @@ export async function listen() {
       await new Promise((go) => setTimeout(go, 60));
       track.stop();
       const rate = context.sampleRate;
-      await context.close();
+      await context.close().catch(() => {});
       const sound = new Float32Array(length);
       let at = 0;
       for (const part of parts) {

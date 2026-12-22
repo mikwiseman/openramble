@@ -56,12 +56,17 @@ openramble meetings page <id> --notes notes.md --output "<folder>/<title>.html"
 ```
 
 It is one file: the notes, the words, the sound and the fonts are inside, and it
-asks nothing of the internet. `--without-sound` leaves the voice out. Exit code
-75 means that Ramble is still writing the words: wait a minute and try again. If
-the command is unknown, Ramble on this Mac is older than the page: ask the user
-to update it, and give them the notes meanwhile.
+asks nothing of the internet. `--output` replaces a file of that name; without
+it the page goes to Downloads, beside what is there. `--without-sound` leaves
+the voice out. Exit code 75 means that Ramble is still writing the words: wait a
+minute and try again. If the command is unknown, Ramble on this Mac is older
+than the page: ask the user to update it, and give them the notes meanwhile.
 
-If the user wanted a page and not a link, stop here and give them the file.
+If the user wanted a page and not a link, stop here and give them the file. If
+they will mail it, look at its size: with the sound a minute takes about a third
+of a megabyte, so an hour is about 20 MB, and many mail services refuse more
+than 20 or 25 MB. A page over 15 MB may not arrive: offer `--without-sound`
+(well under 1 MB) or a link.
 
 ## 4. Put it online, only for a link
 

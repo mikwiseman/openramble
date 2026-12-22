@@ -65,6 +65,7 @@ struct RoadmapTextPostProcessor: TextProcessing {
     let category: ApplicationCategory
     let toneProfile: ToneProfile?
     let repoSnapshot: RepoContextSnapshot?
+    var formatShellIdioms = true
     let sendItPolicy: SendItTargetPolicy
 
     func run(_ recognized: String) -> TextPipeline.Run {
@@ -86,7 +87,7 @@ struct RoadmapTextPostProcessor: TextProcessing {
         guard !text.isEmpty, toneProfile != .literal else { return base }
 
         // 1. "dash dash dry run" becomes --dry-run, in terminals and code editors only.
-        text = SpokenShellIdioms.normalize(text, category: category)
+        if formatShellIdioms { text = SpokenShellIdioms.normalize(text, category: category) }
 
         // 2. Resolve unambiguous spoken filenames to @relative/path in coding apps.
         if (category == .terminal || category == .codeEditor),

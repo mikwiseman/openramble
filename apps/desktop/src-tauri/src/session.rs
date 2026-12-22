@@ -27,6 +27,17 @@ pub enum Outcome {
     /// Pause-only Voice Lock suppressed another speaker's voice. Nothing was
     /// inserted; the take is archived in History so nothing is silently lost.
     VoiceLocked,
+    /// The same, where History keeps nothing or could not be written: the list
+    /// has it until Ramble closes.
+    VoiceLockedHeld,
+    /// There was sound and no words were recognized in it. History has the
+    /// sound, to be tried again.
+    NothingRecognized,
+    /// The same, where History keeps nothing or could not be written.
+    NothingRecognizedHeld,
+    /// Nothing was recognized, and nothing in the take was louder than an empty
+    /// room.
+    OnlySilence,
     /// The key was held but the microphone gave nothing. Worth saying — the
     /// input is muted, dead, or held by another application.
     SilentInput,
@@ -39,8 +50,27 @@ pub enum Outcome {
     /// Carries nothing, for the same reason `Inserted` does: the words stay
     /// with the dictation service, and the block asks for them there.
     WordsWait,
-    /// Something failed, in words a person can act on.
+    /// The words could not be recognized. The sound is in History, to be
+    /// tried again. The reason is a technical one.
     Failed(String),
+    /// The same, where History keeps nothing or could not be written: the
+    /// take is held in memory until the person tries it again or Ramble closes.
+    FailedHeld(String),
+}
+
+/// Whether a take that came back without words heard anything at all. Asked only
+/// after recognition: speech this quiet comes back with words. The Mac's
+/// `SilentTakePolicy`, at the same level.
+pub fn heard_only_silence(samples: &[f32]) -> bool {
+    let floor = ramble_core::segmenter::DEFAULT_SPEECH_PEAK;
+    !samples.iter().any(|sample| sample.abs() >= floor)
+}
+
+/// Whether a sound that nobody has recognized yet can hold no word at all: a
+/// dead microphone. The quietest voice that is raised for the recognizer is
+/// well above this, at 70 dB under full scale.
+pub fn heard_nothing(samples: &[f32]) -> bool {
+    samples.iter().all(|sample| sample.abs() < 0.0003)
 }
 
 /// Why a take did not start.
@@ -69,6 +99,21 @@ impl std::fmt::Display for Refusal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Mac's own cases, `DictationStatePolicyTests`.
+    #[test]
+    fn only_what_never_reaches_the_level_of_speech_is_silence() {
+        assert!(heard_only_silence(&[0.0, 0.0019, -0.0199]));
+        assert!(!heard_only_silence(&[0.0, -0.03]));
+        assert!(!heard_only_silence(&[0.02]));
+    }
+
+    /// Before recognition a whisper far from the microphone is no silence.
+    #[test]
+    fn only_a_dead_microphone_has_nothing_to_recognize() {
+        assert!(heard_nothing(&[0.0, 0.0001, -0.0002]));
+        assert!(!heard_nothing(&[0.0, -0.002]));
+    }
 
     /// The outcomes are what the runner reports; the decisions behind them live
     /// in `ramble_core::session::SessionMachine`, tested there. This file used

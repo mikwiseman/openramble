@@ -111,7 +111,7 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
-        + " Your audio is saved, and Ramble will try again when it next opens."
+        + " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings."
 
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)
@@ -177,6 +177,39 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertTrue(inserted.isEmpty)
             XCTAssertEqual(archived.map(\.text), [""], "the sound, without a word")
             XCTAssertEqual(notices.map(\.message), [], "word filter: \(wordFilter)")
+        }
+    }
+
+    /// The lock is on and cannot compare voices, because its model is missing
+    /// or damaged. Nothing may be written, and the person must hear why: else
+    /// they talk into nothing, one take after another.
+    func testALockThatCannotCheckAnybodySaysSo() async throws {
+        for keeps in [true, false] {
+            historyKeeps = keeps
+            archived = []
+            await capture.setBufferedSamples(quiet + [0.1] + quiet)
+            controller = makeController(
+                capture: capture,
+                transcribeSamples: { _ in
+                    ASRResult(text: "Can I get a latte?", audioDuration: 2, processingDuration: 0.1)
+                }
+            )
+            controller.filterVoiceLockWords = { _, _ in .unavailable }
+            let before = await overlay.notices.count
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await waitUntil { [controller] in controller!.state == .listening }
+            controller.stop()
+            try await waitUntil { [overlay] in await overlay!.notices.count > before }
+            let notice = await overlay.notices.last
+            let inserted = await inserter.insertedTexts
+            XCTAssertTrue(inserted.isEmpty)
+            XCTAssertEqual(archived.map(\.text), keeps ? [""] : [], "the sound, without a word")
+            XCTAssertEqual(notice?.kind, .warning)
+            XCTAssertEqual(
+                notice?.message,
+                "Voice Lock is unavailable. Check Voice Lock in Settings."
+                    + (keeps ? "" : " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
+            )
         }
     }
 

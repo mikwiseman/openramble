@@ -293,6 +293,44 @@ final class ContinueRecordingTests: XCTestCase {
         XCTAssertNotNil(rig.store.audioURL(for: before), "original audio is untouched")
         let files = try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)
         XCTAssertEqual(files, [before.audioFileName!], "only the original audio file remains")
+        XCTAssertEqual(rig.dictation.notice, .discardUndo, "what was just said can be taken back")
+    }
+
+    func testADiscardedAdditionComesBackWithUndo() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.engine.say("first part")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        var base = try XCTUnwrap(rig.store.takes.last)
+
+        await rig.engine.say("second part")
+        await rig.dictation.continueRecording(base.id)
+        XCTAssertNotNil(rig.dictation.dropMomentFlag())
+        rig.dictation.discard()
+        // The dictation may be edited before the person takes it back.
+        base.text = "First part, corrected."
+        rig.store.update(base)
+        rig.dictation.undoDiscard()
+        for _ in 0..<100 where rig.store.take(base.id)?.text == base.text {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        let whole = try XCTUnwrap(rig.store.take(base.id))
+        XCTAssertEqual(whole.text, "First part, corrected.\n\nSecond part")
+        XCTAssertNil(whole.pendingContinuation)
+        XCTAssertGreaterThan(whole.duration, base.duration)
+        XCTAssertEqual(whole.momentFlags?.count, 1, "a flag set in the addition comes back with it")
+        XCTAssertEqual(rig.store.takes.count, 1)
+
+        // The dictation is deleted before Undo: nothing is left to add to.
+        await rig.dictation.continueRecording(base.id)
+        rig.dictation.discard()
+        rig.dictation.delete(base.id)
+        rig.dictation.undoDiscard()
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        let files = try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)
+        XCTAssertTrue(files.isEmpty)
     }
 
     func testShortTapDuringContinuationLeavesOriginalTakeIntact() async throws {
@@ -325,6 +363,31 @@ final class ContinueRecordingTests: XCTestCase {
 
         XCTAssertEqual(rig.store.take(before.id), before)
         XCTAssertEqual(rig.dictation.notice, .message("Nothing new heard."))
+
+        // The recognizer can be wrong: the sound stays, as that of any
+        // recording without words does.
+        let part = try XCTUnwrap(rig.store.takes.first { $0.id != before.id })
+        XCTAssertEqual(part.state, .silent)
+        XCTAssertNil(part.voiceLockDeviceKey)
+        XCTAssertNotNil(rig.store.audioURL(for: part))
+        XCTAssertEqual(rig.store.takes.count, 2)
+    }
+
+    func testUnderNeverASilentContinuationLeavesNoSound() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.engine.say("original words")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let before = try XCTUnwrap(rig.store.takes.last)
+        await rig.engine.say("")
+        await rig.dictation.continueRecording(before.id)
+        rig.dictation.keepDictations = .never
+        await rig.dictation.finish()
+
+        XCTAssertFalse(rig.store.takes.contains { $0.state == .silent })
+        let sounds = try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)
+        XCTAssertLessThanOrEqual(sounds.count, 1, "at most the first recording's own")
     }
 
     func testContinuingASilentTakeUpgradesItToWritten() async throws {

@@ -1,10 +1,9 @@
 //! One owner of the engines per machine: the server, or file-mode runs.
 //!
 //! Each engine is one decoding thread, so the server's four already fill a
-//! 4-core machine, and a file-mode run's three next to them would slow every
-//! job, voice notes past their callers' deadlines. On transcribe.cpp 0.2.0
-//! they did not fit in 8 GB at all (an engine took about 1.15 GB), and the
-//! kernel killed the server. A lock file decides who may load them. A file-mode run holds it shared for as long as its engines live
+//! 4-core machine, and a file-mode run's own next to them would slow every
+//! job, voice notes past their callers' deadlines. A lock file decides who may
+//! load them. A file-mode run holds it shared for as long as its engines live
 //! and refuses to start while the server holds it. The server holds it
 //! exclusively for its life, and before loading waits for file-mode runs that
 //! started first. Without the file, as on a desktop or a development machine,

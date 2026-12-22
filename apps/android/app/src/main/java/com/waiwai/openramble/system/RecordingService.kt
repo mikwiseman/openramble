@@ -17,6 +17,34 @@ import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
 
 /**
+ * Android ends the app when a foreground service is stopped before it has shown its notification,
+ * as a quick second tap would do. Such a service shows it first and then stops itself.
+ */
+internal class ServiceState {
+    private var wanted = false
+    private var shown = false
+
+    @Synchronized
+    fun start() {
+        wanted = true
+    }
+
+    /** Whether the service can be stopped now. */
+    @Synchronized
+    fun stop(): Boolean {
+        wanted = false
+        return shown.also { shown = false }
+    }
+
+    /** The notification is there. Whether the service is still wanted. */
+    @Synchronized
+    fun shown(): Boolean {
+        shown = wanted
+        return wanted
+    }
+}
+
+/**
  * Holds a microphone foreground notification while OpenRamble is listening, so
  * recording continues reliably when switching apps or locking the phone.
  */
@@ -26,7 +54,7 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                (application as? OpenRambleApp)?.container?.dictation?.stopFromExternal()
+                (application as? OpenRambleApp)?.container?.dictation?.stopAndTranscribe()
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -39,7 +67,9 @@ class RecordingService : Service() {
                 } else {
                     0
                 }
-                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+                val isShown = runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }.isSuccess
+                if (!state.shown() || !isShown) stopSelf()
+                if (!isShown) (application as? OpenRambleApp)?.container?.dictation?.onNotificationRefused()
             }
         }
         return START_NOT_STICKY
@@ -74,7 +104,7 @@ class RecordingService : Service() {
         val voiceLockOn = (application as? OpenRambleApp)?.container?.let { container ->
             container.settings.state.value.voiceLockEnabled &&
                 container.dictation.voiceLockModelReady &&
-                container.dictation.voiceLockProfile.value?.isReady == true
+                container.dictation.voiceLock.knowsVoice
         } == true
         val contentText = strings.getString(
             if (voiceLockOn) {
@@ -100,13 +130,18 @@ class RecordingService : Service() {
         const val ACTION_START = "com.waiwai.openramble.action.START_RECORDING_SERVICE"
         const val ACTION_STOP = "com.waiwai.openramble.action.STOP_RECORDING_SERVICE"
 
-        fun start(context: Context) {
-            val intent = Intent(context, RecordingService::class.java).setAction(ACTION_START)
-            runCatching { context.startForegroundService(intent) }
+        /** False when Android does not let the service start. */
+        fun start(context: Context): Boolean {
+            state.start()
+            return runCatching {
+                context.startForegroundService(Intent(context, RecordingService::class.java).setAction(ACTION_START))
+            }.isSuccess
         }
 
         fun stop(context: Context) {
-            runCatching { context.stopService(Intent(context, RecordingService::class.java)) }
+            if (state.stop()) runCatching { context.stopService(Intent(context, RecordingService::class.java)) }
         }
+
+        private val state = ServiceState()
     }
 }

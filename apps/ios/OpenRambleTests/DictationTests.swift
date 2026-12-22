@@ -144,6 +144,7 @@ final class DictationTests: XCTestCase {
         defer { rig.clean() }
 
         await rig.dictation.start()
+        XCTAssertNotNil(rig.dictation.dropMomentFlag())
         rig.dictation.discard()
 
         XCTAssertFalse(rig.dictation.isRecording)
@@ -159,6 +160,7 @@ final class DictationTests: XCTestCase {
         }
         XCTAssertEqual(rig.store.takes.count, 1)
         XCTAssertEqual(rig.store.takes.last?.state, .written)
+        XCTAssertEqual(rig.store.takes.last?.momentFlags?.count, 1, "its flags come back too")
 
         // After the hold expires, the audio is deleted and Undo does nothing.
         rig.dictation.discardHoldDuration = .milliseconds(40)
@@ -333,6 +335,46 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(rig.dictation.notice, .message("The dictation could not be written again. Its words are as they were."))
     }
 
+    /// The second try can hear nothing: a new voice model, a quiet recording.
+    /// That is no reason to take the words of the first.
+    func testATakeWrittenAgainToNothingKeepsItsWords() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+        let times = [TimedWord(text: "first", start: 0, end: 0.4), TimedWord(text: "take", start: 0.5, end: 1)]
+        rig.store.setTimes(times, for: take.id)
+        XCTAssertTrue(take.hasWords)
+
+        await rig.engine.say("")
+        await rig.dictation.writeAgain(take.id)
+
+        XCTAssertEqual(rig.store.take(take.id), take)
+        XCTAssertEqual(rig.store.times(for: take.id), times)
+        XCTAssertEqual(rig.dictation.notice, .message("The dictation could not be written again. Its words are as they were."))
+    }
+
+    /// The app can be ended while a take is written again. It is tried once
+    /// more at the next start, and has its old words whatever comes of that.
+    func testAnInterruptedSecondTryKeepsTheWordsWhateverComesOfIt() async throws {
+        for fails in [false, true] {
+            let rig = await Rig()
+            defer { rig.clean() }
+            await rig.dictation.start()
+            await rig.dictation.finish()
+            let take = try XCTUnwrap(rig.store.takes.last)
+            var interrupted = take
+            interrupted.state = .writing
+            rig.store.update(interrupted)
+
+            if fails { await rig.engine.fail(.inferenceFailed("boom")) } else { await rig.engine.say("") }
+            await rig.dictation.write(take.id)
+
+            XCTAssertEqual(rig.store.take(take.id), take, fails ? "the engine failed" : "nothing was heard")
+        }
+    }
+
     // MARK: - Files, long imports, and sharing
 
     func testAnOpenedFileBeforeTheModelIsReadyWaitsAndWritesAutomatically() async throws {
@@ -389,6 +431,22 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(rig.store.takes.first?.state, .written)
         XCTAssertEqual(SharedImports.listPending(container: container), [])
         XCTAssertTrue(FileManager.default.fileExists(atPath: partial.path))
+    }
+
+    func testAFileSharedWhileAnotherIsWrittenIsWrittenToo() async throws {
+        let engine = SharingEngine()
+        let rig = await Rig(engine: engine)
+        defer { rig.clean() }
+        let container = rig.root.appending(path: "AppGroup", directoryHint: .isDirectory)
+        let wav = rig.root.appending(path: "source.wav")
+        try writeTone(to: wav, seconds: 2)
+        try SharedImports.stage(from: wav, container: container)
+        await engine.meanwhile { _ = try? SharedImports.stage(from: wav, container: container) }
+
+        await rig.dictation.importPendingSharedFiles(container: container)
+
+        XCTAssertEqual(rig.store.takes.map(\.state), [.written, .written])
+        XCTAssertEqual(SharedImports.listPending(container: container), [])
     }
 
     func testOpeningAMultiTrackMovieSucceedsAndPlaysOnIOS() async throws {
@@ -449,5 +507,20 @@ final class DictationTests: XCTestCase {
         XCTAssertFalse(player.isPlaying)
         player.stop()
         XCTAssertNil(player.position)
+    }
+}
+
+/// While it writes the first file, something else happens.
+private actor SharingEngine: ASREngineAdapting {
+    private var event: (@Sendable () -> Void)?
+
+    func meanwhile(_ event: @escaping @Sendable () -> Void) { self.event = event }
+    func loadModels(from directory: URL) async throws {}
+    func unload() async {}
+
+    func transcribe(samples: [Float]) async throws -> ASRResult {
+        event?()
+        event = nil
+        return ASRResult(text: "a note", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
     }
 }

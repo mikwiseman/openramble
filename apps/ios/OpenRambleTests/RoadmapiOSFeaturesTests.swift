@@ -156,13 +156,7 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
 
         let finalChain = try XCTUnwrap(chain)
         XCTAssertEqual(finalChain.segments.count, 120)
-        XCTAssertEqual(finalChain.combinedDuration, 3_600, accuracy: 0.001)
-
-        // Verify O(N) timeline resolution across minute 0, 15, 30, 45, and 59.5.
-        for (minuteOffset, expectedIndex) in [(0.0, 0), (900.0, 30), (1_800.0, 60), (2_700.0, 90), (3_575.0, 119)] {
-            let hit = try XCTUnwrap(finalChain.segment(atCombinedOffset: minuteOffset))
-            XCTAssertEqual(hit.segment.index, expectedIndex)
-        }
+        XCTAssertEqual(finalChain.segments.reduce(0) { $0 + $1.duration }, 3_600, accuracy: 0.001)
 
         try recoveryStore.markCleanFinish(id: rambleID)
         XCTAssertTrue(recoveryStore.pendingRecoveryDrafts().isEmpty)

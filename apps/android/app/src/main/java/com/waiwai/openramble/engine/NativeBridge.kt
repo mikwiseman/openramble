@@ -100,7 +100,7 @@ object NativeBridge {
     external fun nativeSetActiveThreads(handle: Long, threads: Int)
     external fun nativeTrim(handle: Long)
     external fun nativeHasSpeakerCond(handle: Long): Boolean
-    external fun nativeRecognize(handle: Long, samples: FloatArray): String
+    external fun nativeRecognize(handle: Long, samples: FloatArray, marks: Boolean): String
     external fun nativeRecognizeWithSpeakerCond(
         handle: Long,
         samples: FloatArray,
@@ -112,7 +112,11 @@ object NativeBridge {
     external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
-    external fun nativePieceEnds(samples: FloatArray, from: Int): IntArray
+    external fun nativeLoudnessCreate(): Long
+    external fun nativeLoudnessAdd(handle: Long, samples: FloatArray)
+    external fun nativeLoudnessGain(handle: Long): Float
+    external fun nativeLoudnessPieceEnds(handle: Long): IntArray
+    external fun nativeLoudnessClose(handle: Long)
     external fun nativeQuietGain(samples: FloatArray): Float
     external fun nativeRaise(samples: FloatArray, gain: Float)
     external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
@@ -154,12 +158,6 @@ object NativeBridge {
 
     fun decodeRecognizeResult(rawJson: String): RecognizeResult =
         json.decodeFromString(rawJson)
-
-    /** Where each piece of [samples] from [from] on ends: at a pause, at most 30 s apart. */
-    fun pieceEnds(samples: FloatArray, from: Int): IntArray {
-        ensureLoaded()
-        return nativePieceEnds(samples, from)
-    }
 
     /**
      * What a dictation is multiplied by for the engine alone: 1 unless the
@@ -230,6 +228,57 @@ class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
     }
 }
 
+/** How loud a recording is, heard a stretch at a time, so that its length does not matter. One answer ends it. */
+class NativeLoudness : AutoCloseable {
+    private var handle: Long
+
+    init {
+        NativeBridge.ensureLoaded()
+        handle = NativeBridge.nativeLoudnessCreate()
+    }
+
+    private fun takeHandle(): Long = handle.also {
+        check(it != 0L) { "the listening is over" }
+        handle = 0L
+    }
+
+    fun add(samples: FloatArray) {
+        check(handle != 0L) { "the listening is over" }
+        NativeBridge.nativeLoudnessAdd(handle, samples)
+    }
+
+    /** [NativeBridge.quietGain] of everything heard. */
+    fun quietGain(): Float = NativeBridge.nativeLoudnessGain(takeHandle())
+
+    /** Where each piece ends, by the rule every platform cuts by: at a pause, at most 30 s apart. */
+    fun pieceEnds(): IntArray = NativeBridge.nativeLoudnessPieceEnds(takeHandle())
+
+    override fun close() {
+        if (handle != 0L) NativeBridge.nativeLoudnessClose(takeHandle())
+    }
+}
+
+/** Whose recognition runs now, so that ending one recording never cuts another one's words short. */
+internal class RunningWork {
+    private var owner: Any? = null
+
+    @Synchronized
+    fun begin(owner: Any?, clearAbort: () -> Unit) {
+        this.owner = owner
+        clearAbort()
+    }
+
+    @Synchronized
+    fun end() {
+        owner = null
+    }
+
+    @Synchronized
+    fun abort(owner: Any, abort: () -> Unit) {
+        if (this.owner === owner) abort()
+    }
+}
+
 /**
  * Thread-safe owner of one loaded OpenRamble C recognition engine handle.
  *
@@ -237,7 +286,7 @@ class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
  * keyboard IME; only one recognition runs at a time, and `abort()` can safely
  * interrupt an in-flight run from any thread.
  */
-class SpeechEngine {
+open class SpeechEngine {
     private val mutex = Mutex()
 
     @Volatile
@@ -254,7 +303,7 @@ class SpeechEngine {
     var hasSpeakerCond: Boolean = false
         private set
 
-    val isReady: Boolean
+    open val isReady: Boolean
         get() = handle != 0L
 
     suspend fun open(modelFile: File, threads: Int = 0) = withContext(Dispatchers.Default) {
@@ -306,35 +355,46 @@ class SpeechEngine {
         }
     }
 
-    fun abortCurrent() {
+    private val running = RunningWork()
+
+    /** Cuts the recognition that runs now short, if it runs for [owner]. Nobody else's words are touched. */
+    fun abortWorkOf(owner: Any) = running.abort(owner) {
         val h = handle
-        if (h != 0L) {
-            NativeBridge.nativeAbort(h)
-        }
+        if (h != 0L) NativeBridge.nativeAbort(h)
     }
 
-    suspend fun recognize(
+    /**
+     * Without [marks], English that comes out bare gets no commas, full stops and capitals. That is for words
+     * that are still being said: another look at every one of them would move the commas about.
+     */
+    open suspend fun recognize(
         samples: FloatArray,
         ownerEmbedding: FloatArray? = null,
         fddt: FloatArray? = null,
+        owner: Any? = null,
+        marks: Boolean = true,
     ): RecognizeResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
             if (h == 0L) {
                 return@withLock RecognizeResult(status = "error", error = "The voice model is not open.")
             }
-            NativeBridge.nativeClearAbort(h)
-            val raw = if (hasSpeakerCond && ownerEmbedding != null &&
-                ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
-            ) {
-                NativeBridge.nativeRecognizeWithSpeakerCond(
-                    h,
-                    samples,
-                    ownerEmbedding,
-                    fddt ?: FloatArray(0),
-                )
-            } else {
-                NativeBridge.nativeRecognize(h, samples)
+            running.begin(owner) { NativeBridge.nativeClearAbort(h) }
+            val raw = try {
+                if (hasSpeakerCond && ownerEmbedding != null &&
+                    ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
+                ) {
+                    NativeBridge.nativeRecognizeWithSpeakerCond(
+                        h,
+                        samples,
+                        ownerEmbedding,
+                        fddt ?: FloatArray(0),
+                    )
+                } else {
+                    NativeBridge.nativeRecognize(h, samples, marks)
+                }
+            } finally {
+                running.end()
             }
             val parsed = NativeBridge.decodeRecognizeResult(raw)
             if (parsed.kernels.isNotEmpty()) {

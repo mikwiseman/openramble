@@ -100,11 +100,6 @@ public struct SendItTargetPolicy: Codable, Sendable, Equatable {
         return false
     }
 
-    /// Convenience alias matching `TextPipeline(allowPressReturnCommand:)`.
-    public func allowsPressReturn(for target: TargetApplication?) -> Bool {
-        isEnabled(for: target)
-    }
-
     public func submitKey(for target: TargetApplication?) -> SendItSubmitKey {
         if let bundle = target?.bundleIdentifier?.lowercased(),
            let custom = customSubmitKeys[bundle] {

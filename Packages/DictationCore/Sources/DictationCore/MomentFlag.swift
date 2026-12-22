@@ -72,11 +72,6 @@ public struct MomentFlagTimeline: Codable, Sendable, Equatable {
         return flag
     }
 
-    public mutating func updateLabel(id: UUID, label: String?) {
-        guard let index = flags.firstIndex(where: { $0.id == id }) else { return }
-        flags[index].label = label?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-    }
-
     public mutating func remove(id: UUID) {
         flags.removeAll { $0.id == id }
     }

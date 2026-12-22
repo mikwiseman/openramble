@@ -7,7 +7,8 @@ import java.util.Locale
  * the next sentence that means it, so "Always write it this way" starts off for it.
  *
  * Android has no spelling list an app can ask on every phone, so the answer is a plain one: every word of up
- * to four letters, and the common longer ones of the languages spoken to Ramble most.
+ * to four letters, and the common longer ones of the languages spoken to Ramble most. The desktop app reads
+ * the list from this file (`apps/desktop/src-tauri/src/ordinary.rs`).
  */
 object OrdinaryWords {
     private const val SHORT = 4

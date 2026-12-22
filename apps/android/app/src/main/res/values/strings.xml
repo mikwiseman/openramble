@@ -99,16 +99,21 @@
     <string name="failure_file_not_on_phone">Only files stored on this phone can be opened.</string>
     <!-- Why an opened file gave no words. -->
     <string name="failure_file_unreadable">Ramble could not open that file.</string>
+    <string name="failure_no_space">There isn’t enough free space on this phone.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <!-- The app has no permission to use the microphone. -->
-    <string name="notice_microphone_off">Microphone is off</string>
+    <string name="notice_microphone_off">The microphone is off</string>
     <string name="notice_model_getting_ready">The speech model is still getting ready.</string>
     <!-- The recording lasted a fraction of a second. -->
     <string name="notice_too_short">Too short to hear anything.</string>
     <string name="notice_model_needed_for_files">Download the speech model first, then open the file.</string>
     <string name="notice_model_not_opened">The speech model could not be opened.</string>
     <string name="notice_microphone_failed">The microphone could not be started.</string>
+    <!-- A phone call or another app took the microphone, or it was unplugged. The recording is finished. -->
+    <string name="notice_microphone_stopped">The microphone stopped. Ramble writes what it heard.</string>
+    <!-- On the voice keyboard: the text field was gone when the words were ready. -->
+    <string name="notice_words_in_ramble">The words are waiting in Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">The speech model is downloaded once and stays on this phone.</string>
@@ -126,13 +131,13 @@
     </plurals>
     <!-- Shown while the downloaded file is verified. -->
     <string name="setup_checking">Checking the download</string>
-    <string name="setup_failed_stopped">The download stopped. Check the connection and try again.</string>
+    <string name="setup_failed_stopped">The download stopped. Check your connection and try again.</string>
     <string name="setup_failed_damaged">The speech model is damaged. Download it again.</string>
 
     <!-- ===== One take on its own page ===== -->
-    <!-- Shown in place of a take that no longer exists. It is the take that is deleted. -->
+    <!-- Shown for a moment, beside “Undo”, after a take was deleted, and in place of a take that no longer exists. It is the take that is deleted. -->
     <string name="take_deleted">Deleted</string>
-    <string name="take_tap_word_hint">Tap any word to hear it or fix it.</string>
+    <string name="take_tap_word_hint">Tap a word to hear it or fix it.</string>
     <!-- On the page of a take that had no speech in it. -->
     <string name="take_nothing_heard">Nothing heard.</string>
     <!-- Button: turns the recording into words once more. -->
@@ -141,9 +146,6 @@
     <string name="take_share_audio">Share audio</string>
     <!-- Title of Android's share sheet for a take's words. -->
     <string name="take_share_text">Share text</string>
-    <!-- Title of a confirmation. -->
-    <string name="take_delete_title">Delete this dictation?</string>
-    <string name="take_delete_body">The text and its audio are deleted from this phone.</string>
 
     <!-- ===== Settings ===== -->
     <!-- Row title. OpenRamble Voice is the keyboard's name: keep it. -->
@@ -174,7 +176,7 @@
     <string name="settings_clear_all">Delete all</string>
     <!-- Title of a confirmation. -->
     <string name="settings_clear_title">Delete all dictations?</string>
-    <string name="settings_clear_body">All saved dictations and audio will be permanently deleted from this phone.</string>
+    <string name="settings_clear_body">This permanently deletes every dictation and its audio.</string>
     <!-- Title of a confirmation. -->
     <string name="settings_remove_model_title">Delete the speech model?</string>
     <!-- %1$d is the size of the speech model in megabytes. -->
@@ -201,14 +203,14 @@
     <string name="guide_on_phone_body">Ramble turns speech into text on this phone. After the one-time download it works in airplane mode.</string>
     <!-- Card title. -->
     <string name="guide_keyboard_title">Voice keyboard in any app</string>
-    <string name="guide_keyboard_body">Turn on Ramble keyboard in Android keyboard settings. Switch to it whenever you want to dictate straight into Telegram, WhatsApp, Slack, Gmail or Notes.</string>
+    <string name="guide_keyboard_body">Turn on the Ramble keyboard in Android’s keyboard settings. Switch to it whenever you want to dictate straight into Telegram, WhatsApp, Slack, Gmail or Notes.</string>
     <!-- Card title. Clean Verbatim is a feature name: keep it in English. -->
     <string name="guide_clean_title">Fillers removed, commands understood</string>
     <!-- The spoken phrases are what the person must say, in English or in Russian. Keep every one of them exactly as written and add no others; use your language's quotation marks around them. -->
-    <string name="guide_clean_body">Fillers and repeats are removed. Nothing is reworded. Say “scratch that” to take back the last sentence, “new paragraph” for a new paragraph, or “bullet point” for a list item. In Russian, say «отмени последнее», «новый абзац» or «новый пункт».</string>
+    <string name="guide_clean_body">When you speak English or Russian, fillers and repeats are removed and nothing is reworded. Say “scratch that” to take back the last sentence, “new paragraph” for a new paragraph, or “bullet point” for a list item. In Russian, say “отмени последнее”, “новый абзац” or “новый пункт”. A long pause after a sentence starts a new paragraph in any language.</string>
     <!-- Card title. -->
-    <string name="guide_words_title">Tap any word to hear it</string>
-    <string name="guide_words_body">Every dictation keeps its audio on this phone until you delete it. Open a dictation and tap any word to hear it from that moment.</string>
+    <string name="guide_words_title">Tap a word to hear it or fix it</string>
+    <string name="guide_words_body">The audio of a dictation stays on this phone for as long as you choose in Settings.</string>
     <!-- Card title. -->
     <string name="guide_share_title">Share voice messages</string>
     <string name="guide_share_body">Share a voice message or a video from Telegram, WhatsApp or Files with Ramble, and its words are written down on this phone, without the internet.</string>
@@ -256,7 +258,7 @@
     <string name="words_expansion_placeholder">Insert this exact text or link</string>
     <!-- Button. -->
     <string name="words_add_snippet">Add snippet</string>
-    <string name="words_empty_words">Names, acronyms and project terms you add here stay on this phone and help Ramble spell them right.</string>
+    <string name="words_empty_words">Save names and terms the way you want them written.</string>
     <string name="words_empty_snippets">A voice snippet turns a short spoken phrase into an exact link, address or template.</string>
     <!-- %1$s is how the person says a word. -->
     <string name="words_heard_as">Heard as “%1$s”</string>
@@ -281,6 +283,10 @@
     <!-- Under the name of a device. %1$s is a date and a time. -->
     <string name="devices_synced">Last synced: %1$s</string>
     <string name="devices_forget">Forget</string>
+    <!-- Above the button “Add a device”, on Android 17 and later: the system’s own question comes when it is tapped. -->
+    <string name="devices_network_asks">Android will ask whether Ramble may find your other devices on this network.</string>
+    <!-- The person said no to that question. A button beside it opens the settings. -->
+    <string name="devices_network_denied">Ramble is not allowed to find your other devices. You can change that in settings.</string>
     <string name="devices_no_network">Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again.</string>
     <string name="devices_differed">The numbers were not the same, so nothing was shared. Try again.</string>
     <!-- The other device speaks a newer or older version. -->
@@ -325,12 +331,15 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Focus on your voice. Turn this off to talk together.</string>
     <string name="settings_voice_lock_learning">Learning your voice: %1$d of 12 seconds.</string>
+    <string name="settings_voice_lock_once">Teach your voice once. Voice Lock knows it on every microphone.</string>
+    <string name="settings_voice_lock_known">Knows your voice</string>
+    <string name="settings_voice_lock_unreadable">Ramble cannot read your voice profile. Teach it your voice again.</string>
     <string name="settings_voice_lock_reset">Delete voice profile</string>
     <string name="settings_voice_lock_reset_title">Delete your voice profile?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock turns off until you teach Ramble again.</string>
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_note">Also keeps Ramble out of the recent-apps preview.</string>
-    <string name="notice_discarded">Discarded · Undo</string>
+    <string name="notice_discarded">Discarded</string>
     <string name="stage_headline">Tap and talk.</string>
     <string name="stage_tap_to_finish">Tap to finish</string>
     <!-- Voice Lock is off: whoever speaks is written down. -->
@@ -347,6 +356,8 @@
     <string name="history_cover_text">Cover text</string>
     <string name="history_covered_label">Covered dictation</string>
     <string name="history_another_voice">Another voice</string>
+    <!-- With “Keep dictations: Never”, under a dictation in which nothing was heard, or that Voice Lock left out. -->
+    <string name="history_until_closed">Here only until you close Ramble.</string>
     <string name="settings_show_words">Show words while I talk</string>
     <string name="settings_show_words_note">This dictation’s words, as you say them.</string>
     <string name="settings_cover_history">Cover text in History</string>
@@ -379,7 +390,6 @@
     <string name="settings_voice_lock_teach_again">Teach again</string>
     <string name="settings_voice_lock_getting_ready">Getting Voice Lock ready…</string>
     <string name="teach_counter">%1$d of 12 s</string>
-    <string name="settings_voice_lock_active_mic">On. Following your voice on %1$s.</string>
     <string name="teach_phone_mic">Phone microphone</string>
     <string name="teach_privacy">Your voice profile is about 1 KB. It stays on this phone, and you can delete it in Settings.</string>
     <string name="action_download">Download</string>
@@ -402,7 +412,7 @@
 
     <!-- ===== Walk, flags, recipes for a take, writing styles, files and statistics ===== -->
     <!-- A flag marks a moment of a recording; “moment_flag” is both the button and the mark. Walk is a full-screen page with three big buttons. In the counts the number comes last, so it fits any number. -->
-    <string name="walk_title">Walk</string>
+    <string name="walk_title">Walk Mode</string>
     <string name="walk_pause_note">Stops listening until you continue.</string>
     <string name="walk_flag_note">Marks this moment in the recording.</string>
     <string name="walk_last_flag">Last flag: %1$s</string>
@@ -428,12 +438,12 @@
     <string name="stats_speed">Words per minute</string>
     <string name="stats_time_saved">Time saved</string>
     <string name="stats_days">Days in a row</string>
-    <string name="stats_note">Counted on this phone, without your words.</string>
+    <string name="stats_note">Only numbers, kept on your own devices.</string>
     <string name="stats_typing">Time saved is compared with typing %1$s words a minute.</string>
     <string name="action_save">Save</string>
     <string name="state_paused">Paused</string>
     <string name="voice_note_title">Voice note</string>
-    <string name="shape_action_items">Action items</string>
+    <string name="shape_action_items">Tasks</string>
     <string name="tone_prose">Prose</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s word</item>

@@ -1,14 +1,11 @@
 # Release process
 
-This page is about the Mac app. The other apps are released on their own:
+Most of this page is about the Mac app. The other apps are released on their own:
 
-- Windows and Linux: the tag `desktop-v<version>` starts
-  [`desktop-release.yml`](../.github/workflows/desktop-release.yml), which
-  builds the packages and publishes them with the notes in
-  `docs/release-notes/desktop-<version>.md`.
+- [Windows and Linux](#windows-and-linux)
+- [Android](#android)
 - iPhone and Apple Watch: `./scripts/upload-ios.sh` sends a build to TestFlight.
-- Android: `./scripts/build-android-release.sh` builds the signed bundle and
-  `scripts/play-publish.py` uploads it to Google Play.
+  "What's New" for the App Store is in `docs/release-notes/ios-<version>.md`.
 
 Mac releases are Developer ID signed, notarized by Apple, stapled, checked by
 Gatekeeper, signed for Sparkle with the permanent EdDSA key, uploaded to GitHub
@@ -133,19 +130,20 @@ permanent bundle identifier, Release configuration, archive layout, and DMG
 name. It is structural coverage only; it cannot substitute for Developer ID,
 notarization, Gatekeeper, or the release-time offline-recognition gate.
 
-The build signs nested Sparkle components from the inside out, submits the DMG
-for notarization, staples the ticket, and verifies Gatekeeper acceptance. It
-then mounts that exact read-only DMG and verifies the app name, production
-bundle identifier, version, build, feed URL, permanent public key, minimum
-macOS version, signatures, entitlements, architectures, and resources. Finally,
-the packaged command-line tool (`openramble-cli`) loads the installed model and
-recognizes a synthetic fixture while an OS sandbox denies all network access.
-Only after those checks does the script sign the same DMG with Sparkle EdDSA
-and update `docs/appcast.xml`.
+The build signs nested Sparkle components and the command-line tool from the
+inside out, submits the DMG for notarization, staples the ticket, and verifies
+Gatekeeper acceptance. It then mounts that exact read-only DMG and verifies the
+app name, production bundle identifier, version, build, feed URL, permanent
+public key, minimum macOS version, signatures, entitlements, architectures, and
+resources. Finally, the packaged command-line tool (`openramble-cli`) loads the
+installed model and recognizes a synthetic fixture while an OS sandbox denies
+all network access. Only after those checks does the script sign the same DMG
+with Sparkle EdDSA and update `docs/appcast.xml`.
 
 The command-line tool links the complete `LocalASR` product, so its binary
-contains downloader code. Do not describe it as free of network code: what a
-release proves is recognition while the system denies the network.
+contains the model downloader although it offers no command that downloads.
+Do not describe this binary as transport-free: what a release proves is that it
+recognizes speech while the system denies it the network.
 
 ## Symbols
 
@@ -162,7 +160,7 @@ See [support reports](diagnostics.md) for symbolication and privacy limits.
 Upload the exact verified image and use the matching English notes:
 
 ```bash
-VERSION=0.65.0
+VERSION=0.66.0
 gh release create "v$VERSION" \
   "artifacts/dmg/OpenRamble-$VERSION.dmg" \
   "$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip" \
@@ -193,3 +191,91 @@ feed must exactly match the uploaded DMG.
    and downloads the same DMG.
 6. An older installed build can discover and install the update through
    Sparkle.
+
+## Windows and Linux
+
+1. Raise the version in `Cargo.toml` and `apps/desktop/src-tauri/tauri.conf.json`,
+   and that of our own crates in `Cargo.lock` and `apps/android/native/Cargo.lock`.
+   `cargo metadata --locked` in both places says whether they agree. Write
+   `docs/release-notes/desktop-<version>.md`.
+2. When that commit is on `main`, tag it and push the tag:
+
+   ```bash
+   git tag "desktop-v$VERSION" && git push origin "desktop-v$VERSION"
+   ```
+
+3. The tag starts [`desktop-release.yml`](../.github/workflows/desktop-release.yml).
+   GitHub builds the packages for Windows and for Linux and publishes each as
+   soon as it is done: `.exe` and `.msi`, `.AppImage`, `.deb` and `.rpm`. The
+   release is never marked as the latest one, because `releases/latest` has to
+   stay the Mac's.
+4. The workflow writes one line as the text of the release. Put the notes in:
+
+   ```bash
+   gh release edit "desktop-v$VERSION" --notes-file "docs/release-notes/desktop-$VERSION.md"
+   ```
+
+5. Check that all five files are there and carry the version, and start one of
+   them on a real computer. The packages are not signed, so Windows warns about
+   them. The app does not look for updates: the download page has to show the
+   new files.
+
+If a job failed after the tag was pushed and nothing was published, delete the
+tag, fix the cause and tag again. Do not move a tag that people have downloaded
+from.
+
+## Android
+
+Google Play takes a build from a machine with the upload key
+(`~/.openramble/android-upload.jks` and its password beside it) and the service
+account (`~/.google-play/service-account.json`). Today that is the release Mac.
+
+1. Raise `versionCode` and `versionName` in `apps/android/app/build.gradle.kts`.
+   Google never takes the same `versionCode` twice.
+2. Bring `apps/android/store` up to date. `listing.json` holds the texts, in
+   English only. `releaseNotesEnUs` is shown as "What's new".
+3. Build, test and sign:
+
+   ```bash
+   ./scripts/build-android-release.sh
+   ```
+
+4. Try it, then publish it. Both commands need Python's `google-auth`. The
+   first uploads everything, lets Google check it, and changes nothing:
+
+   ```bash
+   python3 scripts/play-publish.py --validate-only
+   python3 scripts/play-publish.py --track production
+   ```
+
+   `--skip-listing` leaves the texts and pictures on Google Play as they are.
+   Google then reviews the new version before people get it.
+
+Limits, which `play-publish.py` checks before it uploads: title 30 characters,
+short description 80, full description 4,000, release notes 500, and two to
+eight pictures. Pictures of 1080 x 1920 can also be shown in Google Play's
+recommendations. They show the app's own screens, without prices, ranks, or
+words such as "best", "new" and "download now".
+
+These answers are given by hand in the Play Console. They follow from the code
+and change only with it:
+
+- **Data safety:** no data is collected and none is shared. The app connects to
+  the internet only to download the speech model. The dictionary and the numbers
+  go to devices the person added, over the local network, encrypted from one
+  device to the other.
+- **Foreground service:** the type is microphone. It lets a dictation go on when
+  the person leaves the app.
+- **Privacy policy:** `privacyPolicyUrl` in `listing.json`. The script does not
+  send it.
+
+## Model files
+
+Each app names one exact revision of its model in a committed manifest, with
+the size and the SHA-256 of every file. `scripts/generate-model-manifest.py`
+writes it. A new model needs a new manifest, updated credits in
+`THIRD_PARTY_LICENSES.md`, the package tests, the offline checks and a written
+comparison with the model before it.
+
+The GitHub releases named `models-…` are the second place the apps download a
+model from. Never delete them when old application releases are cleaned up.

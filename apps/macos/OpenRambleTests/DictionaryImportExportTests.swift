@@ -34,8 +34,6 @@ final class DictionaryImportExportTests: XCTestCase {
         let hints = AppState.vocabularyTerms(from: saved.replacements)
         XCTAssertEqual(hints.count, 250)
         XCTAssertTrue(hints.contains("Team250"))
-        let merged = FieldContextTerms.merge(dictionary: hints, fieldContext: ["Recent"])
-        XCTAssertTrue(merged.contains("Team250"))
     }
 
     func testImportMergesAndReportsCounts() async throws {

@@ -15,6 +15,7 @@
 //! decision either way, minus the risk that two engines disagree.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 /// One replacement.
 ///
@@ -98,16 +99,66 @@ pub fn apply_exact(replacements: &[DictionaryReplacement], text: &str) -> String
     ordered.sort_by_key(|entry| std::cmp::Reverse(entry.spoken.chars().count()));
 
     let mut result = text.to_string();
+    let mut openings = Openings::of(&result);
     for replacement in ordered {
         let spoken = replacement
             .spoken
             .trim_matches(|c: char| c == ' ' || c == '\t');
-        if spoken.is_empty() {
+        if !openings.may_begin(spoken) {
             continue;
         }
-        result = replace_whole_words(spoken, &replacement.written, replacement.inflects, &result);
+        let replaced =
+            replace_whole_words(spoken, &replacement.written, replacement.inflects, &result);
+        if replaced != result {
+            result = replaced;
+            openings = Openings::of(&result);
+        }
     }
     result
+}
+
+/// The first two characters of every place in a text where a match may begin.
+///
+/// A person's dictionary has thousands of entries and a text holds a few of
+/// them. The others are ruled out here, before the text is read for each.
+struct Openings {
+    one: HashSet<char>,
+    two: HashSet<(char, char)>,
+}
+
+impl Openings {
+    fn of(text: &str) -> Self {
+        let characters: Vec<char> = text.chars().collect();
+        let places = (0..characters.len()).filter(|&at| boundary_before(&characters, at));
+        let (mut one, mut two) = (HashSet::new(), HashSet::new());
+        for at in places {
+            let first = rough(characters[at]);
+            one.insert(first);
+            if let Some(&second) = characters.get(at + 1) {
+                two.insert((first, rough(second)));
+            }
+        }
+        Openings { one, two }
+    }
+
+    /// `false` only when `spoken` is nowhere in the text.
+    fn may_begin(&self, spoken: &str) -> bool {
+        let mut characters = spoken.chars();
+        let Some(first) = characters.next().map(rough) else {
+            return false;
+        };
+        match characters.next() {
+            // Between two words of an entry any white space may stand.
+            Some(second) if !second.is_whitespace() => self.two.contains(&(first, rough(second))),
+            _ => self.one.contains(&first),
+        }
+    }
+}
+
+/// The same for any two characters that `eq_ignoring_case` takes for equal.
+fn rough(character: char) -> char {
+    let character = fold_yo(character);
+    character.to_lowercase().next().unwrap_or(character)
 }
 
 /// Case endings Russian adds to a borrowed word.
@@ -366,6 +417,46 @@ mod tests {
 
     fn entry(spoken: &str, written: &str) -> DictionaryReplacement {
         DictionaryReplacement::new("id", spoken, written)
+    }
+
+    /// Whatever is ruled out early would not have matched: the same text comes
+    /// out as when it is read for every entry.
+    #[test]
+    fn a_long_dictionary_rules_out_only_what_is_not_there() {
+        let mut dictionary = crate::starter::developer();
+        for (spoken, written) in [
+            (
+                "\u{0432} \u{043F}\u{0440}\u{043E}\u{0434}\u{0435}",
+                "in prod",
+            ),
+            (
+                "\u{0441}\u{0435}\u{043C}\u{0451}\u{043D}\u{043E}\u{0432}",
+                "\u{0421}\u{0435}\u{043C}\u{0451}\u{043D}\u{043E}\u{0432}",
+            ),
+            (".net", ".NET"),
+            ("x", "eks"),
+            ("\u{0130}zmir", "Izmir"),
+        ] {
+            dictionary.push(entry(spoken, written));
+        }
+        let for_every_entry = |text: &str| {
+            let mut ordered: Vec<&DictionaryReplacement> = dictionary.iter().collect();
+            ordered.sort_by_key(|entry| std::cmp::Reverse(entry.spoken.chars().count()));
+            ordered.into_iter().fold(text.to_string(), |text, entry| {
+                replace_whole_words(entry.spoken.trim(), &entry.written, entry.inflects, &text)
+            })
+        };
+        for known in &dictionary {
+            let spoken = &known.spoken;
+            for text in [
+                spoken.clone(),
+                format!("({}) x {}\u{0430}", spoken.to_uppercase(), spoken),
+                format!("a\u{2029}{}, .NET", spoken.replace(' ', " \u{00A0}\n")),
+                format!("un{spoken} 4{spoken}").replace('\u{0435}', "\u{0451}"),
+            ] {
+                assert_eq!(apply_exact(&dictionary, &text), for_every_entry(&text));
+            }
+        }
     }
 
     fn rigid(spoken: &str, written: &str) -> DictionaryReplacement {

@@ -7,7 +7,7 @@
     <string name="action_done">Lest</string>
     <string name="action_delete">Ħassar</string>
     <string name="action_remove">Neħħi</string>
-    <string name="action_try_again">Erġa\' pprova</string>
+    <string name="action_try_again">Erġa’ pprova</string>
     <string name="action_copy">Ikkopja</string>
     <string name="action_copied">Ikkupjat</string>
     <string name="action_share">Aqsam</string>
@@ -17,7 +17,7 @@
     <string name="action_play">Doqq</string>
     <string name="action_pause">Pawża</string>
     <string name="action_stop">Waqqaf</string>
-    <string name="action_allow">Iftaħ is-settings</string>
+    <string name="action_allow">Iftaħ l-issettjar</string>
     <string name="action_discard">Warrab</string>
     <string name="record_start">Iddetta</string>
     <string name="record_stop">Lesti</string>
@@ -26,7 +26,7 @@
     <string name="home_empty_title">Agħfas u tkellem.</string>
     <string name="home_search_placeholder">Fittex fid-dettaturi</string>
     <string name="home_close_search">Agħlaq it-tfittxija</string>
-    <string name="home_no_matches">Ma nstabet l-ebda dettatura.</string>
+    <string name="home_no_matches">Ma nstabet l-ebda dettatura li taqbel.</string>
     <string name="history_similar">Jixxiebħu</string>
     <string name="home_menu_open_file">Żid awdjo jew vidjo</string>
     <string name="guide_title">Kif jaħdem Ramble</string>
@@ -36,33 +36,36 @@
     <string name="day_this_week">Din il-ġimgħa</string>
 
     <!-- ===== States of a take ===== -->
-    <string name="state_listening">Qed nisma\'…</string>
+    <string name="state_listening">Qed nisma’…</string>
     <string name="state_writing">Qed nikteb</string>
     <string name="state_writing_progress">Qed nikteb · %1$d%%</string>
     <string name="state_writing_now">Qed nikteb…</string>
     <string name="state_kept">Lest</string>
-    <string name="state_nothing_heard">Ma nstema\' xejn</string>
-    <string name="state_not_written">Ma setax jinkiteb dan id-dettatura</string>
+    <string name="state_nothing_heard">Ma nstema’ xejn</string>
+    <string name="state_not_written">Din id-dettatura ma setgħetx tinkiteb</string>
     <string name="failure_not_written">Il-kliem ma setax jinkiteb.</string>
     <string name="failure_interrupted">Il-kitba ġiet interrotta.</string>
     <string name="failure_recording_missing">Ir-reġistrazzjoni nieqsa.</string>
-    <string name="failure_file_no_sound">Dan il-fajl m\'għandux ħoss.</string>
+    <string name="failure_file_no_sound">Dan il-fajl m’għandux ħoss.</string>
     <string name="failure_file_not_on_phone">Jistgħu jinfetħu biss fajls maħżuna fuq dan it-telefon.</string>
-    <string name="failure_file_unreadable">Dan il-fajl ma setax jinfetaħ f\'Ramble.</string>
+    <string name="failure_file_unreadable">Ramble ma setax jiftaħ dak il-fajl.</string>
+    <string name="failure_no_space">M’hemmx biżżejjed spazju ħieles fuq dan it-telefon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Il-mikrofonu mitfi</string>
     <string name="notice_model_getting_ready">Il-mudell tad-diskors għadu qed jitħejja.</string>
-    <string name="notice_too_short">Qasir wisq, ma nstema\' xejn.</string>
+    <string name="notice_too_short">Qasir wisq, ma nstema’ xejn.</string>
     <string name="notice_model_needed_for_files">L-ewwel niżżel il-mudell tad-diskors, imbagħad iftaħ il-fajl.</string>
     <string name="notice_model_not_opened">Il-mudell tad-diskors ma setax jinfetaħ.</string>
     <string name="notice_microphone_failed">Il-mikrofonu ma setax jinxtegħel.</string>
+    <string name="notice_microphone_stopped">Il-mikrofonu waqaf. Ramble jikteb dak li sema’.</string>
+    <string name="notice_words_in_ramble">Il-kliem qed jistenna f’Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
-    <string name="setup_note">Il-mudell tad-diskors jitniżżel darba biss u jibqa\' fuq dan it-telefon.</string>
+    <string name="setup_note">Il-mudell tad-diskors jitniżżel darba biss u jibqa’ fuq dan it-telefon.</string>
     <string name="setup_download">Niżżel · %1$d MB</string>
     <string name="setup_progress">%1$d minn %2$d MB</string>
-    <string name="setup_waiting_network">Qed nistenna n-netwerk</string>
+    <string name="setup_waiting_network">Qed jistenna n-netwerk</string>
     <string name="setup_less_than_minute">Fadal inqas minn minuta</string>
     <plurals name="setup_minutes_left">
         <item quantity="one">Fadal madwar %1$d min</item>
@@ -71,31 +74,29 @@
         <item quantity="many">Fadal madwar %1$d min</item>
         <item quantity="other">Fadal madwar %1$d min</item>
     </plurals>
-    <string name="setup_checking">Qed niċċekkja l-mudell</string>
-    <string name="setup_failed_stopped">It-tniżżil waqaf. Iċċekkja l-konnessjoni u erġa\' pprova.</string>
-    <string name="setup_failed_damaged">Il-mudell tad-diskors għandu ħsara. Erġa\' niżżlu.</string>
+    <string name="setup_checking">Qed jiġi ċċekkjat it-tniżżil</string>
+    <string name="setup_failed_stopped">It-tniżżil waqaf. Iċċekkja l-konnessjoni u erġa’ pprova.</string>
+    <string name="setup_failed_damaged">Il-mudell tad-diskors għandu ħsara. Erġa’ niżżlu.</string>
 
     <!-- ===== One take on its own page ===== -->
     <string name="take_deleted">Imħassra</string>
-    <string name="take_tap_word_hint">Agħfas fuq kelma biex tismagħha jew tikkoreġiha.</string>
-    <string name="take_nothing_heard">Ma nstema\' xejn.</string>
+    <string name="take_tap_word_hint">Agħfas kelma biex tismagħha jew tikkoreġiha.</string>
+    <string name="take_nothing_heard">Ma nstema’ xejn.</string>
     <string name="take_write_again">Ittraskrivi mill-ġdid</string>
     <string name="take_share_audio">Aqsam l-awdjo</string>
     <string name="take_share_text">Aqsam it-test</string>
-    <string name="take_delete_title">Tħassar din id-dettatura?</string>
-    <string name="take_delete_body">Il-kliem u r-reġistrazzjoni jitneħħew minn dan it-telefon.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Tastiera Ramble</string>
-    <string name="settings_keyboard_on">Mixgħula. Aqleb it-tastiera f\'kull app biex tiddetta mingħajr internet.</string>
-    <string name="settings_keyboard_off">Ixgħelha fl-issettjar tat-tastiera ta\' Android biex tiddetta f\'kull app.</string>
+    <string name="settings_keyboard_on">Mixgħula. Aqleb it-tastiera f’kull app biex tiddetta mingħajr internet.</string>
+    <string name="settings_keyboard_off">Ixgħelha fl-issettjar tat-tastiera ta’ Android biex tiddetta f’kull app.</string>
     <string name="words_title">Dizzjunarju</string>
     <string name="settings_section_dictation">Dettatura</string>
     <string name="settings_auto_copy">Ikkopja kull dettatura</string>
     <string name="settings_auto_copy_note">Jikkopjaha malli tkun lesta. Il-clipboard jibqa’ fuq dan it-telefon.</string>
     <string name="settings_section_model">Mudell tad-diskors</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_remove_model">Ħassar il-mudell tat-taħdit…</string>
+    <string name="settings_remove_model">Ħassar il-mudell tad-diskors…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d dettatura maħżuna fuq dan it-telefon</item>
         <item quantity="two">%1$d dettaturi maħżuna fuq dan it-telefon</item>
@@ -106,12 +107,12 @@
     <string name="settings_backup_note">Id-dettaturi qatt ma jidħlu fil-backups fil-cloud.</string>
     <string name="settings_clear_all">Ħassar kollox</string>
     <string name="settings_clear_title">Tħassar id-dettaturi kollha?</string>
-    <string name="settings_clear_body">Il-kliem u r-reġistrazzjonijiet kollha maħżuna jitħassru għal dejjem minn dan it-telefon.</string>
-    <string name="settings_remove_model_title">Tneħħi l-mudell tad-diskors?</string>
-    <string name="settings_remove_model_body">Jillibera %1$d MB. Tista\' terġa\' tniżżlu meta trid.</string>
+    <string name="settings_clear_body">Kull dettatura u l-awdjo tagħha jitħassru għal dejjem.</string>
+    <string name="settings_remove_model_title">Tħassar il-mudell tad-diskors?</string>
+    <string name="settings_remove_model_body">Jillibera %1$d MB. Tista’ terġa’ tniżżlu meta trid.</string>
     <string name="settings_section_language">Lingwa tal-app</string>
-    <string name="language_note">Din hija l-lingwa tal-app innifisha. Ma tbiddilx il-lingwa li tiddetta biha.</string>
-    <string name="settings_walkthrough">Erġa’ uri Merħba…</string>
+    <string name="language_note">Ibiddel il-menus u t-tikketti. Il-lingwa li titkellem tintgħaraf waħedha.</string>
+    <string name="settings_walkthrough">Erġa’ ibda l-introduzzjoni…</string>
     <string name="settings_privacy_policy">Politika tal-privatezza</string>
     <string name="settings_licences">Liċenzji tal-kodiċi miftuħ</string>
     <string name="licences_title">Liċenzji</string>
@@ -120,42 +121,42 @@
     <string name="guide_noisy_title">Kmamar storbjużi</string>
     <string name="guide_noisy_body">Qed titkellmu flimkien? Ħalli Voice Lock mitfi. Meta tiddetta waħdek, għallmu l-vuċi tiegħek bi 12-il sekonda ta’ diskors.</string>
     <string name="guide_on_phone_title">Kollox isir fuq dan it-telefon</string>
-    <string name="guide_on_phone_body">Ramble jibdel it-taħdit f’test fuq dan it-telefon. Wara t-tniżżil darba jaħdem fil-modalità ajruplan.</string>
-    <string name="guide_keyboard_title">Tastiera bil-vuċi f\'kull app</string>
-    <string name="guide_keyboard_body">Ixgħel Ramble fl-issettjar tat-tastiera ta\' Android. Aqleb għaliha meta trid tiddetta dritt f\'Telegram, WhatsApp, Slack, Gmail jew fin-noti.</string>
+    <string name="guide_on_phone_body">Ramble jibdel id-diskors f’test fuq dan it-telefon. Wara tniżżil wieħed biss, jaħdem ukoll fil-modalità tal-ajruplan.</string>
+    <string name="guide_keyboard_title">Tastiera bil-vuċi f’kull app</string>
+    <string name="guide_keyboard_body">Ixgħel it-tastiera Ramble fl-issettjar tat-tastiera ta’ Android. Aqleb għaliha kull meta trid tiddetta direttament f’Telegram, WhatsApp, Slack, Gmail jew fin-noti.</string>
     <string name="guide_clean_title">Kliem żejjed imneħħi, kmandi mifhuma</string>
-    <string name="guide_clean_body">Meta titkellem bl-Ingliż jew bir-Russu, il-kliem żejjed u l-kliem li jingħad darbtejn jitneħħew, u xejn ma jinkiteb b\'mod ieħor. Għid “scratch that” biex tirtira s-sentenza ta\' qabel, “new paragraph” biex tibda paragrafu, jew “bullet point” biex tibda punt f\'lista. Bir-Russu, għid “отмени последнее”, “новый абзац” jew “новый пункт”. Pawża twila wara sentenza tibda paragrafu ġdid f\'kull lingwa.</string>
-    <string name="guide_words_title">Agħfas fuq kwalunkwe kelma biex tismagħha</string>
-    <string name="guide_words_body">Kull dettatura żżomm ir-reġistrazzjoni tagħha fuq dan it-telefon sakemm tħassarha. Iftaħ dettatura u agħfas fuq kwalunkwe kelma biex tisma\' r-reġistrazzjoni minn dak il-mument.</string>
+    <string name="guide_clean_body">Meta titkellem bl-Ingliż jew bir-Russu, il-kliem żejjed u r-ripetizzjonijiet jitneħħew u xejn ma jinkiteb b’mod ieħor. Għid “scratch that” biex tirtira l-aħħar sentenza, “new paragraph” għal paragrafu ġdid, jew “bullet point” għal punt f’lista. Bir-Russu, għid “отмени последнее”, “новый абзац” jew “новый пункт”. Pawża twila wara sentenza tibda paragrafu ġdid f’kull lingwa.</string>
+    <string name="guide_words_title">Agħfas kelma biex tismagħha jew tikkoreġiha</string>
+    <string name="guide_words_body">Ir-reġistrazzjoni ta’ dettatura tibqa’ fuq dan it-telefon għaż-żmien li tagħżel f’Issettjar.</string>
     <string name="guide_share_title">Aqsam messaġġi bil-vuċi</string>
-    <string name="guide_share_body">Aqsam messaġġ bil-vuċi jew vidjo minn Telegram, WhatsApp jew Files ma\' Ramble, u l-kliem tiegħu jinkiteb fuq dan it-telefon, mingħajr internet.</string>
-    <string name="guide_dictionary_body">Żid ismijiet, termini u frammenti f’Settings, taħt Dizzjunarju.</string>
+    <string name="guide_share_body">Aqsam messaġġ bil-vuċi jew vidjo minn Telegram, WhatsApp jew Files ma’ Ramble, u l-kliem tiegħu jinkiteb fuq dan it-telefon, mingħajr internet.</string>
+    <string name="guide_dictionary_body">Żid ismijiet, termini u snippets fl-Issettjar, taħt “Dizzjunarju”.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Kompli</string>
     <string name="first_run_step">Pass %1$d minn %2$d</string>
     <string name="first_run_motto">Aħseb b’leħen għoli f’kamra storbjuża.</string>
     <string name="first_run_subtitle">Jaħdem fuq dan it-telefon. M’hemmx bżonn konnessjoni.</string>
-    <string name="first_run_privacy">Ir-reġistrazzjonijiet jibqgħu fuq dan it-telefon.</string>
+    <string name="first_run_privacy">L-awdjo tiegħek jibqa’ fuq dan it-telefon.</string>
     <string name="first_run_get_started">Ibda</string>
     <string name="first_run_download_note">Tniżżil wieħed ta’ %1$d MB. L-ebda kont.</string>
     <string name="first_run_reason_busy">L-ewwel temm jew ikkanċella d-dettatura kurrenti.</string>
     <string name="first_run_try_title">Ipprova.</string>
-    <string name="first_run_try_gesture">Żomm il-buttuna l-ħamra u tkellem. Erħi biex tippawża, tektek biex twaqqaf.</string>
-    <string name="first_run_sign_listening">Qed nisma\'</string>
+    <string name="first_run_try_gesture">Żomm il-buttuna l-ħamra u tkellem. Erħi biex tippawża, agħfas biex twaqqaf.</string>
+    <string name="first_run_sign_listening">Qed nisma’</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Kliem</string>
     <string name="words_tab_snippets">Snippets</string>
     <string name="words_written_placeholder">Iktbu hekk (eż. Kubernetes)</string>
-    <string name="words_spoken_placeholder">Tinstema\' bħala (opzjonali)</string>
+    <string name="words_spoken_placeholder">Tinstema’ bħala (opzjonali, eż. kuber neties)</string>
     <string name="words_add_word">Żid kelma</string>
-    <string name="words_trigger_placeholder">Frażi (eż. il-kalendarju tiegħi)</string>
+    <string name="words_trigger_placeholder">Għid din il-frażi (eż. il-kalendarju tiegħi)</string>
     <string name="words_expansion_placeholder">Daħħal test jew link eżatt</string>
     <string name="words_add_snippet">Żid snippet</string>
-    <string name="words_empty_words">L-ismijiet, l-akronimi u t-termini tal-proġetti li żżid hawn jibqgħu fuq dan it-telefon u jgħinu lil Ramble jiktibhom sew.</string>
-    <string name="words_empty_snippets">Snippet bil-vuċi jibdel frażi qasira li tgħid f\'link, indirizz jew template eżatt.</string>
-    <string name="words_heard_as">Tinstema\' bħala “%1$s”</string>
+    <string name="words_empty_words">Issejvja l-ismijiet u t-termini kif tridhom jinkitbu.</string>
+    <string name="words_empty_snippets">Snippet bil-vuċi jibdel frażi qasira li tgħid f’link, indirizz jew template eżatt.</string>
+    <string name="words_heard_as">Tinstema’ bħala “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
     <string name="words_remove">Neħħi %1$s</string>
 
@@ -170,6 +171,8 @@
     <string name="devices_waiting">Issa wieġeb fuq %1$s.</string>
     <string name="devices_synced">L-aħħar sinkronizzazzjoni: %1$s</string>
     <string name="devices_forget">Insa</string>
+    <string name="devices_network_asks">Android se jistaqsi jekk Ramble jistax isib l-apparati l-oħra tiegħek fuq dan in-netwerk.</string>
+    <string name="devices_network_denied">Ramble m’għandux permess isib l-apparati l-oħra tiegħek. Tista’ tbiddel dan fl-issettjar.</string>
     <string name="devices_no_network">Ramble ma jistax jara n-netwerk tiegħek. Qabbad iż-żewġ apparati mal-istess Wi-Fi u erġa’ pprova.</string>
     <string name="devices_differed">In-numri ma kinux l-istess, għalhekk ma nqasam xejn. Erġa’ pprova.</string>
     <string name="devices_needs_update">Aġġorna Ramble fuq iż-żewġ apparati, imbagħad erġa’ pprova.</string>
@@ -177,10 +180,10 @@
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Agħfas u tkellem</string>
-    <string name="ime_tap_download">Agħfas biex tniżżel il-mudell</string>
+    <string name="ime_tap_download">Agħfas biex tniżżel il-mudell tad-diskors</string>
     <string name="ime_tap_allow_mic">Agħfas biex tippermetti l-mikrofonu</string>
     <string name="ime_next_keyboard">It-tastiera li jmiss</string>
-    <string name="ime_undo">Irtira</string>
+    <string name="ime_undo">Annulla</string>
     <string name="ime_space">Spazju</string>
     <string name="ime_return">Return</string>
     <string name="ime_backspace">Backspace</string>
@@ -190,7 +193,7 @@
     <string name="widget_label">Ramble</string>
     <string name="widget_description">Għafsa waħda biex tiddetta, anke f’kamra storbjuża.</string>
     <string name="notification_channel_recording">Smigħ</string>
-    <string name="notification_recording_title">Qiegħed jisma’</string>
+    <string name="notification_recording_title">Qed nisma’</string>
     <string name="notification_recording_text">Xejn ma joħroġ minn dan it-telefon.</string>
     <string name="notification_recording_text_voice_lock">Voice Lock mixgħul. Xejn ma joħroġ minn dan it-telefon.</string>
 
@@ -198,12 +201,15 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien.</string>
     <string name="settings_voice_lock_learning">Qed jitgħallem leħnek: %1$d minn 12-il sekonda.</string>
-    <string name="settings_voice_lock_reset">Ħassar il-profil tal-leħen</string>
-    <string name="settings_voice_lock_reset_title">Tħassar il-profil tal-leħen tiegħek?</string>
+    <string name="settings_voice_lock_once">Għallem lil Ramble leħnek darba biss. Voice Lock jagħrfu fuq kull mikrofonu.</string>
+    <string name="settings_voice_lock_known">Jaf leħnek</string>
+    <string name="settings_voice_lock_unreadable">Ramble ma jistax jaqra l-profil tal-vuċi tiegħek. Erġa’ għallmu leħnek.</string>
+    <string name="settings_voice_lock_reset">Ħassar il-profil tal-vuċi</string>
+    <string name="settings_voice_lock_reset_title">Tħassar il-profil tal-vuċi tiegħek?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock jintefa sakemm terġa’ tgħallem lil Ramble.</string>
     <string name="settings_block_screenshots">Imblokka l-iscreenshots</string>
     <string name="settings_block_screenshots_note">Iżomm lil Ramble barra wkoll mill-previżjoni tal-apps riċenti.</string>
-    <string name="notice_discarded">Imwarrab · Ħassar l-azzjoni</string>
+    <string name="notice_discarded">Imwarrab</string>
     <string name="stage_headline">Agħfas u tkellem.</string>
     <string name="stage_tap_to_finish">Agħfas biex tispiċċa</string>
     <string name="stage_everyone">Kulħadd hawn</string>
@@ -213,16 +219,17 @@
     <string name="stage_done_seconds">Lest · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock ħalla barra leħen ieħor.</string>
     <string name="history_title">Storja</string>
-    <string name="history_cover_note">It-test hu mgħotti. Agħfas dittatura biex taqraha, jew l-għajn biex turi kollox.</string>
+    <string name="history_cover_note">It-test hu mgħotti. Agħfas dettatura biex taqraha, jew l-għajn biex turi kollox.</string>
     <string name="history_show_text">Uri t-test</string>
-    <string name="history_cover_text">Aħbi t-test</string>
-    <string name="history_covered_label">Dittatura mgħottija</string>
+    <string name="history_cover_text">Għatti t-test</string>
+    <string name="history_covered_label">Dettatura mgħottija</string>
     <string name="history_another_voice">Leħen ieħor</string>
+    <string name="history_until_closed">Hawn biss sakemm tagħlaq Ramble.</string>
     <string name="settings_show_words">Uri l-kliem waqt li nitkellem</string>
-    <string name="settings_show_words_note">Il-kliem ta’ din id-dittatura hekk kif tgħidu.</string>
+    <string name="settings_show_words_note">Il-kliem ta’ din id-dettatura hekk kif tgħidu.</string>
     <string name="settings_cover_history">Għatti t-test fl-Istorja</string>
     <string name="settings_cover_history_note">It-test jibqa’ mgħotti sakemm titolbu.</string>
-    <string name="settings_keep_dictations">Żomm id-dittaturi</string>
+    <string name="settings_keep_dictations">Żomm id-dettaturi</string>
     <string name="keep_forever">Għal dejjem</string>
     <string name="keep_30d">30 jum</string>
     <string name="keep_7d">7 ijiem</string>
@@ -231,28 +238,27 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Għallem lil Ramble leħnek.</string>
-    <string name="teach_body">F’post kwiet, aqra b’leħen għoli sakemm tirrekordja 12-il sekonda ta’ diskors.</string>
+    <string name="teach_body">F’post kwiet, aqra b’leħen għoli sakemm tirreġistra 12-il sekonda ta’ diskors.</string>
     <string name="teach_start">Ibda</string>
     <string name="teach_read_aloud">Aqra dan b’leħen għoli</string>
-    <string name="teach_skip">Aktar tard</string>
+    <string name="teach_skip">Mhux issa</string>
     <string name="teach_done">Voice Lock huwa mixgħul.</string>
     <string name="teach_line_1">Magni tal-kafè, uffiċċji miftuħa u ferroviji ma jdejqunix.</string>
     <string name="teach_line_2">Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.</string>
     <string name="teach_line_3">Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.</string>
     <string name="teach_line_4">Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.</string>
     <string name="teach_too_quiet">Ftit aktar għoli, jew eqreb lejn il-mikrofonu.</string>
-    <string name="teach_too_noisy">Hawn storbju hawn. Erġa’ pprova jew mur f’post aktar kwiet.</string>
+    <string name="teach_too_noisy">Hawn ħafna storbju. Erġa’ pprova jew mur f’post aktar kwiet.</string>
     <string name="teach_another_voice">Ramble sema’ lil xi ħadd ieħor ukoll. Aqra l-linja waħdek.</string>
-    <string name="teach_silence">Ramble ma jistax jismagħek. Iċċekkja l-mikrofonu.</string>
+    <string name="teach_silence">Ramble ma jistax jisimgħek. Iċċekkja l-mikrofonu.</string>
     <string name="teach_mic_denied">Il-mikrofonu huwa mitfi għal Ramble.</string>
     <string name="teach_mic_missing">Ramble ma jistax isib mikrofonu.</string>
     <string name="settings_voice_lock_teach">Għallem</string>
     <string name="settings_voice_lock_teach_again">Erġa’ għallem</string>
     <string name="settings_voice_lock_getting_ready">Qed iħejji Voice Lock…</string>
     <string name="teach_counter">%1$d minn 12 s</string>
-    <string name="settings_voice_lock_active_mic">Mixgħul. Isegwi l-vuċi tiegħek fuq %1$s.</string>
-    <string name="teach_phone_mic">Mikrofonu tat-telefown</string>
-    <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru fis-Settings.</string>
+    <string name="teach_phone_mic">Mikrofonu tat-telefon</string>
+    <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefon u tista’ tħassru fl-Issettjar.</string>
     <string name="action_download">Niżżel</string>
     <string name="first_run_almost_ready">Kważi lest</string>
     <string name="first_run_see_all">Ara dak kollu li jista’ jagħmel Ramble</string>
@@ -266,9 +272,9 @@
     <string name="appearance_system">Sistema</string>
     <string name="appearance_light">Ċara</string>
     <string name="appearance_dark">Skura</string>
-    <string name="word_fix_always">Dejjem iktibha hekk</string>
+    <string name="word_fix_always">Iktibha dejjem hekk</string>
     <string name="walk_not_recording">Mhux qed nirreġistra</string>
-    <string name="ime_paused_in_app">Fuq pawża f’Ramble. Agħfas biex tiftaħ.</string>
+    <string name="ime_paused_in_app">Fil-pawża f’Ramble. Agħfas biex tiftħu.</string>
     <string name="file_shown_once_note">Il-ħoss u l-kliem jitħassru meta tagħlaq din.</string>
     <string name="walk_title">Mixja</string>
     <string name="walk_pause_note">Ma jismax sakemm tkompli.</string>
@@ -277,7 +283,7 @@
     <string name="walk_finish_note">Jieqaf u jikteb il-kliem.</string>
     <string name="moment_flag">Marka</string>
     <string name="flags_count">Marki: %1$d</string>
-    <string name="history_flagged">Bil-marka</string>
+    <string name="history_flagged">Immarkati</string>
     <string name="stats_title">In-numri tiegħek</string>
     <string name="take_parts">Partijiet: %1$d</string>
     <string name="shape_note">It-test oriġinali tiegħek ma jinbidilx.</string>
@@ -290,12 +296,12 @@
     <string name="settings_style">Stil tal-kitba</string>
     <string name="tone_auto">Awtomatiku</string>
     <string name="tone_casual">Informali</string>
-    <string name="tone_literal">Kelma b’kelma</string>
+    <string name="tone_literal">Litterali</string>
     <string name="tone_code">Kodiċi</string>
     <string name="stats_speed">Kliem fil-minuta</string>
     <string name="stats_time_saved">Ħin iffrankat</string>
     <string name="stats_days">Jiem wara xulxin</string>
-    <string name="stats_note">Magħdud fuq dan it-telefon, mingħajr kliemek.</string>
+    <string name="stats_note">Numri biss, miżmuma fuq l-apparati tiegħek.</string>
     <string name="stats_typing">Il-ħin iffrankat huwa mqabbel ma’ tajpjar ta’ %1$s kelma fil-minuta.</string>
     <string name="action_save">Issejvja</string>
     <string name="state_paused">Fil-pawża</string>

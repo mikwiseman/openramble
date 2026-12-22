@@ -50,24 +50,9 @@ public enum AudioInputDevices {
     /// in any process (checked via CoreAudio `kAudioDevicePropertyDeviceIsRunningSomewhere`).
     /// Reads hardware status only; never opens a microphone or captures audio.
     public static func isAnyMicrophoneActive() -> Bool {
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDevices,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(
-            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size
-        ) == noErr, size > 0 else { return false }
-
-        let count = Int(size) / MemoryLayout<AudioDeviceID>.size
-        var ids = [AudioDeviceID](repeating: 0, count: count)
-        guard AudioObjectGetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids
-        ) == noErr else { return false }
-
-        return ids.contains { id in
-            hasInput(id) && isRunningSomewhere(id)
+        // Whether it runs is one read and almost always no, so it comes first.
+        allDeviceIDs().contains { id in
+            isRunningSomewhere(id) && hasInput(id)
         }
     }
 
@@ -86,7 +71,11 @@ public enum AudioInputDevices {
     /// Ramble. Keep nameless clients in the count for the quiet-stop check.
     @available(macOS 14.2, *)
     static func microphoneUsers() -> [String?] {
-        audioProcesses().filter(\.isUsingMicrophone).map(\.bundleID)
+        // The call detector asks this every three seconds. With no microphone
+        // running there is no one to find, and a handful of devices answer
+        // that; the processes are dozens, two reads each.
+        guard isAnyMicrophoneActive() else { return [] }
+        return audioProcesses().filter(\.isUsingMicrophone).map(\.bundleID)
     }
 
     /// Every process playing or listening right now, excluding Ramble.

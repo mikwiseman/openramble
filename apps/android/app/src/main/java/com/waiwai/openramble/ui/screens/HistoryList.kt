@@ -11,9 +11,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,10 +21,10 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,10 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
-import com.waiwai.openramble.ui.components.Menu
-import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
+import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.KeyboardState
 import com.waiwai.openramble.model.Search
 import com.waiwai.openramble.model.SearchFound
@@ -75,14 +76,20 @@ import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.ui.components.BauspielSign
+import com.waiwai.openramble.ui.components.Beside
+import com.waiwai.openramble.ui.components.DismissMark
+import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelCase
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPalette
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.Dispatchers
@@ -100,6 +107,7 @@ internal fun HistoryList(
     ui: DictationUiState,
     takes: List<Take>,
     covers: Boolean,
+    searching: Boolean,
     query: String,
     flaggedOnly: Boolean,
     onToggleFlaggedOnly: () -> Unit,
@@ -158,6 +166,8 @@ internal fun HistoryList(
         TakeRow(
             take = take,
             isCovered = take.voiceLockSuppressed || covers,
+            goesWithTheApp = settingsState.keepDictations == KeepDictations.NEVER &&
+                (take.voiceLockSuppressed || take.state == TakeState.SILENT),
             progress = ui.progressByTakeId[take.id],
             draft = ui.draftsByTakeId[take.id],
             justKept = ui.recentlyKeptTakeId == take.id,
@@ -173,7 +183,7 @@ internal fun HistoryList(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         state = state,
-        contentPadding = PaddingValues(start = pageEdge(20.dp), end = pageEdge(20.dp), top = 8.dp, bottom = bottomRoom + navBottom),
+        contentPadding = PaddingValues(start = pageEdge(), end = pageEdge(), top = 8.dp, bottom = bottomRoom + navBottom),
         modifier = modifier.fillMaxSize(),
     ) {
         if (!asks) {
@@ -190,8 +200,8 @@ internal fun HistoryList(
                         maxLines = 1,
                         modifier = Modifier.weight(1f).align(Alignment.CenterVertically).padding(end = 8.dp),
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
+                        itemVerticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (totalWords > 0) {
@@ -211,19 +221,19 @@ internal fun HistoryList(
                     }
                 }
             }
-            if (keyboardState == KeyboardState.OFF && !settingsState.keyboardCardDismissed) {
+            if (keyboardState == KeyboardState.OFF && !settingsState.keyboardCardDismissed && !searching) {
                 item(key = "keyboard") { KeyboardCard(onDismiss = dictation.settings::dismissKeyboardCard) }
             }
-            if (covers && !settingsState.historyCoverNoteDismissed) {
+            if (covers && !settingsState.historyCoverNoteDismissed && !searching) {
                 item(key = "cover-note") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
                             .background(palette.soft, RoundedCornerShape(Bauspiel.Radius.block))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.history_cover_note),
@@ -231,14 +241,7 @@ internal fun HistoryList(
                             color = palette.grey,
                             modifier = Modifier.weight(1f),
                         )
-                        Icon(
-                            painter = painterResource(R.drawable.bs_ic_close_16),
-                            contentDescription = stringResource(R.string.action_cancel),
-                            tint = palette.grey,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clickable { dictation.settings.dismissHistoryCoverNote() },
-                        )
+                        DismissMark(stringResource(R.string.action_close), dictation.settings::dismissHistoryCoverNote)
                     }
                 }
             }
@@ -272,18 +275,24 @@ internal fun HistoryList(
 @Composable
 private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
     val palette = BauspielPaletteCurrent
-    Text(
-        text = text,
-        style = Bauspiel.Typography.smallLabel.textStyle(),
-        color = if (selected) palette.onInk else palette.ink,
-        maxLines = 1,
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .background(if (selected) palette.ink else palette.soft)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-    )
+            .heightIn(min = Bauspiel.Size.iconBlock)
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            text = text,
+            style = Bauspiel.Typography.smallLabel.textStyle(),
+            color = if (selected) palette.onInk else palette.ink,
+            maxLines = 1,
+        )
+    }
 }
 
 /** Until the voice keyboard is on, says that it exists. */
@@ -296,28 +305,23 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Bauspiel.Radius.pane))
             .background(palette.card)
-            .border(1.dp, palette.divider, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
+            WholeWords(
                 text = stringResource(R.string.keyboard_card_title),
                 style = Bauspiel.Typography.label.textStyle(),
                 color = palette.ink,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                painter = painterResource(R.drawable.bs_ic_close_16),
-                contentDescription = stringResource(R.string.action_cancel),
-                tint = palette.grey,
-                modifier = Modifier.size(20.dp).clickable(onClick = onDismiss),
-            )
+            DismissMark(stringResource(R.string.action_close), onDismiss)
         }
         Text(
             text = stringResource(R.string.keyboard_card_body),
-            style = Bauspiel.Typography.note.textStyle(),
+            style = Bauspiel.Typography.note.balancedStyle(),
             color = palette.grey,
         )
         SoftButton(
@@ -340,11 +344,23 @@ private fun foundWords(hit: SearchHit, palette: BauspielPalette): AnnotatedStrin
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** What became of a dictation, with its sign. */
+@Composable
+private fun State(text: String, color: Color = BauspielPaletteCurrent.ink, sign: (@Composable () -> Unit)? = null) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    sign?.invoke()
+    Text(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = color)
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun TakeRow(
     take: Take,
     isCovered: Boolean,
+    /** With "Never" it is here only to be tried again, or in case Voice Lock was wrong. */
+    goesWithTheApp: Boolean,
     progress: Float?,
     draft: String?,
     justKept: Boolean,
@@ -376,9 +392,11 @@ private fun TakeRow(
                 }
                 .padding(vertical = 14.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // What became of it stands under the time where there is no room beside it.
+            FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -386,49 +404,19 @@ private fun TakeRow(
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
-                if (take.voiceLockSuppressed) {
-                    Text(
-                        text = stringResource(R.string.history_another_voice),
-                        style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
-                        modifier = Modifier
-                            .background(palette.soft, CircleShape)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
+                if (take.voiceLockSuppressed) State(labelResource(R.string.history_another_voice), palette.grey)
                 when (take.state) {
                     TakeState.WRITTEN -> if (justKept) {
-                        SignView(BauspielSign.DONE, size = 14.dp)
-                        Text(
-                            text = labelResource(R.string.state_kept),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
+                        State(labelResource(R.string.state_kept)) { SignView(BauspielSign.DONE, size = 14.dp) }
                     }
-                    TakeState.WRITING -> {
-                        WritingDots(dotSize = 4.dp)
-                        Text(
-                            text = WritingLine.percent(progress)
-                                ?.let { labelResource(R.string.state_writing_progress, it) }
-                                ?: labelResource(R.string.state_writing),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
-                    }
-                    TakeState.SILENT -> {
-                        Text(
-                            text = labelResource(R.string.state_nothing_heard),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.grey,
-                        )
-                    }
-                    TakeState.FAILED -> {
+                    TakeState.WRITING -> State(
+                        WritingLine.percent(progress)
+                            ?.let { labelResource(R.string.state_writing_progress, it) }
+                            ?: labelResource(R.string.state_writing),
+                    ) { WritingDots(dotSize = 4.dp) }
+                    TakeState.SILENT -> State(labelResource(R.string.state_nothing_heard), palette.grey)
+                    TakeState.FAILED -> State(labelResource(R.string.state_not_written)) {
                         SignView(BauspielSign.NEEDS_YOU, size = 14.dp)
-                        Text(
-                            text = labelResource(R.string.state_not_written),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
                     }
                 }
             }
@@ -485,22 +473,30 @@ private fun TakeRow(
                 TakeState.SILENT -> Unit
                 TakeState.FAILED -> {
                     Spacer(Modifier.height(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Beside(
+                        gap = 12.dp,
                         modifier = Modifier.fillMaxWidth(),
+                        words = {
+                            Text(
+                                text = stringResource(Wording.failure(take.failure)),
+                                style = Bauspiel.Typography.note.textStyle(),
+                                color = palette.grey,
+                            )
+                        },
                     ) {
-                        Text(
-                            text = stringResource(Wording.failure(take.failure)),
-                            style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.grey,
-                            modifier = Modifier.weight(1f),
-                        )
                         if (take.audioFileName != null) {
-                            Spacer(Modifier.width(12.dp))
                             SoftButton(text = stringResource(R.string.action_try_again), onClick = onRetry)
                         }
                     }
                 }
+            }
+            if (goesWithTheApp) {
+                Text(
+                    text = stringResource(R.string.history_until_closed),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
 
@@ -509,7 +505,7 @@ private fun TakeRow(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_copy), style = Bauspiel.Typography.body.textStyle(), color = palette.ink) },
                     leadingIcon = {
-                        Icon(painterResource(R.drawable.bs_il_copy), null, tint = palette.ink, modifier = Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.bs_il_copy), null, tint = palette.ink, modifier = Modifier.size(Bauspiel.Size.icon))
                     },
                     onClick = {
                         menuExpanded = false
@@ -520,7 +516,7 @@ private fun TakeRow(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete), style = Bauspiel.Typography.body.textStyle(), color = palette.danger) },
                 leadingIcon = {
-                    Icon(painterResource(R.drawable.bs_il_delete), null, tint = palette.danger, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.bs_il_delete), null, tint = palette.danger, modifier = Modifier.size(Bauspiel.Size.icon))
                 },
                 onClick = {
                     menuExpanded = false

@@ -1,20 +1,20 @@
 package com.waiwai.openramble.ui.screens
 
-import android.app.Activity
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,10 +37,13 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.ProgressBlocks
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
@@ -54,8 +57,6 @@ fun SetupScreen(
     val phase by setup.phase.collectAsState()
     val downloadLabel = stringResource(R.string.setup_download, DownloadPace.megabytes(setup.byteCount))
 
-    KeepScreenOn(phase is ModelPhase.Downloading || phase is ModelPhase.Verifying)
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -63,16 +64,17 @@ fun SetupScreen(
             .background(palette.page)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = pageEdge(), vertical = 16.dp),
     ) {
         Spacer(Modifier.weight(1f))
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.widthIn(max = 320.dp),
         ) {
-            Text(
+            WholeWords(
                 text = labelResource(R.string.home_empty_title),
                 style = Bauspiel.Typography.display.textStyle(),
                 color = palette.ink,
@@ -80,31 +82,38 @@ fun SetupScreen(
             )
             Text(
                 text = stringResource(R.string.setup_note),
-                style = Bauspiel.Typography.note.textStyle(),
+                style = Bauspiel.Typography.note.balancedStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Center,
             )
 
             Spacer(Modifier.height(12.dp))
 
-            ModelProgress(phase)
-            when (phase) {
-                ModelPhase.Absent -> {
-                    InkButton(
-                        text = downloadLabel,
-                        onClick = { setup.download() },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    QuietButton(text = stringResource(R.string.guide_title), onClick = onOpenGuide)
+            // As tall as its tallest state, so that the words above it stay where they are.
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.heightIn(min = 148.dp),
+            ) {
+                ModelProgress(phase)
+                when (phase) {
+                    ModelPhase.Absent -> {
+                        InkButton(
+                            text = downloadLabel,
+                            onClick = { setup.download() },
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        QuietButton(text = stringResource(R.string.guide_title), onClick = onOpenGuide)
+                    }
+                    is ModelPhase.Downloading -> {
+                        QuietButton(text = stringResource(R.string.action_cancel), onClick = { setup.cancelDownload() })
+                    }
+                    is ModelPhase.Failed -> {
+                        Spacer(Modifier.height(4.dp))
+                        InkButton(text = stringResource(R.string.action_try_again), onClick = { setup.download() })
+                    }
+                    ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
                 }
-                is ModelPhase.Downloading -> {
-                    QuietButton(text = stringResource(R.string.action_cancel), onClick = { setup.cancelDownload() })
-                }
-                is ModelPhase.Failed -> {
-                    Spacer(Modifier.height(4.dp))
-                    InkButton(text = stringResource(R.string.action_try_again), onClick = { setup.download() })
-                }
-                ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
             }
         }
 
@@ -150,7 +159,7 @@ fun ModelProgress(
     val textAlign = if (horizontalAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
     Column(
         horizontalAlignment = horizontalAlignment,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
     ) {
         when (phase) {
@@ -160,7 +169,7 @@ fun ModelProgress(
             }
             is ModelPhase.Downloading -> {
                 val fraction = if (phase.total > 0L) phase.received.toFloat() / phase.total.toFloat() else 0f
-                val stalled = pace.isStalled(nowMs)
+                val stalled = phase.waiting || pace.isStalled(nowMs)
                 val eta = if (stalled) {
                     stringResource(R.string.setup_waiting_network)
                 } else {
@@ -198,27 +207,10 @@ fun ModelProgress(
                 SignView(BauspielSign.NEEDS_YOU, size = 24.dp)
                 Text(
                     text = stringResource(Wording.modelFailure(phase.reason)),
-                    style = Bauspiel.Typography.body.textStyle(),
+                    style = Bauspiel.Typography.body.balancedStyle(),
                     color = palette.ink,
                     textAlign = textAlign,
                 )
-            }
-        }
-    }
-}
-
-/** Keeps the screen awake while [active]: a phone that sleeps mid-download pauses it. */
-@Composable
-fun KeepScreenOn(active: Boolean) {
-    val context = LocalContext.current
-    DisposableEffect(active) {
-        val window = (context as? Activity)?.window
-        if (active) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            if (active) {
-                window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
     }

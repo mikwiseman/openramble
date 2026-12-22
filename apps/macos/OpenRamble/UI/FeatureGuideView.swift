@@ -151,8 +151,9 @@ struct FeatureGuideView: View {
 
     private var topicHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PageTitle(selectedTopic.title(), role: Bauspiel.Typography.title)
+            LabelText(selectedTopic.title(), role: Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(selectedTopic.summary())
                 .bauspiel(Bauspiel.Typography.body)
@@ -186,7 +187,7 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Voice Lock"),
                     detail: L10n.tr("Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "mic",
                     title: L10n.tr("Every microphone"),
@@ -204,17 +205,17 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "hand.tap",
                     title: L10n.tr("Hold to talk"),
-                    detail: L10n.tr("Hold %@, speak, and let go. Your words land at the cursor in any app that accepts text.", state.hotkey.title),
+                    detail: L10n.tr("Hold %@, speak, and let go. Your words land at the cursor in any app that accepts text.", state.hotkey.titleInSentence),
                     badge: state.hotkey.shortTitle
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "lock.open",
                     title: L10n.tr("Hands-free mode"),
-                    detail: L10n.tr("Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause.", state.hotkey.title),
+                    detail: L10n.tr("Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause.", state.hotkey.titleInSentence),
                     badge: "\(state.hotkey.shortTitle) ×2"
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "xmark.circle",
                     title: L10n.tr("Cancel anytime"),
@@ -229,13 +230,13 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Live preview and panel placement"),
                     detail: L10n.tr("Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "doc.on.clipboard",
                     title: L10n.tr("Your clipboard comes back"),
                     detail: L10n.tr("Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "tray.and.arrow.down",
                     title: L10n.tr("Auto-copied when no field is focused"),
@@ -250,7 +251,7 @@ struct FeatureGuideView: View {
                     detail: state.lastTakeShortcut.map { L10n.tr("Press %@ from any app to paste the newest dictation.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.lastTakeShortcut?.displayString
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "mic",
                     title: L10n.tr("Instant microphone switcher"),
@@ -275,23 +276,23 @@ struct FeatureGuideView: View {
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 10) {
+                RowLayout {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.tr("Rule-based Clean-up, never AI rewriting"))
                             .bauspiel(Bauspiel.Typography.label, weight: .semibold)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(L10n.tr("Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you."))
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 8)
                     Picker("", selection: $showCleanedExamples) {
                         Text(L10n.tr("You say")).tag(false)
                         Text(L10n.tr("Ramble types")).tag(true)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 210)
+                    .fixedSize()
                     .accessibilityLabel(L10n.tr("Compare spoken words with cleaned output"))
                 }
 
@@ -382,13 +383,13 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Code editors and terminals"),
                     detail: L10n.tr("Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "doc.plaintext",
                     title: L10n.tr("Writing and chat apps"),
                     detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "return",
                     title: L10n.tr("Send prompts to Claude Code or Codex by voice"),
@@ -401,6 +402,7 @@ struct FeatureGuideView: View {
                     Text(L10n.tr("On-device Edit Mode"))
                         .font(.sectionTitle)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
                     StatusPill(
                         title: state.isOnDeviceIntelligenceAvailable
@@ -422,7 +424,7 @@ struct FeatureGuideView: View {
                     badge: state.editSelectionShortcut?.displayString
                 )
                 if let shortcut = state.editSelectionShortcut {
-                    BlockDivider(inset: 44)
+                    BlockDivider(inset: BlockDivider.words)
                     GuideFeatureRow(
                         symbol: "checkmark.seal",
                         title: L10n.tr("Regular dictation never uses an AI writer"),
@@ -444,7 +446,7 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Teach names, products, and acronyms"),
                     detail: L10n.tr("Add how a word sounds and how to spell it in Settings under Dictionary. Ramble shares your spellings with the speech model while it listens, so names come out right the first time. Common developer terms are already built in.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "pencil.and.outline",
                     title: L10n.tr("Optional learning from your edits"),
@@ -458,13 +460,13 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Expand short spoken triggers"),
                     detail: L10n.tr("Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "arrow.triangle.2.circlepath",
                     title: L10n.tr("Your devices"),
                     detail: L10n.tr("The dictionary and your numbers stay the same on all of them, over your own network, without the internet.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "sparkles",
                     title: L10n.tr("Personalize automatically with AI"),
@@ -485,13 +487,13 @@ struct FeatureGuideView: View {
                     detail: state.recordingShortcut.map { L10n.tr("Press %@ from any app, or choose Start recording in the menu bar, to capture your microphone and what your Mac plays. Ramble transcribes while you record and labels You and Others.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.recordingShortcut?.displayString
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "person.2",
                     title: L10n.tr("Speaker identification and saved speakers"),
                     detail: L10n.mac("A small speaker model, downloaded with the speech model, tells voices apart on this Mac.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "phone.badge.waveform",
                     title: L10n.tr("Optional call banner and summaries"),
@@ -506,7 +508,7 @@ struct FeatureGuideView: View {
                     detail: state.screenRecordingShortcut.map { L10n.tr("Press %@ to record a display with optional audio and a movable camera bubble. Ramble saves a local MP4 video alongside the audio and transcript with zero uploads.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.screenRecordingShortcut?.displayString
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "books.vertical",
                     title: L10n.mac("History, audio files, and Spotlight"),
@@ -525,9 +527,9 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "globe",
                     title: L10n.tr("25 European languages detected automatically"),
-                    detail: L10n.tr("Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself.")
+                    detail: L10n.tr("Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "character.textbox",
                     title: L10n.tr("Optional Hebrew model"),
@@ -541,16 +543,16 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Install the openramble CLI"),
                     detail: L10n.tr("In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "doc.on.doc",
                     title: L10n.tr("Use transcripts with Antigravity, Claude Code, and Codex"),
                     detail: L10n.tr("Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask.")
                 )
-                BlockDivider(inset: 44)
+                BlockDivider(inset: BlockDivider.words)
                 BlockCell {
                     AIQuickConnectRow()
-                        .padding(.leading, 34)
+                        .padding(.leading, BlockDivider.words - 16)
                 }
             }
 
@@ -680,6 +682,7 @@ private struct GuideTopicRow: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isSelected)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
         .accessibilityLabel("\(index). \(topic.title())")
+        .accessibilityInputLabels([topic.title()])
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -693,6 +696,7 @@ private struct GuideCard<Content: View>: View {
             Text(title)
                 .font(.sectionTitle)
                 .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 8)

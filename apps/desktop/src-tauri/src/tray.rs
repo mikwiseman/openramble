@@ -51,7 +51,7 @@ impl TrayMemory {
     ) -> TrayState {
         match block {
             Block::Take {
-                mark: Mark::Recording,
+                mark: Mark::Recording | Mark::HandsFree,
                 ..
             } => {
                 self.microphone_missing = false;
@@ -61,7 +61,7 @@ impl TrayMemory {
                 ending: Ending::NoMicrophone,
             } => self.microphone_missing = true,
             Block::Ending {
-                ending: Ending::Failed,
+                ending: Ending::Failed | Ending::FailedHeld,
             } => self.last_failed = true,
             Block::Ending {
                 ending: Ending::Pasted | Ending::Copied | Ending::Kept | Ending::NothingToInsert,
@@ -70,7 +70,7 @@ impl TrayMemory {
         }
         match block {
             Block::Take {
-                mark: Mark::Recording,
+                mark: Mark::Recording | Mark::HandsFree,
                 ..
             } => TrayState::Listening,
             _ if recording_meeting => TrayState::Recording,
@@ -434,6 +434,7 @@ mod tests {
         assert_eq!(state(&Block::Hidden), TrayState::Ready);
         assert_eq!(state(&take(Mark::Starting)), TrayState::TurningOn);
         assert_eq!(state(&take(Mark::Recording)), TrayState::Listening);
+        assert_eq!(state(&take(Mark::HandsFree)), TrayState::Listening);
         assert_eq!(state(&take(Mark::Working)), TrayState::Writing);
         assert_eq!(
             TrayMemory::default().state_with_meeting(&Block::Hidden, true, true),
@@ -567,7 +568,7 @@ mod tests {
         );
         assert_eq!(
             tip("ru", TrayState::Listening, true, false),
-            "Ramble: слушаю"
+            "Ramble: слушает"
         );
         assert_eq!(
             tip("ru", TrayState::NeedsYou, false, false),

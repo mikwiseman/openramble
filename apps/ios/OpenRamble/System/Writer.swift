@@ -219,8 +219,10 @@ actor Writer {
     /// interrupted, or a take written again. Passing `maxSegmentSeconds` caps
     /// every piece the engine is given, cut at pauses as the file is read
     /// (used by the Share Extension under tight memory headroom).
+    /// `isDictation` raises a quiet voice as while a take is spoken.
     func write(
         fileURL: URL,
+        isDictation: Bool = false,
         polish: Polish,
         speakerConditioning: SpeakerConditioning? = nil,
         maxSegmentSeconds: Int? = nil,
@@ -238,6 +240,7 @@ actor Writer {
         }
         let heard = try await transcriber.transcribeTimed(
             fileURL: fileURL,
+            isDictation: isDictation,
             speakerConditioning: speakerConditioning,
             onProgress: onProgress
         )

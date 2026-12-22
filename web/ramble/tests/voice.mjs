@@ -7,10 +7,7 @@ import { readFile } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 
 const path = process.argv[2];
-const { instance } = await WebAssembly.instantiate(await readFile(new URL("../dist/ramble_web.wasm", import.meta.url)));
-const { memory, ramble_model, ramble_answer } = instance.exports;
-const length = ramble_model();
-const [address, , sum] = new TextDecoder().decode(new Uint8Array(memory.buffer, ramble_answer(), length)).split("\n");
+const { model: { address, sum } } = JSON.parse(await readFile(new URL("../dist/page.json", import.meta.url), "utf8"));
 
 if (!existsSync(path)) {
   const answer = await fetch(address);

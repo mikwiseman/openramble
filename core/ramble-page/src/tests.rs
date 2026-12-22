@@ -60,6 +60,24 @@ fn what_was_said_is_there_without_scripts() {
 }
 
 #[test]
+fn a_recording_without_a_name_is_called_by_its_moment() {
+    let mut page = recording();
+    page.title = " ".into();
+    let shown = render(&page).before;
+    assert!(shown.contains("<title>Today · 2 min</title>"));
+    assert!(
+        shown.contains("<h1 dir=\"auto\">Today · 2 min</h1>\n<div class=\"when\"><span></span>")
+    );
+    page.when.clear();
+    assert!(render(&page).before.contains("<title>Ramble</title>"));
+}
+
+#[test]
+fn marks_that_cannot_be_seen_do_not_reach_the_page() {
+    assert_eq!(escape("a\u{0}\u{7}\u{1b}b\tc\nd"), "ab\tc\nd");
+}
+
+#[test]
 fn someone_who_goes_on_talking_gets_a_new_time() {
     let mut long = recording();
     long.lines = (0..12)
@@ -90,10 +108,12 @@ fn the_page_asks_no_server_for_anything() {
     full.sound = Some("audio/mp4".into());
     let page = render(&full).with(b"sound");
     for reach in [
-        "http:", "https:", "url(\"", "@import", "import(", "fetch(", "src=\"", "<link",
+        "http:", "https:", "url(\"", "@import", "import(", "fetch(", "<link",
     ] {
         assert!(!page.contains(reach), "{reach}");
     }
+    // The one thing with an address is the sound, and that is in the page.
+    assert_eq!(page.replace("src=\"data:", "").matches("src=").count(), 0);
     let policy = between(&page, "Content-Security-Policy\" content=\"", "\">");
     assert!(policy.starts_with("default-src 'none'; "));
     // The policy allows exactly the two blocks that are there.
@@ -102,6 +122,9 @@ fn the_page_asks_no_server_for_anything() {
     assert!(policy.contains(&format!("style-src {};", hash(style))));
     assert!(policy.contains(&format!("script-src {};", hash(script))));
     assert!(!script.lines().any(|line| line.starts_with("import ")));
+    // A browser hashes the blocks with line feeds only, wherever it was built.
+    assert!(!style.contains('\r') && !script.contains('\r'));
+    assert_eq!(unix("one\r\ntwo\rthree\n"), "one\ntwo\nthree\n");
 }
 
 #[test]
@@ -110,10 +133,12 @@ fn the_sound_lies_in_the_page() {
     assert!(!render(&full).with(&[]).contains("class=\"play\""));
     full.sound = Some("audio/mp4".into());
     let page = render(&full);
+    // A plain player, which works where a page may not run scripts.
     assert!(page.with(b"sound").contains(
-        "<script type=\"text/plain\" id=\"sound\" data-kind=\"audio/mp4\">c291bmQ=</script>"
+        "<audio id=\"sound\" controls preload=\"none\" src=\"data:audio/mp4;base64,c291bmQ=\"></audio>"
     ));
     assert!(page.before.contains("class=\"play\""));
+    assert!(page.before.contains("media-src data: blob:;"));
 }
 
 #[test]
@@ -123,6 +148,10 @@ fn the_field_has_a_reed_for_every_slice() {
     assert_eq!(list.split(',').count(), REEDS_IN_FIELD);
     assert_eq!(slices(&[0, 0, 255]), [0, 0, 1000]);
     assert_eq!(slices(&[]), Vec::<u32>::new());
+    assert_eq!(slices(&[0, 100, 4, 50]), [0, 1000, 2, 250]);
+    // A soft voice is drawn, alone and beside a loud one.
+    assert_eq!(slices(&[0, 2, 4]), [0, 250, 1000]);
+    assert_eq!(slices(&[2, 255]), [1, 1000]);
 
     let mut silent = recording();
     silent.loudness = vec![0; 1200];
@@ -146,6 +175,9 @@ fn a_file_name_fits_every_system() {
     assert_eq!(file_name("Планёрка…"), "Планёрка….html");
     assert_eq!(file_name(" .. "), "Ramble.html");
     assert_eq!(file_name(&"я".repeat(300)).chars().count(), 85);
+    assert!(file_name(&"🌾".repeat(300)).len() <= 245, "bytes count");
+    // "Call exe.html" must not read as "Call lmth.exe".
+    assert_eq!(file_name("Call \u{202e}exe"), "Call exe.html");
 }
 
 #[test]
@@ -206,7 +238,7 @@ fn the_colours_are_the_ones_of_the_apps() {
     let tokens = include_str!("../../../apps/desktop/ui/tokens.css");
     let (light, dark) = tokens.split_once(":root.dark {").expect("a dark side");
     let (own_light, own_dark) = STYLE
-        .split_once("@media (prefers-color-scheme: dark)")
+        .split_once("@media screen and (prefers-color-scheme: dark)")
         .expect("a dark side");
     for (own, theirs) in [(own_light, light), (between(own_dark, "{", "}"), dark)] {
         let mut known = 0;

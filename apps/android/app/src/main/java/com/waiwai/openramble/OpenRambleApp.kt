@@ -16,6 +16,9 @@ import com.waiwai.openramble.model.RambleStatsStore
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
+import com.waiwai.openramble.system.DictationWidgetProvider
+import com.waiwai.openramble.system.LocalNetwork
+import com.waiwai.openramble.system.ModelDownloadJob
 import com.waiwai.openramble.system.Nearby
 import com.waiwai.openramble.system.SystemBonjour
 import kotlinx.coroutines.CoroutineScope
@@ -25,34 +28,39 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.concurrent.Executors
 
 class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = AppSettings(app)
     val engine = SpeechEngine()
-    val takeStore = TakeStore(File(app.filesDir, "takes"))
-    val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
+
+    /** One thread for the files. The numbers and the dictionary are read first, so they are there when the list is. */
+    private val disk = Executors.newSingleThreadExecutor()
+    val statsStore: RambleStatsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"), disk) { devices.touched() }
     lateinit var dictation: DictationController
         private set
 
-    val wordBook: WordBook = WordBook(File(app.filesDir, "words/words.json")) { _, _ ->
-        if (::dictation.isInitialized) {
-            dictation.syncVocabulary()
-            devices.touched()
-        }
+    val wordBook: WordBook = WordBook(File(app.filesDir, "words/words.json"), disk) { _, _ ->
+        dictation.syncVocabulary()
+        devices.touched()
     }
+    val takeStore = TakeStore(File(app.filesDir, "takes"), disk, disk)
 
     /** The person's other devices, with the same dictionary and numbers. */
-    val devices = Devices(
+    val devices: Devices = Devices(
         file = File(app.filesDir, "devices/devices.json"),
         name = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL,
         wordBook = wordBook,
         stats = statsStore,
-    ) { tell -> Nearby({ lines -> SystemBonjour(app, lines) }, tell) }
+    ) { tell ->
+        check(LocalNetwork.isAllowed(app)) { "the person has not allowed it" }
+        Nearby({ lines -> SystemBonjour(app, lines) }, tell)
+    }
 
     /** What was said on all devices of this person. */
     val numbers: StateFlow<RambleStats> = combine(statsStore.stats, devices.others) { own, others -> own + others }
@@ -92,9 +100,16 @@ class AppContainer(app: Application) {
             onReadyChanged = { file -> dictation.onModelReady(file) },
             speakerManifest = speakerManifest,
             previousManifests = previousManifests,
+            keeper = ModelDownloadJob.Keeper(app),
         )
         startup = scope.launch { modelSetup.refresh() }
-        scope.launch { statsStore.stats.drop(1).collect { devices.touched() } }
+        dictation.opening = startup
+        dictation.writeWhatWasCutOff()
+        scope.launch {
+            combine(dictation.ui, settings.state, dictation.keptVoices) { ui, chosen, voices ->
+                Triple(ui.isRecording, chosen.voiceLockEnabled, voices.isKnown)
+            }.distinctUntilChanged().collect { DictationWidgetProvider.refresh(app) }
+        }
     }
 
     fun importAudioUri(uri: Uri) {

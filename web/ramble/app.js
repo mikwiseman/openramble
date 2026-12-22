@@ -5,25 +5,35 @@
 import { grow } from "./field.js";
 import { words } from "./l10n.mjs";
 import { listen, read } from "./microphone.js";
+import { begun, keeps } from "./model.js";
 
 const el = (id) => document.getElementById(id);
 const paper = el("paper");
 const record = el("record");
 const pick = el("shape");
 const KEEP = "ramble-text";
+/** Beside it, the words that a shape was made from. */
+const ASIDE = "ramble-first";
 /** A press shorter than this starts a dictation that goes on by itself. */
 const TAP = 400;
 const RECIPES = ["bullets", "actionItems", "spec", "email", "post"];
 
+const facts = async (how) => (await fetch(new URL("./page.json", import.meta.url), how)).json();
+const { languages, right, model, build } = await facts();
 const say = words(await language());
+/** How much of the model has come. */
+let come = await begun(model);
+/** This window has a place for files. */
+const lasting = await keeps();
 document.documentElement.lang = say.language;
 document.documentElement.dir = say.direction;
 say.paint(document);
+document.title = say.say("web.title");
+document.querySelector("meta[name=description]").content = say.say("web.private");
 // The site has a page in each of these languages, and the English one at its root.
-if (say.language !== "en") el("get-app").href += say.language;
+if (say.language !== "en") for (const link of document.querySelectorAll(".home")) link.href += say.language;
 
 async function language() {
-  const { languages, right } = await (await fetch(new URL("./words/languages.json", import.meta.url))).json();
   const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages].filter(Boolean);
   // Hebrew has an old name too, and some browsers still give it.
   const found = wanted.map((tag) => tag.toLowerCase().split("-")[0].replace(/^iw$/, "he")).find((tag) => languages.includes(tag)) ?? "en";
@@ -38,18 +48,51 @@ const asked = new Map();
 let desk = null;
 let count = 0;
 
+/**
+ * Starts worker.js. A worker that comes from a file has no policy but what its
+ * server sends with it. One that comes from here has this page's own, so the
+ * sound and the words are held by it too.
+ */
+function work() {
+  const script = new Blob([`import ${JSON.stringify(new URL("./worker.js", import.meta.url))};`], { type: "text/javascript" });
+  const worker = new Worker(URL.createObjectURL(script), { type: "module" });
+  // Its file did not come, or something in it went wrong for good.
+  const gone = () => { if (worker === desk) lose(); };
+  worker.onerror = worker.onmessageerror = gone;
+  // Its first word says that the file is here. A server may never answer.
+  const silence = setTimeout(gone, 60_000);
+  worker.onmessage = (news) => {
+    clearTimeout(silence);
+    answered(news);
+  };
+  return worker;
+}
+
+/** Lets the desk go with everything that is open on it. The next question starts another. */
+function lose() {
+  desk?.terminate();
+  desk = null;
+  const open = [...asked.values()];
+  asked.clear();
+  if (stage === "ready") stop(new Error("the desk is gone"));
+  for (const { failed } of open) failed(new Error("the desk is gone"));
+}
+
 /** Asks worker.js for something and waits for the answer. */
-function ask(job, details = {}, { move = [], piece } = {}) {
+function ask(job, details = {}, piece) {
   return new Promise((done, failed) => {
     const id = (count += 1);
     asked.set(id, { done, failed, piece });
-    desk.postMessage({ id, job, ...details }, move);
+    desk ??= work();
+    desk.postMessage({ id, job, ...details });
   });
 }
 
 function answered({ data }) {
   if (data.what === "received") return received(data);
   const waiting = asked.get(data.id);
+  // The last word of a desk that was let go.
+  if (!waiting) return;
   if (data.what === "piece") return waiting.piece?.(data.part);
   asked.delete(data.id);
   if (data.what === "done") waiting.done(data.answer);
@@ -60,40 +103,62 @@ function answered({ data }) {
 
 /** opening, away, coming, ready, stopped; or old and phone, where it never comes. */
 let stage = "opening";
-let size = 0;
-let come = 0;
 let waiting = false;
+/** What went wrong, when the page has stopped: the id of its words. */
 let trouble = "";
+const TROUBLES = { connection: "web.unreached", busy: "web.busy", damaged: "web.damaged", full: "web.full", memory: "web.memory" };
 
 const field = grow(el("field"), { size: "stage", seed: 7 });
 const meadow = grow(el("meadow"), { size: "stage", seed: 7, hears: false });
 
+let painting = 0;
 function received(news) {
   come = news.received;
   waiting = news.waiting;
-  paint();
+  // A fast line brings hundreds of pieces a second.
+  painting ||= requestAnimationFrame(() => {
+    painting = 0;
+    paint();
+  });
 }
 
 async function bring() {
   stage = "coming";
   trouble = "";
   paint();
-  // So that the browser does not drop the model when the disk gets full.
-  navigator.storage.persist?.().catch(() => {});
   try {
-    await ask("bring");
+    await ask("bring", { model });
     stage = "ready";
+    // What could not be written before is written now.
+    for (const again of el("failed").querySelectorAll("li:not(.by-hand) button")) again.click();
   } catch (error) {
-    stage = "stopped";
-    trouble =
-      error.kind === "full" ? say.say("web.full", { size: say.size(size) })
-      : error.kind === "connection" ? say.say("voice.stalled")
-      : error.kind === "damaged" ? say.say("voice.damaged", { reason: "SHA-256" })
-      : say.say("download.failed", { detail: error.message });
-    // The words that were already said wait on, and are asked for again.
+    stop(error);
+    // Any other trouble is the desk's own, and it would have it again.
+    if (!["connection", "busy", "damaged", "full"].includes(error.kind)) lose();
   }
   paint();
 }
+
+/** Says why there is no model. Words that were already said wait on, and are asked for again. */
+function stop({ kind }) {
+  stage = "stopped";
+  trouble = TROUBLES[kind] ?? "web.broken";
+  paint();
+}
+
+/**
+ * Asks for the model when a person wants it, which may be long after the page
+ * was opened. The site can have a new page by then, and an old page does not
+ * know a new engine: the page starts again, unless sound would be lost.
+ */
+async function get() {
+  const now = await facts({ cache: "no-cache", signal: AbortSignal.timeout(5000) }).catch(() => ({ build }));
+  // A second press, or a recording that was tried again, was quicker.
+  if (stage !== "away" && stage !== "stopped") return;
+  if (now.build !== build && !unwritten()) location.reload();
+  else bring();
+}
+addEventListener("online", () => { if (trouble === TROUBLES.connection) bring(); });
 
 // ---- dictations -----------------------------------------------------------------
 
@@ -103,25 +168,39 @@ let ear = null;
 let began = 0;
 let press = 0;
 let wish = "";
+/** The next press came while the microphone was still closing. */
+let next = false;
+/** The browser is asking the person for the microphone. */
+let asking = false;
 /** Sound whose words are still to come. */
 const takes = new Set();
+/** There is sound that would be lost with the page. */
+const unwritten = () => phase === "live" || phase === "stopping" || takes.size > 0 || el("failed").children.length > 0;
 
 async function begin() {
+  if (phase === "stopping") next = true;
   if (phase !== "idle") return;
   phase = "starting";
   wish = "";
+  asking = false;
+  note("");
   paint();
+  // Firefox before 131 does not know this question.
+  navigator.permissions?.query({ name: "microphone" }).then(({ state }) => { asking = state === "prompt"; tell(); }, () => {});
   try {
     ear = await listen();
   } catch (error) {
     phase = "idle";
     paint();
-    note(say.label(error.name === "NotAllowedError" ? "take.microphonePermission" : "take.noMicrophone"));
+    note(error.name === "NotAllowedError" ? say.say("web.blocked") : say.label("take.noMicrophone"));
     return;
   }
   phase = "live";
   began = performance.now();
-  ear.lost(finish);
+  ear.lost(() => {
+    finish();
+    note(say.label("take.noMicrophone"));
+  });
   paint();
   meter();
   if (wish === "finish") finish();
@@ -130,15 +209,24 @@ async function begin() {
 /** Stops listening and has the words written. */
 async function finish() {
   if (phase === "starting") wish = "finish";
+  if (phase === "stopping") next = false;
   if (phase !== "live") return;
   phase = "stopping";
   paint();
   const heard = await ear.stop();
   ear = null;
   phase = "idle";
-  // A touch of the button is not a dictation.
-  if (heard.sound.length < heard.rate * 0.3) return paint();
-  write({ ...heard, dictated: true });
+  // A touch of the button is not a dictation. Nor is it one when the key is
+  // let go to answer the browser, which asks for the microphone.
+  if (heard.sound.length >= heard.rate * 0.3) {
+    write({ ...heard, dictated: true });
+  } else {
+    paint();
+    if (!asking) note(say.say("web.silence"));
+  }
+  if (!next) return;
+  next = false;
+  begin();
 }
 
 /** Has the sound of `take` turned into words on the page. The sound stays until they are there. */
@@ -148,20 +236,32 @@ async function write(take) {
   paint();
   try {
     const { sound, rate, dictated } = take;
-    const text = await ask("hear", { sound, rate, dictated }, { piece: (part) => { take.part = part; paint(); } });
+    const text = await ask("hear", { sound, rate, dictated }, (part) => {
+      // After the last piece the words are here in a moment.
+      if (part < 1) take.part = part;
+      paint();
+    });
     takes.delete(take);
     if (text) put(text);
     paint();
-    if (!text) note(say.say("take.nothingToInsert"));
+    if (!text) note(say.say("web.silence"));
   } catch {
     takes.delete(take);
-    keepForAnotherTry(take);
+    // The engine broke on this very sound, and may be broken for the next one
+    // too: another one starts. It hears this again only when a hand asks, or a
+    // sound that breaks every engine would go round for ever.
+    const broke = stage === "ready";
+    keepForAnotherTry(take, broke && lasting);
+    if (broke) lose();
+    // Elsewhere the model has to be downloaded again, and a person says when.
+    if (broke && lasting) bring();
     paint();
   }
 }
 
-function keepForAnotherTry(take) {
+function keepForAnotherTry(take, byHand) {
   const row = document.createElement("li");
+  row.classList.toggle("by-hand", byHand);
   const text = document.createElement("span");
   text.textContent = say.say("web.failed");
   const again = document.createElement("button");
@@ -176,61 +276,116 @@ function keepForAnotherTry(take) {
   el("failed").append(row);
 }
 
+/** Writes the words of one file after another. A long one takes seconds to read, and that is seen too. */
 async function open(files) {
+  // What was said of the last file is not for these.
+  note("");
   for (const file of files) {
+    const take = { dictated: false };
+    takes.add(take);
+    paint();
     try {
-      write({ ...(await read(file)), dictated: false });
+      Object.assign(take, await read(file));
     } catch {
+      takes.delete(take);
+      paint();
       note(say.say("web.unreadable"));
+      continue;
     }
+    await write(take);
   }
 }
 
 function meter() {
   if (phase !== "live") return;
-  field.level(ear.level());
+  const level = ear.level();
+  field.level(level);
   tell();
-  requestAnimationFrame(meter);
+  // While no voice is heard the reeds only breathe, and need no more than this.
+  if (level < 0.01) setTimeout(meter, 50);
+  else requestAnimationFrame(meter);
 }
 
 // ---- the sheet ------------------------------------------------------------------
 
 /** The words before they were given a shape, while nobody has changed them since. */
 let plain = null;
+/** The same words, once somebody has: Undo puts them back above the others. */
+let first = "";
+/** What was cleared last. Words that come later do not take it away. */
 let cleared = "";
+const together = (...parts) => parts.filter(Boolean).join("\n\n");
 
 function keep() {
   try {
     if (paper.value) localStorage.setItem(KEEP, paper.value);
     else localStorage.removeItem(KEEP);
+    if (paper.value && (first || plain !== null)) localStorage.setItem(ASIDE, JSON.stringify({ first, plain, recipe: pick.value }));
+    else localStorage.removeItem(ASIDE);
   } catch {
     // A private window keeps nothing. The words are on the page.
   }
 }
 
+/** Has on the page what this browser keeps of it. */
+function recall() {
+  let aside = null;
+  try {
+    paper.value = localStorage.getItem(KEEP) ?? "";
+    aside = JSON.parse(localStorage.getItem(ASIDE));
+  } catch {
+    // A private window has nothing to bring back.
+  }
+  ({ first, plain, recipe: pick.value } = aside ?? { first: "", plain: null, recipe: "" });
+}
+
+/** Adds words at the end. Whoever is writing in the middle stays there. */
 function put(text) {
-  const before = paper.value.trimEnd();
-  paper.value = before ? `${before}\n\n${text}` : text;
+  const typing = document.activeElement === paper;
+  // New words go to the ones that were said, not to the shape that was made of them.
+  if (plain !== null && !typing) {
+    paper.value = plain;
+    plain = null;
+  }
+  const end = (typing ? paper.value : paper.value.trimEnd()).length;
+  paper.setRangeText(end ? `\n\n${text}` : text, end, paper.value.length, typing ? "preserve" : "end");
   changed();
-  scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  el("heard").textContent = text;
+  if (!typing) scrollTo(0, document.body.scrollHeight);
 }
 
 function changed() {
+  if (plain !== null) first = together(first, plain);
   plain = null;
-  el("shape").value = "";
-  cleared = "";
+  pick.value = "";
   keep();
   paint();
 }
 
 async function shape(recipe) {
-  plain ??= paper.value;
-  const from = plain;
-  paper.value = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }) : from;
-  if (!recipe) plain = null;
+  const seen = paper.value;
+  const from = plain ?? seen;
+  const shaped = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }).catch(() => null) : from;
+  // New words came meanwhile, or somebody changed these, or wants another shape.
+  if (paper.value !== seen || pick.value !== recipe) return;
+  paper.value = shaped ?? from;
+  plain = recipe && shaped !== null ? from : null;
+  if (shaped === null) {
+    pick.value = "";
+    note(say.say("web.broken"));
+  }
   keep();
   paint();
 }
+
+// Another tab has written, or cleared: both show the same words.
+addEventListener("storage", (event) => {
+  // No key: everything of this site was cleared.
+  if (event.key !== null && event.key !== KEEP && event.key !== ASIDE) return;
+  if (event.key === null) cleared = "";
+  recall();
+  paint();
+});
 
 /** Where the browser does not size a text field by its words. */
 function fit() {
@@ -238,17 +393,18 @@ function fit() {
   paper.style.height = "auto";
   paper.style.height = `${paper.scrollHeight}px`;
 }
+addEventListener("resize", () => { if (paper.value) fit(); });
 
 // ---- what is seen ---------------------------------------------------------------
 
 let noted = "";
 let noteEnds = 0;
 
-/** Says one thing for a few seconds. */
+/** Says one thing for a while, or until the next dictation. */
 function note(text) {
   noted = text;
   clearTimeout(noteEnds);
-  noteEnds = setTimeout(() => { noted = ""; tell(); }, 6000);
+  noteEnds = setTimeout(() => { noted = ""; tell(); }, 10_000);
   tell();
 }
 
@@ -257,17 +413,31 @@ function clock() {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** What is going on, and how far it is. */
+function news() {
+  if (phase === "live") return [say.label("take.listening"), clock()];
+  if (phase === "starting") return [say.label(asking ? "take.microphonePermission" : "take.starting")];
+  if (phase === "stopping") return [say.label("take.writing")];
+  if (noted) return [noted];
+  if (stage === "coming" && paper.value) {
+    // Beside the words of an earlier visit this line says how far the model is.
+    if (come >= model.size) return [say.label("try.almostReady")];
+    return [say.label(waiting ? "voice.stalled" : "meetings.waitingForModel"), say.progress(come, model.size)];
+  }
+  if (takes.size && stage !== "ready") return [say.label("meetings.waitingForModel")];
+  if (takes.size) {
+    const [{ part }] = takes;
+    return [say.label("take.writing"), part ? say.number(part, { style: "percent" }) : ""];
+  }
+  if (stage === "ready" && paper.value && document.activeElement !== paper) return [say.say("stage.headline", { key: say.label("web.space") })];
+  return [""];
+}
+
 function tell() {
-  const writing = [...takes][0];
-  const line =
-    phase === "live" ? `${say.label("take.listening")} · ${clock()}`
-    : phase === "starting" ? say.label("take.starting")
-    : noted ? noted
-    : takes.size && stage !== "ready" ? say.label("meetings.waitingForModel")
-    : takes.size ? `${say.label("take.writing")}${writing?.part ? ` · ${say.number(writing.part, { style: "percent" })}` : ""}`
-    : stage === "ready" && paper.value && document.activeElement !== paper ? say.say("stage.headline", { key: say.label("web.space") })
-    : "";
-  if (el("status").textContent !== line) el("status").textContent = line;
+  const [doing, far = ""] = news();
+  // A screen reader says what is going on once, and does not count along.
+  if (el("doing").textContent !== doing) el("doing").textContent = doing;
+  if (el("far").textContent !== far) el("far").textContent = far;
 }
 
 function show(node, seen) {
@@ -279,59 +449,69 @@ function paint() {
   const written = Boolean(paper.value);
   show(el("sheet"), written);
   // The words of an earlier visit are here before the model is.
-  show(el("hello"), stage !== "opening" && !(written && stage === "ready"));
+  const talks = stage === "ready" || stage === "coming";
+  show(el("hello"), stage !== "opening" && !(written && talks));
   pick.options[0].textContent = say.label(plain === null ? "shape.title" : "shape.original");
   if (written) fit();
 
   const headline = el("headline");
-  if (stage === "ready") {
+  if (talks) {
     const key = Object.assign(document.createElement("kbd"), { className: "key", textContent: say.label("web.space") });
     say.into(headline, "stage.headline", { key });
   } else {
-    headline.textContent = say.say(stage === "old" ? "web.old" : stage === "phone" ? "web.phone" : "welcome.gesture");
+    headline.textContent = say.say(stage === "old" ? "web.old" : "welcome.gesture");
   }
-  el("lead").textContent = stage === "old" || stage === "phone" ? "" : say.say("web.private");
+  el("lead").textContent = stage === "old" ? "" : say.say(stage === "phone" ? "web.phone" : "web.private");
   show(el("download"), stage === "away");
   show(el("again"), stage === "stopped");
+  el("again").textContent = say.label(trouble === TROUBLES.damaged ? "voice.download" : "voice.retry");
+  show(el("the-app"), stage === "old");
+  show(el("get-app"), stage !== "old" && stage !== "phone");
   show(el("app-store"), stage === "phone" && !/Android/.test(navigator.userAgent));
   show(el("google-play"), stage === "phone" && /Android/.test(navigator.userAgent));
-  show(el("choose"), stage === "ready" && !cleared);
-  show(el("undo"), !written && Boolean(cleared));
+  show(el("choose"), stage === "ready" && !cleared && !first);
+  show(el("undo"), !written && Boolean(cleared || first));
+  show(el("restore"), Boolean(cleared || first));
   el("small").textContent =
-    stage === "away" ? say.say("wizard.downloadNote", { size: say.size(size) })
-    : stage === "coming" && come >= size ? say.label("try.almostReady")
-    : stage === "coming" ? say.say(waiting ? "voice.stalledProgress" : "web.coming", { progress: say.progress(come, size) })
-    : stage === "stopped" ? trouble
+    stage === "away" ? say.say(lasting ? "web.model" : "web.storage", { size: say.size(model.size) })
+    : stage === "coming" && come >= model.size ? say.label("try.almostReady")
+    : stage === "coming" ? say.say(waiting ? "voice.stalledProgress" : "web.coming", { progress: say.progress(come, model.size) })
+    : stage === "stopped" ? say.say(trouble, { size: say.size(model.size) })
     : "";
 
-  const writing = takes.size > 0 && stage === "ready";
+  // The field is the whole page while it writes. When that takes long, the
+  // words that are here already come back, and nobody who writes there loses them.
+  const [take] = takes;
+  const writing = Boolean(take) && stage === "ready" && !(written && (take.part || document.activeElement === paper));
   document.body.classList.toggle("busy", phase !== "idle" || writing);
   document.body.classList.toggle("written", written);
   record.dataset.phase = phase === "live" || phase === "starting" ? "live" : "idle";
-  show(record, stage === "ready" || stage === "coming");
-  record.setAttribute("aria-label", say.label(phase === "live" ? "meetings.stop" : "nav.dictate"));
+  // What is being said goes on, whatever happens to the desk.
+  show(record, talks || phase !== "idle");
+  record.setAttribute("aria-label", say.label(phase === "live" || phase === "starting" ? "meetings.stop" : "nav.dictate"));
   field.phase(phase === "live" ? "listening" : writing ? "writing" : "resting");
   // A picture that nobody sees does not move.
   if (written) meadow.clear();
-  else meadow.phase(phase === "idle" && !writing ? "listening" : "paused");
+  else meadow.phase(phase === "idle" && !writing && !alone ? "listening" : "paused");
   tell();
 }
 
 // ---- hands ----------------------------------------------------------------------
 
-function down() {
+// By the clock of the hand: the page may be busy when it hears of it.
+function down({ timeStamp }) {
   if (record.hidden) return;
-  if (phase === "live") {
+  if (phase === "idle" || phase === "stopping") {
+    press = timeStamp;
+    begin();
+  } else {
     press = 0;
     finish();
-  } else {
-    press = performance.now();
-    begin();
   }
 }
-function up() {
+function up({ timeStamp }) {
   if (!press) return;
-  const held = performance.now() - press;
+  const held = timeStamp - press;
   press = 0;
   if (held >= TAP) finish();
 }
@@ -339,16 +519,30 @@ function up() {
 record.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   record.setPointerCapture(event.pointerId);
-  down();
+  down(event);
 });
 for (const event of ["pointerup", "pointercancel"]) record.addEventListener(event, up);
 // A screen reader presses without a pointer.
 record.addEventListener("click", (event) => {
   if (event.detail === 0 && event.pointerType !== "mouse") {
-    down();
+    down(event);
     press = 0;
   }
 });
+
+// The reeds come to rest a minute after the last hand: a page that is left
+// open costs nothing.
+let alone = false;
+let leaving = 0;
+function stir() {
+  clearTimeout(leaving);
+  leaving = setTimeout(() => { alone = true; paint(); }, 60_000);
+  if (!alone) return;
+  alone = false;
+  paint();
+}
+for (const event of ["pointermove", "pointerdown", "keydown", "focus"]) addEventListener(event, stir);
+stir();
 
 // A hand strokes the reeds of the empty page.
 let hand = null;
@@ -363,18 +557,22 @@ addEventListener("keydown", (event) => {
   if (event.key === "Escape") paper.blur();
   if (event.code !== "Space" || event.ctrlKey || event.altKey || event.metaKey || types(event.target)) return;
   event.preventDefault();
-  if (!event.repeat) down();
+  if (!event.repeat) down(event);
 });
 addEventListener("keyup", (event) => {
   if (event.code !== "Space" || types(event.target)) return;
   event.preventDefault();
-  up();
+  up(event);
 });
 // The key is let go in another window: nobody would hear of it.
 addEventListener("blur", up);
 
-el("download").onclick = bring;
-el("again").onclick = bring;
+el("download").onclick = () => {
+  // So that the browser does not drop the model when the disk gets full.
+  if (lasting) navigator.storage.persist?.().catch(() => {});
+  get();
+};
+el("again").onclick = get;
 el("choose").onclick = () => el("file").click();
 el("file").onchange = ({ target }) => {
   open([...target.files]);
@@ -407,14 +605,15 @@ el("copy").onclick = async () => {
   setTimeout(() => { el("copy").textContent = say.label("history.copy"); }, 1600);
 };
 el("clear").onclick = () => {
-  const words = plain ?? paper.value;
-  paper.value = "";
+  cleared = together(first, plain ?? paper.value);
+  paper.value = first = "";
+  plain = null;
   changed();
-  cleared = words;
-  paint();
 };
-el("undo").onclick = () => {
-  paper.value = cleared;
+for (const undo of [el("undo"), el("restore")]) undo.onclick = () => {
+  paper.value = together(cleared, first, plain ?? paper.value);
+  cleared = first = "";
+  plain = null;
   changed();
 };
 pick.append(new Option(say.label("shape.title"), "", true), ...RECIPES.map((recipe) => new Option(say.label(`shape.${recipe}`), recipe)));
@@ -426,34 +625,56 @@ pick.onchange = () => {
   if (clicked) pick.blur();
 };
 
-addEventListener("beforeunload", (event) => { if (phase === "live" || takes.size || el("failed").children.length) event.preventDefault(); });
+// Safari can keep the engine's memory for every page that a tab has left, more
+// than 500 MB each time. So the desk goes while the page is still here, as soon
+// as it is being left, and ends the engine's threads first.
+function leave() {
+  const left = new Int32Array(new SharedArrayBuffer(4));
+  desk.postMessage({ job: "leave", left });
+  return left;
+}
+addEventListener("beforeunload", (event) => {
+  if (unwritten()) return event.preventDefault();
+  // A window that keeps no files has the model nowhere else.
+  if (!desk || stage !== "ready" || !lasting) return;
+  leave();
+  const old = desk;
+  desk = null;
+  // Whoever stops the browser on its way stays here.
+  setTimeout(() => {
+    old.terminate();
+    bring();
+  }, 3000);
+});
+// What was still busy has this moment, and none once this handler returns.
+addEventListener("pagehide", () => {
+  if (!desk) return;
+  const left = leave();
+  const end = performance.now() + 100;
+  while (!Atomics.load(left, 0) && performance.now() < end);
+});
+// A page that comes back from its history starts again, but not without what was said.
+addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted) return;
+  if (!unwritten()) return location.reload();
+  lose();
+  bring();
+});
 
 // ---- the beginning ---------------------------------------------------------------
 
 const phone = navigator.userAgentData?.mobile ?? (/iPhone|iPad|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1));
 const SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
 
-try {
-  paper.value = localStorage.getItem(KEEP) ?? "";
-} catch {
-  // A private window has nothing to bring back.
-}
+recall();
 if (phone) {
   stage = "phone";
-} else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !navigator.storage?.getDirectory || !WebAssembly.validate(new Uint8Array(SIMD))) {
+} else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !WebAssembly.validate(new Uint8Array(SIMD))) {
   stage = "old";
+} else if (come) {
+  // The model is here. Or a part of it is, and the rest was asked for.
+  bring();
 } else {
-  desk = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-  desk.onmessage = answered;
-  try {
-    const here = await ask("begin");
-    ({ size, begun: come } = here);
-    stage = here.ready ? "ready" : "away";
-    // A download that was cut short goes on by itself: it was asked for.
-    if (!here.ready && come) bring();
-  } catch (error) {
-    stage = "stopped";
-    trouble = say.say("download.failed", { detail: error.message });
-  }
+  stage = "away";
 }
 paint();

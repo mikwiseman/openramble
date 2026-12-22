@@ -99,6 +99,7 @@ public struct FileTranscriber: Sendable {
 
     func transcribe(chunks: FileAudioChunks, generation: Int,
                     speakerConditioning: SpeakerConditioning? = nil,
+                    quiet: QuietTake? = nil,
                     progress: @Sendable (Double, Double) -> Void = { _, _ in },
                     onUpdate: (@Sendable (FileTranscriptionProgress) -> Void)? = nil) async throws -> FileTranscript {
         var joiner = TimedTranscriptJoiner()
@@ -114,7 +115,8 @@ public struct FileTranscriber: Sendable {
             // The CPU prepares only the next fragment while the GPU runs.
             async let following = chunks.next()
             let chunkCond = speakerConditioning?.sliced(startSample: chunk.startFrame, endSample: chunk.endFrame)
-            let result = try await decode(chunk.samples, generation: generation, speakerConditioning: chunkCond)
+            let samples = quiet?.raised(chunk.samples) ?? chunk.samples
+            let result = try await decode(samples, generation: generation, speakerConditioning: chunkCond)
             decodedChunks += 1
             allConditioned = allConditioned && result.usedSpeakerConditioning
             let beforeCount = joiner.words.count

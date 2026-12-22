@@ -64,6 +64,7 @@ struct DevicesContent: View {
         .background { NeutralSurface() }
         .navigationBarTitleDisplayMode(.inline)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: view)
+        .announces(view.asking.map { String(localized: Self.words($0)) } ?? problem.map { String(localized: $0) })
     }
 
     private var note: some View {
@@ -119,12 +120,16 @@ struct DevicesContent: View {
         .padding(.vertical, 12)
     }
 
+    private static func words(_ asking: DevicesView.Asking) -> LocalizedStringResource {
+        asking.waits
+            ? "Now answer on \(isolated(asking.name))."
+            : "Does \(isolated(asking.name)) show the same number?"
+    }
+
     /// Six digits, the same on both screens, and the one question about them.
     private func question(_ asking: DevicesView.Asking) -> some View {
         VStack(spacing: 24) {
-            Text(asking.waits
-                ? "Now answer on \(Self.isolated(asking.name))."
-                : "Does \(Self.isolated(asking.name)) show the same number?")
+            Text(Self.words(asking))
                 .typeset(Bauspiel.Typography.body)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -135,9 +140,9 @@ struct DevicesContent: View {
                 // One digit after another, not "four hundred and eighty-two thousand".
                 .accessibilityLabel(asking.digits.map(String.init).joined(separator: " "))
             if !asking.waits {
-                HStack(spacing: 12) {
-                    Button("No") { tell(.compared(same: false)) }.buttonStyle(SoftButtonStyle(wide: true))
-                    Button("Yes, the same") { tell(.compared(same: true)) }.buttonStyle(.inkWide)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { answers }
+                    VStack(spacing: 12) { answers }
                 }
             }
         }
@@ -146,7 +151,12 @@ struct DevicesContent: View {
         .padding(.top, 24)
     }
 
-    private var problem: LocalizedStringKey? {
+    @ViewBuilder private var answers: some View {
+        Button("No") { tell(.compared(same: false)) }.buttonStyle(SoftButtonStyle(wide: true))
+        Button("Yes, the same") { tell(.compared(same: true)) }.buttonStyle(.inkWide)
+    }
+
+    private var problem: LocalizedStringResource? {
         if isRefused, view.adding || !view.devices.isEmpty {
             return "Allow Ramble to use your local network in Settings."
         }
@@ -159,7 +169,7 @@ struct DevicesContent: View {
         }
     }
 
-    private func trouble(_ words: LocalizedStringKey) -> some View {
+    private func trouble(_ words: LocalizedStringResource) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 SignView(sign: .needsYou, size: 16)

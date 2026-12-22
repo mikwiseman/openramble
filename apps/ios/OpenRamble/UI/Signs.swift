@@ -163,7 +163,7 @@ struct WritingStatus: View {
         HStack(spacing: 8) {
             SignView(sign: .writing, size: 16)
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .typeset(Bauspiel.Typography.labelCompact)
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
         .accessibilityElement(children: .combine)

@@ -6,6 +6,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(TakeStore.self) private var store
+    @Environment(Dictation.self) private var dictation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isSceneCaptured) private var isSceneCaptured
@@ -48,6 +49,12 @@ struct RootView: View {
         .tint(Bauspiel.Palette.ink)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: setup.isReady)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: showingWalkthrough)
+        // Never into an open microphone: it would be written down.
+        .announces(dictation.phase == .idle ? store.saveFailure : nil)
+        // During the first run the page stays, and the voice may be learned.
+        .onChange(of: setup.isReady) {
+            if !showingWalkthrough { AccessibilityNotification.ScreenChanged().post() }
+        }
         .onAppear {
             showingWalkthrough = IOSOnboardingPolicy.shouldShowWalkthrough(
                 completed: onboardingCompleted,

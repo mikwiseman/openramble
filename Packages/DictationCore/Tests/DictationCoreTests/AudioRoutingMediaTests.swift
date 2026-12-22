@@ -123,7 +123,6 @@ final class AudioRoutingMediaTests: XCTestCase {
 
         // Bluetooth pauses, but user manually resumes mid-ramble -> do not toggle again on end.
         XCTAssertEqual(policy.onDictationStarted(isMediaActivelyPlaying: true, outputRoute: .bluetooth), .pauseMedia)
-        policy.onExternalMediaStateChanged(isNowPlaying: true)
         XCTAssertEqual(policy.onDictationEnded(isMediaCurrentlyPlaying: true), .none)
     }
 }

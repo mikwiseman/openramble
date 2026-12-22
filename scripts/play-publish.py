@@ -16,12 +16,10 @@ import json
 import os
 import pathlib
 import re
+import struct
 import sys
 import urllib.error
 import urllib.request
-
-from google.auth.transport.requests import Request
-from google.oauth2 import service_account
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STORE = ROOT / "apps/android/store"
@@ -31,7 +29,30 @@ BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications
 UPLOAD_BASE = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
 
 
+def check_store(listing: dict, skip_listing: bool) -> None:
+    """Stops before the upload when Google Play would refuse the texts or the pictures."""
+    wrong = []
+    limits = {"releaseNotesEnUs": 500}
+    if not skip_listing:
+        limits |= {"title": 30, "shortDescription": 80, "fullDescription": 4000}
+    for name, limit in limits.items():
+        if len(listing[name]) > limit:
+            wrong.append(f"{name} has {len(listing[name])} characters, the limit is {limit}")
+    shots = [] if skip_listing else sorted((STORE / "screenshots").glob("*.png"))
+    if not skip_listing and not 2 <= len(shots) <= 8:
+        wrong.append(f"{len(shots)} screenshots, Google Play takes 2 to 8")
+    for shot in shots:
+        width, height = struct.unpack(">II", shot.read_bytes()[16:24])
+        if min(width, height) < 320 or max(width, height) > min(3840, 2.3 * min(width, height)):
+            wrong.append(f"{shot.name} is {width}x{height}: no side under 320 or over 3840, none more than 2.3 times the other")
+    if wrong:
+        raise SystemExit("Google Play would refuse this:\n  " + "\n  ".join(wrong))
+
+
 def get_token() -> str:
+    from google.auth.transport.requests import Request
+    from google.oauth2 import service_account
+
     creds = service_account.Credentials.from_service_account_file(
         str(SA_PATH),
         scopes=["https://www.googleapis.com/auth/androidpublisher"],
@@ -92,6 +113,7 @@ def main() -> int:
 
     listing = json.loads((STORE / "listing.json").read_text())
     pkg = listing["packageName"]
+    check_store(listing, args.skip_listing)
     if not AAB.exists():
         raise SystemExit(f"Missing signed AAB: {AAB}. Run ./scripts/build-android-release.sh first.")
 

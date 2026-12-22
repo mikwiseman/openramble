@@ -15,6 +15,9 @@ object Continuation {
      * With [segmentAudio] the sound of the new part joins the take's own, so the whole take can be
      * played and recognized again. When it cannot be joined nothing changes and the result is
      * `null`: the new part then stays a take of its own.
+     *
+     * The sound is copied whole, so this is not for the thread that draws, and not for two parts at once.
+     * What the person corrects in the take meanwhile is kept.
      */
     fun append(
         store: TakeStore,
@@ -50,26 +53,28 @@ object Continuation {
             f.copy(offsetMs = baseMs + f.offsetMs.coerceAtLeast(0L))
         }
 
-        val baseText = existing.cleanVerbatimText().trim()
-        val mergedText = if (baseText.isEmpty()) cleanSegment else "$baseText\n\n$cleanSegment"
-        val mergedFlags = MomentFlags.sorted(existing.flags + rebasedFlags)
-        val groupId = existing.rambleGroupId ?: existing.id
-
+        if (store.take(takeId) == null) {
+            // Deleted while the sound was joined.
+            joined?.delete()
+            return null
+        }
         store.update(takeId) { current ->
+            val baseText = current.cleanVerbatimText().trim()
+            val mergedText = if (baseText.isEmpty()) cleanSegment else "$baseText\n\n$cleanSegment"
             current.copy(
-                rambleGroupId = groupId,
+                rambleGroupId = current.rambleGroupId ?: current.id,
                 segmentCount = current.segmentCount + 1,
                 audioFileName = joined?.name ?: current.audioFileName,
                 durationSec = baseSec + segmentDurationSec.coerceAtLeast(0.0),
                 text = mergedText,
                 rawVerbatimText = mergedText,
                 words = current.words + rebasedWords,
-                flags = mergedFlags,
+                flags = MomentFlags.sorted(current.flags + rebasedFlags),
                 state = TakeState.WRITTEN,
                 failure = null,
             )
         }
-        if (joined != null) before?.delete()
+        if (joined != null) before?.let(store::deleteLater)
         return store.take(takeId)
     }
 }

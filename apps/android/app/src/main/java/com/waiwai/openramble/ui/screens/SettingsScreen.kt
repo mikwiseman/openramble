@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +39,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,17 +46,22 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.BuildConfig
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.AppSettings
+import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DownloadPace
-import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelPhase
@@ -67,12 +71,16 @@ import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.BauspielSwitch
+import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.DangerButton
-import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.Menu
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.isolated
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -89,7 +97,7 @@ fun SettingsScreen(
     onOpenDevices: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenGuide: () -> Unit,
-    onOpenVoiceLockTeaching: (Boolean) -> Unit,
+    onOpenVoiceLockTeaching: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
@@ -100,9 +108,9 @@ fun SettingsScreen(
     val words by dictation.wordBook.entries.collectAsState()
     val snippets by dictation.wordBook.snippets.collectAsState()
     val takes by dictation.store.takes.collectAsState()
-    val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
-    val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
+    val voices by dictation.keptVoices.collectAsState()
     val speakerDownloading by modelSetup.speakerDownloading.collectAsState()
+    val speakerFailure = modelSetup.speakerFailure.collectAsState().value
     val activeManifest by modelSetup.activeManifest.collectAsState()
     val upgradeAvailable by modelSetup.upgradeAvailable.collectAsState()
     val upgradePhase by modelSetup.upgradePhase.collectAsState()
@@ -113,7 +121,6 @@ fun SettingsScreen(
     val megabytes = DownloadPace.megabytes(activeManifest.totalBytes + modelSetup.speakerByteCount)
     val upgradeMegabytes = DownloadPace.megabytes(modelSetup.manifest.totalBytes)
 
-    KeepScreenOn(upgradePhase is ModelPhase.Downloading || upgradePhase is ModelPhase.Verifying)
 
     val imm = remember { context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager }
     var imeEnabled by remember {
@@ -132,93 +139,51 @@ fun SettingsScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = onBack,
-            )
-            Text(
-                text = labelResource(R.string.settings_title),
-                style = Bauspiel.Typography.title.textStyle(),
-                color = palette.ink,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp),
-            )
-        }
+        PageBar(onBack) { PageTitle(labelResource(R.string.settings_title)) }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = PAGE_EDGE),
         ) {
-            val activeMicProfile = dictation.voiceLock.expectedProfile(dictation.activeInputDeviceUid)
-            val activeMicReady = activeMicProfile?.isReady == true
-            val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
-            val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
             val voiceLockStatus = when {
                 speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
-                !dictation.voiceLockModelReady -> null
-                hasOtherMicOnly -> stringResource(R.string.teach_title)
-                // The row above already carries the Voice Lock note; repeating it
-                // under the divider said the same sentence twice.
-                !state.voiceLockEnabled -> null
-                activeMicReady -> stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)
-                else -> {
-                    val learned = (activeMicProfile?.enrolledSeconds ?: 0.0)
-                        .coerceIn(0.0, 12.0)
-                        .toInt()
-                    stringResource(R.string.settings_voice_lock_learning, learned)
-                }
+                speakerFailure != null -> stringResource(Wording.modelFailure(speakerFailure))
+                voices.unreadable -> stringResource(R.string.settings_voice_lock_unreadable)
+                voices.isKnown -> stringResource(R.string.settings_voice_lock_known)
+                state.voiceLockEnabled && dictation.voiceLockModelReady -> stringResource(
+                    R.string.settings_voice_lock_learning,
+                    voices.begunSeconds(dictation.activeInputDeviceUid).coerceIn(0.0, 12.0).toInt(),
+                )
+                else -> stringResource(R.string.settings_voice_lock_once)
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             SettingsCard {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = state.voiceLockEnabled,
-                            role = Role.Switch,
-                            onValueChange = { settings.setVoiceLockEnabled(it) },
+                ToggleRow(
+                    title = stringResource(R.string.settings_voice_lock),
+                    note = stringResource(R.string.settings_voice_lock_note),
+                    checked = state.voiceLockEnabled,
+                    onCheckedChange = { settings.setVoiceLockEnabled(it) },
+                )
+                Beside(
+                    gap = 12.dp,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 12.dp),
+                    words = {
+                        Text(
+                            text = voiceLockStatus,
+                            style = Bauspiel.Typography.note.textStyle(),
+                            color = palette.grey,
                         )
-                        .padding(horizontal = ROW_EDGE, vertical = 12.dp),
+                    },
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.bs_ic_voice_lock),
-                        contentDescription = null,
-                        tint = palette.ink,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    RowText(stringResource(R.string.settings_voice_lock), stringResource(R.string.settings_voice_lock_note))
-                    BauspielSwitch(checked = state.voiceLockEnabled)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 10.dp),
-                ) {
-                    Text(
-                        text = voiceLockStatus ?: micDisplayName,
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                        modifier = Modifier.weight(1f),
-                    )
                     if (dictation.voiceLockModelReady) {
                         SoftButton(
                             text = stringResource(
-                                if (activeMicReady) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
+                                if (voices.isKnown) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
                             ),
-                            onClick = { onOpenVoiceLockTeaching(activeMicReady) },
+                            onClick = onOpenVoiceLockTeaching,
                         )
                     } else if (!speakerDownloading) {
                         SoftButton(
@@ -227,7 +192,7 @@ fun SettingsScreen(
                         )
                     }
                 }
-                if (voiceLockProfile != null) {
+                if (!voices.isEmpty) {
                     DeleteRow(stringResource(R.string.settings_voice_lock_reset)) { confirmResetVoiceLock = true }
                 }
             }
@@ -275,7 +240,7 @@ fun SettingsScreen(
                         stringResource(R.string.settings_keyboard_name),
                         stringResource(if (imeEnabled) R.string.settings_keyboard_on else R.string.settings_keyboard_off),
                     )
-                    if (imeEnabled) SignView(BauspielSign.DONE, size = 18.dp) else Chevron()
+                    if (imeEnabled) SignView(BauspielSign.DONE, size = Bauspiel.Size.icon) else Chevron()
                 }
             }
 
@@ -374,7 +339,7 @@ fun SettingsScreen(
                 NavRow(
                     title = stringResource(R.string.settings_privacy_policy),
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble#privacy"))
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble/blob/main/docs/privacy.md"))
                         runCatching { context.startActivity(intent) }
                     },
                 )
@@ -542,7 +507,7 @@ private fun SettingsCard(rows: @Composable () -> Unit) {
 private fun RowScope.RowText(title: String, note: String) {
     val palette = BauspielPaletteCurrent
     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-        Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
+        WholeWords(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
         Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
     }
 }
@@ -604,19 +569,15 @@ private fun NavRow(
             .clickable(onClick = onClick)
             .padding(horizontal = ROW_EDGE, vertical = 14.dp),
     ) {
-        Text(
-            text = title,
-            style = Bauspiel.Typography.body.textStyle(),
-            color = palette.ink,
-            modifier = Modifier.weight(1f),
-        )
-        if (trailing != null) {
-            Text(
-                text = trailing,
-                style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
-                modifier = Modifier.padding(end = 8.dp),
-            )
+        Beside(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            words = {
+                WholeWords(title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
+            },
+        ) {
+            if (trailing != null) {
+                Text(text = trailing, style = Bauspiel.Typography.meta.textStyle(), color = palette.grey)
+            }
         }
         Chevron()
     }
@@ -649,35 +610,49 @@ private fun <T> ChoiceRow(
                 .clickable { expanded = true }
                 .padding(horizontal = ROW_EDGE, vertical = 14.dp),
         ) {
-            Text(
-                text = stringResource(title),
-                style = Bauspiel.Typography.body.textStyle(),
-                color = palette.ink,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(label(selected)),
-                style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
-                modifier = Modifier.padding(end = 8.dp),
-            )
+            Beside(
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                words = {
+                    Text(
+                        text = stringResource(title),
+                        style = Bauspiel.Typography.body.textStyle(),
+                        color = palette.ink,
+                    )
+                },
+            ) {
+                Text(
+                    text = stringResource(label(selected)),
+                    style = Bauspiel.Typography.meta.textStyle(),
+                    color = palette.grey,
+                )
+            }
             Chevron()
         }
-        Menu(expanded = expanded, onDismiss = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(label(option)),
-                            style = Bauspiel.Typography.body.textStyle(),
-                            color = palette.ink,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
+        // It opens under the value it changes. Anchor and menu are equally wide, so both edges agree.
+        val width = 220.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = ROW_EDGE / 2).width(width)) {
+            Menu(expanded = expanded, onDismiss = { expanded = false }, modifier = Modifier.width(width)) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(label(option)),
+                                style = Bauspiel.Typography.body.textStyle(),
+                                color = palette.ink,
+                            )
+                        },
+                        trailingIcon = if (option == selected) {
+                            { Icon(painterResource(R.drawable.bs_il_check), null, tint = palette.ink, modifier = Modifier.size(Bauspiel.Size.icon)) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.semantics { this.selected = option == selected },
+                        onClick = {
+                            expanded = false
+                            onSelect(option)
+                        },
+                    )
+                }
             }
         }
     }

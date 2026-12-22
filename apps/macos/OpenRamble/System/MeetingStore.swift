@@ -1,3 +1,4 @@
+import AVFAudio
 import DictationAudio
 import DictationCore
 import Foundation
@@ -120,6 +121,31 @@ public struct MeetingStore: Sendable {
 
     public func metadata(for id: UUID) -> MeetingRecordingMetadata? {
         read(MeetingRecordingMetadata.self, at: directory(for: id).appending(path: Self.metadataFileName))
+            ?? rebuiltMetadata(for: id)
+    }
+
+    /// For sound whose description is damaged or gone. The recording is there
+    /// and plays, so it is listed by its date and its length.
+    private func rebuiltMetadata(for id: UUID) -> MeetingRecordingMetadata? {
+        guard let audio = audioURL(for: id) else { return nil }
+        let raw = rawAudioURL(for: id)
+        let compressed = raw == nil ? try? AVAudioFile(forReading: audio) : nil
+        let hasVideo = videoURL(for: id) != nil
+        return MeetingRecordingMetadata(
+            id: id,
+            startedAt: (try? audio.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .now,
+            duration: raw.map { Double(MeetingWriter.frameCount(at: $0)) / Double(MeetingWriter.sampleRate) }
+                ?? compressed.map { Double($0.length) / $0.fileFormat.sampleRate } ?? 0,
+            // Read as one voice, a call would lose the other side's words.
+            systemAudio: SystemAudioSummary(
+                wasRequested: transcript(for: id)?.utterances.contains { $0.channel == .system } ?? false
+            ),
+            endReason: .stoppedByUser,
+            // The raw sound goes once its transcript is complete.
+            transcriptionState: transcript(for: id) == nil ? .none : raw == nil ? .complete : .partial,
+            captureKind: hasVideo ? .screen : .audio,
+            videoFileName: hasVideo ? Self.videoFileName : nil
+        )
     }
 
     public func transcript(for id: UUID) -> MeetingTranscript? {

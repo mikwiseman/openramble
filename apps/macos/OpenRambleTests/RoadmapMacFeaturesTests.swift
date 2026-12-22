@@ -221,6 +221,26 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 4. #6 Zero-Config Git Repo Context (@file + Spoken Shell Idioms)
 
+    /// Three switches left Settings after 0.65. Whoever had turned one off
+    /// keeps it off: the names in a project, above all, were not to be read.
+    func testASwitchThatLeftSettingsStaysOffForWhoeverTurnedItOff() async throws {
+        let repo = harness.root.appending(path: "Repo", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: repo.appending(path: ".git"), withIntermediateDirectories: true)
+        try Data().write(to: repo.appending(path: "KestrelRouter.swift"))
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 1, localizedName: "Terminal")
+        let state = harness.makeState()
+        await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
+        XCTAssertNotNil(state.activeRepoContext)
+        XCTAssertTrue(state.audioRoutingPolicy.protectBluetoothA2DP)
+        XCTAssertTrue(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+
+        for key in ["useRepoContext", "protectBluetoothA2DP", "formatSpokenShellIdioms"] { harness.defaults.set(false, forKey: key) }
+        await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
+        XCTAssertNil(state.activeRepoContext)
+        XCTAssertFalse(state.audioRoutingPolicy.protectBluetoothA2DP)
+        XCTAssertFalse(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+    }
+
     func testRepoContextScannerDynamicVocabAtFileAndShellIdioms() async throws {
         let repoDir = harness.root.appending(path: "sample-repo", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: repoDir.appending(path: ".git", directoryHint: .isDirectory), withIntermediateDirectories: true)
@@ -570,7 +590,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
         let entry = HistoryEntry(date: Date(), text: "Привет мир", audioFileName: nil)
         await state.translateHistoryEntryAsync(entry, to: "en")
-        XCTAssertEqual(state.translatedTexts[entry.id], "[en] Привет мир")
+        XCTAssertEqual(state.translations[entry.id], AppState.Translation(text: "[en] Привет мир", language: "en"))
         XCTAssertNil(state.shapeProblem)
 
         // Unavailable OS / language pack surfaces clean offline message
@@ -999,6 +1019,21 @@ final class RoadmapMacFeaturesTests: XCTestCase {
             fallbackTarget: "en"
         )
         XCTAssertEqual(hebrew.languageCode?.identifier, "he")
+    }
+
+    /// Every permission poll asks for the monitors again. While no button is
+    /// chosen, that must not cost a question to the system each time.
+    func testHardwareTriggersAskTheSystemNothingAtRest() {
+        var questions = 0
+        let controller = HardwareTriggerController(defaults: harness.defaults, isTrusted: {
+            questions += 1
+            return false
+        })
+        for _ in 0..<5 { controller.startMonitoringIfNeeded(accessibilityTrusted: true) }
+        XCTAssertEqual(questions, 0)
+
+        controller.setBluetoothClickerEnabled(true)
+        XCTAssertEqual(questions, 1, "a chosen button is started, and for that the system is asked")
     }
 
     func testHardwareClickerIgnoresKeyRepeatsAndModifierChords() throws {

@@ -935,6 +935,9 @@ struct OverlayView: View {
                     KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown)
                         .accessibilityHidden(true)
                 }
+                if let resumeKey = content.resumeKey {
+                    KeyCap(title: resumeKey).accessibilityHidden(true)
+                }
             }
             .padding(.horizontal, 16)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
@@ -946,13 +949,14 @@ struct OverlayView: View {
                     .padding(.horizontal, 16)
                     .accessibilityHidden(true)
 
-                Text(preview)
-                    .bauspiel(Bauspiel.Typography.wordsSmall)
-                    .lineLimit(2)
-                    .truncationMode(.head)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 16)
+                LastLines(margin: 16) {
+                    Text(preview)
+                    Text(verbatim: "–\n–").hidden()
+                    Text(verbatim: "…").foregroundStyle(Bauspiel.Palette.grey).accessibilityHidden(true)
+                }
+                .bauspiel(Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .clipped()
                     .padding(.top, 8)
                     .padding(.bottom, 12)
             }
@@ -1024,7 +1028,6 @@ struct OverlayView: View {
                         Text(detail)
                             .bauspiel(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.secondary)
-                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1093,6 +1096,8 @@ struct OverlayView: View {
                             showsAllWaitingWords = true
                         }
                         .buttonStyle(QuietButtonStyle())
+                        // Its word starts where the words above it start.
+                        .padding(.leading, -Bauspiel.Size.quietPadding)
                     }
                 }
             }
@@ -1165,5 +1170,33 @@ struct OverlayView: View {
 extension DictationOverlay: RecordingFeedbackPresenting {
     func updateInputLevel(_ level: Float) {
         model.updateInputLevel(level)
+    }
+}
+
+/// The end of a text that grows, as tall as the sample beside it: the newest
+/// words are always whole, and the lines above them move up and out. What is
+/// left out is said by "…" in the margin of the first line, so that no word
+/// moves to make room for it.
+struct LastLines: Layout {
+    var margin: CGFloat = 0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 3 else { return .zero }
+        let text = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 - 2 * margin }, height: nil))
+        let most = subviews[1].sizeThatFits(.unspecified).height
+        return CGSize(width: proposal.width ?? text.width + 2 * margin, height: min(text.height, most))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let words = ProposedViewSize(width: bounds.width - 2 * margin, height: nil)
+        let leavesOut = subviews[0].sizeThatFits(words).height > bounds.height + 1
+        subviews[0].place(at: CGPoint(x: bounds.minX + margin, y: bounds.maxY), anchor: .bottomLeading, proposal: words)
+        subviews[1].place(at: bounds.origin, proposal: .unspecified)
+        subviews[2].place(
+            at: CGPoint(x: bounds.minX + margin - 2, y: leavesOut ? bounds.minY : bounds.maxY + 100),
+            anchor: .topTrailing,
+            proposal: .unspecified
+        )
     }
 }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,22 +38,31 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.waiwai.openramble.R
-import com.waiwai.openramble.model.ReedField
-import com.waiwai.openramble.ui.components.pageEdge
-import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.ModelFailure
+import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.VoiceLockTeachingFeedback
 import com.waiwai.openramble.model.VoiceLockTeachingPhase
-import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.PageBar
 import com.waiwai.openramble.ui.components.QuietButton
+import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
+import com.waiwai.openramble.ui.components.lettersEndAtEdge
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
@@ -64,9 +73,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun VoiceLockTeachingScreen(
     dictation: DictationController,
-    fresh: Boolean,
     stepLabel: String? = null,
     speakerDownloading: Boolean = false,
+    speakerFailure: ModelFailure? = null,
     onDownloadSpeakerModel: (() -> Unit)? = null,
     downloadBanner: (@Composable () -> Unit)? = null,
     onOpenMicSettings: () -> Unit,
@@ -82,7 +91,7 @@ fun VoiceLockTeachingScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            dictation.startVoiceLockTeaching(fresh = fresh)
+            dictation.startVoiceLockTeaching()
         } else {
             dictation.markVoiceLockTeachingMicDenied()
         }
@@ -133,6 +142,8 @@ fun VoiceLockTeachingScreen(
         teaching.feedback == VoiceLockTeachingFeedback.ANOTHER_VOICE -> R.string.teach_another_voice
         teaching.feedback == VoiceLockTeachingFeedback.SILENCE -> R.string.teach_silence
         teaching.feedback == VoiceLockTeachingFeedback.MICROPHONE_MISSING -> R.string.teach_mic_missing
+        teaching.feedback == VoiceLockTeachingFeedback.NOT_SAVED -> R.string.failure_no_space
+        speakerFailure != null && !speakerDownloading && !dictation.voiceLockModelReady -> Wording.modelFailure(speakerFailure)
         else -> null
     }
 
@@ -143,48 +154,38 @@ fun VoiceLockTeachingScreen(
             .background(palette.page)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = pageEdge(20.dp))
+            .padding(horizontal = pageEdge())
             .verticalScroll(rememberScrollState()),
     ) {
-        // Top bar: Back | optional Step counter | Not now
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 8.dp),
+        PageBar(
+            onBack = {
+                dictation.resetVoiceLockTeachingUI()
+                onBack()
+            },
+            edge = 0.dp,
+            trailing = {
+                QuietButton(
+                    text = stringResource(R.string.teach_skip),
+                    onClick = {
+                        dictation.resetVoiceLockTeachingUI()
+                        onSkip()
+                    },
+                    modifier = Modifier.lettersEndAtEdge(),
+                )
+            },
         ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = {
-                    dictation.resetVoiceLockTeachingUI()
-                    onBack()
-                },
-            )
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.weight(1f),
-            ) {
-                if (stepLabel != null) {
-                    Text(
-                        text = stepLabel,
-                        style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
-                    )
-                }
+            if (stepLabel != null) {
+                Text(
+                    text = stepLabel,
+                    style = Bauspiel.Typography.meta.textStyle(),
+                    color = palette.grey,
+                )
             }
-            QuietButton(
-                text = stringResource(R.string.teach_skip),
-                onClick = {
-                    dictation.resetVoiceLockTeachingUI()
-                    onSkip()
-                },
-            )
         }
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
+        WholeWords(
             text = stringResource(R.string.teach_title),
             style = Bauspiel.Typography.title.textStyle(),
             color = palette.ink,
@@ -193,10 +194,9 @@ fun VoiceLockTeachingScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.teach_body),
-            style = Bauspiel.Typography.body.textStyle(),
+            style = Bauspiel.Typography.body.balancedStyle(),
             color = palette.grey,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp),
         )
 
         Spacer(Modifier.height(20.dp))
@@ -232,24 +232,33 @@ fun VoiceLockTeachingScreen(
                         style = Bauspiel.Typography.label.textStyle(),
                         color = palette.ink,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
                 isListening -> {
                     val secs = teaching.enrolledSeconds.toInt().coerceIn(0, 12)
-                    Text(
+                    FittingText(
                         text = stringResource(R.string.teach_counter, secs),
                         style = Bauspiel.Typography.label.textStyle(),
                         color = palette.ink,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
                 !dictation.voiceLockModelReady && onDownloadSpeakerModel != null -> {
                     if (speakerDownloading) {
-                        androidx.compose.material3.CircularProgressIndicator(color = palette.ink)
+                        Text(
+                            text = stringResource(R.string.settings_voice_lock_getting_ready),
+                            style = Bauspiel.Typography.note.balancedStyle(),
+                            color = palette.grey,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
                     } else {
                         InkButton(
                             text = stringResource(R.string.action_download),
                             onClick = onDownloadSpeakerModel,
+                            // A long word in large letters is wider than the ring.
+                            modifier = Modifier.wrapContentWidth(unbounded = true),
                         )
                     }
                 }
@@ -257,13 +266,14 @@ fun VoiceLockTeachingScreen(
                     InkButton(
                         text = stringResource(R.string.teach_start),
                         enabled = dictation.voiceLockModelReady,
+                        modifier = Modifier.wrapContentWidth(unbounded = true),
                         onClick = {
                             val hasMic = ContextCompat.checkSelfPermission(
                                 context,
                                 Manifest.permission.RECORD_AUDIO,
                             ) == PackageManager.PERMISSION_GRANTED
                             if (hasMic) {
-                                dictation.startVoiceLockTeaching(fresh = fresh)
+                                dictation.startVoiceLockTeaching()
                             } else {
                                 micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             }
@@ -273,7 +283,7 @@ fun VoiceLockTeachingScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
 
         Reeds(
             phase = if (isListening) ReedField.Phase.LISTENING else ReedField.Phase.RESTING,
@@ -287,13 +297,13 @@ fun VoiceLockTeachingScreen(
         if (!isCompleted) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(Bauspiel.Radius.pane))
                     .background(palette.card)
-                    .border(1.dp, palette.divider, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
+                    .padding(16.dp),
             ) {
                 Text(
                     text = stringResource(R.string.teach_read_aloud),
@@ -302,7 +312,7 @@ fun VoiceLockTeachingScreen(
                 )
                 Text(
                     text = stringResource(readAloudLines[teaching.promptIndex % readAloudLines.size]),
-                    style = Bauspiel.Typography.words.textStyle(),
+                    style = Bauspiel.Typography.words.balancedStyle(),
                     color = palette.ink,
                     textAlign = TextAlign.Center,
                 )
@@ -313,9 +323,10 @@ fun VoiceLockTeachingScreen(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(feedbackRes),
-                style = Bauspiel.Typography.note.textStyle(),
+                style = Bauspiel.Typography.note.balancedStyle(),
                 color = palette.ink,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (isMicDenied) {
                 Spacer(Modifier.height(8.dp))
@@ -339,14 +350,14 @@ fun VoiceLockTeachingScreen(
 
         Text(
             text = stringResource(R.string.teach_privacy),
-            style = Bauspiel.Typography.meta.textStyle(),
+            style = Bauspiel.Typography.meta.balancedStyle(),
             color = palette.grey,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = if (downloadBanner != null) 8.dp else 20.dp),
+            modifier = Modifier.padding(bottom = if (downloadBanner != null) 8.dp else 16.dp),
         )
         if (downloadBanner != null) {
             downloadBanner()
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

@@ -5,20 +5,21 @@
 //! No network here, and no dictated text, query or file name in any log.
 
 use crate::meetings::store::MeetingStore;
+use crate::on_disk::TakeFolder;
 use crate::preferences::{Preferences, ToneProfileChoice};
 use chrono::Datelike;
 use ramble_history::flags::{sorted_flags, MomentFlag};
+use ramble_history::kept::{self, Kept, Unread};
 use ramble_history::rolling::{can_continue, joined_words, CONTINUATION_WINDOW_SECS};
 use ramble_history::stats::{Numbers, RambleStats};
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_recall::{Document, Span};
 use ramble_text::tone::ToneProfile;
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const STATS_FILE: &str = "stats.json";
@@ -167,46 +168,93 @@ fn next_id(prefix: &str) -> String {
     format!("{prefix}-{:x}-{seq}", now_unix_ms().max(0))
 }
 
-fn atomic_write_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
-    write_json(path, value, false)
+/// Files that were damaged when they were read, as the sentences that say so,
+/// and whether the person has put that sentence away.
+static DAMAGED: Mutex<BTreeMap<&'static str, bool>> = Mutex::new(BTreeMap::new());
+
+fn damaged() -> MutexGuard<'static, BTreeMap<&'static str, bool>> {
+    DAMAGED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// Like the others, but only this person's account may read it.
-pub(crate) fn write_private_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
-    write_json(path, value, true)
+/// The window says `notice` until the person puts it away, or Ramble is
+/// started again. It is said once: a file can stay damaged for a while, and is
+/// read again and again.
+pub(crate) fn say_damaged(notice: &'static str) {
+    damaged().entry(notice).or_default();
 }
 
-fn write_json<T: Serialize>(path: &Path, value: &T, private: bool) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+/// Whether `file` is there and cannot be read now, as when another program
+/// holds it. What it holds looks empty then, so the window says why until
+/// every file can be read again.
+pub(crate) fn say_closed(file: &'static str, is_closed: bool) {
+    const NOTICE: &str = "notice.filesClosed";
+    static CLOSED: Mutex<BTreeSet<&str>> = Mutex::new(BTreeSet::new());
+    let mut closed = CLOSED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if is_closed {
+        closed.insert(file);
+        say_damaged(NOTICE);
+    } else if closed.remove(file) && closed.is_empty() {
+        damaged().remove(NOTICE);
     }
-    let bytes = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
-    let tmp = path.with_extension(format!("json.tmp.{}.{}", std::process::id(), next_id("w")));
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    if private {
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    }
-    // On Windows the folder already belongs to the person's account alone.
-    #[cfg(not(unix))]
-    let _ = private;
-    options.open(&tmp)?.write_all(&bytes)?;
-    if let Err(err) = std::fs::rename(&tmp, path) {
-        let _ = std::fs::remove_file(path);
-        if std::fs::rename(&tmp, path).is_err() {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(err);
-        }
-    }
-    Ok(())
 }
 
-pub(crate) fn read_json_or_default<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
-    std::fs::read(path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+/// The person has read `notice`.
+pub(crate) fn put_away(notice: &str) {
+    if let Some(is_away) = damaged().get_mut(notice) {
+        *is_away = true;
+    }
+}
+
+/// The files that were damaged since Ramble started or cannot be read now, each
+/// as the id of its sentence, without what was put away.
+pub(crate) fn damaged_files() -> Vec<&'static str> {
+    let damaged = damaged();
+    let said = damaged.iter().filter(|(_, is_away)| !**is_away);
+    said.map(|(notice, _)| *notice).collect()
+}
+
+/// Open one of the files beside History. A damaged one is set aside, and
+/// `notice` says so.
+pub(crate) fn open_kept<T>(path: PathBuf, notice: &'static str) -> Kept<T>
+where
+    T: Serialize + DeserializeOwned + Default + Clone,
+{
+    let kept = Kept::open(path);
+    if kept.was_damaged() {
+        say_damaged(notice);
+    }
+    kept
+}
+
+type Settings = serde_json::Map<String, serde_json::Value>;
+
+fn open_settings(file: &Path) -> Kept<Settings> {
+    open_kept(file.to_path_buf(), "notice.settingsDamaged")
+}
+
+/// What `settings.json` holds: the language, the dictation key, and whether
+/// Voice Lock is on.
+pub(crate) fn settings(file: &Path) -> Settings {
+    open_settings(file).get()
+}
+
+/// Change one of them, and leave the others as they are.
+pub(crate) fn set_setting(
+    file: &Path,
+    name: &str,
+    value: impl Into<serde_json::Value>,
+) -> std::io::Result<()> {
+    static CHANGING: Mutex<()> = Mutex::new(());
+    let _one_at_a_time = CHANGING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut settings = open_settings(file);
+    settings.value()?.insert(name.into(), value.into());
+    settings.save()
 }
 
 /// Why a dictation was not continued.
@@ -228,34 +276,47 @@ pub fn new_moment_flag(offset_ms: u64, label: Option<String>) -> MomentFlag {
     MomentFlag::new(next_id("flag"), offset_ms, label, now_unix_ms())
 }
 
-/// The sound in `first` and then `samples_16k`, in a temporary file, and how
+/// What a person says to go on with a dictation.
+pub struct NextPart<'a> {
+    /// The name the longer dictation gets.
+    pub id: String,
+    pub words: &'a str,
+    pub samples_16k: &'a [f32],
+    pub flags: &'a [MomentFlag],
+    /// When they went on, so a long part never outlives the window it started
+    /// in.
+    pub began: ReferenceDate,
+}
+
+/// Put the sound in `first` and then `samples_16k` into `file`, and return how
 /// many milliseconds the first part lasts.
-fn joined_sound(first: &Path, samples_16k: &[f32]) -> Result<(PathBuf, u64), String> {
+fn join_sound(first: &Path, samples_16k: &[f32], file: &Path) -> Result<u64, String> {
     let (sound, rate) = ramble_audio::read_wav(first).map_err(|error| error.to_string())?;
     let mut joined = ramble_audio::resample(&sound, rate).map_err(|error| error.to_string())?;
     let first_ms = joined.len() as u64 * 1_000 / u64::from(ramble_audio::ENGINE_SAMPLE_RATE);
     joined.extend_from_slice(samples_16k);
-    let file = std::env::temp_dir().join(format!("openramble-roll-{}.wav", next_id("a")));
-    if let Err(error) = ramble_audio::write_wav(&file, &joined, ramble_audio::ENGINE_SAMPLE_RATE) {
-        let _ = std::fs::remove_file(&file);
-        return Err(error.to_string());
-    }
-    Ok((file, first_ms))
+    ramble_audio::write_wav(file, &joined, ramble_audio::ENGINE_SAMPLE_RATE)
+        .map_err(|error| error.to_string())?;
+    Ok(first_ms)
 }
 
 /// The continuation times on disk. 0.64 kept the words of every part beside
 /// them; its times are taken over and its file is removed.
-fn read_continued(root: &Path) -> BTreeMap<String, f64> {
+fn read_continued(root: &Path) -> Kept<BTreeMap<String, f64>> {
     #[derive(Deserialize)]
     struct OldParts {
         last_updated_at: ReferenceDate,
     }
+    let mut times = Kept::<BTreeMap<String, f64>>::open(root.join(CONTINUED_FILE));
     let old = root.join(OLD_PARTS_FILE);
-    let mut times: BTreeMap<String, f64> = read_json_or_default(&root.join(CONTINUED_FILE));
-    if old.exists() {
-        let parts: BTreeMap<String, OldParts> = read_json_or_default(&old);
-        times.extend(parts.into_iter().map(|(id, it)| (id, it.last_updated_at.0)));
-        if atomic_write_json(&root.join(CONTINUED_FILE), &times).is_ok() {
+    let parts: BTreeMap<String, OldParts> = match kept::read_json(&old) {
+        Ok(Some(parts)) => parts,
+        Err(Unread::Damaged(_)) => BTreeMap::new(),
+        Ok(None) | Err(Unread::Closed(_)) => return times,
+    };
+    if let Ok(known) = times.value() {
+        known.extend(parts.into_iter().map(|(id, it)| (id, it.last_updated_at.0)));
+        if times.save().is_ok() {
             let _ = std::fs::remove_file(&old);
         }
     }
@@ -264,19 +325,17 @@ fn read_continued(root: &Path) -> BTreeMap<String, f64> {
 
 /// Stateful desktop roadmap service coordinating Wave 1 stores cleanly.
 pub struct RoadmapService {
-    root: PathBuf,
-    stats: Mutex<RambleStats>,
-    flags: Mutex<BTreeMap<String, Vec<MomentFlag>>>,
-    continued: Mutex<BTreeMap<String, f64>>,
+    stats: Mutex<Kept<RambleStats>>,
+    flags: Mutex<Kept<BTreeMap<String, Vec<MomentFlag>>>>,
+    continued: Mutex<Kept<BTreeMap<String, f64>>>,
 }
 
 impl RoadmapService {
     pub fn open(support_root: &Path) -> Self {
-        let stats = read_json_or_default(&support_root.join(STATS_FILE));
-        let flags = read_json_or_default(&support_root.join(FLAGS_FILE));
+        let stats = open_kept(support_root.join(STATS_FILE), "notice.numbersDamaged");
+        let flags = open_kept(support_root.join(FLAGS_FILE), "notice.historyDamaged");
         let continued = read_continued(support_root);
         Self {
-            root: support_root.to_path_buf(),
             stats: Mutex::new(stats),
             flags: Mutex::new(flags),
             continued: Mutex::new(continued),
@@ -289,8 +348,8 @@ impl RoadmapService {
             .stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        stats.record_take(words, seconds, today());
-        atomic_write_json(&self.root.join(STATS_FILE), &*stats)
+        stats.value()?.record_take(words, seconds, today());
+        stats.save()
     }
 
     /// The counters of this device.
@@ -298,7 +357,7 @@ impl RoadmapService {
         self.stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
+            .get()
     }
 
     pub fn numbers(&self) -> Numbers {
@@ -323,12 +382,12 @@ impl RoadmapService {
     }
 
     pub fn get_moment_flags(&self, entry_id: &str) -> Vec<MomentFlag> {
-        let guard = self
+        let mut guard = self
             .flags
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard
-            .get(entry_id)
+        let all = guard.value().ok();
+        all.and_then(|all| all.get(entry_id))
             .map(|list| sorted_flags(list))
             .unwrap_or_default()
     }
@@ -347,49 +406,69 @@ impl RoadmapService {
             .flags
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let list = guard.entry(entry_id.to_string()).or_default();
+        let list = guard.value()?.entry(entry_id.to_string()).or_default();
         list.extend(flags);
         let ordered = sorted_flags(list);
         *list = ordered.clone();
-        atomic_write_json(&self.root.join(FLAGS_FILE), &*guard)?;
+        guard.save()?;
         Ok(ordered)
     }
 
     /// Forget what is kept beside deleted takes: the flags of the takes `gone`,
-    /// and the continuation times of those no longer in `history`.
-    pub fn forget_deleted(&self, history: &HistoryStore, gone: &[String]) -> std::io::Result<()> {
-        let kept: BTreeSet<String> = history.load().into_iter().map(|row| row.id).collect();
+    /// and the continuation times of those not among `rows`, which is all that
+    /// History has now.
+    pub fn forget_deleted(&self, rows: &[HistoryEntry], gone: &[String]) -> std::io::Result<()> {
+        let kept: BTreeSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         {
             let mut guard = self
                 .continued
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let before = guard.len();
-            guard.retain(|id, _| kept.contains(id));
-            if guard.len() != before {
-                atomic_write_json(&self.root.join(CONTINUED_FILE), &*guard)?;
+            let times = guard.value()?;
+            let before = times.len();
+            times.retain(|id, _| kept.contains(id.as_str()));
+            if times.len() != before {
+                guard.save()?;
             }
         }
         let mut guard = self
             .flags
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let before = guard.len();
-        guard.retain(|id, _| kept.contains(id) || !gone.contains(id));
-        if guard.len() != before {
-            atomic_write_json(&self.root.join(FLAGS_FILE), &*guard)?;
+        let flags = guard.value()?;
+        let before = flags.len();
+        flags.retain(|id, _| kept.contains(id.as_str()) || !gone.contains(id));
+        if flags.len() != before {
+            guard.save()?;
         }
         Ok(())
+    }
+
+    /// Remove the damaged files that were set aside: the flags in them are of
+    /// dictations that are deleted now.
+    pub fn forget_damaged(&self) -> std::io::Result<()> {
+        let flags = self
+            .flags
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        flags.forget_damaged()?;
+        let continued = self
+            .continued
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        continued.forget_damaged()
     }
 
     /// When the last part of this dictation was said. Its row keeps the date
     /// of the first.
     fn last_part(&self, entry: &HistoryEntry) -> f64 {
-        self.continued
+        let mut times = self
+            .continued
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(&entry.id)
-            .copied()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let times = times.value().ok();
+        times
+            .and_then(|times| times.get(&entry.id).copied())
             .unwrap_or(entry.date.0)
     }
 
@@ -400,74 +479,90 @@ impl RoadmapService {
 
     /// Add what was said now to the end of the dictation `entry_id`: its words
     /// after the words, its sound after the sound, its flags after the flags.
-    /// `began` is when the person went on, so a long part never outlives the
-    /// window it started in. Returns the id of the longer dictation.
+    /// Returns the id of the longer dictation.
     pub fn continue_dictation(
         &self,
         history: &HistoryStore,
+        folder: &TakeFolder,
         entry_id: &str,
-        words: &str,
-        samples_16k: &[f32],
-        flags: &[MomentFlag],
-        began: ReferenceDate,
+        part: NextPart,
     ) -> Result<String, ContinueError> {
         let entry = history
             .load()
             .into_iter()
             .find(|row| row.id == entry_id)
             .ok_or_else(|| "History entry not found.".to_string())?;
-        if !can_continue(self.last_part(&entry), began.0) {
+        if !can_continue(self.last_part(&entry), part.began.0) {
             return Err(ContinueError::TooLate);
         }
 
         // A dictation kept without its sound stays without it: half a
-        // recording would play under the wrong words.
-        let sound = history
-            .audio_path(&entry)
-            .map(|first| joined_sound(&first, samples_16k))
-            .transpose()?;
+        // recording would play under the wrong words. The sound of both stands
+        // in the app's own folder for a moment, and in no one else's sight.
+        let first = history.audio_path(&entry);
+        let file = folder.passing(&part.id);
+        let joined = first
+            .as_ref()
+            .map(|first| join_sound(first, part.samples_16k, &file))
+            .transpose();
 
         // The longer dictation is stored under a new id first, so a failure
         // leaves the first one and its sound untouched.
-        let longer = next_id("roll");
-        let recorded = history.record_marked(
-            &joined_words(&entry.text, words),
-            sound.as_ref().map(|(file, _)| file.as_path()),
-            ramble_history::KEEP_ALL,
-            entry.date,
-            longer.clone(),
-            entry.voice_lock_suppressed,
-        );
-        let first_ms = sound.map_or(0, |(file, first_ms)| {
-            let _ = std::fs::remove_file(file);
-            first_ms
+        let longer = part.id;
+        let recorded = joined.and_then(|first_ms| {
+            let source = first_ms.map(|_| file.as_path());
+            let rows = history
+                .record_marked(
+                    &joined_words(&entry.text, part.words),
+                    source,
+                    ramble_history::KEEP_ALL,
+                    entry.date,
+                    longer.clone(),
+                    entry.voice_lock_suppressed,
+                )
+                .map_err(|error| error.to_string())?;
+            // On a full disk the words fit and the sound does not. Then the
+            // first dictation stays, which has its sound.
+            let is_whole = source.is_none()
+                || rows
+                    .iter()
+                    .any(|row| row.id == longer && row.audio_file_name.is_some());
+            if !is_whole {
+                let _ = history.delete(&longer);
+                return Err("The sound could not be saved.".to_string());
+            }
+            Ok(first_ms.unwrap_or(0))
         });
-        recorded.map_err(|error| error.to_string())?;
+        let _ = kept::remove(&file);
+        let first_ms = recorded?;
         let _ = history.delete(&entry.id);
 
-        {
-            let mut kept = self
-                .flags
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut file = self
+            .flags
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Ok(kept) = file.value() {
             let mut all = kept.remove(&entry.id).unwrap_or_default();
-            all.extend(flags.iter().cloned().map(|mut flag| {
+            all.extend(part.flags.iter().cloned().map(|mut flag| {
                 flag.offset_ms += first_ms;
                 flag
             }));
             if !all.is_empty() {
                 kept.insert(longer.clone(), sorted_flags(&all));
-                let _ = atomic_write_json(&self.root.join(FLAGS_FILE), &*kept);
+                let _ = file.save();
             }
         }
+        drop(file);
 
         let mut times = self
             .continued
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        times.remove(&entry.id);
-        times.insert(longer.clone(), began.0);
-        let _ = atomic_write_json(&self.root.join(CONTINUED_FILE), &*times);
+        if let Ok(known) = times.value() {
+            known.remove(&entry.id);
+            known.insert(longer.clone(), part.began.0);
+            let _ = times.save();
+        }
         Ok(longer)
     }
 
@@ -548,6 +643,20 @@ mod tests {
         dir
     }
 
+    /// It is said for as long as one of them cannot be read.
+    #[test]
+    fn files_that_cannot_be_read_now_are_said_until_they_can() {
+        let is_said = || damaged_files().contains(&"notice.filesClosed");
+        say_closed("one", true);
+        say_closed("two", true);
+        say_closed("one", false);
+        assert!(is_said());
+        put_away("notice.filesClosed");
+        say_closed("two", true);
+        assert!(!is_said(), "the person has read it");
+        say_closed("two", false);
+    }
+
     #[test]
     fn numbers_are_kept_on_disk() {
         let root = temp_root("stats");
@@ -560,6 +669,68 @@ mod tests {
         assert_eq!((numbers.words, numbers.days_in_a_row), (265, 1));
         assert_eq!(numbers.days.last(), Some(&265));
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Nothing is counted from zero over the numbers of a year.
+    #[test]
+    fn numbers_that_cannot_be_read_are_not_written_over() {
+        let root = temp_root("stats-unread");
+        let file = root.join(STATS_FILE);
+        RoadmapService::open(&root).count(159, 60.0).unwrap();
+        let whole = std::fs::read(&file).unwrap();
+
+        // Closed for a moment, as by a virus scanner: a folder fails like that.
+        std::fs::remove_file(&file).unwrap();
+        std::fs::create_dir(&file).unwrap();
+        let service = RoadmapService::open(&root);
+        assert!(service.count(1, 1.0).is_err());
+        std::fs::remove_dir(&file).unwrap();
+        std::fs::write(&file, &whole).unwrap();
+        service.count(1, 1.0).unwrap();
+        assert_eq!(service.stats().total_words, 160);
+
+        // Cut by a computer that stopped.
+        std::fs::write(&file, &whole[..whole.len() / 2]).unwrap();
+        RoadmapService::open(&root).count(2, 1.0).unwrap();
+        assert!(damaged_files().contains(&"notice.numbersDamaged"));
+        let aside = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|file| file.unwrap().path())
+            .find(|path| path != &file)
+            .expect("the damaged file is there");
+        assert_eq!(std::fs::read(aside).unwrap(), &whole[..whole.len() / 2]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A file that stays damaged is read again and again, and said once.
+    #[test]
+    fn a_notice_that_was_put_away_does_not_come_back() {
+        let is_said = || damaged_files().contains(&"notice.test");
+        put_away("notice.test");
+        assert!(!is_said());
+        say_damaged("notice.test");
+        assert!(is_said());
+        put_away("notice.test");
+        say_damaged("notice.test");
+        assert!(!is_said());
+    }
+
+    #[test]
+    fn settings_that_cannot_be_read_are_not_written_over() {
+        let root = temp_root("settings");
+        let file = root.join("settings.json");
+        std::fs::create_dir(&file).unwrap();
+        assert!(set_setting(&file, "language", "ru").is_err());
+        std::fs::remove_dir(&file).unwrap();
+
+        std::fs::write(&file, r#"{"language":"ru","dictationK"#).unwrap();
+        assert!(settings(&file).is_empty());
+        assert!(damaged_files().contains(&"notice.settingsDamaged"));
+        set_setting(&file, "voiceLockEnabled", true).unwrap();
+        set_setting(&file, "language", "de").unwrap();
+        assert_eq!(settings(&file).len(), 2);
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 2);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -628,6 +799,16 @@ mod tests {
         std::fs::remove_file(file).unwrap();
     }
 
+    fn part<'a>(id: &str, words: &'a str, samples_16k: &'a [f32]) -> NextPart<'a> {
+        NextPart {
+            id: id.into(),
+            words,
+            samples_16k,
+            flags: &[],
+            began: ReferenceDate::now(),
+        }
+    }
+
     #[test]
     fn a_continued_dictation_holds_both_parts_in_words_sound_and_flags() {
         let root = temp_root("continue");
@@ -639,10 +820,21 @@ mod tests {
 
         let second = vec![0.1_f32; 16_000];
         let flags = [new_moment_flag(250, None)];
-        let now = ReferenceDate::now();
+        let folder = TakeFolder::new(&root);
+        let said = NextPart {
+            flags: &flags,
+            ..part("both", " And tell Anna. ", &second)
+        };
+        let now = said.began;
         let longer = service
-            .continue_dictation(&history, "first", " And tell Anna. ", &second, &flags, now)
+            .continue_dictation(&history, &folder, "first", said)
             .unwrap();
+        let passing = std::fs::read_dir(root.join("Unfinished")).unwrap();
+        assert_eq!(
+            passing.count(),
+            0,
+            "both parts passed here, and nowhere else"
+        );
 
         let rows = history.load();
         assert_eq!(rows.len(), 1);
@@ -666,9 +858,9 @@ mod tests {
         let beside = std::fs::read_to_string(root.join(CONTINUED_FILE)).unwrap();
         assert!(!beside.contains("Anna"));
 
-        history.delete(&longer).unwrap();
-        service.forget_deleted(&history, &[longer]).unwrap();
-        assert_eq!(read_continued(&root), BTreeMap::new());
+        let rows = history.delete(&longer).unwrap();
+        service.forget_deleted(&rows, &[longer]).unwrap();
+        assert_eq!(read_continued(&root).get(), BTreeMap::new());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -680,14 +872,8 @@ mod tests {
         keep(&history, "old", "Ship it Friday.", 1.0, 46.0 * 60.0);
         let before = history.load();
         let go_on = |id: &str| {
-            service.continue_dictation(
-                &history,
-                id,
-                "More.",
-                &[0.1; 800],
-                &[],
-                ReferenceDate::now(),
-            )
+            let said = part("both", "More.", &[0.1; 800]);
+            service.continue_dictation(&history, &TakeFolder::new(&root), id, said)
         };
         assert_eq!(go_on("old"), Err(ContinueError::TooLate));
         assert!(matches!(go_on("gone"), Err(ContinueError::Failed(_))));
@@ -698,6 +884,15 @@ mod tests {
         std::fs::write(history.audio_path(&broken).unwrap(), b"not a sound").unwrap();
         assert!(matches!(go_on("broken"), Err(ContinueError::Failed(_))));
         assert_eq!(history.load(), [vec![broken], before].concat());
+
+        // The disk takes the words of both and not their sound. A folder in
+        // the place of the sound fails in the same way.
+        keep(&history, "whole", "Call Anna.", 1.0, 60.0);
+        let before = history.load();
+        std::fs::create_dir(root.join("History").join("both.wav")).unwrap();
+        assert!(matches!(go_on("whole"), Err(ContinueError::Failed(_))));
+        assert_eq!(history.load(), before);
+        assert!(history.audio_path(&before[0]).is_some());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -715,10 +910,10 @@ mod tests {
         let service = RoadmapService::open(&root);
         assert!(!root.join(OLD_PARTS_FILE).exists());
         assert_eq!(
-            *service.continued.lock().unwrap(),
+            service.continued.lock().unwrap().get(),
             BTreeMap::from([("roll-1".to_string(), 900.0)])
         );
-        assert_eq!(read_continued(&root).len(), 1);
+        assert_eq!(read_continued(&root).get().len(), 1);
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -8,6 +8,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.Executor
 
 @Serializable
 data class DictionaryReplacement(
@@ -172,8 +173,10 @@ object DictionaryTransfer {
     }
 }
 
+/** [reader] reads the file, away from the thread that draws. Whoever needs the words before that reads them first. */
 class WordBook(
     private val file: File,
+    reader: Executor = Executor { it.run() },
     private val onChange: ((List<DictionaryReplacement>, List<VoiceSnippet>) -> Unit)? = null,
 ) {
     private val _entries = MutableStateFlow<List<DictionaryReplacement>>(emptyList())
@@ -186,9 +189,15 @@ class WordBook(
     var isUnreadable = false
         private set
 
+    private val _unsaved = MutableStateFlow(false)
+
+    /** The newest words are not on the disk, most likely because the disk is full. The next change tries again. */
+    val unsaved: StateFlow<Boolean> = _unsaved.asStateFlow()
+
+    private var loaded = false
+
     init {
-        file.parentFile?.mkdirs()
-        load()
+        reader.execute(::load)
     }
 
     @Synchronized
@@ -196,6 +205,7 @@ class WordBook(
         val cleanWritten = written.trim()
         val cleanSpoken = spoken.trim().ifEmpty { cleanWritten }
         if (cleanWritten.isEmpty()) return false
+        load()
         val merged = DictionaryTransfer.merge(
             DictionaryBundle(_entries.value, _snippets.value),
             DictionaryBundle(listOf(DictionaryReplacement(spoken = cleanSpoken, written = cleanWritten))),
@@ -207,6 +217,7 @@ class WordBook(
 
     @Synchronized
     fun removeWord(id: String) {
+        load()
         val next = _entries.value.filterNot { it.id == id }
         if (next.size != _entries.value.size) commit(next, _snippets.value)
     }
@@ -215,6 +226,7 @@ class WordBook(
     fun addSnippet(trigger: String, expansion: String): Boolean {
         val cleanTrigger = trigger.trim()
         if (cleanTrigger.isEmpty() || expansion.isEmpty()) return false
+        load()
         val merged = DictionaryTransfer.merge(
             DictionaryBundle(_entries.value, _snippets.value),
             DictionaryBundle(emptyList(), listOf(VoiceSnippet(trigger = cleanTrigger, expansion = expansion))),
@@ -226,13 +238,15 @@ class WordBook(
 
     @Synchronized
     fun removeSnippet(id: String) {
+        load()
         val next = _snippets.value.filterNot { it.id == id }
         if (next.size != _snippets.value.size) commit(_entries.value, next)
     }
 
     /**
      * Shows [with] what is in the book, and lets it write something else, while
-     * nobody else can.
+     * nobody else can. Words that found no room on the disk are written first,
+     * if there is room now.
      */
     @Synchronized
     fun <T> exchange(
@@ -241,12 +255,22 @@ class WordBook(
             snippets: List<VoiceSnippet>,
             write: (List<DictionaryReplacement>, List<VoiceSnippet>) -> Unit,
         ) -> T,
-    ): T = with(_entries.value, _snippets.value, ::commit)
+    ): T {
+        load()
+        if (_unsaved.value) save()
+        return with(_entries.value, _snippets.value, ::commit)
+    }
 
-    fun acousticVocabulary(): List<String> =
-        _entries.value.filterNot { it.noAcousticBoost }.map { it.written }.distinct()
+    fun acousticVocabulary(): List<String> {
+        load()
+        return _entries.value.filterNot { it.noAcousticBoost }.map { it.written }.distinct()
+    }
 
-    private fun load() {
+    /** Reads the file once. Whoever comes second waits until the first is done. */
+    @Synchronized
+    fun load() {
+        if (loaded) return
+        loaded = true
         if (!file.exists()) return
         runCatching {
             val bundle = DictionaryTransfer.readBundle(file.readText())
@@ -258,14 +282,17 @@ class WordBook(
     private fun commit(words: List<DictionaryReplacement>, snips: List<VoiceSnippet>) {
         _entries.value = words
         _snippets.value = snips
-        file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeText(DictionaryTransfer.export(words, snips))
-        if (!tmp.renameTo(file)) {
-            file.writeText(tmp.readText())
-            tmp.delete()
-        }
+        save()
         isUnreadable = false
         onChange?.invoke(words, snips)
+    }
+
+    private fun save() {
+        _unsaved.value = runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            tmp.writeText(DictionaryTransfer.export(_entries.value, _snippets.value))
+            check(tmp.renameTo(file)) { "the dictionary could not be put in place" }
+        }.isFailure
     }
 }

@@ -24,7 +24,7 @@ public enum SpacebarInterceptionDecision: Sendable, Equatable {
 }
 
 /// Recoverable snapshot captured when a user cancels an active ramble (e.g. accidental Esc).
-public struct CanceledDraftSnapshot: Codable, Sendable, Equatable, Identifiable {
+public struct CanceledDraftSnapshot: Sendable, Equatable {
     public let id: UUID
     public let canceledAt: Date
     public let activeSpeechDuration: TimeInterval
@@ -55,8 +55,8 @@ public struct CanceledDraftSnapshot: Codable, Sendable, Equatable, Identifiable 
 /// Pure pause/resume state machine for long-form rambles.
 ///
 /// Tracks active speech time excluding paused spans, decides Spacebar
-/// pause/resume interception in hands-free mode, and retains recent Esc-canceled
-/// drafts so an accidental cancel never destroys a long take.
+/// pause/resume interception in hands-free mode, and gives back what an Esc
+/// cancels, so an accidental cancel never destroys a long take.
 public struct RamblePauseState: Sendable, Equatable {
     public enum Phase: String, Codable, Sendable, Equatable {
         case idle
@@ -71,22 +71,17 @@ public struct RamblePauseState: Sendable, Equatable {
     public private(set) var startedAt: Date?
     public private(set) var endedAt: Date?
     public private(set) var pauseSpans: [PauseSpan]
-    public private(set) var canceledDrafts: [CanceledDraftSnapshot]
-    public var canceledDraftRetentionLimit: Int
 
-    public init(canceledDraftRetentionLimit: Int = 5) {
+    public init() {
         self.sessionID = UUID()
         self.phase = .idle
         self.startedAt = nil
         self.endedAt = nil
         self.pauseSpans = []
-        self.canceledDrafts = []
-        self.canceledDraftRetentionLimit = max(0, canceledDraftRetentionLimit)
     }
 
     public var isPaused: Bool { phase == .paused }
     public var isActive: Bool { phase == .recording || phase == .paused }
-    public var lastCanceledDraft: CanceledDraftSnapshot? { canceledDrafts.first }
 
     public mutating func start(sessionID: UUID = UUID(), at now: Date) {
         self.sessionID = sessionID
@@ -113,19 +108,6 @@ public struct RamblePauseState: Sendable, Equatable {
     }
 
     @discardableResult
-    public mutating func togglePause(at now: Date) -> Phase {
-        switch phase {
-        case .recording:
-            _ = pause(at: now)
-        case .paused:
-            _ = resume(at: now)
-        case .idle, .finished, .canceled:
-            break
-        }
-        return phase
-    }
-
-    @discardableResult
     public mutating func finish(at now: Date) -> TimeInterval {
         guard isActive else { return activeSpeechDuration(asOf: now) }
         closeOpenPauseSpan(at: now)
@@ -134,7 +116,7 @@ public struct RamblePauseState: Sendable, Equatable {
         return activeSpeechDuration(asOf: now)
     }
 
-    /// Cancels the active session and retains a recoverable snapshot if any speech,
+    /// Cancels the active session and returns a recoverable snapshot if any speech,
     /// audio URL, or partial transcript existed.
     @discardableResult
     public mutating func cancel(
@@ -154,7 +136,7 @@ public struct RamblePauseState: Sendable, Equatable {
         phase = .canceled
 
         guard hasContent else { return nil }
-        let snapshot = CanceledDraftSnapshot(
+        return CanceledDraftSnapshot(
             id: sessionID,
             canceledAt: now,
             activeSpeechDuration: speechDuration,
@@ -163,24 +145,6 @@ public struct RamblePauseState: Sendable, Equatable {
             partialTranscript: trimmedTranscript?.isEmpty == true ? nil : trimmedTranscript,
             targetBundleIdentifier: targetBundleIdentifier
         )
-        if canceledDraftRetentionLimit > 0 {
-            canceledDrafts.removeAll { $0.id == snapshot.id }
-            canceledDrafts.insert(snapshot, at: 0)
-            if canceledDrafts.count > canceledDraftRetentionLimit {
-                canceledDrafts.removeSubrange(canceledDraftRetentionLimit...)
-            }
-        }
-        return snapshot
-    }
-
-    @discardableResult
-    public mutating func restoreCanceledDraft(id: UUID) -> CanceledDraftSnapshot? {
-        guard let index = canceledDrafts.firstIndex(where: { $0.id == id }) else { return nil }
-        return canceledDrafts.remove(at: index)
-    }
-
-    public mutating func purgeExpiredCanceledDrafts(olderThan cutoff: Date) {
-        canceledDrafts.removeAll { $0.canceledAt < cutoff }
     }
 
     public func totalPausedDuration(asOf now: Date) -> TimeInterval {

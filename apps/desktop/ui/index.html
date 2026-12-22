@@ -103,7 +103,7 @@
         appearance: none;
         border: 0;
         margin: 0;
-        padding: 8px 4px;
+        padding: 8px;
         background: transparent;
         color: var(--grey);
         border-radius: var(--r);
@@ -121,30 +121,18 @@
       .rail-btn[aria-selected="true"] .il-history { --icon: url(icons/ic-history.svg); }
       .rail-btn[aria-selected="true"] .il-settings { --icon: url(icons/ic-settings.svg); }
       .rail-btn:hover { background: var(--soft-2); color: var(--ink); }
+      .rail-btn:active { background: var(--soft-3); }
       .rail-btn[aria-selected="true"] {
         background: var(--page);
         color: var(--ink);
         box-shadow: inset 0 0 0 1px var(--divider);
       }
-      .rail-btn[aria-selected="true"]::before {
-        content: "";
-        position: absolute;
-        inset-inline-start: 0;
-        top: 12px;
-        bottom: 12px;
-        width: 3px;
-        border-radius: 999px;
-        background: var(--ink);
-      }
-      .rail-btn:focus-visible {
-        outline: var(--line-focus-ring) solid var(--ink);
-        outline-offset: var(--line-focus-gap);
-      }
-      .rail-spacer { flex: 1; }
+      .rail-tabs { flex: 1; display: grid; align-content: start; gap: 4px; grid-template-rows: auto auto 1fr; }
+      #nav-settings { align-self: end; }
 
       .content-scroll {
         overflow-y: auto;
-        padding: var(--top-inset) calc(8 * var(--grid)) 0;
+        padding: var(--top-inset) calc(8 * var(--grid)) calc(4 * var(--grid));
         display: grid;
         align-content: start;
         background: var(--page);
@@ -158,7 +146,8 @@
         overflow: visible;
         padding: 0;
       }
-      .page { width: 100%; max-width: 640px; margin: 0 auto; display: grid; gap: calc(6 * var(--grid)); grid-template-rows: auto 1fr; }
+      .page { width: 100%; max-width: 640px; margin: 0 auto; display: grid; gap: calc(6 * var(--grid)); }
+      body.is-onboarding .page { grid-template-rows: auto 1fr; }
 
       /* ---------- top: shown during onboarding ---------- */
       .top { display: flex; align-items: center; gap: calc(6 * var(--grid)); min-height: calc(9 * var(--grid)); }
@@ -167,7 +156,7 @@
 
       /* ---------- the Stage ---------- */
       .stage {
-        min-height: calc(100vh - var(--top-inset) - 16px);
+        min-height: calc(100vh - var(--top-inset) - 4 * var(--grid));
         display: grid;
         grid-template-rows: auto 1fr auto;
         gap: calc(5 * var(--grid));
@@ -184,6 +173,7 @@
       .stage.is-recording .stage-foot { background: none; }
       .stage.is-recording #record-status { padding: 2px 10px; border-radius: 999px; background: var(--page); color: var(--ink); }
       .stage-top {
+        min-height: 36px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -200,12 +190,11 @@
         color: var(--ink);
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         font: var(--t-label-s);
         cursor: pointer;
-        transition: background-color var(--quick);
+        transition: scale var(--release) var(--out), background-color var(--quick);
       }
-      .vl-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       .vl-sign {
         width: 16px;
         height: 16px;
@@ -218,7 +207,6 @@
         color: var(--ink);
         --icon: url(icons/ic-voice-lock-16.svg);
       }
-      .eye-btn.is-covered .il-eye { --icon: url(icons/il-eye-off.svg); }
       .teach {
         display: grid;
         gap: calc(3 * var(--grid));
@@ -246,14 +234,14 @@
       }
       .teach-ring .arc {
         fill: none;
-        stroke: var(--live);
+        stroke: var(--ink);
         stroke-width: 6;
         stroke-linecap: round;
         stroke-dasharray: 339.29;
         stroke-dashoffset: 339.29;
         transition: stroke-dashoffset var(--quick), stroke var(--quick);
       }
-      .teach-ring-wrap.is-done .teach-ring .arc { stroke: var(--ink); }
+      .teach-ring-wrap.is-live .teach-ring .arc { stroke: var(--live); }
       .teach-ring-center {
         position: absolute;
         inset: 0;
@@ -301,27 +289,35 @@
         padding-block: calc(4 * var(--grid));
       }
       .stage-center .lead { max-width: 44ch; }
-      #stage-headline .key.hero-key {
-        min-width: 0;
+      /* alone on the page the key is drawn large; over the last dictations it is as anywhere */
+      .stage-center:has(#recent[hidden]) .hero-key {
         height: 44px;
         padding: 0 16px 2px;
-        border-radius: 10px;
+        border-radius: var(--r);
         margin-inline: 6px;
-        vertical-align: 0.06em;
+        vertical-align: 0.12em;
+        font: var(--t-head);
       }
-      .stage-status {
-        display: inline-flex;
+      /* what the person should know, on a block of its own: a sign, a sentence, and what to press */
+      .notice {
+        display: flex;
         align-items: center;
         gap: calc(3 * var(--grid));
-        flex-wrap: wrap;
-        justify-content: center;
-        padding: 10px 14px;
+        padding: 10px 16px;
         border-radius: var(--r-l);
         background: var(--soft);
         box-shadow: inset 0 0 0 1px var(--divider);
-        max-width: 520px;
         text-align: start;
+        font-variant-numeric: tabular-nums;
       }
+      #stage-status { max-width: 520px; }
+      .notice > .t-note { flex: 1 1 auto; color: var(--ink); }
+      .notice:has(button:not([hidden])) { padding-inline-end: 10px; }
+      /* on a soft block a soft button turns page */
+      :is(.notice, .wizard-dl.is-problem) :is(.btn.soft, .ibtn):not(:hover, :active) { background: var(--page); }
+      :is(.notice, .wizard-dl.is-problem, .acts, .recent-row) :is(.btn, .ibtn, select):not(:disabled, .is-asking):hover { background: var(--soft-3); }
+      :is(.notice, .wizard-dl.is-problem, .acts, .recent-row) :is(.btn, .ibtn, select):not(:disabled, .is-asking):active { background: var(--divider); }
+      .numbers .notice { margin-block: calc(4 * var(--grid)); }
       .stage-foot {
         display: flex;
         justify-content: center;
@@ -330,17 +326,15 @@
       }
 
       /* ---------- history view ---------- */
+      .history-top { position: sticky; top: 0; z-index: 3; }
       .history-bar {
-        position: sticky;
-        top: 0;
-        z-index: 3;
         display: flex;
         align-items: center;
         gap: 8px;
-        padding-block: 4px 12px;
+        padding-bottom: 12px;
       }
       /* the page itself, so the rows go out under the bar and not through it */
-      .history-bar::before {
+      .history-top::before {
         content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--top-inset)) calc(-1 * var(--size-row-padding-horizontal)) calc(-3 * var(--grid));
         background: linear-gradient(to top, transparent, var(--page) calc(6 * var(--grid))); pointer-events: none;
       }
@@ -370,14 +364,14 @@
         min-height: 40px;
         padding-inline: 22px;
       }
-      .history-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-end: auto; }
+      .history-title { display: flex; align-items: center; gap: 8px; flex: none; margin-inline-end: auto; }
       .history-title #open-numbers { color: var(--secondary); }
       .search-wrap {
         position: relative;
         display: inline-flex;
         align-items: center;
         flex: 0 1 170px;
-        min-width: 130px;
+        min-width: 140px;
         transition: flex-basis var(--quick);
       }
       .search-wrap:has(input:is(:focus, :not(:placeholder-shown))) { flex-basis: 250px; }
@@ -404,12 +398,11 @@
         background: var(--grey); -webkit-mask: url(icons/ic-close-16.svg) center / contain no-repeat;
       }
       .btn.glass { color: var(--ink); }
-      .eye-btn {
-        display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
-        border: 0; border-radius: 999px; color: var(--ink); cursor: pointer;
-      }
-      .eye-btn:not(.glass) { background: none; color: var(--secondary); margin-inline-end: -10px; }
-      .eye-btn:not(.glass):hover { background: var(--soft); color: var(--ink); }
+      /* One button, two states of one width: the row beside it never moves. */
+      .either { display: grid; }
+      .either > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+      .btn:not(.is-recording) > .either > :last-child, .btn.is-recording > .either > :first-child { visibility: hidden; }
+      #meeting-timer { font-variant-numeric: tabular-nums; }
       .history-empty-box {
         display: grid;
         gap: 6px;
@@ -419,10 +412,14 @@
       }
       /* ---------- type in place ---------- */
       .lead { font: var(--t-words-s); color: var(--secondary); max-width: 46ch; }
+      /* no line of one word */
+      .lead, .t-display, .record-line { text-wrap: balance; }
+      .t-note, .state { text-wrap: pretty; }
       .say { font: var(--t-words-s); max-width: 50ch; }
       h1 .key, .say .key { vertical-align: 0.1em; margin-inline: 2px; }
 
-      /* ---------- settings: 6 named pages on a left sub-rail ---------- */
+      /* ---------- settings: five named pages on a left sub-rail ---------- */
+      .settings-view > h1 { min-height: 36px; display: flex; align-items: center; } /* where History has its own */
       .settings-view {
         display: grid;
         gap: calc(4.5 * var(--grid));
@@ -446,7 +443,7 @@
         border: 0;
         margin: 0;
         padding: 9px 12px;
-        border-radius: 10px;
+        border-radius: var(--r);
         background: transparent;
         color: var(--grey);
         font: var(--t-label);
@@ -455,14 +452,11 @@
         transition: background-color var(--quick), color var(--quick);
       }
       .settings-tab:hover { background: var(--soft); color: var(--ink); }
+      .settings-tab:active { background: var(--soft-2); }
       .settings-tab[aria-selected="true"] {
         background: var(--soft);
         color: var(--ink);
         cursor: default;
-      }
-      .settings-tab:focus-visible {
-        outline: var(--line-focus-ring) solid var(--ink);
-        outline-offset: var(--line-focus-gap);
       }
       .settings-pane { display: grid; gap: calc(3 * var(--grid)); min-width: 0; align-content: start; }
       .settings-panel { display: grid; gap: calc(3 * var(--grid)); min-width: 0; align-content: start; }
@@ -475,21 +469,23 @@
       }
       .settings-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
-        gap: calc(4 * var(--grid));
+        gap: calc(2 * var(--grid)) calc(4 * var(--grid));
         padding: 14px 18px;
         min-height: 58px;
       }
+      .settings-row > :first-child { flex: 1 1 11em; min-width: 0; } /* a control too wide to stand beside it goes under it */
       .settings-row:is(.is-switch, .is-link) { cursor: pointer; }
-      .settings-row.is-link { appearance: none; border: 0; width: 100%; background: none; color: var(--ink); text-align: start; }
+      .settings-row.is-link { appearance: none; border: 0; width: 100%; background: none; color: var(--ink); text-align: start; transition: background-color var(--quick); }
       .settings-row.is-link:hover { background: var(--soft); }
+      .settings-row.is-link:active { background: var(--soft-2); }
       .settings-row.is-link .ic { color: var(--grey); }
-      .settings-row > .btn { flex: none; white-space: nowrap; }
+      .settings-row select { max-width: 100%; text-overflow: ellipsis; }
+      .settings-row .pick { max-width: 100%; }
       .settings-card > :is(.settings-row, .settings-danger) + :is(.settings-row, .settings-danger) { border-top: 1px solid var(--divider); }
-      .settings-row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
       .settings-row-text { display: grid; gap: 2px; min-width: 0; }
-      .settings-row-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+      .settings-row-end { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
       .settings-card-body { display: grid; gap: calc(3 * var(--grid)); padding: 14px 18px; }
       .settings-danger-btn {
         appearance: none; border: 0; margin: 0; padding: 13px 18px; background: transparent;
@@ -498,16 +494,17 @@
         transition: background-color var(--quick);
       }
       .settings-danger-btn:hover { background: var(--danger-tint); }
-      .settings-danger-btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: -2px; }
-      .confirm-bar { display: flex; align-items: center; gap: calc(2 * var(--grid)); padding: 12px 18px; }
-      .confirm-bar .t-note { flex: 1; }
-      .confirm-bar .btn { flex: none; }
+      .settings-danger-btn:active { background: color-mix(in srgb, var(--danger-tint) 92%, var(--danger)); }
+      .settings-card > .is-link:focus-visible, .settings-danger-btn:focus-visible { outline-offset: calc(-1 * var(--line-focus-ring)); border-radius: 12px; }
+      .confirm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(2 * var(--grid)); padding: 12px 18px; }
+      .confirm-bar .t-note { flex: 1 1 11em; }
+      .settings-card .btn:not(.quiet) { border-radius: 6px; min-height: 32px; min-width: 0; padding: 5px 14px; } /* buttons in a card have one shape */
+      .settings-card .field { border-radius: 6px; } /* and so do the fields beside them */
       .about-head { display: flex; align-items: center; gap: 12px; }
       .about-mark { width: 32px; height: 32px; }
-      .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
       .terms-card { padding: 14px 18px 8px; }
-      .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
-      .terms-head-row .btn { flex: 0 0 auto; max-width: 50%; }
+      .terms-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); }
+      .terms-head-row > .t-note { flex: 1 1 14em; }
       .terms tbody tr .ibtn { opacity: 0; pointer-events: none; transition: opacity var(--quick); }
       .terms tbody tr:is(:hover, :focus-within) .ibtn { opacity: 1; pointer-events: auto; }
 
@@ -518,14 +515,15 @@
       .line { display: flex; align-items: center; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
 
       /* a state: one sign and one sentence, the sign beside the first line */
-      .state { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); font: var(--t-words-s); }
-      .state .sg { margin-top: 4px; }
+      .state { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); font: var(--t-body); }
+      .state .sg { margin-top: 0.5px; }
 
       /* a switch with its label: the whole row is the target */
 
       /* a quiet button at the start or end of a line stands its word, not
          its slab, on the shared edge */
-      .line > .btn.quiet:first-child, #wizard-back { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      .line > .btn.quiet:first-child { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      .foot-end > .btn.quiet:last-child, #wizard-voice-skip { margin-inline-end: calc(0px - var(--size-quiet-padding)); }
 
       /* limits of this computer: facts, in ink, each with the info tool */
       .limits { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); }
@@ -541,8 +539,8 @@
       /* ---------- your terms ---------- */
       .terms { width: 100%; overflow-wrap: anywhere; border-collapse: collapse; }
       .terms th { text-align: start; padding: 0 var(--size-row-padding-horizontal) calc(2 * var(--grid)); }
-      .terms td { padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal); font: var(--t-body); border-top: 1px solid var(--divider); }
-      .terms td:last-child { width: 1%; padding-block: 2px; padding-inline-end: 0; text-align: end; }
+      .terms tbody td { padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal); font: var(--t-body); border-top: 1px solid var(--divider); }
+      .terms tbody td:last-child { width: 1%; padding-block: 2px; padding-inline-end: 0; text-align: end; }
       .terms :is(th, td):first-child { padding-inline-start: 0; }
       .terms tbody:empty { display: none; }
       .terms:has(tbody:empty) thead { display: none; }
@@ -552,26 +550,47 @@
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
       .days { display: grid; gap: calc(6 * var(--grid)); }
       .days, #history-similar-group > ul { margin-inline: calc(-1 * var(--size-row-padding-horizontal)); } /* its words stand under the title */
-      .days h2 { font: var(--t-label); color: var(--secondary); padding-inline: var(--size-row-padding-horizontal); margin-bottom: calc(1 * var(--grid)); }
+      .days h2, #history-similar-group > h2 { font: var(--t-label); color: var(--secondary); margin-bottom: calc(2 * var(--grid)); }
+      .days h2 { padding-inline: var(--size-row-padding-horizontal); }
+      #history-similar-group { gap: 0; }
+      #history-similar-group > h2 { padding: 0; border: 0; }
       .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
       .history > li {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
         padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3 * var(--grid)); border-radius: var(--r);
       }
       .history > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
-      .history > li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
-      .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
-      .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
+      .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active, .is-asking) { background: var(--page); }
+      .history > li > .t-meta { min-height: var(--size-icon-block); display: flex; align-items: center; grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
+      .is-wordless { color: var(--secondary); }
+      /* the word that is being put right, and the line under it that asks how */
+      .is-fixing { border-radius: 3px; background: var(--soft-3); box-shadow: 0 0 0 2px var(--soft-3); }
+      .word-fix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: calc(2 * var(--grid)) calc(4 * var(--grid)); padding-block: calc(2 * var(--grid)); }
+      .word-fix .field { flex: 1 1 160px; min-width: 0; }
+      .word-fix label { display: flex; align-items: center; gap: calc(2 * var(--grid)); font: var(--t-note); }
+      .word-fix-acts { display: flex; gap: calc(2 * var(--grid)); margin-inline-start: auto; }
+      .history .said.is-wordless { cursor: default; }
+      .history .until { grid-column: 1 / -1; }
+      .history > li:has(> .is-wordless) .acts { opacity: 1; pointer-events: auto; } /* it asks for a press */
       .history .acts {
-        grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
+        grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: var(--size-icon-block);
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      /* where they are many and the words long, the menu gives way: its list opens in full */
+      .history .acts:has(.pick) .btn { flex: none; white-space: nowrap; }
+      .history .acts .pick { flex: 0 1 auto; min-width: 0; }
+      .history .acts .pick select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+      /* Delete asks: the sign turns red and says its word */
+      .ibtn > .word { display: none; font: var(--t-label-s); }
+      .ibtn.is-asking { width: auto; border-radius: 999px; padding-inline: 10px; grid-auto-flow: column; gap: 6px; }
+      .ibtn.is-asking > .word { display: inline; }
+      :is(.btn, .ibtn).is-asking, :is(.btn, .ibtn).is-asking:hover { background: var(--danger-tint); color: var(--danger); }
       .is-shaped > span { display: block; position: relative; margin-top: calc(2 * var(--grid)); }
       .is-shaped > span:first-child { margin-top: 0; }
-      .is-shaped > .is-title { font-weight: 600; }
+      .is-shaped > .is-title { font-weight: 500; }
       .is-shaped > :is(.is-task, .is-point) { padding-inline-start: 24px; }
       .is-shaped > :is(.is-task, .is-point)::before {
         content: ""; position: absolute; inset-inline-start: 1px; top: .22em; box-sizing: border-box;
@@ -581,23 +600,34 @@
       :is(.said, .meeting-preview) mark { background: var(--ink); color: var(--on-ink); border-radius: 3px; padding: 0 2px; }
 
       /* ---------- a recording: one row that opens to who said what ---------- */
-      .meeting-live { display: inline-flex; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--grid)); }
       .meeting-head {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
         grid-column: 1 / -1; grid-row: 1; text-align: start; display: grid; gap: 2px; min-width: 0;
       }
-      .meeting-meta { display: flex; align-items: center; gap: calc(1.5 * var(--grid)); min-height: 28px; }
+      .meeting-meta { display: flex; align-items: center; gap: calc(1.5 * var(--grid)); min-height: var(--size-icon-block); padding-inline-end: 120px; } /* room for the tools */
+      /* open, the tools have words: the line above ends where they begin */
+      .is-open > .meeting-head { grid-column: 1; }
+      .is-open > .meeting-head .meeting-meta { padding-inline-end: calc(3 * var(--grid)); }
+      .is-open > .meeting-head .meeting-meta .ic { flex: none; }
       .meeting-meta .ic { width: 16px; height: 16px; }
       .meeting-preview { font: var(--t-words-s); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
       .meeting-transcript {
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
       }
-      .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: 280px; overflow-y: auto; }
+      .player { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(4 * var(--grid)); min-width: 0; padding-block: calc(2 * var(--grid)); }
+      :is(.player, .acts) .ibtn svg { width: var(--size-icon); height: var(--size-icon); fill: currentColor; }
+      .player-field { flex: 1; min-width: 0; margin-inline: calc(2 * var(--grid)); border-radius: 4px; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+      .player-field canvas { display: block; width: calc(100% + 40px); height: 56px; margin-inline: -20px; } /* the outermost reeds bend beyond it */
+      [dir="rtl"] .player-field canvas { transform: scaleX(-1); }
+      .player-time { min-width: 5ch; text-align: end; }
+      .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: max(280px, 60vh); overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
       .utterances li.is-found { background: var(--page); border-radius: var(--r); padding: calc(2 * var(--grid)) calc(3 * var(--grid)); margin-inline: calc(-1 * var(--grid)); }
       .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
       .utterance-speaker.is-you { color: var(--ink); }
+      .utterances.is-heard li:not(.is-now) .utterance-text { color: var(--caption); }
+      .player ~ .meeting-transcript .utterance-text { cursor: pointer; }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 
       /* ---------- the first run: three screens, one idea each ---------- */
@@ -648,7 +678,7 @@
       .teach-privacy { margin-top: calc(1 * var(--grid)); text-align: start; justify-self: start; }
 
       .cover-bars { display: grid; gap: 6px; padding-block: 4px; cursor: pointer; }
-      .cover-bars i { display: block; height: 10px; border-radius: 5px; background: var(--soft-3); }
+      .cover-bars i, .recent-take .concealed { display: block; height: 10px; border-radius: 999px; background: var(--soft-3); }
       .voice-lock-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: var(--soft); font: var(--t-meta); color: var(--grey); }
 
       /* Screen 3: Try it — key line, Change key, real trial card, footer links */
@@ -656,16 +686,18 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: calc(2 * var(--grid));
+        gap: calc(2 * var(--grid)) calc(3 * var(--grid));
       }
-      .try-sub .lead { margin: 0; }
-      .try-record { margin: 0; }
+      .try-sub .lead { margin: 0; text-wrap: wrap; } /* the link stands right behind the last word */
+      .try-sub .hands-free { flex-basis: 100%; }
       .try-key-link {
-        appearance: none; border: 0; margin: 0; padding: 2px 4px; background: transparent;
+        appearance: none; border: 0; margin: 0 -4px; padding: 2px 4px; background: transparent; border-radius: var(--r-s); /* its words stand on the shared edges */
         color: var(--ink); font: var(--t-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
       }
-      .try-key-link:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); border-radius: var(--r-s); }
-      .try-key-picker { display: inline-flex; align-items: center; gap: calc(2 * var(--grid)); }
+      /* The system's own list of keys opens on the link's words. */
+      #try-change-key { position: relative; }
+      #try-change-key select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font: var(--t-body); }
+      #try-change-key:has(select:focus-visible) { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       .try-card {
         display: grid;
         gap: calc(2 * var(--grid));
@@ -677,16 +709,8 @@
         align-content: space-between;
       }
       .try-downloading { display: grid; gap: calc(2.5 * var(--grid)); align-content: center; min-height: 132px; justify-items: start; }
-      .try-success { display: flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--grey); font: var(--t-note); padding-top: calc(1 * var(--grid)); }
       .try-meta-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
-      .try-wayland {
-        display: grid; gap: calc(2 * var(--grid));
-        padding: calc(3 * var(--grid)) calc(4 * var(--grid));
-        border-radius: var(--r-l);
-        background: var(--soft);
-      }
-      .try-wayland-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
-      .fix-steps { margin: 0; padding-inline-start: calc(5 * var(--grid)); display: grid; gap: 4px; font: var(--t-note); color: var(--ink); }
+      .fix-steps { margin: 0; padding-inline-start: calc(5 * var(--grid)); display: grid; gap: calc(2 * var(--grid)); font: var(--t-body); }
 
       .manuscript { position: relative; display: grid; }
       .manuscript-top { display: flex; justify-content: space-between; align-items: center; gap: calc(3 * var(--grid)); min-height: 24px; }
@@ -723,39 +747,25 @@
       .foot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(3 * var(--grid)); min-height: 40px; }
       .foot-end { display: flex; justify-content: flex-end; align-items: center; gap: calc(2 * var(--grid)); }
       .foot-end > .btn { flex: none; }
-      .steps { display: flex; align-items: center; gap: 6px; }
+      .steps { display: flex; align-items: center; }
       .steps button {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer;
-        height: 24px; min-width: 14px; display: grid; place-items: center; border-radius: 999px;
+        height: 24px; min-width: 24px; display: grid; place-items: center; border-radius: 999px;
       }
       .steps button::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--soft-3); transition: width var(--quick), background-color var(--quick); }
+      .steps button.on { width: 38px; }
       .steps button.on::before { width: 20px; background: var(--ink); }
       .steps button:not(:disabled):hover::before { background: var(--grey); }
       .steps button.on:not(:disabled):hover::before { background: var(--ink-2); }
       .steps button:disabled { cursor: default; }
-      .steps button:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: 2px; }
 
       /* ---------- the guide ---------- */
       .guide { display: grid; grid-template-columns: 200px 1fr; gap: calc(8 * var(--grid)); align-items: start; }
-      .rail { display: grid; gap: 2px; position: sticky; top: 0; margin-inline-start: calc(0px - var(--size-row-padding-horizontal)); }
-      .row {
-        appearance: none; border: 0; margin: 0; cursor: pointer; text-align: start;
-        /* the bar that marks the chosen row stands on the row's starting edge */
-        --bar: var(--line-selection-bar);
-        display: flex; align-items: center; gap: calc(2 * var(--grid));
-        min-height: var(--size-control); padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal);
-        border-radius: var(--r); background: transparent; color: var(--ink);
-        font: var(--t-label); letter-spacing: var(--t-label-tracking);
-        transition: translate var(--release) var(--spring), background-color var(--quick);
-      }
-      .row:hover { background: var(--soft); }
-      .row:active { background: var(--soft-2); translate: 0 var(--flat-travel); }
-      html[dir="rtl"] .row { --bar: calc(0px - var(--line-selection-bar)); }
-      .row[aria-selected="true"] { background: var(--soft); box-shadow: inset var(--bar) 0 0 var(--ink); cursor: default; }
+      .rail { display: grid; gap: 2px; position: sticky; top: 0; }
       .pane { display: grid; gap: calc(6 * var(--grid)); min-width: 0; }
-      .pane > [data-panel] { display: grid; gap: calc(6 * var(--grid)); }
+      .pane > div { display: grid; gap: calc(6 * var(--grid)); }
       .item { display: grid; gap: calc(2 * var(--grid)); }
-      .item > h3 { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; font: var(--t-head); letter-spacing: var(--t-head-tracking); }
+      .item > h2 { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; font: var(--t-head); letter-spacing: var(--t-head-tracking); }
       .item > p { font: var(--t-body); color: var(--ink); max-width: 56ch; line-height: 1.5; }
       .item p .key { height: 20px; min-width: 20px; padding-inline: 5px; margin-block: -3px; vertical-align: 0; }
       .item code { font: 0.95em ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; background: var(--soft); padding: 1px 4px; border-radius: var(--r-s); }
@@ -766,69 +776,79 @@
       .example .quote { font: var(--t-words-s); }
       .example.is-raw .quote { color: var(--grey); }
 
-      @media (max-height: 560px) {
+      /* Where a step may be taller than the window, its foot moves with it and hides nothing. */
+      @media (max-height: 560px), (max-width: 620px) and (max-height: 700px) {
         body.is-onboarding .page { gap: calc(3 * var(--grid)); }
         .welcome-screen { gap: calc(3 * var(--grid)); padding-block: 0; }
         .welcome-cta { padding-top: 0; }
         .wizard-footer { position: static; padding-block: var(--grid); }
         .foot-row { min-height: 32px; }
+        .try-card { min-height: 116px; }
+        .try-downloading { min-height: 88px; }
       }
       @media (max-width: 720px) {
         .settings-shell { grid-template-columns: minmax(0, 1fr); gap: calc(4 * var(--grid)); }
         .settings-nav { display: flex; flex-wrap: wrap; }
       }
       @media (max-width: 620px) {
-        body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
-        .content-scroll { padding-inline: calc(5 * var(--grid)); }
+        body.is-onboarding { padding-inline: 0; }
+        .content-scroll, body.is-onboarding .content-scroll { padding-inline: calc(5 * var(--grid)); }
+        #stage-status { flex-wrap: wrap; }
+        #stage-status > .t-note { flex-basis: 14em; }
         .history-bar { flex-wrap: wrap; }
         /* too narrow for both: the tools take the date's place while they are shown */
-        .history-title { flex: 1 0 100%; }
+        .history-title { flex: 1 0 calc(100% - 44px); }
+        #toggle-history-cover { order: 1; } /* beside the title */
+        :is(#history-search-wrap, #meeting-toggle) { order: 2; }
         .history-bar .search-wrap { flex: 1 1 100px; }
         .history > li > .acts { grid-column: 1 / -1; justify-self: end; }
-        .history > li:is(:hover, :focus-within) > .t-meta { opacity: 0; }
-        .history > li > .acts select { min-width: 112px; }
+        .history > li.is-open > .acts { grid-row: 2; justify-self: start; }
+        .is-open > .meeting-head { grid-column: 1 / -1; }
+        .history > li:is(:hover, :focus-within) > .t-meta, .history > li:not(.is-open):is(:hover, :focus-within) .meeting-meta { opacity: 0; }
+        .meeting-meta { padding-inline-end: 0; }
         .guide { grid-template-columns: 1fr; }
-        .teach-split { grid-template-columns: 1fr; }
-        .foot-row { grid-template-columns: auto 1fr; }
-        .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
         .foot-end { flex-wrap: wrap; }
         .foot-end > .btn { flex: 0 1 auto; }
         .add-term { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
         .add-term .btn { grid-column: 1 / -1; justify-self: end; }
-        .rail { position: static; }
+        .rail { position: static; display: flex; flex-wrap: wrap; }
         .legend { grid-template-columns: 1fr; }
       }
 
       @media (prefers-contrast: more) {
         .group > h2, .wizard-footer, .terms td, .example { border-color: var(--edge); }
-        .row[aria-selected="true"] { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset var(--bar) 0 0 var(--ink); }
+        .settings-tab[aria-selected="true"] { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge); }
         .try-card, .teach-card { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge); }
       }
       @media (prefers-reduced-motion: reduce) {
-        .row, .steps button::before, .manuscript textarea { transition-duration: 1ms !important; }
-        .row:active { translate: none; }
+        .steps button::before { transition-duration: 1ms !important; }
       }
       @media (forced-colors: active) {
-        .mark, .steps, .sky { forced-color-adjust: none; }
+        .mark, .steps, .sky, .rec-dot, .teach-bars i, #take-record::before { forced-color-adjust: none; }
         .mark { color: CanvasText; }
         .steps button::before { background: Canvas; border: 1px solid CanvasText; }
         .steps button.on::before { background: CanvasText; }
         .sky i { background: CanvasText; }
-        .row[aria-selected="true"] { border-inline-start: 3px solid Highlight; }
+        .settings-tab[aria-selected="true"], .rail-btn[aria-selected="true"] { outline: 1px solid Highlight; }
         .try-card { border: 1px solid CanvasText; }
       }
       .stage-center:has(#recent:not([hidden])) { align-content: start; text-align: start; justify-items: stretch; }
       .stage-center:has(#recent:not([hidden])) #stage-headline { font: var(--t-note); color: var(--caption); }
-      .stage-center:has(#recent:not([hidden])) #stage-headline .key { height: 27px; font-size: 13px; padding: 0 8px; }
+      .stage-center:has(#recent:not([hidden])) #stage-headline .key { margin-inline: 2px; }
       .stage-center:has(#recent:not([hidden])) .lead { display:none; }
+      .stage:has(#window-take:not([hidden])) .stage-center:has(#recent:not([hidden])) #stage-headline { display: none; }
       .recent-heading, .take-controls { display:flex; align-items:center; justify-content:space-between; gap:16px }
-      .recent-heading button, .recent-take { color: var(--ink); font: var(--t-title); background:none; border:none; text-align:start; padding:0; cursor:pointer }
-      .recent-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--divider) }
-      .recent-row:last-child { border:0 }
-      .recent-take { display:grid; flex:1; min-width:0; padding-block:16px; gap:4px; font:var(--t-words-s) }
+      .recent-take { color: var(--ink); background:none; border:none; text-align:start; padding:0; cursor:pointer }
+      /* a row as in History: a soft block under the pointer */
+      #recent-takes { display:grid; gap:2px; margin-inline:calc(-1 * var(--size-row-padding-horizontal)) }
+      .recent-row { display:flex; align-items:center; gap:12px; padding-inline:var(--size-row-padding-horizontal); border-radius:var(--r); transition:background-color var(--quick) }
+      .recent-row:is(:hover, :focus-within) { background:var(--soft) }
+      .recent-row:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background:var(--page) }
+      .recent-take { display:grid; flex:1; min-width:0; padding-block:12px; gap:4px; font:var(--t-words-s) }
+      .recent-take:focus-visible { outline-offset:0; border-radius:var(--r) }
       .recent-take small, #record-status { font:var(--t-meta); color:var(--caption); font-variant-numeric:tabular-nums }
       .recent-take span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
-      .recent-take .concealed { width:65%; height:9px; background:var(--soft-3); border-radius:6px; margin-block:6px }
+      .recent-take .concealed { width:65%; margin-block:7px }
       .rec-dot { background:var(--brand-dot); width:10px; height:10px; border-radius:50%; flex:none; }
       .rec-dot.is-stop { border-radius:3px; }
       .stage-foot { flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
@@ -843,20 +863,30 @@
         box-shadow:inset 0 2px 5px #ffffff45, 0 2px 7px #ff3b3029; }
       #take-record[data-phase="live"]::before { border-radius:23%; transform:scale(.52); }
       #take-record[data-phase="working"]::before { transform:scale(.28); opacity:.5 }
+      #take-record:hover:not(:disabled) { border-color:var(--edge) }
       #take-record:disabled { cursor:default; opacity:.55 }
-      #record-status { max-width:48ch; text-align:center; min-height:20px; overflow-wrap:anywhere }
+      .record-line { max-width:48ch; text-align:center; min-height:2lh; font:var(--t-meta); overflow-wrap:anywhere } /* two lines, so that the button stays where it is */
+      @media (max-width:480px) { .record-line { min-height:3lh } .teach-split { grid-template-columns:1fr } }
       #window-take { display:grid; justify-items:center; gap:10px; width:min(100%,60ch); text-align:center }
       #window-take[hidden] { display:none }
       #window-take p { margin:0 }
       #window-take-words { width:100%; max-height:26vh; overflow:auto; font:var(--t-words-s); white-space:pre-wrap; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text }
       .window-take-acts { display:flex; gap:8px }
       @media (prefers-reduced-motion: no-preference) {
-        #take-record, #take-record::before { transition: transform .24s cubic-bezier(.2,.9,.3,1.18), border-radius .2s, box-shadow .16s }
+        #take-record, #take-record::before { transition: transform var(--move) var(--spring), border-radius var(--move) var(--spring), border-color var(--quick) }
         #take-record:active { transform:scale(.94) }
-        #recent { animation:arrive .24s ease-out both }
-        @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
       }
       @media (max-height:730px) { .recent-row:nth-child(n+3) { display:none } .stage { gap:8px } }
+      @media (max-height:580px) {
+        .recent-row:nth-child(n+2) { display:none }
+        /* room for a line more in a language or a system font that needs it */
+        .stage { padding-bottom:0 }
+        /* a notice needs its lines more than the last dictation does */
+        .stage-center:has(#stage-status:not([hidden])) .recent-take { padding-block:8px }
+        .stage-center:has(#stage-status:not([hidden])) .recent-take span { -webkit-line-clamp:1 }
+      }
+      /* Large text or a low window: one thing at a time. */
+      @media (max-height:460px) { #recent { display:none } .history-top { position:static } .history-top::before { display:none } }
 
       /* ---------- a dictation's own controls ---------- */
       .take-controls #take-flag { inset-inline-start: auto; inset-inline-end: calc(50% + 148px); }
@@ -867,10 +897,11 @@
         font: var(--t-meta); font-variant-numeric: tabular-nums;
       }
       .history .state { grid-column: 1 / -1; margin: 6px 0 0; }
-      .history > li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
-      .history .acts .btn, .history .acts select { height: 28px; min-height: 28px; font: var(--t-label-s); }
-      .history .acts select { padding-block: 0; }
-      .history > li:is(:hover, :focus-within) .acts :is(.btn, select):not(:hover) { background: var(--page); }
+      /* the tools of a row are one height and one shape, with words or without */
+      .history .acts :is(.btn, select) { height: var(--size-icon-block); min-height: 0; border-radius: 999px; box-shadow: none; font: var(--t-label-s); }
+      .history .acts select { padding-block: 0; padding-inline-start: 14px; min-width: 112px; }
+      .history > li:is(:hover, :focus-within, .is-open) .acts :is(.btn, select):not(:hover, .is-asking) { background: var(--page); }
+      .history > li:is(:hover, :focus-within, .is-open) .flag-chip { background: var(--page); }
 
       /* The page of numbers: a reed for each day */
       .numbers {
@@ -884,7 +915,6 @@
       .numbers-count { margin: 0; font: var(--t-head); color: var(--secondary); }
       .numbers-count strong { font: 400 3.5rem/4rem var(--text); letter-spacing: -0.02em; color: var(--ink); margin-inline-end: 4px; }
       .numbers-field { margin-top: calc(4 * var(--grid)); cursor: crosshair; touch-action: pan-y; border-radius: 12px; }
-      .numbers-field:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
       .numbers-field canvas { display: block; width: calc(100% + 40px); margin-inline: -20px; height: 168px; scale: var(--toward) 1; color: CanvasText; }
       .numbers-span { display: flex; justify-content: space-between; margin: 8px 0 0; font: var(--t-meta); color: var(--secondary); }
       .numbers-facts {
@@ -901,8 +931,9 @@
   <body>
     <div class="drag"></div>
     <div class="shell">
-      <nav class="app-rail" id="app-rail" role="tablist" aria-orientation="vertical" data-say-aria-label="views" hidden>
+      <nav class="app-rail" id="app-rail" hidden>
         <div class="rail-brand"><span class="ic mark" role="img" aria-label="Ramble"></span></div>
+        <div class="rail-tabs" id="rail-tabs" role="tablist" aria-orientation="vertical" data-say-aria-label="views">
         <button type="button" class="rail-btn" id="nav-stage" role="tab" aria-selected="true">
           <span class="ic il-microphone" aria-hidden="true"></span>
           <span data-label="nav.dictate"></span>
@@ -911,11 +942,11 @@
           <span class="ic il-history" aria-hidden="true"></span>
           <span data-label="history.title"></span>
         </button>
-        <span class="rail-spacer"></span>
         <button type="button" class="rail-btn" id="nav-settings" role="tab" aria-selected="false">
           <span class="ic il-settings" aria-hidden="true"></span>
           <span data-label="settings"></span>
         </button>
+        </div>
       </nav>
 
       <div class="content-scroll" id="content-scroll">
@@ -929,7 +960,7 @@
             </span>
           </header>
 
-          <!-- The Stage: clean opening surface, never shows dictated words -->
+          <!-- The Stage: the latest dictations, how to dictate, and the red button -->
           <div id="view-stage" class="stage" hidden>
             <div class="stage-top">
               <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
@@ -941,27 +972,20 @@
             <div class="stage-center">
               <section id="recent" hidden>
                 <div class="recent-heading">
-                  <button id="recent-all" data-label="history.title"></button>
+                  <h2 class="t-title" data-label="history.title"></h2>
                   <button type="button" class="eye-btn" id="stage-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
                 </div>
                 <div id="recent-takes"></div>
               </section>
               <h1 class="t-display" id="stage-headline"></h1>
-              <p class="lead" data-say="stage.subline"></p>
-              <div class="stage-status" id="stage-status" hidden>
-                <i class="sg need" aria-hidden="true"></i>
+              <p class="lead" id="stage-subline" data-say="stage.subline"></p>
+              <div class="notice" id="stage-status" hidden>
+                <i class="sg need" id="stage-status-sign" aria-hidden="true"></i>
                 <span class="t-note" id="stage-status-text"></span>
                 <button type="button" class="btn soft" id="stage-status-action"></button>
               </div>
             </div>
             <div class="stage-foot">
-              <div class="take-controls">
-                <button type="button" class="btn soft" id="take-flag" hidden data-label="history.flag"></button>
-                <button class="btn soft" id="take-discard" hidden data-label="history.delete"></button>
-                <button id="take-record" disabled></button>
-                <button class="btn soft" id="take-done" hidden data-label="sign.done"></button>
-              </div>
-              <div id="record-status"></div>
               <div id="window-take" role="status" hidden>
                 <p class="t-note" id="window-take-note"></p>
                 <p id="window-take-words" dir="auto"></p>
@@ -970,35 +994,41 @@
                   <button type="button" class="btn soft" id="window-take-copy" data-label="history.copy"></button>
                 </div>
               </div>
+              <div class="take-controls">
+                <button type="button" class="btn soft" id="take-flag" hidden data-label="history.flag"></button>
+                <button type="button" class="btn soft" id="take-discard" hidden data-label="history.delete"></button>
+                <button type="button" id="take-record" disabled></button>
+                <button type="button" class="btn soft" id="take-done" hidden data-label="sign.done"></button>
+              </div>
+              <div class="record-line"><span id="record-status"></span></div>
             </div>
           </div>
 
           <!-- History: dictations and recordings in one list, day by day -->
           <div id="view-history" class="groups" hidden>
-            <div class="history-bar">
-              <div class="history-title">
-                <h1 class="t-title" data-label="history.title"></h1>
-                <button type="button" class="btn quiet" id="open-numbers" hidden></button>
+            <div class="history-top">
+              <div class="history-bar">
+                <div class="history-title">
+                  <h1 class="t-title" data-label="history.title"></h1>
+                  <button type="button" class="btn quiet" id="open-numbers" hidden></button>
+                </div>
+                <span class="search-wrap glass" id="history-search-wrap">
+                  <span class="ic il-search" aria-hidden="true"></span>
+                  <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
+                </span>
+                <button type="button" class="eye-btn glass" id="toggle-history-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
+                <button type="button" class="btn prom" id="meeting-toggle">
+                  <span class="either">
+                    <span><i class="rec-dot" aria-hidden="true"></i><span data-label="meetings.start"></span></span>
+                    <span><i class="rec-dot is-stop" aria-hidden="true"></i><span data-label="meetings.stop"></span><span id="meeting-timer" dir="ltr">00:00</span></span>
+                  </span>
+                </button>
               </div>
-              <span class="search-wrap glass">
-                <span class="ic il-search" aria-hidden="true"></span>
-                <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
-              </span>
-              <button type="button" class="eye-btn glass" id="toggle-history-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
-              <button type="button" class="btn prom" id="meeting-start"><i class="rec-dot" aria-hidden="true"></i><span data-label="meetings.start"></span></button>
-              <div class="meeting-live" id="meeting-live" hidden>
-                <i class="rec-dot" aria-hidden="true"></i>
-                <b class="t-label" data-label="meetings.recording"></b>
-                <span class="t-meta" id="meeting-timer">00:00</span>
-                <button type="button" class="btn soft" id="meeting-stop"><i class="rec-dot is-stop" aria-hidden="true"></i><span data-label="meetings.stop"></span></button>
-              </div>
-              <div class="meeting-live" id="meeting-working" hidden>
-                <span class="dots3" aria-hidden="true"></span>
-                <b class="t-label" data-label="meetings.transcribing"></b>
-              </div>
+              <p class="state" id="history-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </div>
-            <p class="t-note" id="history-note"></p>
-            <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            <div class="notice" data-notice="notice.filesClosed" data-after="meeting-toggle" role="status" hidden></div>
+            <div class="notice" data-notice="notice.historyDamaged" data-after="meeting-toggle" role="status" hidden></div>
+            <p class="t-note" id="history-note" data-say="history.coverNote" hidden></p>
             <div class="history-empty-box" id="history-empty" hidden>
               <b class="t-head" id="history-empty-title"></b>
               <p class="t-note" id="history-empty-detail"></p>
@@ -1034,29 +1064,21 @@
           <!-- 3. Try it: real dictation, key selector, inline download progress if waiting -->
           <div id="step-try" class="wizard-step" hidden>
             <div class="hero">
-              <h1 class="t-title" data-label="try.now"></h1>
-              <div class="try-sub">
+              <h1 class="t-title" id="try-title"></h1>
+              <div class="try-sub" id="try-sub">
                 <p class="lead" id="try-how"></p>
-                <button type="button" class="try-key-link" id="try-change-key" data-label="try.changeKey"></button>
-                <span class="try-key-picker" id="try-key-picker" hidden>
-                  <span class="pick"><select id="try-key-select" data-say-aria-label="dictating.key"></select></span>
-                </span>
+                <span class="try-key-link" id="try-change-key"><span data-label="try.changeKey"></span><select id="try-key-select" data-say-aria-label="dictating.key"></select></span>
+                <p class="t-note hands-free"></p>
               </div>
-              <p class="t-note try-record" data-say="try.record"></p>
+              <p class="lead" id="try-no-key" data-say="notice.noKey" hidden></p>
             </div>
-
-            <div class="try-wayland" id="try-wayland" hidden>
-              <div class="try-wayland-head">
-                <span class="t-note" data-say="notice.noKey"></span>
-                <button type="button" class="try-key-link" id="try-wayland-toggle" data-label="try.notWorking"></button>
-              </div>
-              <ol class="fix-steps" id="try-wayland-steps" hidden>
-                <li data-say="setup.keyStep1"></li>
-                <li data-say="setup.keyStep2"></li>
-                <li data-say="setup.keyStep3"></li>
-                <li data-say="setup.keyStep4"></li>
-              </ol>
-            </div>
+            <p class="state" id="try-key-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            <ol class="fix-steps" id="try-no-key-steps" hidden>
+              <li data-say="setup.keyStep1"></li>
+              <li data-say="setup.keyStep2"></li>
+              <li data-say="setup.keyStep3"></li>
+              <li data-say="setup.keyStep4"></li>
+            </ol>
 
             <div class="try-card" id="try-card">
               <div class="try-downloading" id="try-downloading" hidden>
@@ -1076,10 +1098,6 @@
                   <button type="button" class="btn quiet" id="try-clear" data-label="try.clear" hidden></button>
                 </div>
                 <textarea id="try-input" data-say-aria-label="try.field"></textarea>
-                <div class="try-success" id="try-success" hidden>
-                  <i class="sg mid done" aria-hidden="true"></i>
-                  <span data-say="ready.title"></span>
-                </div>
               </div>
             </div>
 
@@ -1094,7 +1112,7 @@
         <div class="wizard-footer">
           <div class="wizard-dl" id="wizard-dl" hidden>
             <span id="wizard-dl-text"></span>
-            <button type="button" class="btn soft" id="wizard-dl-retry" data-label="voice.retry" hidden></button>
+            <button type="button" class="btn soft" id="wizard-dl-retry" hidden></button>
           </div>
           <div class="foot-row">
             <div><button type="button" class="btn glass" id="wizard-back" data-label="wizard.back" hidden></button></div>
@@ -1135,7 +1153,7 @@
               <span class="t-cap" data-label="teach.readAloud"></span>
               <p class="teach-prompt" id="teach-prompt" dir="auto"></p>
             </div>
-            <p class="state" id="teach-feedback" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            <p class="state" id="teach-feedback" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             <div class="teach-meta">
               <span class="stage-mic" id="teach-mic" hidden></span>
             </div>
@@ -1164,9 +1182,11 @@
         </div>
       </div>
 
-      <!-- Settings: 5 named pages, each fitting 800x590 without scrolling -->
+      <!-- Settings: five named pages -->
       <div id="view-settings" class="settings-view" hidden>
         <h1 class="t-title" data-label="settings"></h1>
+        <div class="notice" data-notice="notice.filesClosed" data-after="nav-settings" role="status" hidden></div>
+        <div class="notice" data-notice="notice.settingsDamaged" data-after="nav-settings" role="status" hidden></div>
         <div class="settings-shell">
           <div class="settings-nav" id="settings-nav" role="tablist" aria-orientation="vertical" data-say-aria-label="settings">
             <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
@@ -1178,23 +1198,18 @@
 
           <div class="settings-pane">
             <!-- 1. Dictation -->
-            <section class="settings-panel" data-settings-panel="dictation">
+            <section class="settings-panel" id="settings-dictation">
               <div class="settings-card" id="hotkey-row">
                 <div class="settings-row">
                   <div class="settings-row-text">
                     <b class="t-label" data-label="dictating.key"></b>
                     <span class="t-note" data-say="dictating.keyNote"></span>
+                    <span class="t-note hands-free"></span>
                   </div>
-                  <div class="settings-row-end">
-                    <kbd class="key" data-key id="settings-key-cap"></kbd>
-                    <button type="button" class="btn content" id="settings-key-change" data-label="dictating.change"></button>
-                    <span class="pick content" id="settings-key-picker" hidden>
-                      <select id="dictation-key" data-say-aria-label="dictating.key"></select>
-                    </span>
-                  </div>
+                  <span class="pick content"><select id="dictation-key" data-say-aria-label="dictating.key"></select></span>
                 </div>
               </div>
-              <p class="state" id="hotkey-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <p class="state" id="hotkey-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
               <div class="settings-card">
                 <div class="settings-row">
@@ -1226,7 +1241,7 @@
                   <input type="checkbox" class="tog" id="solid-surfaces" />
                 </label>
               </div>
-              <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <p class="state" id="language-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
               <ul class="limits" id="language-hebrew" hidden>
                 <li><span class="ic ic-info" aria-hidden="true"></span><span data-say="language.hebrew"></span></li>
               </ul>
@@ -1253,32 +1268,28 @@
               <div class="settings-card">
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
-                    <b class="t-label" data-label="dictating.showWords"></b>
-                    <span class="t-note" data-say="dictating.showWordsNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="show-words-while-talking" />
-                </label>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
                     <b class="t-label" data-sign-in></b>
-                    <span class="t-note" data-say="startup.note"></span>
+                    <span class="t-note" id="login-note" data-say="startup.note"></span>
                   </span>
                   <input type="checkbox" class="tog" id="start-at-login" />
                 </label>
               </div>
-              <p class="state" data-login-problem hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <!-- Only where no tray icon is shown, as under GNOME: its menu holds Quit. -->
+              <div class="settings-card" id="quit-card" hidden>
+                <button type="button" class="settings-row is-link" id="quit">
+                  <span class="t-label" data-label="tray.quit"></span>
+                </button>
+              </div>
+              <p class="state" id="login-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
 
             <!-- 2. Voice Lock -->
-            <section class="settings-panel" data-settings-panel="voiceLock" hidden>
+            <section class="settings-panel" id="settings-voiceLock" hidden>
               <div class="settings-card" id="voice-lock-section">
                 <label class="settings-row is-switch">
-                  <span class="settings-row-lead">
-                    <span class="ic ic-voice-lock vl-card-icon" aria-hidden="true"></span>
-                    <span class="settings-row-text">
-                      <b class="t-label" data-label="voiceLock.toggle"></b>
-                      <span class="t-note" data-say="voiceLock.note"></span>
-                    </span>
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="voiceLock.toggle"></b>
+                    <span class="t-note" data-say="voiceLock.note"></span>
                   </span>
                   <input type="checkbox" class="tog" id="voice-lock" />
                 </label>
@@ -1298,16 +1309,19 @@
                   </button>
                   <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
                     <span class="t-note" data-say="voiceLock.resetWarning"></span>
-                    <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
-                    <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                    <span class="settings-row-end">
+                      <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
+                      <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                    </span>
                   </div>
                 </div>
               </div>
-              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <p class="state" id="voice-lock-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
 
             <!-- 3. Dictionary -->
-            <section class="settings-panel" data-settings-panel="dictionary" hidden>
+            <section class="settings-panel" id="settings-dictionary" hidden>
+              <div class="notice" data-notice="notice.dictionaryDamaged" data-after="open-add-term" role="status" hidden></div>
               <div class="terms-head-row">
                 <p class="t-note" data-say="terms.note"></p>
                 <button type="button" class="btn content" id="open-add-term" data-label="terms.addWord"></button>
@@ -1320,12 +1334,14 @@
                   <button type="button" id="add-term" class="btn content" data-label="terms.add" disabled></button>
                 </div>
               </div>
+              <p class="state" id="terms-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
               <div class="settings-card terms-card" id="terms-card">
                 <table class="terms">
-                  <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><th></th></tr></thead>
+                  <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><td></td></tr></thead>
                   <tbody id="terms"></tbody>
                 </table>
               </div>
+              <div class="notice" data-notice="notice.devicesDamaged" data-after="add-device" role="status" hidden></div>
               <div class="settings-card" id="devices">
                 <div class="settings-row">
                   <span class="settings-row-text">
@@ -1348,7 +1364,7 @@
             </section>
 
             <!-- 4. History -->
-            <section class="settings-panel" data-settings-panel="history" hidden>
+            <section class="settings-panel" id="settings-history" hidden>
               <div class="settings-card">
                 <div class="settings-row">
                   <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
@@ -1368,12 +1384,14 @@
                   </button>
                   <div class="confirm-bar" id="history-confirm" hidden>
                     <span class="t-note" data-say="history.deleteAllWarning"></span>
-                    <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
-                    <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
+                    <span class="settings-row-end">
+                      <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
+                      <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
+                    </span>
                   </div>
                 </div>
               </div>
-              <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <p class="state" id="preferences-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
               <div class="settings-card">
                 <div class="settings-row">
@@ -1387,7 +1405,7 @@
             </section>
 
             <!-- 5. About -->
-            <section class="settings-panel" data-settings-panel="about" hidden>
+            <section class="settings-panel" id="settings-about" hidden>
               <div class="settings-card">
                 <div class="settings-row">
                   <div class="about-head">
@@ -1422,6 +1440,13 @@
               </div>
 
               <div class="settings-card">
+                <button type="button" class="settings-row is-link" id="new-versions">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="about.newVersions"></b>
+                    <span class="t-note" dir="ltr">ramble.is</span>
+                  </span>
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
                 <button type="button" class="settings-row is-link" id="open-guide">
                   <span class="t-label" data-label="guide.open"></span>
                   <span class="ic ic-forward" aria-hidden="true"></span>
@@ -1431,6 +1456,8 @@
                   <span class="ic ic-forward" aria-hidden="true"></span>
                 </button>
               </div>
+
+              <p class="state" id="website-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
               <div class="settings-card settings-card-body" id="limits-section" hidden>
                 <b class="t-label" data-label="computer.title"></b>
@@ -1443,42 +1470,42 @@
 
       <!-- The guide's one copy: Noisy rooms first (A11), plus Four signs -->
       <div id="shared-guide" class="guide" hidden>
-        <div class="rail" role="tablist" data-say-aria-label="guide.topics">
-          <button type="button" class="row guide-tab" role="tab" aria-selected="true" data-topic="noisy" data-label="guide.noisyRooms"></button>
-          <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="dictation" data-label="guide.dictation"></button>
-          <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="cleanup" data-label="cleanVerbatim"></button>
-          <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="terms" data-label="terms.title"></button>
-          <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="desktop" data-label="guide.desktop"></button>
-          <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="privacy" data-label="guide.privacy"></button>
+        <div class="rail" id="guide-topics" role="tablist" aria-orientation="vertical" data-say-aria-label="guide.topics">
+          <button type="button" class="settings-tab" role="tab" aria-selected="true" data-topic="noisy" data-label="guide.noisyRooms"></button>
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-topic="dictation" data-label="guide.dictation"></button>
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-topic="cleanup" data-label="cleanVerbatim"></button>
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-topic="terms" data-label="terms.title"></button>
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-topic="desktop" data-label="guide.desktop"></button>
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-topic="privacy" data-label="guide.privacy"></button>
         </div>
 
         <div class="pane">
-          <div data-panel="noisy">
+          <div id="topic-noisy">
             <div class="item">
-              <h3 data-label="guide.noisyVoiceLock"></h3>
+              <h2 data-label="guide.noisyVoiceLock"></h2>
               <p data-say="guide.noisyVoiceLockText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.noisyPerMic"></h3>
-              <p data-say="guide.noisyPerMicText"></p>
+              <h2 data-label="guide.noisyEveryMic"></h2>
+              <p data-say="guide.noisyEveryMicText"></p>
             </div>
           </div>
 
-          <div data-panel="dictation" hidden>
+          <div id="topic-dictation" hidden>
             <div class="item">
-              <h3><span data-label="guide.hold"></span> <kbd class="key" data-key></kbd></h3>
+              <h2><span data-label="guide.hold"></span> <kbd class="key" data-key></kbd></h2>
               <p data-say="guide.holdText"></p>
             </div>
             <div class="item">
-              <h3 data-label="welcome.waiting"></h3>
+              <h2 data-label="welcome.waiting"></h2>
               <p id="guide-waiting"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.clipboard"></h3>
+              <h2 data-label="guide.clipboard"></h2>
               <p data-say="guide.clipboardText"></p>
             </div>
             <section class="signs">
-              <h3 class="t-head" data-label="guide.signs"></h3>
+              <h2 class="t-head" data-label="guide.signs"></h2>
               <ul class="legend">
                 <li><span class="face" aria-hidden="true"><span class="sky"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
                 <li><span class="face" aria-hidden="true"><span class="dots3"></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
@@ -1488,10 +1515,10 @@
             </section>
           </div>
 
-          <div data-panel="cleanup" hidden>
+          <div id="topic-cleanup" hidden>
             <div class="compare">
               <div class="item">
-                <h3 data-label="guide.rules"></h3>
+                <h2 data-label="guide.rules"></h2>
                 <p data-say="guide.rulesText"></p>
                 <p data-say="guide.rulesLanguages"></p>
               </div>
@@ -1502,60 +1529,56 @@
             </div>
             <div class="examples" id="example-grid"></div>
             <div class="item">
-              <h3 data-label="guide.scratch"></h3>
+              <h2 data-label="guide.scratch"></h2>
               <p id="guide-scratch"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.newLine"></h3>
+              <h2 data-label="guide.newLine"></h2>
               <p id="guide-new-line"></p>
             </div>
           </div>
 
-          <div data-panel="terms" hidden>
+          <div id="topic-terms" hidden>
             <div class="item">
-              <h3 data-label="guide.developer"></h3>
+              <h2 data-label="guide.developer"></h2>
               <p data-say="guide.developerText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.teach"></h3>
+              <h2 data-label="guide.teach"></h2>
               <p id="guide-teach"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.dictionary"></h3>
+              <h2 data-label="guide.dictionary"></h2>
               <p id="guide-dictionary"></p>
             </div>
           </div>
 
-          <div data-panel="desktop" hidden>
+          <div id="topic-desktop" hidden>
             <div class="item">
-              <h3 data-label="guide.history"></h3>
+              <h2 data-label="guide.history"></h2>
               <p id="guide-history"></p>
             </div>
-            <div class="item">
-              <h3 data-label="guide.tray"></h3>
+            <div class="item" id="guide-tray-item">
+              <h2 data-label="guide.tray"></h2>
               <p id="guide-tray"></p>
-            </div>
-            <div class="item">
-              <h3 data-label="guide.limits"></h3>
-              <p id="guide-limits"></p>
             </div>
           </div>
 
-          <div data-panel="privacy" hidden>
+          <div id="topic-privacy" hidden>
             <div class="item">
-              <h3 data-label="guide.languages"></h3>
+              <h2 data-label="guide.languages"></h2>
               <p data-say="guide.languagesText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.offline"></h3>
+              <h2 data-label="guide.offline"></h2>
               <p data-say="guide.offlineText"></p>
             </div>
             <div class="item" id="linux-clipboard-privacy" hidden>
-              <h3 data-label="guide.clipboardHistory"></h3>
+              <h2 data-label="guide.clipboardHistory"></h2>
               <p data-say="guide.clipboardHistoryText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.network"></h3>
+              <h2 data-label="guide.network"></h2>
               <p data-say="guide.networkText"></p>
             </div>
           </div>
@@ -1570,8 +1593,9 @@
       <div class="numbers-page">
         <header>
           <h2 class="t-head" id="numbers-title" data-part="title" aria-live="off"></h2>
-          <form method="dialog"><button class="ibtn" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
+          <form method="dialog"><button class="ibtn" id="numbers-close" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
         </header>
+        <div class="notice" data-notice="notice.numbersDamaged" data-after="numbers-close" role="status" hidden></div>
         <p class="numbers-count" data-part="count"></p>
         <div class="numbers-field" data-part="field" role="slider" tabindex="0" autofocus><canvas aria-hidden="true"></canvas></div>
         <p class="numbers-span"><span data-part="from"></span><span data-part="today"></span></p>
@@ -1590,11 +1614,14 @@
       import { watchGlass, lens } from "./lens.js";
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
+      import { momentOfWord, wordAt } from "./moments.mjs";
+      import { playButton, recordingPlayer } from "./player.js";
+      import { nextWord, pressedWord, wordFix } from "./word-fix.js";
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
 
       const refreshGlassLenses = watchGlass(document);
-      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
+      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false, tray: true };
       let windowFocused = true;
       function syncSurfaceClasses() {
         const params = new URLSearchParams(location.search);
@@ -1615,6 +1642,10 @@
         root.toggle("solid", solid);
         show(el("solid-surfaces-row"), isWin && Boolean(platformSurface.win11));
         show(el("media-auto-pause-row"), Boolean(platformSurface.canPauseMedia));
+        // Without a tray, nothing waits there and Quit is in the window.
+        show(el("quit-card"), !platformSurface.tray);
+        show(el("login-note"), platformSurface.tray);
+        show(el("guide-tray-item"), platformSurface.tray);
         document.querySelectorAll(".glass").forEach(lens);
       }
 
@@ -1623,6 +1654,78 @@
 
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
+
+      /** The keyboard goes on at `id` when what it was on has left the screen. */
+      function land(id) {
+        const at = document.activeElement;
+        if (at && at !== document.body && !at.checkVisibility()) el(id).focus();
+      }
+
+      /**
+       * Tabs and their pages: one stop for the Tab key, and the arrows, Home
+       * and End go on from there. Returns what marks a tab as chosen.
+       */
+      function tabs(list, pageOf, choose) {
+        const all = [...list.querySelectorAll('[role="tab"]')];
+        for (const tab of all) {
+          const page = pageOf(tab);
+          tab.id ||= `tab-${page.id}`;
+          tab.setAttribute("aria-controls", page.id);
+          page.setAttribute("role", "tabpanel");
+          page.setAttribute("aria-labelledby", tab.id);
+          tab.addEventListener("click", () => choose(tab));
+        }
+        list.addEventListener("keydown", (event) => {
+          const at = all.indexOf(document.activeElement);
+          const across = say.direction === "rtl" ? -1 : 1;
+          const to = { ArrowDown: at + 1, ArrowUp: at - 1, ArrowRight: at + across, ArrowLeft: at - across, Home: 0, End: -1 }[event.key];
+          if (at < 0 || to === undefined) return;
+          event.preventDefault();
+          const next = all.at(to % all.length);
+          next.focus();
+          choose(next);
+        });
+        return (chosen) => {
+          for (const tab of all) {
+            tab.setAttribute("aria-selected", String(tab === chosen));
+            tab.tabIndex = tab === chosen ? 0 : -1;
+          }
+        };
+      }
+
+      /** What cannot be undone asks once, in place: the first press turns the button red, the second does it. */
+      function askFirst(button, act) {
+        const name = button.getAttribute("aria-label") ?? "";
+        let askedAt = 0;
+        const ask = (asking) => {
+          askedAt = asking ? performance.now() : 0;
+          button.classList.toggle("is-asking", asking);
+          button.title = asking ? say.say("history.deleteAgain") : name;
+          if (button.title) button.setAttribute("aria-label", button.title);
+          else button.removeAttribute("aria-label");
+        };
+        button.addEventListener("click", () => {
+          if (!askedAt) {
+            ask(true);
+            button.focus();
+          } else if (performance.now() - askedAt > 400) { // the second half of a double click is no answer
+            ask(false);
+            act();
+          }
+        });
+        button.addEventListener("blur", () => ask(false));
+        button.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") ask(false);
+        });
+      }
+
+      /** Says beside a control why it could not do its work, or nothing. */
+      const complaints = new Map();
+      function complain(id, problem) {
+        complaints.set(id, problem);
+        el(id).querySelector("span").textContent = line(problem);
+        show(el(id), Boolean(problem));
+      }
       const devices = devicesCard(el("devices"), el("devices-problem"), invoke);
       /** This computer says its name to others only while the card is open. */
       function stopAddingDevice() {
@@ -1682,7 +1785,7 @@
         modelReady: false,
         profileReady: false,
         hasProfile: false,
-        hasOtherMicProfile: false,
+        unreadable: false,
         enrolledSeconds: 0,
         requiredSeconds: 12,
         microphoneName: null,
@@ -1690,20 +1793,24 @@
       let voiceLockProblem = null;
       let speakerDownloading = false;
       let teachReturnMode = "settings";
-      let teachState = { phase: "idle", enrolled: 0, required: 12, promptIndex: 0, feedback: null, micDenied: false, fresh: false };
+      let teachState = { phase: "idle", enrolled: 0, required: 12, promptIndex: 0, feedback: null, micDenied: false };
       let teachDoneTimer = null;
       let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
       let meetingStartedAtMs = 0;
-      let meetingProblem = null;
       /** The recording a page was last made of, and why it could not be. */
       let pageNews = null;
       let openMeetingId = null;
+      // The sound of the opened recording. It outlives a redrawn list.
+      let player = null;
+      /** The dictation that plays, or was stopped, and where it is in seconds. */
+      let sounding = { id: null, at: 0, isPlaying: false };
+      /** The word of a dictation that is being put right, and the line that asks how. */
+      let fixing = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
       let preferences = {
         coverHistory: false,
         keepDictations: "forever",
-        showWordsWhileTalking: false,
         solidSurfaces: false,
         toneProfile: "auto",
         mediaAutoPause: false,
@@ -1712,7 +1819,6 @@
       let micName = null;
       let historyRows = [];
       let historyQuery = "";
-      let highlightedHistoryId = null;
       // The dictation that what is recorded here goes on with.
       let continuing = null;
       let continueTimer = null;
@@ -1798,17 +1904,12 @@
       el("ex-clean").addEventListener("click", () => { showCleaned = true; renderExamples(); });
 
       // The guide's topics
-      document.querySelectorAll(".guide-tab").forEach((tab) => {
-        tab.addEventListener("click", () => {
-          const target = tab.dataset.topic;
-          document.querySelectorAll(".guide-tab").forEach((other) => {
-            other.setAttribute("aria-selected", other === tab ? "true" : "false");
-          });
-          document.querySelectorAll("[data-panel]").forEach((panel) => {
-            panel.hidden = panel.dataset.panel !== target;
-          });
-        });
+      const topicOf = (tab) => el(`topic-${tab.dataset.topic}`);
+      const markTopic = tabs(el("guide-topics"), topicOf, (tab) => {
+        markTopic(tab);
+        for (const page of topicOf(tab).parentElement.children) show(page, page === topicOf(tab));
       });
+      markTopic(document.querySelector('[data-topic="noisy"]'));
 
       function mountGuide(intoId) {
         const guide = el("shared-guide");
@@ -1816,7 +1917,15 @@
         el(intoId).appendChild(guide);
       }
 
+      function closePlayer() {
+        player?.close();
+        player = null;
+      }
+
       function resetHistoryCover() {
+        closePlayer();
+        quietDictation();
+        fixing = null;
         historyShowAll = false;
         windowTakeShown = false;
         revealedHistoryIds.clear();
@@ -1835,14 +1944,19 @@
       }
 
       function showMode(mode) {
-        if (mode !== "stage" && phase === "live") recordAction("pause");
+        if (mode !== "stage" && recordPhase === "live") recordAction("pause");
         if (currentMode === "history" && mode !== "history") {
           resetHistoryCover();
+          historySays(null);
         }
         if ((currentMode === "teach" || (currentMode === "onboarding" && step === "voice")) && mode !== "teach") {
           stopVoiceLockTeaching();
         }
-        if (mode !== "settings") stopAddingDevice();
+        if (mode !== "settings") {
+          stopAddingDevice();
+          askToClear(false);
+        }
+        const from = { guide: "open-guide", teach: "voice-lock-teach" }[currentMode];
         currentMode = mode;
         const isOnboarding = mode === "onboarding";
         document.body.classList.toggle("is-onboarding", isOnboarding);
@@ -1854,17 +1968,17 @@
         el("view-settings").hidden = mode !== "settings";
         el("view-guide").hidden = mode !== "guide";
         el("view-teach").hidden = mode !== "teach";
-        el("nav-stage").setAttribute("aria-selected", String(mode === "stage"));
-        el("nav-history").setAttribute("aria-selected", String(mode === "history"));
-        el("nav-settings").setAttribute("aria-selected", String(mode === "settings" || mode === "guide" || mode === "teach"));
-        document.body.classList.toggle("is-stage", mode === "stage");
+        markView(el(mode === "stage" || mode === "history" ? `nav-${mode}` : "nav-settings"));
         if (mode === "stage") {
           refreshStage();
         } else if (mode === "history") {
+          renderHistoryList();
           refreshHistory();
           refreshMeetings();
+          refreshNotices(); // a file can be found damaged long after the window opened
         } else if (mode === "settings") {
           refreshVoiceLock();
+          refreshNotices();
           paintPreferences();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
@@ -1874,7 +1988,17 @@
         }
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
+        land({ guide: "guide-back", teach: "teach-start", settings: from ?? "nav-settings" }[mode] ?? `nav-${mode}`);
         requestAnimationFrame(refreshGlassLenses);
+      }
+      const markView = tabs(el("rail-tabs"), (tab) => el(tab.id.replace("nav-", "view-")), (tab) => showMode(tab.id.slice(4)));
+
+      /** History, at one dictation: the row has the focus, so its tools show. */
+      function openInHistory(id) {
+        showMode("history");
+        const row = el("history").querySelector(`[data-id="${CSS.escape(id)}"]`);
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: "center" });
       }
 
       // ---------- the first run ----------
@@ -1977,26 +2101,17 @@
         }
 
         // Quiet bottom download status line across screens (shows error + retry on any screen)
-        const dl = first.downloadLine(c);
+        const dl = first.downloadLine(c, step);
         const dlRow = el("wizard-dl");
         const dlText = el("wizard-dl-text");
         const dlRetry = el("wizard-dl-retry");
-        const showDl = dl && (step !== "welcome" || dl.kind === "problem" || dl.kind === "downloading");
-        show(dlRow, Boolean(showDl));
-        if (showDl) {
-          dlRow.classList.toggle("is-problem", dl.kind === "problem");
-          if (dl.kind === "downloading") {
-            const pct = figure();
-            dlText.textContent = pct ? `${say.say("voice.downloading")} ${pct}` : say.say("voice.downloading");
-            show(dlRetry, false);
-          } else if (dl.kind === "problem") {
-            dlText.textContent = line(modelReport.detail) || say.say("voice.missing");
-            show(dlRetry, true);
-          } else {
-            dlText.textContent = say.say("voice.ready");
-            show(dlRetry, false);
-          }
-        }
+        const stopped = Boolean(dl) && dl.kind !== "downloading";
+        // The last screen shows the download where the words will be.
+        show(dlRow, stopped || (Boolean(dl) && step !== "try"));
+        dlRow.classList.toggle("is-problem", stopped);
+        dlText.textContent = !stopped ? downloadNews() : (dl.kind === "problem" && line(modelReport.detail)) || say.say("voice.missing");
+        if (stopped) dlRetry.textContent = say.label(dl.id);
+        show(dlRetry, stopped);
 
         if (step === "voice") paintTeach();
         if (step === "try") renderTry();
@@ -2036,11 +2151,13 @@
       function renderTry() {
         const c = conditions();
         const readyToDictate = first.modelUsable(c.model);
-        show(el("try-wayland"), Boolean(c.keyBlocked));
-        show(el("try-change-key"), Boolean(hotkey) && !c.keyBlocked);
-        if (!hotkey || c.keyBlocked) el("try-key-picker").hidden = true;
+        // Without a key there is nothing to try here, only how to get one.
+        const noKey = c.keyBlocked || !hotkey;
+        el("try-title").textContent = say.label(noKey ? "dictating.key" : "try.now");
+        for (const id of ["try-no-key", "try-no-key-steps"]) show(el(id), noKey);
+        for (const id of ["try-sub", "try-card"]) show(el(id), !noKey);
 
-        const waitingOnDownload = !readyToDictate && !c.keyBlocked && downloading;
+        const waitingOnDownload = !readyToDictate && downloading;
         show(el("try-downloading"), waitingOnDownload);
         show(el("try-manuscript"), !waitingOnDownload);
         if (waitingOnDownload) {
@@ -2049,11 +2166,10 @@
 
         const shows = first.trialShows({ phase, succeeded: wordsLanded });
         placeSign(el("pad-sign"), shows.sign);
-        el("pad-label").textContent = shows.sign === "need" ? say.say(shows.label) : say.label(shows.label);
+        el("pad-label").textContent = say.say(shows.label);
         el("pad-state").classList.toggle("is-rest", !shows.sign);
         el("try-input").placeholder = say.say("quote", { text: say.say("try.sentencePhrase") });
         direct(el("try-input"));
-        show(el("try-success"), wordsLanded);
 
         const activeMic = voiceLockStatus.microphoneName || micName;
         if (activeMic) {
@@ -2090,26 +2206,6 @@
         el("try-clear").hidden = true;
         el("try-input").focus();
       });
-      el("try-change-key").addEventListener("click", () => {
-        const picker = el("try-key-picker");
-        picker.hidden = !picker.hidden;
-        if (!picker.hidden) el("try-key-select").focus();
-      });
-      el("try-key-select").addEventListener("change", async (event) => {
-        const chosen = event.target.value;
-        try {
-          const updated = await invoke("set_dictation_hotkey", { key: chosen });
-          hotkeyProblem = null;
-          applyHotkey(updated);
-          el("try-key-picker").hidden = true;
-        } catch (error) {
-          hotkeyProblem = error;
-          paintHotkey();
-        }
-      });
-      el("try-wayland-toggle").addEventListener("click", () => {
-        el("try-wayland-steps").hidden = !el("try-wayland-steps").hidden;
-      });
       el("try-see-all").addEventListener("click", () => finishOnboarding("guide"));
 
       function goTo(name) {
@@ -2119,18 +2215,11 @@
         step = first.STEPS.includes(name) ? name : "welcome";
         if (!isReplay) saveStep(step);
         if (step === "voice") {
-          teachState = {
-            phase: "idle",
-            enrolled: Math.min(12, voiceLockStatus.enrolledSeconds || 0),
-            required: voiceLockStatus.requiredSeconds || 12,
-            promptIndex: 0,
-            feedback: null,
-            micDenied: false,
-            fresh: false,
-          };
+          teachState = newTeaching();
           mountTeach("onboarding-voice-host", true);
         }
         renderWizard();
+        land({ welcome: "welcome-start", voice: "teach-start", try: "wizard-done" }[step]);
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
         if (step === "try" && first.modelUsable(conditions().model)) {
@@ -2171,65 +2260,30 @@
       });
       el("wizard-dl-retry").addEventListener("click", () => startDownload());
 
-      // Settings sub-rail (6 named pages) + keyboard arrow navigation
-      let currentSettingsTab = "dictation";
+      // The pages of Settings
+      const settingsPageOf = (tab) => el(`settings-${tab.dataset.settingsTab}`);
       function showSettingsTab(name) {
-        const tabs = [...document.querySelectorAll("[data-settings-tab]")];
-        const valid = tabs.some((t) => t.dataset.settingsTab === name);
-        currentSettingsTab = valid ? name : "dictation";
-        for (const tab of tabs) {
-          tab.setAttribute("aria-selected", String(tab.dataset.settingsTab === currentSettingsTab));
-        }
-        document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
-          panel.hidden = panel.dataset.settingsPanel !== currentSettingsTab;
-        });
-        if (currentSettingsTab !== "dictionary") stopAddingDevice();
+        const tab = el("settings-nav").querySelector(`[data-settings-tab="${CSS.escape(name)}"]`) ?? el("settings-nav").firstElementChild;
+        markSettingsPage(tab);
+        for (const page of document.querySelectorAll(".settings-panel")) show(page, page === settingsPageOf(tab));
+        if (tab.dataset.settingsTab !== "dictionary") stopAddingDevice();
+        askToClear(false);
         el("content-scroll").scrollTop = 0;
       }
-      document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
-        tab.addEventListener("click", () => showSettingsTab(tab.dataset.settingsTab));
-      });
-      el("settings-nav").addEventListener("keydown", (event) => {
-        const tabs = [...document.querySelectorAll("[data-settings-tab]")];
-        const idx = tabs.indexOf(document.activeElement);
-        if (idx === -1) return;
-        const across = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
-        const columns = tabs.filter((tab) => tab.offsetTop === tabs[0].offsetTop).length;
-        const step = { ArrowDown: columns, ArrowUp: -columns, ArrowRight: across, ArrowLeft: -across }[event.key];
-        if (!step) return;
-        event.preventDefault();
-        const next = tabs[(idx + step + tabs.length) % tabs.length];
-        next.focus();
-        showSettingsTab(next.dataset.settingsTab);
-      });
+      const markSettingsPage = tabs(el("settings-nav"), settingsPageOf, (tab) => showSettingsTab(tab.dataset.settingsTab));
+      markSettingsPage(el("settings-nav").firstElementChild);
 
-      el("nav-stage").addEventListener("click", () => showMode("stage"));
-      el("nav-history").addEventListener("click", () => showMode("history"));
-      el("nav-settings").addEventListener("click", () => showMode("settings"));
       el("open-guide").addEventListener("click", () => showMode("guide"));
+      el("new-versions").addEventListener("click", () =>
+        invoke("open_new_versions").then(() => complain("website-problem", null), (problem) => complain("website-problem", problem)));
+      el("quit").addEventListener("click", () => invoke("quit"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
-        if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.hasOtherMicProfile))) {
-          openVoiceLockTeaching("stage", false);
+        if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.unreadable))) {
+          openVoiceLockTeaching("stage");
           return;
         }
         setVoiceLock(!voiceLockStatus.enabled);
-      });
-      el("app-rail").addEventListener("keydown", (event) => {
-        const tabs = [el("nav-stage"), el("nav-history"), el("nav-settings")];
-        const idx = tabs.indexOf(document.activeElement);
-        if (idx === -1) return;
-        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-          event.preventDefault();
-          const next = tabs[(idx + 1) % tabs.length];
-          next.focus();
-          next.click();
-        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-          event.preventDefault();
-          const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
-          prev.focus();
-          prev.click();
-        }
       });
       // A replay is for looking: it starts at the welcome, every step is
       // open, and nothing moves on by itself.
@@ -2256,21 +2310,23 @@
       const recordButton = el("take-record");
       const stageField = grow(el("stage-field"), { size: "stage", seed: 7 });
       const fieldPhases = { idle: "resting", live: "listening", paused: "paused", working: "writing" };
-      let recordPhase = "idle", press = null, elapsed = 0, started = 0, meter = null, chain = Promise.resolve();
+      let recordPhase = "idle", recordProblem = null, press = null, elapsed = 0, started = 0, meter = null, chain = Promise.resolve();
       function updateRecorder() {
         const live = recordPhase === "live", paused = recordPhase === "paused";
         recordButton.dataset.phase = recordPhase;
         el("view-stage").classList.toggle("is-recording", recordPhase !== "idle");
         stageField.phase(fieldPhases[recordPhase]);
-        recordButton.disabled = recordPhase === "working" || !(modelReport.ready || modelReport.previousReady);
+        recordButton.disabled = recordPhase === "working" || !first.modelUsable(modelReport);
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
         clearInterval(meter);
         const tick = () => {
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
           const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-          el("record-status").textContent = recordPhase === "working" ? "…" : recordPhase === "idle" ? say.label("nav.dictate") :
-            say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock;
+          el("record-status").textContent = recordProblem ? line(recordProblem)
+            : recordPhase === "working" ? say.label("take.writing")
+            : recordPhase === "idle" ? (recordButton.disabled ? "" : say.say("record.how"))
+            : say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock;
           // A moment is worth marking once a recording is long enough to lose it in.
           el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
@@ -2278,12 +2334,18 @@
             invoke("library_level").then(level => stageField.level(level)).catch(() => {});
           }
         };
+        el("record-status").setAttribute("aria-live", recordProblem ? "polite" : "off");
         tick();
         if (live) meter = setInterval(tick, 50);
+      }
+      function recordSays(problem) {
+        recordProblem = problem;
+        updateRecorder();
       }
       function paintWindowTake() {
         const words = windowTake?.unkept || "";
         const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
+          : windowTake?.nothingRecognized ? "history.wordless"
           : windowTake?.voiceLocked ? "take.voiceLocked"
           : windowTake?.keptApart ? "history.keptApart" : "";
         const covered = preferences.coverHistory && !windowTakeShown;
@@ -2304,9 +2366,10 @@
         const btn = el("window-take-copy");
         try {
           await invoke("copy_history_text", { text: windowTake.unkept });
-        } catch {
-          return;
+        } catch (error) {
+          return recordSays(error);
         }
+        recordSays(null);
         btn.textContent = say.label("history.copied");
         setTimeout(() => (btn.textContent = say.label("history.copy")), copiedHold());
       });
@@ -2314,6 +2377,7 @@
       function recordAction(action) {
         if (recordPhase === "working" || (action === "pause" && recordPhase !== "live")) return;
         const before = recordPhase;
+        recordProblem = null;
         press = action === "start" ? press : null;
         if (recordPhase === "live") elapsed += performance.now() - started;
         if (action === "start") started = performance.now();
@@ -2327,22 +2391,18 @@
             paintWindowTake();
           }
           if (action === "finish" || action === "discard") {
-            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.voiceLocked;
+            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.nothingRecognized && !taken.voiceLocked;
             elapsed = 0;
             recordPhase = "idle";
             continuing = null;
             updateRecorder();
             await refreshHistory();
-            if (returns && currentMode === "stage") {
-              highlightedHistoryId = historyRows[0]?.id;
-              showMode("history");
-            }
+            if (returns && currentMode === "stage" && historyRows.length) openInHistory(historyRows[0].id);
           }
         }).catch(error => {
           recordPhase = before === "idle" ? "idle" : "paused";
           if (recordPhase === "idle") continuing = null;
-          updateRecorder();
-          el("record-status").textContent = line(error);
+          recordSays(error);
         });
       }
       recordButton.addEventListener("pointerdown", event => {
@@ -2363,37 +2423,43 @@
         if (event.detail === 0) recordAction(recordPhase === "live" ? "finish" : "start");
       });
       el("take-done").onclick = () => recordAction("finish");
-      el("take-discard").onclick = () => recordAction("discard");
+      askFirst(el("take-discard"), () => recordAction("discard"));
       el("take-flag").onclick = async () => {
         const currentMs = Math.max(0, Math.round(elapsed + (recordPhase === "live" ? performance.now() - started : 0)));
         try {
           await invoke("add_moment_flag", { entryId: null, offsetMs: currentMs, label: null });
           el("take-flag").textContent = say.label("history.flagAdded");
           setTimeout(() => (el("take-flag").textContent = say.label("history.flag")), copiedHold());
-        } catch {}
+        } catch (error) {
+          recordSays(error);
+        }
       };
-      el("recent-all").onclick = () => showMode("history");
       el("stage-cover").onclick = () => el("cover-history").click();
       function paintRecent() {
         el("recent").hidden = !historyRows.length;
         paintEye(el("stage-cover"), preferences.coverHistory);
-        el("recent-takes").replaceChildren(...historyRows.slice(0,3).map(row => {
+        redraw(el("recent-takes"), () => el("recent-takes").replaceChildren(...historyRows.slice(0,3).map(row => {
           const button = document.createElement("button");
           button.className = "recent-take";
           const time = document.createElement("small"), words = document.createElement("span");
           time.textContent = relativeAge(row.at);
           if (row.voiceLockSuppressed) words.textContent = say.label("history.anotherVoice");
-          else if (preferences.coverHistory) words.className = "concealed";
-          else words.textContent = row.text;
+          else if (preferences.coverHistory && !isWordless(row)) words.className = "concealed";
+          else if (isWordless(row)) {
+            words.className = "is-wordless";
+            words.textContent = say.label("history.wordless");
+          } else words.textContent = row.text;
           words.dir = "auto";
           button.append(time, words);
-          button.onclick = () => showMode("history");
+          button.onclick = () => openInHistory(row.id);
+          button.dataset.does = "open";
           const item = document.createElement("div");
           item.className = "recent-row";
+          item.dataset.id = row.id;
           item.append(button);
-          if (!row.voiceLockSuppressed) item.append(copyButton(() => row.text));
+          if (!row.voiceLockSuppressed && !isWordless(row)) item.append(copyButton("history.copy", () => row.text, recordSays));
           return item;
-        }));
+        })));
         if (recordPhase === "idle") updateRecorder();
         paintWindowTake();
       }
@@ -2403,7 +2469,7 @@
         paintRecent();
         // Whose words are written, in words.
         const onlyMe = voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady;
-        const learning = voiceLockStatus.enabled && voiceLockStatus.modelReady && !voiceLockStatus.hasOtherMicProfile && !onlyMe;
+        const learning = voiceLockStatus.enabled && voiceLockStatus.modelReady && !voiceLockStatus.unreadable && !onlyMe;
         const heard = say.label(onlyMe ? "stage.onlyMe" : learning ? "stage.voiceLockLearning" : "stage.everyone");
         const chip = el("stage-voice-lock");
         chip.setAttribute("aria-pressed", String(onlyMe));
@@ -2419,10 +2485,17 @@
           micNode.hidden = true;
         }
 
+        // Without a key, the line below says how to get one.
+        show(el("stage-headline"), Boolean(hotkey));
+        show(el("stage-subline"), Boolean(hotkey));
         const cap = keyCap();
         cap.classList.add("hero-key");
         say.into(el("stage-headline"), "stage.headline", { key: cap });
+        paintStageStatus();
+      }
 
+      /** What keeps Ramble from hearing or writing, and the button that mends it. */
+      function paintStageStatus() {
         const statusRow = el("stage-status");
         const statusText = el("stage-status-text");
         const statusBtn = el("stage-status-action");
@@ -2433,7 +2506,7 @@
           stageStatusActionFn = () => startDownload();
           statusRow.hidden = false;
         } else if (downloading) {
-          statusText.textContent = say.say("voice.downloading");
+          statusText.textContent = downloadNews();
           statusBtn.textContent = say.label("cancel");
           stageStatusActionFn = () => invoke("cancel_install");
           statusRow.hidden = false;
@@ -2442,10 +2515,8 @@
           statusBtn.textContent = say.label("voice.download");
           stageStatusActionFn = () => startDownload();
           statusRow.hidden = false;
-        } else if (notices.includes("notice.noKey")) {
-          statusText.textContent = say.say("notice.noKey");
-          statusBtn.textContent = say.label("settings");
-          stageStatusActionFn = () => showMode("settings");
+        } else if (notices.some((notice) => ["notice.noKey", "notice.keyStopped"].includes(notice))) {
+          statusText.textContent = say.say(notices.includes("notice.noKey") ? "notice.noKey" : "notice.keyStopped");
           statusRow.hidden = false;
         } else if (microphone === "off") {
           statusText.textContent = say.say("setup.micOffTitle");
@@ -2460,7 +2531,8 @@
         } else {
           statusRow.hidden = true;
         }
-
+        show(statusBtn, Boolean(stageStatusActionFn));
+        show(el("stage-status-sign"), !downloading); // a download is nothing to mend
       }
 
       async function refreshStage() {
@@ -2483,7 +2555,6 @@
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
-        el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
         const style = el("settings-tone-profile");
@@ -2507,8 +2578,7 @@
           }),
         );
         keep.value = KEEP_CHOICES.includes(preferences.keepDictations) ? preferences.keepDictations : "forever";
-        el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
-        show(el("preferences-problem"), Boolean(preferencesProblem));
+        complain("preferences-problem", preferencesProblem);
       }
       async function updateToneProfile(profile) {
         try {
@@ -2572,20 +2642,12 @@
           preferences = await invoke("set_keep_dictations", { retention });
           preferencesProblem = null;
         } catch (error) {
+          // The choice can stand although not everything could be deleted.
+          preferences = await invoke("preferences").catch(() => preferences);
           preferencesProblem = error;
         }
         paintPreferences();
         refreshHistory();
-      });
-      el("show-words-while-talking").addEventListener("change", async (event) => {
-        const enabled = event.target.checked;
-        try {
-          preferences = await invoke("set_show_words_while_talking", { enabled });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
       });
       // ---------- the voice model, in settings and in the first run ----------
       function syncModelUI() {
@@ -2629,8 +2691,14 @@
           bar.setAttribute("aria-valuenow", String(Math.round(tenths * 10)));
         }
       }
+      const isStalled = () => downloading && lastBytesAt > 0 && performance.now() - lastBytesAt > stalledAfter();
+      /** The download in one sentence. */
+      const downloadNews = () => {
+        const progress = figure();
+        return isStalled() && progress ? say.say("voice.stalledProgress", { progress }) : `${say.say("voice.downloading")} ${progress}`.trim();
+      };
       function paintStalled() {
-        const stalled = downloading && lastBytesAt > 0 && performance.now() - lastBytesAt > stalledAfter();
+        const stalled = isStalled();
         const progress = figure();
         for (const prefix of ["", "setup-"]) {
           const bar = el(`${prefix}progress`);
@@ -2640,11 +2708,23 @@
         }
         document.querySelectorAll("[data-stalled]").forEach((node) => show(node, stalled));
       }
-      setInterval(() => say && paintStalled(), 1000);
+      // Runs only while something is downloaded: this page lives all day.
+      let stalledClock = null;
+      function watchDownload() {
+        if (!downloading) {
+          clearInterval(stalledClock);
+          stalledClock = null;
+          return;
+        }
+        paintStalled();
+        paintStageStatus();
+        if (onboarding()) renderWizard();
+      }
 
       async function startDownload() {
         if (downloading) return;
         downloading = true;
+        stalledClock ??= setInterval(watchDownload, 1000);
         modelReport = { ...modelReport, problem: false, detail: { id: "voice.downloading" } };
         lastBytesAt = performance.now();
         downloaded = null;
@@ -2668,7 +2748,9 @@
         lastBytesAt = performance.now();
         downloaded = payload;
         paintProgress(payload.total ? payload.received / payload.total : 0);
+        if (!say) return;
         paintStalled();
+        paintStageStatus();
         if (onboarding()) renderWizard();
       });
 
@@ -2691,10 +2773,7 @@
       // Start at sign-in. If the system refuses, the switch goes back and
       // says why, under itself.
       function paintLoginProblem() {
-        document.querySelectorAll("[data-login-problem]").forEach((node) => {
-          node.querySelector("span").textContent = line(loginProblem);
-          show(node, Boolean(loginProblem));
-        });
+        complain("login-problem", loginProblem);
       }
       async function handleStartAtLogin(event) {
         const checked = event.target.checked;
@@ -2703,8 +2782,7 @@
           el("start-at-login").checked = checked;
           loginProblem = null;
         } catch (error) {
-          const actual = await invoke("start_at_login");
-          el("start-at-login").checked = actual;
+          el("start-at-login").checked = await invoke("start_at_login").catch(() => !checked);
           loginProblem = error;
         }
         paintLoginProblem();
@@ -2728,36 +2806,31 @@
           if (hotkey) select.value = hotkey.id;
         }
         show(el("hotkey-row"), Boolean(hotkey));
-        el("hotkey-problem").querySelector("span").textContent = line(hotkeyProblem);
-        show(el("hotkey-problem"), Boolean(hotkeyProblem));
+        for (const id of ["hotkey-problem", "try-key-problem"]) complain(id, hotkeyProblem);
       }
       function applyHotkey(next) {
         hotkey = next;
         if (!say) return;
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         say.into(el("try-how"), "try.how", { key: keyCap() });
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
         paintHotkey();
         paintStage();
       }
-      el("settings-key-change").addEventListener("click", () => {
-        const picker = el("settings-key-picker");
-        picker.hidden = !picker.hidden;
-        if (!picker.hidden) el("dictation-key").focus();
-      });
-      el("dictation-key").addEventListener("change", async (event) => {
-        const chosen = event.target.value;
-        try {
-          const updated = await invoke("set_dictation_hotkey", { key: chosen });
-          hotkeyProblem = null;
-          applyHotkey(updated);
-          el("settings-key-picker").hidden = true;
-        } catch (error) {
-          hotkeyProblem = error;
-          paintHotkey();
-        }
-      });
+      for (const id of ["dictation-key", "try-key-select"]) {
+        el(id).addEventListener("change", async (event) => {
+          try {
+            const updated = await invoke("set_dictation_hotkey", { key: event.target.value });
+            hotkeyProblem = null;
+            applyHotkey(updated);
+          } catch (error) {
+            hotkeyProblem = error;
+            paintHotkey();
+          }
+        });
+      }
       listen("hotkey-changed", ({ payload }) => applyHotkey(payload));
 
       // ---------- voice lock & teaching ----------
@@ -2765,17 +2838,20 @@
       const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
       let voiceLockConfirmOpen = false;
 
+      /** Voice Lock's own model is on its way: alone, or first in the speech model's download. */
+      const gettingVoiceLock = () => !voiceLockStatus.modelReady && (speakerDownloading || downloading);
+
       function paintTeach() {
         if (!say) return;
         const wrap = el("teach-ring-wrap");
         const isDone = teachState.phase === "done";
         const isListening = teachState.phase === "listening";
-        wrap.classList.toggle("is-done", isDone);
+        wrap.classList.toggle("is-live", isListening);
         const ratio = Math.max(0, Math.min(1, teachState.required > 0 ? teachState.enrolled / teachState.required : 0));
         el("teach-arc").style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - (isDone ? 1 : ratio)));
-        show(el("teach-start"), teachState.phase === "idle");
+        show(el("teach-start"), !isListening && !isDone);
         el("teach-start").textContent = say.label(voiceLockStatus.modelReady ? "teach.start" : "voice.download");
-        el("teach-start").disabled = speakerDownloading;
+        el("teach-start").disabled = teachState.phase === "starting" || gettingVoiceLock();
         show(el("teach-counter"), isListening);
         show(el("teach-done-label"), isDone);
         if (isListening) {
@@ -2791,7 +2867,7 @@
         const fb = el("teach-feedback");
         if (!voiceLockStatus.modelReady) {
           fb.querySelector("span").textContent = voiceLockProblem ? line(voiceLockProblem) :
-            (speakerDownloading ? say.say("voiceLock.gettingReady") : say.say("voiceLock.modelMissing", { size: say.size(7_243_904) }));
+            (gettingVoiceLock() ? say.say("voiceLock.gettingReady") : say.say("voiceLock.modelMissing", { size: say.size(7_243_904) }));
           show(fb, true);
         } else if (teachState.feedback) {
           fb.querySelector("span").textContent = typeof teachState.feedback === "string" ? say.say(teachState.feedback) : line(teachState.feedback);
@@ -2819,25 +2895,27 @@
         });
       }
 
-      function openVoiceLockTeaching(returnTo, fresh) {
-        teachReturnMode = returnTo || "settings";
+      /** Goes on where the last teaching stopped, or from nothing when the voice is already known. */
+      const newTeaching = () => ({
+        phase: "idle",
+        enrolled: Math.min(12, voiceLockStatus.enrolledSeconds || 0),
+        required: voiceLockStatus.requiredSeconds || 12,
+        promptIndex: 0,
+        feedback: null,
+        micDenied: false,
+      });
+
+      function openVoiceLockTeaching(returnTo) {
+        teachReturnMode = returnTo;
         clearTimeout(teachDoneTimer);
-        teachState = {
-          phase: "idle",
-          enrolled: fresh ? 0 : Math.min(12, voiceLockStatus.enrolledSeconds || 0),
-          required: voiceLockStatus.requiredSeconds || 12,
-          promptIndex: 0,
-          feedback: null,
-          micDenied: false,
-          fresh: Boolean(fresh),
-        };
+        teachState = newTeaching();
         showMode("teach");
       }
 
       function stopVoiceLockTeaching() {
         clearTimeout(teachDoneTimer);
-        if (teachState.phase === "listening") {
-          teachState.phase = "idle";
+        if (["starting", "listening"].includes(teachState.phase)) {
+          teachState = newTeaching();
           invoke("stop_voice_lock_teaching").catch(() => {});
         }
       }
@@ -2847,23 +2925,20 @@
           el("voice-lock-download").click();
           return;
         }
-        teachState.feedback = null;
-        teachState.micDenied = false;
+        // The page can be left before the microphone is open.
+        const starting = { ...newTeaching(), phase: "starting" };
+        teachState = starting;
+        paintTeach();
         try {
-          const status = await invoke("start_voice_lock_teaching", { fresh: teachState.fresh });
-          if (status) {
-            voiceLockStatus = status;
-            teachState.enrolled = status.enrolledSeconds || 0;
-            teachState.required = status.requiredSeconds || 12;
-          }
-          teachState.phase = "listening";
-          paintTeach();
+          const status = await invoke("start_voice_lock_teaching");
+          if (teachState !== starting) return;
+          voiceLockStatus = status;
+          teachState = { ...newTeaching(), phase: "listening" };
         } catch (error) {
-          teachState.phase = "idle";
-          teachState.feedback = error;
-          teachState.micDenied = error?.id === "teach.micDenied";
-          paintTeach();
+          if (teachState !== starting) return;
+          teachState = { ...newTeaching(), feedback: error, micDenied: error?.id === "teach.micDenied" };
         }
+        paintTeach();
       });
 
       el("teach-skip").addEventListener("click", () => {
@@ -2898,6 +2973,9 @@
           voiceLockStatus = payload.status;
           paintVoiceLock();
         }
+        if (payload.problem) {
+          teachState = { ...newTeaching(), feedback: payload.problem };
+        }
         if (payload.done) {
           teachState.phase = "done";
           teachState.enrolled = teachState.required;
@@ -2916,37 +2994,33 @@
       function paintVoiceLock() {
         if (!say) return;
         el("voice-lock").checked = Boolean(voiceLockStatus.enabled);
-        const activeMic = voiceLockStatus.microphoneName || micName;
         let detail;
-        if (speakerDownloading) {
+        if (gettingVoiceLock()) {
           detail = say.say("voiceLock.gettingReady");
         } else if (!voiceLockStatus.modelReady) {
           detail = say.say("voiceLock.modelMissing", { size: say.size(7_243_904) });
-        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
-          detail = say.say(voiceLockStatus.enabled ? "guide.noisyPerMicText" : "voiceLock.newMic");
-        } else if (voiceLockStatus.enabled && voiceLockStatus.profileReady) {
-          detail = activeMic ? say.say("voiceLock.activeMic", { mic: activeMic }) : say.say("voiceLock.active");
+        } else if (voiceLockStatus.unreadable) {
+          detail = say.say("voiceLock.unreadable");
+        } else if (voiceLockStatus.profileReady) {
+          detail = say.say("voiceLock.known");
         } else if (voiceLockStatus.enabled) {
-          const required = voiceLockStatus.requiredSeconds || 12;
-          const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
+          const learned = Math.floor(Math.min(12, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         } else {
-          detail = say.say("stage.everyone");
+          detail = say.say("guide.noisyEveryMicText");
         }
         el("voice-lock-detail").textContent = detail;
-        const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);
         const teachBtn = el("voice-lock-teach");
         teachBtn.textContent = say.label(voiceLockStatus.profileReady ? "voiceLock.teachAgain" : "voiceLock.teach");
-        show(teachBtn, canTeach);
-        show(el("voice-lock-download"), Boolean(!voiceLockStatus.modelReady && !speakerDownloading));
+        show(teachBtn, Boolean(voiceLockStatus.modelReady));
+        show(el("voice-lock-download"), !voiceLockStatus.modelReady && !gettingVoiceLock());
         const hasProfile = Boolean(voiceLockStatus.hasProfile);
         if (!hasProfile) voiceLockConfirmOpen = false;
         show(el("voice-lock-reset-card"), hasProfile);
         show(el("voice-lock-reset"), hasProfile && !voiceLockConfirmOpen);
         show(el("voice-lock-reset-confirm"), hasProfile && voiceLockConfirmOpen);
-        el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
-        show(el("voice-lock-problem"), Boolean(voiceLockProblem));
-        if (currentMode === "teach") paintTeach();
+        complain("voice-lock-problem", voiceLockProblem);
+        if (currentMode === "teach" || (currentMode === "onboarding" && step === "voice")) paintTeach();
         paintStage();
       }
       async function refreshVoiceLock() {
@@ -2969,14 +3043,14 @@
         paintVoiceLock();
       }
       el("voice-lock-teach").addEventListener("click", () => {
-        openVoiceLockTeaching("settings", Boolean(voiceLockStatus.profileReady));
+        openVoiceLockTeaching("settings");
       });
       el("voice-lock-download").addEventListener("click", async () => {
         speakerDownloading = true;
+        voiceLockProblem = null;
         paintVoiceLock();
         try {
           await invoke("install_speaker_model");
-          voiceLockProblem = null;
         } catch (error) {
           speakerDownloading = false;
           voiceLockProblem = error;
@@ -2988,10 +3062,14 @@
         paintVoiceLock();
         el("voice-lock-reset-no").focus();
       });
-      el("voice-lock-reset-no").addEventListener("click", () => {
+      function keepVoice() {
         voiceLockConfirmOpen = false;
         paintVoiceLock();
         el("voice-lock-reset").focus();
+      }
+      el("voice-lock-reset-no").addEventListener("click", keepVoice);
+      el("voice-lock-reset-confirm").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") keepVoice();
       });
       el("voice-lock-reset-yes").addEventListener("click", async () => {
         try {
@@ -3005,6 +3083,9 @@
       });
       listen("history-changed", () => {
         if (say) refreshHistory();
+      });
+      listen("voice-lock-problem", ({ payload }) => {
+        voiceLockProblem = payload;
       });
       listen("voice-lock-changed", ({ payload }) => {
         speakerDownloading = false;
@@ -3020,7 +3101,7 @@
       });
       listen("window-hidden", () => {
         if (recordPhase === "live") recordAction("pause");
-        el("record-status").textContent = "";
+        recordSays(null);
         windowTake = null;
         paintWindowTake();
         resetHistoryCover();
@@ -3032,6 +3113,11 @@
         }
       });
       listen("window-shown", () => {
+        // At sign-in the panel may come up after the app.
+        invoke("platform_surface").then((surface) => {
+          platformSurface = surface;
+          syncSurfaceClasses();
+        }, () => {});
         resetHistoryCover();
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
@@ -3063,8 +3149,7 @@
         }
         // Hebrew is read here but not yet heard on Windows and Linux.
         show(el("language-hebrew"), say.language === "he");
-        el("language-problem").querySelector("span").textContent = line(languageProblem);
-        show(el("language-problem"), Boolean(languageProblem));
+        complain("language-problem", languageProblem);
       }
       async function handleLanguageChange(event) {
         try {
@@ -3085,11 +3170,32 @@
         button.className = "ibtn";
         button.title = label;
         button.setAttribute("aria-label", label);
+        button.dataset.does = icon;
         const glyph = document.createElement("span");
-        glyph.className = `ic ic-${icon}`;
+        glyph.className = `ic il-${icon}`;
         glyph.setAttribute("aria-hidden", "true");
         button.appendChild(glyph);
+        if (icon === "delete") {
+          // Its word, for when it asks.
+          const word = document.createElement("span");
+          word.className = "word";
+          word.textContent = say.label("history.delete");
+          button.append(word);
+        }
         return button;
+      }
+
+      /** Sends the change and not the list: another device may have brought a word since it was drawn. */
+      async function changeTerms(command, word) {
+        let problem = null;
+        try {
+          await invoke(command, word);
+        } catch (error) {
+          problem = error;
+        }
+        complain("terms-problem", problem);
+        refreshTerms();
+        return !problem;
       }
 
       async function refreshTerms() {
@@ -3112,12 +3218,7 @@
           const written = cell(row.written);
           const actions = document.createElement("td");
           const remove = toolButton("delete", say.say("terms.remove"));
-          remove.addEventListener("click", async () => {
-            // Another device may have brought a word since this list was drawn.
-            const now = await invoke("dictionary");
-            await invoke("set_dictionary", { rows: now.filter((one) => one.spoken !== row.spoken) });
-            refreshTerms();
-          });
+          remove.addEventListener("click", () => changeTerms("remove_word", { spoken: row.spoken }));
           actions.appendChild(remove);
           tr.append(heard, written, actions);
           body.appendChild(tr);
@@ -3136,27 +3237,34 @@
       });
       // add can be pushed once both sides are written
       const termReady = () => el("term-spoken").value.trim() && el("term-written").value.trim();
-      el("open-add-term").addEventListener("click", () => {
-        const box = el("add-term-box");
-        box.hidden = !box.hidden;
-        if (!box.hidden) el("term-spoken").focus();
+      function openAddTerm(open) {
+        show(el("add-term-box"), open);
+        el("open-add-term").setAttribute("aria-expanded", String(open));
+        el(open ? "term-spoken" : "open-add-term").focus();
+      }
+      el("open-add-term").addEventListener("click", () => openAddTerm(el("add-term-box").hidden));
+      el("add-term-box").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") openAddTerm(false);
       });
       el("add-term").addEventListener("click", async () => {
         const spoken = el("term-spoken").value.trim();
         const written = el("term-written").value.trim();
         if (!spoken || !written) return;
-        const rows = await invoke("dictionary");
-        rows.push({ spoken, written });
-        await invoke("set_dictionary", { rows });
+        if (!(await changeTerms("add_word", { spoken, written }))) return;
         el("term-spoken").value = "";
         el("term-written").value = "";
         for (const id of ["term-spoken", "term-written"]) direct(el(id));
         el("add-term").disabled = true;
-        el("add-term-box").hidden = true;
-        refreshTerms();
+        openAddTerm(false);
       });
-      el("open-meetings-folder").addEventListener("click", () => {
-        invoke("open_meetings_folder").catch(() => {});
+      el("open-meetings-folder").addEventListener("click", async () => {
+        preferencesProblem = null;
+        try {
+          await invoke("open_meetings_folder");
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
       });
       for (const id of ["term-spoken", "term-written"]) {
         el(id).addEventListener("input", () => {
@@ -3179,34 +3287,39 @@
       function paintMeetingControls() {
         if (!say) return;
         const recording = meetingStatus.state === "recording";
-        const working = !recording && meetingStatus.transcribingCount > 0;
-        show(el("meeting-start"), !recording);
-        show(el("meeting-live"), recording);
-        show(el("meeting-working"), working);
+        el("meeting-toggle").classList.toggle("is-recording", recording);
         if (recording) {
           const liveSecs = meetingStartedAtMs > 0 ? (performance.now() - meetingStartedAtMs) / 1000 : meetingStatus.elapsedSeconds;
           el("meeting-timer").textContent = formatDuration(liveSecs);
         }
-        el("meeting-problem").querySelector("span").textContent = line(meetingProblem);
-        show(el("meeting-problem"), Boolean(meetingProblem));
       }
+      const historySays = (problem) => complain("history-problem", problem);
 
-      setInterval(() => {
-        if (say && meetingStatus.state === "recording") paintMeetingControls();
-      }, 1000);
+      // The same: a second hand only for a recording that runs.
+      let meetingClock = null;
+      function watchMeeting() {
+        paintMeetingControls();
+        if (meetingStatus.state === "recording") {
+          meetingClock ??= setInterval(watchMeeting, 1000);
+        } else {
+          clearInterval(meetingClock);
+          meetingClock = null;
+        }
+      }
 
       async function refreshMeetingStatus() {
         try {
           meetingStatus = await invoke("meeting_status");
           meetingStartedAtMs =
             meetingStatus.state === "recording" ? performance.now() - (meetingStatus.elapsedSeconds || 0) * 1000 : 0;
-          paintMeetingControls();
+          watchMeeting();
         } catch {}
       }
 
       function meetingStateNote(row) {
         if (row.transcriptionState === "live") return say.label("meetings.transcribing");
         if (row.transcriptionState === "waitingForModel") return say.say("meetings.waitingForModel");
+        if (row.transcriptionState === "failed") return say.say("meetings.failed");
         if (row.transcriptionState === "partial") return say.say("meetings.partial");
         if (row.endReason === "crashRecovered") return say.say("meetings.recovered");
         return "";
@@ -3281,7 +3394,7 @@
             try {
               openMeetingTranscript = await invoke("get_meeting_transcript", { id: row.id });
             } catch (error) {
-              meetingProblem = error;
+              historySays(error);
               openMeetingTranscript = null;
             }
           }
@@ -3326,30 +3439,7 @@
           }
         }
 
-        const copy = toolButton("copy", say.say("meetings.copy"));
-        const done = document.createElement("i");
-        done.className = "sg done";
-        done.setAttribute("aria-hidden", "true");
-        copy.appendChild(done);
-        copy.addEventListener("click", async () => {
-          try {
-            const view =
-              openMeetingId === row.id && openMeetingTranscript
-                ? openMeetingTranscript
-                : await invoke("get_meeting_transcript", { id: row.id });
-            const text = formatMeetingCopyText(view);
-            if (!text) return;
-            await invoke("copy_history_text", { text });
-          } catch {
-            return;
-          }
-          copy.classList.add("is-done");
-          copy.setAttribute("aria-label", say.say("history.copied"));
-          setTimeout(() => {
-            copy.classList.remove("is-done");
-            copy.setAttribute("aria-label", say.say("meetings.copy"));
-          }, copiedHold());
-        });
+        const copy = copyButton("meetings.copy", async () => formatMeetingCopyText(await invoke("get_meeting_transcript", { id: row.id })));
 
         const page = toolButton("share", say.say("page.make"));
         // An open recording has room for the words.
@@ -3370,23 +3460,45 @@
         });
 
         const remove = toolButton("delete", say.say("meetings.delete"));
-        remove.addEventListener("click", async () => {
+        askFirst(remove, async () => {
+          let problem = null;
           try {
             await invoke("delete_meeting", { id: row.id });
-            meetingProblem = null;
             if (openMeetingId === row.id) {
               openMeetingId = null;
               openMeetingTranscript = null;
             }
           } catch (error) {
-            meetingProblem = error;
+            problem = error;
           }
+          historySays(problem);
+          passFocusOn(item);
           refreshMeetings();
         });
+        deletesWithKey(item, remove);
 
         const actions = document.createElement("span");
         actions.className = "acts";
-        actions.append(copy, page, remove);
+        if (row.transcriptionState === "failed" || row.transcriptionState === "partial") {
+          const again = document.createElement("button");
+          again.type = "button";
+          again.className = "btn content";
+          again.dataset.does = "again";
+          again.textContent = say.label("voice.retry");
+          again.addEventListener("click", async () => {
+            let problem = null;
+            try {
+              await invoke("transcribe_meeting", { id: row.id });
+            } catch (error) {
+              problem = error;
+            }
+            historySays(problem);
+            refreshMeetings();
+          });
+          actions.append(again);
+        }
+        if (row.utteranceCount > 0) actions.append(copy);
+        actions.append(page, remove);
         item.append(head, actions);
         if (pageNews?.id === row.id) {
           const news = document.createElement("p"), sign = document.createElement("i");
@@ -3398,23 +3510,29 @@
           item.append(news);
         }
 
-        if (isOpen && openMeetingTranscript) {
+        const utterances = (openMeetingTranscript?.utterances ?? []).filter((u) => (u.text || "").trim().length > 0);
+        if (isOpen && row.duration > 0) {
+          if (player?.id !== row.id) {
+            closePlayer();
+            player = recordingPlayer({ id: row.id, seconds: row.duration, say, clock: formatDuration, invoke, failed: historySays });
+          }
+          item.append(player.node);
+          requestAnimationFrame(player.grow);
+        }
+        // Where there are no words, the line above says why, if there is a reason.
+        if (isOpen && openMeetingTranscript && (utterances.length > 0 || !note)) {
           const panel = document.createElement("div");
           panel.className = "meeting-transcript";
-          const utterances = (openMeetingTranscript.utterances || []).filter((u) => (u.text || "").trim().length > 0);
           if (utterances.length === 0) {
             const empty = document.createElement("p");
             empty.className = "t-note";
-            empty.textContent =
-              row.transcriptionState === "live"
-                ? say.label("meetings.transcribing")
-                : row.transcriptionState === "waitingForModel"
-                  ? say.say("meetings.waitingForModel")
-                  : say.say("meetings.noTranscript");
+            empty.textContent = say.say("meetings.noTranscript");
             panel.appendChild(empty);
           } else {
             const ul = document.createElement("ul");
             ul.className = "utterances";
+            ul.tabIndex = 0;
+            const lines = [];
             for (const utt of utterances) {
               const li = document.createElement("li");
               const from = Math.round(utt.start * 1000);
@@ -3438,7 +3556,9 @@
               text.textContent = utt.text;
               li.append(uhead, text);
               ul.appendChild(li);
+              lines.push({ item: li, text, start: utt.start, end: utt.end });
             }
+            player?.reads(lines);
             panel.appendChild(ul);
           }
           item.appendChild(panel);
@@ -3447,28 +3567,34 @@
         return item;
       }
 
-      el("meeting-start").addEventListener("click", async () => {
+      let turning = false; // a second press while the recording starts or stops means nothing
+      el("meeting-toggle").addEventListener("click", async () => {
+        if (turning) return;
+        turning = true;
+        let problem = null;
         try {
-          meetingStatus = await invoke("start_meeting", { captureSystem: true });
-          meetingStartedAtMs = performance.now();
-          meetingProblem = null;
+          if (meetingStatus.state === "recording") openMeetingId = (await invoke("stop_meeting")).id;
+          else await invoke("start_meeting", { captureSystem: true });
         } catch (error) {
-          meetingProblem = error;
+          problem = error;
         }
-        paintMeetingControls();
+        historySays(problem);
+        await refreshMeetings();
+        turning = false;
       });
 
-      el("meeting-stop").addEventListener("click", async () => {
-        try {
-          const stopped = await invoke("stop_meeting");
-          meetingProblem = null;
-          openMeetingId = stopped.id;
-        } catch (error) {
-          meetingProblem = error;
-        }
-        refreshMeetings();
+      // The tray could not do what was asked of it.
+      listen("tray-problem", ({ payload }) => {
+        if (onboarding()) return;
+        showMode("history");
+        historySays(payload);
       });
-
+      listen("recording-plays", ({ payload }) => {
+        if (payload.id === player?.id) {
+          player.heard(payload);
+          if (payload.playing) dictationHeard({ playing: false });
+        } else if (payload.id === sounding.id) dictationHeard(payload);
+      });
       listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
@@ -3492,7 +3618,8 @@
         const btn = el("toggle-history-cover");
         btn.hidden = !hasRows;
         paintEye(btn, preferences.coverHistory && !historyShowAll);
-        el("history-note").textContent = preferences.coverHistory ? say.say("history.coverNote") : "";
+        show(el("history-note"), hasRows && preferences.coverHistory);
+        show(el("history-search-wrap"), hasRows || historyQuery !== "");
       }
 
       el("toggle-history-cover").addEventListener("click", () => {
@@ -3521,7 +3648,6 @@
         if (query !== historyQuery.trim()) return;
         found = answer;
         wholeHistoryIds.clear();
-        highlightedHistoryId = null;
         renderHistoryList();
       }
 
@@ -3536,6 +3662,7 @@
       async function refreshHistory() {
         paintNumbers().catch(() => {});
         historyRows = await invoke("dictation_history");
+        show(el("history-delete"), historyRows.length > 0);
         if (historyQuery.trim()) await search();
         else renderHistoryList();
         paintStage();
@@ -3551,33 +3678,60 @@
         return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       }
 
-      /** Copies what `text` gives when it is pressed, and says so. */
-      function copyButton(text) {
-        const copy = toolButton("copy", say.say("history.copy"));
+      /** Copies what `text` gives when it is pressed, and says so, or why it could not. */
+      function copyButton(name, text, answer = historySays) {
+        const copy = toolButton("copy", say.say(name));
         const done = document.createElement("i");
         done.className = "sg done";
         done.setAttribute("aria-hidden", "true");
         copy.appendChild(done);
         copy.addEventListener("click", async () => {
           try {
-            await invoke("copy_history_text", { text: text() });
-          } catch {
-            return;
+            await invoke("copy_history_text", { text: await text() });
+          } catch (error) {
+            return answer(error);
           }
+          answer(null);
           copy.classList.add("is-done");
           copy.setAttribute("aria-label", say.say("history.copied"));
           setTimeout(() => {
             copy.classList.remove("is-done");
-            copy.setAttribute("aria-label", say.say("history.copy"));
+            copy.setAttribute("aria-label", say.say(name));
           }, copiedHold());
         });
         return copy;
+      }
+
+      /** The Delete key on a row presses its own Delete, which asks. */
+      function deletesWithKey(item, remove) {
+        item.addEventListener("keydown", (event) => {
+          if ((event.key !== "Delete" && event.key !== "Backspace") || event.target !== item) return;
+          event.preventDefault();
+          remove.click();
+        });
+      }
+
+      /** A row that goes hands the focus to the one after it. */
+      function passFocusOn(item) {
+        if (item.contains(document.activeElement)) (item.nextElementSibling ?? item.previousElementSibling)?.focus({ preventScroll: true });
+      }
+
+      /** Draws a list again, and gives the focus back to the same control of the same row. */
+      function redraw(host, draw) {
+        const focused = host.contains(document.activeElement) ? document.activeElement : null;
+        const id = focused?.closest("[data-id]")?.dataset.id;
+        draw();
+        if (!id) return;
+        const row = host.querySelector(`[data-id="${CSS.escape(id)}"]`);
+        const control = focused.dataset.does && row?.querySelector(`[data-does="${focused.dataset.does}"]`);
+        (control || row)?.focus({ preventScroll: true });
       }
 
       function shapePicker(row) {
         const picker = document.createElement("span");
         picker.className = "pick content";
         const select = document.createElement("select");
+        select.dataset.does = "shape";
         select.setAttribute("aria-label", say.label("shape.title"));
         const shaped = shapedByEntryId.get(row.id);
         const option = (value, label) => {
@@ -3599,7 +3753,10 @@
           else {
             try {
               shapedByEntryId.set(row.id, { recipe, text: await invoke("shape_ramble", { text: row.text, recipe }) });
-            } catch {}
+              historySays(null);
+            } catch (error) {
+              historySays(error);
+            }
           }
           renderHistoryList();
         });
@@ -3607,15 +3764,114 @@
         return picker;
       }
 
+      /** A dictation that came to no words. Its sound is kept, so it can be tried again. */
+      const isWordless = (row) => !row.text.trim();
+      const retrying = new Set();
+
+      /** Recognizes it once more. What came of it, if no words did, is said on the page. */
+      function retryButton(row) {
+        const again = document.createElement("button");
+        again.type = "button";
+        again.className = "btn content";
+        again.dataset.does = "again";
+        again.textContent = say.label("voice.retry");
+        again.setAttribute("aria-disabled", String(retrying.has(row.id)));
+        again.addEventListener("click", async () => {
+          if (retrying.has(row.id)) return;
+          retrying.add(row.id);
+          renderHistoryList();
+          let problem = null;
+          try {
+            await invoke("retry_dictation", { id: row.id });
+          } catch (error) {
+            problem = error;
+          }
+          retrying.delete(row.id);
+          historySays(problem);
+          refreshHistory();
+        });
+        return again;
+      }
+
+      function dictationHeard({ at = sounding.at, playing, ended }) {
+        sounding.at = ended ? 0 : at;
+        if (playing !== sounding.isPlaying) sounding.paint?.(playing);
+        sounding.isPlaying = playing;
+      }
+      function quietDictation() {
+        if (sounding.isPlaying) invoke("pause_recording");
+      }
+      /** Plays on from where it was, or while a word of it is put right, from there. */
+      async function playDictation(row) {
+        await player?.pause();
+        if (sounding.id !== row.id) {
+          sounding.paint?.(false);
+          sounding = { id: row.id, at: 0, isPlaying: false };
+          renderHistoryList();
+        }
+        dictationHeard({ playing: true });
+        let problem = null;
+        try {
+          const share = fixing?.id === row.id ? momentOfWord(row.text, fixing.start, 0, 1) : null;
+          await invoke("play_dictation", { id: row.id, from: sounding.at, share });
+        } catch (error) {
+          problem = error;
+          dictationHeard({ playing: false });
+        }
+        historySays(problem);
+      }
+
+      const focusRow = (id) => el("view-history").querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+
+      function fixWord(row, found) {
+        const close = () => {
+          fixing = null;
+          renderHistoryList();
+          focusRow(row.id);
+        };
+        const { node, field } = wordFix({
+          heard: found.word,
+          say,
+          isOrdinary: (word) => invoke("is_ordinary_word", { word }),
+          close,
+          step(by) {
+            const next = nextWord(row.text, by > 0 ? found.end : found.start, by, found.index);
+            if (next) fixWord(row, next);
+          },
+          async save(written, always) {
+            let problem = null;
+            try {
+              await invoke("fix_word", { id: row.id, index: found.index, written, always });
+              fixing = null;
+              shapedByEntryId.delete(row.id);
+            } catch (error) {
+              problem = error;
+            }
+            historySays(problem);
+            await refreshHistory();
+            if (!fixing) focusRow(row.id);
+            if (always) refreshTerms();
+          },
+        });
+        fixing = { id: row.id, ...found, node };
+        renderHistoryList();
+        field.focus();
+        field.select();
+        if (sounding.id === row.id && sounding.isPlaying) playDictation(row);
+      }
+
       /** One dictation. `hit` is the passage in it that the search found; a click shows the rest. */
       function historyItem([row, hit], isSimilar) {
         const item = document.createElement("li");
         item.tabIndex = 0;
         item.dataset.id = row.id;
-        if (highlightedHistoryId === row.id) item.classList.add("is-highlighted");
         const suppressed = Boolean(row.voiceLockSuppressed);
-        const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
+        const wordless = isWordless(row);
+        const revealed = wordless || (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
         const text = shapedByEntryId.get(row.id)?.text ?? row.text;
+        // Its own words can be put right, and not what they were turned into.
+        const canFix = revealed && !wordless && !suppressed && !shapedByEntryId.has(row.id) && !(hit && !wholeHistoryIds.has(row.id));
+        const fix = canFix && fixing?.id === row.id && wordAt(row.text, fixing.start)?.word === fixing.word ? fixing : null;
 
         const when = document.createElement("span");
         when.className = "t-meta";
@@ -3628,7 +3884,11 @@
         }
 
         let body;
-        if (revealed) {
+        if (wordless) {
+          body = document.createElement("p");
+          body.className = "said is-wordless";
+          body.textContent = say.label(retrying.has(row.id) ? "take.writing" : "history.wordless");
+        } else if (revealed) {
           // textContent, never innerHTML: these are dictated words.
           body = document.createElement("p");
           body.className = "said";
@@ -3643,13 +3903,25 @@
               line.textContent = words;
               body.append(line);
             }
+          } else if (fix) {
+            const word = document.createElement("span");
+            word.className = "is-fixing";
+            word.textContent = fix.word;
+            body.append(text.slice(0, fix.start), word, text.slice(fix.end));
           } else body.textContent = text;
-          body.addEventListener("click", () => {
+          if (canFix) body.title = say.say("terms.fixWord");
+          // The second press of a double click does not take the hand from the field.
+          if (fix) body.addEventListener("mousedown", (event) => event.detail > 1 && event.preventDefault());
+          body.addEventListener("click", (event) => {
             if (isPassage) {
               wholeHistoryIds.add(row.id);
               renderHistoryList();
               return;
             }
+            // Marking words to copy them is not a wish to change one.
+            if (!getSelection().isCollapsed) return;
+            const found = canFix ? pressedWord(body, event) : null;
+            if (found) return found.index === fix?.index ? undefined : fixWord(row, found);
             if (!preferences.coverHistory && !suppressed) return;
             revealedHistoryIds.delete(row.id);
             renderHistoryList();
@@ -3657,6 +3929,7 @@
         } else {
           body = document.createElement("div");
           body.className = "cover-bars";
+          body.dataset.does = "show";
           body.setAttribute("role", "button");
           body.setAttribute("tabindex", "0");
           body.setAttribute("aria-label", say.label("history.showText"));
@@ -3680,25 +3953,26 @@
           });
         }
 
-        const removeEntry = async () => {
-          revealedHistoryIds.delete(row.id);
-          shapedByEntryId.delete(row.id);
-          await invoke("delete_history_entry", { id: row.id });
-          refreshHistory();
-          refreshTerms();
-        };
         const remove = toolButton("delete", say.say("history.delete"));
-        remove.addEventListener("click", removeEntry);
-        item.addEventListener("keydown", (event) => {
-          if ((event.key === "Delete" || event.key === "Backspace") && event.target === item) {
-            event.preventDefault();
-            removeEntry();
+        askFirst(remove, async () => {
+          let problem = null;
+          try {
+            await invoke("delete_history_entry", { id: row.id });
+            revealedHistoryIds.delete(row.id);
+            shapedByEntryId.delete(row.id);
+          } catch (error) {
+            problem = error;
           }
+          historySays(problem);
+          passFocusOn(item);
+          refreshHistory();
         });
+        deletesWithKey(item, remove);
 
         const actions = document.createElement("span");
         actions.className = "acts";
-        if (!suppressed && row.continueUntil > Date.now() / 1000 && recordPhase === "idle") {
+        if (wordless) actions.append(retryButton(row));
+        else if (!suppressed && row.continueUntil > Date.now() / 1000 && recordPhase === "idle") {
           const more = document.createElement("button");
           more.type = "button";
           more.className = "btn content";
@@ -3710,9 +3984,31 @@
           });
           actions.append(more);
         }
-        if (revealed && !suppressed) actions.append(shapePicker(row));
-        actions.append(copyButton(() => text), remove);
+        if (revealed && !suppressed && !wordless) actions.append(shapePicker(row));
+        if (row.hasAudio) {
+          const { button, paint } = playButton(say);
+          const isIt = sounding.id === row.id;
+          paint(isIt && sounding.isPlaying);
+          if (isIt) Object.assign(sounding, { button, paint });
+          button.addEventListener("click", () => (sounding.id === row.id && sounding.isPlaying ? quietDictation() : playDictation(row)));
+          actions.append(button);
+        }
+        if (!wordless) actions.append(copyButton("history.copy", () => text));
+        actions.append(remove);
         item.append(when, actions, body);
+        if (fix) item.append(fix.node);
+        if (canFix) {
+          item.addEventListener("keydown", (event) => {
+            const first = event.key === "Enter" && event.target === item ? nextWord(row.text, 0) : null;
+            if (first) fixWord(row, first);
+          });
+        }
+        if (row.held) {
+          const until = document.createElement("p");
+          until.className = "t-note until";
+          until.textContent = say.say("history.held");
+          item.append(until);
+        }
 
         const flags = revealed && !suppressed ? row.flags || [] : [];
         if (flags.length > 0) {
@@ -3721,6 +4017,7 @@
           for (const flag of flags) {
             const chip = document.createElement("span");
             chip.className = "flag-chip";
+            chip.dir = "auto";
             chip.textContent = flag.label ? `${formatFlagOffset(flag.offset_ms)} ${flag.label}` : formatFlagOffset(flag.offset_ms);
             flagRow.appendChild(chip);
           }
@@ -3736,8 +4033,10 @@
       const momentOf = (row, isSimilar) => (isSimilar ? say.when(begun(row)) : say.time(begun(row)));
 
       function renderHistoryList() {
-        if (!say) return;
-        const focused = document.activeElement?.closest?.(".history > li")?.dataset.id;
+        // Nobody sees it on another page, and years of dictations take a while to draw.
+        if (say && currentMode === "history") redraw(el("view-history"), drawHistoryList);
+      }
+      function drawHistoryList() {
         const rows = [...historyRows, ...meetingRows];
         const hitsIn = (hits) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
         const listed = (found ? hitsIn(found.exact) : rows.map((row) => [row, null])).sort(([a], [b]) => begun(b) - begun(a));
@@ -3756,11 +4055,11 @@
           }),
         );
         el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
-        el("history-delete").hidden = historyRows.length === 0;
-        askToClear(false);
+        if (player && !player.node.isConnected) closePlayer();
+        if (!sounding.button?.isConnected) quietDictation();
+        if (!fixing?.node.isConnected) fixing = null;
         syncHistoryCoverButton(rows.length > 0);
         paintSearchState();
-        if (focused) document.querySelector(`.history > li[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
         // Continue leaves a row the moment its window closes.
         clearTimeout(continueTimer);
         const now = Date.now() / 1000;
@@ -3792,9 +4091,16 @@
       });
       el("clear-history-no").addEventListener("click", () => confirmClear(false));
       el("clear-history-yes").addEventListener("click", async () => {
-        await invoke("clear_history");
-        refreshHistory();
-        refreshTerms();
+        preferencesProblem = null;
+        try {
+          await invoke("clear_history");
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+        askToClear(false);
+        await refreshHistory();
+        land("keep-dictations");
       });
 
       // ---------- what this computer limits ----------
@@ -3812,9 +4118,42 @@
           }),
         );
       }
+      // The dictation key fell silent after the page had asked.
+      listen("notices-changed", refreshNotices);
+      async function refreshNotices() {
+        notices = await invoke("session_notices");
+        if (!say) return;
+        paintNotices();
+        paintStage();
+        if (onboarding()) renderTry();
+      }
+      // What happened to a file is said where its things are, until the person puts it away.
+      const aboutFiles = [...document.querySelectorAll("[data-notice]")];
+      for (const block of aboutFiles) {
+        const sign = document.createElement("i");
+        sign.className = "sg need";
+        sign.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.className = "t-note";
+        const away = toolButton("close", "");
+        away.addEventListener("click", () => {
+          invoke("put_notice_away", { notice: block.dataset.notice });
+          notices = notices.filter((notice) => notice !== block.dataset.notice);
+          el(block.dataset.after).focus();
+          paintNotices();
+        });
+        block.append(sign, text, away);
+      }
       function paintNotices() {
-        fillLimits(el("limits"), notices);
-        el("limits-section").hidden = notices.length === 0;
+        for (const block of aboutFiles) {
+          block.querySelector(".t-note").textContent = say.say(block.dataset.notice);
+          block.lastElementChild.title = say.label("stats.close");
+          block.lastElementChild.setAttribute("aria-label", say.label("stats.close"));
+          show(block, notices.includes(block.dataset.notice));
+        }
+        const limits = notices.filter((notice) => !aboutFiles.some((block) => block.dataset.notice === notice));
+        fillLimits(el("limits"), limits);
+        show(el("limits-section"), limits.length > 0);
       }
 
       // ---------- every word, in the language in use ----------
@@ -3833,6 +4172,7 @@
 
         // Sentences with something drawn or named inside them.
         say.into(el("try-how"), "try.how", { key: keyCap() });
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         const commands = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
         say.into(el("guide-scratch"), "guide.scratchText", commands("scratch"));
@@ -3844,9 +4184,9 @@
         say.into(el("guide-dictionary"), "guide.dictionaryText", { file });
         say.into(el("guide-history"), "guide.historyText", { history: say.label("history.title") });
         say.into(el("guide-tray"), "guide.trayText", { switch: startLabel() });
-        say.into(el("guide-limits"), "guide.limitsText", { computer: say.label("computer.title") });
         say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
 
+        for (const [id, problem] of complaints) complain(id, problem);
         paintNotices();
         paintHotkey();
         paintLanguages();
@@ -3861,7 +4201,10 @@
         refreshTerms();
         refreshDevices();
         renderHistoryList();
-        if (!el("view-history").hidden) refreshMeetings();
+        if (!el("view-history").hidden) {
+          refreshMeetings();
+          paintNumbers().catch(() => {});
+        }
       }
 
       listen("language", ({ payload }) => paint(payload));
@@ -3870,7 +4213,10 @@
       Promise.all([
         invoke("l10n"),
         invoke("dictation_hotkey"),
-        invoke("start_at_login"),
+        invoke("start_at_login").catch((problem) => {
+          loginProblem = problem;
+          return false;
+        }),
         invoke("session_notices"),
         invoke("model_report"),
         invoke("voice_lock_status"),

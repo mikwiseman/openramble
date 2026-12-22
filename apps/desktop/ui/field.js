@@ -5,6 +5,7 @@ import { brush, draw, goOn, isBreathing, isMoving, plant, plantDays, replant, st
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)");
+const dark = matchMedia("(prefers-color-scheme: dark)");
 
 /** Any colour of the page as [red, green, blue]. */
 function rgb(colour) {
@@ -25,6 +26,17 @@ function paintOf(canvas, ink) {
   return { ink: named(ink), sun: named("--live"), sunHigh: named("--brand-dot") };
 }
 
+/** Calls `then` when the page changes its colours, until what it gives is called. */
+function onColours(then) {
+  const themed = new MutationObserver(then);
+  themed.observe(document.documentElement, { attributeFilter: ["class"] });
+  for (const query of [forced, dark]) query.addEventListener("change", then);
+  return () => {
+    themed.disconnect();
+    for (const query of [forced, dark]) query.removeEventListener("change", then);
+  };
+}
+
 /** Makes `canvas` as sharp as the screen it is on. */
 function sharpen(canvas, context) {
   const ratio = window.devicePixelRatio || 1;
@@ -37,7 +49,8 @@ function sharpen(canvas, context) {
 const breeze = (time) => 0.34 * Math.max(0, Math.sin(time * 0.8 - 0.6)) ** 6;
 
 /**
- * A living field on `canvas`. `ink` names the CSS colour of the reeds.
+ * A living field on `canvas`. `ink` names the CSS colour of the reeds while the
+ * microphone is open; after that they are writing, in the colour of words.
  * `phase` is resting, listening, paused or writing; `level` is loudness 0...1.
  * With `hears` false it is only a picture: no sun, because the sun says that
  * the microphone is open, and a light breeze in place of a voice.
@@ -46,6 +59,7 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   const context = canvas.getContext("2d");
   let field = null;
   let phase = "resting";
+  let isLive = false;
   let level = 0;
   let last = 0;
   let frame = 0;
@@ -87,20 +101,31 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     clearTimeout(slow);
     frame ||= requestAnimationFrame(turn);
   };
-  // A field that has come to rest is painted again for a window of another size.
+  function colour() {
+    paint = paintOf(canvas, isLive ? ink : "--ink");
+    if (!hears) paint.sun = null;
+  }
+  // A field that has come to rest is painted again for a window of another
+  // size, and for a page of another colour.
   new ResizeObserver(() => { if (phase !== "resting") move(); }).observe(canvas);
+  onColours(() => {
+    if (!paint) return;
+    colour();
+    if (phase !== "resting") move();
+  });
 
   return {
-    phase(next) {
-      if (next === phase) return;
+    /** `live` is false while the reeds already grow and the microphone still opens. */
+    phase(next, live = next === "listening") {
+      if (next === phase && live === isLive) return;
       if (phase === "resting") {
         // The last field is gone: a new recording starts from bare ground.
         field = null;
         last = 0;
-        paint = paintOf(canvas, ink);
-        if (!hears) paint.sun = null;
       }
       phase = next;
+      isLive = live;
+      colour();
       if (next !== "listening") level = 0;
       move();
     },
@@ -175,6 +200,10 @@ export function growDays(canvas, words) {
     if (canvas.clientWidth !== field.width + SIDE * 2 || canvas.clientHeight !== field.height) lay();
   });
   resized.observe(canvas);
+  const settled = onColours(() => {
+    paint = paintOf(canvas, "--ink");
+    move();
+  });
   return {
     /** The day that is read out. */
     choose(day) {
@@ -194,6 +223,7 @@ export function growDays(canvas, words) {
     },
     clear() {
       resized.disconnect();
+      settled();
       cancelAnimationFrame(frame);
       context.clearRect(-SIDE, 0, canvas.width, canvas.height);
     },

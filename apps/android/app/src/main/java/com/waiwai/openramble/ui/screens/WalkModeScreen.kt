@@ -1,26 +1,28 @@
 package com.waiwai.openramble.ui.screens
 
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,15 +33,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.WalkState
+import com.waiwai.openramble.ui.components.FittingText
+import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.theme.Bauspiel
+import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.textStyle
 
 /**
@@ -61,29 +66,42 @@ fun WalkModeScreen(
     val state = WalkState.of(ui)
     val palette = Bauspiel.DarkPalette
 
+    // The page is black in the light appearance too, so the clock and the battery above it are white.
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        val bars = activity?.window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val status = bars?.isAppearanceLightStatusBars == true
+        val navigation = bars?.isAppearanceLightNavigationBars == true
+        bars?.isAppearanceLightStatusBars = false
+        bars?.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars?.isAppearanceLightStatusBars = status
+            bars?.isAppearanceLightNavigationBars = navigation
+        }
+    }
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .safeDrawingPadding()
+            .padding(horizontal = PAGE_EDGE, vertical = 12.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            itemVerticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(vertical = 4.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
+                        .size(8.dp)
                         .background(
                             if (state == WalkState.ON) Bauspiel.Brand.dot else palette.grey,
                             CircleShape,
@@ -120,7 +138,7 @@ fun WalkModeScreen(
                         contentColor = palette.onInk,
                         modifier = modifier,
                         onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             // Asked again at the tap: the button would end a recording begun elsewhere meanwhile.
                             if (!dictation.ui.value.isRecording) onRequestStartRecording()
                         },
@@ -134,7 +152,7 @@ fun WalkModeScreen(
                         contentColor = palette.ink,
                         modifier = modifier,
                         onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             onExit()
                         },
                     )
@@ -143,7 +161,8 @@ fun WalkModeScreen(
             return@Column
         }
 
-        val lastFlagLabel = ui.activeFlags.lastOrNull()?.let { stringResource(R.string.walk_last_flag, it.timestampLabel()) }
+        val lastFlagLabel = ui.activeFlags.lastOrNull()
+            ?.let { stringResource(R.string.walk_last_flag, TimeFormatting.duration((it.offsetMs / 1000).toDouble())) }
             ?: stringResource(R.string.walk_flag_note)
         WalkBlocks(
             1f to { modifier ->
@@ -154,7 +173,7 @@ fun WalkModeScreen(
                     contentColor = palette.ink,
                     modifier = modifier,
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         if (ui.paused) {
                             dictation.resumeRecording()
                         } else {
@@ -171,7 +190,7 @@ fun WalkModeScreen(
                     contentColor = palette.onInk,
                     modifier = modifier,
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         dictation.dropMomentFlag()
                     },
                 )
@@ -185,7 +204,7 @@ fun WalkModeScreen(
                     contentColor = palette.onInk,
                     modifier = modifier,
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         dictation.stopAndTranscribe()
                         onExit()
                     },
@@ -226,7 +245,7 @@ private fun WalkBlock(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(Bauspiel.Radius.large)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -236,20 +255,19 @@ private fun WalkBlock(
             .padding(16.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
+            FittingText(
                 text = title,
                 // A third of the width has no room for a long word at the full size.
                 style = (if (heldSideways()) Bauspiel.Typography.title else Bauspiel.Typography.display).textStyle(),
                 color = contentColor,
-                textAlign = TextAlign.Center,
             )
             if (subtitle != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(
+                Spacer(Modifier.height(4.dp))
+                FittingText(
                     text = subtitle,
-                    style = Bauspiel.Typography.note.textStyle(),
-                    color = contentColor.copy(alpha = 0.78f),
-                    textAlign = TextAlign.Center,
+                    style = Bauspiel.Typography.note.balancedStyle(),
+                    color = contentColor,
+                    lines = 3,
                 )
             }
         }

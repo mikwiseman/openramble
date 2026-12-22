@@ -28,6 +28,7 @@ object Wording {
         TakeFailure.FILE_NO_SOUND -> R.string.failure_file_no_sound
         TakeFailure.FILE_NOT_ON_PHONE -> R.string.failure_file_not_on_phone
         TakeFailure.FILE_UNREADABLE -> R.string.failure_file_unreadable
+        TakeFailure.NO_SPACE -> R.string.failure_no_space
         TakeFailure.NOT_WRITTEN, null -> R.string.failure_not_written
     }
 
@@ -35,6 +36,7 @@ object Wording {
     fun modelFailure(reason: ModelFailure): Int = when (reason) {
         ModelFailure.DOWNLOAD_STOPPED -> R.string.setup_failed_stopped
         ModelFailure.DAMAGED -> R.string.setup_failed_damaged
+        ModelFailure.NO_SPACE -> R.string.failure_no_space
     }
 
     @StringRes

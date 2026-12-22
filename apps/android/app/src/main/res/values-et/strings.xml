@@ -26,7 +26,7 @@
     <string name="home_empty_title">Puudutage ja rääkige.</string>
     <string name="home_search_placeholder">Otsi dikteerimistest</string>
     <string name="home_close_search">Sulge otsing</string>
-    <string name="home_no_matches">Sobivaid dikteerimisi pole.</string>
+    <string name="home_no_matches">Sobivaid dikteerimisi ei leitud.</string>
     <string name="history_similar">Sarnased</string>
     <string name="home_menu_open_file">Lisa heli või video</string>
     <string name="guide_title">Kuidas Ramble töötab</string>
@@ -42,13 +42,14 @@
     <string name="state_writing_now">Kirjutan…</string>
     <string name="state_kept">Valmis</string>
     <string name="state_nothing_heard">Midagi ei kuuldud</string>
-    <string name="state_not_written">Seda dikteeringut ei saanud kirja panna</string>
+    <string name="state_not_written">Seda dikteerimist ei saanud kirja panna</string>
     <string name="failure_not_written">Sõnu ei õnnestunud kirjutada.</string>
     <string name="failure_interrupted">Kirjutamine katkes.</string>
     <string name="failure_recording_missing">Heli on kadunud.</string>
     <string name="failure_file_no_sound">Selles failis pole heli.</string>
     <string name="failure_file_not_on_phone">Avada saab ainult selles telefonis olevaid faile.</string>
-    <string name="failure_file_unreadable">Seda faili ei õnnestunud Ramble\'is avada.</string>
+    <string name="failure_file_unreadable">Ramble ei saanud seda faili avada.</string>
+    <string name="failure_no_space">Selles telefonis pole piisavalt vaba ruumi.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofon on välja lülitatud</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Laadige esmalt alla kõnemudel, seejärel avage fail.</string>
     <string name="notice_model_not_opened">Kõnemudelit ei õnnestunud avada.</string>
     <string name="notice_microphone_failed">Mikrofoni ei õnnestunud käivitada.</string>
+    <string name="notice_microphone_stopped">Mikrofon lõpetas töö. Ramble kirjutab kuuldu üles.</string>
+    <string name="notice_words_in_ramble">Sõnad ootavad Ramble’is.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Kõnemudel laaditakse alla üks kord ja see jääb sellesse telefoni.</string>
@@ -68,7 +71,7 @@
         <item quantity="one">Jäänud umbes %1$d min</item>
         <item quantity="other">Jäänud umbes %1$d min</item>
     </plurals>
-    <string name="setup_checking">Kontrollin mudelit</string>
+    <string name="setup_checking">Allalaadimise kontrollimine</string>
     <string name="setup_failed_stopped">Allalaadimine katkes. Kontrollige ühendust ja proovige uuesti.</string>
     <string name="setup_failed_damaged">Kõnemudel on kahjustatud. Laadige see uuesti alla.</string>
 
@@ -76,19 +79,17 @@
     <string name="take_deleted">Kustutatud</string>
     <string name="take_tap_word_hint">Puudutage sõna, et seda kuulda või parandada.</string>
     <string name="take_nothing_heard">Midagi ei kuuldud.</string>
-    <string name="take_write_again">Transkribeeri uuesti</string>
+    <string name="take_write_again">Tekstista uuesti</string>
     <string name="take_share_audio">Jaga heli</string>
     <string name="take_share_text">Jaga teksti</string>
-    <string name="take_delete_title">Kas kustutada see dikteerimine?</string>
-    <string name="take_delete_body">Sõnad ja heli eemaldatakse sellest telefonist.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_keyboard_name">Ramble klaviatuur</string>
+    <string name="settings_keyboard_name">Ramble’i klaviatuur</string>
     <string name="settings_keyboard_on">Sisse lülitatud. Ilma internetita dikteerimiseks vahetage mis tahes rakenduses klaviatuuri.</string>
     <string name="settings_keyboard_off">Lülitage see sisse Androidi klaviatuuriseadetes, et dikteerida igas rakenduses.</string>
     <string name="words_title">Sõnastik</string>
     <string name="settings_section_dictation">Dikteerimine</string>
-    <string name="settings_auto_copy">Kopeeri iga dikteering</string>
+    <string name="settings_auto_copy">Kopeeri iga dikteerimine</string>
     <string name="settings_auto_copy_note">Kopeerib selle, kui see on valmis. Lõikelaud jääb sellesse telefoni.</string>
     <string name="settings_section_model">Kõnemudel</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
@@ -100,12 +101,12 @@
     <string name="settings_backup_note">Dikteerimised ei jõua kunagi pilvevarukoopiatesse.</string>
     <string name="settings_clear_all">Kustuta kõik</string>
     <string name="settings_clear_title">Kas kustutada kõik dikteerimised?</string>
-    <string name="settings_clear_body">Kõik salvestatud sõnad ja heli kustutatakse sellest telefonist jäädavalt.</string>
-    <string name="settings_remove_model_title">Kas eemaldada kõnemudel?</string>
+    <string name="settings_clear_body">Kõik dikteerimised ja nende heli kustutatakse jäädavalt.</string>
+    <string name="settings_remove_model_title">Kas kustutada kõnemudel?</string>
     <string name="settings_remove_model_body">Vabastab %1$d MB. Saate selle igal ajal uuesti alla laadida.</string>
     <string name="settings_section_language">Rakenduse keel</string>
-    <string name="language_note">See on rakenduse enda keel. See ei muuda keelt, milles dikteerite.</string>
-    <string name="settings_walkthrough">Kuva tervitus uuesti…</string>
+    <string name="language_note">Muudab menüüde ja tekstide keelt. Keel, mida räägite, tuvastatakse automaatselt.</string>
+    <string name="settings_walkthrough">Näita tutvustust uuesti…</string>
     <string name="settings_privacy_policy">Privaatsuspoliitika</string>
     <string name="settings_licences">Avatud lähtekoodi litsentsid</string>
     <string name="licences_title">Litsentsid</string>
@@ -114,28 +115,28 @@
     <string name="guide_noisy_title">Mürarikkad ruumid</string>
     <string name="guide_noisy_body">Räägite koos? Jätke Voice Lock välja lülitatuks. Üksi dikteerides õpetage sellele oma häält 12 sekundi kõnega.</string>
     <string name="guide_on_phone_title">Kõik toimub selles telefonis</string>
-    <string name="guide_on_phone_body">Ramble muudab kõne tekstiks selles telefonis. Pärast ühekordset allalaadimist töötab see lennurežiimis.</string>
+    <string name="guide_on_phone_body">Ramble muudab kõne tekstiks selles telefonis. Pärast ühekordset allalaadimist töötab see ka lennurežiimis.</string>
     <string name="guide_keyboard_title">Häälklaviatuur igas rakenduses</string>
-    <string name="guide_keyboard_body">Lülitage Ramble sisse Androidi klaviatuuriseadetes. Valige see klaviatuur alati, kui soovite dikteerida otse Telegrami, WhatsAppi, Slacki, Gmaili või märkmetesse.</string>
-    <string name="guide_clean_title">Täitesõnad eemaldatud, käsud mõistetud</string>
-    <string name="guide_clean_body">Kui räägite inglise või vene keeles, eemaldatakse täitesõnad ja kaks korda öeldud sõnad ning midagi ei sõnastata ümber. Eelmise lause tagasivõtmiseks öelge „scratch that“, lõigu alustamiseks „new paragraph“ ja loendipunkti alustamiseks „bullet point“. Vene keeles öelge „отмени последнее“, „новый абзац“ või „новый пункт“. Pikk paus pärast lauset alustab uut lõiku igas keeles.</string>
-    <string name="guide_words_title">Puudutage mis tahes sõna, et seda kuulda</string>
-    <string name="guide_words_body">Iga dikteerimise heli jääb sellesse telefoni, kuni selle kustutate. Avage dikteerimine ja puudutage mis tahes sõna, et kuulata heli sellest kohast.</string>
+    <string name="guide_keyboard_body">Lülitage Ramble’i klaviatuur Androidi klaviatuuriseadetes sisse. Valige see alati, kui soovite dikteerida otse Telegrami, WhatsAppi, Slacki, Gmaili või märkmetesse.</string>
+    <string name="guide_clean_title">Ilma täitesõnadeta, käsklustega</string>
+    <string name="guide_clean_body">Kui räägite inglise või vene keeles, eemaldatakse täitesõnad ja kordused ning midagi ei sõnastata ümber. Viimase lause tagasivõtmiseks öelge „scratch that“, uue lõigu jaoks „new paragraph“ ja loendipunkti jaoks „bullet point“. Vene keeles öelge „отмени последнее“, „новый абзац“ või „новый пункт“. Pikk paus pärast lauset alustab uut lõiku igas keeles.</string>
+    <string name="guide_words_title">Puudutage sõna, et seda kuulda või parandada</string>
+    <string name="guide_words_body">Dikteerimise heli jääb sellesse telefoni nii kauaks, kui valite jaotises Seaded.</string>
     <string name="guide_share_title">Jagage häälsõnumeid</string>
-    <string name="guide_share_body">Jagage häälsõnumit või videot Telegramist, WhatsAppist või rakendusest Failid Ramble\'iga ja selle sõnad kirjutatakse selles telefonis üles, ilma internetita.</string>
-    <string name="guide_dictionary_body">Lisage nimed, terminid ja tekstilõigud jaotises Seaded, Sõnastiku all.</string>
+    <string name="guide_share_body">Jagage Ramble’iga häälsõnumit või videot Telegramist, WhatsAppist või rakendusest Failid ja selle sõnad pannakse kirja selles telefonis, ilma internetita.</string>
+    <string name="guide_dictionary_body">Lisage nimesid, termineid ja kiirtekste seadetes, jaotises „Sõnastik“.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Jätka</string>
-    <string name="first_run_step">Samm %1$d, kokku %2$d</string>
-    <string name="first_run_motto">Mõtle valjusti lärmakas ruumis.</string>
+    <string name="first_run_step">Samm %1$d / %2$d</string>
+    <string name="first_run_motto">Mõelge valjusti lärmakas ruumis.</string>
     <string name="first_run_subtitle">Töötab selles telefonis. Ühendust pole vaja.</string>
-    <string name="first_run_privacy">Salvestised jäävad sellesse telefoni.</string>
+    <string name="first_run_privacy">Teie heli jääb sellesse telefoni.</string>
     <string name="first_run_get_started">Alusta</string>
-    <string name="first_run_download_note">Üks %1$d MB allalaadimine. Kontota.</string>
+    <string name="first_run_download_note">Üks %1$d MB allalaadimine. Kontot pole vaja.</string>
     <string name="first_run_reason_busy">Lõpetage või tühistage esmalt praegune dikteerimine.</string>
-    <string name="first_run_try_title">Proovige.</string>
-    <string name="first_run_try_gesture">Hoidke punast nuppu all ja rääkige. Pausiks laske lahti, peatamiseks puudutage.</string>
+    <string name="first_run_try_title">Proovige järele.</string>
+    <string name="first_run_try_gesture">Hoidke punast nuppu all ja rääkige. Pausiks laske lahti, lõpetamiseks puudutage.</string>
     <string name="first_run_sign_listening">Kuulan</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
@@ -147,7 +148,7 @@
     <string name="words_trigger_placeholder">Öeldav fraas (nt minu kalender)</string>
     <string name="words_expansion_placeholder">Sisesta täpne tekst või link</string>
     <string name="words_add_snippet">Lisa kiirtekst</string>
-    <string name="words_empty_words">Siia lisatud nimed, lühendid ja projektiterminid jäävad sellesse telefoni ning aitavad Ramble\'il neid õigesti kirjutada.</string>
+    <string name="words_empty_words">Salvestage nimed ja terminid soovitud kirjapildis.</string>
     <string name="words_empty_snippets">Kiirtekst muudab lühikese öeldud fraasi täpseks lingiks, aadressiks või malliks.</string>
     <string name="words_heard_as">Kõlab nagu „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
@@ -161,20 +162,22 @@
     <string name="devices_compare">Kas %1$s näitab sama arvu?</string>
     <string name="devices_same">Jah, sama</string>
     <string name="devices_different">Ei</string>
-    <string name="devices_waiting">Nüüd vasta seadmes %1$s.</string>
+    <string name="devices_waiting">Nüüd vastake seadmes %1$s.</string>
     <string name="devices_synced">Viimati sünkroonitud: %1$s</string>
     <string name="devices_forget">Unusta</string>
-    <string name="devices_no_network">Ramble ei näe teie võrku. Ühendage mõlemad seadmed samasse WiFi-võrku ja proovige uuesti.</string>
+    <string name="devices_network_asks">Android küsib, kas Ramble tohib selles võrgus teie teisi seadmeid leida.</string>
+    <string name="devices_network_denied">Ramble’il pole lubatud teie teisi seadmeid leida. Saate seda seadetes muuta.</string>
+    <string name="devices_no_network">Ramble ei näe teie võrku. Ühendage mõlemad seadmed samasse Wi-Fi-võrku ja proovige uuesti.</string>
     <string name="devices_differed">Arvud ei olnud samad, seega ei jagatud midagi. Proovige uuesti.</string>
-    <string name="devices_needs_update">Uuendage Ramble mõlemas seadmes ja proovige uuesti.</string>
+    <string name="devices_needs_update">Värskendage Ramble mõlemas seadmes ja proovige uuesti.</string>
     <string name="devices_lost">Ühendus katkes. Proovige uuesti.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Puudutage ja rääkige</string>
-    <string name="ime_tap_download">Puudutage, et kõnemudel saada</string>
-    <string name="ime_tap_allow_mic">Puudutage, et mikrofon lubada</string>
+    <string name="ime_tap_download">Puudutage kõnemudeli allalaadimiseks</string>
+    <string name="ime_tap_allow_mic">Puudutage mikrofoni lubamiseks</string>
     <string name="ime_next_keyboard">Järgmine klaviatuur</string>
-    <string name="ime_undo">Tühista</string>
+    <string name="ime_undo">Võta tagasi</string>
     <string name="ime_space">Tühik</string>
     <string name="ime_return">Sisestusklahv</string>
     <string name="ime_backspace">Tagasilüke</string>
@@ -191,13 +194,16 @@
     <string name="notice_voice_lock_ignored">Voice Lock jättis teise hääle välja.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Keskendub teie häälele. Koos rääkimiseks lülitage see välja.</string>
-    <string name="settings_voice_lock_learning">Õpib su häält: %1$d / 12 sekundit.</string>
+    <string name="settings_voice_lock_learning">Õpib teie häält: %1$d / 12 sekundit.</string>
+    <string name="settings_voice_lock_once">Õpetage Ramble’ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis.</string>
+    <string name="settings_voice_lock_known">Tunneb teie häält</string>
+    <string name="settings_voice_lock_unreadable">Ramble ei saa teie hääleprofiili lugeda. Õpetage talle oma häält uuesti.</string>
     <string name="settings_voice_lock_reset">Kustuta hääleprofiil</string>
-    <string name="settings_voice_lock_reset_title">Kas kustutada su hääleprofiil?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock lülitub välja, kuni õpetad Ramble’ile oma hääle uuesti selgeks.</string>
+    <string name="settings_voice_lock_reset_title">Kas kustutada teie hääleprofiil?</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock on väljas, kuni õpetate Ramble’ile oma hääle uuesti selgeks.</string>
     <string name="settings_block_screenshots">Blokeeri ekraanipildid</string>
     <string name="settings_block_screenshots_note">Hoiab Ramble’i eemal ka hiljutiste rakenduste eelvaatest.</string>
-    <string name="notice_discarded">Kustutatud · Võta tagasi</string>
+    <string name="notice_discarded">Ära visatud</string>
     <string name="stage_headline">Puudutage ja rääkige.</string>
     <string name="stage_tap_to_finish">Lõpetamiseks puudutage</string>
     <string name="stage_everyone">Kõik siin</string>
@@ -208,14 +214,15 @@
     <string name="stage_voice_lock_partial">Voice Lock jättis teise hääle välja.</string>
     <string name="history_title">Ajalugu</string>
     <string name="history_cover_note">Tekst on kaetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma.</string>
-    <string name="history_show_text">Kuva tekst</string>
-    <string name="history_cover_text">Peida tekst</string>
+    <string name="history_show_text">Näita teksti</string>
+    <string name="history_cover_text">Kata tekst</string>
     <string name="history_covered_label">Kaetud dikteerimine</string>
     <string name="history_another_voice">Teine hääl</string>
+    <string name="history_until_closed">Siin ainult seni, kuni sulgete Ramble’i.</string>
     <string name="settings_show_words">Näita sõnu rääkimise ajal</string>
     <string name="settings_show_words_note">Selle dikteerimise sõnad rääkimise hetkel.</string>
     <string name="settings_cover_history">Kata tekst ajaloos</string>
-    <string name="settings_cover_history_note">Tekst jääb kaetuks, kuni seda küsid.</string>
+    <string name="settings_cover_history_note">Tekst jääb kaetuks, kuni seda küsite.</string>
     <string name="settings_keep_dictations">Säilita dikteerimised</string>
     <string name="keep_forever">Igavesti</string>
     <string name="keep_30d">30 päeva</string>
@@ -228,7 +235,7 @@
     <string name="teach_body">Lugege vaikses kohas valjusti, kuni olete salvestanud 12 sekundit kõnet.</string>
     <string name="teach_start">Alusta</string>
     <string name="teach_read_aloud">Lugege see valjusti</string>
-    <string name="teach_skip">Hiljem</string>
+    <string name="teach_skip">Mitte praegu</string>
     <string name="teach_done">Voice Lock on sees.</string>
     <string name="teach_line_1">Kohvimasinad, avatud kontorid ja rongid sobivad mulle hästi.</string>
     <string name="teach_line_2">Mina räägin, Ramble kirjutab ja ruumi müra jääb välja.</string>
@@ -244,12 +251,11 @@
     <string name="settings_voice_lock_teach_again">Õpeta uuesti</string>
     <string name="settings_voice_lock_getting_ready">Voice Locki ettevalmistamine…</string>
     <string name="teach_counter">%1$d / 12 s</string>
-    <string name="settings_voice_lock_active_mic">Sees. Järgib teie häält mikrofoniga %1$s.</string>
     <string name="teach_phone_mic">Telefoni mikrofon</string>
-    <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja saate selle Seadetes kustutada.</string>
+    <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja te saate selle seadetes kustutada.</string>
     <string name="action_download">Laadi alla</string>
     <string name="first_run_almost_ready">Peaaegu valmis</string>
-    <string name="first_run_see_all">Vaata kõike, mida Ramble suudab</string>
+    <string name="first_run_see_all">Vaadake kõike, mida Ramble suudab</string>
     <string name="first_run_downloading_pct">Kõnemudeli allalaadimine · %1$d%%</string>
     <string name="first_run_checking_download">Allalaadimise kontrollimine</string>
     <string name="first_run_model_ready">Kõnemudel on valmis</string>
@@ -267,10 +273,10 @@
     <string name="walk_title">Jalutuskäik</string>
     <string name="walk_pause_note">Ei kuula enne, kui jätkate.</string>
     <string name="walk_flag_note">Märgib selle hetke salvestises.</string>
-    <string name="walk_last_flag">Viimane märgis: %1$s</string>
+    <string name="walk_last_flag">Viimane märk: %1$s</string>
     <string name="walk_finish_note">Lõpetab ja kirjutab sõnad üles.</string>
-    <string name="moment_flag">Märgis</string>
-    <string name="flags_count">Märgised: %1$d</string>
+    <string name="moment_flag">Märk</string>
+    <string name="flags_count">Märgid: %1$d</string>
     <string name="history_flagged">Märgitud</string>
     <string name="stats_title">Teie arvud</string>
     <string name="take_parts">Osad: %1$d</string>
@@ -279,7 +285,7 @@
     <string name="shape_original">Algne</string>
     <string name="shape_bullets">Loend</string>
     <string name="shape_email">E-kiri</string>
-    <string name="shape_spec">Kirjeldus</string>
+    <string name="shape_spec">Spetsifikatsioon</string>
     <string name="shape_post">Postitus</string>
     <string name="settings_style">Kirjutamisstiil</string>
     <string name="tone_auto">Auto</string>
@@ -288,8 +294,8 @@
     <string name="tone_code">Kood</string>
     <string name="stats_speed">Sõna minutis</string>
     <string name="stats_time_saved">Säästetud aeg</string>
-    <string name="stats_days">Päevi järjest</string>
-    <string name="stats_note">Loetakse selles telefonis, ilma teie sõnadeta.</string>
+    <string name="stats_days">Päeva järjest</string>
+    <string name="stats_note">Ainult arvud, mida hoitakse teie enda seadmetes.</string>
     <string name="stats_typing">Säästetud aeg võrreldes tippimisega %1$s sõna minutis.</string>
     <string name="action_save">Salvesta</string>
     <string name="state_paused">Pausil</string>

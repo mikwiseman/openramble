@@ -1,4 +1,5 @@
 import AVFoundation
+import DictationAudio
 import DictationCore
 import Foundation
 
@@ -159,6 +160,11 @@ enum MeetingAudioExporter {
                 guard buffer.frameLength > 0 else { break }
                 try output.write(from: buffer)
                 progress(Double(input.framePosition) / Double(total))
+            }
+            // The original is deleted on the strength of this file. A header
+            // that says less than the file holds must not cost the rest.
+            guard Int(input.framePosition) >= MeetingWriter.frameCount(at: source) else {
+                throw Failure.unreadable("the archive is shorter than the recording")
             }
         } catch let failure as Failure {
             try? FileManager.default.removeItem(at: destination)

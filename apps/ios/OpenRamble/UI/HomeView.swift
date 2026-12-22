@@ -30,6 +30,7 @@ struct HomeView: View {
     @State private var choosesFile = false
     @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
+    @State private var deleting: Take.ID?
     @State private var columns: NavigationSplitViewVisibility = .all
     /// The dictation that has just stopped. Its page stays while the reeds lie
     /// down as lines and the words are written.
@@ -155,6 +156,7 @@ struct HomeView: View {
     }
 
     private func search() {
+        guard !hidden else { return }
         path = []
         if wide { columns = .all }
         searching = true
@@ -209,7 +211,7 @@ struct HomeView: View {
                 ListeningPage(stopped: settling)
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
-                EphemeralResult(take: result, share: { openShare(result) })
+                EphemeralResult(take: result, share: { openShare(result) }).id(result.id)
             } else if wide {
                 if let take = takes.last {
                     ScrollView {
@@ -230,7 +232,9 @@ struct HomeView: View {
                                            startPoint: .top, endPoint: .bottom)
                                 .frame(height: searching ? 125 : 205)
                         }
-                        .ignoresSafeArea(edges: .bottom)
+                        // Down to the keyboard while it is open, so that no
+                        // line of the list shows through the search field.
+                        .ignoresSafeArea(.container, edges: .bottom)
                     }
             }
         }
@@ -246,7 +250,7 @@ struct HomeView: View {
             if !wide && !allVisibleTakes.isEmpty { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsSettings = true } label: {
-                    Label("Settings", systemImage: "slider.horizontal.3")
+                    Label("Settings", image: "il-settings")
                 }.disabled(active)
             }
         }
@@ -262,12 +266,13 @@ struct HomeView: View {
                         .frame(minHeight: 52)
                         .floatingGlassCapsule(interactive: false)
                         .onAppear { searchFocused = true }
-                    GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
+                    GlassCircle(tool: "il-close", label: "Close search", action: closeSearch)
                 }
                 .padding(16)
             } else {
                 RecordingDock(
-                    search: allVisibleTakes.isEmpty ? nil : { search() },
+                    // Covered text is not found either.
+                    search: allVisibleTakes.isEmpty || hidden ? nil : { search() },
                     openFile: { choosesFile = true },
                     openWalkMode: { showsWalkMode = true }
                 )
@@ -281,7 +286,7 @@ struct HomeView: View {
                 dictation.coverHistoryText.toggle()
                 if hidden { selectedTarget = nil; closeSearch() }
             } label: {
-                Label(hidden ? "Show text" : "Cover text", systemImage: hidden ? "eye" : "eye.slash")
+                Label(hidden ? "Show text" : "Cover text", image: hidden ? "il-eye" : "il-eye-off")
             }
         }
     }
@@ -323,6 +328,7 @@ struct HomeView: View {
         .disabled(active)
         .accessibilityLabel("Voice Lock")
         .accessibilityValue(Text(onlyMe ? "Only me" : "Everyone here"))
+        .accessibilityInputLabels([Text(onlyMe ? "Only me" : "Everyone here"), Text("Voice Lock")])
         .accessibilityIdentifier("voice-lock")
     }
 
@@ -351,6 +357,7 @@ struct HomeView: View {
                             filterChip("Flagged", active: flaggedOnly) { flaggedOnly = true }
                             Spacer(minLength: 0)
                         }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
@@ -358,19 +365,19 @@ struct HomeView: View {
                         Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
                             .typeset(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.secondary)
+                            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
                             .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                     }
                     ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
                         // The day is a row of its own: a pinned heading would
                         // lie over the words that scroll under it.
                         Section {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(TakeList.title(for: group.day))
-                                    .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .accessibilityAddTraits(.isHeader)
+                                DayHeading(day: group.day)
                                 Spacer(minLength: 0)
-                                if group.takes.last?.id == takes.last?.id { numbers }
+                                // They count every dictation, so not beside a part of them.
+                                if !flaggedOnly, group.takes.last?.id == takes.last?.id { numbers }
                             }
                             .id(group.day)
                             .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
@@ -379,7 +386,7 @@ struct HomeView: View {
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
-                                    .listRowInsets(EdgeInsets(top: 16, leading: 22, bottom: 16, trailing: 16))
+                                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
                                     .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
                                     .listRowSeparator(.hidden)
                             }
@@ -407,8 +414,11 @@ struct HomeView: View {
                 .padding(.horizontal, 12)
                 .frame(minHeight: 30)
                 .background(active ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .frame(minHeight: Bauspiel.Size.target)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private func historyRow(_ take: Take, featured: Bool) -> some View {
@@ -422,8 +432,7 @@ struct HomeView: View {
             .buttonStyle(.plain)
             if take.hasWords && !covered {
                 Button { dictation.copy(take) } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.body)
+                    ToolImage(name: "il-copy")
                         .foregroundStyle(Bauspiel.Palette.secondary)
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
@@ -433,24 +442,29 @@ struct HomeView: View {
             }
         }
         .draggable(take.hasWords && !covered ? take.text : "")
+        // Without the destructive role: the row would leave before the answer.
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { delete(take) } label: { Label("Delete", systemImage: "trash") }
+            Button { deleting = take.id } label: { Label("Delete", image: "il-delete") }
+                .tint(.red)
         }
         .swipeActions(edge: .leading) {
             if !covered && take.hasWords {
-                Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { openShare(take) } label: { Label("Share", image: "il-share") }
                     .tint(Bauspiel.Palette.ink)
             }
         }
         .contextMenu {
             if take.hasWords && !covered {
-                Button { dictation.copy(take) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                Button { dictation.copy(take) } label: { Label("Copy", image: "il-copy") }
             }
             if !covered && (take.hasWords || store.audioURL(for: take) != nil) {
-                Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { openShare(take) } label: { Label("Share", image: "il-share") }
             }
-            Button(role: .destructive) { delete(take) } label: { Label("Delete", systemImage: "trash") }
+            Button(role: .destructive) { deleting = take.id } label: { Label("Delete", image: "il-delete") }
         }
+        .asksToDelete(take, isPresented: Binding(
+            get: { deleting == take.id }, set: { if !$0 { deleting = nil } }
+        )) { delete(take) }
     }
 
     private func delete(_ take: Take) {
@@ -585,7 +599,8 @@ struct ListeningPage: View {
 }
 
 /// With "Keep dictations: Never" the finished text lives only in memory.
-/// It stays until the next take starts or the person clears it.
+/// It stays until the next take starts or the person clears it. Text that
+/// arrived by itself stays until it is cleared.
 private struct EphemeralResult: View {
     let take: Take
     let share: () -> Void
@@ -599,14 +614,19 @@ private struct EphemeralResult: View {
                     .inItsOwnDirection(take.text)
                     .privacySensitive()
                     .textSelection(.enabled)
-                HStack {
-                    Button("Copy") { dictation.copy(take) }.prominentGlassAction()
-                    Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
-                    Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
+                ViewThatFits(in: .horizontal) {
+                    HStack { actions }
+                    VStack(spacing: 12) { actions }
                 }
             }.padding(24)
         }
         .defaultScrollAnchor(.center, for: .alignment)
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("Copy") { dictation.copy(take) }.prominentGlassAction()
+        Button("Share", action: share).typeset(Bauspiel.Typography.label).buttonStyle(.glass).controlSize(.large)
+        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
     }
 }
 
@@ -635,7 +655,7 @@ private struct CoveredHistoryRow: View {
                         Text(verbatim: flagCount.formatted())
                             .typeset(Bauspiel.Typography.meta)
                     }
-                    .foregroundStyle(Bauspiel.Brand.dot)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                 }
             }
             if isCovered, take.state == .written {
@@ -659,25 +679,36 @@ private struct CoveredHistoryRow: View {
                     .lineLimit(featured ? 7 : 3)
                     .inItsOwnDirection(take.text)
                     .privacySensitive()
-            } else if take.state == .writing {
-                Text(WritingLine.label(for: dictation.progress[take.id]))
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            } else if take.state == .silent {
-                Text(take.leftOutByLock ? "Your voice wasn’t heard" : "No speech detected")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
             } else {
-                Text("Audio saved, not written yet.")
+                Text(verbatim: standing)
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isCovered ? Text("Covered dictation") : Text(verbatim: take.meta + " " + take.text))
+        .accessibilityLabel(Text(verbatim: spoken))
+    }
+
+    /// The words, or what stands in their place while there are none.
+    private var standing: String {
+        switch take.state {
+        case .written: isCovered ? String(localized: "Covered dictation") : take.text
+        case .writing: WritingLine.label(for: dictation.progress[take.id])
+        case .silent where dictation.staysUntilClosed(take):
+            String(localized: "Your voice wasn’t heard") + "\n" + String(localized: "Here only until you close Ramble.")
+        case .silent: take.leftOutByLock ? String(localized: "Your voice wasn’t heard") : String(localized: "No speech detected")
+        case .failed: String(localized: "Audio saved, not written yet.")
+        }
+    }
+
+    /// The row for VoiceOver: when, how many flags, and the words or their state.
+    private var spoken: String {
+        let flags = take.momentFlags?.count ?? 0
+        return ([take.meta] + (flags > 0 ? [MomentFlag.title(count: flags)] : []) + [standing]).joined(separator: ", ")
     }
 }
+
 enum TakeList {
     struct Day {
         let day: Date
@@ -704,14 +735,39 @@ enum TakeList {
     /// A heading starts with a capital, "Воскресенье, 20 декабря", also where
     /// weekdays are written small inside a sentence.
     nonisolated static func title(
-        for day: Date, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
+        for day: Date, shortWeekday: Bool = false, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
     ) -> String {
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
         return day.formatted((sameYear
-            ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+            ? Date.FormatStyle.dateTime.weekday(shortWeekday ? .abbreviated : .wide).day().month(.wide)
             : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
+    }
+}
+
+/// The day over its dictations, on one line in every language: a date is set
+/// smaller than "Today", and its weekday gives way before a line breaks. Only
+/// the accessibility sizes may take two lines.
+private struct DayHeading: View {
+    let day: Date
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(TakeList.title(for: day)).lineLimit(1)
+            line(TakeList.title(for: day, shortWeekday: true))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.7)
+        }
+        .accessibilityRepresentation { Text(TakeList.title(for: day)).accessibilityAddTraits(.isHeader) }
+    }
+
+    private func line(_ title: String) -> some View {
+        let near = Calendar.current.isDateInToday(day) || Calendar.current.isDateInYesterday(day)
+        return Text(title)
+            .onest("Onest-SemiBold", size: near ? 34 : 24, relativeTo: near ? .largeTitle : .title2)
+            .foregroundStyle(Bauspiel.Palette.ink)
     }
 }
 
@@ -788,7 +844,7 @@ struct SearchResults: View {
                 .padding(.bottom, 12)
             }
             .buttonStyle(RowStyle())
-            .accessibilityLabel(match.passage.text)
+            .accessibilityLabel(Text(verbatim: [Self.caption(take), match.passage.text].joined(separator: ", ")))
         }
     }
 

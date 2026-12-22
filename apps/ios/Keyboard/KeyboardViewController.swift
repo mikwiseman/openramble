@@ -27,6 +27,8 @@ final class KeyboardViewController: UIInputViewController {
     private var composing: Composing?
     private var hostingController: UIHostingController<KeyboardBarView>?
     private var backspaceTimer: Timer?
+    /// Delete was held and has deleted: letting go is not one more press.
+    private var heldDelete = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -39,7 +41,7 @@ final class KeyboardViewController: UIInputViewController {
             onBlockActivate: { [weak self] in self?.blockActivated() },
             onUnlockedTake: { [weak self] in self?.startTake(allowAllVoices: true) },
             onWords: { [weak self] words in self?.show(words) },
-            onInsert: { [weak self] text in self?.insert(text) },
+            onInsert: { [weak self] text, take in self?.insert(text, of: take) },
             onReturn: { [weak self] in self?.type("\n") },
             onBackspaceTap: { [weak self] in self?.backspace() },
             onBackspacePressChanged: { [weak self] pressing in self?.setBackspaceRepeating(pressing) },
@@ -253,13 +255,14 @@ final class KeyboardViewController: UIInputViewController {
             let result = await dictation.finish()
             guard let current = composing, current.id == take.id else { return }
             switch result {
-            case let .words(text):
+            case let .words(text, id):
                 if stoppedHere && !current.moved && take.place == place {
                     land(text)
+                    markLanded(id)
                 } else if take.place.visit == visit {
                     clearMarkedWords()
                     state.statusBanner = nil
-                    state.offer = KeyboardBridge.PendingInsertion(text: text)
+                    state.offer = KeyboardBridge.PendingInsertion(text: text, take: id)
                 }
             case let .nothing(sentence):
                 clearMarkedWords()
@@ -303,12 +306,18 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     /// A recent take or a snippet, or words brought back from the app.
-    private func insert(_ text: String) {
+    private func insert(_ text: String, of take: UUID? = nil) {
         let payload = Spacing.joined(after: textDocumentProxy.documentContextBeforeInput, words: text)
         guard !payload.isEmpty else { return }
         state.offer = nil
         textDocumentProxy.insertText(payload)
+        if let take { markLanded(take) }
         state.inserted = Insertion(text: payload, field: textDocumentProxy.documentIdentifier)
+    }
+
+    /// Words that never got this far are shown by the app.
+    private func markLanded(_ take: UUID) {
+        if let folder = KeyboardTakes.folder() { KeyboardTakes.markLanded(take, in: folder) }
     }
 
     /// A key of the keyboard's own. After it, the last words are no longer
@@ -321,6 +330,10 @@ final class KeyboardViewController: UIInputViewController {
     /// Right after a take, delete takes the whole take back; otherwise, and
     /// once anything else was typed or the cursor moved, one character.
     private func backspace() {
+        if heldDelete {
+            heldDelete = false
+            return
+        }
         if let inserted = state.inserted,
            inserted.stands(in: textDocumentProxy.documentIdentifier, before: textDocumentProxy.documentContextBeforeInput) {
             state.inserted = nil
@@ -338,26 +351,34 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.deleteBackward()
     }
 
-    /// Says one sentence above the block, for a moment.
+    /// Says one sentence above the block, for as long as it takes to read it:
+    /// two or three words a second, and what is wrong is often two sentences.
     private func say(_ sentence: String) {
         state.statusBanner = sentence
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .seconds(max(2.2, Double(sentence.count) / 14)))
             if self?.state.statusBanner == sentence {
                 self?.state.statusBanner = nil
             }
         }
     }
 
+    /// Holding delete goes on deleting, after the pause every keyboard waits.
+    /// Before it a press is a tap, and a tap deletes once.
     private func setBackspaceRepeating(_ pressing: Bool) {
         backspaceTimer?.invalidate()
         backspaceTimer = nil
         guard pressing else { return }
-        backspaceTimer = Timer.scheduledTimer(withTimeInterval: 0.085, repeats: true) { [weak self] _ in
+        heldDelete = false
+        let timer = Timer(fire: .now + 0.4, interval: 0.085, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.deleteBackward()
+                guard let self, self.backspaceTimer != nil else { return }
+                self.heldDelete = true
+                self.deleteBackward()
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        backspaceTimer = timer
     }
 
     private struct Place: Equatable {
@@ -411,7 +432,7 @@ private struct KeyboardBarView: View {
     let onBlockActivate: () -> Void
     let onUnlockedTake: () -> Void
     let onWords: (String) -> Void
-    let onInsert: (String) -> Void
+    let onInsert: (String, UUID?) -> Void
     let onReturn: () -> Void
     let onBackspaceTap: () -> Void
     let onBackspacePressChanged: (Bool) -> Void
@@ -440,6 +461,15 @@ private struct KeyboardBarView: View {
                 }
             }
             .frame(height: Bauspiel.Size.target)
+            // The strip cannot grow, so its words stop growing where they
+            // would lose their end.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .onChange(of: news) { _, news in
+                guard let news else { return }
+                var speech = AttributedString(news)
+                speech.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(speech).post()
+            }
             .padding(.bottom, Self.gap)
 
             GeometryReader { bounds in
@@ -473,6 +503,16 @@ private struct KeyboardBarView: View {
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
         // The words go into the field as they are heard.
         .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
+    }
+
+    /// What VoiceOver says when it comes over the block, or into the field:
+    /// never while the microphone is open.
+    private var news: String? {
+        guard dictation.phase == .idle else { return nil }
+        if let banner = state.statusBanner { return banner }
+        if state.confirmWithoutLock { return String(localized: "Dictate once without Voice Lock") }
+        if state.offer != nil { return String(localized: "Insert dictation") }
+        return state.inserted == nil ? nil : String(localized: "Inserted.")
     }
 
     /// Keep the same button through the press so lifting a held key still
@@ -538,7 +578,7 @@ private struct KeyboardBarView: View {
                 guard state.offer == offer else { return }
                 state.offer = nil
                 guard (0...300).contains(Date.now.timeIntervalSince(offer.createdAt)) else { return }
-                onInsert(offer.text)
+                onInsert(offer.text, offer.take)
             }
         } else if !state.hasVoice {
             note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.grey)
@@ -591,11 +631,11 @@ private struct KeyboardBarView: View {
                     HStack(spacing: 4) {
                         if showingRecent {
                             ForEach(state.recentTakes) { take in
-                                chip(preview(take.text)) { onInsert(take.text) }
+                                chip(preview(take.text)) { onInsert(take.text, take.id) }
                             }
                         } else {
                             ForEach(state.snippets) { snippet in
-                                chip(snippet.trigger) { onInsert(snippet.expansion) }
+                                chip(snippet.trigger) { onInsert(snippet.expansion, nil) }
                             }
                         }
                     }
@@ -614,23 +654,15 @@ private struct KeyboardBarView: View {
         case .codeTerminal: String(localized: "Code")
         }
         return Button(action: onCycleToneProfile) {
-            HStack(spacing: 5) {
-                if dictation.isSessionWarm {
-                    Circle()
-                        .fill(Bauspiel.Brand.dot)
-                        .frame(width: 5, height: 5)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .frame(height: Bauspiel.Size.iconBlock)
-            .modifier(KeyboardKey())
-            .frame(height: Bauspiel.Size.target)
-            .contentShape(.rect)
+            Text(title)
+                .typeset(Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: Bauspiel.Size.iconBlock)
+                .modifier(KeyboardKey())
+                .frame(height: Bauspiel.Size.target)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Writing style: \(title)")
@@ -683,10 +715,7 @@ private struct KeyboardBarView: View {
         return Button(action: onBackspaceTap) {
             keyFace(undoes ? "ic-undo" : "ic-backspace")
         }
-        .buttonStyle(.plain)
-        .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
-            onBackspacePressChanged(pressing)
-        }, perform: {})
+        .buttonStyle(CapturePress(onPress: onBackspacePressChanged))
         .accessibilityLabel(undoes ? "Undo" : "Delete")
     }
 

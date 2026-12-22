@@ -16,11 +16,13 @@ const TYPES = {
 
 /**
  * Gives out a file in parts, as Hugging Face does, and drops every connection
- * after `patience` bytes. With `damaged` every byte is another one.
+ * after `patience` bytes. With `damaged` every byte is another one. Whoever
+ * goes on from somewhere waits for `held`.
  */
-function parts(file, { patience, damaged }, request, answer) {
+async function parts(file, { patience, damaged, held }, request, answer) {
   const { size } = statSync(file);
   const from = Number(/^bytes=(\d+)-$/.exec(request.headers.range ?? "")?.[1] ?? 0);
+  if (from) await held;
   answer.writeHead(from ? 206 : 200, {
     "Access-Control-Allow-Origin": "*",
     "Content-Length": size - from,
@@ -32,7 +34,11 @@ function parts(file, { patience, damaged }, request, answer) {
     .pipe(answer, { end: from + patience >= size });
 }
 
-/** Serves the page on `port`, or on any free one. `voice` is a model for the tests. */
+/**
+ * Serves the page on `port`, or on any free one. `voice` is a model for the
+ * tests. A test that wants a file to be missing sets `manner.instead`, which
+ * may answer for the server and then says true.
+ */
 export function serve(port = 0, { voice, patience = Infinity } = {}) {
   const manner = { asked: [], patience, damaged: false };
   const server = createServer((request, answer) => {
@@ -48,6 +54,7 @@ export function serve(port = 0, { voice, patience = Infinity } = {}) {
       request.pipe(process.stdout, { end: false });
       return request.on("end", () => answer.writeHead(204).end(() => console.log()));
     }
+    if (manner.instead?.(path, answer)) return;
     const own = path === "/any-browser.html" || path === "/inaugural.wav";
     const file = join(own ? TESTS : DIST, path.endsWith("/") ? `${path}index.html` : path);
     const found = statSync(file, { throwIfNoEntry: false });

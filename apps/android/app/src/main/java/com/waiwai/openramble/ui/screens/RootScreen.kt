@@ -2,25 +2,36 @@ package com.waiwai.openramble.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import kotlinx.coroutines.CancellationException
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.AppContainer
 import com.waiwai.openramble.MainActivity
@@ -30,9 +41,15 @@ import com.waiwai.openramble.model.FirstRun
 import com.waiwai.openramble.model.FirstRunStep
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Notice
+import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.NoticeCapsule
+import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
+import com.waiwai.openramble.ui.components.rememberGlassAccessibility
+import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 sealed interface Screen {
     data object Home : Screen
@@ -45,7 +62,7 @@ sealed interface Screen {
     /** The first run, replayed from Settings. */
     data object Walkthrough : Screen
     data object Language : Screen
-    data class VoiceLockTeaching(val fresh: Boolean, val returnToSettings: Boolean) : Screen
+    data class VoiceLockTeaching(val returnToSettings: Boolean) : Screen
     data object WalkMode : Screen
     data object Stats : Screen
 }
@@ -66,7 +83,7 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Licenses -> "licenses"
             Screen.Walkthrough -> "walkthrough"
             Screen.Language -> "language"
-            is Screen.VoiceLockTeaching -> "teach:${screen.fresh}:${screen.returnToSettings}"
+            is Screen.VoiceLockTeaching -> "teach:${screen.returnToSettings}"
             Screen.WalkMode -> "walk"
             Screen.Stats -> "stats"
         }
@@ -74,13 +91,7 @@ private val ScreenSaver = Saver<Screen, String>(
     restore = { saved ->
         when {
             saved.startsWith("take:") -> Screen.TakeDetail(saved.removePrefix("take:"))
-            saved.startsWith("teach:") -> {
-                val parts = saved.split(":")
-                Screen.VoiceLockTeaching(
-                    fresh = parts.getOrNull(1) == "true",
-                    returnToSettings = parts.getOrNull(2) == "true",
-                )
-            }
+            saved.startsWith("teach:") -> Screen.VoiceLockTeaching(returnToSettings = saved.removePrefix("teach:") == "true")
             saved == "settings" -> Screen.Settings
             saved == "words" -> Screen.Words
             saved == "devices" -> Screen.Devices
@@ -105,7 +116,9 @@ fun RootScreen(
     onRequestContinueTake: (String) -> Unit = {},
     onRequestMicPermission: () -> Unit,
     onPickAudioFile: () -> Unit,
-    onOpenMicSettings: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    networkAccess: NetworkAccess,
+    onAskForNetwork: () -> Unit,
     onChooseLanguage: (String) -> Unit,
 ) {
     val speakerDownloading by container.modelSetup.speakerDownloading.collectAsState()
@@ -115,6 +128,12 @@ fun RootScreen(
     val takes by container.takeStore.takes.collectAsState()
     val ui by container.dictation.ui.collectAsState()
     val palette = BauspielPaletteCurrent
+
+    // An empty page for a moment, rather than an empty list or the first run of someone who had it long ago.
+    if (!container.takeStore.ready.collectAsState().value) {
+        Box(Modifier.fillMaxSize().background(palette.page))
+        return
+    }
 
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
@@ -159,7 +178,8 @@ fun RootScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
+        // Under a sheet the page can be seen, but TalkBack does not wander into it.
+        Box(if (ui.pendingVoiceNoteTakeId == null) Modifier else Modifier.clearAndSetSemantics {}) { when {
             firstRun -> {
                 OnboardingScreen(
                     container = container,
@@ -169,7 +189,7 @@ fun RootScreen(
                     onConsumeRequestedStep = { requestedFirstRunStep = null },
                     onStepChanged = { step -> container.settings.setFirstRunStep(step.name) },
                     onRequestRecordToggle = onRequestRecordToggle,
-                    onOpenAppSettings = onOpenMicSettings,
+                    onOpenAppSettings = onOpenAppSettings,
                     onFinish = {
                         container.settings.setFirstRunStep(null)
                         container.settings.setOnboardingCompleted(true)
@@ -198,9 +218,13 @@ fun RootScreen(
                 }
             }
             else -> {
+                // The page draws back a little with the finger, and comes forward again when the person changes their mind.
+                val leaving = remember { Animatable(0f) }
+                val still = rememberGlassAccessibility().reduceMotion
+                val scope = rememberCoroutineScope()
                 PredictiveBackHandler(enabled = screen != Screen.Home) { progress ->
                     try {
-                        progress.collect { }
+                        progress.collect { if (!still) leaving.snapTo(it.progress) }
                         screen = when (val cur = screen) {
                             Screen.Words, Screen.Devices, Screen.Licenses, Screen.Language -> Screen.Settings
                             Screen.Walkthrough -> Screen.Settings
@@ -208,18 +232,22 @@ fun RootScreen(
                             is Screen.Guide -> if (cur.returnToSettings) Screen.Settings else Screen.Home
                             else -> Screen.Home
                         }
+                        leaving.snapTo(0f)
                     } catch (_: CancellationException) {
-                        // Gesture cancelled; stay on the current screen.
+                        scope.launch { leaving.animateTo(0f, tween(Bauspiel.Motion.Ms.move)) }
                     }
                 }
 
-                Page(fillsScreen = screen is Screen.Home || screen is Screen.WalkMode || screen is Screen.Walkthrough || screen is Screen.VoiceLockTeaching) {
+                Page(
+                    fillsScreen = screen is Screen.Home || screen is Screen.WalkMode || screen is Screen.Walkthrough || screen is Screen.VoiceLockTeaching,
+                    leaving = leaving::value,
+                ) {
                     when (val current = screen) {
                         Screen.Walkthrough -> OnboardingScreen(
                             container = container,
                             isReplay = true,
                             onRequestRecordToggle = onRequestRecordToggle,
-                            onOpenAppSettings = onOpenMicSettings,
+                            onOpenAppSettings = onOpenAppSettings,
                             onFinish = { screen = Screen.Settings },
                         )
                         Screen.Home -> HomeScreen(
@@ -229,7 +257,7 @@ fun RootScreen(
                             onOpenAudioFile = onPickAudioFile,
                             onOpenSettings = { screen = Screen.Settings },
                             onOpenVoiceLockTeaching = {
-                                screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
+                                screen = Screen.VoiceLockTeaching(returnToSettings = false)
                             },
                             onOpenWalkMode = {
                                 // Only this tap starts the recording: the page itself can come back on its own.
@@ -266,26 +294,31 @@ fun RootScreen(
                             onOpenDevices = { screen = Screen.Devices },
                             onOpenLanguage = { screen = Screen.Language },
                             onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
-                            onOpenVoiceLockTeaching = { fresh ->
-                                screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
-                            },
+                            onOpenVoiceLockTeaching = { screen = Screen.VoiceLockTeaching(returnToSettings = true) },
                             onReplayWalkthrough = { screen = Screen.Walkthrough },
                             onOpenLicenses = { screen = Screen.Licenses },
                             onBack = { screen = Screen.Home },
                         )
                         is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
                             dictation = container.dictation,
-                            fresh = current.fresh,
                             speakerDownloading = speakerDownloading,
+                            speakerFailure = container.modelSetup.speakerFailure.collectAsState().value,
                             onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
-                            onOpenMicSettings = onOpenMicSettings,
+                            onOpenMicSettings = onOpenAppSettings,
                             onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                             onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                             onCompleted = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                         )
                         Screen.Devices -> {
                             val view by container.devices.view.collectAsState()
-                            DevicesScreen(view, tell = container.devices::tell, onBack = { screen = Screen.Settings })
+                            DevicesScreen(
+                                view = view,
+                                access = networkAccess,
+                                tell = container.devices::tell,
+                                onAskForNetwork = onAskForNetwork,
+                                onOpenAppSettings = onOpenAppSettings,
+                                onBack = { screen = Screen.Settings },
+                            )
                         }
                         Screen.Words -> WordsScreen(
                             wordBook = container.wordBook,
@@ -307,6 +340,8 @@ fun RootScreen(
             }
         }
 
+        }
+
         // #19 Inline Voice-Note Reader sheet for ACTION_SEND shared audio messages.
         ui.pendingVoiceNoteTakeId?.let { voiceNoteId ->
             VoiceNoteSheet(
@@ -323,11 +358,12 @@ fun RootScreen(
         }
 
         // Root-level notice capsule so import feedback, microphone warnings, and
-        // discard Undo appear regardless of which screen is open.
+        // Undo appear regardless of which screen is open.
         ui.notice?.let { notice ->
             val (action, actionLabel) = when (notice) {
-                Notice.MicrophoneDenied -> onOpenMicSettings to stringResource(R.string.action_allow)
+                Notice.MicrophoneDenied -> onOpenAppSettings to stringResource(R.string.action_allow)
                 Notice.DiscardUndo -> ({ container.dictation.undoDiscard() }) to stringResource(R.string.ime_undo)
+                Notice.DeleteUndo -> ({ container.dictation.undoDelete() }) to stringResource(R.string.ime_undo)
                 else -> null to null
             }
             Box(
@@ -335,7 +371,8 @@ fun RootScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp, start = 16.dp, end = 16.dp),
+                    // Above the record button of the first page, or the row of buttons of a dictation.
+                    .padding(bottom = if (modelReady && !firstRun && screen == Screen.Home) 140.dp else 96.dp, start = 16.dp, end = 16.dp),
             ) {
                 NoticeCapsule(
                     notice = notice,
@@ -350,9 +387,19 @@ fun RootScreen(
 
 /** A page of text stands in the middle of a wide screen, as wide as a line reads well. */
 @Composable
-private fun Page(fillsScreen: Boolean, content: @Composable () -> Unit) = Box(
+private fun Page(fillsScreen: Boolean, leaving: () -> Float, content: @Composable () -> Unit) = Box(
     contentAlignment = Alignment.TopCenter,
-    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page),
+    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page).graphicsLayer {
+        val scale = 1f - 0.06f * leaving()
+        scaleX = scale
+        scaleY = scale
+        alpha = 1f - 0.3f * leaving()
+    }.then(
+        // A phone on its side has its buttons or its camera there.
+        if (fillsScreen) Modifier else Modifier.windowInsetsPadding(
+            WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+        ),
+    ),
 ) {
-    Box(if (fillsScreen) Modifier else Modifier.widthIn(max = PAGE_WIDTH + 40.dp)) { content() }
+    Box(if (fillsScreen) Modifier else Modifier.widthIn(max = PAGE_WIDTH + PAGE_EDGE * 2)) { content() }
 }

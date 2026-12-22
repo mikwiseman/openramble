@@ -189,7 +189,7 @@ impl Server {
         load: impl FnOnce() -> Result<Vec<Box<dyn Recognize>>, String>,
     ) -> Result<Server, String> {
         let listener = Listener::bind(&config.listen)
-            .map_err(|error| format!("cannot listen on {}: {error}", config.listen))?;
+            .map_err(|error| format!("cannot listen on {}: {}", config.listen, why(&error)))?;
         let address = listener.address();
         let shared = Arc::new(Shared {
             config,
@@ -306,6 +306,17 @@ impl Server {
         if let Some(acceptor) = self.acceptor.take() {
             let _ = acceptor.join();
         }
+    }
+}
+
+/// Why an address cannot be listened on, for the person who typed it.
+fn why(error: &io::Error) -> String {
+    match error.kind() {
+        io::ErrorKind::AddrInUse => "another program already listens there".into(),
+        io::ErrorKind::InvalidInput => "an address looks like 127.0.0.1:8080".into(),
+        io::ErrorKind::PermissionDenied => "this user may not use that port".into(),
+        io::ErrorKind::AddrNotAvailable => "this machine does not have that address".into(),
+        _ => error.to_string(),
     }
 }
 

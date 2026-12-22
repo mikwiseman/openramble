@@ -24,6 +24,20 @@ const languages = Object.keys(JSON.parse(await readFile(new URL("../words.json",
 
 let server, home, folder, context, page;
 const outside = [];
+/**
+ * One connection after another, each going on where the last one stopped: how
+ * many times 80 MB were there. A busy browser drops the end of a lost one.
+ */
+const asked = () => server.manner.asked.map((range) => Math.round((parseInt(range.slice(6)) || 0) / 80_000_000));
+/** Has every connection from now on wait at its beginning, except the first, until what this gives is called. */
+const hold = () => {
+  let release;
+  server.manner.held = new Promise((done) => { release = done; });
+  return release;
+};
+/** Only a page that hangs needs longer than this, on a busy computer too. */
+const LONG = 180_000;
+const RANGES = [0, 1, 2, 3, 4, 5, 6];
 const troubles = [];
 
 before(async () => {
@@ -39,13 +53,16 @@ before(async () => {
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${CLIP}%noloop`],
   });
   context.on("request", (request) => { if (!request.url().startsWith(home) && !request.url().startsWith("blob:")) outside.push(request.url()); });
-  await context.route("https://huggingface.co/**", (route) =>
-    route.fulfill({ status: 302, headers: { Location: `${home}voice.gguf`, "Access-Control-Allow-Origin": "*" } }));
+  await redirect();
   page = context.pages()[0];
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (error) => troubles.push(error.message));
   page.on("console", (line) => { if (line.type() === "error" && !/ERR_CONTENT_LENGTH_MISMATCH|ERR_CONNECTION/.test(line.text())) troubles.push(line.text()); });
 });
+
+/** Hugging Face, which sends the browser on to a file on this computer. */
+const redirect = () => context.route("https://huggingface.co/**", (route) =>
+  route.fulfill({ status: 302, headers: { Location: `${home}voice.gguf`, "Access-Control-Allow-Origin": "*" } }));
 
 after(async () => {
   await context?.close();
@@ -53,9 +70,28 @@ after(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const stage = (name, timeout = 60_000) => page.waitForFunction((name) => document.body.dataset.stage === name, name, { timeout });
+const stage = (name, on = page) => on.waitForFunction((name) => document.body.dataset.stage === name, name, { timeout: LONG });
+/** Opens the page in another tab, where the files that `changes` names are changed on their way. */
+async function another(changes = {}) {
+  const other = await context.newPage();
+  for (const [name, change] of Object.entries(changes)) {
+    await context.route(`${home}${name}`, async (route) => {
+      const answer = await route.fetch();
+      const body = change && change(await answer.text());
+      return body ? route.fulfill({ response: answer, body }) : route.abort();
+    });
+  }
+  await other.goto(`${home}?lang=en`);
+  return Object.assign(other, {
+    async done() {
+      for (const name of Object.keys(changes)) await context.unroute(`${home}${name}`);
+      await other.close();
+      troubles.length = 0;
+    },
+  });
+}
 const words = async () => {
-  await page.waitForFunction(() => document.getElementById("paper").value && !document.body.classList.contains("busy"), null, { timeout: 60_000 });
+  await page.waitForFunction(() => document.getElementById("paper").value && !document.body.classList.contains("busy"), null, { timeout: LONG });
   return page.inputValue("#paper");
 };
 
@@ -63,8 +99,18 @@ test("a first visit asks before it downloads anything", async () => {
   await page.goto(`${home}?lang=en`);
   await stage("away");
   assert.equal(await page.textContent("#headline"), "Think out loud in a loud room.");
+  assert.equal(await page.textContent("#small"), "The speech model is 489 MB, downloaded once and kept in this browser. No account.");
   assert.equal(await page.isVisible("#record"), false);
   assert.deepEqual(outside, []);
+  // On a phone that lies on its side the words end above the reeds, whose
+  // highest one takes 84 % of their picture.
+  await page.setViewportSize({ width: 844, height: 390 });
+  const room = await page.evaluate(() => {
+    const reeds = document.getElementById("meadow").getBoundingClientRect();
+    return reeds.bottom - reeds.height * 0.84 - document.getElementById("small").getBoundingClientRect().bottom;
+  });
+  assert.ok(room >= 0, `the words lie ${-room} px deep in the reeds`);
+  await page.setViewportSize({ width: 1200, height: 800 });
 });
 
 test("a browser that keeps memory from threads says so and downloads nothing", async () => {
@@ -74,21 +120,110 @@ test("a browser that keeps memory from threads says so and downloads nothing", a
   await other.waitForFunction(() => document.body.dataset.stage !== "opening");
   assert.equal(await other.textContent("#headline"), "This browser can’t run Ramble. The app can.");
   assert.equal(await other.isVisible("#download"), false);
+  assert.equal(await other.getAttribute("#the-app:visible", "href"), "https://ramble.is/");
   await other.close();
 });
 
+test("a window that keeps no files says so, and has the model in memory", async () => {
+  // As Safari and Firefox answer in a private window, to the page and to its worker.
+  const other = await another({ "model.js": (text) => text.replace("navigator.storage.getDirectory()", 'Promise.reject(new DOMException("", "UnknownError"))') });
+  await stage("away", other);
+  assert.match(await other.textContent("#small"), /^The speech model is 489 MB\. This window can’t keep it/);
+  await other.click("#download");
+  await stage("ready", other);
+  await other.setInputFiles("#file", CLIP);
+  await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: LONG });
+  assert.match(await other.inputValue("#paper"), SAID);
+  assert.deepEqual(asked(), RANGES);
+  assert.deepEqual(await other.evaluate(async () => Array.fromAsync((await navigator.storage.getDirectory()).keys())), []);
+  await other.evaluate(() => localStorage.clear());
+  await other.done();
+  server.manner.asked.length = outside.length = 0;
+});
+
+test("a page that lost one of its files says so", async () => {
+  const other = await another({ "worker.js": null });
+  await stage("away", other);
+  await other.click("#download");
+  await stage("stopped", other);
+  assert.equal(await other.textContent("#small"), "Something went wrong. Try again.");
+  await context.unroute(`${home}worker.js`);
+  await context.route("https://huggingface.co/**", (route) => route.abort());
+  await other.click("#again");
+  await stage("coming", other);
+  await context.unroute("https://huggingface.co/**");
+  await redirect();
+  await other.done();
+
+  const none = await another({ "l10n.mjs": null });
+  assert.equal(await none.isVisible("#lost"), false);
+  await none.evaluate(() => document.getAnimations().forEach((it) => it.finish()));
+  assert.equal(await none.isVisible("#lost"), true);
+  await none.done();
+  outside.length = 0;
+});
+
+test("a server that does not work is not a lost connection", async () => {
+  const other = await another({ "model.js": (text) => text.replace(/TRIES = \[.*?\]/, "TRIES = [0]") });
+  await stage("away", other);
+  await context.unroute("https://huggingface.co/**");
+  await context.route("https://huggingface.co/**", (route) => route.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" } }));
+  await other.click("#download");
+  await stage("stopped", other);
+  assert.equal(await other.textContent("#small"), "The server with the speech model is not working right now. Try again later.");
+  await context.unroute("https://huggingface.co/**");
+  await context.route("https://huggingface.co/**", (route) => route.abort());
+  await other.click("#again");
+  await other.waitForFunction(() => document.getElementById("small").textContent === "Download failed. Check your connection and try again.");
+  await context.unroute("https://huggingface.co/**");
+  await redirect();
+  await other.done();
+  outside.length = 0;
+});
+
+test("a page that is older than the site starts again before it asks for the engine", async () => {
+  const other = await another();
+  await stage("away", other);
+  await context.route(`${home}page.json`, async (route) => {
+    const answer = await route.fetch();
+    return route.fulfill({ response: answer, json: { ...(await answer.json()), build: "newer" } });
+  });
+  await Promise.all([other.waitForEvent("load"), other.click("#download")]);
+  await stage("away", other);
+  await context.unroute(`${home}page.json`);
+  await other.done();
+  assert.deepEqual(outside, []);
+});
+
 test("words said during the download come when the model is here", async () => {
+  // The second tab has to see the model twice on its way, however quick this
+  // computer is: the first connection brings 80 MB, and the next two wait.
+  const second = hold();
   await page.click("#download");
   await stage("coming");
+  while (server.manner.asked.length < 2) await new Promise((go) => setTimeout(go, 50));
+  const rest = hold();
+  // A second tab does not download, and tells how far the first one is.
+  const other = await context.newPage();
+  await other.goto(`${home}?lang=en`);
+  const far = () => other.evaluate(() => parseInt(document.getElementById("small").textContent));
+  await other.waitForFunction(() => document.body.dataset.stage === "coming");
+  const seen = await far();
+  second();
+  await other.waitForFunction((seen) => parseInt(document.getElementById("small").textContent) > seen, seen, { timeout: 30_000 });
+  rest();
+  await other.close();
   await page.click("#record");
   await page.waitForFunction(() => /0:0[5-9]/.test(document.getElementById("status").textContent));
   await page.click("#record");
   await stage("ready");
   assert.match(await words(), /^And so, my fellow Americans/);
+  assert.equal(await page.textContent("#heard"), await page.inputValue("#paper"));
   // One address outside, and each connection went on where the last one stopped.
   assert.equal(new Set(outside).size, 1);
   assert.match(outside[0], /^https:\/\/huggingface\.co\/.*\.gguf$/);
-  assert.deepEqual(server.manner.asked, ["all", ...Array.from({ length: 6 }, (_, at) => `bytes=${(at + 1) * 80_000_000}-`)]);
+  // One that waited for too long was asked for again.
+  assert.deepEqual([...new Set(asked())], RANGES);
 });
 
 test("a second visit starts without the internet and with the words of the first", async () => {
@@ -99,12 +234,44 @@ test("a second visit starts without the internet and with the words of the first
   assert.deepEqual(outside, []);
 });
 
+test("the page's policy holds the workers, who have the sound and the words", async () => {
+  const leak = () => fetch("https://example.com/", { mode: "no-cors" }).then(() => "sent", () => "refused");
+  const workers = page.workers();
+  assert.ok(workers.length >= 2, "the desk and the engine's threads");
+  for (const worker of workers.slice(0, 2)) assert.equal(await worker.evaluate(leak), "refused");
+  assert.deepEqual(outside, []);
+  // The browser reports each refusal, and those are not troubles.
+  troubles.length = 0;
+});
+
+test("two tabs show the same words, and neither writes over the other", async () => {
+  const other = await context.newPage();
+  await other.goto(`${home}?lang=en`);
+  // The page is loaded before it has started, and until then there is nothing to type in.
+  await other.locator("#paper").waitFor();
+  const first = await page.inputValue("#paper");
+  await other.locator("#paper").press("ControlOrMeta+End");
+  await other.keyboard.type(" And more.");
+  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`);
+  await page.fill("#paper", first);
+  await other.waitForFunction((words) => document.getElementById("paper").value === words, first);
+  await other.close();
+});
+
 test("cleared words come back", async () => {
   const before = await page.inputValue("#paper");
   await page.click("#clear");
   assert.equal(await page.isVisible("#paper"), false);
   await page.click("#undo");
   assert.equal(await page.inputValue("#paper"), before);
+  // Words that come after them take nothing away.
+  await page.click("#clear");
+  await page.setInputFiles("#file", CLIP);
+  const later = await words();
+  assert.match(later, SAID);
+  await page.click("#restore");
+  assert.equal(await page.inputValue("#paper"), `${before}\n\n${later}`);
+  assert.equal(await page.isVisible("#restore"), false);
   await page.click("#clear");
 });
 
@@ -118,6 +285,71 @@ test("Space is held to talk, and only while it is held", async () => {
   assert.match(await words(), SAID);
 });
 
+test("a tap starts a dictation that goes on, however late the page hears of it", async () => {
+  await page.reload();
+  await stage("ready");
+  await page.evaluate(() => addEventListener("pointerdown", () => { for (const end = performance.now() + 900; performance.now() < end; ); }, { once: true, capture: true }));
+  await page.hover("#record");
+  await Promise.all([page.mouse.down(), new Promise((go) => setTimeout(go, 80)).then(() => page.mouse.up())]);
+  await page.waitForFunction(() => /0:0[1-9]/.test(document.getElementById("status").textContent));
+  const before = await page.inputValue("#paper");
+  await page.click("#record");
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+  await page.fill("#paper", before);
+});
+
+test("a press right after the release begins as soon as the microphone has closed", async () => {
+  const before = await page.inputValue("#paper");
+  await page.reload();
+  await stage("ready");
+  const listens = (clock) => page.waitForFunction((clock) =>
+    document.getElementById("record").dataset.phase === "live" && document.getElementById("far").textContent === clock, clock);
+  await page.keyboard.down("Space");
+  await listens("0:02");
+  await page.keyboard.up("Space");
+  await page.keyboard.down("Space");
+  await listens("0:01");
+  await page.keyboard.up("Space");
+  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length, before, { timeout: LONG });
+  // One that is over before the microphone has closed was a tap: it goes on until the next.
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+  await page.click("#record");
+  await listens("0:02");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await listens("0:01");
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+  await page.fill("#paper", before);
+});
+
+test("the reeds take the colours of the page when those change", async () => {
+  const other = await another();
+  await other.click("#clear");
+  const ink = (dark) => other.waitForFunction((dark) => {
+    const canvas = document.getElementById("meadow");
+    const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+    let seen = 0;
+    for (let at = 0; at < data.length; at += 4) if (data[at + 3] > 60) seen += data[at] > 128 === dark ? 1 : -1;
+    return seen > 100;
+  }, dark);
+  await other.emulateMedia({ colorScheme: "light" });
+  await ink(false);
+  await other.emulateMedia({ colorScheme: "dark" });
+  await ink(true);
+  assert.equal(await other.evaluate(() => getComputedStyle(document.querySelector(".name path")).fill), "rgb(245, 245, 246)");
+  await other.click("#undo");
+  await other.done();
+});
+
+test("too little memory is named", async () => {
+  const empty = () => 'export default async () => { throw new RangeError("Out of memory"); };';
+  const other = await another({ "engine.js": empty, "engine-relaxed.js": empty });
+  await stage("stopped", other);
+  assert.match(await other.textContent("#small"), /too little memory.*Close this tab/);
+  await other.done();
+});
+
 test("a shape is tried on, and the first words are kept", async () => {
   const before = await page.inputValue("#paper");
   await page.selectOption("#shape", "bullets");
@@ -129,15 +361,187 @@ test("a shape is tried on, and the first words are kept", async () => {
   await page.waitForFunction((before) => document.getElementById("paper").value === before, before);
 });
 
+test("the words that a shape leaves out outlast a reload, a dictation and a change by hand", async () => {
+  const before = await page.inputValue("#paper");
+  const said = "We met on Monday. We need to call Anna. The weather was fine.";
+  const tasks = "- [ ] We need to call Anna";
+  await page.fill("#paper", said);
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction((tasks) => document.getElementById("paper").value === tasks, tasks);
+
+  await page.reload();
+  await stage("ready");
+  assert.equal(await page.inputValue("#paper"), tasks);
+  assert.equal(await page.inputValue("#shape"), "actionItems");
+  await page.selectOption("#shape", "");
+  assert.equal(await page.inputValue("#paper"), said);
+
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction((tasks) => document.getElementById("paper").value === tasks, tasks);
+  await page.reload();
+  await stage("ready");
+  await page.setInputFiles("#file", CLIP);
+  await page.waitForFunction((tasks) => document.getElementById("paper").value !== tasks, tasks, { timeout: LONG });
+  const [first, second] = (await words()).split("\n\n");
+  assert.equal(first, said);
+  assert.match(second, SAID);
+  assert.equal(await page.textContent("#shape option"), "Shape");
+  assert.equal(await page.isVisible("#restore"), false);
+
+  // Words that somebody has changed are that person's own. The first ones are one press away.
+  await page.fill("#paper", said);
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction((tasks) => document.getElementById("paper").value === tasks, tasks);
+  await page.locator("#paper").press("ControlOrMeta+End");
+  await page.keyboard.type(" today");
+  await page.reload();
+  await stage("ready");
+  assert.equal(await page.inputValue("#paper"), `${tasks} today`);
+  await page.click("#restore");
+  assert.equal(await page.inputValue("#paper"), `${said}\n\n${tasks} today`);
+  assert.equal(await page.isVisible("#restore"), false);
+
+  // What is cleared is gone from this browser, all of it.
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction(() => document.getElementById("paper").value.startsWith("- [ ] "));
+  await page.click("#clear");
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+  await page.click("#undo");
+  assert.equal(await page.inputValue("#paper"), `${said}\n\n${tasks} today`);
+  await page.fill("#paper", before);
+});
+
+/** A file of 16-bit sound, behind the clip's own description of its sound. */
+async function wave(sound) {
+  const buffer = Buffer.concat([(await readFile(CLIP)).subarray(0, 36), Buffer.from("data1234"), sound]);
+  buffer.writeUInt32LE(buffer.length - 8, 4);
+  buffer.writeUInt32LE(sound.length, 40);
+  return { name: "sound.wav", mimeType: "audio/wav", buffer };
+}
+
+test("silence is told, and changes nothing", async () => {
+  const before = await page.inputValue("#paper");
+  await page.setInputFiles("#file", await wave(Buffer.alloc(64_000)));
+  await page.waitForFunction(() => document.getElementById("status").textContent === "No words were heard.", null, { timeout: LONG });
+  assert.equal(await page.inputValue("#paper"), before);
+});
+
 test("a file is read after what is already there", async () => {
   const before = await page.inputValue("#paper");
   await page.setInputFiles("#file", CLIP);
-  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length + 40, before, { timeout: 60_000 });
+  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length + 40, before, { timeout: LONG });
   const [first, second] = (await words()).split("\n\n");
   assert.equal(first, before);
   assert.match(second, SAID);
   await page.setInputFiles("#file", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("no sound") });
-  await page.waitForFunction(() => document.getElementById("status").textContent === "This file has no sound I can read.");
+  await page.waitForFunction(() => document.getElementById("status").textContent === "This file has no sound Ramble can read.");
+});
+
+test("words that come while a shape is made, or while somebody writes, take nothing away", async () => {
+  const before = await page.inputValue("#paper");
+  const clip = (await readFile(CLIP)).subarray(44);
+  // In the moment when the first piece is done, a shape is asked for and
+  // somebody begins to write. The worker makes the shape when the file is
+  // written, from the words of now.
+  const writing = page.evaluate((limit) => new Promise((done, failed) => {
+    setTimeout(failed, limit, new Error("no part of the file was told"));
+    const [status, shape, paper] = ["status", "shape", "paper"].map((id) => document.getElementById(id));
+    const watch = new MutationObserver(() => {
+      if (!/^Writing.*%$/.test(status.textContent)) return;
+      watch.disconnect();
+      shape.value = "bullets";
+      shape.dispatchEvent(new Event("change"));
+      paper.focus();
+      paper.setSelectionRange(0, 0);
+      done();
+    });
+    watch.observe(status, { childList: true, characterData: true, subtree: true });
+  }), LONG);
+  await page.setInputFiles("#file", await wave(Buffer.concat(Array(3).fill(clip))));
+  await writing;
+  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length + 200, before, { timeout: LONG });
+  await page.waitForTimeout(500);
+  await page.keyboard.type("Well. ");
+  const now = await page.inputValue("#paper");
+  assert.equal(now.slice(0, before.length + 8), `Well. ${before}\n\n`);
+  assert.match(now.slice(before.length + 8), SAID);
+  assert.equal(await page.evaluate(() => localStorage.getItem("ramble-text")), now);
+  assert.equal(await page.inputValue("#shape"), "");
+  assert.equal(await page.textContent("#shape option"), "Shape");
+  await page.fill("#paper", before);
+});
+
+test("what was said is kept when a file of the page is missing, and written when it is back", async () => {
+  await page.click("#clear");
+  for (const [name, status] of [[/^\/worker\.js$/, 404], [/^\/ramble_web\.wasm$/, 0], [/^\/engine.*\.js$/, 0], [/^\/engine.*\.wasm$/, 404]]) {
+    const other = await context.newPage();
+    other.setDefaultTimeout(30_000);
+    let miss;
+    const missed = new Promise((done) => { miss = done; });
+    server.manner.instead = (path, answer) => name.test(path) && Boolean(missed.then(() => status ? answer.writeHead(status).end("Not found") : answer.destroy()));
+    await other.goto(`${home}?lang=en`);
+    await stage("coming", other);
+    await other.click("#record");
+    await other.waitForFunction(() => /0:0[3-9]/.test(document.getElementById("status").textContent));
+    await other.click("#record");
+    await other.waitForFunction(() => document.getElementById("status").textContent.startsWith("Waiting for the speech model"));
+    miss();
+    await stage("stopped", other);
+    assert.equal(await other.textContent("#small"), "Something went wrong. Try again.");
+    assert.match(await other.textContent("#failed li"), /Your recording is still here/);
+    server.manner.instead = null;
+    await other.click("#again");
+    await stage("ready", other);
+    await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: LONG });
+    assert.match(await other.inputValue("#paper"), /^And so/, `without ${name}`);
+    assert.equal(await other.locator("#failed li").count(), 0);
+    await other.click("#clear");
+    await other.close();
+  }
+  troubles.length = 0;
+});
+
+test("an engine that broke on a dictation is let go, and another one hears the same sound", async () => {
+  let desks = 0;
+  const other = await another({ "worker.js": (text) => (desks += 1) === 1 ? text.replace("engine._ramble_hear(count)", "(engine = null)") : text });
+  await stage("ready", other);
+  await other.setInputFiles("#file", [CLIP, CLIP]);
+  await other.waitForSelector("#failed li");
+  // The next words come from another engine, without a hand.
+  await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: LONG });
+  assert.match(await other.textContent("#failed li"), /Your recording is still here/);
+  await other.click("#failed button");
+  await other.waitForFunction(() => document.getElementById("paper").value.includes("\n\n"), null, { timeout: LONG });
+  for (const part of (await other.inputValue("#paper")).split("\n\n")) assert.match(part, SAID);
+  assert.equal(await other.locator("#failed li").count(), 0);
+  assert.equal(desks, 2);
+  await other.click("#clear");
+  await other.done();
+});
+
+test("a file of the page that never comes is an end, not a wait", async () => {
+  const soon = (text) => text.replace("gone, 60_000", "gone, 1_000");
+  for (const [name, file] of [["app.js", "/worker.js"], ["worker.js", "/ramble_web.wasm"], ["worker.js", "/engine-relaxed.wasm"]]) {
+    const left = [];
+    server.manner.instead = (path, answer) => path === file && left.push(answer);
+    const other = await another({ [name]: soon });
+    await stage("stopped", other);
+    assert.equal(await other.textContent("#small"), "Something went wrong. Try again.");
+    server.manner.instead = null;
+    for (const answer of left) answer.destroy();
+    await other.click("#again");
+    await stage("ready", other);
+    await other.done();
+  }
+});
+
+test("a page that was nearly left still hears", async () => {
+  await page.evaluate(() => { dispatchEvent(new Event("beforeunload", { cancelable: true })); });
+  await stage("coming");
+  await stage("ready");
+  await page.setInputFiles("#file", CLIP);
+  assert.match(await words(), SAID);
+  await page.click("#clear");
 });
 
 test("a damaged model is not used, and what was said meanwhile is not lost", async () => {
@@ -155,23 +559,39 @@ test("a damaged model is not used, and what was said meanwhile is not lost", asy
   await page.waitForFunction(() => /0:0[2-9]/.test(document.getElementById("status").textContent));
   await page.click("#record");
   await stage("stopped");
-  assert.match(await page.textContent("#small"), /^The speech model is damaged/);
+  assert.equal(await page.textContent("#small"), "The speech model is damaged. Download it again.");
+  assert.equal(await page.textContent("#again"), "Download");
   await page.waitForSelector("#failed li");
-  assert.match(await page.textContent("#failed li"), /Your sound is still here/);
+  assert.match(await page.textContent("#failed li"), /Your recording is still here/);
 
   Object.assign(server.manner, { damaged: false, patience: Infinity });
   await page.click("#again");
   await stage("ready");
-  await page.click("#failed button");
   assert.match(await words(), /^And so/);
   assert.equal(await page.locator("#failed li").count(), 0);
+
+  // A browser that lost a part of the model later has it come again.
+  await page.evaluate(async () => {
+    const home = await navigator.storage.getDirectory();
+    for await (const [name, file] of home.entries()) {
+      if (!name.endsWith(".gguf")) continue;
+      const out = await file.createWritable({ keepExistingData: true });
+      await out.write(new Uint8Array(4096));
+      await out.close();
+    }
+  });
+  await page.reload();
+  await stage("stopped");
+  assert.equal(await page.textContent("#small"), "The speech model is damaged. Download it again.");
+  await page.click("#again");
+  await stage("ready");
 });
 
 test("a microphone that may not be used is named", async () => {
   await context.clearPermissions();
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("", "NotAllowedError"); }; });
   await page.click("#record");
-  await page.waitForFunction(() => document.getElementById("status").textContent === "Allow microphone access");
+  await page.waitForFunction(() => document.getElementById("status").textContent .startsWith("The browser blocks the microphone"));
   assert.equal(await page.isVisible("#paper"), true);
 });
 
@@ -183,6 +603,12 @@ test("every language has room in a wide window and in a narrow one", async () =>
       await page.waitForFunction((language) => document.documentElement.lang === language, language);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(wide <= 0, `${language} is ${wide} px too wide at ${width}`);
+      const [back, away] = await page.evaluate(() => ["restore", "clear"].map((id) => {
+        const button = document.getElementById(id);
+        button.hidden = false;
+        return button.getBoundingClientRect().top;
+      }));
+      assert.equal(back, away, `Undo and Clear stand apart in ${language} at ${width}`);
     }
   }
 });

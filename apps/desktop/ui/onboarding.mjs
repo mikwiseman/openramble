@@ -92,12 +92,14 @@ export function footnote(step, c) {
 
 /**
  * The quiet download status line shown at the bottom of screens 2 and 3
- * (and on screen 1 if a download already failed or is running).
+ * (and on screen 1 if a download already failed or is running). After a
+ * download that was cancelled, or cut off when Ramble was closed, it offers
+ * the download again.
  */
-export function downloadLine(c) {
+export function downloadLine(c, step) {
   if (c.model.downloading) return { kind: "downloading", id: "voice.downloading" };
   if (c.model.problem) return { kind: "problem", id: "voice.retry" };
-  if (modelUsable(c.model)) return { kind: "ready", id: "voice.ready" };
+  if (step !== "welcome" && !modelUsable(c.model) && downloadsOnStart(c)) return { kind: "missing", id: "voice.download" };
   return null;
 }
 
@@ -130,13 +132,13 @@ export function trialShows({ phase, succeeded }) {
     case "waiting":
       return { sign: "need", label: "take.notPasted" };
     default:
-      return succeeded ? { sign: "done", label: "try.works" } : { sign: null, label: "try.label" };
+      return succeeded ? { sign: "done", label: "ready.title" } : { sign: null, label: "try.label" };
   }
 }
 
 /** Notices shown on Screen 3 (excluding notice.noKey, which gets its own Wayland card). */
 export function tryNotices(notices) {
-  return notices.filter((notice) => notice !== "notice.noKey");
+  return notices.filter((notice) => notice !== "notice.noKey" && !notice.endsWith("Damaged"));
 }
 
 /** Step index (1-based) for screen readers and counters ("2 of 3"). */

@@ -589,7 +589,7 @@ public struct AppPaths: Sendable {
     /// The error is not swallowed. The dictation that silently went into backup is exactly what
     /// what a person does not expect from a private product, and he would like to know about it
     /// out of nowhere.
-    private static func excludeFromBackup(_ url: URL) throws {
+    static func excludeFromBackup(_ url: URL) throws {
         var target = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true

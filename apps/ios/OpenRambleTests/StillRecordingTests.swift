@@ -37,6 +37,32 @@ final class StillRecordingTests: XCTestCase {
         await app.finish()
     }
 
+    /// Ten minutes of pause are not ten minutes of quiet: the recording once
+    /// stopped itself a second after Resume.
+    func testAPauseIsNotQuiet() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        await app.start()
+        let began = Date.now
+        await app.observeQuiet(at: app.quietClock(at: began.addingTimeInterval(80)), heard: true)
+        await app.observeQuiet(at: app.quietClock(at: began.addingTimeInterval(201)), heard: false)
+        XCTAssertEqual(app.notice, .stillRecording)
+
+        app.pauseRecording(at: began.addingTimeInterval(210))
+        app.resumeRecording(at: began.addingTimeInterval(810))
+        XCTAssertEqual(app.quietClock(at: began.addingTimeInterval(811)), 211, accuracy: 1)
+        await app.observeQuiet(at: app.quietClock(at: began.addingTimeInterval(811)), heard: false)
+        XCTAssertTrue(app.isRecording)
+        XCTAssertNil(app.notice)
+        // It asks again two quiet minutes later, and waits for the answer.
+        await app.observeQuiet(at: app.quietClock(at: began.addingTimeInterval(931)), heard: false)
+        XCTAssertEqual(app.notice, .stillRecording)
+        XCTAssertTrue(app.isRecording)
+        await app.finish()
+    }
+
     func testKeepGoingHidesTheQuestionAndAnAnswerIsNeverFollowedByAStop() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
@@ -51,6 +77,16 @@ final class StillRecordingTests: XCTestCase {
         await app.observeQuiet(at: 400, heard: false)
         XCTAssertTrue(app.isRecording)
         await app.finish()
+    }
+
+    /// VoiceOver's voice would reach the open microphone and count as sound,
+    /// which takes the question back. Everything else there is to say is said.
+    func testVoiceOverSaysEveryNoticeExceptTheQuestion() {
+        XCTAssertNil(Dictation.Notice.stillRecording.spoken)
+        let others: [Dictation.Notice] = [.copied, .microphoneDenied, .discardUndo, .message("Nothing new heard."), .quietStop(UUID())]
+        for notice in others {
+            XCTAssertNotEqual(notice.spoken ?? "", "", "\(notice)")
+        }
     }
 
     func testSoundTakesTheQuestionBack() async throws {

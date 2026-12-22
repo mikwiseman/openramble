@@ -21,10 +21,10 @@ android {
     defaultConfig {
         applicationId = "is.waiwai.dictation"
         minSdk = 29
-        // Target 37 also needs the ACCESS_LOCAL_NETWORK permission, for system/Nearby.kt.
+        // With target 37 the manifest declares ACCESS_LOCAL_NETWORK. The app asks for it then, see LocalNetwork.kt.
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 21
-        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.9.0"
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 22
+        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.10.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {

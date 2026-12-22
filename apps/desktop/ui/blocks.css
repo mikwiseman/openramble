@@ -16,7 +16,7 @@
 .t-meta { font: var(--t-meta); color: var(--caption); font-variant-numeric: tabular-nums; }
 
 /* ---------- focus: one ring everywhere, ink, never a meaning colour ---------- */
-:is(.btn, .ibtn, .tog, .seg button, .row, .pick select, .meeting-head, .field, a):focus-visible {
+:focus-visible, .field:focus-visible {
   outline: var(--line-focus-ring) solid var(--ink);
   outline-offset: var(--line-focus-gap);
 }
@@ -82,6 +82,17 @@
 .ibtn.is-done > :not(.sg) { display: none; }
 .ibtn.is-done > .sg { display: block; animation: done-in var(--done-in) var(--out) both; }
 
+/* The eye shows whether words can be read here. */
+.eye-btn {
+  appearance: none; display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 999px; color: var(--ink); cursor: pointer;
+  transition: scale var(--release) var(--out), background-color var(--quick), color var(--quick);
+}
+.eye-btn:not(.glass) { background: none; color: var(--secondary); margin-inline-end: -2px; } /* over the tools of the rows below it */
+.eye-btn:not(.glass):hover { background: var(--soft); color: var(--ink); }
+.eye-btn:not(.glass):active { background: var(--soft-2); scale: .97; }
+.eye-btn.is-covered .il-eye { --icon: url(icons/il-eye-off.svg); }
+
 /* ---------- the tools: one colour, drawn by the shipped icon files ---------- */
 .ic {
   display: inline-block; flex: none; width: var(--size-icon); height: var(--size-icon);
@@ -125,6 +136,7 @@
 .il-meeting { --icon: url(icons/il-meeting.svg); }
 .il-snippets { --icon: url(icons/il-snippets.svg); }
 .il-search { --icon: url(icons/il-search.svg); }
+.il-share { --icon: url(icons/il-share.svg); }
 .il-eye { --icon: url(icons/il-eye.svg); }
 .il-eye-off { --icon: url(icons/il-eye-off.svg); }
 .il-folder { --icon: url(icons/il-folder.svg); }
@@ -175,9 +187,11 @@
   transition: translate var(--slide) var(--out), background-color var(--slide), width var(--press) var(--press-in);
 }
 .tog:hover { background: var(--soft-2); }
+.tog:active { background: var(--soft-3); }
 .tog:active::after { width: calc(var(--h) * 1.25 - 2 * var(--in)); }
 .tog:checked { background: var(--ink); box-shadow: none; }
 .tog:checked:hover { background: var(--ink-2); }
+.tog:checked:active { background: var(--ink-3); }
 .tog:checked::after { translate: calc(var(--toward) * (var(--w) - var(--h))) 0; background: var(--on-ink); }
 .tog:checked:active::after { translate: calc(var(--toward) * (var(--w) - var(--h) * 1.25)) 0; }
 
@@ -264,8 +278,8 @@
 
 /* ---------- Reduce Motion: nothing travels, a press swaps the face ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .btn, .ibtn, .seg button, .tog, .tog::after, .key, .field, .pick select { transition-duration: 1ms !important; }
-  .btn:active, .ibtn:active { scale: none !important; }
+  .btn, .ibtn, .eye-btn, .seg button, .tog, .tog::after, .key, .field, .pick select { transition-duration: 1ms !important; }
+  :is(.btn, .ibtn, .eye-btn, button.glass):active { scale: none !important; }
   .key.is-pressed, .key[data-down] { translate: none !important; }
   .key.is-pressed, .key[data-down] {
     background: var(--key-edge); color: var(--on-key-edge);
@@ -291,14 +305,8 @@
   .tog:checked::after { background: HighlightText; }
   .field { border: 1px solid CanvasText; }
   .pick select { border: 1px solid ButtonText; }
-  .pick.content select {
-  border-radius: 6px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--divider);
-  min-width: 148px;
-}
-.pick.content select:hover { background: var(--soft); }
-.pick::after { border-top-color: ButtonText; }
+  /* The colours of the system are not for the three sides nobody may see. */
+  .pick::after { forced-color-adjust: none; border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }

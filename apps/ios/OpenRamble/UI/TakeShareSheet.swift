@@ -106,6 +106,7 @@ struct TakeShareSheet: View {
             }
         }
         .tint(Bauspiel.Palette.ink)
+        .announces(errorMessage)
         .presentationDetents([defaultDetent, .large])
     }
 
@@ -197,6 +198,7 @@ private struct ShareFormatBlock: View {
     let icon: String
     let primary: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
@@ -211,7 +213,7 @@ private struct ShareFormatBlock: View {
                     Text(subtitle)
                         .typeset(Bauspiel.Typography.meta)
                         .foregroundStyle(primary ? Bauspiel.Palette.onInk.opacity(0.75) : Bauspiel.Palette.grey)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                         .truncationMode(.middle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

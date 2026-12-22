@@ -25,9 +25,7 @@ openramble dictionary list --json
 ```
 
 If `openramble dictionary` is unavailable, tell the user to update OpenRamble
-and run Settings → Integrations → Install command-line tool. (If an older Mac build
-returns exit code 70 about `NSUserDefaults` suite name when running the binary
-inside `OpenRamble.app`, note that updating to OpenRamble 0.53.6+ fixes it.)
+and to press Install under Settings → Integrations → Command-line tool.
 
 Also inspect OpenRamble's own local transcripts and recording metadata
 (read-only) — either through the local stdio MCP server (`last_dictation`,
@@ -208,14 +206,14 @@ Include ordinary sentences in `collision_corpus` to catch false positives.
 If the tool is unavailable, report that gap, check conflicting triggers
 locally and leave uncertain variants out for review.
 
-- Check `summary` (for example, `18 of 18 project terms fixed`),
+- Check `summary` (for example, `18 of 18 terms come out right, 4 did before`),
   `beforeMatched` → `afterMatched`, and `changedTakes`.
 - Inspect `unsafeCandidates` and `collisions`. If any candidate triggers a
   collision or safety warning, either drop that variant or replace it with the
   returned `recommended` safe gated entry (`inflects: false`,
   `noAcousticBoost: true`, `allowsPhoneticMatching: false`), then re-run
   `personalize_verify` until `safeToImport` is `true`.
-- Include the verification line (e.g. `Verified on local history: 18 of 18 project terms fixed, 0 collisions`) right above the Source Coverage Table without quoting private transcript text.
+- Include the verification line (e.g. `Verified on local history: 18 of 18 terms come out right, 4 did before, 0 collisions`) right above the Source Coverage Table without quoting private transcript text.
 
 Start your review with a compact **Source Coverage Table** so the user can
 verify nothing was silently skipped:
@@ -280,7 +278,7 @@ pronunciations of one name as multiple names.
 ## 5. The user's other devices
 
 Ramble's devices give each other the dictionary by themselves, over the local
-network and without any server: the user adds them once under **Your devices**
-in Ramble's Settings. You have nothing to transfer. Say in one sentence that
+network and without any server: the user adds them once in Ramble under
+Settings → Dictionary → Your devices. You have nothing to transfer. Say in one sentence that
 the new words reach the iPhone, the Android phone and other computers the next
 time Ramble is open on both, and how to add a device if none is there yet.

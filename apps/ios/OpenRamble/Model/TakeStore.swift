@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 import Observation
 
@@ -16,6 +17,14 @@ final class TakeStore {
     @ObservationIgnored var onChange: (() -> Void)?
     /// The last failure to save, shown to the person rather than swallowed.
     private(set) var saveFailure: String?
+    /// The list is on the disk and could not be read: the app was started
+    /// before the person unlocked the iPhone for the first time.
+    private(set) var isUnread = false
+    /// Dictations whose sound was found after the list was damaged. They are
+    /// written again, and take no part in what the person is doing now.
+    private(set) var found: Set<Take.ID> = []
+
+    private static let asidePrefix = "takes-unreadable-"
 
     let root: URL
     private let indexURL: URL
@@ -83,6 +92,15 @@ final class TakeStore {
         audioFolder.appending(path: "\(id.uuidString).\(ext)")
     }
 
+    /// Reads a list again that was locked away when the app was started. What
+    /// was recorded meanwhile joins it. True when the list has now been read.
+    @discardableResult
+    func readAgain() -> Bool {
+        guard isUnread else { return false }
+        save()
+        return !isUnread
+    }
+
     // MARK: - Writing
 
     func insert(_ take: Take) {
@@ -113,6 +131,7 @@ final class TakeStore {
     /// `part` is an addition that became a recording of its own. Both change
     /// in one save, so the addition's sound always belongs to one of them.
     func commitContinuation(_ take: Take, separating part: Take? = nil) throws {
+        if isUnread { load() }
         guard let index = takes.firstIndex(where: { $0.id == take.id }) else { throw CocoaError(.fileNoSuchFile) }
         var updated = takes
         updated[index] = Self.withoutOldShape(take, was: takes[index])
@@ -130,21 +149,47 @@ final class TakeStore {
         let take = takes.remove(at: index)
         removeFiles(for: take)
         save()
+        ListSetAside.forget(id: id, audio: take.audioFileName, in: root, prefix: Self.asidePrefix)
     }
 
-    /// Removes every take and its audio and timing files from this device.
+    /// Nothing a person said is here, not even what no list names.
+    var isEmpty: Bool {
+        takes.isEmpty && names(in: audioFolder).isEmpty && names(in: timesFolder).isEmpty
+            && !names(in: root).contains { $0.hasPrefix(Self.asidePrefix) }
+    }
+
+    /// Removes every take and every sound and time from this device, also
+    /// those no list names any more: they are the person's all the same.
     func deleteAll() {
-        for take in takes { removeFiles(for: take) }
+        if isUnread { load() }
+        for folder in [audioFolder, timesFolder] {
+            for name in names(in: folder) { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
+        }
+        removeAside()
         takes = []
         save()
     }
 
+    /// A damaged list that was set aside holds words too. Its copy keeps the
+    /// time of the last one.
+    func removeAside(olderThan cutoff: Date = .distantFuture) {
+        for name in names(in: root) where name.hasPrefix(Self.asidePrefix) {
+            let copy = root.appending(path: name)
+            let written = (try? FileManager.default.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date
+            if let written, written < cutoff { try? FileManager.default.removeItem(at: copy) }
+        }
+    }
+
     /// Removes completed takes older than `maxAge` relative to `now`, and says
-    /// which ones they were.
+    /// which ones they were. One with an addition that is not written yet is
+    /// not completed: the addition may be a minute old.
     @discardableResult
     func prune(olderThan maxAge: TimeInterval, now: Date = .now) -> Set<Take.ID> {
         let cutoff = now.addingTimeInterval(-maxAge)
-        let expired = takes.filter { $0.state != .writing && ($0.countsFrom ?? $0.recordedAt) < cutoff }
+        removeAside(olderThan: cutoff)
+        let expired = takes.filter {
+            $0.state != .writing && $0.pendingContinuation == nil && $0.agesFrom < cutoff
+        }
         guard !expired.isEmpty else { return [] }
         let expiredIDs = Set(expired.map(\.id))
         for take in expired { removeFiles(for: take) }
@@ -180,6 +225,10 @@ final class TakeStore {
 
     // MARK: - Disk
 
+    private func names(in folder: URL) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    }
+
     private func prepareFolders() {
         let manager = FileManager.default
         for folder in [audioFolder, timesFolder] {
@@ -195,26 +244,66 @@ final class TakeStore {
     }
 
     private func load() {
-        guard let data = FileManager.default.contents(atPath: indexURL.path) else { return }
+        isUnread = FileManager.default.fileExists(atPath: indexURL.path)
+        guard isUnread, let data = FileManager.default.contents(atPath: indexURL.path) else { return }
+        isUnread = false
         do {
-            takes = try JSONDecoder.takes.decode([Take].self, from: data)
-                .sorted { $0.recordedAt < $1.recordedAt }
+            join(try JSONDecoder.takes.decode([Take].self, from: data))
         } catch {
-            // An index that cannot be read is moved aside, never overwritten:
-            // the audio files are still there and the index can be recovered.
-            let aside = root.appending(path: "takes-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: indexURL, to: aside)
+            // A copy of an index that cannot be read is set aside before
+            // anything is written over it.
+            // What can still be read in it stays, and every sound it no longer
+            // names is written again.
+            let aside = root.appending(path: "\(Self.asidePrefix)\(Int(Date.now.timeIntervalSince1970)).json")
+            isUnread = (try? FileManager.default.copyItem(at: indexURL, to: aside)) == nil
+            if !isUnread {
+                join((try? JSONDecoder.takes.decode([Readable].self, from: data))?.compactMap(\.take) ?? [])
+                let sounds = unnamedSounds()
+                found.formUnion(sounds.map(\.id))
+                join(sounds)
+                try? persist(takes)
+            }
             saveFailure = String(localized: "The list of dictations could not be read and was set aside.")
         }
     }
 
+    private func join(_ listed: [Take]) {
+        let here = Set(takes.map(\.id))
+        takes = (takes + listed.filter { !here.contains($0.id) }).sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    /// One take of a damaged list, if that one can be read.
+    private struct Readable: Decodable {
+        let take: Take?
+        init(from decoder: any Decoder) throws { take = try? Take(from: decoder) }
+    }
+
+    /// The sounds no take in the list names. Every file name ends in an
+    /// identifier: the take's, or that of the addition or of the joined sound.
+    private func unnamedSounds() -> [Take] {
+        let named = Set(takes.flatMap { [$0.audioFileName, $0.pendingContinuation?.audioFileName] }.compactMap { $0 })
+        return names(in: audioFolder).filter { !named.contains($0) }.compactMap { name in
+            let file = audioFolder.appending(path: name)
+            guard let id = UUID(uuidString: String(file.deletingPathExtension().lastPathComponent.suffix(36))) else { return nil }
+            let made = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.creationDate] as? Date
+            return Take(
+                id: id, recordedAt: made ?? .now, duration: 0, audioFileName: name,
+                // A dictation from the watch is AAC, and Voice Lock counts for it.
+                source: ["wav", "aac"].contains(file.pathExtension) ? .microphone : .file
+            )
+        }
+    }
+
     private func persist(_ updated: [Take]) throws {
+        // A list that could not be read is not an empty one: never write over it.
+        guard !isUnread else { throw CocoaError(.fileReadNoPermission) }
         let data = try JSONEncoder.takes.encode(updated)
         try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         saveFailure = nil
     }
 
     private func save() {
+        if isUnread { load() }
         do {
             try persist(takes)
         } catch {

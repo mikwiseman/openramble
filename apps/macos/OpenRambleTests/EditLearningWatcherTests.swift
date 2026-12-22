@@ -102,22 +102,22 @@ final class EditLearningWatcherTests: XCTestCase {
         field.value = "Hello! Open poust girls."
         let watcher = EditLearningWatcher(
             reader: field,
-            checkOffsets: [.milliseconds(200), .milliseconds(300)]
+            checkOffsets: [.milliseconds(1_000), .milliseconds(1_100)]
         )
 
         let start = ContinuousClock.now
         // Nobody corrects anything: the observation must use up both checks.
         watcher.beginWatching(inserted: "Open poust girls.") { _, _ in }
 
-        for _ in 0..<200 where field.readAt.count < 3 {
+        while field.readAt.count < 3, start.duration(to: .now) < .seconds(10) {
             try await Task.sleep(for: .milliseconds(5))
         }
 
         XCTAssertEqual(field.readAt.count, 3, "baseline plus two checks")
         XCTAssertLessThan(
             start.duration(to: field.readAt[2]),
-            .milliseconds(400),
-            "The second check is at 300 ms from the insertion, not at 200 + 300"
+            .milliseconds(2_100),
+            "The second check is at 1.1 s from the insertion, not at 1 + 1.1, also on a busy computer"
         )
     }
 

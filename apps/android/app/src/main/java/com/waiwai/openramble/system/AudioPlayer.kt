@@ -1,6 +1,14 @@
 package com.waiwai.openramble.system
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,8 +27,27 @@ data class PlaybackState(
 )
 
 class AudioPlayer(
+    private val context: Context,
     private val scope: CoroutineScope,
 ) {
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val speech = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+    /** Music waits while a take plays, and a take stops for a call. */
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(speech)
+        .setOnAudioFocusChangeListener { change -> if (change < 0) pause() }
+        .build()
+
+    /** Headphones pulled out: a dictation does not go on through the loudspeaker. */
+    private val unplugged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = pause()
+    }
+    private var heard = false
+
     private var player: MediaPlayer? = null
     private var pollJob: Job? = null
     private var sliceStopAtSec: Double? = null
@@ -32,20 +59,47 @@ class AudioPlayer(
         val current = player
         if (current != null && _state.value.loadedFile == file.absolutePath) {
             if (current.isPlaying) {
-                current.pause()
-                stopPolling()
-                _state.value = _state.value.copy(
-                    isPlaying = false,
-                    positionSec = current.currentPosition / 1000.0,
-                )
+                pause()
             } else {
-                current.start()
+                begin(current)
                 startPolling()
                 _state.value = _state.value.copy(isPlaying = true)
             }
             return
         }
         playFrom(file, 0.0)
+    }
+
+    private fun pause() {
+        val current = player ?: return
+        runCatching { current.pause() }
+        stopPolling()
+        end()
+        _state.value = _state.value.copy(
+            isPlaying = false,
+            positionSec = runCatching { current.currentPosition / 1000.0 }.getOrDefault(_state.value.positionSec),
+        )
+    }
+
+    private fun begin(player: MediaPlayer) {
+        if (!heard) {
+            heard = true
+            audio.requestAudioFocus(focus)
+            ContextCompat.registerReceiver(
+                context,
+                unplugged,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        player.start()
+    }
+
+    private fun end() {
+        if (!heard) return
+        heard = false
+        audio.abandonAudioFocusRequest(focus)
+        runCatching { context.unregisterReceiver(unplugged) }
     }
 
     fun playFrom(file: File, seconds: Double) {
@@ -65,7 +119,7 @@ class AudioPlayer(
             val targetMs = (seconds * 1000.0).toInt().coerceIn(0, current.duration.coerceAtLeast(0))
             current.seekTo(targetMs)
             if (!current.isPlaying) {
-                current.start()
+                begin(current)
                 startPolling()
             }
             _state.value = _state.value.copy(isPlaying = true, positionSec = targetMs / 1000.0)
@@ -76,6 +130,7 @@ class AudioPlayer(
         sliceStopAtSec = stopAtSec
         val mp = MediaPlayer()
         try {
+            mp.setAudioAttributes(speech)
             mp.setDataSource(file.absolutePath)
             mp.prepare()
             val durSec = mp.duration / 1000.0
@@ -84,9 +139,10 @@ class AudioPlayer(
             mp.setOnCompletionListener {
                 sliceStopAtSec = null
                 stopPolling()
+                end()
                 _state.value = _state.value.copy(isPlaying = false, positionSec = 0.0)
             }
-            mp.start()
+            begin(mp)
             player = mp
             _state.value = PlaybackState(
                 isPlaying = true,
@@ -97,6 +153,7 @@ class AudioPlayer(
             startPolling()
         } catch (_: Exception) {
             sliceStopAtSec = null
+            end()
             runCatching { mp.release() }
         }
     }
@@ -120,6 +177,7 @@ class AudioPlayer(
             runCatching { mp.release() }
         }
         player = null
+        end()
         _state.value = PlaybackState()
     }
 
@@ -134,6 +192,7 @@ class AudioPlayer(
                 if (playing && endCap != null && pos >= endCap) {
                     runCatching { mp.pause() }
                     sliceStopAtSec = null
+                    end()
                     _state.value = _state.value.copy(isPlaying = false, positionSec = endCap)
                     break
                 }

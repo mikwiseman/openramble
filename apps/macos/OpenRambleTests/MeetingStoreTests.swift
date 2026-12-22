@@ -191,6 +191,33 @@ final class MeetingStoreTests: XCTestCase {
         XCTAssertEqual(store.transcript(for: recording.id), transcript)
     }
 
+    /// Without its description a recording used to be missing from the list,
+    /// while its sound lay on the disk.
+    func testARecordingWhoseDescriptionIsDamagedIsStillListed() throws {
+        let id = UUID()
+        try writeAudio(for: id, frames: 32_000, sealed: true)
+        try store.publish(id)
+        XCTAssertEqual(store.list().map(\.id), [id], "no description at all")
+        try Data("{not json".utf8).write(to: store.directory(for: id).appending(path: "meta.json"))
+        XCTAssertEqual(store.list().map(\.id), [id])
+        XCTAssertEqual(store.list().first?.duration, 2)
+        XCTAssertEqual(try store.rename(id, title: "Budget")?.title, "Budget", "and it can be described again")
+        XCTAssertEqual(store.metadata(for: id)?.title, "Budget")
+    }
+
+    /// Read again as one voice, a call would lose what the other side said.
+    func testACallWhoseDescriptionIsDamagedIsStillACall() throws {
+        for (channel, isCall) in [(MeetingChannel.system, true), (.microphone, false)] {
+            let id = UUID()
+            try writeAudio(for: id, frames: 32_000, sealed: true)
+            try store.publish(id)
+            try store.write(MeetingTranscript(utterances: [
+                MeetingUtterance(channel: channel, start: 0, end: 2, text: "Hello")
+            ]), for: id)
+            XCTAssertEqual(store.metadata(for: id)?.isMeeting, isCall)
+        }
+    }
+
     func testADamagedMetadataFileIsSkippedNotFatal() throws {
         let id = UUID()
         try FileManager.default.createDirectory(at: store.directory(for: id), withIntermediateDirectories: true)

@@ -5,12 +5,13 @@ import XCTest
 
 @MainActor
 final class MustFeaturesTests: XCTestCase {
-    /// Every app gets its style by itself. What an earlier version stored
-    /// about single apps stays where it is and is not read.
+    /// Every app gets its style by itself. Of what an earlier version stored
+    /// about single apps only "Literal" still counts: that was a wish for no
+    /// changes at all.
     func testEachAppGetsItsStyleWithoutASetting() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
-        harness.defaults.set(["com.apple.mail": "casual"], forKey: "appToneOverrides")
+        harness.defaults.set(["com.apple.mail": "casual", "com.apple.Notes": "literal"], forKey: "appToneOverrides")
         harness.defaults.set("prose", forKey: "defaultToneProfile")
         try harness.installModelMarker()
         let state = harness.makeState()
@@ -30,6 +31,8 @@ final class MustFeaturesTests: XCTestCase {
         XCTAssertEqual(chat, "Sounds good")
         let mail = try await written("com.apple.mail", "Sounds good.")
         XCTAssertEqual(mail, "Sounds good.")
+        let notes = try await written("com.apple.Notes", "so um the the plan is ready")
+        XCTAssertEqual(notes, "so um the the plan is ready")
         let terminal = try await written("com.apple.Terminal", "Run git push force with lease dash dash dry run.")
         XCTAssertTrue(terminal.contains("--force-with-lease"), "got: \(terminal)")
         XCTAssertTrue(terminal.contains("--dry-run"), "got: \(terminal)")
@@ -123,10 +126,13 @@ final class MustFeaturesTests: XCTestCase {
         XCTAssertTrue(state.replacements.isEmpty)
     }
 
-    func testAnOrdinaryWordIsToldFromAMishearing() {
+    func testAnOrdinaryWordIsToldFromAMishearing() async throws {
         let languages = OrdinaryWord.languages(of: "Leave it over there by the door, please.", or: ["en"])
         XCTAssertTrue(languages.contains("en"))
         XCTAssertTrue(OrdinaryWord.isOne("their", in: languages))
+        // The Mac's spelling service starts when it is first asked, and on a
+        // busy Mac it lets a word pass until it is there.
+        for _ in 0..<100 where OrdinaryWord.isOne("githab", in: languages) { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(OrdinaryWord.isOne("githab", in: languages))
         XCTAssertTrue(OrdinaryWord.isOne("githab", in: []), "with no dictionary to ask, nothing becomes a rule")
     }

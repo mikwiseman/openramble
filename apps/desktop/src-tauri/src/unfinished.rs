@@ -1,0 +1,106 @@
+//! Dictations that failed where History keeps nothing.
+//!
+//! A failed dictation keeps its sound, so that it can be recognized again.
+//! With History on that is a row in History without words. Where the person
+//! chose that nothing is kept, or where the disk refuses the file, the sound
+//! stays here, until they try it again, delete it, or Ramble closes. So do the
+//! words Voice Lock left out, which are nowhere else either.
+
+use crate::on_disk::TakeFiles;
+use ramble_history::HistoryEntry;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+/// Sound and the rate it was recorded at.
+pub type Sound = (Arc<Vec<f32>>, u32);
+
+struct Held {
+    entry: HistoryEntry,
+    sound: Sound,
+    /// What a crash would leave of it. Gone with the first word.
+    files: Option<TakeFiles>,
+}
+
+/// The dictations held in memory, newest first.
+#[derive(Default)]
+pub struct HeldTakes(Mutex<Vec<Held>>);
+
+impl HeldTakes {
+    /// Hold a take. Its text is empty while there are no words.
+    pub fn add(&self, entry: HistoryEntry, sound: Sound, files: Option<TakeFiles>) {
+        self.held().insert(
+            0,
+            Held {
+                entry,
+                sound,
+                files,
+            },
+        );
+    }
+
+    pub fn list(&self) -> Vec<HistoryEntry> {
+        self.held().iter().map(|held| held.entry.clone()).collect()
+    }
+
+    pub fn sound(&self, id: &str) -> Option<Sound> {
+        let held = self.held();
+        let one = held.iter().find(|held| held.entry.id == id)?;
+        Some(one.sound.clone())
+    }
+
+    /// Whether recognizing it ended the app itself, at an earlier start.
+    pub fn is_tried(&self, id: &str) -> bool {
+        self.files_of(id, TakeFiles::is_tried).unwrap_or(false)
+    }
+
+    /// Note that a held take is being recognized, or that the app outlived it.
+    pub fn note_trying(&self, id: &str, is_trying: bool) {
+        self.files_of(id, |files| files.note_trying(is_trying));
+    }
+
+    fn files_of<T>(&self, id: &str, ask: impl FnOnce(&TakeFiles) -> T) -> Option<T> {
+        let held = self.held();
+        let one = held.iter().find(|held| held.entry.id == id)?;
+        one.files.as_ref().map(ask)
+    }
+
+    /// Put its words on a held take. `false` when it is not held here.
+    pub fn write(&self, id: &str, words: &str, voice_lock_suppressed: bool) -> bool {
+        let mut held = self.held();
+        let Some(one) = held.iter_mut().find(|held| held.entry.id == id) else {
+            return false;
+        };
+        one.entry.text = words.trim().to_string();
+        one.entry.voice_lock_suppressed = voice_lock_suppressed;
+        if let Some(files) = one.files.take() {
+            files.remove();
+        }
+        true
+    }
+
+    /// `false` when it is not held here.
+    pub fn delete(&self, id: &str) -> bool {
+        self.let_go(|held| held.entry.id == id)
+    }
+
+    pub fn clear(&self) {
+        self.let_go(|_| true);
+    }
+
+    fn let_go(&self, which: impl Fn(&Held) -> bool) -> bool {
+        let mut held = self.held();
+        let (gone, kept) = held.drain(..).partition(which);
+        *held = kept;
+        let gone: Vec<Held> = gone;
+        let any = !gone.is_empty();
+        for files in gone.into_iter().filter_map(|held| held.files) {
+            files.remove();
+        }
+        any
+    }
+
+    fn held(&self) -> MutexGuard<'_, Vec<Held>> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}

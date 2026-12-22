@@ -11,7 +11,6 @@ struct VoiceLockTeachingView: View {
     let onCompleted: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var scheduledCompletion = false
 
     nonisolated static let readAloudLines: [String] = [
         "Coffee machines, open offices and trains are all fine by me.",
@@ -53,7 +52,11 @@ struct VoiceLockTeachingView: View {
     }
 
     private var isListening: Bool {
-        if case .listening = state.voiceLockTeachingState { return true }
+        // Without a microphone nothing listens: Start and the choice of a
+        // microphone have to be there again.
+        if case let .listening(_, _, _, _, feedback) = state.voiceLockTeachingState {
+            return feedback != .microphoneMissing && feedback != .notSaved
+        }
         return false
     }
 
@@ -83,6 +86,8 @@ struct VoiceLockTeachingView: View {
                 return L10n.tr("Ramble cannot hear you. Check the microphone.")
             case .microphoneMissing:
                 return L10n.tr("Ramble cannot find a microphone.")
+            case .notSaved:
+                return L10n.tr("Your voice couldn't be saved on this Mac.")
             case nil:
                 return nil
             }
@@ -99,24 +104,35 @@ struct VoiceLockTeachingView: View {
                 standaloneBody
             }
         }
+        // Only what comes with the microphone closed: anything spoken while it
+        // listens would be learned as the voice.
+        .onChange(of: state.voiceLockTeachingState) { _, now in
+            switch now {
+            case .completed:
+                SystemAccessibilityAnnouncer().announce(L10n.tr("Voice Lock is on."), urgent: true)
+            case .microphoneDenied, .listening(_, _, _, _, .microphoneMissing):
+                if let feedbackText { SystemAccessibilityAnnouncer().announce(feedbackText, urgent: true) }
+            case .idle, .listening:
+                break
+            }
+        }
         .onDisappear {
             state.resetVoiceLockTeachingUI()
         }
-        .onChange(of: state.voiceLockTeachingState) { _, newValue in
-            if case .completed = newValue, !scheduledCompletion {
-                scheduledCompletion = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(900))
-                    state.resetVoiceLockTeachingUI()
-                    onCompleted()
-                }
-            }
+        // The full ring stays until the page is gone, and a page that was left
+        // in this moment does not move the next one on.
+        .task(id: isCompleted) {
+            guard isCompleted else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            onCompleted()
         }
     }
 
     private var onboardingBody: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 32) {
+            // The ring keeps its place while the lines beside it change.
+            HStack(alignment: .top, spacing: 32) {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(L10n.tr("Teach Ramble your voice."))
@@ -142,10 +158,8 @@ struct VoiceLockTeachingView: View {
 
                     if let feedbackText {
                         feedbackRow(feedbackText)
-                    } else if !state.diarizationModelState.isReady {
-                        Text(L10n.tr("Getting Voice Lock ready…"))
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                    } else {
+                        voiceModel(alignment: .leading)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -155,6 +169,7 @@ struct VoiceLockTeachingView: View {
                     levelBars
                 }
                 .frame(width: 170)
+                .padding(.top, 28)
             }
 
             Spacer(minLength: 8)
@@ -172,8 +187,10 @@ struct VoiceLockTeachingView: View {
             VStack(spacing: 8) {
                 Text(L10n.tr("Teach Ramble your voice."))
                     .bauspiel(Bauspiel.Typography.title)
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(
                     L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
@@ -183,6 +200,7 @@ struct VoiceLockTeachingView: View {
                 .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
             }
 
@@ -200,29 +218,15 @@ struct VoiceLockTeachingView: View {
                 }
 
                 microphoneRow
-            } else if let supplement = ModelStatus.speakerSupplement(
-                for: state.diarizationModelState, megabytes: max(1, state.diarizationModelMegabytes)
-            ) {
-                Text(supplement.title).bauspiel(Bauspiel.Typography.label)
-                if let progress = supplement.progressLabel {
-                    ProgressView(value: supplement.progress) { Text(progress) }
-                        .frame(maxWidth: 300)
-                }
-                if let title = supplement.actionTitle, let role = supplement.actionRole {
-                    Button(title) {
-                        switch role {
-                        case .install: state.installDiarizationModel()
-                        case .cancel: state.cancelDiarizationModelInstall()
-                        }
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                }
+            } else {
+                voiceModel(alignment: .center)
             }
 
             Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
                 .bauspiel(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
 
             HStack(spacing: 12) {
@@ -231,11 +235,51 @@ struct VoiceLockTeachingView: View {
                     onSkip()
                 }
                 .buttonStyle(QuietButtonStyle())
+                .keyboardShortcut(.cancelAction)
             }
         }
         .padding(28)
-        .frame(minWidth: 500, minHeight: 500)
+        // The sheet is as high as its lines at this width, not at their own.
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: 500)
         .background { NeutralSurface() }
+    }
+
+    /// The small model that tells voices apart, while it is not here yet:
+    /// what it is doing, and the way on when it stopped.
+    @ViewBuilder
+    private func voiceModel(alignment: HorizontalAlignment) -> some View {
+        if state.isDiarizationModelAvailable, let supplement = ModelStatus.speakerSupplement(
+            for: state.diarizationModelState, megabytes: max(1, state.diarizationModelMegabytes)
+        ) {
+            VStack(alignment: alignment, spacing: 8) {
+                Text(supplement.title)
+                    .bauspiel(Bauspiel.Typography.label)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let progress = supplement.progress { BlockProgress(fraction: progress) }
+                if let line = supplement.progressLabel ?? supplement.detail {
+                    Text(line)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .monospacedDigit()
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let title = supplement.actionTitle, let role = supplement.actionRole {
+                    switch role {
+                    case .install:
+                        Button(title) { state.installDiarizationModel() }.buttonStyle(SoftButtonStyle())
+                    case .cancel:
+                        Button(title) { state.cancelDiarizationModelInstall() }
+                            .buttonStyle(QuietButtonStyle())
+                            .padding(.leading, alignment == .leading ? -Bauspiel.Size.quietPadding : 0)
+                    }
+                }
+            }
+            .multilineTextAlignment(alignment == .leading ? .leading : .center)
+            .accessibilityElement(children: .contain)
+        }
     }
 
     private var progressRing: some View {
@@ -259,7 +303,9 @@ struct VoiceLockTeachingView: View {
                     .bauspiel(Bauspiel.Typography.label)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
+                    // Two lines inside the ring rather than one across it.
+                    .frame(width: 100)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if isListening {
                 Text(L10n.tr("%@ of 12 s", String(min(12, Int(enrolledSeconds)))))
                     .bauspiel(Bauspiel.Typography.label)
@@ -291,11 +337,11 @@ struct VoiceLockTeachingView: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .center)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .fill(Bauspiel.Palette.card)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
         )
     }
@@ -317,23 +363,33 @@ struct VoiceLockTeachingView: View {
                 }
             }
             .menuStyle(.borderlessButton)
+            .accessibilityValue(state.activeMicrophoneDisplayName)
             .fixedSize()
             .disabled(isListening)
         }
     }
 
     private func feedbackRow(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            Text(text)
-                .bauspiel(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-
+        let said = Text(text)
+            .bauspiel(Bauspiel.Typography.note)
+            .foregroundStyle(Bauspiel.Palette.ink)
+        return Group {
             if isMicrophoneDenied {
-                Button(L10n.tr("Open System Settings")) {
+                let button = Button(L10n.tr("Open System Settings")) {
                     state.openMicrophoneSettings()
                 }
                 .buttonStyle(SoftButtonStyle())
+                .fixedSize()
+                // Under the words where a language is too long for one line.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { said.fixedSize(); button }
+                    VStack(alignment: embeddedInOnboarding ? .leading : .center, spacing: 8) {
+                        said.fixedSize(horizontal: false, vertical: true)
+                        button
+                    }
+                }
+            } else {
+                said.fixedSize(horizontal: false, vertical: true)
             }
         }
     }

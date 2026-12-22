@@ -403,6 +403,9 @@ public enum VoiceLockWordFilterResult: Sendable, Equatable {
     case passThrough(VoiceLockKeepReason)
     case suppressAll(score: Float)
     case keepSubset(keptIndices: [Int])
+    /// The voice could not be compared at all, so nothing may be written. That
+    /// is a fault and not somebody else talking, so the person is told.
+    case unavailable
 }
 
 /// Why an active teaching sample was not added to a Voice Lock profile.
@@ -1265,6 +1268,12 @@ public struct VoiceLockProfileStore: Sendable {
             && profile.enrolledSeconds.isFinite
     }
 
+    /// A voice is kept here and cannot be read. That is not "no voice": only
+    /// the person may put another in its place, by teaching it.
+    public var isUnreadable: Bool {
+        FileManager.default.fileExists(atPath: fileURL.path) && loadAll().isEmpty
+    }
+
     public func loadAll() -> [String: VoiceLockProfile] {
         guard let data = FileManager.default.contents(atPath: fileURL.path) else { return [:] }
         let decoder = JSONDecoder()
@@ -1300,8 +1309,10 @@ public struct VoiceLockProfileStore: Sendable {
         return profile
     }
 
+    /// Beside every other voice. Refused when those cannot be read.
     public func save(_ profile: VoiceLockProfile) throws {
         var current = loadAll()
+        if isUnreadable { throw CocoaError(.fileReadCorruptFile) }
         let key = Self.deviceKey(for: profile.enrolledDeviceUID)
         current[key] = profile
         try writeArchive(Archive(version: 2, profiles: current, lastUpdatedKey: key))

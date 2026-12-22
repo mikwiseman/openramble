@@ -58,9 +58,6 @@ public struct LongRecordingWatch: Sendable {
 
     public init() {}
 
-    /// Whether a question is out.
-    public var isAsking: Bool { asking != nil }
-
     /// One look at the recording `at` its own time, in seconds.
     public mutating func observe(at time: TimeInterval, heard: Bool, otherAppUsesMicrophone: Bool) -> Decision {
         guard !stopped else { return .none }

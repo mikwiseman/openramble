@@ -5,41 +5,38 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -50,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,37 +55,56 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
 import com.waiwai.openramble.model.ShapeRecipe
+import com.waiwai.openramble.model.ShownWord
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TapWordFixer
-import com.waiwai.openramble.model.TextFlow
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.TimedWord
+import com.waiwai.openramble.model.WordTimeline
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
-import com.waiwai.openramble.ui.components.DangerButton
 import com.waiwai.openramble.ui.components.BauspielSwitch
+import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.FieldBlock
+import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.Menu
-import com.waiwai.openramble.ui.components.QuietButton
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.ReadText
+import com.waiwai.openramble.ui.components.ShapedText
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.floatingGlass
 import com.waiwai.openramble.ui.components.labelResource
-import com.waiwai.openramble.ui.components.ShapedText
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
@@ -113,7 +130,7 @@ fun TakeScreen(
     val takes by dictation.store.takes.collectAsState()
     val take = takes.firstOrNull { it.id == takeId }
 
-    val player = remember { AudioPlayer(scope) }
+    val player = remember { AudioPlayer(context.applicationContext, scope) }
     val playback by player.state.collectAsState()
 
     DisposableEffect(Unit) {
@@ -126,12 +143,7 @@ fun TakeScreen(
     }
 
     if (take == null) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.page),
-        ) {
+        InPlaceOfWords(onBack) {
             Text(
                 labelResource(R.string.take_deleted),
                 style = Bauspiel.Typography.title.textStyle(),
@@ -143,46 +155,75 @@ fun TakeScreen(
 
     var reviewed by remember(take.id, take.voiceLockSuppressed) { mutableStateOf(false) }
     if (take.voiceLockSuppressed && !reviewed) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
-            modifier = Modifier.fillMaxSize().background(palette.page).padding(24.dp),
-        ) {
-            Text(stringResource(R.string.history_another_voice),
-                style = Bauspiel.Typography.title.textStyle(), color = palette.ink)
-            QuietButton(text = stringResource(R.string.history_show_text), onClick = { reviewed = true })
-            QuietButton(text = stringResource(R.string.action_back), onClick = onBack)
+        InPlaceOfWords(onBack) {
+            Text(
+                stringResource(R.string.history_another_voice),
+                style = Bauspiel.Typography.title.textStyle(),
+                color = palette.ink,
+                textAlign = TextAlign.Center,
+            )
+            SoftButton(text = stringResource(R.string.history_show_text), onClick = { reviewed = true })
         }
         return
     }
 
     var editing by rememberSaveable(take.id) { mutableStateOf(false) }
     var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
-    var confirmDelete by rememberSaveable(take.id) { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     var selectedRecipeKey by rememberSaveable(take.id) { mutableStateOf(ShapeRecipe.ORIGINAL.key) }
-    var selectedWordIndex by remember(take.id) { mutableStateOf<Int?>(null) }
+    // The word being heard and fixed, counted in the text as it is read.
+    var selectedWordIndex by remember(take.id, take.text) { mutableStateOf<Int?>(null) }
     var wordFixInput by remember(take.id) { mutableStateOf("") }
+    var listening by remember(take.id) { mutableStateOf(false) }
+    var barsHeight by remember { mutableStateOf(0) }
 
     val selectedRecipe = ShapeRecipe.fromKey(selectedRecipeKey)
     val shapedText = remember(take.text, take.rawVerbatimText, selectedRecipe) {
-        selectedRecipe.of(take.cleanVerbatimText())
+        if (selectedRecipe == ShapeRecipe.ORIGINAL) take.text else selectedRecipe.of(take.cleanVerbatimText())
     }
+    val shownWords = remember(take.text) { ShownWord.of(take.text) }
+    val timeline = remember(take.text, take.words) { WordTimeline.of(shownWords.map { it.text }, take.words) }
 
     LaunchedEffect(take.text, editing) {
         if (!editing) draftText = take.text
     }
 
-    // Auto-save edits 600 ms after typing pauses
-    LaunchedEffect(draftText, editing) {
-        if (editing && draftText != take.text) {
-            delay(600L)
-            dictation.store.update(take.id) { it.copy(text = draftText, rawVerbatimText = draftText) }
+    // A page left with nothing in it keeps the words it had: a dictation is deleted by Delete.
+    val saveDraft by rememberUpdatedState {
+        if (editing && draftText.isNotBlank() && draftText != take.text) {
+            dictation.store.update(take.id) { it.withText(draftText) }
         }
     }
 
+    // Edits are saved 600 ms after typing pauses, and whatever way the page is left.
+    LaunchedEffect(draftText, editing) {
+        delay(600L)
+        saveDraft()
+    }
+    DisposableEffect(take.id) {
+        onDispose { saveDraft() }
+    }
+
     val audioFile = remember(take.audioFileName) { dictation.store.audioFileFor(take) }
+
+    /** The word at [index] of the shown text, with the time it was said. */
+    fun wordAt(index: Int): TimedWord? {
+        val word = shownWords.getOrNull(index) ?: return null
+        val times = timeline ?: return null
+        return TimedWord(word.text, times.starts[index], times.ends[index])
+    }
+
+    fun playWord(word: TimedWord) {
+        val (start, end) = TapWordFixer.computeSliceWindow(word, take.durationSec)
+        audioFile?.let { player.playSlice(it, start, end) }
+    }
+
+    /** Listening goes on from the word that was fixed; one word heard by itself leaves nothing behind. */
+    fun closeWord() {
+        selectedWordIndex = null
+        if (!listening) player.stop()
+    }
 
     val wordRole = when (WordsSize.forText(shapedText)) {
         WordsSize.LARGE -> Bauspiel.Typography.wordsLarge
@@ -224,62 +265,48 @@ fun TakeScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top bar: Back + metadata + Edit/Done
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                IconBlock(
-                    iconRes = R.drawable.bs_il_back,
-                    contentDesc = stringResource(R.string.action_back),
-                    onClick = {
-                        if (editing && draftText != take.text) {
-                            dictation.store.update(take.id) { it.copy(text = draftText) }
-                        }
-                        onBack()
-                    },
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                ) {
-                    val segSuffix =
-                        if (take.segmentCount > 1) " · ${stringResource(R.string.take_parts, take.segmentCount)}" else ""
-                    Text(
-                        text = Wording.takeMeta(context, take) + segSuffix,
-                        style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
-                    )
-                }
-                if (take.hasWords) {
+            PageBar(
+                onBack = onBack,
+                trailing = {
                     if (editing) {
                         InkButton(
                             text = stringResource(R.string.action_done),
                             onClick = {
-                                dictation.store.update(take.id) { it.copy(text = draftText, rawVerbatimText = draftText) }
+                                saveDraft()
                                 editing = false
                             },
                         )
-                    } else {
+                    } else if (take.hasWords) {
                         IconBlock(
                             iconRes = R.drawable.bs_il_edit,
                             contentDesc = stringResource(R.string.action_edit),
                             onClick = {
+                                player.stop()
+                                listening = false
                                 selectedWordIndex = null
                                 editing = true
                             },
+                            modifier = Modifier.endsAtEdge(),
                         )
                     }
-                }
+                },
+            ) {
+                val segSuffix =
+                    if (take.segmentCount > 1) " · ${stringResource(R.string.take_parts, take.segmentCount)}" else ""
+                Text(
+                    text = Wording.takeMeta(context, take) + segSuffix,
+                    style = Bauspiel.Typography.meta.textStyle(),
+                    color = palette.grey,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
             }
 
             // What can be done with the words, said in words.
             if (take.hasWords && !editing) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = PAGE_EDGE, vertical = 8.dp),
                 ) {
                     SoftButton(
                         text = stringResource(R.string.action_continue),
@@ -298,7 +325,7 @@ fun TakeScreen(
                 }
             }
 
-            // Words body (capped at 680 dp readable width; clears floating glass toolbar)
+            // The words. The page itself is no wider than a line reads well, and the glass bar stays clear of them.
             Box(
                 contentAlignment = Alignment.TopCenter,
                 modifier = Modifier
@@ -308,20 +335,20 @@ fun TakeScreen(
             ) {
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 680.dp)
                         .fillMaxWidth()
                         .padding(
-                            start = 24.dp,
-                            end = 24.dp,
+                            start = PAGE_EDGE,
+                            end = PAGE_EDGE,
                             top = 16.dp,
-                            bottom = if (editing) 24.dp else 112.dp,
+                            // Clear of whatever stands on the page's end: the bar, the scrubber, a word being fixed.
+                            bottom = if (editing) 24.dp else with(LocalDensity.current) { barsHeight.toDp() } + 24.dp,
                         ),
                 ) {
             when {
                 take.state == TakeState.WRITING -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         WritingDots(dotSize = 6.dp)
                         Text(
@@ -342,95 +369,50 @@ fun TakeScreen(
                 }
                 take.state == TakeState.WRITTEN && selectedRecipe != ShapeRecipe.ORIGINAL -> {
                     ShapedText(text = shapedText, style = wordRole.contentStyle())
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.shape_note),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
                 }
-                take.state == TakeState.WRITTEN && take.words.isNotEmpty() && audioFile != null -> {
-                    // Word-synced view + #16 Instant Tap-Word Fix: tap any word to hear ~0.6s padded slice & fix in 1 field.
-                    val isActivePlayback = playback.isPlaying || playback.positionSec > 0.0
-                    val wordsDirection = remember(take.text) {
-                        if (TextFlow.isRightToLeft(take.text)) LayoutDirection.Rtl else LayoutDirection.Ltr
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides wordsDirection) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            take.words.forEachIndexed { idx, w ->
-                                val spoken = !isActivePlayback || playback.positionSec >= w.startSec
-                                val isCurrent = (isActivePlayback &&
-                                    playback.positionSec >= w.startSec &&
-                                    playback.positionSec <= w.endSec + 0.15) || selectedWordIndex == idx
-                                Text(
-                                    text = w.text,
-                                    style = wordRole.contentStyle(),
-                                    color = if (spoken) palette.ink else palette.grey,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(Bauspiel.Radius.block))
-                                        .background(if (isCurrent) palette.soft2 else Color.Transparent)
-                                        .clickable {
-                                            val (sliceStart, sliceEnd) = TapWordFixer.computeSliceWindow(w, take.durationSec)
-                                            player.playSlice(audioFile, sliceStart, sliceEnd)
-                                            selectedWordIndex = idx
-                                            val (_, core, _) = TapWordFixer.splitPunctuation(w.text)
-                                            wordFixInput = core.ifEmpty { w.text }
-                                        }
-                                        .padding(horizontal = 2.dp),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.take_tap_word_hint),
-                        style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
-                    )
-                    if (take.flags.isNotEmpty()) {
-                        Spacer(Modifier.height(14.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                        ) {
-                            take.flags.forEach { flag ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(palette.dangerTint)
-                                        .clickable { player.playFrom(audioFile, flag.offsetMs / 1000.0) }
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .background(palette.live, CircleShape),
-                                    )
-                                    Text(
-                                        text = "${flag.timestampLabel()} ${flag.cleanLabel ?: stringResource(R.string.moment_flag)}",
-                                        style = Bauspiel.Typography.meta.textStyle(),
-                                        color = palette.live,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
                 take.state == TakeState.WRITTEN -> {
-                    Text(
+                    val heardSoFar = listening && selectedWordIndex == null &&
+                        (playback.isPlaying || playback.positionSec > 0.0)
+                    val spoken = timeline?.takeIf { heardSoFar }?.spokenBy(playback.positionSec)
+                    val tappable = timeline != null && audioFile != null
+                    ReadText(
                         text = take.text,
+                        words = shownWords,
                         style = wordRole.contentStyle(),
-                        color = palette.ink,
-                        modifier = Modifier.fillMaxWidth(),
+                        spoken = spoken,
+                        marked = selectedWordIndex
+                            ?: spoken?.minus(1)?.takeIf { it >= 0 && playback.positionSec <= timeline.ends[it] + 0.15 },
+                        shown = selectedWordIndex,
+                        room = with(LocalDensity.current) { barsHeight.toDp() },
+                        onTap = if (!tappable) null else { index ->
+                            wordAt(index)?.let { word ->
+                                playWord(word)
+                                selectedWordIndex = index
+                                wordFixInput = TapWordFixer.splitPunctuation(word.text).second.ifEmpty { word.text }
+                            }
+                        },
                     )
+                    if (tappable) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.take_tap_word_hint),
+                            style = Bauspiel.Typography.meta.textStyle(),
+                            color = palette.grey,
+                        )
+                    }
+                    if (audioFile != null && take.flags.isNotEmpty()) {
+                        MomentFlagRow(take.flags) { flag ->
+                            listening = true
+                            selectedWordIndex = null
+                            player.playFrom(audioFile, flag.offsetMs / 1000.0)
+                        }
+                    }
                 }
                 take.state == TakeState.SILENT -> {
                     Text(
@@ -456,30 +438,37 @@ fun TakeScreen(
             }
         }
 
-        // Floating glass bottom toolbar: Tap-Word Fix bar + Scrubber (with red flag markers) + Play · Copy · Share · More
+        // Floating at the bottom: the word being fixed, or where the sound is, and Play, Copy, Share, More.
         if (!editing) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .onSizeChanged { barsHeight = it.height }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
             ) {
                 val activeWordIdx = selectedWordIndex
-                val activeWord = activeWordIdx?.let { take.words.getOrNull(it) }
+                val activeWord = activeWordIdx?.let(::wordAt)
                 if (activeWord != null && audioFile != null) {
                     // A rule for an ordinary word would rewrite it in every later dictation too.
                     var always by remember(take.id, activeWordIdx) {
                         mutableStateOf(!OrdinaryWords.contains(TapWordFixer.splitPunctuation(activeWord.text).second))
                     }
+                    val save = {
+                        dictation.fixTakeWord(take.id, activeWordIdx, wordFixInput, always)
+                        closeWord()
+                    }
                     Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
-                            .widthIn(max = 560.dp)
+                            .padding(horizontal = PAGE_EDGE - 12.dp)
+                            .widthIn(max = 520.dp)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(Bauspiel.Radius.pane))
                             .background(palette.card)
-                            .border(1.dp, palette.divider, RoundedCornerShape(18.dp))
+                            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Row(
@@ -489,48 +478,48 @@ fun TakeScreen(
                             IconBlock(
                                 iconRes = R.drawable.bs_il_play,
                                 contentDesc = stringResource(R.string.action_play),
-                                onClick = {
-                                    val (s, e) = TapWordFixer.computeSliceWindow(activeWord, take.durationSec)
-                                    player.playSlice(audioFile, s, e)
-                                },
+                                onClick = { playWord(activeWord) },
                             )
                             FieldBlock(
                                 value = wordFixInput,
                                 onValueChange = { wordFixInput = it },
                                 placeholder = activeWord.text,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { save() }),
                                 modifier = Modifier.weight(1f),
-                            )
-                            InkButton(
-                                text = stringResource(R.string.action_save),
-                                onClick = {
-                                    dictation.fixTakeWord(take.id, activeWordIdx, wordFixInput, always)
-                                    selectedWordIndex = null
-                                },
                             )
                             IconBlock(
                                 iconRes = R.drawable.bs_il_close,
                                 contentDesc = stringResource(R.string.action_cancel),
-                                onClick = { selectedWordIndex = null },
+                                onClick = ::closeWord,
                             )
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(value = always, role = Role.Switch) { always = it }
-                                .padding(horizontal = 4.dp, vertical = 8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.word_fix_always),
-                                style = Bauspiel.Typography.body.textStyle(),
-                                color = palette.ink,
-                                modifier = Modifier.weight(1f),
-                            )
-                            BauspielSwitch(checked = always)
-                        }
+                        Beside(
+                            gap = 12.dp,
+                            words = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .toggleable(value = always, role = Role.Switch) { always = it }
+                                        .padding(horizontal = 4.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.word_fix_always),
+                                        style = Bauspiel.Typography.body.textStyle(),
+                                        color = palette.ink,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    BauspielSwitch(checked = always)
+                                }
+                            },
+                            other = { InkButton(text = stringResource(R.string.action_save), onClick = save) },
+                        )
                     }
                 }
+
+                if (activeWord != null) return@Column
 
                 if (audioFile != null && (playback.isPlaying || playback.positionSec > 0.0 || take.flags.isNotEmpty())) {
                     val total = (if (playback.durationSec > 0.0) playback.durationSec else take.durationSec)
@@ -538,18 +527,24 @@ fun TakeScreen(
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
+                                .padding(horizontal = PAGE_EDGE - 12.dp)
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(Bauspiel.Radius.pane))
                                 .background(palette.soft)
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
                         ) {
                             BauspielScrubber(
                                 fraction = (playback.positionSec / total).toFloat().coerceIn(0f, 1f),
                                 flagFractions = take.flags.map { ((it.offsetMs / 1000.0) / total).toFloat().coerceIn(0f, 1f) },
-                                onSeek = { frac -> player.seekTo(audioFile, frac * total) },
+                                position = playback.positionSec,
+                                total = total,
+                                onSeek = { frac ->
+                                    listening = true
+                                    player.seekTo(audioFile, frac * total)
+                                },
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
@@ -575,7 +570,10 @@ fun TakeScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(CircleShape)
-                                    .clickable(role = Role.Button) { player.toggle(audioFile) },
+                                    .clickable(role = Role.Button) {
+                                        listening = true
+                                        player.toggle(audioFile)
+                                    },
                             ) {
                                 Icon(
                                     painter = painterResource(
@@ -585,7 +583,7 @@ fun TakeScreen(
                                         if (playback.isPlaying) R.string.action_pause else R.string.action_play,
                                     ),
                                     tint = palette.ink,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(Bauspiel.Size.icon),
                                 )
                             }
                         }
@@ -595,6 +593,8 @@ fun TakeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
+                                    // The buttons beside it keep their size on a narrow phone.
+                                    .weight(1f, fill = false)
                                     .height(48.dp)
                                     .clip(CircleShape)
                                     .background(palette.ink)
@@ -610,21 +610,30 @@ fun TakeScreen(
                                             copied = false
                                         }
                                     }
-                                    .padding(horizontal = 20.dp),
+                                    .padding(horizontal = 16.dp),
                             ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (copied) R.drawable.bs_ic_check else R.drawable.bs_il_copy,
-                                    ),
-                                    contentDescription = null,
-                                    tint = palette.onInk,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = stringResource(if (copied) R.string.action_copied else R.string.action_copy),
-                                    style = Bauspiel.Typography.label.textStyle(),
-                                    color = palette.onInk,
-                                )
+                                // In large text the word needs the room of its picture.
+                                if (LocalDensity.current.fontScale < 1.5f) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (copied) R.drawable.bs_il_check else R.drawable.bs_il_copy,
+                                        ),
+                                        contentDescription = null,
+                                        tint = palette.onInk,
+                                        modifier = Modifier.size(Bauspiel.Size.icon),
+                                    )
+                                }
+                                // As wide as the longer of the two, so that nothing moves after the tap.
+                                Box(contentAlignment = Alignment.Center) {
+                                    for (done in listOf(false, true)) {
+                                        FittingText(
+                                            text = stringResource(if (done) R.string.action_copied else R.string.action_copy),
+                                            style = Bauspiel.Typography.label.textStyle(),
+                                            color = if (done == copied) palette.onInk else Color.Transparent,
+                                            modifier = if (done == copied) Modifier else Modifier.clearAndSetSemantics {},
+                                        )
+                                    }
+                                }
                             }
 
                             Box(
@@ -638,7 +647,7 @@ fun TakeScreen(
                                     painter = painterResource(R.drawable.bs_il_share),
                                     contentDescription = stringResource(R.string.action_share),
                                     tint = palette.ink,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(Bauspiel.Size.icon),
                                 )
                             }
                         }
@@ -655,7 +664,7 @@ fun TakeScreen(
                                     painter = painterResource(R.drawable.bs_il_more),
                                     contentDescription = stringResource(R.string.action_more),
                                     tint = palette.ink,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(Bauspiel.Size.icon),
                                 )
                             }
                             Menu(expanded = moreOpen, onDismiss = { moreOpen = false }) {
@@ -697,7 +706,8 @@ fun TakeScreen(
                                     },
                                     onClick = {
                                         moreOpen = false
-                                        confirmDelete = true
+                                        dictation.deleteTake(take.id)
+                                        onBack()
                                     },
                                 )
                             }
@@ -706,40 +716,63 @@ fun TakeScreen(
             }
         }
     }
+}
 
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            containerColor = palette.card,
-            title = {
-                Text(
-                    labelResource(R.string.take_delete_title),
-                    style = Bauspiel.Typography.heading.textStyle(),
-                    color = palette.ink,
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.take_delete_body),
-                    style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
-                )
-            },
-            confirmButton = {
-                DangerButton(
-                    text = stringResource(R.string.action_delete),
-                    onClick = {
-                        confirmDelete = false
-                        player.stop()
-                        dictation.store.delete(take.id)
-                        onBack()
-                    },
-                )
-            },
-            dismissButton = {
-                QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmDelete = false })
-            },
-        )
+/** The page of a dictation whose words are not on it. */
+@Composable
+private fun InPlaceOfWords(onBack: () -> Unit, content: @Composable () -> Unit) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier
+        .fillMaxSize()
+        .background(BauspielPaletteCurrent.page)
+        .statusBarsPadding()
+        .navigationBarsPadding(),
+) {
+    PageBar(onBack, Modifier.align(Alignment.TopCenter)) {}
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = PAGE_EDGE),
+    ) { content() }
+}
+
+/** The moments flagged while recording. A tap plays from there. */
+@Composable
+private fun MomentFlagRow(flags: List<MomentFlag>, onPlay: (MomentFlag) -> Unit) {
+    val palette = BauspielPaletteCurrent
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .horizontalScroll(rememberScrollState()),
+    ) {
+        for (flag in flags) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onPlay(flag) },
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .background(palette.soft, CircleShape)
+                        .heightIn(min = Bauspiel.Size.iconBlock)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    // The mark it has on the line of the sound. Red is only for a microphone that is open.
+                    Box(Modifier.size(width = 4.dp, height = 12.dp).background(palette.ink, CircleShape))
+                    Text(
+                        text = "${TimeFormatting.duration((flag.offsetMs / 1000).toDouble())} ${flag.cleanLabel ?: stringResource(R.string.moment_flag)}",
+                        style = Bauspiel.Typography.smallLabel.textStyle(),
+                        color = palette.ink,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -768,10 +801,10 @@ private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
                     trailingIcon = {
                         if (recipe == selected) {
                             Icon(
-                                painter = painterResource(R.drawable.bs_ic_check),
+                                painter = painterResource(R.drawable.bs_il_check),
                                 contentDescription = null,
                                 tint = palette.ink,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(Bauspiel.Size.icon),
                             )
                         }
                     },
@@ -788,12 +821,15 @@ private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
 @Composable
 private fun BauspielScrubber(
     fraction: Float,
+    position: Double,
+    total: Double,
     flagFractions: List<Float> = emptyList(),
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = BauspielPaletteCurrent
     val density = LocalDensity.current
+    val name = stringResource(R.string.action_play)
     var widthPx by remember { mutableStateOf(1f) }
     val clamped = fraction.coerceIn(0f, 1f)
     val thumbSize = 14.dp
@@ -802,8 +838,14 @@ private fun BauspielScrubber(
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
-            .height(36.dp)
+            .height(48.dp)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .semantics {
+                contentDescription = name
+                stateDescription = TimeFormatting.duration(position)
+                progressBarRangeInfo = ProgressBarRangeInfo(position.toInt().toFloat(), 0f..total.toFloat())
+                setProgress { onSeek((it / total.toFloat()).coerceIn(0f, 1f)); true }
+            }
             .pointerInput(onSeek) {
                 detectTapGestures { offset ->
                     onSeek((offset.x / widthPx).coerceIn(0f, 1f))
@@ -830,15 +872,14 @@ private fun BauspielScrubber(
                     .background(palette.ink),
             )
         }
-        // #21 Red Moment Flag markers placed accurately along the timeline.
+        // The flagged moments, where they were.
         flagFractions.forEach { flagFrac ->
             val markerX = with(density) { ((widthPx - 6f).coerceAtLeast(0f) * flagFrac.coerceIn(0f, 1f)).toDp() }
             Box(
                 modifier = Modifier
                     .padding(start = markerX)
                     .size(width = 4.dp, height = 16.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(palette.live),
+                    .background(if (flagFrac <= clamped) palette.ink else palette.grey, CircleShape),
             )
         }
         val travelDp = with(density) { ((widthPx - thumbPx).coerceAtLeast(0f) * clamped).toDp() }

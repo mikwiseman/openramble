@@ -15,7 +15,7 @@
     <string name="action_search">Haku</string>
     <string name="action_more">Lisää vaihtoehtoja</string>
     <string name="action_play">Toista</string>
-    <string name="action_pause">Tauko</string>
+    <string name="action_pause">Keskeytä</string>
     <string name="action_stop">Lopeta</string>
     <string name="action_allow">Avaa asetukset</string>
     <string name="action_discard">Hylkää</string>
@@ -26,7 +26,7 @@
     <string name="home_empty_title">Napauta ja puhu.</string>
     <string name="home_search_placeholder">Hae saneluista</string>
     <string name="home_close_search">Sulje haku</string>
-    <string name="home_no_matches">Ei osuvia saneluja.</string>
+    <string name="home_no_matches">Vastaavia saneluja ei löytynyt.</string>
     <string name="history_similar">Samankaltaiset</string>
     <string name="home_menu_open_file">Lisää ääni tai video</string>
     <string name="guide_title">Näin Ramble toimii</string>
@@ -48,7 +48,8 @@
     <string name="failure_recording_missing">Äänitallenne puuttuu.</string>
     <string name="failure_file_no_sound">Tiedostossa ei ole ääntä.</string>
     <string name="failure_file_not_on_phone">Vain tähän puhelimeen tallennettuja tiedostoja voi avata.</string>
-    <string name="failure_file_unreadable">Tätä tiedostoa ei voitu avata Ramblessa.</string>
+    <string name="failure_file_unreadable">Ramble ei voinut avata tätä tiedostoa.</string>
+    <string name="failure_no_space">Tässä puhelimessa ei ole tarpeeksi vapaata tilaa.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofoni on pois päältä</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Lataa ensin puhemalli ja avaa sitten tiedosto.</string>
     <string name="notice_model_not_opened">Puhemallia ei voitu avata.</string>
     <string name="notice_microphone_failed">Mikrofonia ei voitu käynnistää.</string>
+    <string name="notice_microphone_stopped">Mikrofoni sammui. Ramble kirjoittaa sen, mitä kuuli.</string>
+    <string name="notice_words_in_ramble">Sanat odottavat Ramblessa.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Puhemalli ladataan kerran, ja se pysyy tässä puhelimessa.</string>
@@ -68,7 +71,7 @@
         <item quantity="one">Noin %1$d min jäljellä</item>
         <item quantity="other">Noin %1$d min jäljellä</item>
     </plurals>
-    <string name="setup_checking">Tarkistetaan mallia</string>
+    <string name="setup_checking">Tarkistetaan latausta</string>
     <string name="setup_failed_stopped">Lataus keskeytyi. Tarkista verkkoyhteys ja yritä uudelleen.</string>
     <string name="setup_failed_damaged">Puhemalli on vioittunut. Lataa se uudelleen.</string>
 
@@ -76,17 +79,15 @@
     <string name="take_deleted">Poistettu</string>
     <string name="take_tap_word_hint">Napauta sanaa, niin kuulet tai korjaat sen.</string>
     <string name="take_nothing_heard">Mitään ei kuulunut.</string>
-    <string name="take_write_again">Litteroi uudelleen</string>
+    <string name="take_write_again">Muunna uudelleen tekstiksi</string>
     <string name="take_share_audio">Jaa ääni</string>
     <string name="take_share_text">Jaa teksti</string>
-    <string name="take_delete_title">Poistetaanko tämä sanelu?</string>
-    <string name="take_delete_body">Sanat ja ääni poistetaan tästä puhelimesta.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-näppäimistö</string>
     <string name="settings_keyboard_on">Päällä. Vaihda näppäimistöä missä tahansa sovelluksessa ja sanele ilman verkkoa.</string>
     <string name="settings_keyboard_off">Ota se käyttöön Androidin näppäimistöasetuksissa, niin voit sanella missä tahansa sovelluksessa.</string>
-    <string name="words_title">Sanakirja</string>
+    <string name="words_title">Sanasto</string>
     <string name="settings_section_dictation">Sanelu</string>
     <string name="settings_auto_copy">Kopioi jokainen sanelu</string>
     <string name="settings_auto_copy_note">Kopioi sen heti valmiina. Leikepöytä pysyy tässä puhelimessa.</string>
@@ -100,12 +101,12 @@
     <string name="settings_backup_note">Saneluja ei koskaan sisällytetä pilvivarmuuskopioihin.</string>
     <string name="settings_clear_all">Poista kaikki</string>
     <string name="settings_clear_title">Poistetaanko kaikki sanelut?</string>
-    <string name="settings_clear_body">Kaikki tallennetut sanat ja äänet poistetaan tästä puhelimesta lopullisesti.</string>
+    <string name="settings_clear_body">Kaikki sanelut ja niiden äänet poistetaan lopullisesti.</string>
     <string name="settings_remove_model_title">Poistetaanko puhemalli?</string>
     <string name="settings_remove_model_body">Vapauttaa %1$d Mt. Voit ladata sen uudelleen milloin tahansa.</string>
     <string name="settings_section_language">Sovelluksen kieli</string>
-    <string name="language_note">Tämä on sovelluksen oma kieli. Se ei muuta kieltä, jolla sanelet.</string>
-    <string name="settings_walkthrough">Näytä Tervetuloa uudelleen…</string>
+    <string name="language_note">Vaihtaa valikoiden ja tekstien kielen. Puhumasi kieli tunnistetaan automaattisesti.</string>
+    <string name="settings_walkthrough">Näytä aloitusopastus uudelleen…</string>
     <string name="settings_privacy_policy">Tietosuojakäytäntö</string>
     <string name="settings_licences">Avoimen lähdekoodin lisenssit</string>
     <string name="licences_title">Lisenssit</string>
@@ -114,25 +115,25 @@
     <string name="guide_noisy_title">Meluisat tilat</string>
     <string name="guide_noisy_body">Puhutteko yhdessä? Pidä Voice Lock pois päältä. Kun sanelet yksin, opeta sille äänesi 12 sekunnin puheella.</string>
     <string name="guide_on_phone_title">Kaikki tapahtuu tässä puhelimessa</string>
-    <string name="guide_on_phone_body">Ramble muuttaa puheen tekstiksi tässä puhelimessa. Kertaluonteisen latauksen jälkeen se toimii lentotilassa.</string>
+    <string name="guide_on_phone_body">Ramble muuttaa puheen tekstiksi tässä puhelimessa. Kun malli on kerran ladattu, se toimii myös lentotilassa.</string>
     <string name="guide_keyboard_title">Ääninäppäimistö missä tahansa sovelluksessa</string>
-    <string name="guide_keyboard_body">Ota Ramble käyttöön Androidin näppäimistöasetuksissa. Vaihda siihen aina, kun haluat sanella suoraan Telegramiin, WhatsAppiin, Slackiin, Gmailiin tai muistiinpanoihin.</string>
-    <string name="guide_clean_title">Täytesanat poistettu, komennot tunnistettu</string>
-    <string name="guide_clean_body">Kun puhut englantia tai venäjää, täytesanat ja kahdesti sanotut sanat poistuvat, eikä sanamuotoja muuteta. Sano ”scratch that”, niin edellinen lause perutaan, ”new paragraph”, niin alkaa uusi kappale, tai ”bullet point”, niin alkaa uusi luettelon kohta. Venäjäksi sano ”отмени последнее”, ”новый абзац” tai ”новый пункт”. Pitkä tauko lauseen jälkeen aloittaa uuden kappaleen millä kielellä tahansa.</string>
-    <string name="guide_words_title">Napauta sanaa, niin kuulet sen</string>
-    <string name="guide_words_body">Jokaisen sanelun ääni säilyy tässä puhelimessa, kunnes poistat sen. Avaa sanelu ja napauta mitä tahansa sanaa, niin kuulet äänen siitä kohdasta.</string>
-    <string name="guide_share_title">Ääniviestit tekstiksi</string>
-    <string name="guide_share_body">Jaa ääniviesti tai video Ramblelle Telegramista, WhatsAppista tai Files-sovelluksesta, niin sen puhe muutetaan tekstiksi tässä puhelimessa ilman internetyhteyttä.</string>
-    <string name="guide_dictionary_body">Lisää nimet, termit ja katkelmat Asetusten Sanakirja-kohdassa.</string>
+    <string name="guide_keyboard_body">Ota Ramble-näppäimistö käyttöön Androidin näppäimistöasetuksissa. Vaihda siihen aina, kun haluat sanella suoraan Telegramiin, WhatsAppiin, Slackiin, Gmailiin tai muistiinpanoihin.</string>
+    <string name="guide_clean_title">Täytesanat pois, komennot käyttöön</string>
+    <string name="guide_clean_body">Kun puhut englantia tai venäjää, täytesanat ja toistot poistetaan eikä sanamuotoja muuteta. Sano ”scratch that”, niin viimeinen lause perutaan, ”new paragraph”, niin alkaa uusi kappale, tai ”bullet point”, niin alkaa luettelon kohta. Venäjäksi sano ”отмени последнее”, ”новый абзац” tai ”новый пункт”. Pitkä tauko lauseen jälkeen aloittaa uuden kappaleen millä tahansa kielellä.</string>
+    <string name="guide_words_title">Napauta sanaa, niin kuulet tai korjaat sen</string>
+    <string name="guide_words_body">Sanelun ääni säilyy tässä puhelimessa niin kauan kuin valitset Asetuksissa.</string>
+    <string name="guide_share_title">Jaa ääniviestejä</string>
+    <string name="guide_share_body">Jaa ääniviesti tai video Ramblelle Telegramista, WhatsAppista tai Tiedostot-sovelluksesta, niin sen puhe muutetaan tekstiksi tässä puhelimessa, ilman internetiä.</string>
+    <string name="guide_dictionary_body">Lisää nimiä, termejä ja pikatekstejä asetusten kohdassa ”Sanasto”.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Jatka</string>
-    <string name="first_run_step">Vaihe %1$d, yhteensä %2$d</string>
+    <string name="first_run_step">Vaihe %1$d/%2$d</string>
     <string name="first_run_motto">Ajattele ääneen meluisassa huoneessa.</string>
     <string name="first_run_subtitle">Toimii tällä puhelimella. Yhteyttä ei tarvita.</string>
-    <string name="first_run_privacy">Tallenteesi pysyvät tässä puhelimessa.</string>
+    <string name="first_run_privacy">Äänesi pysyy tässä puhelimessa.</string>
     <string name="first_run_get_started">Aloita</string>
-    <string name="first_run_download_note">Yksi %1$d Mt lataus. Ei tiliä.</string>
+    <string name="first_run_download_note">Yksi %1$d Mt:n lataus. Ei tiliä.</string>
     <string name="first_run_reason_busy">Lopeta tai peruuta nykyinen sanelu ensin.</string>
     <string name="first_run_try_title">Kokeile.</string>
     <string name="first_run_try_gesture">Pidä punaista painiketta painettuna ja puhu. Keskeytä päästämällä irti, lopeta napauttamalla.</string>
@@ -147,14 +148,14 @@
     <string name="words_trigger_placeholder">Sano näin (esim. kalenterini)</string>
     <string name="words_expansion_placeholder">Tarkka teksti tai linkki</string>
     <string name="words_add_snippet">Lisää pikateksti</string>
-    <string name="words_empty_words">Tänne lisäämäsi nimet, lyhenteet ja projektitermit pysyvät tässä puhelimessa ja auttavat Ramblea kirjoittamaan ne oikein.</string>
+    <string name="words_empty_words">Tallenna nimet ja termit haluamassasi kirjoitusasussa.</string>
     <string name="words_empty_snippets">Pikateksti muuttaa lyhyen sanotun fraasin tarkaksi linkiksi, osoitteeksi tai tekstipohjaksi.</string>
     <string name="words_heard_as">Kuullaan ”%1$s”</string>
     <string name="words_snippet_phrase">”%1$s”</string>
     <string name="words_remove">Poista %1$s</string>
 
     <string name="devices_title">Laitteesi</string>
-    <string name="devices_note">Sanakirja ja lukusi ovat samat kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
+    <string name="devices_note">Sanasto ja lukusi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
     <string name="devices_add">Lisää laite</string>
     <string name="devices_looking">Avaa Ramble toisella laitteella ja valitse sielläkin asetuksista ”%1$s”. Molempien on oltava samassa verkossa.</string>
     <string name="devices_connect">Yhdistä</string>
@@ -164,6 +165,8 @@
     <string name="devices_waiting">Vastaa nyt laitteessa %1$s.</string>
     <string name="devices_synced">Synkronoitu viimeksi: %1$s</string>
     <string name="devices_forget">Unohda</string>
+    <string name="devices_network_asks">Android kysyy, saako Ramble etsiä muita laitteitasi tästä verkosta.</string>
+    <string name="devices_network_denied">Ramblella ei ole lupaa etsiä muita laitteitasi. Voit muuttaa sen asetuksissa.</string>
     <string name="devices_no_network">Ramble ei näe verkkoasi. Yhdistä molemmat laitteet samaan Wi-Fi-verkkoon ja yritä uudelleen.</string>
     <string name="devices_differed">Numerot eivät olleet samat, joten mitään ei jaettu. Yritä uudelleen.</string>
     <string name="devices_needs_update">Päivitä Ramble molemmissa laitteissa ja yritä uudelleen.</string>
@@ -188,16 +191,19 @@
     <string name="notification_recording_text">Mikään ei poistu tästä puhelimesta.</string>
     <string name="notification_recording_text_voice_lock">Voice Lock on päällä. Mikään ei poistu tästä puhelimesta.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock jätti toisen äänen pois.</string>
+    <string name="notice_voice_lock_ignored">Voice Lock jätti pois toisen äänen.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä.</string>
     <string name="settings_voice_lock_learning">Opitaan ääntäsi: %1$d / 12 sekuntia.</string>
+    <string name="settings_voice_lock_once">Opeta äänesi kerran. Voice Lock tunnistaa sen kaikilla mikrofoneilla.</string>
+    <string name="settings_voice_lock_known">Tuntee äänesi</string>
+    <string name="settings_voice_lock_unreadable">Ramble ei voi lukea ääniprofiiliasi. Opeta äänesi uudelleen.</string>
     <string name="settings_voice_lock_reset">Poista ääniprofiili</string>
     <string name="settings_voice_lock_reset_title">Poistetaanko ääniprofiilisi?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock sammuu, kunnes opetat äänesi Ramblelle uudelleen.</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock on pois päältä, kunnes opetat äänesi Ramblelle uudelleen.</string>
     <string name="settings_block_screenshots">Estä kuvakaappaukset</string>
     <string name="settings_block_screenshots_note">Pitää Ramblen poissa myös viimeisimpien sovellusten esikatselusta.</string>
-    <string name="notice_discarded">Hylätty · Kumoa</string>
+    <string name="notice_discarded">Hylätty</string>
     <string name="stage_headline">Napauta ja puhu.</string>
     <string name="stage_tap_to_finish">Lopeta napauttamalla</string>
     <string name="stage_everyone">Kaikki täällä</string>
@@ -212,6 +218,7 @@
     <string name="history_cover_text">Peitä teksti</string>
     <string name="history_covered_label">Peitetty sanelu</string>
     <string name="history_another_voice">Toinen ääni</string>
+    <string name="history_until_closed">Täällä vain, kunnes suljet Ramblen.</string>
     <string name="settings_show_words">Näytä sanat puhuessani</string>
     <string name="settings_show_words_note">Tämän sanelun sanat sitä mukaa kun sanot ne.</string>
     <string name="settings_cover_history">Peitä teksti historiassa</string>
@@ -228,7 +235,7 @@
     <string name="teach_body">Lue ääneen hiljaisessa paikassa, kunnes olet tallentanut 12 sekuntia puhetta.</string>
     <string name="teach_start">Aloita</string>
     <string name="teach_read_aloud">Lue tämä ääneen</string>
-    <string name="teach_skip">Myöhemmin</string>
+    <string name="teach_skip">Ei nyt</string>
     <string name="teach_done">Voice Lock on päällä.</string>
     <string name="teach_line_1">Kahvikoneet, avokonttorit ja junat eivät haittaa minua lainkaan.</string>
     <string name="teach_line_2">Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.</string>
@@ -244,17 +251,16 @@
     <string name="settings_voice_lock_teach_again">Opeta uudelleen</string>
     <string name="settings_voice_lock_getting_ready">Valmistellaan Voice Lockia…</string>
     <string name="teach_counter">%1$d / 12 s</string>
-    <string name="settings_voice_lock_active_mic">Päällä. Seuraa ääntäsi mikrofonilla %1$s.</string>
     <string name="teach_phone_mic">Puhelimen mikrofoni</string>
-    <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen Asetuksista.</string>
+    <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen asetuksista.</string>
     <string name="action_download">Lataa</string>
     <string name="first_run_almost_ready">Melkein valmis</string>
     <string name="first_run_see_all">Katso kaikki, mitä Ramble osaa</string>
-    <string name="first_run_downloading_pct">Ladataan puhemallia · %1$d%%</string>
+    <string name="first_run_downloading_pct">Ladataan puhemallia · %1$d %%</string>
     <string name="first_run_checking_download">Tarkistetaan latausta</string>
     <string name="first_run_model_ready">Puhemalli valmis</string>
     <string name="keyboard_card_title">Käytä Ramblea kaikissa sovelluksissa</string>
-    <string name="keyboard_card_body">Lisää Ramble-näppäimistö sanellaksesi kaikkialla, missä kirjoitat.</string>
+    <string name="keyboard_card_body">Lisää Ramble-näppäimistö, niin voit sanella kaikkialla, missä kirjoitat.</string>
     <string name="keyboard_card_action">Ota käyttöön</string>
     <string name="appearance_title">Ulkoasu</string>
     <string name="appearance_system">Järjestelmä</string>
@@ -266,7 +272,7 @@
     <string name="file_shown_once_note">Ääni ja teksti poistetaan, kun suljet tämän.</string>
     <string name="walk_title">Kävely</string>
     <string name="walk_pause_note">Lakkaa kuuntelemasta, kunnes jatkat.</string>
-    <string name="walk_flag_note">Merkitsee tämän kohdan nauhoitteeseen.</string>
+    <string name="walk_flag_note">Merkitsee tämän hetken tallenteeseen.</string>
     <string name="walk_last_flag">Viimeisin merkki: %1$s</string>
     <string name="walk_finish_note">Lopettaa ja kirjoittaa sanat.</string>
     <string name="moment_flag">Merkki</string>
@@ -288,8 +294,8 @@
     <string name="tone_code">Koodi</string>
     <string name="stats_speed">Sanaa minuutissa</string>
     <string name="stats_time_saved">Säästetty aika</string>
-    <string name="stats_days">Päiviä peräkkäin</string>
-    <string name="stats_note">Lasketaan tässä puhelimessa, ilman sanojasi.</string>
+    <string name="stats_days">Päivää peräkkäin</string>
+    <string name="stats_note">Vain lukuja, jotka pysyvät omilla laitteillasi.</string>
     <string name="stats_typing">Säästetty aika verrattuna näppäilyyn, %1$s sanaa minuutissa.</string>
     <string name="action_save">Tallenna</string>
     <string name="state_paused">Keskeytetty</string>

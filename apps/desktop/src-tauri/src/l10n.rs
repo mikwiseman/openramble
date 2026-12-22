@@ -14,6 +14,7 @@
 //! say returns a [`Line`], which names it, and the page says it in the
 //! language chosen at that moment and again in the next one.
 
+use crate::roadmap::{set_setting, settings};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -267,7 +268,7 @@ impl Words {
     /// The same, with the system's languages handed in, preferred first.
     pub fn with_system(directory: &Path, system: Vec<String>) -> Self {
         let file = directory.join("settings.json");
-        let chosen = kept(&file)
+        let chosen = settings(&file)
             .get("language")
             .and_then(serde_json::Value::as_str)
             .and_then(named);
@@ -298,15 +299,7 @@ impl Words {
         let language = named(code).ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::InvalidInput, "unknown language")
         })?;
-        let mut settings = kept(&self.file);
-        settings.insert("language".into(), language.code.into());
-        if let Some(parent) = self.file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(
-            &self.file,
-            serde_json::to_vec(&settings).map_err(std::io::Error::other)?,
-        )?;
+        set_setting(&self.file, "language", language.code)?;
         *self
             .chosen
             .lock()
@@ -349,14 +342,6 @@ impl Words {
                 .collect(),
         }
     }
-}
-
-/// What `settings.json` holds. Nothing, if it is missing or unreadable.
-fn kept(file: &Path) -> serde_json::Map<String, serde_json::Value> {
-    std::fs::read(file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -694,7 +679,7 @@ mod tests {
     /// spoken commands. Each is what the app's own text pipeline does.
     #[test]
     fn the_examples_are_what_the_app_really_writes() {
-        // As `Dictation::new` builds it.
+        // As `Dictation::open` builds it.
         let pipeline = ramble_text::pipeline::TextPipeline::with_replacements(
             ramble_text::starter::developer(),
         );

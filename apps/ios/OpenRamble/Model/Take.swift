@@ -124,6 +124,12 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         state == .written && !text.isEmpty
     }
 
+    /// Its sound, or the sound of an addition, is still to be written.
+    var lacksWords: Bool {
+        if case .failed = state { return true }
+        return state == .writing || pendingContinuation != nil
+    }
+
     /// Voice Lock was on and heard nothing of its person here.
     var leftOutByLock: Bool {
         state == .silent && voiceLockDeviceKey != nil
@@ -145,6 +151,12 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
             shaped: shapedText,
             recipe: recipe
         )
+    }
+
+    /// From when "Keep dictations" counts: what was added to a dictation
+    /// stays as long as a dictation of its own would.
+    var agesFrom: Date {
+        max(countsFrom ?? recordedAt, lastAppendedAt ?? recordedAt)
     }
 
     /// Latest activity timestamp used by `RollingRamblePolicy` (45-min window).

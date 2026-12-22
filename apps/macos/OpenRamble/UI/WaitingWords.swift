@@ -75,7 +75,9 @@ struct WaitingWords: Equatable {
         case .noTextField:
             return L10n.tr("No text field")
         case .targetChanged:
-            return L10n.mac("The active app changed.")
+            // A line of its own under "Copied", like the three beside it.
+            let line = L10n.mac("The active app changed.")
+            return line.hasSuffix(".") ? String(line.dropLast()) : line
         case let .typingProtected(holder?):
             return L10n.tr("%@ is blocking paste", holder)
         case .typingProtected(nil):
@@ -117,10 +119,19 @@ struct WaitingWords: Equatable {
         }
     }
 
+    /// The first line of the menu. The reason says it all, except for good
+    /// news, which needs to say what it is about.
+    func menuLine(key: String) -> String {
+        guard cause == .typingWorksAgain, !isCopied else { return reason(key: key) }
+        return L10n.tr("Your last dictation was not pasted.") + " " + reason(key: key)
+    }
+
     /// The key's name inside a sentence. English keeps "Right ⌘"; the others
-    /// write «правый ⌘», because a capital there reads as a new sentence.
+    /// write «правый ⌘», because a capital there reads as a new sentence. A
+    /// name that begins with the key itself keeps it: "Command rechts".
     static func midSentence(_ key: String) -> String {
-        guard L10n.shared.language != .english, let first = key.first else { return key }
+        guard L10n.shared.language != .english, let first = key.first,
+              !["Command", "Comando", "Control", "Option", "Opción", "Fn"].contains(where: key.hasPrefix) else { return key }
         return first.lowercased() + key.dropFirst()
     }
 
@@ -208,6 +219,6 @@ extension DictationHotkey {
         }
     }
 
-    /// The same name inside a sentence: "hold Right ⌘", «удерживайте правый ⌘».
-    var titleInSentence: String { WaitingWords.midSentence(shortTitle) }
+    /// The full name inside a sentence: "Hold Right Command", «Удерживайте правый Command».
+    var titleInSentence: String { WaitingWords.midSentence(title) }
 }
