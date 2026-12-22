@@ -6270,7 +6270,13 @@ public final class AppState: ObservableObject {
         let mainState = usingEquivalent ? equivalentState : primaryState
         currentEngineDirectory = usingEquivalent ? equivalentCurrentEngineDirectory : primaryEngineDirectory
         let previousState = await previousStore?.refreshState() ?? .notInstalled
-        var refreshed = await applyLineup(current: mainState, previous: previousState)
+        let (lastSaid, lastUpgradeSaid) = (modelState, upgradeState)
+        var refreshed = Self.keepingFailure(
+            lastSaid, over: await applyLineup(current: mainState, previous: previousState)
+        )
+        if let lastUpgradeSaid, let found = upgradeState {
+            upgradeState = Self.keepingFailure(lastUpgradeSaid, over: found)
+        }
         // Inspection of the disk does not see a Core ML failure: the files are intact, but the model has not risen.
         // Until the person explicitly requests restoration, the refusal remains on the screen -
         // otherwise the recovery button disappears and dictation still doesn't work.
@@ -6291,6 +6297,14 @@ public final class AppState: ObservableObject {
         // An imported file may have been waiting for exactly this model.
         importer?.modelsChanged()
         evaluateVoiceUpgradeOffer()
+    }
+
+    /// A look at the disk finds no model after a failed download, which is no
+    /// news. The reason stays, with its Try again, until something is tried: a
+    /// switch of keyboards or a visit to Settings used to take it away unread.
+    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+        if case .failed = said, found == .notInstalled { return said }
+        return found
     }
 
     /// Point recognition at the model the lineup chooses and publish both states.
@@ -6691,7 +6705,7 @@ public final class AppState: ObservableObject {
             if let hebrewLoadFailure, refreshed.isReady {
                 refreshed = .repairRequired(hebrewLoadFailure)
             }
-            hebrewModelState = refreshed
+            hebrewModelState = Self.keepingFailure(hebrewModelState, over: refreshed)
         }
         let rule = hebrewRule
         offersHebrewModelInSetup = rule.isOfferedInSetup
@@ -6762,7 +6776,7 @@ public final class AppState: ObservableObject {
 
     private func refreshDiarizationModel() async {
         guard let diarizationStore, !isDiarizationStoreBusy else { return }
-        diarizationModelState = await diarizationStore.refreshState()
+        diarizationModelState = Self.keepingFailure(diarizationModelState, over: await diarizationStore.refreshState())
         if voiceLockEnabled {
             warmVoiceLockModelIfNeeded()
         }
