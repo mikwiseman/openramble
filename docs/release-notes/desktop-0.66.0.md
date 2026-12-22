@@ -17,6 +17,7 @@ Commas are back in spoken English, nothing you say is lost, and your devices kno
 
 Repaired:
 
+- A long silence at the end of a dictation no longer turns into words nobody said.
 - A broken download of the speech model goes on where it stopped. When it cannot go on, Ramble says why at once.
 - On Windows, the microphone no longer stays open when you let go of the key in front of a program that runs as administrator.
 - A history or dictionary file that cannot be read is no longer taken for an empty one. Ramble keeps the damaged file and brings back what it can.

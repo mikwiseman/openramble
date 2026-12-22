@@ -144,16 +144,22 @@ fn samples_to_ms(samples: usize, sample_rate: u32) -> u32 {
 /// merging a short (< 3 s) tail back with the last committed segment while
 /// preserving clip-global word timestamps.
 ///
+/// Where `is_silent_after` the last segment, there is no tail: the engine can
+/// write words that nobody said into a long silence, and the segment before it
+/// need not be heard twice.
+///
 /// Returns `Ok(Some(recognized))` if at least one streamed segment was used
 /// cleanly, `Ok(None)` when no segments were streamed (caller should run whole
 /// take), or `Err` when a segment failed (caller should fall back to whole take).
-pub fn finish_streamed<F>(
+pub fn finish_streamed<S, F>(
     outcome: StreamOutcome,
     full_samples: &[f32],
     sample_rate: u32,
+    is_silent_after: S,
     recognize_tail: F,
 ) -> Result<Option<Recognized>, String>
 where
+    S: FnOnce(usize) -> bool,
     F: FnOnce(&[f32]) -> Result<Recognized, String>,
 {
     let (texts, segment_words, sample_counts, segment_conditioned) = match outcome {
@@ -175,8 +181,11 @@ where
 
     // A 2.76 s ending can decode blank without the previous phrase.
     let min_tail_samples = 3 * sample_rate as usize;
-    let (mut kept, tail_start) =
+    let (mut kept, mut tail_start) =
         tail_start_after_segments(full_samples.len(), &sample_counts, min_tail_samples);
+    if is_silent_after(sample_counts.iter().sum()) {
+        (kept, tail_start) = (texts.len(), full_samples.len());
+    }
     let mut tail = if tail_start < full_samples.len() {
         Some(recognize_tail(&full_samples[tail_start..])?)
     } else {
@@ -296,10 +305,16 @@ mod tests {
 
         let outcome = stream.finish();
         let mut tail_len = 0usize;
-        let recognized = finish_streamed(outcome, &full, rate, |tail| {
-            tail_len = tail.len();
-            Ok(fake_recognized("Second sentence.", 200, 800))
-        })
+        let recognized = finish_streamed(
+            outcome,
+            &full,
+            rate,
+            |_| false,
+            |tail| {
+                tail_len = tail.len();
+                Ok(fake_recognized("Second sentence.", 200, 800))
+            },
+        )
         .expect("streamed take succeeds")
         .expect("streamed segment was used");
 
@@ -325,15 +340,21 @@ mod tests {
                 sample_counts: vec![8 * rate, 9 * rate],
                 conditioned: vec![false, false],
             };
-            let result = finish_streamed(outcome, &vec![0.5; 18 * rate], rate as u32, |tail| {
-                assert_eq!(tail.len(), 10 * rate);
-                Ok(Recognized {
-                    text: " ".into(),
-                    words: vec![],
-                    truncated: false,
-                    used_speaker_conditioning: locked,
-                })
-            })
+            let result = finish_streamed(
+                outcome,
+                &vec![0.5; 18 * rate],
+                rate as u32,
+                |_| false,
+                |tail| {
+                    assert_eq!(tail.len(), 10 * rate);
+                    Ok(Recognized {
+                        text: " ".into(),
+                        words: vec![],
+                        truncated: false,
+                        used_speaker_conditioning: locked,
+                    })
+                },
+            )
             .unwrap()
             .unwrap();
             assert_eq!(result.text, if locked { "first" } else { "first last" });
@@ -363,16 +384,47 @@ mod tests {
             conditioned: vec![false],
         };
         let mut tail_len = 0usize;
-        let recognized = finish_streamed(outcome, &full, rate, |tail| {
-            tail_len = tail.len();
-            Ok(fake_recognized("Merged cleanly.", 0, 1_000))
-        })
+        let recognized = finish_streamed(
+            outcome,
+            &full,
+            rate,
+            |_| false,
+            |tail| {
+                tail_len = tail.len();
+                Ok(fake_recognized("Merged cleanly.", 0, 1_000))
+            },
+        )
         .expect("ok")
         .expect("used");
 
         assert_eq!(tail_len, full.len());
         assert_eq!(recognized.text, "Merged cleanly.");
         assert_eq!(recognized.words.len(), 1);
+    }
+
+    /// Nobody speaks after the last segment, however short or long that is:
+    /// its words stay as they are, and the engine does not hear the silence.
+    #[test]
+    fn a_silent_end_goes_to_nobody() {
+        let rate = 16_000_usize;
+        for seconds in [1, 8] {
+            let outcome = StreamOutcome::Recognized {
+                texts: vec!["Ship it Friday.".into()],
+                words: vec![fake_recognized("Ship it Friday.", 0, 900).words],
+                sample_counts: vec![15 * rate],
+                conditioned: vec![true],
+            };
+            let full = vec![0.0; (15 + seconds) * rate];
+            let is_silent = |after| after == 15 * rate;
+            let recognized = finish_streamed(outcome, &full, rate as u32, is_silent, |_| {
+                panic!("the engine heard {seconds} s of silence")
+            })
+            .unwrap()
+            .unwrap();
+            assert_eq!(recognized.text, "Ship it Friday.");
+            assert_eq!(recognized.words.len(), 1);
+            assert!(recognized.used_speaker_conditioning);
+        }
     }
 
     #[test]
@@ -383,9 +435,13 @@ mod tests {
         drop(on_segment);
 
         let outcome = stream.finish();
-        let err = finish_streamed(outcome, &[0.5_f32; 64_000], 16_000, |_| {
-            panic!("tail must not run after earlier segment failure")
-        });
+        let err = finish_streamed(
+            outcome,
+            &[0.5_f32; 64_000],
+            16_000,
+            |_| false,
+            |_| panic!("tail must not run after earlier segment failure"),
+        );
         assert!(err.is_err());
     }
 }
