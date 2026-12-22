@@ -604,6 +604,7 @@ private struct IntegrationsSettings: View {
                                 state.deleteVoiceprint(vp.id)
                             } label: {
                                 ToolIcon(symbol: "trash", size: 12)
+                                    .contentShape(Rectangle().inset(by: -8))
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -1639,7 +1640,8 @@ private struct DictionaryVariantChip: View {
                     ToolIcon(symbol: "xmark", size: 11)
                         .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey.opacity(0.75))
                         .frame(width: 14, height: 14)
-                        .contentShape(Rectangle())
+                        // The sign is small, the place to press is not.
+                        .contentShape(Rectangle().inset(by: -5))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.tr("Remove variant “%@”", spoken))
