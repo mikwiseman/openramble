@@ -401,6 +401,7 @@ struct FeatureGuideView: View {
                     Text(L10n.tr("On-device Edit Mode"))
                         .font(.sectionTitle)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
                     StatusPill(
                         title: state.isOnDeviceIntelligenceAvailable
@@ -694,6 +695,7 @@ private struct GuideCard<Content: View>: View {
             Text(title)
                 .font(.sectionTitle)
                 .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 8)

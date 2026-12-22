@@ -172,6 +172,7 @@ struct VoiceLockTeachingView: View {
             VStack(spacing: 8) {
                 Text(L10n.tr("Teach Ramble your voice."))
                     .bauspiel(Bauspiel.Typography.title)
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
 

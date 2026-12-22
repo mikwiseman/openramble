@@ -161,6 +161,7 @@ struct RecordingDetail: View {
                         .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
                     if isTitleHovered {
                         ToolIcon(symbol: "pencil")
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -247,6 +248,7 @@ struct RecordingDetail: View {
                     ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
                 }
                 .buttonStyle(SoftButtonStyle())
+                .accessibilityAddTraits(showsNotesPane ? .isSelected : [])
             }
 
             if state.diarizationModelState.isReady,
@@ -305,6 +307,7 @@ struct RecordingDetail: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(isSummaryExpanded ? L10n.tr("On") : L10n.tr("Off"))
 
                     Spacer(minLength: 8)
 
