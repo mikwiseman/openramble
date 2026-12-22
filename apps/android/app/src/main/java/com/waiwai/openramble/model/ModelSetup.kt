@@ -313,16 +313,31 @@ class ModelSetup(
     /** How often in a row a download stopped without a single new byte. */
     private var vainTries = 0
 
-    /** Downloads what is missing and opens it, and tells [state] about it. One that was cancelled ends first. */
-    private fun fetch(state: MutableStateFlow<ModelPhase>, after: Job?, upgrade: Boolean): Job = scope.launch {
+    /**
+     * Downloads what is missing and opens it, and tells [state] about it. One that was cancelled ends first.
+     * [state] says so before this returns: Android's job looks at it at once, and ends when nothing is under way.
+     */
+    private fun fetch(state: MutableStateFlow<ModelPhase>, after: Job?, upgrade: Boolean): Job {
+        fun begins(total: Long) {
+            val had = state.value as? ModelPhase.Downloading
+            state.value = ModelPhase.Downloading(had?.received ?: 0L, total)
+        }
+        begins(manifest.totalBytes + if (_speakerReady.value) 0L else speakerByteCount)
+        return scope.launch { fetchFrom(state, after, upgrade, ::begins) }
+    }
+
+    private suspend fun fetchFrom(
+        state: MutableStateFlow<ModelPhase>,
+        after: Job?,
+        upgrade: Boolean,
+        begins: (total: Long) -> Unit,
+    ) {
         val speaker = speakerManifest
         val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
         val speakerBytes = if (needsSpeaker) speaker.totalBytes else 0L
         val total = manifest.totalBytes + speakerBytes
-        fun waits() = (state.value as? ModelPhase.Downloading)?.waiting == true
-        if (!waits()) state.value = ModelPhase.Downloading(0L, total)
         after?.join()
-        if (!waits()) state.value = ModelPhase.Downloading(0L, total)
+        begins(total)
         val goesOn = keeper.begin(total)
         var from = -1L
         fun heard(received: Long) {
@@ -364,7 +379,7 @@ class ModelSetup(
                 ModelPhase.Failed(reason)
             }
         } finally {
-            if (!waits()) keeper.end()
+            if ((state.value as? ModelPhase.Downloading)?.waiting != true) keeper.end()
         }
     }
 
