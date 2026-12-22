@@ -1497,3 +1497,4 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "У Параметрах у розділі «Інтеграції» встановіть інструмент командного рядка, щоб розшифровувати аудіофайли у звичайний текст, JSON із часовими мітками слів, субтитри SRT чи VTT, або запустіть його з --diarize, щоб підписати мовців.";
 "New microphones" = "Нові мікрофони";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock сам запам’ятовує новий мікрофон під час диктування.";
+"Words stay hidden while “%@” is on." = "Слова не показуються, доки ввімкнено «%@».";

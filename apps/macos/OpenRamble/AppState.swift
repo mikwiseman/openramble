@@ -2316,7 +2316,7 @@ public final class AppState: ObservableObject {
                 if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.recordRecoveryCheckpoint(partialTranscript: text)
                 }
-                let preview = self.showsLivePreview && !self.coverHistoryText && !self.requiresSpeakerMatch ? text : nil
+                let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onStateChange = { [weak self] state in
@@ -7079,6 +7079,14 @@ public final class AppState: ObservableObject {
 
     private var requiresSpeakerMatch: Bool {
         voiceLockEnabled && knowsVoice
+    }
+
+    /// The setting that keeps the words of a running dictation off the screen
+    /// although "Show words while I talk" is on. Its row names it, because a
+    /// switch that is on and shows nothing looks broken.
+    var livePreviewCover: LivePreviewCover? {
+        if coverHistoryText { return .coveredText }
+        return requiresSpeakerMatch ? .voiceLock : nil
     }
 
     private func beginVoiceLockCapture() {

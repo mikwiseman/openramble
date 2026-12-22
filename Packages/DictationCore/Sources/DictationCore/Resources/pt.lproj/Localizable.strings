@@ -1497,3 +1497,4 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Em Ajustes, na seção Integrações, instale a ferramenta de linha de comando para transcrever arquivos de áudio em texto simples, JSON com o tempo de cada palavra, legendas SRT ou VTT, ou use --diarize para identificar os falantes.";
 "New microphones" = "Novos microfones";
 "Voice Lock learns a new microphone by itself, during dictation." = "O Voice Lock aprende sozinho um novo microfone durante o ditado.";
+"Words stay hidden while “%@” is on." = "As palavras ficam ocultas enquanto “%@” estiver ativado.";

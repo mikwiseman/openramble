@@ -127,6 +127,38 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(handsFree.voice, .cue, "never words while the microphone is open")
     }
 
+    /// "Show words while I talk" once did nothing, silently, with Voice Lock
+    /// on or History covered. The row names the setting in its way.
+    func testTheSwitchForLiveWordsNamesWhatKeepsThemAway() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        XCTAssertNil(state.livePreviewCover)
+
+        state.voiceLockEnabled = true
+        XCTAssertNil(state.livePreviewCover, "no voice is known yet, so nothing is checked")
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        XCTAssertEqual(state.livePreviewCover, .voiceLock)
+        XCTAssertEqual(state.livePreviewCover?.line, "Words stay hidden while “Voice Lock” is on.")
+
+        state.coverHistoryText = true
+        XCTAssertEqual(state.livePreviewCover?.line, "Words stay hidden while “Cover text in History” is on.")
+    }
+
+    /// A paused take shows the key that goes on, not only tells VoiceOver.
+    func testAPausedTakeShowsTheKeyThatResumesIt() {
+        let paused = OverlayContent.make(
+            state: .listening, notice: nil, elapsed: 3, handsFreeFinishKey: "Right Command", isPaused: true
+        )
+        XCTAssertEqual(paused.title, "Paused")
+        XCTAssertEqual(paused.resumeKey, "Space")
+        XCTAssertFalse(paused.showsKeyCap, "one key at a time")
+        XCTAssertNil(content(.listening, elapsed: 3, handsFreeFinishKey: "Right Command").resumeKey)
+    }
+
     /// Holding the key looks exactly as it always did.
     func testHoldingTheKeyIsUnchanged() {
         XCTAssertEqual(content(.listening, elapsed: 3).mark, .recording)

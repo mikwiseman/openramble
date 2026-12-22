@@ -1497,3 +1497,4 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις, εγκαταστήστε το εργαλείο γραμμής εντολών για να απομαγνητοφωνείτε αρχεία ήχου σε απλό κείμενο, JSON με χρονικές σημάνσεις λέξεων ή υπότιτλους SRT και VTT, ή εκτελέστε --diarize για ετικέτες ομιλητών.";
 "New microphones" = "Νέα μικρόφωνα";
 "Voice Lock learns a new microphone by itself, during dictation." = "Το Voice Lock μαθαίνει μόνο του ένα νέο μικρόφωνο κατά την υπαγόρευση.";
+"Words stay hidden while “%@” is on." = "Οι λέξεις μένουν κρυφές όσο είναι ενεργό το «%@».";

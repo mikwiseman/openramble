@@ -1497,3 +1497,4 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "U Postavkama, u odjeljku Integracije, instalirajte alat za naredbeni redak da biste zvučne datoteke transkribirali u običan tekst, JSON s vremenskim oznakama riječi ili titlove SRT i VTT, ili pokrenite --diarize za oznake govornika.";
 "New microphones" = "Novi mikrofoni";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock sam nauči novi mikrofon tijekom diktiranja.";
+"Words stay hidden while “%@” is on." = "Riječi ostaju skrivene dok je uključeno „%@”.";

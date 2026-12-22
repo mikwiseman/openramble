@@ -48,7 +48,7 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(waiting.reason(key: "Right ⌘"), "The active app changed. Not pasted.")
         waiting.isCopied = true
         XCTAssertFalse(waiting.canKeepForLater)
-        XCTAssertEqual(waiting.copiedDetail, "The active app changed.")
+        XCTAssertEqual(waiting.copiedDetail, "The active app changed", "a line under Copied, like its siblings")
         XCTAssertEqual(waiting.reason(key: "Right ⌘"), "The active app changed. Copied. Press ⌘V to paste.")
     }
 
@@ -91,6 +91,18 @@ final class WaitingWordsTests: XCTestCase {
         let waiting = WaitingWords(words: words, cause: .typingWorksAgain)
         XCTAssertEqual(waiting.action, .paste)
         XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Typing works again.")
+    }
+
+    /// The menu says one thing in one line. The reason is enough by itself,
+    /// except when it is good news: then the line says what it is about.
+    func testTheMenuLineSaysTheReasonOnce() {
+        func line(_ cause: WaitingWords.Cause, copied: Bool = false) -> String {
+            WaitingWords(words: words, cause: cause, isCopied: copied).menuLine(key: "Right ⌘")
+        }
+        XCTAssertEqual(line(.noTextField, copied: true), "Copied. No text field here. Press ⌘V to paste.")
+        XCTAssertEqual(line(.typingProtected(by: "Terminal")), "Didn’t paste: Terminal is blocking paste.")
+        XCTAssertEqual(line(.notPasted), "Not pasted.")
+        XCTAssertEqual(line(.typingWorksAgain), "Your last dictation was not pasted. Typing works again.")
     }
 
     /// VoiceOver hears the state, the reason and the key's job. Never the
