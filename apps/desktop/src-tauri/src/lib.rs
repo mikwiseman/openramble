@@ -37,7 +37,11 @@ use tauri::{Emitter, Manager};
 ///
 /// The platform listener owns a thread. Everything it decides comes from
 /// [`HotkeyTracker`]; this closure only turns an action into a call.
-fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
+fn spawn_hotkey_listener(
+    app: tauri::AppHandle,
+    runner: Arc<Runner>,
+    hotkey_store: Arc<HotkeyStore>,
+) {
     std::thread::spawn(move || {
         let origin = Instant::now();
         let mut finished_at = origin;
@@ -53,11 +57,11 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
                     runner.key_up(after);
                 }
             }
+            tracker.set_hands_free(runner.is_hands_free());
             let elapsed = at.saturating_duration_since(origin);
             let action = if pressed {
                 tracker.key_down(key, elapsed)
             } else {
-            tracker.set_hands_free(runner.is_hands_free());
                 tracker.key_up(key, elapsed)
             };
 
@@ -109,12 +113,14 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
 
         if let Err(error) = result {
             // Almost always a missing permission: Accessibility on macOS, or an
-            // X11 display the process cannot reach. Without this the app looks
-            // installed and simply never responds to the key.
-            eprintln!(
-                "The dictation key cannot be watched ({error:?}). \
-                 Check that OpenRamble is allowed to monitor input."
-            );
+            // X11 display the process cannot reach. Without a word about it the
+            // app looks installed and simply never responds to the key.
+            eprintln!("The dictation key cannot be watched ({error:?}).");
+            app.state::<commands::KeyWatch>()
+                .stopped
+                .store(true, Ordering::SeqCst);
+            let _ = app.emit_to("main", "notices-changed", ());
+            present_settings(&app);
         }
     });
 }
@@ -194,6 +200,7 @@ pub fn run() {
         .manage(Arc::clone(&hotkey_store))
         .manage(words)
         .manage(commands::LibraryRecorder::default())
+        .manage(commands::KeyWatch::default())
         .invoke_handler(tauri::generate_handler![
             commands::l10n,
             commands::library_record,
@@ -234,6 +241,9 @@ pub fn run() {
             commands::transcribe_meeting,
             commands::make_recording_page,
             commands::delete_meeting,
+            commands::play_recording,
+            commands::pause_recording,
+            commands::recording_loudness,
             commands::meetings_folder,
             commands::open_meetings_folder,
             commands::app_version,
@@ -241,9 +251,6 @@ pub fn run() {
             commands::install_speaker_model,
             commands::cancel_install,
             commands::take_block,
-            commands::play_recording,
-            commands::pause_recording,
-            commands::recording_loudness,
             commands::take_block_fits,
             commands::take_block_act,
             commands::take_block_later,
@@ -312,6 +319,7 @@ pub fn run() {
                 eprintln!("The take block could not be created: {error}");
             }
             app.manage(tray::Tray::new(theme));
+            app.manage(adapters::player::Player::default());
             let for_block = app.handle().clone();
             let was_active = Arc::new(AtomicBool::new(false));
             let block = TakeBlock::new(move |block| {
@@ -319,8 +327,11 @@ pub fn run() {
                 for_block.state::<tray::Tray>().show(&for_block, block);
                 let phase = take::Phase::of(block);
                 // The first run's try-out shows the take live: its state, never its words.
-            app.manage(adapters::player::Player::default());
                 let _ = for_block.emit_to("main", "take-phase", phase);
+                // The microphone would hear the recording that plays.
+                if phase == take::Phase::Listening {
+                    for_block.state::<adapters::player::Player>().pause();
+                }
                 let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
@@ -328,10 +339,6 @@ pub fn run() {
                     if let Some(devices) = for_block.try_state::<Arc<devices::Devices>>() {
                         devices.touched();
                     }
-                // The microphone would hear the recording that plays.
-                if phase == take::Phase::Listening {
-                    for_block.state::<adapters::player::Player>().pause();
-                }
                     if let Some(d) = for_block.try_state::<Arc<Dictation>>() {
                         let _ = for_block.emit_to(
                             "main",
@@ -345,7 +352,7 @@ pub fn run() {
             app.manage(Arc::clone(&runner));
             let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
-                spawn_hotkey_listener(runner, Arc::clone(&hotkey_for_setup));
+                spawn_hotkey_listener(app.handle().clone(), runner, Arc::clone(&hotkey_for_setup));
             }
 
             let handle = app.handle().clone();
@@ -364,10 +371,9 @@ pub fn run() {
 
             let dictation = Arc::clone(&for_setup);
             let meetings_for_tray = Arc::clone(&meetings_for_setup);
-            let meetings_for_quit = Arc::clone(&meetings_for_setup);
             // One picture per state, never a template: the signs keep their
             // colour. Drawn first at rest, then whatever is true now.
-            TrayIconBuilder::with_id(tray::ID)
+            let tray = TrayIconBuilder::with_id(tray::ID)
                 .icon(tray::picture(
                     tray::TrayState::Ready,
                     tray::picture_size(1.0),
@@ -382,7 +388,9 @@ pub fn run() {
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "copy_last" => {
                         if let Some(text) = dictation.last_dictation_text() {
-                            let _ = crate::adapters::inject::copy(&text);
+                            if let Err(error) = crate::adapters::inject::copy(&text) {
+                                say_in_window(app, commands::action_error("error.copy", &error));
+                            }
                         }
                     }
                     "record_meeting" => {
@@ -398,25 +406,21 @@ pub fn run() {
                         };
                         let _ = app.emit("meetings-changed", ());
                         tray::speak(app);
-                        // A menu cannot say why, so the window does.
                         if let Err(error) = result {
-                            present_settings(app);
-                            let problem = commands::action_error("error.meeting", &error);
-                            let _ = app.emit_to("main", "meeting-problem", problem);
+                            say_in_window(app, commands::action_error("error.meeting", &error));
                         }
                     }
                     "open" => present_settings(app),
-                    "quit" => {
-                        meetings_for_quit.shutdown();
-                        app.state::<commands::LibraryRecorder>().keep(&dictation);
-                        // Explicitly, before Tauri tears the process down: ggml
-                        // aborts at exit() with a model still loaded.
-                        dictation.shutdown();
-                        app.exit(0);
-                    }
+                    "quit" => keep_and_quit(app),
                     _ => {}
                 })
-                .build(&handle)?;
+                .build(&handle);
+            // Without its icon the app still dictates: the window says so by
+            // being there, and closing it is then the way to quit.
+            if let Err(error) = &tray {
+                eprintln!("The tray icon could not be created: {error}");
+                settings_on_setup.store(true, Ordering::Relaxed);
+            }
             tray::refresh(&handle);
             // A fresh install needs the model download. Wayland sessions
             // without a global hotkey need the instructions in Settings.
@@ -435,6 +439,9 @@ pub fn run() {
             // take dictation away with it.
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                if window.app_handle().tray_by_id(tray::ID).is_none() {
+                    return keep_and_quit(window.app_handle());
+                }
                 let _ = window.app_handle().emit_to("main", "window-hidden", ());
                 let _ = window.hide();
             }
@@ -478,6 +485,9 @@ pub fn run() {
         .run(move |app, event| {
             if let tauri::RunEvent::Exit = event {
                 meetings_for_exit.shutdown();
+                // Also when the session ends and nobody pressed Quit.
+                app.state::<Arc<Runner>>().keep_running_take();
+                app.state::<commands::LibraryRecorder>().keep(&for_exit);
                 for_exit.shutdown();
             }
         });
@@ -493,9 +503,6 @@ pub fn is_windows_11() -> bool {
         let build = hklm
             .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
             .ok()
-                // Also when the session ends and nobody pressed Quit.
-                app.state::<Arc<Runner>>().keep_running_take();
-                app.state::<commands::LibraryRecorder>().keep(&for_exit);
             .and_then(|key| key.get_value::<String, _>("CurrentBuildNumber").ok())
             .and_then(|s| s.parse::<u32>().ok())
             .unwrap_or(0);
@@ -580,6 +587,24 @@ fn present_settings(app: &tauri::AppHandle) {
     {
         eprintln!("The settings window could not be shown: {error}");
     }
+}
+
+/// A menu cannot say why something failed, so the window does.
+fn say_in_window(app: &tauri::AppHandle, problem: l10n::Line) {
+    present_settings(app);
+    let _ = app.emit_to("main", "tray-problem", problem);
+}
+
+/// Leave, with everything that was being said kept.
+fn keep_and_quit(app: &tauri::AppHandle) {
+    let dictation = app.state::<Arc<Dictation>>();
+    app.state::<Arc<meetings::MeetingService>>().shutdown();
+    app.state::<Arc<Runner>>().keep_running_take();
+    app.state::<commands::LibraryRecorder>().keep(&dictation);
+    // Explicitly, before Tauri tears the process down: ggml aborts at exit()
+    // with a model still loaded.
+    dictation.shutdown();
+    app.exit(0);
 }
 
 fn show_settings_on_launch(requested: bool, watch_hotkey: bool, model_ready: bool) -> bool {

@@ -148,6 +148,7 @@
   "meetings.you": "Sinä",
   "nav.dictate": "Sanele",
   "notice.clipboardOnly": "Tämä työpöytä ei salli sovellusten kirjoittaa muihin ikkunoihin. Saneltu teksti kopioidaan leikepöydälle, josta voit liittää sen itse. Asenna ydotool, niin Ramble liittää tekstin puolestasi.",
+  "notice.keyStopped": "Ramble ei huomaa sanelunäppäintä. Lopeta Ramble ja avaa se uudelleen.",
   "notice.noKey": "Näppäimellä sanelu ei ole käytettävissä tässä Wayland-istunnossa. Kirjaudu sisään X11-istuntoon, niin voit käyttää sanelunäppäintä.",
   "notice.slowProcessor": "Tämä suoritin on vanhempi kuin ne, joille puheentunnistus on viritetty. Sanelu toimii silti, mutta hitaammin.",
   "notice.toggleOnly": "Tämä työpöytä kertoo vain, milloin sanelunäppäintä painetaan, ei sitä, milloin siitä päästetään irti. Aloita sanelu painamalla kerran ja lopeta painamalla uudelleen.",

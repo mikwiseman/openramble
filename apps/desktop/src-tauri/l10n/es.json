@@ -148,6 +148,7 @@
   "meetings.you": "Tú",
   "nav.dictate": "Dictar",
   "notice.clipboardOnly": "Este escritorio no permite que las apps escriban en otras ventanas. El texto dictado se queda en el portapapeles para que lo pegues tú. Si instalas ydotool, Ramble lo pegará por ti.",
+  "notice.keyStopped": "Ramble no detecta la tecla de dictado. Sal de Ramble y vuelve a abrirlo.",
   "notice.noKey": "En esta sesión de Wayland no se puede dictar con el teclado. Para usar la tecla de dictado, inicia sesión con X11.",
   "notice.slowProcessor": "El reconocimiento de voz está pensado para procesadores más nuevos que este. El dictado funciona igual, pero más despacio.",
   "notice.toggleOnly": "Este escritorio solo avisa cuando se pulsa la tecla de dictado, no cuando se suelta. Púlsala una vez para empezar a dictar y otra vez para terminar.",

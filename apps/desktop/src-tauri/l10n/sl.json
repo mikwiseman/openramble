@@ -148,6 +148,7 @@
   "meetings.you": "Vi",
   "nav.dictate": "Narekuj",
   "notice.clipboardOnly": "To namizje aplikacijam ne dovoli tipkanja v druga okna. Narekovano besedilo se zato kopira v odložišče, od koder ga prilepite sami. Če namestite ydotool, ga bo Ramble vstavil namesto vas.",
+  "notice.keyStopped": "Ramble ne zazna tipke za narekovanje. Končajte Ramble in ga znova odprite.",
   "notice.noKey": "V tej seji Wayland narekovanje s tipkovnico ni na voljo. Če želite uporabljati tipko za narekovanje, se prijavite v sejo X11.",
   "notice.slowProcessor": "Ta procesor je starejši od tistih, za katere je prilagojeno prepoznavanje govora. Narekovanje deluje, a počasneje.",
   "notice.toggleOnly": "To namizje sporoči samo, kdaj je tipka za narekovanje pritisnjena, ne pa tudi, kdaj je spuščena. Pritisnite jo enkrat, da začnete narekovati, in še enkrat, da končate.",

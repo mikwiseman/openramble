@@ -148,6 +148,7 @@
   "meetings.you": "Teie",
   "nav.dictate": "Dikteeri",
   "notice.clipboardOnly": "See töölaud ei luba rakendustel teistesse akendesse kirjutada. Dikteeritud tekst pannakse lõikelauale: sisestamiseks kleepige see. Kui paigaldate programmi ydotool, sisestab Ramble teksti teie eest.",
+  "notice.keyStopped": "Ramble ei märka dikteerimisklahvi. Sulgege Ramble ja avage see uuesti.",
   "notice.noKey": "Selles Wayland-seansis pole klaviatuurilt dikteerimine võimalik. Dikteerimisklahvi kasutamiseks logige sisse X11-seanssi.",
   "notice.slowProcessor": "See protsessor on vanem kui need, mille jaoks tuvastaja on kohandatud. Dikteerimine töötab ikkagi, aga aeglasemalt.",
   "notice.toggleOnly": "See töölaud annab teada ainult dikteerimisklahvi vajutamisest, mitte selle lahtilaskmisest. Dikteerimise alustamiseks vajutage üks kord ja lõpetamiseks uuesti.",

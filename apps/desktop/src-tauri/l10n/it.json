@@ -148,6 +148,7 @@
   "meetings.you": "Tu",
   "nav.dictate": "Detta",
   "notice.clipboardOnly": "Questo desktop non consente alle app di scrivere in altre finestre. Il testo dettato va negli Appunti: incollalo tu dove serve. Installa ydotool e Ramble lo inserirà al posto tuo.",
+  "notice.keyStopped": "Ramble non rileva il tasto di dettatura. Esci da Ramble e riaprilo.",
   "notice.noKey": "In questa sessione Wayland la dettatura da tastiera non è disponibile. Accedi a una sessione X11 per usare il tasto di dettatura.",
   "notice.slowProcessor": "Questo processore è meno recente di quelli per cui è ottimizzato il riconoscimento vocale. La dettatura funziona comunque, ma sarà più lenta.",
   "notice.toggleOnly": "Questo desktop segnala solo quando premi il tasto di dettatura, non quando lo rilasci. Premilo una volta per iniziare a dettare e di nuovo per terminare.",

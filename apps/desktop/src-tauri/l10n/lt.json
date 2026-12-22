@@ -148,6 +148,7 @@
   "meetings.you": "Jūs",
   "nav.dictate": "Diktuoti",
   "notice.clipboardOnly": "Ši darbalaukio aplinka neleidžia programoms rašyti į kitus langus. Padiktuotas tekstas įdedamas į iškarpinę: įklijuokite jį patys. Jei įdiegsite ydotool, Ramble įklijuos tekstą už jus.",
+  "notice.keyStopped": "Ramble nepastebi diktavimo klavišo. Išeikite iš Ramble ir atidarykite iš naujo.",
   "notice.noKey": "Šiame Wayland seanse diktuoti klavišu negalima. Kad galėtumėte naudotis diktavimo klavišu, prisijunkite prie X11 seanso.",
   "notice.slowProcessor": "Šis procesorius senesnis nei tie, kuriems pritaikytas kalbos atpažinimas. Diktavimas veikia, bet lėčiau.",
   "notice.toggleOnly": "Ši darbalaukio aplinka praneša tik apie diktavimo klavišo paspaudimą, bet ne apie atleidimą. Paspauskite vieną kartą, kad pradėtumėte diktuoti, ir dar kartą, kad baigtumėte.",

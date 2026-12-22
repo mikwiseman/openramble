@@ -148,6 +148,7 @@
   "meetings.you": "Vi",
   "nav.dictate": "Diktiraj",
   "notice.clipboardOnly": "Ova radna površina ne dopušta aplikacijama upisivanje u druge prozore. Izdiktirani tekst stavlja se u međuspremnik: zalijepite ga sami. Ako instalirate ydotool, Ramble će ga umetati umjesto vas.",
+  "notice.keyStopped": "Ramble ne primjećuje tipku za diktat. Zatvorite Ramble i ponovno ga otvorite.",
   "notice.noKey": "U ovoj sesiji Wayland diktiranje tipkom nije dostupno. Prijavite se u sesiju X11 da biste koristili tipku za diktat.",
   "notice.slowProcessor": "Ovaj je procesor stariji od onih za koje je prepoznavanje govora prilagođeno. Diktiranje i dalje radi, ali sporije.",
   "notice.toggleOnly": "Ova radna površina javlja samo kad se tipka za diktat pritisne, ne i kad se pusti. Pritisnite je jednom da biste počeli diktirati i još jednom da biste završili.",

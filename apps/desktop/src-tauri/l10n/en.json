@@ -153,6 +153,7 @@
   "meetings.you": "You",
   "nav.dictate": "Dictate",
   "notice.clipboardOnly": "This desktop blocks apps from typing into other windows, so Ramble copies your text: press Ctrl+V to paste. Install ydotool to have it pasted for you.",
+  "notice.keyStopped": "Ramble doesn’t notice the dictation key. Quit Ramble and open it again.",
   "notice.noKey": "The dictation key doesn’t work in this Wayland session. Sign in to an X11 session to use it.",
   "notice.slowProcessor": "Dictation may take longer on this processor.",
   "notice.toggleOnly": "This desktop reports only when the dictation key is pressed, not when it is released. Press once to start dictating and again to stop.",

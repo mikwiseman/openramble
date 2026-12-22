@@ -148,6 +148,7 @@
   "meetings.you": "Du",
   "nav.dictate": "Diktieren",
   "notice.clipboardOnly": "Dieser Desktop lässt Anwendungen nicht in andere Fenster tippen. Diktierter Text kommt in die Zwischenablage, von dort fügst du ihn selbst ein. Installiere ydotool, dann fügt Ramble ihn für dich ein.",
+  "notice.keyStopped": "Ramble bemerkt die Diktiertaste nicht. Beende Ramble und öffne es wieder.",
   "notice.noKey": "In dieser Wayland-Sitzung ist Diktieren per Tastatur nicht verfügbar. Melde dich in einer X11-Sitzung an, um die Diktiertaste zu nutzen.",
   "notice.slowProcessor": "Die Spracherkennung ist auf neuere Prozessoren als diesen abgestimmt. Diktieren funktioniert trotzdem, nur langsamer.",
   "notice.toggleOnly": "Dieser Desktop meldet nur das Drücken der Diktiertaste, nicht das Loslassen. Drücke sie einmal zum Starten und noch einmal zum Beenden.",

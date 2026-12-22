@@ -87,6 +87,13 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
     }
 }
 
+/// Whether the key can be heard. It is found out on a thread of its own, after
+/// the window may already have asked.
+#[derive(Default)]
+pub struct KeyWatch {
+    pub stopped: AtomicBool,
+}
+
 /// What this desktop session will not let the app do, and what this
 /// computer does more slowly.
 ///
@@ -100,7 +107,7 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
 ///
 /// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
-pub fn session_notices() -> Vec<&'static str> {
+pub fn session_notices(key: State<'_, KeyWatch>) -> Vec<&'static str> {
     // Windows and macOS place no restrictions comparable to a Linux
     // session's on a tool that has been granted its permissions.
     #[cfg(target_os = "linux")]
@@ -111,6 +118,9 @@ pub fn session_notices() -> Vec<&'static str> {
     // says the same thing from its own table.
     if ramble_engine::processor_notice().is_some() {
         notices.push("notice.slowProcessor");
+    }
+    if key.stopped.load(Ordering::SeqCst) {
+        notices.push("notice.keyStopped");
     }
     notices
 }
@@ -153,8 +163,10 @@ pub fn set_keep_dictations(
         .preferences()
         .update(|p| p.keep_dictations = retention)
         .map_err(|error| action_error("error.settings", &error))?;
-    let _ = dictation.apply_retention();
+    let deleted = dictation.apply_retention();
     let _ = app.emit("history-changed", ());
+    // The choice stands, and what it promises to delete is still there.
+    deleted.map_err(|error| action_error("error.delete", &error.to_string()))?;
     Ok(prefs)
 }
 
@@ -399,9 +411,11 @@ pub fn set_dictionary(
 
 /// Does OpenRamble start with the computer?
 #[tauri::command]
-pub fn start_at_login(app: tauri::AppHandle) -> bool {
+pub fn start_at_login(app: tauri::AppHandle) -> Result<bool, Line> {
     use tauri_plugin_autostart::ManagerExt;
-    app.autolaunch().is_enabled().unwrap_or(false)
+    app.autolaunch()
+        .is_enabled()
+        .map_err(|error| action_error("error.startAtLogin", &error.to_string()))
 }
 
 /// Turn starting with the computer on or off.
@@ -724,19 +738,6 @@ pub async fn make_recording_page(
 }
 
 /// Permanently delete a local meeting recording directory.
-#[tauri::command]
-pub fn delete_meeting(
-    app: tauri::AppHandle,
-    meetings: State<'_, Arc<MeetingService>>,
-    id: String,
-) -> Result<(), Line> {
-    meetings
-        .delete(&id)
-        .map_err(|error| action_error("error.meeting", &error))?;
-    let _ = app.emit("meetings-changed", ());
-    Ok(())
-}
-
 /// Play a recording from a moment, in seconds. The page hears where it is.
 #[tauri::command(async)]
 pub fn play_recording(
@@ -767,14 +768,27 @@ pub fn recording_loudness(meetings: State<'_, Arc<MeetingService>>, id: String) 
 }
 
 #[tauri::command(async)]
+pub fn delete_meeting(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    player: State<'_, Player>,
+    id: String,
+) -> Result<(), Line> {
+    player.let_go(&id);
+    meetings
+        .delete(&id)
+        .map_err(|error| action_error("error.meeting", &error))?;
+    let _ = app.emit("meetings-changed", ());
+    Ok(())
+}
+
+#[tauri::command]
 pub fn meetings_folder(meetings: State<'_, Arc<MeetingService>>) -> String {
     meetings.store().root().display().to_string()
 }
 
-    player: State<'_, Player>,
 #[tauri::command]
 pub fn open_meetings_folder(meetings: State<'_, Arc<MeetingService>>) -> Result<(), Line> {
-    player.let_go(&id);
     let root = meetings.store().root();
     let _ = std::fs::create_dir_all(root);
     tauri_plugin_opener::open_path(root, None::<&str>)
@@ -1222,6 +1236,7 @@ mod tests {
             action_error("error.startAtLogin", &"access denied"),
             action_error("error.voiceLock", &"access denied"),
             action_error("error.meeting", &"access denied"),
+            action_error("error.play", &"no speakers"),
             action_error("error.language", &"unknown language"),
             action_error("error.hotkey", &"disk full"),
             Line::new("history.stillNothing"),
@@ -1231,12 +1246,12 @@ mod tests {
             capture_line(&CaptureError::PermissionDenied),
             capture_line(&CaptureError::NoDevice),
             Line::new("notice.slowProcessor"),
+            Line::new("notice.keyStopped"),
         ];
         for line in lines {
             let with: Vec<(&str, &str)> = line
                 .with
                 .iter()
-            action_error("error.play", &"no speakers"),
                 .map(|(name, value)| (*name, value.as_str()))
                 .collect();
             let said = crate::l10n::say(english, line.id, &with);

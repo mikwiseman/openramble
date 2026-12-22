@@ -153,6 +153,7 @@
   "meetings.you": "Speaker label for the user's microphone channel in a meeting transcript.",
   "nav.dictate": "Left rail item: opens the Dictate Stage.",
   "notice.clipboardOnly": "Linux only. ydotool is a program name.",
+  "notice.keyStopped": "Shown when the system does not let the app hear the dictation key at all, on Windows or Linux.",
   "notice.noKey": "Linux only. Wayland and X11 are names.",
   "notice.slowProcessor": "Under This computer. The recognizer is the part that turns speech into text.",
   "notice.toggleOnly": "Linux only.",

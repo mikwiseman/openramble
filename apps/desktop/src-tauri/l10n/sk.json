@@ -148,6 +148,7 @@
   "meetings.you": "Vy",
   "nav.dictate": "Diktovať",
   "notice.clipboardOnly": "Toto pracovné prostredie nedovoľuje aplikáciám písať do iných okien. Nadiktovaný text sa preto skopíruje do schránky a vložíte ho sami. Ak nainštalujete ydotool, Ramble ho bude vkladať za vás.",
+  "notice.keyStopped": "Ramble nezachytáva kláves na diktovanie. Ukončite Ramble a znova ho otvorte.",
   "notice.noKey": "V tejto relácii Wayland nie je diktovanie z klávesnice k dispozícii. Ak chcete používať kláves na diktovanie, prihláste sa do relácie X11.",
   "notice.slowProcessor": "Tento procesor je starší než tie, pre ktoré je rozpoznávanie vyladené. Diktovanie funguje, len pomalšie.",
   "notice.toggleOnly": "Toto pracovné prostredie hlási iba stlačenie klávesu na diktovanie, nie jeho pustenie. Diktovanie spustíte jedným stlačením a ukončíte ďalším.",

@@ -666,6 +666,7 @@
         gap: calc(2 * var(--grid));
       }
       .try-sub .lead { margin: 0; }
+      .try-sub .hands-free { flex-basis: 100%; }
       .try-key-link {
         appearance: none; border: 0; margin: 0; padding: 2px 4px; background: transparent; border-radius: var(--r-s);
         color: var(--ink); font: var(--t-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
@@ -674,7 +675,6 @@
       #try-change-key { position: relative; }
       #try-change-key select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font: var(--t-body); }
       #try-change-key:has(select:focus-visible) { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .try-sub .hands-free { flex-basis: 100%; }
       .try-card {
         display: grid;
         gap: calc(2 * var(--grid));
@@ -1031,6 +1031,7 @@
               <div class="try-sub" id="try-sub">
                 <p class="lead" id="try-how"></p>
                 <span class="try-key-link" id="try-change-key"><span data-label="try.changeKey"></span><select id="try-key-select" data-say-aria-label="dictating.key"></select></span>
+                <p class="t-note hands-free"></p>
               </div>
               <p class="lead" id="try-no-key" data-say="notice.noKey" hidden></p>
             </div>
@@ -1039,7 +1040,6 @@
               <li data-say="setup.keyStep1"></li>
               <li data-say="setup.keyStep2"></li>
               <li data-say="setup.keyStep3"></li>
-                <p class="t-note hands-free"></p>
               <li data-say="setup.keyStep4"></li>
             </ol>
 
@@ -1165,6 +1165,7 @@
                   <div class="settings-row-text">
                     <b class="t-label" data-label="dictating.key"></b>
                     <span class="t-note" data-say="dictating.keyNote"></span>
+                    <span class="t-note hands-free"></span>
                   </div>
                   <span class="pick content"><select id="dictation-key" data-say-aria-label="dictating.key"></select></span>
                 </div>
@@ -1173,7 +1174,6 @@
 
               <div class="settings-card">
                 <div class="settings-row">
-                    <span class="t-note hands-free"></span>
                   <label class="settings-row-text t-label" for="appearance" data-label="appearance.title"></label>
                   <div class="settings-row-end">
                     <span class="pick content">
@@ -2451,8 +2451,8 @@
           statusBtn.textContent = say.label("voice.download");
           stageStatusActionFn = () => startDownload();
           statusRow.hidden = false;
-        } else if (notices.includes("notice.noKey")) {
-          statusText.textContent = say.say("notice.noKey");
+        } else if (notices.some((notice) => ["notice.noKey", "notice.keyStopped"].includes(notice))) {
+          statusText.textContent = say.say(notices.includes("notice.noKey") ? "notice.noKey" : "notice.keyStopped");
           statusRow.hidden = false;
         } else if (microphone === "off") {
           statusText.textContent = say.say("setup.micOffTitle");
@@ -2579,6 +2579,8 @@
           preferences = await invoke("set_keep_dictations", { retention });
           preferencesProblem = null;
         } catch (error) {
+          // The choice can stand although not everything could be deleted.
+          preferences = await invoke("preferences").catch(() => preferences);
           preferencesProblem = error;
         }
         paintPreferences();
@@ -2720,8 +2722,7 @@
           el("start-at-login").checked = checked;
           loginProblem = null;
         } catch (error) {
-          const actual = await invoke("start_at_login");
-          el("start-at-login").checked = actual;
+          el("start-at-login").checked = await invoke("start_at_login").catch(() => !checked);
           loginProblem = error;
         }
         paintLoginProblem();
@@ -2752,6 +2753,7 @@
         if (!say) return;
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         say.into(el("try-how"), "try.how", { key: keyCap() });
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
         paintHotkey();
@@ -2770,7 +2772,6 @@
         });
       }
       listen("hotkey-changed", ({ payload }) => applyHotkey(payload));
-        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
 
       // ---------- voice lock & teaching ----------
       const TEACH_LINES = ["teach.line1", "teach.line2", "teach.line3", "teach.line4"];
@@ -3440,7 +3441,6 @@
         }
 
         const utterances = (openMeetingTranscript?.utterances ?? []).filter((u) => (u.text || "").trim().length > 0);
-        // Where there are no words, the line above says why, if there is a reason.
         if (isOpen && row.duration > 0) {
           if (player?.id !== row.id) {
             closePlayer();
@@ -3449,6 +3449,7 @@
           item.append(player.node);
           requestAnimationFrame(player.grow);
         }
+        // Where there are no words, the line above says why, if there is a reason.
         if (isOpen && openMeetingTranscript && (utterances.length > 0 || !note)) {
           const panel = document.createElement("div");
           panel.className = "meeting-transcript";
@@ -3461,8 +3462,8 @@
             const ul = document.createElement("ul");
             ul.className = "utterances";
             ul.tabIndex = 0;
-            for (const utt of utterances) {
             const lines = [];
+            for (const utt of utterances) {
               const li = document.createElement("li");
               const from = Math.round(utt.start * 1000);
               if (hit && hit.startMs != null && from <= hit.startMs && hit.startMs < Math.round(utt.end * 1000)) {
@@ -3485,10 +3486,10 @@
               text.textContent = utt.text;
               li.append(uhead, text);
               ul.appendChild(li);
-            }
               lines.push({ item: li, text, start: utt.start, end: utt.end });
-            panel.appendChild(ul);
+            }
             player?.reads(lines);
+            panel.appendChild(ul);
           }
           item.appendChild(panel);
         }
@@ -3512,16 +3513,16 @@
         turning = false;
       });
 
-      // The tray could not start or end a recording.
-      listen("meeting-problem", ({ payload }) => {
+      // The tray could not do what was asked of it.
+      listen("tray-problem", ({ payload }) => {
         if (onboarding()) return;
         showMode("history");
         historySays(payload);
       });
-      listen("meetings-changed", () => {
       listen("recording-plays", ({ payload }) => {
         if (payload.id === player?.id) player.heard(payload);
       });
+      listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
       });
@@ -3884,8 +3885,8 @@
           }),
         );
         el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
-        syncHistoryCoverButton(rows.length > 0);
         if (player && !player.node.isConnected) closePlayer();
+        syncHistoryCoverButton(rows.length > 0);
         paintSearchState();
         // Continue leaves a row the moment its window closes.
         clearTimeout(continueTimer);
@@ -3945,6 +3946,14 @@
           }),
         );
       }
+      // The dictation key fell silent after the page had asked.
+      listen("notices-changed", async () => {
+        notices = await invoke("session_notices");
+        if (!say) return;
+        paintNotices();
+        paintStage();
+        if (onboarding()) renderTry();
+      });
       function paintNotices() {
         fillLimits(el("limits"), notices);
         el("limits-section").hidden = notices.length === 0;
@@ -3966,6 +3975,7 @@
 
         // Sentences with something drawn or named inside them.
         say.into(el("try-how"), "try.how", { key: keyCap() });
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         const commands = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
         say.into(el("guide-scratch"), "guide.scratchText", commands("scratch"));
@@ -4003,11 +4013,13 @@
       Promise.all([
         invoke("l10n"),
         invoke("dictation_hotkey"),
-        invoke("start_at_login"),
+        invoke("start_at_login").catch((problem) => {
+          loginProblem = problem;
+          return false;
+        }),
         invoke("session_notices"),
         invoke("model_report"),
         invoke("voice_lock_status"),
-        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         invoke("microphone_name").catch(() => null),
         invoke("preferences").catch(() => preferences),
         invoke("dictation_history").catch(() => []),

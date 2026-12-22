@@ -148,6 +148,7 @@
   "meetings.you": "Du",
   "nav.dictate": "Diktera",
   "notice.clipboardOnly": "Den här skrivbordsmiljön låter inte appar skriva i andra fönster. Dikterad text hamnar i urklipp, så klistra in den själv. Installera ydotool så klistrar Ramble in den åt dig.",
+  "notice.keyStopped": "Ramble märker inte dikteringstangenten. Avsluta Ramble och öppna det igen.",
   "notice.noKey": "Diktering med tangentbordet är inte tillgänglig i den här Wayland-sessionen. Logga in i en X11-session för att använda dikteringstangenten.",
   "notice.slowProcessor": "Den här processorn är äldre än de som taligenkänningen är anpassad för. Dikteringen fungerar ändå, men långsammare.",
   "notice.toggleOnly": "Den här skrivbordsmiljön meddelar bara när dikteringstangenten trycks ned, inte när den släpps. Tryck en gång för att börja diktera och en gång till för att sluta.",

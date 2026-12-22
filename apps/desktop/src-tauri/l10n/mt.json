@@ -148,6 +148,7 @@
   "meetings.you": "Int",
   "nav.dictate": "Iddetta",
   "notice.clipboardOnly": "Dan id-desktop ma jħallix lill-apps jiktbu f'twieqi oħra. It-test iddettat jitqiegħed fil-clipboard: waħħlu int. Jekk tinstalla ydotool, Ramble iwaħħlu għalik.",
+  "notice.keyStopped": "Ramble mhux qed jinduna bit-tasta tad-dettatura. Oħroġ minn Ramble u erġa’ iftħu.",
   "notice.noKey": "Id-dettatura bit-tastiera mhix disponibbli f'din is-sessjoni Wayland. Idħol f'sessjoni X11 biex tuża t-tasta tad-dettatura.",
   "notice.slowProcessor": "Dan il-proċessur huwa eqdem minn dawk li għalihom huwa mfassal ir-rikonoxximent. Id-dettatura xorta taħdem, imma tkun aktar bil-mod.",
   "notice.toggleOnly": "Dan id-desktop jinnota biss meta tagħfas it-tasta tad-dettatura, mhux meta terħiha. Agħfasha darba biex tibda tiddetta u darba oħra biex tieqaf.",

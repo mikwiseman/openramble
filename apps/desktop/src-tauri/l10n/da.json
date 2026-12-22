@@ -148,6 +148,7 @@
   "meetings.you": "Dig",
   "nav.dictate": "Dikter",
   "notice.clipboardOnly": "Dette skrivebord tillader ikke, at apps skriver i andre vinduer. Dikteret tekst lægges i udklipsholderen, og du indsætter den selv. Installer ydotool, så kan Ramble indsætte den for dig.",
+  "notice.keyStopped": "Ramble kan ikke mærke dikteringstasten. Afslut Ramble, og åbn det igen.",
   "notice.noKey": "Diktering med tastaturet er ikke tilgængelig i denne Wayland-session. Log ind i en X11-session for at bruge dikteringstasten.",
   "notice.slowProcessor": "Denne processor er ældre end dem, talegenkendelsen er tilpasset til. Diktering virker stadig, men langsommere.",
   "notice.toggleOnly": "Dette skrivebord melder kun, når dikteringstasten bliver trykket ned, ikke når den bliver sluppet. Tryk én gang for at begynde at diktere, og én gang til for at stoppe.",

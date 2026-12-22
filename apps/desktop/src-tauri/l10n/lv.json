@@ -148,6 +148,7 @@
   "meetings.you": "Jūs",
   "nav.dictate": "Diktēt",
   "notice.clipboardOnly": "Šī darbvirsma neļauj lietotnēm rakstīt citos logos. Diktētais teksts nonāk starpliktuvē, un jums tas jāielīmē. Ja instalēsiet ydotool, Ramble ielīmēs to jūsu vietā.",
+  "notice.keyStopped": "Ramble nepamana diktēšanas taustiņu. Izejiet no Ramble un atveriet to vēlreiz.",
   "notice.noKey": "Šajā Wayland sesijā diktēšana ar tastatūru nav pieejama. Lai izmantotu diktēšanas taustiņu, piesakieties X11 sesijā.",
   "notice.slowProcessor": "Šis procesors ir vecāks par tiem, kuriem atpazīšana ir pielāgota. Diktēšana joprojām darbosies, bet lēnāk.",
   "notice.toggleOnly": "Šī darbvirsma ziņo tikai par to, kad diktēšanas taustiņš tiek nospiests, nevis atlaists. Nospiediet vienreiz, lai sāktu diktēt, un vēlreiz, lai beigtu.",

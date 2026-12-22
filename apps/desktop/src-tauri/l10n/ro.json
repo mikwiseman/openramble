@@ -148,6 +148,7 @@
   "meetings.you": "Tu",
   "nav.dictate": "Dictați",
   "notice.clipboardOnly": "Acest mediu desktop nu permite aplicațiilor să scrie în alte ferestre. Textul dictat este pus în clipboard, de unde îl lipiți dvs. Dacă instalați ydotool, Ramble îl poate lipi în locul dvs.",
+  "notice.keyStopped": "Ramble nu detectează tasta de dictare. Ieșiți din Ramble și deschideți-l din nou.",
   "notice.noKey": "Dictarea de la tastatură nu este disponibilă în această sesiune Wayland. Autentificați-vă într-o sesiune X11 pentru a folosi tasta de dictare.",
   "notice.slowProcessor": "Acest procesor este mai vechi decât cele pentru care este optimizată recunoașterea vorbirii. Dictarea funcționează, dar mai încet.",
   "notice.toggleOnly": "Acest mediu desktop semnalează doar când este apăsată tasta de dictare, nu și când este eliberată. Apăsați o dată pentru a începe dictarea și încă o dată pentru a o opri.",

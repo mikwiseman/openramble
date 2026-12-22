@@ -148,6 +148,7 @@
   "meetings.you": "Vous",
   "nav.dictate": "Dicter",
   "notice.clipboardOnly": "Cet environnement de bureau n’autorise pas les applications à écrire dans d’autres fenêtres. Le texte dicté est placé dans le presse-papiers : collez-le vous-même. Installez ydotool pour que Ramble l’insère à votre place.",
+  "notice.keyStopped": "Ramble ne détecte pas la touche de dictée. Quittez Ramble, puis rouvrez-le.",
   "notice.noKey": "La dictée au clavier n’est pas disponible dans cette session Wayland. Ouvrez une session X11 pour utiliser la touche de dictée.",
   "notice.slowProcessor": "Ce processeur est plus ancien que ceux pour lesquels la reconnaissance est optimisée. La dictée fonctionne quand même, mais plus lentement.",
   "notice.toggleOnly": "Cet environnement de bureau signale l’appui sur la touche de dictée, mais pas son relâchement. Appuyez une fois pour commencer à dicter, puis une autre fois pour arrêter.",

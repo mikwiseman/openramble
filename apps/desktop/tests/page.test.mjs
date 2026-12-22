@@ -238,3 +238,22 @@ test("a recording that cannot be played says why", { skip }, async () => {
   assert.equal(await page.getAttribute(".player [data-does=play]", "aria-label"), "Play");
   await page.context().close();
 });
+
+test("a key that falls silent is said on the open page", { skip }, async () => {
+  const page = await open("model=ready");
+  const says = "Ramble doesn’t notice the dictation key. Quit Ramble and open it again.";
+  await page.evaluate(() => {
+    window.__preview.notices.push("notice.keyStopped");
+    window.__preview.emit("notices-changed");
+  });
+  await page.waitForFunction((says) => document.querySelector("#view-stage").innerText.includes(says), says);
+  assert.equal(await page.$eval("#limits", (list) => list.textContent), says, "and it stands among the limits in Settings");
+  await page.context().close();
+});
+
+test("a copy from the tray that failed is said in the window", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));
+  await page.waitForFunction(() => document.body.innerText.includes("Couldn’t copy the text: no clipboard"));
+  await page.context().close();
+});

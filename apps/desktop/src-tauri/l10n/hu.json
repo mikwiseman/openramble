@@ -148,6 +148,7 @@
   "meetings.you": "Ön",
   "nav.dictate": "Diktálás",
   "notice.clipboardOnly": "Ez az asztali környezet nem engedi, hogy az alkalmazások más ablakokba gépeljenek. A diktált szöveg a vágólapra kerül: illessze be onnan. Ha telepíti a ydotool programot, a Ramble beilleszti Ön helyett.",
+  "notice.keyStopped": "A Ramble nem érzékeli a diktálóbillentyűt. Lépjen ki a Ramble-ből, majd nyissa meg újra.",
   "notice.noKey": "Ebben a Wayland-munkamenetben nem lehet billentyűvel diktálni. A diktálóbillentyű használatához jelentkezzen be egy X11-munkamenetbe.",
   "notice.slowProcessor": "Ez a processzor régebbi azoknál, amelyekre a felismerőt hangolták. A diktálás így is működik, csak lassabban.",
   "notice.toggleOnly": "Ez az asztali környezet csak a diktálóbillentyű lenyomását jelzi, a felengedését nem. A diktálás indításához nyomja meg egyszer, a leállításához még egyszer.",

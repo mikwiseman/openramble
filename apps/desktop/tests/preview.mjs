@@ -16,7 +16,8 @@
 //             &started=1             a first run that got past its welcome
 //             &microphone=off        ready (default), off (Windows' switch),
 //                                    missing; Open Settings turns it on
-//             &notices=notice.clipboardOnly,notice.slowProcessor
+//             &notices=notice.clipboardOnly,notice.slowProcessor,
+//                      notice.keyStopped
 //             &nokey=1               a session that cannot watch a key
 //                                    (Wayland: notice.noKey comes with it)
 //             &stall=1               a download that stops arriving halfway
@@ -177,8 +178,8 @@ function standIn(languages, tables, manifestTotalBytes) {
   const blocks = {
     starting: { kind: "take", mark: "starting", elapsedMs: 0 },
     recording: { kind: "take", mark: "recording", elapsedMs: 7250 },
-    closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250 },
+    closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
     waiting: waiting(),
     waitingLong: waiting({
@@ -234,9 +235,9 @@ function standIn(languages, tables, manifestTotalBytes) {
     else if (["lost", "noNetwork", "needsUpdate"].includes(asked.get("devices"))) mine.problem = asked.get("devices");
     else if (asked.has("devices")) mine = { ...mine, adding: true, nearby: near, asking };
   }
-  let meetings = asked.has("empty")
   let playing = null;
   let stopped = null;
+  let meetings = asked.has("empty")
     ? []
     : [
         {
@@ -362,7 +363,6 @@ function standIn(languages, tables, manifestTotalBytes) {
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
-    make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
     recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
     play_recording: ({ id, from }) => {
       refused("error.play", "no speakers");
@@ -385,6 +385,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       clearInterval(playing);
       stopped?.();
     },
+    make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
     delete_meeting: ({ id }) => {
       refused("error.meeting", "Access is denied. (os error 5)");
       meetings = meetings.filter((row) => row.id !== id);
@@ -395,7 +396,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       : "~/.local/share/OpenRamble/Recordings"),
     open_meetings_folder: () => {},
     app_version: () => "0.56.1",
-    session_notices: () => [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
+    session_notices: () => [...window.__preview.notices],
     microphone: () => microphone,
     microphone_name: () => "USB-C Microphone",
     preferences: () => ({ ...prefs }),
@@ -583,7 +584,11 @@ function standIn(languages, tables, manifestTotalBytes) {
     else localStorage.removeItem("openramble.onboardingStep");
   } catch {}
 
-  window.__preview = { emit, fits: null };
+  window.__preview = {
+    emit,
+    fits: null,
+    notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
+  };
   window.__TAURI__ = {
     core: {
       invoke: async (command, values = {}) => {
