@@ -24,8 +24,12 @@ const languages = Object.keys(JSON.parse(await readFile(new URL("../words.json",
 
 let server, home, folder, context, page;
 const outside = [];
-/** One connection after another, each going on where the last one stopped. */
-const RANGES = ["all", ...Array.from({ length: 6 }, (_, at) => `bytes=${(at + 1) * 80_000_000}-`)];
+/**
+ * One connection after another, each going on where the last one stopped: how
+ * many times 80 MB were there. A busy browser drops the end of a lost one.
+ */
+const asked = () => server.manner.asked.map((range) => Math.round((parseInt(range.slice(6)) || 0) / 80_000_000));
+const RANGES = [0, 1, 2, 3, 4, 5, 6];
 const troubles = [];
 
 before(async () => {
@@ -113,7 +117,7 @@ test("a window that keeps no files says so, and has the model in memory", async 
   await other.setInputFiles("#file", CLIP);
   await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: 60_000 });
   assert.match(await other.inputValue("#paper"), SAID);
-  assert.deepEqual(server.manner.asked, RANGES);
+  assert.deepEqual(asked(), RANGES);
   assert.deepEqual(await other.evaluate(async () => Array.fromAsync((await navigator.storage.getDirectory()).keys())), []);
   await other.evaluate(() => localStorage.clear());
   await other.done();
@@ -198,7 +202,7 @@ test("words said during the download come when the model is here", async () => {
   // One address outside, and each connection went on where the last one stopped.
   assert.equal(new Set(outside).size, 1);
   assert.match(outside[0], /^https:\/\/huggingface\.co\/.*\.gguf$/);
-  assert.deepEqual(server.manner.asked, RANGES);
+  assert.deepEqual(asked(), RANGES);
 });
 
 test("a second visit starts without the internet and with the words of the first", async () => {

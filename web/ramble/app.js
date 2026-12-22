@@ -255,7 +255,6 @@ function keepForAnotherTry(take) {
   again.textContent = say.label("voice.retry");
   again.onclick = () => {
     row.remove();
-    if (stage === "stopped") bring();
     write(take);
   };
   row.append(text, again);
