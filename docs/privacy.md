@@ -96,4 +96,4 @@ Dictations, sound, the dictionary, the models and the optional Voice Lock profil
 
 Not published yet. The speech model (489 MB) and the text on the page are kept in this browser, for this site only. The text stays until you press Clear. Sound is never stored: it is in the tab's memory until its words are on the page, and closing the tab before that asks you first.
 
-Clearing the site's data in the browser removes the model and the text. Safari does it by itself after seven days in which you used Safari and did not open the page. The model then has to be downloaded again and the text is gone, so copy what you want to keep. A private window cannot keep the model, and nothing in it stays after you close it.
+Clearing the site's data in the browser removes the model and the text. Safari does it by itself after seven days in which you used Safari and did not open the page. The model then has to be downloaded again and the text is gone, so copy what you want to keep. A private window of Safari or Firefox cannot keep the model: it is held in the tab's memory and downloaded again on the next visit. Nothing stays after you close a private window.

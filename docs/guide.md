@@ -122,7 +122,7 @@ Ramble also runs inside a browser tab. It is not online yet, so you [build it yo
 - The speech model (489 MB) is downloaded once and kept in this browser.
 - The text stays on the page until you press Clear. The sound is not stored.
 - Safari deletes what a site has kept after seven days in which you used Safari and did not open the page. Then the model has to be downloaded again and the text is gone, so copy what you want to keep.
-- A private window cannot keep the model. Use a normal one.
+- A private window may not be able to keep the model. The page then says so, holds the model as long as the tab is open, and downloads it again on the next visit.
 - On a phone, use the app.
 
 [What it keeps and where](privacy.md#in-the-browser)
