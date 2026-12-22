@@ -215,14 +215,6 @@ impl Runner {
         }
     }
 
-    /// Type a Voice-Lock-suppressed dictation anyway when the user asks for it.
-    pub fn type_suppressed_anyway(&self) {
-        match self.dictation.type_suppressed_anyway(inject::target()) {
-            Some(ending) => self.block.show(Block::Ending { ending }),
-            None => self.show_waiting(false),
-        }
-    }
-
     /// A new take over words that wait. They leave the block first; if they
     /// cannot, because nothing else holds them, the take does not start.
     fn begin_over_waiting_words(&self, pressed_at: Instant) {
@@ -299,7 +291,6 @@ fn report(outcome: &Outcome) {
         | Outcome::SilentInput
         | Outcome::TakenBack
         | Outcome::NothingToInsert
-        | Outcome::VaultMissed
         | Outcome::VoiceLocked => {}
         Outcome::Truncated => {
             eprintln!("The recording reached the ten-minute limit and was cut short.")

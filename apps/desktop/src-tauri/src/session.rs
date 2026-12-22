@@ -21,8 +21,8 @@ pub enum Outcome {
     /// its own). Nothing was inserted, and the take is in History with what was
     /// heard. Worth saying, but not as a failure.
     TakenBack,
-    /// The same, where History keeps nothing: Ghost Mode, or History off. All
-    /// there is to say is that nothing was inserted.
+    /// The same, where History is off. All there is to say is that nothing was
+    /// inserted.
     NothingToInsert,
     /// Pause-only Voice Lock suppressed another speaker's voice. Nothing was
     /// inserted; the take is archived in History so nothing is silently lost.
@@ -33,8 +33,6 @@ pub enum Outcome {
     /// The text was inserted, but the recording had hit the ceiling and was cut
     /// short. Worth saying, because the person's last words are missing.
     Truncated,
-    /// The text was inserted, but its note did not reach the Markdown vault.
-    VaultMissed,
     /// The words were recognized and could not be put into the other
     /// application. They wait on the take block, in full, with the reason.
     ///
@@ -83,7 +81,6 @@ mod tests {
         assert_ne!(Outcome::DroppedSilently, Outcome::TakenBack);
         assert_ne!(Outcome::TakenBack, Outcome::VoiceLocked);
         assert_ne!(Outcome::TakenBack, Outcome::NothingToInsert);
-        assert_ne!(Outcome::Inserted, Outcome::VaultMissed);
         assert_ne!(Outcome::Inserted, Outcome::WordsWait);
         assert_ne!(Outcome::Failed("a".into()), Outcome::Failed("b".into()));
     }

@@ -1,17 +1,19 @@
-//! Offline hybrid recall engine for OpenRamble rambles and meetings.
+//! The search over everything that was said, on this device alone.
 //!
-//! Pure, zero-I/O, zero-network Rust crate combining:
-//! - BM25 lexical scoring with Unicode tokenization & prefix matching, and
-//! - Deterministic hashed character + word n-gram semantic vector cosine
-//!   similarity working identically in English, Russian, German, Hebrew, and
-//!   Greek with zero external model downloads.
+//! [`find`] is what the apps call. Beneath it, [`RecallIndex`] ranks passages
+//! by the words they share with the query and by how alike they look, so that
+//! inflected forms and compound words are found in every language with no
+//! model to download.
 
+pub mod find;
 pub mod semantic;
 pub mod tokenize;
 
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
+
+pub use crate::find::{find, Found, Hit};
 
 use crate::semantic::{cosine_similarity, embed_tokens, SemanticVector};
 use crate::tokenize::tokenize;
@@ -54,73 +56,22 @@ pub struct RecallDocument {
     pub tags: Vec<String>,
 }
 
-/// One ranked passage citation with exact `[mm:ss]` audio coordinates.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Citation {
+/// One passage that resembles the query.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Passage {
     pub document_id: String,
-    pub document_title: String,
+    /// Where it begins in the sound, or 0 where that is not known.
     pub t0_ms: u64,
-    pub t1_ms: u64,
-    pub timestamp_label: String,
     pub snippet: String,
     pub score: f32,
     pub lexical_score: f32,
     pub semantic_score: f32,
 }
 
-/// Query parameters for [`RecallIndex::search`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RecallQuery {
-    pub text: String,
-    pub limit: usize,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind_filter: Option<DocumentKind>,
-}
-
-impl RecallQuery {
-    pub fn new(text: impl Into<String>) -> Self {
-        Self {
-            text: text.into(),
-            limit: 5,
-            kind_filter: None,
-        }
-    }
-
-    pub fn with_limit(mut self, limit: usize) -> Self {
-        self.limit = limit;
-        self
-    }
-
-    pub fn with_kind(mut self, kind: DocumentKind) -> Self {
-        self.kind_filter = Some(kind);
-        self
-    }
-}
-
-/// Synthesized answer and ranked audio-cited passages.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct RecallResponse {
-    pub query: String,
-    pub answer: String,
-    pub citations: Vec<Citation>,
-    pub matched_documents: usize,
-}
-
-/// Format a millisecond offset as an exact `[mm:ss]` audio citation chip.
-pub fn format_timestamp_ms(ms: u64) -> String {
-    let total_secs = ms / 1_000;
-    let mins = total_secs / 60;
-    let secs = total_secs % 60;
-    format!("[{mins:02}:{secs:02}]")
-}
-
 #[derive(Debug, Clone)]
 struct IndexedPassage {
     document_id: String,
-    document_title: String,
-    kind: DocumentKind,
     t0_ms: u64,
-    t1_ms: u64,
     snippet: String,
     tokens: Vec<String>,
     term_freqs: HashMap<String, usize>,
@@ -132,8 +83,9 @@ fn ends_sentence(word: &str) -> bool {
     trimmed.ends_with(['.', '!', '?', '…', '\n'])
 }
 
-fn build_passages(doc: &RecallDocument) -> Vec<IndexedPassage> {
-    let mut raw_chunks: Vec<(String, u64, u64)> = Vec::new();
+/// The sentences of a document with where each begins in its sound.
+pub(crate) fn passages(doc: &RecallDocument) -> Vec<(String, u64)> {
+    let mut raw_chunks: Vec<(String, u64)> = Vec::new();
 
     if !doc.words.is_empty() {
         let mut start = 0usize;
@@ -150,8 +102,7 @@ fn build_passages(doc: &RecallDocument) -> Vec<IndexedPassage> {
                     .join(" ");
                 if !snippet.is_empty() {
                     let t0 = slice.first().map(|s| s.t0_ms).unwrap_or(0);
-                    let t1 = slice.last().map(|s| s.t1_ms).unwrap_or(t0);
-                    raw_chunks.push((snippet, t0, t1));
+                    raw_chunks.push((snippet, t0));
                 }
                 start = i + 1;
             }
@@ -159,15 +110,18 @@ fn build_passages(doc: &RecallDocument) -> Vec<IndexedPassage> {
     } else {
         for sentence in split_plain_sentences(&doc.text) {
             if !sentence.is_empty() {
-                raw_chunks.push((sentence, 0, 0));
+                raw_chunks.push((sentence, 0));
             }
         }
     }
 
     if raw_chunks.is_empty() && !doc.text.trim().is_empty() {
-        raw_chunks.push((doc.text.trim().to_string(), 0, 0));
+        raw_chunks.push((doc.text.trim().to_string(), 0));
     }
+    raw_chunks
+}
 
+fn build_passages(doc: &RecallDocument) -> Vec<IndexedPassage> {
     // Include title/tags/speaker tokens in the searchable representation so
     // queries referencing a meeting title or tag match its passages too.
     let mut meta_tokens = tokenize(&doc.title);
@@ -178,9 +132,9 @@ fn build_passages(doc: &RecallDocument) -> Vec<IndexedPassage> {
         meta_tokens.extend(tokenize(tag));
     }
 
-    raw_chunks
+    passages(doc)
         .into_iter()
-        .map(|(snippet, t0_ms, t1_ms)| {
+        .map(|(snippet, t0_ms)| {
             let mut tokens = tokenize(&snippet);
             let mut search_tokens = tokens.clone();
             search_tokens.extend(meta_tokens.iter().cloned());
@@ -193,10 +147,7 @@ fn build_passages(doc: &RecallDocument) -> Vec<IndexedPassage> {
             let vector = embed_tokens(&tokens);
             IndexedPassage {
                 document_id: doc.id.clone(),
-                document_title: doc.title.clone(),
-                kind: doc.kind,
                 t0_ms,
-                t1_ms,
                 snippet,
                 tokens: search_tokens,
                 term_freqs,
@@ -247,6 +198,10 @@ impl RecallIndex {
         self.documents.is_empty()
     }
 
+    pub fn document(&self, id: &str) -> Option<&RecallDocument> {
+        self.documents.iter().find(|document| document.id == id)
+    }
+
     /// Insert or replace a document by ID.
     pub fn upsert(&mut self, doc: RecallDocument) {
         self.remove(&doc.id);
@@ -263,30 +218,12 @@ impl RecallIndex {
         self.documents.len() != before
     }
 
-    /// Search indexed passages with hybrid BM25 + semantic scoring and answer synthesis.
-    pub fn search(&self, query: &RecallQuery) -> RecallResponse {
-        let query_tokens = tokenize(&query.text);
-        if query_tokens.is_empty() || query.limit == 0 {
-            return RecallResponse {
-                query: query.text.clone(),
-                answer: String::new(),
-                citations: Vec::new(),
-                matched_documents: 0,
-            };
-        }
-
-        let candidates: Vec<&IndexedPassage> = self
-            .passages
-            .iter()
-            .filter(|p| query.kind_filter.is_none_or(|k| p.kind == k))
-            .collect();
-        if candidates.is_empty() {
-            return RecallResponse {
-                query: query.text.clone(),
-                answer: String::new(),
-                citations: Vec::new(),
-                matched_documents: 0,
-            };
+    /// The passages that resemble `query` most, best first.
+    pub fn search(&self, query: &str, limit: usize) -> Vec<Passage> {
+        let query_tokens = tokenize(query);
+        let candidates = &self.passages;
+        if query_tokens.is_empty() || candidates.is_empty() {
+            return Vec::new();
         }
 
         let n_docs = candidates.len() as f32;
@@ -329,9 +266,9 @@ impl RecallIndex {
         }
 
         let query_vec = embed_tokens(&query_tokens);
-        let mut scored: Vec<Citation> = Vec::new();
+        let mut scored: Vec<Passage> = Vec::new();
 
-        for passage in &candidates {
+        for passage in candidates {
             let dl = passage.tokens.len().max(1) as f32;
             let mut bm25 = 0.0f32;
 
@@ -372,12 +309,9 @@ impl RecallIndex {
             let hybrid = 0.62 * bm25_norm + 0.38 * semantic;
 
             if (bm25 > 0.0 || semantic >= MIN_SEMANTIC_ONLY_SCORE) && hybrid >= MIN_HYBRID_SCORE {
-                scored.push(Citation {
+                scored.push(Passage {
                     document_id: passage.document_id.clone(),
-                    document_title: passage.document_title.clone(),
                     t0_ms: passage.t0_ms,
-                    t1_ms: passage.t1_ms,
-                    timestamp_label: format_timestamp_ms(passage.t0_ms),
                     snippet: passage.snippet.clone(),
                     score: hybrid,
                     lexical_score: bm25,
@@ -393,22 +327,8 @@ impl RecallIndex {
                 .then_with(|| a.t0_ms.cmp(&b.t0_ms))
         });
 
-        let matched_docs: HashSet<&str> = scored.iter().map(|c| c.document_id.as_str()).collect();
-        let matched_documents = matched_docs.len();
-        scored.truncate(query.limit);
-
-        let answer = synthesize_answer(&scored);
-        RecallResponse {
-            query: query.text.clone(),
-            answer,
-            citations: scored,
-            matched_documents,
-        }
-    }
-
-    /// Convenience helper for asking a natural-language question with a result limit.
-    pub fn ask(&self, query: &str, limit: usize) -> RecallResponse {
-        self.search(&RecallQuery::new(query).with_limit(limit))
+        scored.truncate(limit);
+        scored
     }
 }
 
@@ -416,48 +336,10 @@ fn common_prefix_chars(a: &str, b: &str) -> usize {
     a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count()
 }
 
-/// Synthesize a concise natural-language extractive answer with inline `[mm:ss]` chips.
-fn synthesize_answer(citations: &[Citation]) -> String {
-    if citations.is_empty() {
-        return String::new();
-    }
-    let mut parts = Vec::new();
-    let mut seen_snippets = HashSet::new();
-    for citation in citations.iter().take(3) {
-        let trimmed = citation.snippet.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let norm = trimmed.to_lowercase();
-        if !seen_snippets.insert(norm) {
-            continue;
-        }
-        let body = trimmed.trim_end_matches(['.', '!', '?']);
-        let punct = if trimmed.ends_with('?') {
-            '?'
-        } else if trimmed.ends_with('!') {
-            '!'
-        } else {
-            '.'
-        };
-        parts.push(format!("{body} {}{punct}", citation.timestamp_label));
-    }
-    parts.join(" ")
-}
-
-/// JSON helper for FFI and CLI integrations: index `documents_json` and answer `query`.
-pub fn query_json(
-    documents_json: &str,
-    query: &str,
-    limit: usize,
-) -> Result<String, serde_json::Error> {
-    let docs: Vec<RecallDocument> = serde_json::from_str(documents_json)?;
-    let mut index = RecallIndex::new();
-    for doc in docs {
-        index.upsert(doc);
-    }
-    let response = index.ask(query, limit);
-    serde_json::to_string(&response)
+/// [`find`] over documents given as JSON, with what it found as JSON.
+pub fn find_json(documents_json: &str, query: &str) -> Result<String, serde_json::Error> {
+    let documents: Vec<RecallDocument> = serde_json::from_str(documents_json)?;
+    serde_json::to_string(&find(documents, query))
 }
 
 #[cfg(test)]
@@ -476,67 +358,6 @@ mod tests {
                 }
             })
             .collect()
-    }
-
-    #[test]
-    fn formats_exact_mm_ss_citation_chips() {
-        assert_eq!(format_timestamp_ms(0), "[00:00]");
-        assert_eq!(format_timestamp_ms(65_000), "[01:05]");
-        assert_eq!(format_timestamp_ms(754_999), "[12:34]");
-    }
-
-    #[test]
-    fn retrieves_exact_timestamped_passages_and_synthesizes_answer() {
-        let mut index = RecallIndex::new();
-        let intro = timed_words(
-            0,
-            400,
-            "Good morning everyone, thanks for joining the sprint sync.",
-        );
-        let decision = timed_words(
-            72_000,
-            400,
-            "We decided to launch the offline WebGPU build on Friday morning.",
-        );
-        let mut all_words = intro;
-        all_words.extend(decision);
-
-        index.upsert(RecallDocument {
-            id: "meet-1".into(),
-            title: "Sprint Sync".into(),
-            kind: DocumentKind::Meeting,
-            created_at_ms: 1_700_000_000_000,
-            text: "Good morning everyone, thanks for joining the sprint sync. We decided to launch the offline WebGPU build on Friday morning.".into(),
-            words: all_words,
-            speaker: Some("Mik".into()),
-            tags: vec!["release".into()],
-        });
-
-        index.upsert(RecallDocument {
-            id: "ramble-2".into(),
-            title: "Grocery List".into(),
-            kind: DocumentKind::Ramble,
-            created_at_ms: 1_700_000_100_000,
-            text: "Buy oat milk, fresh berries, and espresso beans on the way home.".into(),
-            words: timed_words(
-                5_000,
-                300,
-                "Buy oat milk, fresh berries, and espresso beans on the way home.",
-            ),
-            speaker: None,
-            tags: vec!["personal".into()],
-        });
-
-        let response = index.ask("When do we launch the WebGPU build?", 3);
-        assert_eq!(response.matched_documents, 1);
-        assert!(!response.citations.is_empty());
-        let top = &response.citations[0];
-        assert_eq!(top.document_id, "meet-1");
-        assert_eq!(top.t0_ms, 72_000);
-        assert_eq!(top.timestamp_label, "[01:12]");
-        assert!(top.snippet.contains("Friday morning"));
-        assert!(response.answer.contains("[01:12]"));
-        assert!(response.answer.contains("WebGPU"));
     }
 
     #[test]
@@ -610,28 +431,28 @@ mod tests {
         });
 
         // Inflected Russian query ("локальное распознавание")
-        let ru = index.ask("локальное распознавание бюджет", 2);
-        assert_eq!(ru.citations[0].document_id, "ru-1");
-        assert_eq!(ru.citations[0].timestamp_label, "[00:30]");
+        let ru = index.search("локальное распознавание бюджет", 2);
+        assert_eq!(ru[0].document_id, "ru-1");
+        assert_eq!(ru[0].t0_ms, 30_000);
 
         // German query without umlaut ("Datenschutzprufung Sprachverarbeitung")
-        let de = index.ask("Datenschutzprufung Sprachverarbeitung", 2);
-        assert_eq!(de.citations[0].document_id, "de-1");
-        assert_eq!(de.citations[0].timestamp_label, "[01:30]");
+        let de = index.search("Datenschutzprufung Sprachverarbeitung", 2);
+        assert_eq!(de[0].document_id, "de-1");
+        assert_eq!(de[0].t0_ms, 90_000);
 
         // Hebrew query
-        let he = index.ask("הקלטות מקומי מכשיר", 2);
-        assert_eq!(he.citations[0].document_id, "he-1");
-        assert_eq!(he.citations[0].timestamp_label, "[00:45]");
+        let he = index.search("הקלטות מקומי מכשיר", 2);
+        assert_eq!(he[0].document_id, "he-1");
+        assert_eq!(he[0].t0_ms, 45_000);
 
         // Greek query without tonos accents
-        let el = index.ask("τοπικη αναγνωριση φωνης διαδικτυο", 2);
-        assert_eq!(el.citations[0].document_id, "el-1");
-        assert_eq!(el.citations[0].timestamp_label, "[02:00]");
+        let el = index.search("τοπικη αναγνωριση φωνης διαδικτυο", 2);
+        assert_eq!(el[0].document_id, "el-1");
+        assert_eq!(el[0].t0_ms, 120_000);
     }
 
     #[test]
-    fn unrelated_query_returns_empty_citations_and_kind_filter_isolates_meetings() {
+    fn a_query_about_nothing_that_was_said_finds_nothing() {
         let mut index = RecallIndex::new();
         index.upsert(RecallDocument {
             id: "r1".into(),
@@ -643,49 +464,30 @@ mod tests {
             speaker: None,
             tags: vec![],
         });
-
-        let miss = index.ask("quantum superconductivity tokamak", 5);
-        assert!(miss.citations.is_empty());
-        assert_eq!(miss.matched_documents, 0);
-
-        let filtered =
-            index.search(&RecallQuery::new("coffee beans").with_kind(DocumentKind::Meeting));
-        assert!(filtered.citations.is_empty());
+        assert_eq!(index.search("quantum superconductivity tokamak", 5), []);
     }
 
     #[test]
-    fn upsert_replaces_existing_document_and_query_json_round_trips() {
-        let mut index = RecallIndex::new();
-        let doc = RecallDocument {
-            id: "doc-1".into(),
-            title: "Plan".into(),
-            kind: DocumentKind::Ramble,
-            created_at_ms: 10,
-            text: "Initial budget is ten thousand.".into(),
-            words: timed_words(10_000, 300, "Initial budget is ten thousand."),
-            speaker: None,
-            tags: vec![],
-        };
-        index.upsert(doc.clone());
-        assert_eq!(index.len(), 1);
-
-        let mut updated = doc;
-        updated.text = "Revised budget is twenty thousand.".into();
-        updated.words = timed_words(20_000, 300, "Revised budget is twenty thousand.");
-        index.upsert(updated.clone());
-        assert_eq!(index.len(), 1);
-
-        let res = index.ask("budget", 3);
-        assert_eq!(res.citations[0].timestamp_label, "[00:20]");
-        assert!(res.citations[0].snippet.contains("twenty thousand"));
-
-        let json_in = serde_json::to_string(&vec![updated]).unwrap();
-        let json_out = query_json(&json_in, "budget", 2).unwrap();
-        let parsed: RecallResponse = serde_json::from_str(&json_out).unwrap();
-        assert_eq!(parsed.citations.len(), 1);
-        assert_eq!(parsed.citations[0].document_id, "doc-1");
-
-        assert!(index.remove("doc-1"));
-        assert!(index.is_empty());
+    fn documents_and_results_travel_as_json() {
+        let document = serde_json::json!([{
+            "id": "doc-1",
+            "title": "",
+            "kind": "ramble",
+            "created_at_ms": 10,
+            "text": "The budget is ten thousand.",
+        }]);
+        let found = find_json(&document.to_string(), "budget").unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&found).unwrap(),
+            serde_json::json!({
+                "exact": [{
+                    "id": "doc-1",
+                    "kind": "ramble",
+                    "snippet": "The budget is ten thousand.",
+                    "startMs": null,
+                }],
+                "related": [],
+            })
+        );
     }
 }

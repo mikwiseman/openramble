@@ -6,17 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
-[features]
-# Reading the binary packs the Mac and iPhone write. Off unless asked for, so
-# the apps that never open one do not carry the unpacker.
-orpk = ["dep:miniz_oxide"]
-
 [dependencies]
-miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"], optional = true }
 ramble-model = { path = "../ramble-model" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.11"
 
 [dev-dependencies]
 tempfile = "3"
