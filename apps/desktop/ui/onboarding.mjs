@@ -97,7 +97,6 @@ export function footnote(step, c) {
 export function downloadLine(c) {
   if (c.model.downloading) return { kind: "downloading", id: "voice.downloading" };
   if (c.model.problem) return { kind: "problem", id: "voice.retry" };
-  if (modelUsable(c.model)) return { kind: "ready", id: "voice.ready" };
   return null;
 }
 
@@ -130,7 +129,7 @@ export function trialShows({ phase, succeeded }) {
     case "waiting":
       return { sign: "need", label: "take.notPasted" };
     default:
-      return succeeded ? { sign: "done", label: "try.works" } : { sign: null, label: "try.label" };
+      return succeeded ? { sign: "done", label: "ready.title" } : { sign: null, label: "try.label" };
   }
 }
 
