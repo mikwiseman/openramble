@@ -424,6 +424,16 @@ impl Engine {
         recognizer.set_token_reward(reward);
     }
 
+    /// Whether English that came out without commas, full stops and capitals
+    /// gets them (on by default). Off is for measuring.
+    pub fn set_marks(&self, enabled: bool) {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.set_marks(enabled);
+    }
+
     /// Attaches (or detaches when `lm` is `None` or `weight <= 0`) a CompactBPELM
     /// for mass-preserving non-blank LM re-ranking in beam mode (`beam_width >= 2`).
     pub fn set_bpe_lm(&self, lm: Option<&BpeLm>, weight: f32, token_bonus: f32) {
