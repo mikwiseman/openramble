@@ -11,6 +11,8 @@ public struct DictationActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable, Sendable {
         public enum Stage: String, Codable, Hashable, Sendable {
             case listening
+            /// The recording waits for the person to go on.
+            case paused
             case writing
             case written
             case failed
@@ -19,7 +21,7 @@ public struct DictationActivityAttributes: ActivityAttributes {
         public var stage: Stage
         /// When recording began, so the system can count the time itself.
         public var startedAt: Date
-        /// Seconds recorded, once recording has stopped.
+        /// Seconds recorded, once recording has stopped or paused.
         public var duration: TimeInterval?
         /// How many words were written.
         public var wordCount: Int?

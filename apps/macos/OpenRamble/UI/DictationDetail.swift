@@ -63,18 +63,11 @@ struct DictationDetail: View {
                         role: readingRole,
                         occurrenceSource: entry.text,
                         hasAudio: state.historyAudioURL(for: entry) != nil,
+                        languages: { state.dictationLanguages + [entry.language].compactMap { $0 } },
                         onPlaySlice: { wordIndex in
                             playWordSlice(wordIndex: wordIndex)
                         },
-                        onCommit: { wordIndex, spoken, written, replaceAll in
-                            state.fixWordInHistory(
-                                entry: entry,
-                                wordIndex: wordIndex,
-                                spoken: spoken,
-                                written: written,
-                                replaceAll: replaceAll
-                            )
-                        }
+                        onCommit: { state.fixWordInHistory(entry: entry, $0) }
                     )
                 }
 
@@ -126,25 +119,27 @@ struct DictationDetail: View {
         )
     }
 
-    private static let recipeChips: [(title: String, recipe: ShapeRecipe?)] = [
-        ("Original", nil),
-        ("Bullets", .bullets),
-        ("Tasks", .actionItems),
-        ("Spec", .spec),
-        ("Email", .email),
-        ("Post", .post),
-        ("Shorten", .shorten),
-    ]
+    private static var recipeChips: [(title: String, recipe: ShapeRecipe?)] {
+        [
+            (L10n.tr("Original"), nil),
+            (L10n.tr("Bullets"), .bullets),
+            (L10n.tr("Tasks"), .actionItems),
+            (L10n.tr("Spec"), .spec),
+            (L10n.tr("Email"), .email),
+            (L10n.tr("Post"), .post),
+            (L10n.tr("Shorten"), .shorten),
+        ]
+    }
 
     private var shapeRecipeBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(Self.recipeChips, id: \.title) { chip in
+                ForEach(Self.recipeChips, id: \.recipe) { chip in
                     let isSelected = activeRecipe == chip.recipe
                     Button {
                         state.shapeHistoryEntry(entry, recipe: chip.recipe)
                     } label: {
-                        Text(L10n.tr(chip.title))
+                        Text(chip.title)
                             .bauspiel(Bauspiel.Typography.meta, weight: isSelected ? .semibold : .medium)
                             .foregroundStyle(isSelected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
                             .padding(.horizontal, 10)
@@ -167,14 +162,14 @@ struct DictationDetail: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.tr("Shape It recipes"))
+        .accessibilityLabel(L10n.tr("Rewrite this dictation"))
     }
 
     private func translatedCard(_ translated: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 LabelText(
-                    L10n.tr("Translated (%@)", state.translateTargetLanguage.uppercased()),
+                    L10n.tr("Translation (%@)", state.translateTargetLanguage.uppercased()),
                     role: Bauspiel.Typography.smallLabel
                 )
                 .foregroundStyle(Bauspiel.Palette.secondary)
@@ -215,7 +210,7 @@ struct DictationDetail: View {
                 }
                 .buttonStyle(SoftButtonStyle())
                 .disabled(state.dictationState != .idle)
-                .help(L10n.tr("Append another spoken segment onto this take"))
+                .help(L10n.tr("Add to this dictation by speaking"))
             }
 
             if !entry.text.isEmpty {
@@ -239,7 +234,7 @@ struct DictationDetail: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help(L10n.tr("Translate locally on this Mac"))
+                .help(L10n.tr("Translate on this Mac"))
             }
 
             keepButton
@@ -261,7 +256,7 @@ struct DictationDetail: View {
         guard let audioURL = state.historyAudioURL(for: entry) else { return }
         let duration = entry.durationSeconds ?? DictationHistoryStore.wavDurationSeconds(at: audioURL)
         let range: Range<TimeInterval>
-        if let stored = entry.words, !stored.isEmpty {
+        if let stored = state.historyWords(for: entry), !stored.isEmpty {
             let tokens = WordFix.tokens(in: entry.text)
             let target = tokens.indices.contains(wordIndex)
                 ? WordFix.stripPunctuation(tokens[wordIndex].text).core.lowercased()

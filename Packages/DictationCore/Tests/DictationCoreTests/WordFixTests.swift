@@ -72,4 +72,16 @@ final class WordFixTests: XCTestCase {
         XCTAssertEqual(tokens.map(\.text), ["Hello,", "world!", "Next", "line."])
         XCTAssertEqual(tokens.map(\.index), [0, 1, 2, 3])
     }
+
+    /// A fix starts out as a rule for later dictations only when the word that
+    /// was heard is no word at all. "their" to "there" is a fix of one sentence.
+    func testOnlyATermStartsAsARule() {
+        XCTAssertTrue(WordFix.teachesByDefault(heard: "постгерз", written: "Postgres", heardIsOrdinary: false))
+        XCTAssertTrue(WordFix.teachesByDefault(heard: "githab", written: "GitHub", heardIsOrdinary: false))
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "their", written: "there", heardIsOrdinary: true))
+        XCTAssertTrue(WordFix.teachesByDefault(heard: "Rambel", written: "Ramble", heardIsOrdinary: false))
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "swift", written: "SwiftUI", heardIsOrdinary: true))
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "githab", written: "githab", heardIsOrdinary: false))
+        XCTAssertFalse(WordFix.teachesByDefault(heard: "githab", written: " ", heardIsOrdinary: false))
+    }
 }

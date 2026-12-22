@@ -197,7 +197,7 @@ struct RecordingDetail: View {
                 }
                 .buttonStyle(SoftButtonStyle())
                 .keyboardShortcut("m", modifiers: [.control, .command])
-                .help(L10n.tr("Drop a Moment Flag at the current playback time (⌃⌘M)"))
+                .help(L10n.tr("Flag this moment (⌃⌘M)"))
 
                 if !flags.isEmpty {
                     Button {
@@ -207,7 +207,7 @@ struct RecordingDetail: View {
                             Circle()
                                 .fill(Bauspiel.Palette.live)
                                 .frame(width: 6, height: 6)
-                            Text(L10n.tr("Flagged (%@)", String(describing: flags.count)))
+                            Text(L10n.tr("Flags (%@)", String(describing: flags.count)))
                                 .bauspiel(Bauspiel.Typography.meta, weight: showFlaggedOnly ? .semibold : .medium)
                         }
                         .foregroundStyle(showFlaggedOnly ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
@@ -219,7 +219,7 @@ struct RecordingDetail: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .help(L10n.tr("Filter transcript to flagged moments"))
+                    .help(L10n.tr("Show only what was said near the flags"))
                 }
 
                 Button {
@@ -234,7 +234,7 @@ struct RecordingDetail: View {
                     )
                 }
                 .buttonStyle(SoftButtonStyle())
-                .help(L10n.tr("Open the hybrid meeting notepad and blend notes with Moment Flags"))
+                .help(L10n.tr("Write notes while you listen"))
 
                 if state.diarizationModelState.isReady,
                    !state.transcript(for: recording.id).isEmpty,
@@ -524,23 +524,19 @@ struct RecordingDetail: View {
                                 let slice = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
                                 player.playSlice(range: slice)
                             },
-                            onFixWord: { utterance, wordIndex, spoken, written, replaceAll in
+                            wordLanguages: { state.dictationLanguages },
+                            onFixWord: { utterance, correction in
                                 state.fixWordInRecording(
-                                    recordingID: recording.id,
-                                    utteranceID: utterance.id,
-                                    wordIndex: wordIndex,
-                                    spoken: spoken,
-                                    written: written,
-                                    replaceAll: replaceAll
+                                    recordingID: recording.id, utteranceID: utterance.id, correction
                                 )
                             }
                         )
                     } else if showFlaggedOnly && !utterances.isEmpty {
                         VStack(spacing: 8) {
-                            Text(L10n.tr("No transcript segments match these Moment Flags yet."))
+                            Text(L10n.tr("No words near these flags yet."))
                                 .bauspiel(Bauspiel.Typography.body)
                                 .foregroundStyle(Bauspiel.Palette.grey)
-                            Button(L10n.tr("Show full transcript")) { showFlaggedOnly = false }
+                            Button(L10n.tr("Show the whole transcript")) { showFlaggedOnly = false }
                                 .buttonStyle(SoftButtonStyle())
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -592,7 +588,7 @@ struct RecordingDetail: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    LabelText(L10n.tr("Hybrid notepad"), role: Bauspiel.Typography.smallLabel)
+                    LabelText(L10n.tr("Notes"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.secondary)
                     Spacer()
                     Text(RecordingTime.clock(player.currentTime))
@@ -603,9 +599,9 @@ struct RecordingDetail: View {
 
                 HStack(spacing: 6) {
                     TextField(
-                        L10n.tr("Type a quick bullet…"),
+                        L10n.tr("Write a note…"),
                         text: $newBulletText,
-                        prompt: Text(L10n.tr("Type a quick bullet…"))
+                        prompt: Text(L10n.tr("Write a note…"))
                     )
                     .textFieldStyle(.roundedBorder)
                     .focused($noteInputFocused)
@@ -648,7 +644,7 @@ struct RecordingDetail: View {
 
                 if !flags.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        LabelText(L10n.tr("Moment Flags"), role: Bauspiel.Typography.smallLabel)
+                        LabelText(L10n.tr("Flags"), role: Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.secondary)
                         ForEach(flags) { flag in
                             HStack(spacing: 6) {
@@ -673,7 +669,7 @@ struct RecordingDetail: View {
                                         .foregroundStyle(Bauspiel.Palette.grey)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel(L10n.tr("Remove Moment Flag"))
+                                .accessibilityLabel(L10n.tr("Remove flag"))
                             }
                         }
                     }
@@ -682,7 +678,7 @@ struct RecordingDetail: View {
                 Button {
                     _ = state.blendMeetingNotes(for: recording.id)
                 } label: {
-                    ToolLabel(L10n.tr("Blend Notes + Flags"), symbol: "sparkles")
+                    ToolLabel(L10n.tr("Add what was said"), symbol: "sparkles")
                 }
                 .buttonStyle(InkButtonStyle())
                 .disabled(bullets.isEmpty && flags.isEmpty)
@@ -690,7 +686,7 @@ struct RecordingDetail: View {
                 if let blended, !blended.markdown.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            LabelText(L10n.tr("Blended notes"), role: Bauspiel.Typography.smallLabel)
+                            LabelText(L10n.tr("Notes with what was said"), role: Bauspiel.Typography.smallLabel)
                                 .foregroundStyle(Bauspiel.Palette.secondary)
                             Spacer()
                             Button {
@@ -846,10 +842,10 @@ struct LiveRecordingDetail: View {
                 if showsNotesPane, let live = state.liveRecording {
                     Rectangle().fill(Bauspiel.Palette.divider).frame(width: 1)
                     VStack(alignment: .leading, spacing: 10) {
-                        LabelText(L10n.tr("Live notes"), role: Bauspiel.Typography.smallLabel)
+                        LabelText(L10n.tr("Notes"), role: Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.secondary)
                         HStack(spacing: 6) {
-                            TextField(L10n.tr("Jot a bullet…"), text: $liveNoteDraft)
+                            TextField(L10n.tr("Write a note…"), text: $liveNoteDraft)
                                 .textFieldStyle(.roundedBorder)
                                 .onSubmit { commitLiveNote(live.id) }
                             Button(L10n.tr("Add")) { commitLiveNote(live.id) }

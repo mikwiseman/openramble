@@ -49,6 +49,12 @@ public struct CrashRecoveryDraft: Codable, Sendable, Equatable, Identifiable {
         self.status = status
     }
 
+    /// Neither words nor sound: nothing a person could get back from it.
+    public var isEmpty: Bool {
+        audioRelativePath == nil
+            && partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
@@ -146,6 +152,14 @@ public struct CrashRecoveryDraftStore: Sendable {
     public func removeAll() throws {
         guard FileManager.default.fileExists(atPath: indexURL.path) else { return }
         try FileManager.default.removeItem(at: indexURL)
+    }
+
+    /// Drafts with nothing in them, left by takes that ended without words.
+    public func removeEmpty() throws {
+        let drafts = loadAll()
+        let kept = drafts.filter { !$0.isEmpty }
+        guard kept.count != drafts.count else { return }
+        try persist(kept)
     }
 
     public func prune(olderThan cutoff: Date) throws {

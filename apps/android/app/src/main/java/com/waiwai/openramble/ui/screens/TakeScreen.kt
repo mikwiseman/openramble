@@ -1,6 +1,7 @@
 package com.waiwai.openramble.ui.screens
 
 import android.content.Intent
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.OrdinaryWords
 import com.waiwai.openramble.model.ShapeItFormatter
 import com.waiwai.openramble.model.ShapeRecipe
 import com.waiwai.openramble.model.TakeState
@@ -76,6 +79,7 @@ import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
 import com.waiwai.openramble.ui.components.DangerButton
+import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
@@ -115,6 +119,11 @@ fun TakeScreen(
 
     DisposableEffect(Unit) {
         onDispose { player.stop() }
+    }
+    val activity = LocalActivity.current
+    DisposableEffect(takeId) {
+        // Turning the phone redraws the page and does not close it.
+        onDispose { if (activity?.isChangingConfigurations != true) dictation.closeTakePage(takeId) }
     }
 
     if (take == null) {
@@ -215,7 +224,9 @@ fun TakeScreen(
             .fillMaxSize()
             .background(palette.page)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            // The bars at the bottom too: the word fix is typed there.
+            .imePadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top bar: Back + metadata + Edit/Done
@@ -240,7 +251,8 @@ fun TakeScreen(
                         .weight(1f)
                         .padding(horizontal = 8.dp),
                 ) {
-                    val segSuffix = if (take.segmentCount > 1) " · ${take.segmentCount} clips" else ""
+                    val segSuffix =
+                        if (take.segmentCount > 1) " · ${stringResource(R.string.take_parts, take.segmentCount)}" else ""
                     Text(
                         text = Wording.takeMeta(context, take) + segSuffix,
                         style = Bauspiel.Typography.meta.textStyle(),
@@ -249,7 +261,7 @@ fun TakeScreen(
                 }
                 if (take.hasWords && !editing) {
                     SoftButton(
-                        text = "Continue",
+                        text = stringResource(R.string.action_continue),
                         onClick = {
                             player.stop()
                             onContinueTake(take.id)
@@ -302,7 +314,7 @@ fun TakeScreen(
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                         ) {
                             Text(
-                                text = recipe.label,
+                                text = stringResource(Wording.shapeRecipe(recipe)),
                                 style = Bauspiel.Typography.smallLabel.textStyle(),
                                 color = if (active) palette.onInk else palette.ink,
                             )
@@ -317,7 +329,6 @@ fun TakeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .imePadding()
                     .verticalScroll(rememberScrollState()),
             ) {
                 Column(
@@ -363,7 +374,7 @@ fun TakeScreen(
                     )
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "Shaped locally · Original clean verbatim stays untouched",
+                        text = stringResource(R.string.shape_note),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
@@ -406,7 +417,7 @@ fun TakeScreen(
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Tap any word to hear it & teach spelling",
+                        text = stringResource(R.string.take_tap_word_hint),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
@@ -434,7 +445,7 @@ fun TakeScreen(
                                             .background(palette.live, CircleShape),
                                     )
                                     Text(
-                                        text = "${flag.timestampLabel()} ${flag.cleanLabel ?: "Flag"}",
+                                        text = "${flag.timestampLabel()} ${flag.cleanLabel ?: stringResource(R.string.moment_flag)}",
                                         style = Bauspiel.Typography.meta.textStyle(),
                                         color = palette.live,
                                     )
@@ -488,9 +499,11 @@ fun TakeScreen(
                 val activeWordIdx = selectedWordIndex
                 val activeWord = activeWordIdx?.let { take.words.getOrNull(it) }
                 if (activeWord != null && audioFile != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    // A rule for an ordinary word would rewrite it in every later dictation too.
+                    var always by remember(take.id, activeWordIdx) {
+                        mutableStateOf(!OrdinaryWords.contains(TapWordFixer.splitPunctuation(activeWord.text).second))
+                    }
+                    Column(
                         modifier = Modifier
                             .widthIn(max = 560.dp)
                             .fillMaxWidth()
@@ -499,32 +512,53 @@ fun TakeScreen(
                             .border(1.dp, palette.divider, RoundedCornerShape(18.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        IconBlock(
-                            iconRes = R.drawable.bs_il_play,
-                            contentDesc = "Replay word slice",
-                            onClick = {
-                                val (s, e) = TapWordFixer.computeSliceWindow(activeWord, take.durationSec)
-                                player.playSlice(audioFile, s, e)
-                            },
-                        )
-                        FieldBlock(
-                            value = wordFixInput,
-                            onValueChange = { wordFixInput = it },
-                            placeholder = activeWord.text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        InkButton(
-                            text = "Fix",
-                            onClick = {
-                                dictation.fixTakeWord(take.id, activeWordIdx, wordFixInput)
-                                selectedWordIndex = null
-                            },
-                        )
-                        IconBlock(
-                            iconRes = R.drawable.bs_il_close,
-                            contentDesc = stringResource(R.string.action_cancel),
-                            onClick = { selectedWordIndex = null },
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            IconBlock(
+                                iconRes = R.drawable.bs_il_play,
+                                contentDesc = stringResource(R.string.action_play),
+                                onClick = {
+                                    val (s, e) = TapWordFixer.computeSliceWindow(activeWord, take.durationSec)
+                                    player.playSlice(audioFile, s, e)
+                                },
+                            )
+                            FieldBlock(
+                                value = wordFixInput,
+                                onValueChange = { wordFixInput = it },
+                                placeholder = activeWord.text,
+                                modifier = Modifier.weight(1f),
+                            )
+                            InkButton(
+                                text = stringResource(R.string.action_save),
+                                onClick = {
+                                    dictation.fixTakeWord(take.id, activeWordIdx, wordFixInput, always)
+                                    selectedWordIndex = null
+                                },
+                            )
+                            IconBlock(
+                                iconRes = R.drawable.bs_il_close,
+                                contentDesc = stringResource(R.string.action_cancel),
+                                onClick = { selectedWordIndex = null },
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(value = always, role = Role.Switch) { always = it }
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.word_fix_always),
+                                style = Bauspiel.Typography.body.textStyle(),
+                                color = palette.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            BauspielSwitch(checked = always)
+                        }
                     }
                 }
 

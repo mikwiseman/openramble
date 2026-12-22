@@ -131,7 +131,6 @@ fun RootScreen(
     var activeTab by rememberSaveable { mutableStateOf(HomeTab.DICTATE) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
-    val modelName = activeManifest.displayName
     val modelMegabytes = DownloadPace.megabytes(activeManifest.totalBytes + container.modelSetup.speakerByteCount)
 
     val modelReady = modelPhase is ModelPhase.Ready
@@ -205,7 +204,7 @@ fun RootScreen(
             !modelReady -> {
                 if (setupGuideOpen) {
                     BackHandler { setupGuideOpen = false }
-                    GuideScreen(modelName, modelMegabytes, onClose = { setupGuideOpen = false })
+                    GuideScreen(modelMegabytes, onClose = { setupGuideOpen = false })
                 } else {
                     SetupScreen(
                         setup = container.modelSetup,
@@ -253,7 +252,11 @@ fun RootScreen(
                             screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
                         },
                         onOpenMicPermission = onOpenMicSettings,
-                        onOpenWalkMode = { screen = Screen.WalkMode },
+                        onOpenWalkMode = {
+                            // Only this tap starts the recording: the page itself can come back on its own.
+                            if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
+                            screen = Screen.WalkMode
+                        },
                         onOpenStats = { screen = Screen.Stats(returnToSettings = false) },
                     )
                     is Screen.TakeDetail -> TakeScreen(
@@ -293,7 +296,7 @@ fun RootScreen(
                                     onClick = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                                 )
                                 Text(
-                                    text = "Ramble Stats",
+                                    text = stringResource(R.string.stats_title),
                                     style = Bauspiel.Typography.title.textStyle(),
                                     color = palette.ink,
                                     modifier = Modifier.padding(start = 12.dp),
@@ -343,7 +346,6 @@ fun RootScreen(
                         onBack = { screen = Screen.Settings },
                     )
                     is Screen.Guide -> GuideScreen(
-                        modelName = modelName,
                         modelMegabytes = modelMegabytes,
                         onClose = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                     )

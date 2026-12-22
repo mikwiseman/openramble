@@ -44,6 +44,7 @@ data class SettingsState(
     val vaultTreeUri: String? = null,
     val vaultMode: VaultMode = VaultMode.ONE_FILE_PER_TAKE,
     val vaultAutoDropEnabled: Boolean = false,
+    val ghostMode: Boolean = false,
 )
 
 class AppSettings(context: Context) {
@@ -77,6 +78,7 @@ class AppSettings(context: Context) {
         vaultTreeUri = prefs.getString(KEY_VAULT_TREE_URI, null),
         vaultMode = VaultMode.fromKey(prefs.getString(KEY_VAULT_MODE, null)),
         vaultAutoDropEnabled = prefs.getBoolean(KEY_VAULT_AUTO_DROP, false),
+        ghostMode = prefs.getBoolean(KEY_GHOST_MODE, false),
     )
 
     fun setOnboardingCompleted(done: Boolean) = update {
@@ -198,6 +200,12 @@ class AppSettings(context: Context) {
         it.copy(vaultAutoDropEnabled = enabled)
     }
 
+    /** Set through [GhostModeController], which every part of the app asks. */
+    fun setGhostMode(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_GHOST_MODE, enabled).apply()
+        it.copy(ghostMode = enabled)
+    }
+
     private fun update(block: (SettingsState) -> SettingsState) {
         _state.value = block(_state.value)
     }
@@ -226,5 +234,6 @@ class AppSettings(context: Context) {
         private const val KEY_VAULT_TREE_URI = "vault_tree_uri"
         private const val KEY_VAULT_MODE = "vault_mode"
         private const val KEY_VAULT_AUTO_DROP = "vault_auto_drop_enabled"
+        private const val KEY_GHOST_MODE = "ghost_mode"
     }
 }

@@ -12,6 +12,8 @@ import Observation
 @Observable
 final class TakeStore {
     private(set) var takes: [Take] = []
+    /// Told after every change to `takes`, whoever made it.
+    @ObservationIgnored var onChange: (() -> Void)?
     /// The last failure to save, shown to the person rather than swallowed.
     private(set) var saveFailure: String?
 
@@ -91,8 +93,19 @@ final class TakeStore {
 
     func update(_ take: Take) {
         guard let index = takes.firstIndex(where: { $0.id == take.id }) else { return }
-        takes[index] = take
+        takes[index] = Self.withoutOldShape(take, was: takes[index])
         save()
+    }
+
+    /// A shape is made of the words as they were then. When the words change
+    /// it goes, unless a new one came with them: the page and Copy would show
+    /// the old text and hide the new.
+    private static func withoutOldShape(_ take: Take, was before: Take) -> Take {
+        guard take.text != before.text, take.shapedText == before.shapedText else { return take }
+        var take = take
+        take.shapedText = nil
+        take.shapeRecipeID = nil
+        return take
     }
 
     /// Publish the merged take only when its index entry is durable.
@@ -102,13 +115,14 @@ final class TakeStore {
     func commitContinuation(_ take: Take, separating part: Take? = nil) throws {
         guard let index = takes.firstIndex(where: { $0.id == take.id }) else { throw CocoaError(.fileNoSuchFile) }
         var updated = takes
-        updated[index] = take
+        updated[index] = Self.withoutOldShape(take, was: takes[index])
         if let part {
             updated.append(part)
             updated.sort { $0.recordedAt < $1.recordedAt }
         }
         try persist(updated)
         takes = updated
+        onChange?()
     }
 
     func delete(_ id: Take.ID) {
@@ -125,15 +139,18 @@ final class TakeStore {
         save()
     }
 
-    /// Removes completed takes older than `maxAge` relative to `now`.
-    func prune(olderThan maxAge: TimeInterval, now: Date = .now) {
+    /// Removes completed takes older than `maxAge` relative to `now`, and says
+    /// which ones they were.
+    @discardableResult
+    func prune(olderThan maxAge: TimeInterval, now: Date = .now) -> Set<Take.ID> {
         let cutoff = now.addingTimeInterval(-maxAge)
         let expired = takes.filter { $0.state != .writing && $0.recordedAt < cutoff }
-        guard !expired.isEmpty else { return }
+        guard !expired.isEmpty else { return [] }
         let expiredIDs = Set(expired.map(\.id))
         for take in expired { removeFiles(for: take) }
         takes.removeAll { expiredIDs.contains($0.id) }
         save()
+        return expiredIDs
     }
 
     private func removeFiles(for take: Take) {
@@ -203,6 +220,7 @@ final class TakeStore {
         } catch {
             saveFailure = String(localized: "Your dictations could not be saved: \(error.localizedDescription)")
         }
+        onChange?()
     }
 }
 

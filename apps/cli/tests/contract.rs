@@ -573,9 +573,19 @@ impl Recognize for Slow {
     fn shutdown(self: Box<Self>) {}
 }
 
+/// An address nobody listens on, found without listening on it.
+///
+/// The tests beside this one start `ffmpeg`, and a child being started holds
+/// a copy of every open socket for a moment. A listener opened here to try
+/// the port would live on in it, keep the port from the server and take
+/// connections nobody answers. The ports are below the range the system
+/// picks from, so no other test is given one.
 fn free_address() -> String {
-    let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    probe.local_addr().unwrap().to_string()
+    let first = std::process::id() % 10_000;
+    (0..10_000)
+        .map(|step| format!("127.0.0.1:{}", 20_000 + (first + step) % 10_000))
+        .find(|address| TcpStream::connect(address).is_err())
+        .expect("a free port")
 }
 
 fn keys() -> Keys {

@@ -134,10 +134,15 @@ pub enum Ending {
     /// Voice Lock judged the dictation to be another voice. Nothing was typed;
     /// the user can click "Type it anyway".
     VoiceLocked,
-    /// The dictation failed to transcribe; the audio is kept on disk.
+    /// The dictation failed, and neither its words nor its sound are kept.
+    /// History has no row that could be recognized again later.
     Failed,
+    /// Cleanup took every word back, and History keeps nothing.
+    NothingToInsert,
     /// The recording reached the ten-minute limit and typed what was heard.
     Truncated,
+    /// The words landed, but their note did not reach the Markdown vault.
+    VaultMissed,
     /// The microphone gave nothing: it could not be opened, or it is muted,
     /// dead or held by another application.
     NoMicrophone,
@@ -151,8 +156,10 @@ impl Ending {
         match self {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
-            Ending::Kept => Duration::from_millis(1_500),
-            Ending::VoiceLocked | Ending::Failed | Ending::Truncated => Duration::from_secs(4),
+            Ending::Kept | Ending::NothingToInsert => Duration::from_millis(1_500),
+            Ending::VoiceLocked | Ending::Failed | Ending::Truncated | Ending::VaultMissed => {
+                Duration::from_secs(4)
+            }
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
@@ -230,11 +237,17 @@ impl Block {
             Outcome::TakenBack => Block::Ending {
                 ending: Ending::Kept,
             },
+            Outcome::NothingToInsert => Block::Ending {
+                ending: Ending::NothingToInsert,
+            },
             Outcome::VoiceLocked => Block::Ending {
                 ending: Ending::VoiceLocked,
             },
             Outcome::Truncated => Block::Ending {
                 ending: Ending::Truncated,
+            },
+            Outcome::VaultMissed => Block::Ending {
+                ending: Ending::VaultMissed,
             },
             Outcome::Failed(_) => Block::Ending {
                 ending: Ending::Failed,
@@ -321,7 +334,9 @@ impl Phase {
                 | Ending::Kept
                 | Ending::VoiceLocked
                 | Ending::Failed
-                | Ending::Truncated => Phase::Idle,
+                | Ending::NothingToInsert
+                | Ending::Truncated
+                | Ending::VaultMissed => Phase::Idle,
             },
         }
     }
@@ -491,7 +506,9 @@ mod tests {
             Ending::Kept,
             Ending::VoiceLocked,
             Ending::Failed,
+            Ending::NothingToInsert,
             Ending::Truncated,
+            Ending::VaultMissed,
             Ending::NoMicrophone,
             Ending::MicrophonePermission,
         ] {
@@ -502,7 +519,9 @@ mod tests {
                 | Ending::Kept
                 | Ending::VoiceLocked
                 | Ending::Failed
+                | Ending::NothingToInsert
                 | Ending::Truncated
+                | Ending::VaultMissed
                 | Ending::NoMicrophone
                 | Ending::MicrophonePermission => {}
             }
@@ -578,7 +597,9 @@ mod tests {
             Ending::Kept,
             Ending::VoiceLocked,
             Ending::Failed,
+            Ending::NothingToInsert,
             Ending::Truncated,
+            Ending::VaultMissed,
             Ending::NoMicrophone,
         ] {
             let (after, next) = Block::Ending { ending }.follows().expect("it leaves");
@@ -648,6 +669,18 @@ mod tests {
             Block::after(&Outcome::TakenBack, None, key),
             Block::Ending {
                 ending: Ending::Kept
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::NothingToInsert, None, key),
+            Block::Ending {
+                ending: Ending::NothingToInsert
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::VaultMissed, None, key),
+            Block::Ending {
+                ending: Ending::VaultMissed
             }
         );
         assert_eq!(

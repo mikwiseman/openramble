@@ -1,13 +1,16 @@
 package com.waiwai.openramble.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,11 +30,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.WalkState
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.textStyle
 
@@ -47,6 +55,9 @@ private val WalkInk = Color(0xFF141414)
 /**
  * Eyes-free OLED Pocket Walk Mode (#21): true OLED black canvas with 3 giant
  * Bauspiel blocks (Mute / Flag / Done) sized for no-look thumb operation.
+ *
+ * The tap that opens it starts the recording. The page never starts one by itself: when nothing records
+ * it says so and offers Start.
  */
 @Composable
 fun WalkModeScreen(
@@ -57,11 +68,7 @@ fun WalkModeScreen(
     val ui by dictation.ui.collectAsState()
     val haptics = LocalHapticFeedback.current
 
-    LaunchedEffect(Unit) {
-        if (!ui.isRecording) {
-            onRequestStartRecording()
-        }
-    }
+    val state = WalkState.of(ui)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -88,89 +95,153 @@ fun WalkModeScreen(
                     modifier = Modifier
                         .size(10.dp)
                         .background(
-                            if (ui.paused) WalkMutedActiveBorder else WalkFlagRed,
+                            when (state) {
+                                WalkState.OFF -> WalkMuteBorder
+                                WalkState.MUTED -> WalkMutedActiveBorder
+                                WalkState.ON -> WalkFlagRed
+                            },
                             CircleShape,
                         ),
                 )
                 Text(
-                    text = if (ui.paused) "MUTED · ${TimeFormatting.duration(ui.elapsedSec)}"
-                    else "WALK · ${TimeFormatting.duration(ui.elapsedSec)}",
+                    text = when (state) {
+                        WalkState.OFF -> stringResource(R.string.walk_not_recording)
+                        WalkState.MUTED ->
+                            "${stringResource(R.string.state_paused)} · ${TimeFormatting.duration(ui.elapsedSec)}"
+                        WalkState.ON ->
+                            "${stringResource(R.string.walk_title)} · ${TimeFormatting.duration(ui.elapsedSec)}"
+                    },
                     style = Bauspiel.Typography.timer.textStyle(),
                     color = WalkDonePaper,
                 )
             }
-            Text(
-                text = if (ui.activeFlags.isEmpty()) "0 FLAGS" else "${ui.activeFlags.size} FLAGS",
-                style = Bauspiel.Typography.smallLabel.textStyle(),
-                color = if (ui.activeFlags.isNotEmpty()) WalkFlagRed else Color(0xFF8D939C),
-            )
+            if (state != WalkState.OFF) {
+                Text(
+                    text = stringResource(R.string.flags_count, ui.activeFlags.size),
+                    style = Bauspiel.Typography.smallLabel.textStyle(),
+                    color = if (ui.activeFlags.isNotEmpty()) WalkFlagRed else Color(0xFF8D939C),
+                )
+            }
         }
 
-        // Block 1: MUTE / RESUME
-        WalkBlock(
-            title = if (ui.paused) "RESUME" else "MUTE",
-            subtitle = if (ui.paused) "Mic paused · tap to keep walking" else "Pause mic without ending take",
-            background = if (ui.paused) WalkMutedActiveBg else WalkMuteBg,
-            border = if (ui.paused) WalkMutedActiveBorder else WalkMuteBorder,
-            contentColor = WalkDonePaper,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                if (!ui.isRecording) {
-                    onRequestStartRecording()
-                } else if (ui.paused) {
-                    dictation.resumeRecording()
-                } else {
-                    dictation.pauseRecording()
-                }
-            },
-        )
+        if (state == WalkState.OFF) {
+            WalkBlocks(
+                2.3f to { modifier ->
+                    WalkBlock(
+                        title = stringResource(R.string.teach_start),
+                        subtitle = null,
+                        background = WalkFlagRed,
+                        border = WalkFlagRed,
+                        contentColor = Color.White,
+                        modifier = modifier,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            // Asked again at the tap: the button would end a recording begun elsewhere meanwhile.
+                            if (!dictation.ui.value.isRecording) onRequestStartRecording()
+                        },
+                    )
+                },
+                1f to { modifier ->
+                    WalkBlock(
+                        title = stringResource(R.string.action_close),
+                        subtitle = null,
+                        background = WalkDonePaper,
+                        border = WalkDonePaper,
+                        contentColor = WalkInk,
+                        modifier = modifier,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onExit()
+                        },
+                    )
+                },
+            )
+            return@Column
+        }
 
-        // Block 2: FLAG (giant vermilion Moment Flag block)
-        val lastFlagLabel = ui.activeFlags.lastOrNull()?.let { "Last flag at ${it.timestampLabel()}" }
-            ?: "Drop red marker on timeline"
-        WalkBlock(
-            title = if (ui.activeFlags.isEmpty()) "FLAG" else "FLAG (${ui.activeFlags.size})",
-            subtitle = lastFlagLabel,
-            background = WalkFlagRed,
-            border = WalkFlagRed,
-            contentColor = Color.White,
-            modifier = Modifier
-                .weight(1.3f)
-                .fillMaxWidth(),
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                dictation.dropMomentFlag()
+        val lastFlagLabel = ui.activeFlags.lastOrNull()?.let { stringResource(R.string.walk_last_flag, it.timestampLabel()) }
+            ?: stringResource(R.string.walk_flag_note)
+        WalkBlocks(
+            // Block 1: pause and continue
+            1f to { modifier ->
+                WalkBlock(
+                    title = stringResource(if (ui.paused) R.string.action_continue else R.string.action_pause),
+                    subtitle = if (ui.paused) null else stringResource(R.string.walk_pause_note),
+                    background = if (ui.paused) WalkMutedActiveBg else WalkMuteBg,
+                    border = if (ui.paused) WalkMutedActiveBorder else WalkMuteBorder,
+                    contentColor = WalkDonePaper,
+                    modifier = modifier,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (ui.paused) {
+                            dictation.resumeRecording()
+                        } else {
+                            dictation.pauseRecording()
+                        }
+                    },
+                )
             },
-        )
-
-        // Block 3: DONE (high-contrast paper block)
-        WalkBlock(
-            title = "DONE",
-            subtitle = "Stop & transcribe locally",
-            background = WalkDonePaper,
-            border = WalkDonePaper,
-            contentColor = WalkInk,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                if (ui.isRecording) {
-                    dictation.stopAndTranscribe()
-                }
-                onExit()
+            // Block 2: drop a flag (giant vermilion block)
+            1.3f to { modifier ->
+                WalkBlock(
+                    title = stringResource(R.string.moment_flag),
+                    subtitle = lastFlagLabel,
+                    background = WalkFlagRed,
+                    border = WalkFlagRed,
+                    contentColor = Color.White,
+                    modifier = modifier,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        dictation.dropMomentFlag()
+                    },
+                )
+            },
+            // Block 3: finish (high-contrast paper block)
+            1f to { modifier ->
+                WalkBlock(
+                    title = stringResource(R.string.record_stop),
+                    subtitle = stringResource(R.string.walk_finish_note),
+                    background = WalkDonePaper,
+                    border = WalkDonePaper,
+                    contentColor = WalkInk,
+                    modifier = modifier,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        dictation.stopAndTranscribe()
+                        onExit()
+                    },
+                )
             },
         )
     }
 }
 
 @Composable
+@ReadOnlyComposable
+private fun heldSideways(): Boolean =
+    LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+/** The big buttons, each with its share of the room: stacked, or side by side on a phone held sideways. */
+@Composable
+private fun ColumnScope.WalkBlocks(vararg blocks: Pair<Float, @Composable (Modifier) -> Unit>) {
+    if (heldSideways()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            for ((share, block) in blocks) block(Modifier.weight(share).fillMaxHeight())
+        }
+    } else {
+        for ((share, block) in blocks) block(Modifier.weight(share).fillMaxWidth())
+    }
+}
+
+@Composable
 private fun WalkBlock(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     background: Color,
     border: Color,
     contentColor: Color,
@@ -185,20 +256,25 @@ private fun WalkBlock(
             .background(background)
             .border(2.dp, border, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(24.dp),
+            .padding(16.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = title,
-                style = Bauspiel.Typography.display.textStyle(),
+                // A third of the width has no room for a long word at the full size.
+                style = (if (heldSideways()) Bauspiel.Typography.title else Bauspiel.Typography.display).textStyle(),
                 color = contentColor,
+                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = subtitle,
-                style = Bauspiel.Typography.note.textStyle(),
-                color = contentColor.copy(alpha = 0.78f),
-            )
+            if (subtitle != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = subtitle,
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = contentColor.copy(alpha = 0.78f),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

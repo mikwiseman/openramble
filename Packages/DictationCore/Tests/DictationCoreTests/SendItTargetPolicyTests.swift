@@ -99,4 +99,28 @@ final class SendItTargetPolicyTests: XCTestCase {
         XCTAssertFalse(expiredRoute.usedPinnedTarget)
         XCTAssertEqual(expiredRoute.target, safari)
     }
+
+    /// A pin has to name the app the way macOS does. The paste compares the
+    /// id letter for letter, so a lower-cased one never matched Notes, and
+    /// every take waited for a copy by hand.
+    func testAPinKeepsTheAppsIdAsMacOSWritesIt() throws {
+        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 999, localizedName: "Safari")
+        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 42, localizedName: "Notes")
+        let router = BackgroundTargetRouter(pinnedTarget: PinnedTargetApp(
+            bundleIdentifier: "com.apple.Notes", displayName: "Notes", processIdentifier: 42
+        ))
+        XCTAssertEqual(router.resolveTarget(frontmost: safari, isPinnedAppRunning: true).target, notes)
+        XCTAssertEqual(router.resolveTarget(frontmost: notes, isPinnedAppRunning: true).target, notes)
+
+        // A pin saved in lower case still finds its app, and takes its real id.
+        let saved = try JSONDecoder().decode(PinnedTargetApp.self, from: Data(
+            #"{"bundleIdentifier":"com.apple.notes","displayName":"Notes","processIdentifier":7,"pinnedAt":0}"#.utf8
+        ))
+        XCTAssertTrue(saved.isApp("com.apple.Notes"))
+        XCTAssertFalse(saved.isApp("com.apple.Safari"))
+        XCTAssertFalse(saved.isApp(nil))
+        let routed = BackgroundTargetRouter(pinnedTarget: saved).resolveTarget(frontmost: notes, isPinnedAppRunning: true)
+        XCTAssertEqual(routed.target, notes, "the app in front is the pinned one, as it runs now")
+        XCTAssertTrue(routed.usedPinnedTarget)
+    }
 }

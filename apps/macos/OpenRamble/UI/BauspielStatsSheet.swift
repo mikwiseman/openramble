@@ -52,9 +52,9 @@ struct BauspielStatsSheet: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    LabelText(L10n.tr("Ramble Stats"), role: Bauspiel.Typography.title)
+                    LabelText(L10n.tr("Your numbers"), role: Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text(L10n.tr("Strictly numeric counters kept only on this Mac. Ghost Mode leaves zero trace."))
+                    Text(L10n.tr("Only numbers, kept on this Mac. Dictations in Ghost mode are not counted."))
                         .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }
@@ -87,7 +87,7 @@ struct BauspielStatsSheet: View {
                     }
                 } label: {
                     ToolLabel(
-                        copiedCard ? L10n.tr("Copied PNG") : L10n.tr("Copy PNG Card"),
+                        copiedCard ? L10n.tr("Copied") : L10n.tr("Copy picture"),
                         symbol: "doc.on.doc",
                         done: copiedCard
                     )
@@ -98,7 +98,7 @@ struct BauspielStatsSheet: View {
                     savePNGCard()
                 } label: {
                     ToolLabel(
-                        savedConfirmation ? L10n.tr("Saved") : L10n.tr("Save PNG Card…"),
+                        savedConfirmation ? L10n.tr("Saved") : L10n.tr("Save picture…"),
                         symbol: "square.and.arrow.down",
                         done: savedConfirmation
                     )
@@ -119,14 +119,14 @@ struct BauspielStatsSheet: View {
         .frame(width: 608)
         .background(Bauspiel.Palette.page)
         .confirmationDialog(
-            L10n.tr("Reset Ramble Stats?"),
+            L10n.tr("Reset your numbers?"),
             isPresented: $confirmsReset,
             titleVisibility: .visible
         ) {
             Button(L10n.tr("Reset"), role: .destructive) { state.resetRambleStats() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.tr("Clears all local numeric counters on this Mac."))
+            Text(L10n.tr("Every number goes back to zero. Your dictations stay."))
         }
     }
 
@@ -155,21 +155,19 @@ struct BauspielStatsCardCanvasView: View {
         BauspielSculptureLayout.generate(from: stats)
     }
 
-    private var formattedWPM: String {
-        stats.averageWPM > 0 ? "\(Int(stats.averageWPM.rounded())) WPM" : "— WPM"
+    private var formattedSpeed: String {
+        stats.averageWPM > 0 ? "\(Int(stats.averageWPM.rounded()))" : "—"
     }
 
-    private var formattedMultiplier: String {
-        guard stats.speedMultiplierVsTyping >= 0.5 else { return "vs 53 WPM typing" }
-        return String(format: "%.1f× vs 53 WPM typing", stats.speedMultiplierVsTyping)
+    private var speedNote: String {
+        guard stats.speedMultiplierVsTyping >= 0.5 else { return L10n.tr("words a minute") }
+        let times = stats.speedMultiplierVsTyping
+            .formatted(.number.precision(.fractionLength(1)).locale(L10n.shared.language.locale))
+        return L10n.tr("words a minute") + " · " + L10n.tr("%@× typing speed", times)
     }
 
     private var formattedReclaimed: String {
-        let minutes = stats.minutesReclaimed
-        if minutes >= 60 {
-            return String(format: "%.1f h", minutes / 60.0)
-        }
-        return "\(Int(minutes.rounded())) min"
+        RecordingTime.brief(stats.minutesReclaimed * 60)
     }
 
     private var formattedLongest: String {
@@ -186,12 +184,14 @@ struct BauspielStatsCardCanvasView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(formattedWPM)
+                    Text(formattedSpeed)
                         .bauspiel(Bauspiel.Typography.display)
                         .monospacedDigit()
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text(formattedMultiplier)
+                    Text(speedNote)
                         .bauspiel(Bauspiel.Typography.note)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .foregroundStyle(Bauspiel.Palette.secondary)
                 }
 
@@ -201,17 +201,17 @@ struct BauspielStatsCardCanvasView: View {
                     columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
                     spacing: 12
                 ) {
-                    metric(title: L10n.tr("Time reclaimed"), value: formattedReclaimed)
-                    metric(title: L10n.tr("Total words"), value: stats.totalWords.formatted())
-                    metric(title: L10n.tr("Longest ramble"), value: formattedLongest)
-                    metric(title: L10n.tr("Voice Lock rescues"), value: "\(stats.noisyVoiceLockRescues)")
-                    metric(title: L10n.tr("Daily streak"), value: "\(stats.currentDailyStreak(asOf: Date())) d")
-                    metric(title: L10n.tr("Total takes"), value: "\(stats.totalTakes)")
+                    metric(title: L10n.tr("Time saved"), value: formattedReclaimed)
+                    metric(title: L10n.tr("Words"), value: stats.totalWords.formatted(.number.locale(L10n.shared.language.locale)))
+                    metric(title: L10n.tr("Longest dictation"), value: formattedLongest)
+                    metric(title: L10n.tr("Voice Lock helped"), value: "\(stats.noisyVoiceLockRescues)")
+                    metric(title: L10n.tr("Days in a row"), value: "\(stats.currentDailyStreak(asOf: Date()))")
+                    metric(title: L10n.tr("Dictations"), value: "\(stats.totalTakes)")
                 }
 
                 Spacer(minLength: 0)
 
-                Text(L10n.tr("100% offline · on-device voice"))
+                Text(L10n.tr("Recognized on this Mac, offline"))
                     .bauspiel(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.caption)
             }

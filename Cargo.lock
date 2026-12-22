@@ -2870,6 +2870,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "num_threads"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cabcc654086861f9e1bc5115258de62ef92c79b20f4615a1b0cc57c4e82027d4"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "objc"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3145,7 +3154,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-cli"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "httparse",
  "ramble-audio",
@@ -3160,7 +3169,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-desktop"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "arboard",
  "clipboard-win",
@@ -3184,6 +3193,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "time",
  "winapi",
  "winreg 0.55.0",
  "x11rb",
@@ -3622,7 +3632,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ramble-audio"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "hound",
  "rubato",
@@ -3631,7 +3641,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3639,7 +3649,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-engine"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "cc",
  "ramble-audio",
@@ -3649,7 +3659,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-ffi"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "ramble-core",
  "ramble-history",
@@ -3663,8 +3673,9 @@ dependencies = [
 
 [[package]]
 name = "ramble-history"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
+ "miniz_oxide",
  "ramble-model",
  "serde",
  "serde_json",
@@ -3674,7 +3685,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-model"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3684,7 +3695,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-recall"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3692,7 +3703,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-text"
-version = "0.64.1"
+version = "0.64.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -5055,7 +5066,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
+ "libc",
  "num-conv",
+ "num_threads",
  "powerfmt",
  "serde_core",
  "time-core",

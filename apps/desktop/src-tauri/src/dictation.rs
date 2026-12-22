@@ -15,6 +15,7 @@ use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
+use ramble_history::flags::MomentFlag;
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
@@ -110,15 +111,20 @@ pub fn support_root() -> Option<PathBuf> {
 /// The macOS path matches what the Swift app already uses, so a Mac running both
 /// shares one model download rather than keeping two.
 pub fn models_root() -> Option<PathBuf> {
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .ok()?;
     Some(models_root_from(
         std::env::var("OPENRAMBLE_SUPPORT_ROOT").ok(),
         std::env::var("LOCALAPPDATA").ok(),
         std::env::var("XDG_DATA_HOME").ok(),
-        PathBuf::from(home),
+        home_directory()?,
     ))
+}
+
+/// The person's home folder.
+pub fn home_directory() -> Option<PathBuf> {
+    std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .ok()
+        .map(PathBuf::from)
 }
 
 /// The same decision, with the environment handed in.
@@ -205,6 +211,31 @@ fn session_types_for_you() -> bool {
     }
 }
 
+/// Where a take is once it has been remembered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Remembered {
+    /// History has it. In Ghost Mode, or with History off, it does not.
+    kept: bool,
+    /// The Markdown vault was due a note and did not get it.
+    vault_missed: bool,
+}
+
+/// What became of a take recorded in the app's own window. It is typed
+/// nowhere, so the window has to say where it went.
+///
+/// No `Debug`, for the reason `Outcome` carries no words.
+#[derive(Clone, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowTake {
+    /// Its words, when History has not kept them and nothing else has them.
+    pub unkept: Option<String>,
+    /// Voice Lock took it for somebody else's voice.
+    pub voice_locked: bool,
+    pub vault_missed: bool,
+    /// Nothing was heard, or cleanup took every word of it back.
+    pub nothing_to_insert: bool,
+}
+
 /// The running dictation service.
 pub struct Dictation {
     machine: Mutex<SessionMachine>,
@@ -233,8 +264,9 @@ pub struct Dictation {
     /// well, and keeping them anywhere else would be a third store.
     waiting: Mutex<Option<Waiting>>,
     /// Most recent take suppressed by Voice Lock, kept in memory only so the
-    /// user can click "Type it anyway". Never logged.
-    suppressed_take: Mutex<Option<String>>,
+    /// user can click "Type it anyway", and whether that is the only place it
+    /// is. Never logged.
+    suppressed_take: Mutex<Option<(String, bool)>>,
     /// Most recent non-suppressed dictation text, kept in memory so tray
     /// "Copy last dictation" works even when retention is Never.
     last_dictation: Mutex<Option<String>>,
@@ -595,8 +627,6 @@ impl Dictation {
             });
         }
         accepted();
-        self.media
-            .on_recording_start(self.preferences.get().media_auto_pause);
 
         let engine_dir = self.active_store().engine_directory();
         let engine_ref = Arc::clone(&self.engine);
@@ -634,10 +664,12 @@ impl Dictation {
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(capture);
                 self.advance(Event::CaptureStarted);
+                // The microphone first: nobody waits for a music player.
+                self.media
+                    .on_recording_start(self.preferences.get().media_auto_pause);
                 Ok(())
             }
             Err(error) => {
-                self.media.on_recording_end();
                 if let Some(mut stream) = started_stream {
                     stream.cancel();
                 }
@@ -773,7 +805,8 @@ impl Dictation {
         &self,
         samples: &[f32],
         device_uid: Option<&str>,
-    ) -> Result<String, String> {
+        flags: &[MomentFlag],
+    ) -> Result<WindowTake, String> {
         let conditioned =
             crate::roadmap::apply_whisper_gain(samples, self.preferences.get().whisper_mode);
         let (recognized, review) = self.recognize_for_dictation(&conditioned, device_uid, true)?;
@@ -800,16 +833,39 @@ impl Dictation {
             &conditioned,
             device_uid,
         );
-        let pipeline = self.pipeline_for_current_prefs(None);
-        let output = pipeline.process(&text);
-        if !output.text.trim().is_empty() {
-            self.remember_marked(&output.text, &conditioned, suppressed)
-                .map_err(|e| e.to_string())?;
+        let words = self.pipeline_for_current_prefs(None).process(&text).text;
+        self.keep_window_take(&text, words, &conditioned, suppressed, flags)
+            .map_err(|e| e.to_string())
+    }
+
+    /// Keep what a recording in the window came to: `words`, or, when cleanup
+    /// took every one back, what was `heard`, as `keep_taken_back` does.
+    fn keep_window_take(
+        &self,
+        heard: &str,
+        words: String,
+        samples: &[f32],
+        voice_locked: bool,
+        flags: &[MomentFlag],
+    ) -> std::io::Result<WindowTake> {
+        if words.trim().is_empty() {
+            let mut vault_missed = false;
+            if !heard.trim().is_empty() {
+                let kept = self.remember_marked(heard, samples, voice_locked, flags)?;
+                vault_missed = kept.vault_missed;
+            }
+            return Ok(WindowTake {
+                nothing_to_insert: true,
+                vault_missed,
+                ..WindowTake::default()
+            });
         }
-        Ok(if suppressed {
-            String::new()
-        } else {
-            output.text
+        let remembered = self.remember_marked(&words, samples, voice_locked, flags)?;
+        Ok(WindowTake {
+            unkept: (!remembered.kept).then_some(words),
+            voice_locked,
+            vault_missed: remembered.vault_missed,
+            nothing_to_insert: false,
         })
     }
 
@@ -911,16 +967,17 @@ impl Dictation {
         // words stay in History so nothing is silently lost. Under Ghost Mode,
         // zero bytes are written anywhere on disk and `kept` is false so the
         // waiting panel never falsely promises History holds the words.
-        let decision = crate::roadmap::ghost_persistence_decision(&self.preferences.get());
-        let kept = self
-            .remember_marked(&output.text, samples, suppressed_all)
-            .is_ok()
-            && decision.write_history;
+        let Remembered { kept, vault_missed } = self
+            .remember_marked(&output.text, samples, suppressed_all, &[])
+            .unwrap_or(Remembered {
+                kept: false,
+                vault_missed: false,
+            });
         if suppressed_all {
             *self
                 .suppressed_take
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(output.text);
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((output.text, !kept));
             self.advance(Event::Inserted);
             return Outcome::VoiceLocked;
         }
@@ -937,6 +994,8 @@ impl Dictation {
 
         if truncated {
             Outcome::Truncated
+        } else if vault_missed {
+            Outcome::VaultMissed
         } else {
             Outcome::Inserted
         }
@@ -945,12 +1004,12 @@ impl Dictation {
     /// Deliver the most recent Voice-Lock-suppressed dictation when the user
     /// explicitly clicks "Type it anyway".
     pub fn type_suppressed_anyway(&self, target: Option<Target>) -> Option<Ending> {
-        let words = self
+        let (words, kept_nowhere_else) = self
             .suppressed_take
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take()?;
-        if self.land(words, false, target) {
+        if self.land(words, kept_nowhere_else, target) {
             Some(Ending::Pasted)
         } else {
             None
@@ -967,13 +1026,15 @@ impl Dictation {
     ) -> Outcome {
         let decision = self.voice_lock.evaluate_take(samples, device_uid);
         let suppressed = !decision.should_keep();
-        let kept = self.remember_marked(&text, samples, suppressed).is_ok();
+        let kept = self
+            .remember_marked(&text, samples, suppressed, &[])
+            .is_ok_and(|remembered| remembered.kept);
 
         if suppressed {
             *self
                 .suppressed_take
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text);
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((text, !kept));
             self.advance(Event::Inserted);
             return Outcome::VoiceLocked;
         }
@@ -995,12 +1056,14 @@ impl Dictation {
     ///
     /// Nothing was inserted, so History is the only copy of what was heard. A
     /// write that fails is reported: telling the person the take was kept
-    /// when it was not would discard it silently.
+    /// when it was not would discard it silently. Where History keeps nothing
+    /// by choice, the block says only that nothing was inserted.
     fn keep_taken_back(&self, heard: &str, samples: &[f32]) -> Outcome {
         // What was heard, not what cleanup left: that is what a person
         // needs to undo a take-back they did not mean.
         match self.remember(heard, samples) {
-            Ok(()) => Outcome::TakenBack,
+            Ok(remembered) if remembered.kept => Outcome::TakenBack,
+            Ok(_) => Outcome::NothingToInsert,
             Err(_) => Outcome::Failed(
                 "Nothing left to insert after cleanup, and the take couldn't be saved to History."
                     .into(),
@@ -1124,8 +1187,8 @@ impl Dictation {
     /// someone the dictation they just made, and an error about a bookkeeping
     /// file at that moment would be worse than the missing row. Where nothing
     /// is inserted, History is the only copy, and a failure has to be said.
-    fn remember(&self, text: &str, samples: &[f32]) -> std::io::Result<()> {
-        self.remember_marked(text, samples, false)
+    fn remember(&self, text: &str, samples: &[f32]) -> std::io::Result<Remembered> {
+        self.remember_marked(text, samples, false, &[])
     }
 
     pub fn preferences(&self) -> &crate::preferences::PreferencesStore {
@@ -1157,13 +1220,24 @@ impl Dictation {
 
     pub fn apply_retention(&self) -> std::io::Result<()> {
         let retention = self.preferences.get().keep_dictations;
+        let before = self.ids_retention_may_remove(retention);
         if retention.is_never() {
             self.history.delete_all()?;
         } else if let Some(max_age) = retention.max_age_secs() {
             self.history
                 .prune_older_than(max_age, ramble_history::ReferenceDate::now())?;
         }
-        self.roadmap.forget_deleted(&self.history, &[])
+        self.roadmap.forget_deleted(&self.history, &before)
+    }
+
+    /// The takes in History now, so that the flags of the ones about to leave
+    /// can leave with them. None are read where every take is kept.
+    fn ids_retention_may_remove(&self, retention: crate::preferences::Retention) -> Vec<String> {
+        if !retention.is_never() && retention.max_age_secs().is_none() {
+            return Vec::new();
+        }
+        let rows = self.history.load().into_iter();
+        rows.map(|row| row.id).collect()
     }
 
     fn remember_marked(
@@ -1171,15 +1245,18 @@ impl Dictation {
         text: &str,
         samples: &[f32],
         voice_lock_suppressed: bool,
-    ) -> std::io::Result<()> {
+        flags: &[MomentFlag],
+    ) -> std::io::Result<Remembered> {
         let prefs = self.preferences.get();
         let decision = crate::roadmap::ghost_persistence_decision(&prefs);
         if prefs.ghost_mode || decision.is_zero_trace() {
             // Ghost Mode: keep strictly in RAM for the duration of the take,
             // wipe immediately, and write zero bytes to disk.
             let _ = self.roadmap.ghost_buffer_capture_and_wipe(samples, text);
-            self.roadmap.clear_pending_flags();
-            return Ok(());
+            return Ok(Remembered {
+                kept: false,
+                vault_missed: false,
+            });
         }
 
         if !voice_lock_suppressed && !text.trim().is_empty() {
@@ -1215,7 +1292,6 @@ impl Dictation {
             .unwrap_or(0);
 
         let attached_flags = if retention.is_never() {
-            self.roadmap.clear_pending_flags();
             Vec::new()
         } else {
             // Only the time setting bounds the history: Forever keeps every take.
@@ -1235,17 +1311,18 @@ impl Dictation {
                 voice_lock_suppressed,
             );
             let _ = std::fs::remove_file(&audio);
-            let kept = kept?;
+            kept?;
+            let before = self.ids_retention_may_remove(retention);
             if let Some(max_age) = retention.max_age_secs() {
                 let _ = self.history.prune_older_than(max_age, now);
             }
-            let _ = self.roadmap.forget_deleted(&self.history, &[]);
-            let _ = kept;
+            let _ = self.roadmap.forget_deleted(&self.history, &before);
             self.roadmap
-                .attach_pending_flags(&prefs, &id)
+                .attach_flags(&prefs, &id, flags.to_vec())
                 .unwrap_or_default()
         };
 
+        let mut vault_missed = false;
         if !voice_lock_suppressed && !text.trim().is_empty() && decision.write_markdown_vault {
             let vault_meta = ramble_history::markdown_vault::VaultTakeMetadata {
                 id,
@@ -1258,11 +1335,15 @@ impl Dictation {
                 speaker_labels: Vec::new(),
                 audio_file_name: None,
             };
-            let _ = self
+            vault_missed = self
                 .roadmap
-                .export_markdown_vault_entry(&prefs, &vault_meta, text, None, None);
+                .export_markdown_vault_entry(&prefs, &vault_meta, text, None, None)
+                .is_err();
         }
-        Ok(())
+        Ok(Remembered {
+            kept: !retention.is_never(),
+            vault_missed,
+        })
     }
 
     fn active_store(&self) -> &ModelStore {
@@ -1709,6 +1790,217 @@ mod tests {
             Outcome::TakenBack
         );
         assert_eq!(kept.history().load().len(), 1);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Ghost Mode and a History that keeps nothing are the person's choice, so
+    /// nothing failed. But "Saved to History" would be a lie, and words that
+    /// are nowhere else must be handed over or said to be so.
+    #[test]
+    fn where_history_keeps_nothing_no_take_claims_it_did() {
+        use crate::preferences::Retention;
+
+        let root = fresh_root("unkept");
+        let samples = [0.0_f32; 1_600];
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+
+        let window = dictation
+            .keep_window_take("", "Ship it Friday.".into(), &samples, false, &[])
+            .unwrap();
+        assert_eq!(window.unkept, None, "History has it");
+
+        for ghost in [true, false] {
+            dictation
+                .preferences()
+                .update(|p| p.keep_dictations = Retention::Never)
+                .unwrap();
+            dictation.preferences().set_ghost_mode(ghost);
+
+            assert_eq!(
+                dictation.keep_taken_back("Ship it Friday. Scratch that.", &samples),
+                Outcome::NothingToInsert
+            );
+            for voice_locked in [false, true] {
+                let window = dictation
+                    .keep_window_take("", "Ship it Friday.".into(), &samples, voice_locked, &[])
+                    .unwrap();
+                assert_eq!(window.unkept.as_deref(), Some("Ship it Friday."));
+                assert_eq!(window.voice_locked, voice_locked);
+            }
+
+            // A take held back by Voice Lock and then asked for: if it cannot
+            // land, the block is the only place it is.
+            dictation.delivery = typing(|words, _| clipboard_unusable(words));
+            assert_eq!(
+                dictation.process_and_deliver_recognized(
+                    "Ship it Friday.".into(),
+                    vec![],
+                    true,
+                    VoiceRoute::Review,
+                    &samples,
+                    None,
+                    false,
+                    None,
+                ),
+                Outcome::VoiceLocked
+            );
+            assert_eq!(dictation.type_suppressed_anyway(None), None);
+            assert!(dictation.waiting().unwrap().kept_nowhere_else);
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A flag marks a moment of one recording. It goes where that recording
+    /// goes, and with one that came to nothing it goes nowhere.
+    #[test]
+    fn a_window_recordings_flags_are_only_ever_its_own() {
+        let root = fresh_root("window-flags");
+        let samples = [0.0_f32; 1_600];
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let flags = [crate::roadmap::new_moment_flag(5_000, None)];
+        let newest = || dictation.history().load().remove(0);
+        let flagged = |id: &str| dictation.roadmap().get_moment_flags(id).len();
+
+        // Nothing was heard: nothing is kept, and that is said.
+        let silent = dictation
+            .keep_window_take(" ", String::new(), &samples, false, &flags)
+            .unwrap();
+        assert!(silent.nothing_to_insert && silent.unkept.is_none());
+        assert!(dictation.history().load().is_empty());
+
+        dictation.remember("Ship it Friday.", &samples).unwrap();
+        assert_eq!(flagged(&newest().id), 0, "a dictation took another's flags");
+
+        dictation
+            .keep_window_take("", "Bring the contract.".into(), &samples, false, &flags)
+            .unwrap();
+        assert_eq!(newest().text, "Bring the contract.");
+        assert_eq!(flagged(&newest().id), 1);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Cleanup took every word back. As with the key, History keeps what was
+    /// heard, so a take-back nobody meant can be undone.
+    #[test]
+    fn a_window_recording_that_cleanup_empties_is_said_and_kept_as_heard() {
+        let root = fresh_root("window-emptied");
+        let samples = [0.0_f32; 1_600];
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let heard = "Ship it Friday. Scratch that.";
+        let finish = || {
+            dictation
+                .keep_window_take(heard, String::new(), &samples, false, &[])
+                .unwrap()
+        };
+        assert!(finish().nothing_to_insert);
+        assert_eq!(dictation.history().load()[0].text, heard);
+
+        dictation.preferences().set_ghost_mode(true);
+        assert!(finish().nothing_to_insert);
+        assert_eq!(dictation.history().load().len(), 1);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The words landed, so the take did not fail, but the note the person
+    /// counts on was not written.
+    #[test]
+    fn a_take_that_missed_the_vault_says_so() {
+        let root = fresh_root("vault-missed");
+        let file = root.join("a-file");
+        std::fs::write(&file, b"not a folder").unwrap();
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let deliver = |vault: &Path, truncated: bool| {
+            dictation
+                .preferences()
+                .update(|p| p.vault_dir = Some(vault.to_string_lossy().into_owned()))
+                .unwrap();
+            dictation.process_and_deliver_recognized(
+                "Ship it Friday.".into(),
+                vec![],
+                true,
+                VoiceRoute::Conditioned,
+                &[0.0; 1_600],
+                None,
+                truncated,
+                None,
+            )
+        };
+        assert_eq!(deliver(&file, false), Outcome::VaultMissed);
+        // Missing words matter more than a missing note.
+        assert_eq!(deliver(&file, true), Outcome::Truncated);
+        assert_eq!(deliver(&root.join("Vault"), false), Outcome::Inserted);
+        assert_eq!(dictation.history().load().len(), 3);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn fresh_root(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-{name}-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    /// Flag times say when a person spoke and for how long, so they go with
+    /// the take they belong to, however it leaves. A meeting's flags are kept
+    /// under the same roof and stay.
+    #[test]
+    fn retention_takes_a_takes_flag_times_with_it() {
+        use crate::preferences::Retention;
+
+        let root = fresh_root("retention-flags");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let roadmap = dictation.roadmap();
+        let prefs = dictation.preferences().get();
+        let keep = |id: &str, age_secs: f64| {
+            let now = ramble_history::ReferenceDate::now();
+            dictation
+                .history()
+                .record(
+                    "Ship it Friday.",
+                    None,
+                    ramble_history::KEEP_ALL,
+                    ramble_history::ReferenceDate(now.0 - age_secs),
+                    id.into(),
+                )
+                .unwrap();
+        };
+        for id in ["old", "older", "new", "a-meeting"] {
+            roadmap.add_moment_flag(&prefs, id, 5_000, None).unwrap();
+        }
+        let flagged = |id: &str| !roadmap.get_moment_flags(id).is_empty();
+
+        // The setting itself.
+        keep("older", 9.0 * 86_400.0);
+        keep("new", 60.0);
+        dictation
+            .preferences()
+            .update(|p| p.keep_dictations = Retention::Days7)
+            .unwrap();
+        dictation.apply_retention().unwrap();
+        assert!(!flagged("older"));
+        assert!(flagged("new") && flagged("a-meeting"));
+
+        // The next take prunes too.
+        keep("old", 8.0 * 86_400.0);
+        dictation
+            .remember("Bring the contract.", &[0.0; 1_600])
+            .unwrap();
+        assert_eq!(dictation.history().load().len(), 2);
+        assert!(!flagged("old"));
+        assert!(flagged("new") && flagged("a-meeting"));
+
+        dictation
+            .preferences()
+            .update(|p| p.keep_dictations = Retention::Never)
+            .unwrap();
+        dictation.apply_retention().unwrap();
+        assert!(!flagged("new"));
+        assert!(flagged("a-meeting"));
 
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -2348,7 +2640,9 @@ mod tests {
         dictation.media = MediaPauseController::with_backend(Arc::clone(&spy) as _);
 
         dictation.media.on_recording_start(true);
+        dictation.media.settle();
         dictation.cancel();
+        dictation.media.settle();
         assert_eq!(
             *spy.resumed.lock().unwrap(),
             vec![vec!["spotify".to_string()]]

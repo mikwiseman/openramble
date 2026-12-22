@@ -79,13 +79,9 @@ final class MustFeaturesTests: XCTestCase {
         let store = DictationHistoryStore(directory: historyDir)
         let entries = try store.record(text: "Try rambel and RAMBEL.", audio: nil, limit: 10)
         let entry = try XCTUnwrap(entries.first)
-        state.fixWordInHistory(
-            entry: entry,
-            wordIndex: 1,
-            spoken: "rambel",
-            written: "OpenRamble",
-            replaceAll: true
-        )
+        state.fixWordInHistory(entry: entry, WordCorrection(
+            wordIndex: 1, spoken: "rambel", written: "OpenRamble", replaceAll: true, always: true
+        ))
         XCTAssertTrue(state.replacements.contains { $0.spoken == "rambel" && $0.written == "OpenRamble" })
         XCTAssertEqual(store.load().first?.text, "Try OpenRamble and OpenRamble.")
 
@@ -106,15 +102,34 @@ final class MustFeaturesTests: XCTestCase {
         try meetingStore.write(meta)
         try meetingStore.write(MeetingTranscript(utterances: [utterance]), for: recordingID)
         state.loadTranscript(recordingID)
-        state.fixWordInRecording(
-            recordingID: recordingID,
-            utteranceID: utterance.id,
-            wordIndex: 1,
-            spoken: "rambel",
-            written: "OpenRamble",
-            replaceAll: false
-        )
+        state.fixWordInRecording(recordingID: recordingID, utteranceID: utterance.id, WordCorrection(
+            wordIndex: 1, spoken: "rambel", written: "OpenRamble", replaceAll: false, always: true
+        ))
         XCTAssertEqual(state.transcript(for: recordingID).first?.text, "Use OpenRamble here.")
+    }
+
+    /// Putting one word right in one take taught the dictionary the pair, and
+    /// every "their" dictated from then on came out as "there".
+    func testAFixStaysInItsTakeUnlessThePersonSaysAlways() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+        let store = DictationHistoryStore(directory: historyDir)
+        let entry = try XCTUnwrap(try store.record(text: "Leave it their. It is their house.", audio: nil, limit: 0).first)
+        state.fixWordInHistory(entry: entry, WordCorrection(
+            wordIndex: 2, spoken: "their", written: "there", replaceAll: false, always: false
+        ))
+        XCTAssertEqual(store.load().first?.text, "Leave it there. It is their house.")
+        XCTAssertTrue(state.replacements.isEmpty)
+    }
+
+    func testAnOrdinaryWordIsToldFromAMishearing() {
+        let languages = OrdinaryWord.languages(of: "Leave it over there by the door, please.", or: ["en"])
+        XCTAssertTrue(languages.contains("en"))
+        XCTAssertTrue(OrdinaryWord.isOne("their", in: languages))
+        XCTAssertFalse(OrdinaryWord.isOne("githab", in: languages))
+        XCTAssertTrue(OrdinaryWord.isOne("githab", in: []), "with no dictionary to ask, nothing becomes a rule")
     }
 
     func testWordFixVisualSnapshotsRenderCleanly() throws {
@@ -127,13 +142,23 @@ final class MustFeaturesTests: XCTestCase {
             role: Bauspiel.Typography.wordsLarge,
             hasAudio: true,
             onPlaySlice: { _ in },
-            onCommit: { _, _, _, _ in }
+            onCommit: { _ in }
         )
         .padding(32)
         .frame(width: 680, alignment: .leading)
         .background(Bauspiel.Palette.page)
 
         try renderSnapshot(clickable, width: 680, height: 220, to: dir.appending(path: "mac-word-fix.png"))
+
+        for (name, heard, written, ordinary) in [
+            ("term", "githab", "GitHub", false), ("ordinary", "their", "there", true),
+        ] {
+            let form = WordFixForm(
+                spoken: heard, written: written, occurrenceCount: 3, heardIsOrdinary: ordinary,
+                onReplay: {}, onCancel: {}, onSave: { _, _, _ in }
+            ).background(Bauspiel.Palette.page)
+            try renderSnapshot(form, width: 268, height: 220, to: dir.appending(path: "mac-word-fix-\(name).png"))
+        }
 
         let cliView = CommandLineToolSettings()
             .padding(24)

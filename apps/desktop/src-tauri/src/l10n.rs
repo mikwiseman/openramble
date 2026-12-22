@@ -17,7 +17,7 @@
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// A language the app speaks.
 #[derive(Debug)]
@@ -249,11 +249,13 @@ pub struct Page {
 /// The language in use, and where the person's choice of it is kept.
 ///
 /// Until a person chooses, the app follows the system. The choice is one
-/// word in `settings.json`, beside the dictionary.
+/// word in `settings.json`, beside the dictionary. A clone speaks the same
+/// language, whichever of them is told to change it.
+#[derive(Clone)]
 pub struct Words {
     system: Vec<String>,
     file: PathBuf,
-    chosen: Mutex<Option<&'static Language>>,
+    chosen: Arc<Mutex<Option<&'static Language>>>,
 }
 
 impl Words {
@@ -272,7 +274,7 @@ impl Words {
         Words {
             system,
             file,
-            chosen: Mutex::new(chosen),
+            chosen: Arc::new(Mutex::new(chosen)),
         }
     }
 
@@ -602,6 +604,63 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The strings that are written in a language just as in English, and the
+    /// languages where they are. Everything else that reads as the English one
+    /// was left behind.
+    const SPELLED_ALIKE: &[(&str, &str)] = &[
+        ("appearance.system", "da de sv"),
+        ("guide", "da fr sv"),
+        (
+            "key.paste",
+            "bg cs da el es et fi fr he hr hu it lt lv mt nl pl pt ro ru sk sl sv uk",
+        ),
+        ("meetings.stop", "da"),
+        ("privacy.title", "it nl"),
+        ("quote", "it mt nl pt"),
+        ("shape.email", "el it mt"),
+        ("shape.original", "da de es fr pt ro sv"),
+        ("shape.post", "fr it mt pl pt"),
+        ("shape.spec", "fr"),
+        ("stage.microphone", "fr"),
+        ("teach.start", "da nl"),
+        // Hebrew speech is not recognized here, so a Hebrew page asks for English.
+        ("terms.heardExample", "he"),
+        ("try.sentencePhrase", "he"),
+        (
+            "tone.auto",
+            "cs da de es et fi fr hr hu it nl pl pt ro sk sv",
+        ),
+        ("tone.code", "de fr nl"),
+        ("tone.literal", "es pt ro"),
+        ("tone.prose", "fr"),
+    ];
+
+    /// A string added in English and copied into the other tables passes for
+    /// a translation. Only a person who reads that language would notice.
+    #[test]
+    fn nothing_is_left_in_english() {
+        let notes: HashMap<String, String> =
+            serde_json::from_str(include_str!("../l10n/notes.json")).unwrap();
+        let alike: BTreeSet<(&str, &str)> = SPELLED_ALIKE
+            .iter()
+            .flat_map(|(id, codes)| codes.split(' ').map(move |code| (*id, code)))
+            .collect();
+        let mut found = BTreeSet::new();
+        for language in LANGUAGES.iter().filter(|language| language.code != "en") {
+            for (id, text) in table(language) {
+                let kept = notes.get(id).is_some_and(|note| note == "KEEP");
+                if !kept && table(english()).get(id) == Some(text) {
+                    found.insert((id.as_str(), language.code));
+                }
+            }
+        }
+        let left: Vec<_> = found.difference(&alike).collect();
+        assert!(left.is_empty(), "still in English: {left:?}");
+        // An entry nothing needs any more would hide the next mistake.
+        let spent: Vec<_> = alike.difference(&found).collect();
+        assert!(spent.is_empty(), "no longer spelled alike: {spent:?}");
     }
 
     /// Product names, speech samples and spoken commands are the same in

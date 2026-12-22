@@ -36,6 +36,25 @@ pub struct RambleStats {
     pub daily_activity: Vec<DailyActivity>,
 }
 
+/// What is written on the card. The drawing says the same in every language;
+/// the words are the caller's.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CardWords {
+    /// For someone who hears the picture and does not see it.
+    pub description: String,
+    pub title: String,
+    /// A label and its value, at most five of them.
+    pub rows: Vec<(String, String)>,
+    pub footer: String,
+}
+
+fn xml_text(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
 /// Convert `YYYYMMDD` to serial days since 1970-01-01 (Howard Hinnant algorithm).
 fn yyyymmdd_to_serial_day(day: u32) -> Option<i64> {
     let year = (day / 10_000) as i64;
@@ -176,18 +195,56 @@ impl RambleStats {
     /// scaled deterministically from the numeric counters. Zero dictated words
     /// ever enter or leave this function.
     pub fn render_bauspiel_svg(&self, width: u32, height: u32) -> String {
-        let w = width.max(320);
-        let h = height.max(200);
-        let wpm = self.average_wpm().round() as u64;
-        let speed_x = self.speed_multiplier_vs_typing();
         let reclaimed_min = self.minutes_reclaimed();
-        let reclaimed_label = if reclaimed_min >= 60.0 {
+        let reclaimed = if reclaimed_min >= 60.0 {
             format!("{:.1}h", self.hours_reclaimed())
         } else {
             format!("{:.0}m", reclaimed_min.round())
         };
-        let longest_s = self.longest_unbroken_seconds.round() as u64;
-        let rescues = self.total_rescues();
+        let row = |label: &str, value: String| (label.to_string(), value);
+        let words = CardWords {
+            description: "OpenRamble Bauspiel telemetry card".to_string(),
+            title: "OPENRAMBLE // BAUSPIEL".to_string(),
+            rows: vec![
+                row("WORDS", self.total_words.to_string()),
+                row(
+                    "AVG WPM",
+                    format!(
+                        "{} ({:.1}x)",
+                        self.average_wpm().round() as u64,
+                        self.speed_multiplier_vs_typing()
+                    ),
+                ),
+                row("RECLAIMED", reclaimed),
+                row(
+                    "STREAK",
+                    format!(
+                        "{}d / {}d max",
+                        self.current_streak_days, self.longest_streak_days
+                    ),
+                ),
+                row(
+                    "RESCUES",
+                    format!(
+                        "{} ({}s max)",
+                        self.total_rescues(),
+                        self.longest_unbroken_seconds.round() as u64
+                    ),
+                ),
+            ],
+            footer: format!(
+                "100% LOCAL · 0 WORDS STORED · VS 53 WPM TYPING · {} TAKES",
+                self.total_takes
+            ),
+        };
+        self.render_bauspiel_card(width, height, &words)
+    }
+
+    /// The same drawing, in the words the caller gives: an app that speaks the
+    /// person's language puts its own on the card.
+    pub fn render_bauspiel_card(&self, width: u32, height: u32, words: &CardWords) -> String {
+        let w = width.max(320);
+        let h = height.max(200);
 
         let pad = 28u32;
         let sculpture_left = pad;
@@ -211,7 +268,8 @@ impl RambleStats {
         let mut svg = String::with_capacity(2048);
         let _ = write!(
             svg,
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-label=\"OpenRamble Bauspiel telemetry card\">"
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-label=\"{}\">",
+            xml_text(&words.description)
         );
         // Warm paper background & crisp Bauhaus frame.
         let _ = write!(
@@ -227,8 +285,9 @@ impl RambleStats {
         // Header strip.
         let _ = write!(
             svg,
-            "<text x=\"{pad}\" y=\"{}\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" letter-spacing=\"2\" fill=\"#141414\">OPENRAMBLE // BAUSPIEL</text>",
-            pad + 18
+            "<text x=\"{pad}\" y=\"{}\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" letter-spacing=\"2\" fill=\"#141414\">{}</text>",
+            pad + 18,
+            xml_text(&words.title)
         );
         // Ground beam under the geometric block sculpture.
         let _ = write!(
@@ -289,25 +348,9 @@ impl RambleStats {
 
         // Right-hand numeric stats panel.
         let panel_x = sculpture_left + sculpture_width + 24;
-        let metric_rows = [
-            ("WORDS", format!("{}", self.total_words), "#E03C28"),
-            ("AVG WPM", format!("{wpm} ({speed_x:.1}x)"), "#1F56B8"),
-            ("RECLAIMED", reclaimed_label, "#F0B429"),
-            (
-                "STREAK",
-                format!(
-                    "{}d / {}d max",
-                    self.current_streak_days, self.longest_streak_days
-                ),
-                "#141414",
-            ),
-            (
-                "RESCUES",
-                format!("{rescues} ({longest_s}s max)"),
-                "#1F56B8",
-            ),
-        ];
-        for (idx, (label, value, dot)) in metric_rows.iter().enumerate() {
+        let dots = ["#E03C28", "#1F56B8", "#F0B429", "#141414", "#1F56B8"];
+        for (idx, ((label, value), dot)) in words.rows.iter().zip(dots).enumerate() {
+            let (label, value) = (xml_text(label), xml_text(value));
             let row_y = pad + 44 + (idx as u32) * 52;
             if row_y + 18 >= h.saturating_sub(18) {
                 break;
@@ -335,8 +378,8 @@ impl RambleStats {
         let footer_y = h.saturating_sub(24);
         let _ = write!(
             svg,
-            "<text x=\"{pad}\" y=\"{footer_y}\" font-family=\"ui-monospace, SFMono-Regular, monospace\" font-size=\"11\" fill=\"#555555\">100% LOCAL · 0 WORDS STORED · VS 53 WPM TYPING · {} TAKES</text>",
-            self.total_takes
+            "<text x=\"{pad}\" y=\"{footer_y}\" font-family=\"ui-monospace, SFMono-Regular, monospace\" font-size=\"11\" fill=\"#555555\">{}</text>",
+            xml_text(&words.footer)
         );
         svg.push_str("</svg>");
         svg
@@ -400,5 +443,27 @@ mod tests {
         assert!(svg1.contains("viewBox=\"0 0 640 400\""));
         assert!(svg1.contains("954")); // total words
         assert!(svg1.contains("<rect ") || svg1.contains("<circle ") || svg1.contains("<path "));
+    }
+
+    /// The desktop app speaks the person's language, and so does its card.
+    #[test]
+    fn a_card_says_only_the_words_it_is_given() {
+        let mut stats = RambleStats::new();
+        stats.record_take(530, 180.0, 20261220, true, false);
+        let card = stats.render_bauspiel_card(
+            640,
+            360,
+            &CardWords {
+                description: "Ваши цифры".into(),
+                title: "Ваши цифры".into(),
+                rows: vec![("Слова & <время>".into(), "530".into())],
+                footer: String::new(),
+            },
+        );
+        assert!(card.contains(">Слова &amp; &lt;время&gt;</text>"));
+        assert!(card.contains(">530</text>"));
+        for english in ["OPENRAMBLE", "OpenRamble", "WORDS", "STREAK", "LOCAL"] {
+            assert!(!card.contains(english), "{english} is still on the card");
+        }
     }
 }

@@ -50,16 +50,17 @@ final class GhostModeAndHardwareTriggerTests: XCTestCase {
         XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(2))
         XCTAssertTrue(HardwareTriggerPolicy.isSupportedMouseSideButton(3))
         XCTAssertTrue(HardwareTriggerPolicy.isSupportedMouseSideButton(4))
-        XCTAssertTrue(HardwareTriggerPolicy.isSupportedMouseSideButton(5))
-        XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(6))
+        XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(5), "a five-button mouse ends at 4")
     }
 
-    func testMouseSideButtonDefaultsRejectUnsupportedButtonsAndMapDualModes() {
-        let defaults = HardwareTriggerPolicy.mouseSideButtonDefaults(verbatimButton: 4, shapeButton: 5)
+    /// macOS counts the buttons from zero: the one people call Button 4 (Back)
+    /// arrives as 3, and Button 5 (Forward) as 4.
+    func testMouseSideButtonDefaultsAreBackAndForward() {
+        let defaults = HardwareTriggerPolicy.mouseSideButtonDefaults()
         XCTAssertEqual(defaults.count, 2)
-        XCTAssertEqual(defaults[0].source, .mouseSideButton(buttonNumber: 4))
+        XCTAssertEqual(defaults[0].source, .mouseSideButton(buttonNumber: 3))
         XCTAssertEqual(defaults[0].actionMode, .cleanVerbatim)
-        XCTAssertEqual(defaults[1].source, .mouseSideButton(buttonNumber: 5))
+        XCTAssertEqual(defaults[1].source, .mouseSideButton(buttonNumber: 4))
         XCTAssertEqual(defaults[1].actionMode, .shapeOrCommand)
 
         var policy = HardwareTriggerPolicy(bindings: [
@@ -75,11 +76,11 @@ final class GhostModeAndHardwareTriggerTests: XCTestCase {
         )
     }
 
-    func testHoldToTalkFootPedalStartsOnDownAndStopsOnMatchingUp() {
-        let pedal = HardwareTriggerPolicy.footPedalDefault()
-        var policy = HardwareTriggerPolicy(bindings: [pedal])
+    func testHoldToTalkStartsOnDownAndStopsOnMatchingUp() throws {
+        var policy = HardwareTriggerPolicy(bindings: HardwareTriggerPolicy.mouseSideButtonDefaults())
+        let back = HardwareTriggerSource.mouseSideButton(buttonNumber: 3)
 
-        let startCmd = policy.handle(.down(source: pedal.source, timestamp: 10.0), isCurrentlyRecording: false)
+        let startCmd = policy.handle(.down(source: back, timestamp: 10.0), isCurrentlyRecording: false)
         XCTAssertEqual(startCmd, .start(mode: .cleanVerbatim, handsFree: false))
 
         let unrelatedUp = policy.handle(
@@ -88,7 +89,7 @@ final class GhostModeAndHardwareTriggerTests: XCTestCase {
         )
         XCTAssertEqual(unrelatedUp, .ignore)
 
-        let stopCmd = policy.handle(.up(source: pedal.source, timestamp: 12.0), isCurrentlyRecording: true)
+        let stopCmd = policy.handle(.up(source: back, timestamp: 12.0), isCurrentlyRecording: true)
         XCTAssertEqual(stopCmd, .stop)
     }
 

@@ -136,6 +136,84 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    /// A string nobody translated is shown in English in every language, and
+    /// nothing says so: `L10n.tr` answers with the key. This reads the source
+    /// for every string the app asks for and looks each one up.
+    @MainActor
+    func testEveryStringTheAppAsksForIsInEveryLanguage() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+
+        // A key that is a sign or a number, such as ⇥ or F5, is the same everywhere.
+        let keyNames = KeyCombination.namedKeys.values.filter { $0.contains(where: \.isLowercase) }
+        XCTAssertFalse(keyNames.isEmpty)
+        var shared = Set(keyNames).union(VoiceLockTeachingView.readAloudLines)
+        var macOnly: Set<String> = []
+        for folder in ["apps/macos/OpenRamble", "Packages/DictationCore/Sources", "Packages/LocalASR/Sources"] {
+            for file in try swiftFiles(in: root.appendingPathComponent(folder)) {
+                let source = try String(contentsOf: file, encoding: .utf8)
+                for request in try Self.requestedStrings(in: source) {
+                    guard let key = request.key else {
+                        // These two name their strings in a list, read above.
+                        XCTAssertTrue(
+                            request.call.contains("L10n.tr(named)") || request.call.contains("L10n.tr(Self.readAloudLines["),
+                            "\(file.lastPathComponent): write the string itself inside \(request.call)"
+                        )
+                        continue
+                    }
+                    if request.isMacOnly { macOnly.insert(key) } else { shared.insert(key) }
+                }
+            }
+        }
+        XCTAssertGreaterThan(shared.count, 1_000, "the source was not read")
+
+        for language in AppLanguage.allCases {
+            let folder = "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj/Localizable.strings"
+            let data = try Data(contentsOf: root.appendingPathComponent(folder))
+            let catalog = try XCTUnwrap(
+                PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String]
+            )
+            // The Mac's own words are written in English in the source.
+            let glossary = try strings("Glossary", in: language)
+            let missing = shared.filter { catalog[$0] == nil }
+                + macOnly.filter { catalog[$0] == nil && glossary[$0] == nil && language != .english }
+            XCTAssertEqual(missing.sorted(), [], "\(language) has no words for these")
+        }
+    }
+
+    private func swiftFiles(in folder: URL) throws -> [URL] {
+        let all = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        return all.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+    }
+
+    /// Every `L10n.tr("…")` and `L10n.mac("…")`. A call whose first argument is
+    /// not one plain string has no key.
+    private static func requestedStrings(
+        in source: String
+    ) throws -> [(key: String?, isMacOnly: Bool, call: String)] {
+        let call = try NSRegularExpression(
+            pattern: #"\bL10n\.(tr|mac)\(\s*(?:"((?:[^"\\]|\\.)*)"\s*(?=[,)]))?"#
+        )
+        let text = source as NSString
+        return call.matches(in: source, range: NSRange(location: 0, length: text.length)).map { match in
+            let start = match.range.location
+            let shown = text.substring(with: NSRange(location: start, length: min(60, text.length - start)))
+            let literal = match.range(at: 2)
+            return (
+                key: literal.location == NSNotFound ? nil : unescaped(text.substring(with: literal)),
+                isMacOnly: text.substring(with: match.range(at: 1)) == "mac",
+                call: shown
+            )
+        }
+    }
+
+    private static func unescaped(_ literal: String) -> String {
+        literal
+            .replacingOccurrences(of: "\\n", with: "\n")
+            .replacingOccurrences(of: "\\\"", with: "\"")
+            .replacingOccurrences(of: "\\\\", with: "\\")
+    }
+
     private func strings(_ table: String, in language: AppLanguage) throws -> [String: String] {
         let folder = try XCTUnwrap(
             Bundle(for: Self.self).path(forResource: language.rawValue, ofType: "lproj"), "\(language) is not in the app"

@@ -15,7 +15,8 @@ struct TranscriptView: View {
     var onRenameSpeaker: ((_ speakerID: String, _ name: String, _ saveAsVoiceprint: Bool) -> Void)?
     var hasAudioForWordFix = false
     var onPlayWordSlice: ((_ utterance: MeetingUtterance, _ wordIndex: Int) -> Void)?
-    var onFixWord: ((_ utterance: MeetingUtterance, _ wordIndex: Int, _ spoken: String, _ written: String, _ replaceAll: Bool) -> Void)?
+    var wordLanguages: () -> [String] = { [] }
+    var onFixWord: ((_ utterance: MeetingUtterance, _ correction: WordCorrection) -> Void)?
 
     @State private var follow = TranscriptFollowState()
     @State private var contentHeight: CGFloat = 0
@@ -39,7 +40,8 @@ struct TranscriptView: View {
                                     fullTranscriptText: fullTranscriptText,
                                     hasAudioForWordFix: hasAudioForWordFix,
                                     onPlayWordSlice: onPlayWordSlice.map { handler in { idx in handler(utterance, idx) } },
-                                    onFixWord: onFixWord.map { handler in { idx, spoken, written, all in handler(utterance, idx, spoken, written, all) } }
+                                    wordLanguages: wordLanguages,
+                                    onFixWord: onFixWord.map { handler in { handler(utterance, $0) } }
                                 )
                                 .id(utterance.id)
                             }
@@ -218,7 +220,8 @@ struct TranscriptTurnView: View {
     var fullTranscriptText: String?
     var hasAudioForWordFix = false
     var onPlayWordSlice: ((_ wordIndex: Int) -> Void)?
-    var onFixWord: ((_ wordIndex: Int, _ spoken: String, _ written: String, _ replaceAll: Bool) -> Void)?
+    var wordLanguages: () -> [String] = { [] }
+    var onFixWord: ((WordCorrection) -> Void)?
 
     @State private var isTimeHovered = false
     @Environment(\.colorSchemeContrast) private var contrast
@@ -254,8 +257,9 @@ struct TranscriptTurnView: View {
                         role: Bauspiel.Typography.wordsSmall,
                         occurrenceSource: fullTranscriptText ?? utterance.text,
                         hasAudio: hasAudioForWordFix,
+                        languages: wordLanguages,
                         onPlaySlice: { idx in onPlayWordSlice?(idx) },
-                        onCommit: { idx, spoken, written, all in onFixWord(idx, spoken, written, all) }
+                        onCommit: onFixWord
                     )
                 } else {
                     Text(utterance.text)

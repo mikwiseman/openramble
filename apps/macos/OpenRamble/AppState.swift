@@ -1371,6 +1371,8 @@ public final class AppState: ObservableObject {
         }
     }
     @Published public var activeRepoContext: RepoContextSnapshot?
+    /// The repository scan of the take in progress; the end of the take cancels it.
+    var repoContextScan: Task<Void, Never>?
 
     @Published public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
     @Published public var continuingHistoryEntryID: UUID?
@@ -1428,12 +1430,6 @@ public final class AppState: ObservableObject {
         didSet { syncTargetRoutingBox() }
     }
 
-    @Published public var translateModeEnabled: Bool {
-        didSet {
-            guard oldValue != translateModeEnabled else { return }
-            defaults.set(translateModeEnabled, forKey: RoadmapKeys.translateModeEnabled)
-        }
-    }
     @Published public var translateTargetLanguage: String {
         didSet {
             guard oldValue != translateTargetLanguage else { return }
@@ -1453,6 +1449,7 @@ public final class AppState: ObservableObject {
             ghostModePersistedBytes = 0
             if ghostModeEnabled {
                 editWatcher.cancel()
+                forgetActiveRecoveryCheckpoint()
             }
             (overlay as? any OverlayModePresenting)?.setGhostMode(ghostModeEnabled)
         }
@@ -1476,6 +1473,7 @@ public final class AppState: ObservableObject {
 
     public let rollingRamblePolicy = RollingRamblePolicy()
     public let hardwareTriggers: HardwareTriggerController
+    let rambleRecall = RambleRecall()
     public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let preRollCoordinator = PreRollAudioCoordinator()
@@ -1981,8 +1979,6 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.cursorLandingDotEnabled
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
-        translateModeEnabled = environment.defaults.object(forKey: RoadmapKeys.translateModeEnabled) as? Bool
-            ?? SettingsDefaults.translateModeEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
         markdownVaultEnabled = environment.defaults.object(forKey: RoadmapKeys.markdownVaultEnabled) as? Bool
@@ -2555,6 +2551,7 @@ public final class AppState: ObservableObject {
                         self.ramblePauseState = RamblePauseState(
                             canceledDraftRetentionLimit: self.ramblePauseState.canceledDraftRetentionLimit
                         )
+                        self.reloadPendingRecoveryDrafts()
                     }
                     self?.activeMomentFlags = MomentFlagTimeline()
                     self?.pendingDetectedShapeBox.clear()
@@ -3051,12 +3048,15 @@ public final class AppState: ObservableObject {
         notify(
             DictationNotice(
                 kind: .warning,
-                message: L10n.tr(
-                    result.newlyImportedCount == 1
-                        ? "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days."
-                        : "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                    String(describing: result.newlyImportedCount)
-                )
+                message: result.newlyImportedCount == 1
+                    ? L10n.tr(
+                        "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
+                        String(describing: result.newlyImportedCount)
+                    )
+                    : L10n.tr(
+                        "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
+                        String(describing: result.newlyImportedCount)
+                    )
             )
         )
     }
@@ -3104,6 +3104,7 @@ public final class AppState: ObservableObject {
     /// silently stops recording looks exactly like a history of someone who
     /// stopped dictating.
     private func applyHistoryRetention() {
+        reloadPendingRecoveryDrafts()
         guard let historyStore else { return }
         if historyRetention == .never {
             try? historyStore.deleteAll()
@@ -3205,6 +3206,11 @@ public final class AppState: ObservableObject {
         historyStore?.audioURL(for: entry)
     }
 
+    /// When each word of the take was said, if that was kept.
+    func historyWords(for entry: HistoryEntry) -> [WordTimestamp]? {
+        historyStore?.words(for: entry)
+    }
+
     /// Open the folder holding the audio kept alongside history.
     ///
     /// Points at a recording rather than the bare folder when there is one, so
@@ -3298,41 +3304,35 @@ public final class AppState: ObservableObject {
         history = (try? historyStore.setKept(isKept, for: entry)) ?? history
     }
 
-    /// Saves a `spoken -> written` correction to the dictionary (immediately
-    /// updating decoder vocabulary bias) and rewrites the history entry text.
-    public func fixWordInHistory(
-        entry: HistoryEntry,
-        wordIndex: Int,
-        spoken: String,
-        written: String,
-        replaceAll: Bool
-    ) {
-        let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The languages the person dictates in, as far as their keyboards say.
+    var dictationLanguages: [String] {
+        let keyboards = keyboardLanguages()
+        return keyboards.enabled + [keyboards.current].compactMap { $0 }
+    }
+
+    /// Puts a word right in one take. With `always`, the pair also goes into
+    /// the dictionary (immediately updating decoder vocabulary bias), and every
+    /// later dictation follows it.
+    func fixWordInHistory(entry: HistoryEntry, _ correction: WordCorrection) {
+        let cleanSpoken = correction.spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanWritten = correction.written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
-        addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken)
+        if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
         guard let historyStore else { return }
-        let updatedText = replaceAll
+        let updatedText = correction.replaceAll
             ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
-            : WordFix.rewrite(in: entry.text, wordIndex: wordIndex, to: cleanWritten)
+            : WordFix.rewrite(in: entry.text, wordIndex: correction.wordIndex, to: cleanWritten)
         guard updatedText != entry.text else { return }
         history = (try? historyStore.replaceText(updatedText, for: entry)) ?? history
     }
 
-    /// Saves a `spoken -> written` correction to the dictionary and rewrites
-    /// the targeted word (or every matching whole word) inside a saved recording.
-    public func fixWordInRecording(
-        recordingID: UUID,
-        utteranceID: UUID,
-        wordIndex: Int,
-        spoken: String,
-        written: String,
-        replaceAll: Bool
-    ) {
-        let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Puts the targeted word (or every matching whole word) right inside a
+    /// saved recording, and teaches the dictionary the pair with `always`.
+    func fixWordInRecording(recordingID: UUID, utteranceID: UUID, _ correction: WordCorrection) {
+        let cleanSpoken = correction.spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanWritten = correction.written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
-        addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken)
+        if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
         guard let store = meetingStore else { return }
         var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
         guard !utterances.isEmpty else { return }
@@ -3341,10 +3341,10 @@ public final class AppState: ObservableObject {
         for index in utterances.indices where !utterances[index].isFailed {
             let current = utterances[index].text
             let next: String
-            if replaceAll {
+            if correction.replaceAll {
                 next = WordFix.rewriteAll(in: current, spoken: needle, to: cleanWritten)
             } else if utterances[index].id == utteranceID {
-                next = WordFix.rewrite(in: current, wordIndex: wordIndex, to: cleanWritten)
+                next = WordFix.rewrite(in: current, wordIndex: correction.wordIndex, to: cleanWritten)
             } else {
                 continue
             }
@@ -5282,16 +5282,7 @@ public final class AppState: ObservableObject {
             if url.pathExtension.lowercased() == ContinuityBundle.fileExtension {
                 do {
                     let summary = try importContinuityBundle(from: url)
-                    notify(DictationNotice(
-                        kind: .info,
-                        message: L10n.tr(
-                            "Imported %@ takes, %@ words, %@ snippets, %@ flags.",
-                            String(describing: summary.importedTakes),
-                            String(describing: summary.importedDictionaryEntries),
-                            String(describing: summary.importedSnippets),
-                            String(describing: summary.importedFlags)
-                        )
-                    ))
+                    notify(DictationNotice(kind: .info, message: summary.message))
                 } catch {
                     notify(DictationNotice(kind: .failure, message: error.localizedDescription))
                 }
@@ -8505,15 +8496,41 @@ private final class TargetRoutingBox: @unchecked Sendable {
         if lockOn, let origin {
             return origin
         }
-        guard let pinnedApp else { return frontmost }
-        let isAlive: Bool
-        if let pid = pinnedApp.processIdentifier, pid > 0 {
-            isAlive = kill(pid, 0) == 0 || errno == EPERM
-        } else {
-            isAlive = true
-        }
-        let router = BackgroundTargetRouter(pinnedTarget: pinnedApp)
-        return router.resolveTarget(frontmost: frontmost, isPinnedAppRunning: isAlive).target
+        return PinnedTargetResolver.resolve(pinned: pinnedApp, frontmost: frontmost)
+    }
+}
+
+/// Where a take goes while an app is pinned: to that app as it runs now, under
+/// the id and the process it has now. A pin outlives a restart of its app, and
+/// the paste will not trust an id or a process that is not exactly right.
+enum PinnedTargetResolver {
+    static func resolve(
+        pinned: PinnedTargetApp?,
+        frontmost: TargetApplication?,
+        isPinnedRunning: Bool? = nil,
+        now: Date = Date(),
+        running: (PinnedTargetApp) -> TargetApplication? = Self.running
+    ) -> TargetApplication? {
+        guard let pinned else { return frontmost }
+        let live = pinned.isApp(frontmost?.bundleIdentifier) ? frontmost : running(pinned)
+        let resolved = BackgroundTargetRouter(pinnedTarget: pinned).resolveTarget(
+            frontmost: frontmost, isPinnedAppRunning: isPinnedRunning ?? (live != nil), now: now
+        )
+        return resolved.usedPinnedTarget ? live ?? resolved.target : resolved.target
+    }
+
+    /// The process it was pinned by first: that is one question to the system
+    /// and not a look through every app, and this runs as the key goes down.
+    static func running(_ pinned: PinnedTargetApp) -> TargetApplication? {
+        let known = pinned.processIdentifier.flatMap { NSRunningApplication(processIdentifier: $0) }
+        guard let app = known.flatMap({ pinned.isApp($0.bundleIdentifier) ? $0 : nil })
+            ?? NSWorkspace.shared.runningApplications.first(where: { pinned.isApp($0.bundleIdentifier) })
+        else { return nil }
+        return TargetApplication(
+            bundleIdentifier: app.bundleIdentifier,
+            processIdentifier: app.processIdentifier,
+            localizedName: app.localizedName ?? pinned.displayName
+        )
     }
 }
 

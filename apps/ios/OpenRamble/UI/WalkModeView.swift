@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Eyes-free OLED-black pocket Walk Mode for capturing long thoughts while
 /// walking or running without looking at the screen:
-/// 3 giant tactile Bauspiel blocks — Mute/Resume, Flag (with heavy haptic), Done.
+/// three giant blocks: Pause or Resume, Flag (with a heavy tap), Done.
 struct WalkModeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.dismiss) private var dismiss
@@ -17,10 +17,10 @@ struct WalkModeView: View {
                     .padding(.top, 12)
 
                 VStack(spacing: 14) {
-                    // Block 1: Mute / Pause
+                    // Block 1: Pause
                     walkBlock(
-                        title: dictation.isPaused ? "Resume" : "Mute",
-                        subtitle: dictation.isPaused ? "Mic paused" : "Pause mic",
+                        title: dictation.isPaused ? String(localized: "Resume") : String(localized: "Pause"),
+                        subtitle: dictation.isPaused ? String(localized: "Paused") : nil,
                         icon: dictation.isPaused ? "mic.fill" : "mic.slash.fill",
                         fill: dictation.isPaused ? Color(red: 0.90, green: 0.68, blue: 0.19) : Color.white.opacity(0.12),
                         foreground: dictation.isPaused ? .black : .white
@@ -30,8 +30,8 @@ struct WalkModeView: View {
 
                     // Block 2: Moment Flag
                     walkBlock(
-                        title: dictation.activeMomentFlags.isEmpty ? "Flag" : "Flag · \(dictation.activeMomentFlags.count)",
-                        subtitle: "Mark this moment",
+                        title: MomentFlag.title(count: dictation.activeMomentFlags.count),
+                        subtitle: String(localized: "Mark this moment"),
                         icon: "flag.fill",
                         fill: Bauspiel.Brand.dot,
                         foreground: .white
@@ -42,8 +42,8 @@ struct WalkModeView: View {
 
                     // Block 3: Done
                     walkBlock(
-                        title: "Done",
-                        subtitle: "Finish & transcribe",
+                        title: String(localized: "Done"),
+                        subtitle: String(localized: "Stops listening and writes your words."),
                         icon: "checkmark",
                         fill: Color.white.opacity(0.92),
                         foreground: .black
@@ -73,9 +73,9 @@ struct WalkModeView: View {
                 Circle()
                     .fill(dictation.isPaused ? Color.yellow : Bauspiel.Brand.dot)
                     .frame(width: 8, height: 8)
-                Text(dictation.ghostModeEnabled ? "WALK · GHOST" : "WALK MODE")
+                Text(verbatim: ([String(localized: "Walk Mode")]
+                    + (dictation.ghostModeEnabled ? [String(localized: "Ghost")] : [])).dotted)
                     .font(.caption.weight(.semibold))
-                    .tracking(1.4)
                     .foregroundStyle(.white.opacity(0.65))
             }
             Spacer()
@@ -86,7 +86,7 @@ struct WalkModeView: View {
 
     private func walkBlock(
         title: String,
-        subtitle: String,
+        subtitle: String?,
         icon: String,
         fill: Color,
         foreground: Color,
@@ -98,9 +98,12 @@ struct WalkModeView: View {
                     .font(.system(size: 32, weight: .semibold))
                 Text(title)
                     .typeset(Bauspiel.Typography.title)
-                Text(subtitle)
-                    .typeset(Bauspiel.Typography.note)
-                    .opacity(0.75)
+                if let subtitle {
+                    Text(subtitle)
+                        .typeset(Bauspiel.Typography.note)
+                        .multilineTextAlignment(.center)
+                        .opacity(0.75)
+                }
             }
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -109,6 +112,6 @@ struct WalkModeView: View {
         }
         .buttonStyle(CapturePress())
         .accessibilityLabel(title)
-        .accessibilityHint(subtitle)
+        .accessibilityHint(subtitle ?? "")
     }
 }

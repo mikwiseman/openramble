@@ -23,7 +23,7 @@ final class AudioSink: @unchecked Sendable {
     private var writer: WaveFileWriter?
     private var converter: AVAudioConverter?
     private let continuation: AsyncStream<[Float]>.Continuation
-    private var loudness: Float = 0
+    private var loudness: Float = -.infinity
     private var paused: Bool = false
 
     init(url: URL, continuation: AsyncStream<[Float]>.Continuation) throws {
@@ -37,14 +37,19 @@ final class AudioSink: @unchecked Sendable {
         self.continuation = continuation
     }
 
-    var level: Float { lock.withLock { paused ? 0 : loudness } }
+    /// How loud it is right now, 0 to 1, for a page to draw.
+    var level: Float { Self.normalized(decibels: decibels) }
+
+    /// How loud it is right now, in decibels under the loudest there is. A
+    /// whisper can be quieter than the quietest `level` that is not zero.
+    var decibels: Float { lock.withLock { paused ? -.infinity : loudness } }
 
     var isPaused: Bool {
         get { lock.withLock { paused } }
         set {
             lock.withLock {
                 paused = newValue
-                if newValue { loudness = 0 }
+                if newValue { loudness = -.infinity }
             }
         }
     }
@@ -143,7 +148,7 @@ final class AudioSink: @unchecked Sendable {
         // A full disk ends the stream of words, never the app: what is in the
         // file so far stays, and the take is written from it.
         guard (try? writer.append(stored)) != nil else { return }
-        loudness = AudioSink.normalized(decibels: 10 * log10(max(power / Float(samples.count), 1e-12)))
+        loudness = 10 * log10(max(power / Float(samples.count), 1e-12))
         continuation.yield(heard)
     }
 

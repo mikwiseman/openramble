@@ -13,7 +13,7 @@ struct VoiceLockTeachingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scheduledCompletion = false
 
-    private static let readAloudLines: [String] = [
+    static let readAloudLines: [String] = [
         "Coffee machines, open offices and trains are all fine by me.",
         "I talk, Ramble types, and the room stays out of it.",
         "This is my voice on an ordinary day, at an ordinary pace.",

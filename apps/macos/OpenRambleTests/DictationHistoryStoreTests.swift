@@ -251,6 +251,81 @@ final class DictationHistoryStoreTests: XCTestCase {
             .write(to: directory.appending(path: "history.json", directoryHint: .notDirectory))
         XCTAssertTrue(store.load().isEmpty)
     }
+
+    // MARK: - Word times
+
+    private var wordFiles: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []).filter { $0.hasSuffix(".words.json") }
+    }
+
+    /// The list is written whole at every take, so what is large about a take
+    /// stays beside its sound: with every take kept for ever, the list grows
+    /// for ever too.
+    func testWordTimesAreKeptBesideTheSoundAndLeaveWithIt() throws {
+        let words = [WordTimestamp(text: "hello", start: 0.1, end: 0.4), WordTimestamp(text: "there", start: 0.5, end: 0.9)]
+        let entry = try XCTUnwrap(
+            try store.record(text: "hello there", audio: try makeAudio("a.wav"), limit: 0, words: words).first
+        )
+        let list = String(decoding: try Data(contentsOf: directory.appending(path: "history.json")), as: UTF8.self)
+        XCTAssertFalse(list.contains("\"words\""))
+        XCTAssertEqual(DictationHistoryStore(directory: directory).words(for: entry), words)
+        XCTAssertEqual(wordFiles.count, 1)
+
+        // Another text or a star changes nothing about when it was said.
+        _ = try store.replaceText("Hello there", for: entry)
+        let starred = try XCTUnwrap(try store.setKept(true, for: entry).first)
+        XCTAssertEqual(store.words(for: starred), words)
+
+        _ = try store.delete(starred)
+        XCTAssertTrue(wordFiles.isEmpty)
+    }
+
+    func testWordTimesLeaveWithATakeTheLimitOrTheAgeRemoves() throws {
+        let words = [WordTimestamp(text: "one", start: 0, end: 0.3)]
+        let now = Date()
+        for age in [3.0, 2, 1] {
+            _ = try store.record(
+                text: "take \(age)", audio: try makeAudio("\(age).wav"), limit: 0,
+                date: now.addingTimeInterval(-age * 86_400), words: words
+            )
+        }
+        XCTAssertEqual(wordFiles.count, 3)
+        _ = try store.applyLimit(2)
+        XCTAssertEqual(wordFiles.count, 2)
+        _ = try store.prune(olderThan: 1.5 * 86_400, now: now)
+        XCTAssertEqual(wordFiles.count, 1)
+
+        // Delete All means words no take names any more, too.
+        try Data("[]".utf8).write(to: directory.appending(path: "\(UUID().uuidString).words.json"))
+        try store.deleteAll()
+        XCTAssertTrue(wordFiles.isEmpty)
+    }
+
+    /// 0.64 wrote the times into the list. They are read from there as before.
+    func testWordTimesInAnOlderListAreStillFound() throws {
+        let words = [WordTimestamp(text: "legacy", start: 0.2, end: 0.6)]
+        let entry = HistoryEntry(date: Date(), text: "legacy", audioFileName: "old.wav", words: words)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode([entry]).write(to: directory.appending(path: "history.json"))
+        XCTAssertEqual(store.words(for: try XCTUnwrap(store.load().first)), words)
+
+        // And they are not lost when a new take rewrites the list.
+        let entries = try store.record(text: "new", audio: nil, limit: 0)
+        XCTAssertEqual(store.words(for: try XCTUnwrap(entries.last)), words)
+    }
+
+    /// A take whose list cannot be written is reported, as ever, and its words
+    /// do not stay behind in a file nobody can find.
+    func testAFailedWriteLeavesNoWordsBehind() throws {
+        let audio = try makeAudio("a.wav")
+        try FileManager.default.createDirectory(
+            at: directory.appending(path: "history.json/in the way"), withIntermediateDirectories: true
+        )
+        XCTAssertThrowsError(try store.record(
+            text: "hello", audio: audio, limit: 0, words: [WordTimestamp(text: "hello", start: 0, end: 1)]
+        ))
+        XCTAssertTrue(wordFiles.isEmpty)
+    }
 }
 
 /// Starred dictations, and the promise they carry.

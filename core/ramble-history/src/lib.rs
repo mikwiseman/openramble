@@ -13,6 +13,8 @@
 pub mod continuity;
 pub mod flags;
 pub mod markdown_vault;
+#[cfg(feature = "orpk")]
+mod orpk;
 pub mod rolling;
 pub mod stats;
 

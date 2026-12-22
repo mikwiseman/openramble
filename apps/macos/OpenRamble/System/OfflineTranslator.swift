@@ -13,11 +13,11 @@ public enum OfflineTranslationAvailability: Sendable, Equatable {
     public var userMessage: String {
         switch self {
         case .available:
-            return L10n.tr("On-device translation is ready.")
+            return L10n.tr("Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region.")
         case .unsupportedOS:
-            return L10n.tr("Offline translation requires macOS 15 or newer.")
+            return L10n.tr("Translation needs macOS 15 or later.")
         case .languagePackRequired:
-            return L10n.tr("Download the on-device language pack in System Settings → General → Language & Region → Translation Languages.")
+            return L10n.tr("Download this language first in System Settings → General → Language & Region.")
         }
     }
 }
@@ -37,21 +37,17 @@ public enum OfflineTranslationError: Error, LocalizedError, Sendable, Equatable 
 /// Curated target language choices for offline translation.
 public struct OfflineTranslationLanguage: Identifiable, Hashable, Sendable {
     public let code: String
-    public let displayName: String
     public var id: String { code }
 
-    public static let supported: [OfflineTranslationLanguage] = [
-        OfflineTranslationLanguage(code: "en", displayName: "English"),
-        OfflineTranslationLanguage(code: "ru", displayName: "Russian"),
-        OfflineTranslationLanguage(code: "es", displayName: "Spanish"),
-        OfflineTranslationLanguage(code: "fr", displayName: "French"),
-        OfflineTranslationLanguage(code: "de", displayName: "German"),
-        OfflineTranslationLanguage(code: "it", displayName: "Italian"),
-        OfflineTranslationLanguage(code: "pt", displayName: "Portuguese"),
-        OfflineTranslationLanguage(code: "ja", displayName: "Japanese"),
-        OfflineTranslationLanguage(code: "zh-Hans", displayName: "Chinese (Simplified)"),
-        OfflineTranslationLanguage(code: "he", displayName: "Hebrew"),
-    ]
+    /// The language's name in the language the app is shown in.
+    public var displayName: String {
+        let locale = L10n.shared.language.locale
+        let name = locale.localizedString(forIdentifier: code) ?? code
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst()
+    }
+
+    public static let supported = ["en", "ru", "es", "fr", "de", "it", "pt", "ja", "zh-Hans", "he"]
+        .map(OfflineTranslationLanguage.init(code:))
 }
 
 /// Strictly offline translation boundary. Zero network calls.
@@ -98,12 +94,12 @@ public struct SystemOfflineTranslator: OfflineTranslating {
                 #endif
                 // On macOS 15, installed packs execute through SwiftUI `.translationTask`.
                 throw OfflineTranslationError.unavailable(
-                    L10n.tr("Use Translate inside History on macOS 15 to run the installed on-device language pack.")
+                    L10n.tr("On macOS 15, translate from History.")
                 )
             case .supported:
                 throw OfflineTranslationError.unavailable(OfflineTranslationAvailability.languagePackRequired.userMessage)
             case .unsupported:
-                throw OfflineTranslationError.unavailable(L10n.tr("This language pair is not supported for offline translation."))
+                throw OfflineTranslationError.unavailable(L10n.tr("macOS can’t translate between these two languages."))
             @unknown default:
                 throw OfflineTranslationError.unavailable(OfflineTranslationAvailability.languagePackRequired.userMessage)
             }

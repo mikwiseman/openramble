@@ -16,6 +16,8 @@ struct RecordingsWindow: View {
     @State private var scope = LibraryScope.all
     @State private var query = ""
     @State private var isAskMode = false
+    /// What the last question found; `nil` while there is none.
+    @State private var answer: [RecallHit]?
     @State private var isSearchPresented = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
@@ -32,7 +34,9 @@ struct RecordingsWindow: View {
             dictations: state.history,
             recordings: state.recordings,
             scope: scope,
-            query: query
+            // A question finds its own takes: filtered by its words, the list
+            // would drop the take the person just chose.
+            query: isAskMode ? "" : query
         )
     }
 
@@ -59,7 +63,7 @@ struct RecordingsWindow: View {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
                         .help(L10n.tr("Import audio or video…"))
                     Button { state.showsStatsSheet = true } label: { ToolIcon(symbol: "chart.bar.xaxis") }
-                        .help(L10n.tr("Ramble Stats"))
+                        .help(L10n.tr("Your numbers"))
                     Spacer()
                     LibraryRecorder(state: state)
                     Spacer()
@@ -87,7 +91,7 @@ struct RecordingsWindow: View {
                             HStack(spacing: 5) {
                                 Image(systemName: "sparkles")
                                     .font(.system(size: 11, weight: .medium))
-                                Text(isAskMode ? L10n.tr("Ask mode on") : L10n.tr("Ask my rambles"))
+                                Text(L10n.tr("Ask my rambles"))
                                     .bauspiel(Bauspiel.Typography.meta, weight: isAskMode ? .semibold : .medium)
                             }
                             .foregroundStyle(isAskMode ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
@@ -99,7 +103,8 @@ struct RecordingsWindow: View {
                             )
                         }
                         .buttonStyle(.plain)
-                        .help(L10n.tr("Local semantic recall across dictations and meetings with clickable audio citations"))
+                        .accessibilityAddTraits(isAskMode ? .isSelected : [])
+                        .help(L10n.tr("Finds where you said it, in your dictations and recordings. Everything stays on this Mac."))
 
                         Spacer(minLength: 0)
 
@@ -133,7 +138,7 @@ struct RecordingsWindow: View {
                 text: $query,
                 isPresented: $isSearchPresented,
                 placement: .sidebar,
-                prompt: Text(isAskMode ? L10n.tr("Ask across rambles & meetings…") : L10n.mac("Search History"))
+                prompt: Text(isAskMode ? L10n.tr("Ask a question…") : L10n.mac("Search History"))
             )
             .background {
                 Button("") { isSearchPresented = true }
@@ -419,37 +424,36 @@ struct RecordingsWindow: View {
         }
     }
 
-    private var askRecallSidebar: some View {
-        let recall = state.askMyRambles(query)
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if recall.hits.isEmpty {
-                    Text(L10n.tr("No matching dictations or meetings found locally."))
-                        .font(.detail)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .padding(12)
-                } else {
-                    if !recall.summary.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            LabelText(L10n.tr("Local recall"), role: Bauspiel.Typography.smallLabel)
-                                .foregroundStyle(Bauspiel.Palette.secondary)
-                            Text(recall.summary)
-                                .font(.detail)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentBlock(padding: 12)
-                    }
+    /// What an answer belongs to: another question, or another take in the
+    /// library, asks again and cancels the search that was running.
+    private struct Asked: Equatable {
+        let question: String
+        let latestTake: UUID?
+        let takes: Int
+        let recordings: Int
+    }
 
-                    ForEach(recall.hits, id: \.documentID) { hit in
+    private var hasQuestion: Bool {
+        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var askRecallSidebar: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if let answer {
+                    if answer.isEmpty {
+                        Text(L10n.tr("Nothing found"))
+                            .font(.detail)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .padding(12)
+                    }
+                    ForEach(answer, id: \.documentID) { hit in
                         VStack(alignment: .leading, spacing: 6) {
                             Button {
                                 selection = [hit.documentID]
                             } label: {
                                 HStack {
-                                    Text(hit.title ?? hit.kind.rawValue.capitalized)
+                                    Text(hit.title ?? (hit.kind == .dictation ? L10n.tr("Dictation") : L10n.tr("Recording")))
                                         .font(.detail.weight(.semibold))
                                         .foregroundStyle(Bauspiel.Palette.ink)
                                         .lineLimit(1)
@@ -484,16 +488,36 @@ struct RecordingsWindow: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 .buttonStyle(.plain)
-                                .help(L10n.tr("Jump to %@ in audio playback", chip.formattedTimestamp))
+                                .help(L10n.tr("Play from %@", chip.formattedTimestamp))
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentBlock(padding: 10)
                     }
+                } else if hasQuestion {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
+        }
+        .task(id: Asked(
+            question: query,
+            latestTake: state.history.first?.id,
+            takes: state.history.count,
+            recordings: state.recordings.count
+        )) {
+            // While the person is still typing there is no question yet.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, let found = await state.askMyRambles(query), !Task.isCancelled else { return }
+            answer = hasQuestion ? found : nil
+        }
+        .onDisappear {
+            answer = nil
+            state.forgetAskedRambles()
         }
     }
 
@@ -658,11 +682,7 @@ private struct CrashRecoveryDraftBanner: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     StateGlyphView(glyph: .attention, size: 14)
-                    Text(
-                        state.pendingRecoveryDrafts.count == 1
-                            ? L10n.tr("Recoverable ramble draft")
-                            : L10n.tr("Recoverable drafts (%@)", String(describing: state.pendingRecoveryDrafts.count))
-                    )
+                    Text(L10n.tr("Words from an unfinished dictation"))
                     .font(.detail.weight(.semibold))
                     .foregroundStyle(Bauspiel.Palette.ink)
                 }

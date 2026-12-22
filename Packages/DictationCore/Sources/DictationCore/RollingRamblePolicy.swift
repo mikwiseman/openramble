@@ -98,6 +98,28 @@ public struct RollingRambleChain: Codable, Sendable, Equatable, Identifiable {
         return nil
     }
 
+    /// This chain with `text` as its words, when the saved take has been
+    /// corrected or recognized again since the last part. Where the parts meet
+    /// is no longer known then, so the first one carries them all; the times
+    /// stay, and with them how long the take can be continued.
+    public func holding(_ text: String) -> RollingRambleChain {
+        guard text != combinedTranscript else { return self }
+        return RollingRambleChain(
+            rambleID: rambleID,
+            segments: segments.enumerated().map { index, segment in
+                RambleSegment(
+                    id: segment.id,
+                    index: segment.index,
+                    createdAt: segment.createdAt,
+                    duration: segment.duration,
+                    transcript: index == 0 ? text : "",
+                    audioRelativePath: segment.audioRelativePath
+                )
+            },
+            joinStyle: joinStyle
+        )
+    }
+
     /// Returns a new immutable chain with an additional clip appended under the same `rambleID`.
     public func appending(
         segmentID: UUID = UUID(),

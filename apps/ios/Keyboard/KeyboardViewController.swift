@@ -630,7 +630,7 @@ private struct KeyboardBarView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Writing style: \(title)")
-        .accessibilityHint("Switches between Casual, Prose, and Literal.")
+        .accessibilityHint("Changes the writing style.")
     }
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {

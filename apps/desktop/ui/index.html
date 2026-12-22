@@ -901,6 +901,11 @@
       #take-record[data-phase="working"]::before { transform:scale(.28); opacity:.5 }
       #take-record:disabled { cursor:default; opacity:.55 }
       #record-status { max-width:48ch; text-align:center; min-height:20px; overflow-wrap:anywhere }
+      #window-take { display:grid; justify-items:center; gap:10px; width:min(100%,60ch); text-align:center }
+      #window-take[hidden] { display:none }
+      #window-take p { margin:0 }
+      #window-take-words { width:100%; max-height:26vh; overflow:auto; font:var(--t-words-s); white-space:pre-wrap; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text }
+      .window-take-acts { display:flex; gap:8px }
       @media (prefers-reduced-motion: no-preference) {
         #take-record, #take-record::before { transition: transform .24s cubic-bezier(.2,.9,.3,1.18), border-radius .2s, box-shadow .16s }
         #take-record:active { transform:scale(.94) }
@@ -964,6 +969,7 @@
         grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 6px;
       }
       .continue-box .field { flex: 1; height: 32px; }
+      .history .state, .history .continue-note { grid-column: 1 / -1; margin: 6px 0 0; }
       .history li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
       .item-mini-btn {
         appearance: none; border: 0; margin: 0; height: 28px; padding: 0 9px; border-radius: 999px;
@@ -990,6 +996,7 @@
         padding: calc(5 * var(--grid)); display: grid; gap: calc(4 * var(--grid));
       }
       .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .stats-head .btn { flex: none; }
       .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
       .stats-cell {
         padding: 10px 12px; border-radius: 10px; background: var(--card);
@@ -1076,6 +1083,14 @@
                 <button class="btn soft" id="take-done" hidden data-label="sign.done"></button>
               </div>
               <div id="record-status"></div>
+              <div id="window-take" role="status" hidden>
+                <p class="t-note" id="window-take-note"></p>
+                <p id="window-take-words" dir="auto"></p>
+                <div class="window-take-acts" id="window-take-acts">
+                  <button type="button" class="btn soft" id="window-take-show" data-label="history.showText"></button>
+                  <button type="button" class="btn soft" id="window-take-copy" data-label="history.copy"></button>
+                </div>
+              </div>
               <div class="last-chip" id="stage-last-chip" hidden>
                 <span id="stage-last-label"></span>
                 <button type="button" class="btn soft on-glass" id="stage-last-copy" data-label="history.copy"></button>
@@ -1111,7 +1126,7 @@
             <div class="recall-bar">
               <input type="search" class="field" id="recall-query" data-say-placeholder="recall.placeholder" data-say-aria-label="recall.placeholder" />
               <button type="button" class="btn content" id="recall-ask" data-label="recall.ask"></button>
-              <button type="button" class="btn quiet" id="recall-clear" data-label="recall.clear" hidden></button>
+              <button type="button" class="btn quiet" id="recall-clear" data-label="try.clear" hidden></button>
             </div>
             <div class="recall-results" id="recall-results" hidden>
               <p class="recall-answer" id="recall-answer" dir="auto"></p>
@@ -1377,7 +1392,7 @@
                   </span>
                   <input type="checkbox" class="tog" id="whisper-mode" />
                 </label>
-                <label class="settings-row is-switch">
+                <label class="settings-row is-switch" id="media-auto-pause-row" hidden>
                   <span class="settings-row-text">
                     <b class="t-label" data-label="dictating.mediaAutoPause"></b>
                     <span class="t-note" data-say="dictating.mediaAutoPauseNote"></span>
@@ -1392,10 +1407,10 @@
                   <div class="settings-row-end">
                     <span class="pick content">
                       <select id="rolling-window" data-say-aria-label="dictating.rollingWindow">
-                        <option value="15">15 min</option>
-                        <option value="30">30 min</option>
-                        <option value="45">45 min</option>
-                        <option value="60">60 min</option>
+                        <option value="15"></option>
+                        <option value="30"></option>
+                        <option value="45"></option>
+                        <option value="60"></option>
                       </select>
                     </span>
                   </div>
@@ -1552,6 +1567,7 @@
                     <span class="pick content"><select id="vault-mode" data-say-aria-label="vault.title"></select></span>
                     <button type="button" class="btn content" id="vault-save" data-label="vault.save"></button>
                   </div>
+                  <p class="state" id="vault-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
                 </div>
               </div>
 
@@ -1786,11 +1802,11 @@
         <div class="stats-grid">
           <div class="stats-cell"><span class="t-cap" data-label="stats.words"></span><strong id="stats-words-val">0</strong></div>
           <div class="stats-cell"><span class="t-cap" data-label="stats.wpm"></span><strong id="stats-wpm-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0m</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0d</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0</strong></div>
         </div>
         <div class="stats-svg-frame">
-          <img id="stats-svg-img" alt="OpenRamble Bauspiel telemetry card" />
+          <img id="stats-svg-img" alt="" />
         </div>
         <div class="stats-actions">
           <button type="button" class="btn content" id="stats-copy-svg" data-label="stats.copySvg"></button>
@@ -1824,6 +1840,7 @@
           !windowFocused;
         root.toggle("solid", solid);
         show(el("solid-surfaces-row"), isWin && Boolean(platformSurface.win11));
+        show(el("media-auto-pause-row"), Boolean(platformSurface.canPauseMedia));
         document.querySelectorAll(".glass").forEach(lens);
       }
 
@@ -1922,6 +1939,17 @@
       let historyQuery = "";
       let highlightedHistoryId = null;
       let continuingEntryId = null;
+      // What is typed into a Continue box, by dictation. The list is drawn
+      // again after every take and meeting, so the box cannot hold it.
+      const continueDrafts = new Map();
+      let continueTimer = null;
+      let historyProblem = null;
+      let vaultProblem = null;
+      let vaultSaveProblem = null;
+      // What a take recorded in this window left to say: its words, when
+      // History has not kept them and this is the only place they are.
+      let windowTake = null;
+      let windowTakeShown = false;
       const shapedByEntryId = new Map();
       let lastStatsSvg = "";
       let currentMode = "stage";
@@ -2019,6 +2047,7 @@
 
       function resetHistoryCover() {
         historyShowAll = false;
+        windowTakeShown = false;
         revealedHistoryIds.clear();
         openMeetingId = null;
         openMeetingTranscript = null;
@@ -2064,6 +2093,7 @@
         } else if (mode === "settings") {
           refreshVoiceLock();
           paintPreferences();
+          refreshVaultProblem();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
         } else if (mode === "teach") {
@@ -2433,8 +2463,7 @@
           if (mins < 60) return rtf.format(-mins, "minute");
           return rtf.format(-Math.round(mins / 60), "hour");
         } catch {
-          const mins = Math.max(1, Math.round(diffSec / 60));
-          return `${mins} min`;
+          return say.minutes(Math.max(1, Math.round(diffSec / 60)));
         }
       }
 
@@ -2461,6 +2490,36 @@
         tick();
         if (live) meter = setInterval(tick, 120);
       }
+      function paintWindowTake() {
+        const words = windowTake?.unkept || "";
+        const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
+          : words && windowTake.voiceLocked ? "take.voiceLocked"
+          : windowTake?.vaultMissed ? "take.vaultMissed" : "";
+        const covered = preferences.coverHistory && !windowTakeShown;
+        show(el("window-take"), Boolean(words || note));
+        el("window-take-note").textContent = note && say.say(note);
+        show(el("window-take-note"), Boolean(note));
+        el("window-take-words").textContent = covered ? "" : words;
+        show(el("window-take-words"), Boolean(words) && !covered);
+        show(el("window-take-show"), covered);
+        show(el("window-take-acts"), Boolean(words));
+      }
+      el("window-take-show").addEventListener("click", () => {
+        windowTakeShown = true;
+        paintWindowTake();
+        el("window-take-copy").focus();
+      });
+      el("window-take-copy").addEventListener("click", async () => {
+        const btn = el("window-take-copy");
+        try {
+          await invoke("copy_history_text", { text: windowTake.unkept });
+        } catch {
+          return;
+        }
+        btn.textContent = say.label("history.copied");
+        setTimeout(() => (btn.textContent = say.label("history.copy")), copiedHold());
+      });
+
       function recordAction(action) {
         if (recordPhase === "working" || (action === "pause" && recordPhase !== "live")) return;
         const before = recordPhase;
@@ -2470,20 +2529,23 @@
         recordPhase = action === "start" ? "live" : action === "pause" ? "paused" : "working";
         updateRecorder();
         chain = chain.then(async () => {
-          const text = await invoke("library_record", { action });
+          const taken = await invoke("library_record", { action });
+          if (action === "finish") {
+            windowTake = taken;
+            windowTakeShown = false;
+            paintWindowTake();
+            refreshVaultProblem();
+          }
           if (action === "finish" || action === "discard") {
             elapsed = 0;
             recordPhase = "idle";
             updateRecorder();
             await refreshHistory();
-            if (text && preferences.keepDictations === "never" && !preferences.coverHistory) {
-              el("record-status").textContent = text;
-            }
           }
         }).catch(error => {
           recordPhase = before === "idle" ? "idle" : "paused";
           updateRecorder();
-          el("record-status").textContent = String(error);
+          el("record-status").textContent = line(error);
         });
       }
       recordButton.addEventListener("pointerdown", event => {
@@ -2532,6 +2594,7 @@
           return button;
         }));
         if (recordPhase === "idle") updateRecorder();
+        paintWindowTake();
       }
 
       function paintStage() {
@@ -2606,7 +2669,8 @@
 
         const latest = historyRows.find((row) => !row.voiceLockSuppressed && row.text && row.text.trim().length > 0);
         const nowSec = Date.now() / 1000;
-        const recent = latest && nowSec - latest.at < 86_400;
+        // One Copy at a time: words nothing has kept come before the last row.
+        const recent = latest && nowSec - latest.at < 86_400 && !windowTake?.unkept;
         show(el("stage-last-chip"), Boolean(recent));
         if (recent) {
           el("stage-last-label").textContent = say.say("stage.lastDictation", { time: relativeAge(latest.at) });
@@ -2669,11 +2733,14 @@
           );
           sel.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
         }
+        for (const opt of el("rolling-window").options) opt.textContent = say.minutes(Number(opt.value));
         el("rolling-window").value = String(preferences.rollingWindowMinutes || 45);
-        if (document.activeElement !== el("vault-dir")) {
+        // A folder that could not be saved stays as typed, to be corrected.
+        if (document.activeElement !== el("vault-dir") && !vaultSaveProblem) {
           el("vault-dir").value = preferences.vaultDir || "";
         }
         const vaultSel = el("vault-mode");
+        const typedMode = vaultSaveProblem && vaultSel.value;
         vaultSel.replaceChildren(
           ...VAULT_MODES.map((id) => {
             const opt = document.createElement("option");
@@ -2682,7 +2749,8 @@
             return opt;
           }),
         );
-        vaultSel.value = VAULT_MODES.includes(preferences.vaultMode) ? preferences.vaultMode : "oneFilePerTake";
+        vaultSel.value = typedMode || (VAULT_MODES.includes(preferences.vaultMode) ? preferences.vaultMode : "oneFilePerTake");
+        paintVaultProblem();
         syncSurfaceClasses();
         const keep = el("keep-dictations");
         keep.replaceChildren(
@@ -2697,6 +2765,17 @@
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
       }
+      // Most notes are written with no window open, so what went wrong with
+      // the last one is asked for rather than caught.
+      function paintVaultProblem() {
+        const problem = vaultSaveProblem || vaultProblem;
+        el("vault-problem").querySelector("span").textContent = line(problem);
+        show(el("vault-problem"), Boolean(problem));
+      }
+      async function refreshVaultProblem() {
+        vaultProblem = await invoke("vault_problem").catch(() => vaultProblem);
+        if (say) paintVaultProblem();
+      }
       async function updateGhostMode(enabled) {
         try {
           preferences = await invoke("set_ghost_mode", { enabled: Boolean(enabled) });
@@ -2705,6 +2784,7 @@
           preferencesProblem = error;
         }
         paintPreferences();
+        renderHistoryList();
       }
       async function updateWhisperMode(enabled) {
         try {
@@ -2747,6 +2827,7 @@
           preferencesProblem = error;
         }
         paintPreferences();
+        refreshHistory();
       });
       el("vault-save").addEventListener("click", async () => {
         const btn = el("vault-save");
@@ -2754,11 +2835,11 @@
         const vaultMode = el("vault-mode").value;
         try {
           preferences = await invoke("set_vault_settings", { vaultDir, vaultMode });
-          preferencesProblem = null;
+          vaultProblem = vaultSaveProblem = null;
           btn.textContent = say.label("vault.saved");
           setTimeout(() => (btn.textContent = say.label("vault.save")), copiedHold());
         } catch (error) {
-          preferencesProblem = error;
+          vaultSaveProblem = error;
         }
         paintPreferences();
         renderHistoryList();
@@ -2795,16 +2876,22 @@
       // ---------- Your Numbers Bauspiel SVG modal ----------
       async function openStatsModal() {
         try {
-          const [summary, svg] = await Promise.all([
-            invoke("get_ramble_stats"),
-            invoke("export_bauspiel_stats_svg", { width: 640, height: 360 }),
-          ]);
-          lastStatsSvg = svg || "";
-          el("stats-words-val").textContent = String(summary.totalWords ?? 0);
-          el("stats-wpm-val").textContent = String(Math.round(summary.averageWpm ?? 0));
-          const mins = summary.minutesReclaimed ?? 0;
-          el("stats-reclaimed-val").textContent = mins >= 60 ? `${(mins / 60).toFixed(1)}h` : `${Math.round(mins)}m`;
-          el("stats-streak-val").textContent = `${summary.currentStreakDays ?? 0}d`;
+          const summary = await invoke("get_ramble_stats");
+          const rows = [
+            ["words", say.number(summary.totalWords ?? 0)],
+            ["wpm", say.number(Math.round(summary.averageWpm ?? 0))],
+            ["reclaimed", say.minutes(summary.minutesReclaimed ?? 0)],
+            ["streak", say.number(summary.currentStreakDays ?? 0)],
+          ];
+          for (const [name, value] of rows) el(`stats-${name}-val`).textContent = value;
+          // The picture is drawn from left to right, and "15 min" in Hebrew is not.
+          const written = (value) => (say.direction === "rtl" ? `\u2067${value}\u2069` : value);
+          lastStatsSvg = await invoke("export_bauspiel_stats_svg", {
+            width: 640,
+            height: 360,
+            title: say.label("stats.title"),
+            rows: rows.map(([name, value]) => [say.label(`stats.${name}`), written(value)]),
+          }) || "";
           if (lastStatsSvg) {
             el("stats-svg-img").src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(lastStatsSvg)}`;
           }
@@ -3308,6 +3395,7 @@
       });
       listen("history-changed", () => {
         if (say) refreshHistory();
+        refreshVaultProblem();
       });
       listen("voice-lock-changed", ({ payload }) => {
         speakerDownloading = false;
@@ -3324,6 +3412,8 @@
       listen("window-hidden", () => {
         if (recordPhase === "live") recordAction("pause");
         el("record-status").textContent = "";
+        windowTake = null;
+        paintWindowTake();
         resetHistoryCover();
         stopVoiceLockTeaching();
         if (say) {
@@ -3335,6 +3425,7 @@
         resetHistoryCover();
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
+        refreshVaultProblem();
         if (say) {
           refreshHistory();
           refreshMeetings();
@@ -3714,6 +3805,7 @@
       listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
+        refreshVaultProblem();
       });
 
       // ---------- history ----------
@@ -3841,6 +3933,9 @@
         el("history-actions").hidden = historyRows.length === 0;
         el("history-confirm").hidden = true;
         syncHistoryCoverButton(historyRows.length > 0);
+        const now = Date.now() / 1000;
+        const typing = document.activeElement?.closest?.(".continue-box") ? document.activeElement : null;
+        const caret = typing?.matches("input") && [typing.selectionStart, typing.selectionEnd, typing.selectionDirection];
         el("history").replaceChildren();
         for (const row of rows) {
           const item = document.createElement("li");
@@ -3920,12 +4015,18 @@
             }, copiedHold());
           });
 
+          // Past the window there is nothing to offer, but a box that holds
+          // words stays: typed text is not thrown away by a clock.
+          const canContinue = !suppressed && !preferences.ghostMode && row.continueUntil > now;
+          const continuing = continuingEntryId === row.id && (canContinue || Boolean(continueDrafts.get(row.id)));
           const continueBtn = document.createElement("button");
           continueBtn.type = "button";
           continueBtn.className = "item-mini-btn";
           continueBtn.textContent = say.label("history.continue");
           continueBtn.addEventListener("click", () => {
-            continuingEntryId = continuingEntryId === row.id ? null : row.id;
+            continuingEntryId = continuing ? null : row.id;
+            if (!continuing) revealedHistoryIds.add(row.id);
+            historyProblem = null;
             renderHistoryList();
           });
 
@@ -3944,6 +4045,7 @@
           const removeEntry = async () => {
             revealedHistoryIds.delete(row.id);
             shapedByEntryId.delete(row.id);
+            continueDrafts.delete(row.id);
             await invoke("delete_history_entry", { id: row.id });
             refreshHistory();
             refreshTerms();
@@ -3959,18 +4061,27 @@
 
           const actions = document.createElement("span");
           actions.className = "acts";
-          actions.append(continueBtn, flagBtn);
-          if (preferences.vaultDir) {
+          if (canContinue || continuing) actions.append(continueBtn);
+          actions.append(flagBtn);
+          if (preferences.vaultDir && !preferences.ghostMode) {
             const vaultBtn = document.createElement("button");
             vaultBtn.type = "button";
             vaultBtn.className = "item-mini-btn";
             vaultBtn.textContent = say.label("history.exportVault");
             vaultBtn.addEventListener("click", async () => {
               try {
-                await invoke("export_markdown_vault_entry", { entryId: row.id, vaultDir: null, vaultMode: null });
-                vaultBtn.textContent = say.label("history.exported");
+                const note = await invoke("export_markdown_vault_entry", { entryId: row.id, vaultDir: null, vaultMode: null });
+                if (historyProblem) {
+                  historyProblem = null;
+                  renderHistoryList();
+                }
+                if (!note || !vaultBtn.isConnected) return;
+                vaultBtn.textContent = say.label("vault.saved");
                 setTimeout(() => (vaultBtn.textContent = say.label("history.exportVault")), copiedHold());
-              } catch {}
+              } catch (error) {
+                historyProblem = { id: row.id, error };
+                renderHistoryList();
+              }
             });
             actions.appendChild(vaultBtn);
           }
@@ -4018,29 +4129,39 @@
               item.appendChild(flagRow);
             }
 
-            if (continuingEntryId === row.id) {
+            if (continuing) {
               const box = document.createElement("div");
               box.className = "continue-box";
               const input = document.createElement("input");
               input.className = "field";
               input.placeholder = say.say("history.continuePlaceholder");
+              input.setAttribute("aria-label", say.say("history.continuePlaceholder"));
+              input.value = continueDrafts.get(row.id) || "";
+              input.addEventListener("input", () => continueDrafts.set(row.id, input.value));
               const submit = document.createElement("button");
               submit.type = "button";
               submit.className = "btn content";
-              submit.textContent = say.label("history.append");
+              submit.textContent = say.label("terms.add");
+              submit.disabled = preferences.ghostMode;
               const sendContinuation = async () => {
                 const seg = input.value.trim();
-                if (!seg) return;
+                if (!seg || submit.disabled) return;
+                submit.disabled = true;
                 try {
                   await invoke("continue_rolling_ramble", {
                     entryId: row.id,
                     segmentText: seg,
                     durationSecs: 10,
                   });
+                  historyProblem = null;
                   continuingEntryId = null;
+                  continueDrafts.delete(row.id);
                   shapedByEntryId.delete(row.id);
                   refreshHistory();
-                } catch {}
+                } catch (error) {
+                  historyProblem = { id: row.id, error };
+                  renderHistoryList();
+                }
               };
               submit.addEventListener("click", sendContinuation);
               input.addEventListener("keydown", (event) => {
@@ -4048,11 +4169,41 @@
               });
               box.append(input, submit);
               item.appendChild(box);
+              if (preferences.ghostMode) {
+                const why = document.createElement("p");
+                why.className = "t-note continue-note";
+                why.textContent = say.say("ghost.note");
+                item.appendChild(why);
+              }
             }
+          }
+
+          if (historyProblem?.id === row.id) {
+            const problem = document.createElement("p");
+            problem.className = "state";
+            problem.setAttribute("role", "alert");
+            const sign = document.createElement("i");
+            sign.className = "sg need";
+            sign.setAttribute("aria-hidden", "true");
+            const words = document.createElement("span");
+            words.textContent = line(historyProblem.error);
+            problem.append(sign, words);
+            item.appendChild(problem);
           }
 
           el("history").appendChild(item);
         }
+        if (caret) {
+          const input = el("history").querySelector(".continue-box input");
+          input?.focus({ preventScroll: true });
+          input?.setSelectionRange(...caret);
+        } else if (typing) {
+          el("history").querySelector(".continue-box button")?.focus({ preventScroll: true });
+        }
+        // Continue leaves a row the moment its window closes.
+        clearTimeout(continueTimer);
+        const next = Math.min(...historyRows.map((row) => row.continueUntil).filter((until) => until > now));
+        if (Number.isFinite(next)) continueTimer = setTimeout(renderHistoryList, Math.min(next - now, 3600) * 1000 + 50);
       }
 
       // Deleting everything asks once, in place: it cannot be undone.
@@ -4067,6 +4218,7 @@
       });
       el("clear-history-no").addEventListener("click", () => confirmClear(false));
       el("clear-history-yes").addEventListener("click", async () => {
+        continueDrafts.clear();
         await invoke("clear_history");
         refreshHistory();
         refreshTerms();

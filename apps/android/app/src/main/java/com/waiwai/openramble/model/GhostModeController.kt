@@ -5,8 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Zero-trace RAM-only Ghost Mode policy and ephemeral session buffer (#23).
- * Mirrors `core/ramble-core/src/ghost.rs`: when active, guarantees 0 bytes written
+ * Ghost Mode policy and ephemeral session buffer (#23). Dictations stay in memory. The sound of an
+ * opened file is in a temporary file until its sheet is closed, or until the next start of the app.
+ * Mirrors `core/ramble-core/src/ghost.rs`: when active, no dictation is written
  * to TakeStore, Markdown Vault, Recall index, recovery drafts, and numeric Stats.
  */
 data class GhostModeConfig(
@@ -100,7 +101,11 @@ class GhostSessionBuffer {
     }
 }
 
-class GhostModeController(initialEnabled: Boolean = false) {
+/** [onChanged] keeps the switch, so that it is still on after Android has ended the app. */
+class GhostModeController(
+    initialEnabled: Boolean = false,
+    private val onChanged: (Boolean) -> Unit = {},
+) {
     private val _isActive = MutableStateFlow(initialEnabled)
     val isActive: StateFlow<Boolean> = _isActive.asStateFlow()
 
@@ -111,6 +116,7 @@ class GhostModeController(initialEnabled: Boolean = false) {
             buffer.wipe()
         }
         _isActive.value = enabled
+        onChanged(enabled)
     }
 
     fun toggle(): Boolean {

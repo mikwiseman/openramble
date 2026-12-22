@@ -228,6 +228,20 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(mediaPolicy.onDictationEnded(isMediaCurrentlyPlaying: false), .resumeMedia)
     }
 
+    func testAPluggedInMicrophoneWinsOverThePhones() {
+        let builtIn = AudioDeviceDescriptor(id: "built-in-mic", transport: .builtIn, isBuiltIn: true, hasInput: true)
+        let airPods = AudioDeviceDescriptor(id: "airpods-hfp", transport: .bluetoothHFP, isDefault: true, hasInput: true)
+        let lavalier = AudioDeviceDescriptor(id: "lavalier", transport: .usb, hasInput: true)
+        let headset = AudioDeviceDescriptor(id: "headset", transport: .wiredJack, hasInput: true)
+        func usesPhone(_ inputs: [AudioDeviceDescriptor]) -> Bool {
+            IOSAudioRoutePlanner.usesPhoneMicrophone(preferBuiltInMicOverAirPods: true, inputs: inputs)
+        }
+        XCTAssertTrue(usesPhone([airPods, builtIn]))
+        XCTAssertFalse(usesPhone([airPods, builtIn, lavalier]))
+        XCTAssertFalse(usesPhone([builtIn, headset]))
+        XCTAssertFalse(IOSAudioRoutePlanner.usesPhoneMicrophone(preferBuiltInMicOverAirPods: false, inputs: [builtIn]))
+    }
+
     func testDictationPersistsAirPodsOverrideAndDuckingSettings() async {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
@@ -604,7 +618,7 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
 
         let audioURL = tempDir.appending(path: "voice-note-20s.wav")
-        try writeTone(to: audioURL, seconds: 20.0)
+        try writePCM((0..<5).flatMap { _ in speech(seconds: 3.4) + quiet(seconds: 0.6) }, to: audioURL)
 
         // Tight memory headroom routes to an 8-second segment cap.
         let tightRoute = ShareTranscriptionPolicy.route(
@@ -626,7 +640,7 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         )
         let tightSampleCounts = await tightEngine.recordedSegmentSampleCounts
         let tightTrims = await tightEngine.trimCount
-        XCTAssertEqual(tightSampleCounts.count, 3, "20s audio under 8s cap must split into 8s + 8s + 4s")
+        XCTAssertEqual(tightSampleCounts.count, 4, "20s of talk under an 8s cap is cut in three of its pauses")
         for count in tightSampleCounts {
             XCTAssertLessThanOrEqual(
                 count,
@@ -634,14 +648,14 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
                 "every segment must stay within the 8-second Share Extension budget"
             )
         }
-        XCTAssertGreaterThanOrEqual(tightTrims, 3, "short 8s segments must trim scratch memory between chunks")
+        XCTAssertGreaterThanOrEqual(tightTrims, 4, "short 8s segments must trim scratch memory between chunks")
         XCTAssertFalse(tightWords.text.isEmpty)
-        XCTAssertEqual(tightWords.heard.count, 6)
-        // Verify timestamps advance monotonically across the 8s and 16s chunk boundaries.
+        XCTAssertEqual(tightWords.heard.count, 8)
+        // Verify timestamps advance monotonically across the pieces.
         for pair in zip(tightWords.heard, tightWords.heard.dropFirst()) {
             XCTAssertLessThanOrEqual(pair.0.start, pair.1.start)
         }
-        XCTAssertGreaterThanOrEqual(tightWords.heard.last?.start ?? 0, 16.0)
+        XCTAssertGreaterThanOrEqual(tightWords.heard.last?.start ?? 0, 12.0)
 
         // Healthy headroom routes to a 20-second cap -> single segment for 20s audio.
         let healthyRoute = ShareTranscriptionPolicy.route(

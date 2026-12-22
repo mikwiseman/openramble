@@ -26,7 +26,7 @@ class AppContainer(app: Application) {
     val engine = SpeechEngine()
     val takeStore = TakeStore(File(app.filesDir, "takes"))
     val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
-    val ghostMode = GhostModeController()
+    val ghostMode = GhostModeController(settings.state.value.ghostMode, settings::setGhostMode)
     lateinit var dictation: DictationController
         private set
 

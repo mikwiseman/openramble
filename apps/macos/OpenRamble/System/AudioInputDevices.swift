@@ -86,6 +86,13 @@ public enum AudioInputDevices {
     /// Ramble. Keep nameless clients in the count for the quiet-stop check.
     @available(macOS 14.2, *)
     static func microphoneUsers() -> [String?] {
+        audioProcesses().filter(\.isUsingMicrophone).map(\.bundleID)
+    }
+
+    /// Every process playing or listening right now, excluding Ramble.
+    /// Reads process status only. No audio is touched.
+    @available(macOS 14.2, *)
+    static func audioProcesses() -> [AudioProcess] {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyProcessObjectList,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -101,15 +108,9 @@ public enum AudioInputDevices {
         ) == noErr else { return [] }
         let ownPID = ProcessInfo.processInfo.processIdentifier
         return processes.prefix(Int(size) / MemoryLayout<AudioObjectID>.size).reduce(into: []) { users, process in
-            var input = AudioObjectPropertyAddress(
-                mSelector: kAudioProcessPropertyIsRunningInput,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain
-            )
-            var running: UInt32 = 0
-            var runningSize = UInt32(MemoryLayout<UInt32>.size)
-            guard AudioObjectGetPropertyData(process, &input, 0, nil, &runningSize, &running) == noErr,
-                  running != 0 else { return }
+            let listens = isRunning(process, kAudioProcessPropertyIsRunningInput)
+            let plays = isRunning(process, kAudioProcessPropertyIsRunningOutput)
+            guard listens || plays else { return }
             var pidAddress = AudioObjectPropertyAddress(
                 mSelector: kAudioProcessPropertyPID,
                 mScope: kAudioObjectPropertyScopeGlobal,
@@ -119,8 +120,24 @@ public enum AudioInputDevices {
             var pidSize = UInt32(MemoryLayout<pid_t>.size)
             guard AudioObjectGetPropertyData(process, &pidAddress, 0, nil, &pidSize, &pid) == noErr,
                   pid > 0, pid != ownPID else { return }
-            users.append(string(from: process, selector: kAudioProcessPropertyBundleID))
+            users.append(AudioProcess(
+                bundleID: string(from: process, selector: kAudioProcessPropertyBundleID),
+                isPlaying: plays,
+                isUsingMicrophone: listens
+            ))
         }
+    }
+
+    @available(macOS 14.2, *)
+    private static func isRunning(_ process: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var running: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(process, &address, 0, nil, &size, &running) == noErr && running != 0
     }
 
     private static func isRunningSomewhere(_ id: AudioDeviceID) -> Bool {
@@ -213,6 +230,13 @@ public enum AudioInputDevices {
     /// Queries CoreAudio hardware descriptors and applies `AudioRoutingPolicy`.
     public static func protectedInputDeviceID(policy: AudioRoutingPolicy) -> AudioDeviceID? {
         guard policy.protectBluetoothA2DP || policy.pinnedInputDeviceID != nil else { return nil }
+        // Every key-down asks this. With a default microphone that is not
+        // Bluetooth there is nothing to protect, so two property reads answer
+        // it and the walk over every device is left out.
+        if policy.pinnedInputDeviceID == nil, let input = defaultInputID() {
+            let transport = transportType(of: input, isInput: true)
+            if transport != .bluetoothHFP, transport != .bluetoothA2DP { return nil }
+        }
         return resolveProtectedInputDeviceID(
             policy: policy,
             availableInputs: availableInputDescriptors(),
@@ -252,12 +276,6 @@ public enum AudioInputDevices {
             hasInput: hasInput(id),
             hasOutput: true
         )
-    }
-
-    /// Whether any process on this Mac is currently playing audio through the default output device.
-    public static func isDefaultOutputRunning() -> Bool {
-        guard let id = defaultOutputID() else { return false }
-        return isRunningSomewhere(id)
     }
 
     /// Output route category used by `MediaAutoPausePolicy`.

@@ -46,7 +46,7 @@ openramble audio.m4a
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                             )
 
-                        Text(L10n.tr("Pure local CLI and stdio MCP (openramble-mcp) — zero localhost ports, zero cloud endpoints."))
+                        Text(L10n.tr("The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports."))
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)

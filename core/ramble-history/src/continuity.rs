@@ -195,8 +195,13 @@ impl ContinuityBundle {
             .map_err(|err| ContinuityError::Serialization(err.to_string()))
     }
 
-    /// Parse and verify a `.ramblepack` bundle from JSON bytes.
+    /// Parse and verify a `.ramblepack` bundle: JSON, or the binary form the
+    /// Mac and iPhone write.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, ContinuityError> {
+        #[cfg(feature = "orpk")]
+        if bytes.starts_with(crate::orpk::MAGIC) {
+            return crate::orpk::read(bytes);
+        }
         let bundle: Self = serde_json::from_slice(bytes)
             .map_err(|err| ContinuityError::Serialization(err.to_string()))?;
         bundle.verify()?;

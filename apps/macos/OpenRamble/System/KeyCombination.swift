@@ -153,7 +153,7 @@ public struct KeyCombination: Sendable, Equatable, Hashable {
     }
 
     /// Keys whose names are words or arrows rather than the character they type.
-    private static let namedKeys: [UInt16: String] = [
+    static let namedKeys: [UInt16: String] = [
         UInt16(kVK_Return): "↩", UInt16(kVK_ANSI_KeypadEnter): "⌤",
         UInt16(kVK_Tab): "⇥", UInt16(kVK_Space): "Space",
         UInt16(kVK_Delete): "⌫", UInt16(kVK_ForwardDelete): "⌦",

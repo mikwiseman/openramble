@@ -79,6 +79,21 @@ fn format_time_compact(unix_secs: i64) -> String {
     format!("{hh:02}{mm:02}{ss:02}")
 }
 
+/// The folder a person typed, as a path that means the same wherever the app
+/// was started from: `~` is their home, and anything short of a whole path is
+/// `None`.
+pub fn resolve_vault_dir(typed: &str, home: Option<&Path>) -> Option<PathBuf> {
+    let typed = typed.trim();
+    let from_home = typed
+        .strip_prefix('~')
+        .filter(|rest| rest.is_empty() || rest.starts_with(std::path::is_separator));
+    let path = match from_home {
+        Some(rest) => home?.join(rest.trim_start_matches(std::path::is_separator)),
+        None => PathBuf::from(typed),
+    };
+    path.is_absolute().then_some(path)
+}
+
 /// Sanitize a take ID so it can never escape the target vault directory.
 fn sanitize_id(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
@@ -254,6 +269,7 @@ pub fn render_daily_log_entry(meta: &VaultTakeMetadata, transcript: &str) -> Str
 pub struct VaultExporter {
     directory: PathBuf,
     mode: VaultMode,
+    utc_offset_secs: i32,
 }
 
 impl VaultExporter {
@@ -261,7 +277,16 @@ impl VaultExporter {
         Self {
             directory: directory.into(),
             mode,
+            utc_offset_secs: 0,
         }
+    }
+
+    /// Name and date the files by a clock this many seconds ahead of UTC: the
+    /// person's own clock at the time of the take, which this crate cannot
+    /// read for itself.
+    pub fn with_utc_offset_secs(mut self, seconds: i32) -> Self {
+        self.utc_offset_secs = seconds;
+        self
     }
 
     pub fn directory(&self) -> &Path {
@@ -275,6 +300,9 @@ impl VaultExporter {
     /// Export a take to the vault according to the configured [`VaultMode`].
     pub fn export(&self, meta: &VaultTakeMetadata, transcript: &str) -> std::io::Result<PathBuf> {
         std::fs::create_dir_all(&self.directory)?;
+        let mut local = meta.clone();
+        local.timestamp_unix_secs += i64::from(self.utc_offset_secs);
+        let meta = &local;
         match self.mode {
             VaultMode::OneFilePerTake => {
                 let path = self.directory.join(take_file_name(meta));
@@ -364,5 +392,53 @@ mod tests {
         assert!(daily_content.contains("Follow-up thought."));
         assert!(daily_content.contains("14:30:05"));
         assert!(daily_content.contains("14:32:05"));
+    }
+
+    /// A note is filed under the day the person lived it, not the day it was
+    /// in Greenwich: the evening of the 21st in New York is still the 21st.
+    #[test]
+    fn files_and_dates_follow_the_offset_the_exporter_is_given() {
+        let dir = tempfile::tempdir().unwrap();
+        // 2026-12-22 01:30:05 UTC = 2026-12-21 20:30:05 in New York
+        let meta = sample_meta("evening", 1_797_903_005);
+        let export = |mode, folder: &str| {
+            let path = VaultExporter::new(dir.path().join(folder), mode)
+                .with_utc_offset_secs(-5 * 3_600)
+                .export(&meta, "Good night.")
+                .unwrap();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            (name, std::fs::read_to_string(&path).unwrap())
+        };
+
+        let (name, note) = export(VaultMode::OneFilePerTake, "takes");
+        assert_eq!(name, "2026-12-21_203005_evening.md");
+        assert!(
+            note.contains("date: \"2026-12-21\"\ntime: \"20:30:05\""),
+            "{note}"
+        );
+
+        let (name, log) = export(VaultMode::DailyVoiceLog, "daily");
+        assert_eq!(name, "2026-12-21.md");
+        assert!(log.contains("# Voice Log — 2026-12-21"), "{log}");
+        assert!(log.contains("## 20:30:05"), "{log}");
+    }
+
+    #[test]
+    fn a_vault_folder_is_a_whole_path_or_starts_at_home() {
+        let home = std::env::temp_dir();
+        let resolve = |typed: &str| resolve_vault_dir(typed, Some(&home));
+
+        assert_eq!(resolve("~"), Some(home.clone()));
+        assert_eq!(resolve(" ~/Notes "), Some(home.join("Notes")));
+        let whole = home.join("Obsidian");
+        assert_eq!(resolve(&whole.to_string_lossy()), Some(whole));
+
+        // These would land wherever the app happened to be started from.
+        for typed in ["", "  ", "Notes", "./Notes", "../Notes", "~anna/Notes"] {
+            assert_eq!(resolve(typed), None, "{typed:?}");
+        }
+        assert_eq!(resolve_vault_dir("~/Notes", None), None);
+        #[cfg(windows)]
+        assert_eq!(resolve(r"~\Notes"), Some(home.join("Notes")));
     }
 }

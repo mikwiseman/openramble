@@ -86,7 +86,6 @@ class ModelSetup(
     private val _speakerDownloading = MutableStateFlow(false)
     val speakerDownloading: StateFlow<Boolean> = _speakerDownloading.asStateFlow()
 
-    val modelName: String get() = _activeManifest.value.displayName
     val speakerByteCount: Long get() = speakerManifest?.totalBytes ?: 0L
     val byteCount: Long get() = manifest.totalBytes + speakerByteCount
     val installedByteCount: Long get() = _activeManifest.value.totalBytes + speakerByteCount

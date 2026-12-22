@@ -121,7 +121,6 @@ fun OnboardingScreen(
     if (showsGuide) {
         BackHandler { showsGuide = false }
         GuideScreen(
-            modelName = container.modelSetup.modelName,
             modelMegabytes = totalMegabytes,
             onClose = { showsGuide = false },
         )

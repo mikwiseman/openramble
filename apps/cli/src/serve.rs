@@ -39,7 +39,7 @@ use crate::http::{self, Body, Head, HttpError, Input};
 use crate::listen::{Conn, Listener};
 use crate::pool::{Health, Pool, Recognize};
 use crate::realtime;
-use crate::schedule::{Class, JobError, JobId, Refusal};
+use crate::schedule::{Class, JobError, JobId, Refusal, INTERACTIVE_BUDGET_S};
 use crate::scribe::{self, ApiError, Format};
 use crate::{output, plan, verbatim};
 
@@ -759,6 +759,11 @@ fn transcribe_realtime(
         Ok(accept) => accept,
         Err(message) => return fail_early(input, id, &ApiError::invalid(message), record),
     };
+    // The session holds the connection while a turn is recognized, so the
+    // wait looks at it through a handle of its own.
+    let Ok(conn) = input.get_ref().watch() else {
+        return fail_early(input, id, &ApiError::internal(), record);
+    };
 
     if realtime::write_handshake_response(input.get_mut(), &accept).is_err() {
         record.code = "client_left";
@@ -772,7 +777,13 @@ fn transcribe_realtime(
 
     let temp_dir = shared.config.temp.clone();
     let model = shared.config.model.clone();
-    let deadline_s = caller.deadline_s.unwrap_or(scribe::DEFAULT_DEADLINE_S);
+    // Somebody is waiting for a live turn, however long the caller's files
+    // may take: it never queues behind them.
+    let budget_s = caller
+        .deadline_s
+        .unwrap_or(INTERACTIVE_BUDGET_S)
+        .min(INTERACTIVE_BUDGET_S);
+    let mut client_left = false;
     let mut total_samples: u64 = 0;
     let mut total_pieces: usize = 0;
 
@@ -802,19 +813,25 @@ fn transcribe_realtime(
             .open()
             .map_err(|r| format!("server busy or shutting down: {r:?}"))?;
         let _job = Job { pool, id: job_id };
-        pool.admit(job_id, Arc::new(pcm_file), pieces, 0.0, deadline_s)
+        pool.admit(job_id, Arc::new(pcm_file), pieces, 0.0, budget_s)
             .map_err(|r| format!("cannot admit realtime turn: {r:?}"))?;
-        match pool.wait(job_id, &|| shared.stopping.load(Ordering::SeqCst)) {
+        let stopping = || shared.stopping.load(Ordering::SeqCst);
+        match pool.wait(job_id, &|| stopping() || conn.hung_up()) {
             Some(Ok(mut results)) => Ok(results.pop().unwrap_or_default()),
             Some(Err(err)) => Err(format!("engine error: {err:?}")),
-            None => Err("cancelled".to_string()),
+            None => {
+                client_left = !stopping();
+                Err("cancelled".to_string())
+            }
         }
     });
 
     record.audio_s = total_samples as f64 / decode::RATE as f64;
     record.voiced_s = record.audio_s;
     record.pieces = total_pieces;
-    if let Err(err) = outcome {
+    if client_left {
+        record.code = "client_left";
+    } else if let Err(err) = outcome {
         if !matches!(err, realtime::RealtimeError::Closed) {
             record.code = "ws_error";
         }

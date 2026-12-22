@@ -12,13 +12,14 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
-use crate::dictation::Dictation;
+use crate::dictation::{Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
 use crate::preferences::{PreferencesSnapshot, ToneProfileChoice, VaultExportMode};
 use crate::roadmap::{
-    ContinuityExportResult, ContinuityImportResult, ShapeRecipe, ShapedTake, StatsSummary,
+    ContinueError, ContinuityExportResult, ContinuityImportResult, ShapeRecipe, ShapedTake,
+    StatsSummary, VaultError,
 };
 use crate::runner::Runner;
 use crate::take::Block;
@@ -28,6 +29,7 @@ use ramble_history::continuity::VoiceLockBundleMetadata;
 use ramble_history::flags::MomentFlag;
 use ramble_history::markdown_vault::VaultTakeMetadata;
 use ramble_history::rolling::RollingRamble;
+use ramble_history::stats::CardWords;
 use ramble_model::ModelState;
 use ramble_recall::RecallResponse;
 use serde::Serialize;
@@ -192,6 +194,8 @@ pub struct PlatformSurface {
     pub win11: bool,
     pub transparency_enabled: bool,
     pub solid_surfaces: bool,
+    /// Whether this computer lets the app pause what is playing.
+    pub can_pause_media: bool,
 }
 
 #[tauri::command]
@@ -208,6 +212,7 @@ pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface
         win11: crate::is_windows_11(),
         transparency_enabled: crate::windows_transparency_enabled(),
         solid_surfaces: prefs.solid_surfaces,
+        can_pause_media: crate::adapters::media::can_pause(),
     }
 }
 
@@ -252,6 +257,8 @@ pub struct HistoryRow {
     /// Seconds since the Unix epoch, which is what a browser understands.
     /// Stored as Foundation's own reference date; converted only here.
     pub at: f64,
+    /// Until when it can be continued, in the same seconds.
+    pub continue_until: f64,
     pub has_audio: bool,
     pub voice_lock_suppressed: bool,
     pub flags: Vec<MomentFlag>,
@@ -260,6 +267,13 @@ pub struct HistoryRow {
 #[tauri::command]
 pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow> {
     let _ = dictation.apply_retention();
+    let prefs = dictation.preferences().get();
+    let unix = |date: ramble_history::ReferenceDate| {
+        date.to_system_time()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|since| since.as_secs_f64())
+            .unwrap_or(0.0)
+    };
     dictation
         .history()
         .load()
@@ -267,12 +281,8 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
         .map(|entry| {
             let flags = dictation.roadmap().get_moment_flags(&entry.id);
             HistoryRow {
-                at: entry
-                    .date
-                    .to_system_time()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|since| since.as_secs_f64())
-                    .unwrap_or(0.0),
+                at: unix(entry.date),
+                continue_until: unix(dictation.roadmap().continue_until(&prefs, &entry)),
                 has_audio: dictation.history().audio_path(&entry).is_some(),
                 id: entry.id,
                 text: entry.text,
@@ -945,9 +955,6 @@ pub fn set_ghost_mode(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
 ) -> Result<PreferencesSnapshot, Line> {
-    if enabled {
-        dictation.roadmap().clear_pending_flags();
-    }
     Ok(dictation.preferences().set_ghost_mode(enabled).into())
 }
 
@@ -977,24 +984,50 @@ pub fn set_tone_profile(
         .map_err(|error| action_error("error.settings", &error))
 }
 
+/// What to tell a person whose note did not reach the vault.
+fn vault_line(error: &VaultError) -> Line {
+    match error {
+        VaultError::NotWholePath => Line::new("vault.fullPath").with(
+            "example",
+            if cfg!(windows) {
+                r"C:\Users\Anna\Notes"
+            } else {
+                "/home/anna/Notes"
+            },
+        ),
+        VaultError::Io(error) => action_error("error.vault", error),
+    }
+}
+
+/// Why the last note did not reach the vault, for the settings to show.
+#[tauri::command]
+pub fn vault_problem(dictation: State<'_, Arc<Dictation>>) -> Option<Line> {
+    dictation.roadmap().vault_problem().as_ref().map(vault_line)
+}
+
 /// Configure local Markdown / Obsidian Vault folder and export mode.
+///
+/// Saved as the whole path it stands for, and only once it has taken a file.
 #[tauri::command]
 pub fn set_vault_settings(
     dictation: State<'_, Arc<Dictation>>,
     vault_dir: Option<String>,
     vault_mode: VaultExportMode,
 ) -> Result<PreferencesSnapshot, Line> {
-    let cleaned = vault_dir
-        .map(|dir| dir.trim().to_string())
-        .filter(|dir| !dir.is_empty());
-    dictation
+    let folder = vault_dir
+        .filter(|dir| !dir.trim().is_empty())
+        .map(|dir| crate::roadmap::usable_vault_directory(&dir))
+        .transpose()
+        .map_err(|error| vault_line(&error))?;
+    let prefs = dictation
         .preferences()
         .update(|p| {
-            p.vault_dir = cleaned;
+            p.vault_dir = folder.map(|dir| dir.to_string_lossy().into_owned());
             p.vault_mode = vault_mode;
         })
-        .map(Into::into)
-        .map_err(|error| action_error("error.settings", &error))
+        .map_err(|error| action_error("error.settings", &error))?;
+    dictation.roadmap().set_vault_problem(None);
+    Ok(prefs.into())
 }
 
 /// Toggle Media Auto-Pause during dictation.
@@ -1047,16 +1080,25 @@ pub fn get_ramble_stats(dictation: State<'_, Arc<Dictation>>) -> StatsSummary {
     dictation.roadmap().stats_summary()
 }
 
-/// Render a deterministic Bauspiel geometric SVG telemetry card.
+/// Render a deterministic Bauspiel geometric SVG telemetry card, in the words
+/// the page says beside it.
 #[tauri::command]
 pub fn export_bauspiel_stats_svg(
     dictation: State<'_, Arc<Dictation>>,
-    width: Option<u32>,
-    height: Option<u32>,
+    width: u32,
+    height: u32,
+    title: String,
+    rows: Vec<(String, String)>,
 ) -> String {
+    let words = CardWords {
+        description: title.clone(),
+        title,
+        rows,
+        footer: String::new(),
+    };
     dictation
         .roadmap()
-        .export_bauspiel_svg(width.unwrap_or(640), height.unwrap_or(400))
+        .export_bauspiel_svg(width, height, &words)
 }
 
 /// Add a timestamped Moment Flag bookmark (to an existing entry or active take).
@@ -1064,18 +1106,21 @@ pub fn export_bauspiel_stats_svg(
 pub fn add_moment_flag(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
+    recorder: State<'_, LibraryRecorder>,
     entry_id: Option<String>,
     offset_ms: u64,
     label: Option<String>,
 ) -> Result<MomentFlag, Line> {
+    let Some(entry_id) = entry_id else {
+        let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
+        return Ok(take.flag(offset_ms, label));
+    };
     let prefs = dictation.preferences().get();
     let flag = dictation
         .roadmap()
-        .add_moment_flag(&prefs, entry_id.as_deref(), offset_ms, label)
+        .add_moment_flag(&prefs, &entry_id, offset_ms, label)
         .map_err(|error| action_error("error.settings", &error))?;
-    if entry_id.is_some() {
-        let _ = app.emit("history-changed", ());
-    }
+    let _ = app.emit("history-changed", ());
     Ok(flag)
 }
 
@@ -1105,7 +1150,10 @@ pub fn continue_rolling_ramble(
             duration_secs,
             ramble_history::ReferenceDate::now(),
         )
-        .map_err(|error| action_error("error.settings", &error))?;
+        .map_err(|error| match error {
+            ContinueError::TooLate => Line::new("history.continueLate"),
+            ContinueError::Failed(error) => action_error("error.continue", &error),
+        })?;
     let _ = app.emit("history-changed", ());
     Ok(ramble)
 }
@@ -1125,9 +1173,6 @@ pub fn export_continuity_pack(
     path: String,
 ) -> Result<ContinuityExportResult, Line> {
     let trimmed = path.trim();
-    if trimmed.is_empty() {
-        return Err(action_error("error.settings", &"Path is empty."));
-    }
     let terms = dictation.personal_terms();
     let vl_meta = dictation.voice_lock().profile().map(|profile| {
         let emb_bytes: Vec<u8> = profile
@@ -1157,7 +1202,7 @@ pub fn export_continuity_pack(
             &terms,
             vl_meta,
         )
-        .map_err(|error| action_error("error.settings", &error))
+        .map_err(|error| action_error("pack.notExported", &error))
 }
 
 /// Verify and merge a `.ramblepack` zero-cloud bundle into History, Flags, and Dictionary.
@@ -1168,9 +1213,6 @@ pub fn import_continuity_pack(
     path: String,
 ) -> Result<ContinuityImportResult, Line> {
     let trimmed = path.trim();
-    if trimmed.is_empty() {
-        return Err(action_error("error.settings", &"Path is empty."));
-    }
     let existing_terms = dictation.personal_terms();
     let (result, merged_pairs) = dictation
         .roadmap()
@@ -1179,11 +1221,11 @@ pub fn import_continuity_pack(
             dictation.history(),
             &existing_terms,
         )
-        .map_err(|error| action_error("error.settings", &error))?;
+        .map_err(|error| action_error("pack.notImported", &error))?;
     if result.added_wordbook > 0 {
         dictation
             .set_personal_terms(merged_pairs)
-            .map_err(|error| action_error("error.settings", &error))?;
+            .map_err(|error| action_error("pack.notImported", &error))?;
     }
     let _ = app.emit("history-changed", ());
     Ok(result)
@@ -1233,7 +1275,7 @@ pub fn export_markdown_vault_entry(
             .roadmap()
             .export_markdown_vault_entry(&prefs, &meta, &entry.text, dir_override, vault_mode)
             .map(|p| p.map(|path| path.display().to_string()))
-            .map_err(|error| action_error("error.settings", &error));
+            .map_err(|error| vault_line(&error));
     }
 
     if let Ok(view) = meetings.get_transcript(&entry_id) {
@@ -1245,14 +1287,14 @@ pub fn export_markdown_vault_entry(
             mode: "meeting".to_string(),
             tags: vec!["meeting".to_string()],
             flags: dictation.roadmap().get_moment_flags(&view.id),
-            speaker_labels: vec!["You".to_string(), "Them".to_string()],
+            speaker_labels: meetings.speakers().to_vec(),
             audio_file_name: None,
         };
         return dictation
             .roadmap()
             .export_markdown_vault_entry(&prefs, &meta, &view.plain_text, dir_override, vault_mode)
             .map(|p| p.map(|path| path.display().to_string()))
-            .map_err(|error| action_error("error.settings", &error));
+            .map_err(|error| vault_line(&error));
     }
 
     Err(action_error("error.settings", &"Entry not found."))
@@ -1273,6 +1315,33 @@ mod tests {
             ModelState::NeedsRepair("truncated".into()),
             ModelState::NeedsRepair(_)
         ));
+    }
+
+    /// The flags set in a recording leave with it, however it ends.
+    #[test]
+    fn a_recording_in_the_window_takes_its_flags_with_it() {
+        let dictation = Dictation::for_tests(crate::dictation::Delivery {
+            paste: |_, _| Ok(()),
+            copy: |_| Ok(()),
+            types_for_you: true,
+        });
+        let mut take = LibraryTake::default();
+        take.flag(5_000, None);
+        let ended = take.finish(&dictation).unwrap();
+        assert!(ended.nothing_to_insert, "a silent recording says so");
+        assert!(
+            take.flags.is_empty(),
+            "the next recording got this one's flag"
+        );
+
+        // Without a model the words cannot be had yet, so nothing may be lost.
+        take.samples = vec![0.1; 1_600];
+        take.flag(7_000, None);
+        assert_eq!(
+            take.finish(&dictation).err(),
+            Some(Line::new("record.failed"))
+        );
+        assert_eq!((take.samples.len(), take.flags.len()), (1_600, 1));
     }
 
     #[test]
@@ -1307,6 +1376,16 @@ mod tests {
             action_error("error.meeting", &"access denied"),
             action_error("error.language", &"unknown language"),
             action_error("error.hotkey", &"disk full"),
+            action_error("error.continue", &"disk full"),
+            action_error("pack.notExported", &"disk full"),
+            action_error("pack.notImported", &"disk full"),
+            Line::new("record.failed"),
+            Line::new("record.otherMicrophone"),
+            capture_line(&CaptureError::PermissionDenied),
+            capture_line(&CaptureError::NoDevice),
+            Line::new("history.continueLate"),
+            vault_line(&VaultError::NotWholePath),
+            vault_line(&VaultError::Io("access denied".into())),
             Line::new("notice.slowProcessor"),
         ];
         for line in lines {
@@ -1368,24 +1447,59 @@ mod tests {
 #[derive(Default)]
 pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
 
+/// Why the microphone did not start, as the block says it.
+fn capture_line(error: &CaptureError) -> Line {
+    Line::new(match error {
+        CaptureError::PermissionDenied => "take.microphonePermission",
+        _ => "take.noMicrophone",
+    })
+}
+
 #[derive(Default)]
 struct LibraryTake {
     capture: Option<Capture>,
     samples: Vec<f32>,
     device: Option<String>,
+    /// Set while it was recorded. Its own, so that they end with it.
+    flags: Vec<MomentFlag>,
 }
 
 impl LibraryTake {
-    fn pause(&mut self) -> Result<(), String> {
+    fn pause(&mut self) -> Result<(), Line> {
         if let Some(capture) = self.capture.take() {
             let rate = capture.sample_rate();
             let (raw, _) = capture.finish();
             if !raw.is_empty() {
-                let audio = ramble_audio::resample(&raw, rate).map_err(|e| e.to_string())?;
+                let audio =
+                    ramble_audio::resample(&raw, rate).map_err(|_| Line::new("record.failed"))?;
                 self.samples.extend(audio);
             }
         }
         Ok(())
+    }
+
+    fn flag(&mut self, offset_ms: u64, label: Option<String>) -> MomentFlag {
+        let flag = crate::roadmap::new_moment_flag(offset_ms, label);
+        self.flags.push(flag.clone());
+        flag
+    }
+
+    /// Hand the recording over and be empty again. If that fails, it all
+    /// stays, to be finished once more.
+    fn finish(&mut self, dictation: &Dictation) -> Result<WindowTake, Line> {
+        self.pause()?;
+        let saved = if self.samples.is_empty() {
+            WindowTake {
+                nothing_to_insert: true,
+                ..WindowTake::default()
+            }
+        } else {
+            dictation
+                .save_library_take(&self.samples, self.device.as_deref(), &self.flags)
+                .map_err(|_| Line::new("record.failed"))?
+        };
+        *self = LibraryTake::default();
+        Ok(saved)
     }
 }
 
@@ -1405,17 +1519,17 @@ pub async fn library_record(
     action: String,
     recorder: State<'_, LibraryRecorder>,
     dictation: State<'_, Arc<Dictation>>,
-) -> Result<String, String> {
+) -> Result<WindowTake, Line> {
     let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
     match action.as_str() {
         "start" => {
             if !dictation.model_is_ready() {
-                return Err("Download the speech model first.".into());
+                return Err(Line::new("voice.missing"));
             }
             if take.capture.is_none() {
-                let capture = Capture::start().map_err(|e| e.to_string())?;
+                let capture = Capture::start().map_err(|error| capture_line(&error))?;
                 if !take.samples.is_empty() && take.device.as_deref() != capture.device_uid() {
-                    return Err("Reconnect the original microphone or finish this take.".into());
+                    return Err(Line::new("record.otherMicrophone"));
                 }
                 take.device = capture.device_uid().map(str::to_owned);
                 take.capture = Some(capture);
@@ -1423,15 +1537,8 @@ pub async fn library_record(
         }
         "pause" => take.pause()?,
         "discard" => *take = LibraryTake::default(),
-        "finish" => {
-            take.pause()?;
-            if !take.samples.is_empty() {
-                let text = dictation.save_library_take(&take.samples, take.device.as_deref())?;
-                *take = LibraryTake::default();
-                return Ok(text);
-            }
-        }
-        _ => return Err("Unknown recording action".into()),
+        "finish" => return take.finish(&dictation),
+        _ => {}
     }
-    Ok(String::new())
+    Ok(WindowTake::default())
 }

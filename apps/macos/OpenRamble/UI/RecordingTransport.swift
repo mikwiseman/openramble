@@ -102,8 +102,8 @@ struct RecordingTransport: View {
                         }
                         .buttonStyle(.plain)
                         .offset(x: x - 2.5, y: -2)
-                        .help(flag.label ?? L10n.tr("Flagged moment at %@", flag.formattedTimestamp))
-                        .accessibilityLabel(L10n.tr("Jump to flagged moment at %@", flag.formattedTimestamp))
+                        .help(flag.label ?? L10n.tr("Flag added at %@.", flag.formattedTimestamp))
+                        .accessibilityLabel(L10n.tr("Go to the flag at %@", flag.formattedTimestamp))
                     }
                 }
 

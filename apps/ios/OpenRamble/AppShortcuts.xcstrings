@@ -1,6 +1,218 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Continue my last dictation in ${applicationName}": {
+      "localizations": {
+        "bg": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Продължи последната ми диктовка в ${applicationName}"
+            ]
+          }
+        },
+        "cs": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pokračuj v posledním diktování v ${applicationName}"
+            ]
+          }
+        },
+        "da": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Fortsæt min seneste diktering i ${applicationName}"
+            ]
+          }
+        },
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Mein letztes Diktat in ${applicationName} fortsetzen"
+            ]
+          }
+        },
+        "el": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Συνέχισε την τελευταία μου υπαγόρευση στο ${applicationName}"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Continue my last dictation in ${applicationName}"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Continúa mi último dictado en ${applicationName}"
+            ]
+          }
+        },
+        "et": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Jätka minu viimast dikteerimist rakenduses ${applicationName}"
+            ]
+          }
+        },
+        "fi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Jatka viimeisintä saneluani ${applicationName}-apissa"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Continuer ma dernière dictée dans ${applicationName}"
+            ]
+          }
+        },
+        "he": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "המשך ההכתבה האחרונה שלי ב-${applicationName}"
+            ]
+          }
+        },
+        "hr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Nastavi moj zadnji diktat u aplikaciji ${applicationName}"
+            ]
+          }
+        },
+        "hu": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Legutóbbi diktálásom folytatása ${applicationName} segítségével"
+            ]
+          }
+        },
+        "it": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Continua la mia ultima dettatura in ${applicationName}"
+            ]
+          }
+        },
+        "lt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Tęsti naujausią mano diktavimą su ${applicationName}"
+            ]
+          }
+        },
+        "lv": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Turpināt manu pēdējo diktātu ar ${applicationName}"
+            ]
+          }
+        },
+        "mt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Kompli l-aħħar dettatura tiegħi f'${applicationName}"
+            ]
+          }
+        },
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ga verder met mijn laatste dictaat in ${applicationName}"
+            ]
+          }
+        },
+        "pl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Kontynuuj moje ostatnie dyktowanie w ${applicationName}"
+            ]
+          }
+        },
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Continuar meu último ditado no ${applicationName}"
+            ]
+          }
+        },
+        "ro": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Continuă ultima mea dictare în ${applicationName}"
+            ]
+          }
+        },
+        "ru": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Продолжи мою последнюю диктовку в ${applicationName}"
+            ]
+          }
+        },
+        "sk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pokračuj v mojom poslednom diktáte v ${applicationName}"
+            ]
+          }
+        },
+        "sl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Nadaljuj moj zadnji narek v ${applicationName}"
+            ]
+          }
+        },
+        "sv": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Fortsätt min senaste diktering i ${applicationName}"
+            ]
+          }
+        },
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Продовж мою останню диктовку в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Dictate with ${applicationName}": {
       "extractionState": "extracted_with_value",
       "localizations": {

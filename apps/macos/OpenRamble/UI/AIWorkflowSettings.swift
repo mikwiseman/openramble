@@ -25,7 +25,7 @@ struct AIWorkflowSettings: View {
     var body: some View {
         BlockSection(
             L10n.tr("AI apps & auto-publish"),
-            footer: L10n.tr("Connect adds the local plugin and zero-socket stdio MCP server (last, search, meetings, listen) to Antigravity, Claude Code, and Codex. Ramble itself still sends nothing.")
+            footer: L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing.")
         ) {
             // Row 1: One-click connect for Antigravity, Claude, and Codex
             BlockCell {
@@ -59,46 +59,19 @@ struct AIWorkflowSettings: View {
                         .disabled(isWorking)
                     }
 
-                    HStack(spacing: 6) {
-                        ForEach(AIWorkflowBridge.DetectedAIApp.allCases) { app in
-                            let connected = snapshot.connectedApps.contains(app)
-                            let detected = snapshot.detectedApps.contains(app)
-                            HStack(spacing: 4) {
-                                if connected {
-                                    SignView(sign: .done, size: 12)
-                                }
-                                Text(app.displayName)
-                                    .font(.small.weight(.medium))
-                                    .foregroundStyle(connected || detected ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3.5)
-                            .background(
-                                Bauspiel.Palette.page,
-                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                            )
+                    // The button's words are long in some languages: it goes
+                    // under the apps when it does not fit beside them.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            appChips
+                            Spacer(minLength: 6)
+                            copyPromptButton
                         }
-
-                        Spacer(minLength: 6)
-
-                        Button {
-                            if (try? HostOnlyPasteboard().copyHostOnly(AIWorkflowBridge.personalizePrompt)) != nil {
-                                promptCopied = true
-                                Task {
-                                    try? await Task.sleep(for: .seconds(2))
-                                    promptCopied = false
-                                }
-                            }
-                        } label: {
-                            ToolLabel(
-                                promptCopied ? L10n.tr("Prompt copied") : L10n.tr("Copy prompt"),
-                                symbol: "doc.on.doc",
-                                done: promptCopied
-                            )
-                            .fixedSize(horizontal: true, vertical: false)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 6) { appChips }
+                            copyPromptButton
                         }
-                        .buttonStyle(SoftButtonStyle())
-                        .help(L10n.tr("Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.leading, 40)
                 }
@@ -170,35 +143,17 @@ struct AIWorkflowSettings: View {
                 BlockDivider(inset: 54)
 
                 BlockCell {
-                    HStack(spacing: 10) {
-                        Button {
-                            testPublishLatest()
-                        } label: {
-                            if isTestingPublish {
-                                HStack(spacing: 6) {
-                                    WritingSign()
-                                    LabelText(L10n.tr("Publishing latest"))
-                                }
-                            } else {
-                                ToolLabel(L10n.tr("Test with the latest recording"), symbol: "play.fill")
-                                    .fixedSize(horizontal: true, vertical: false)
-                            }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            testPublishButton
+                            lastLinkButton
                         }
-                        .buttonStyle(SoftButtonStyle())
-                        .disabled(isWorking || isTestingPublish)
-
-                        if let rawURL = snapshot.lastPublishedURL, let url = URL(string: rawURL) {
-                            Button {
-                                NSWorkspace.shared.open(url)
-                            } label: {
-                                ToolLabel(L10n.tr("Open last link"), symbol: "arrow.up.forward.app")
-                                    .fixedSize(horizontal: true, vertical: false)
-                            }
-                            .buttonStyle(SoftButtonStyle())
+                        VStack(alignment: .leading, spacing: 10) {
+                            testPublishButton
+                            lastLinkButton
                         }
-
-                        Spacer()
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 40)
                 }
             }
@@ -229,6 +184,79 @@ struct AIWorkflowSettings: View {
             if refreshOnAppear {
                 snapshot = AIWorkflowBridge.inspect()
             }
+        }
+    }
+
+    private var appChips: some View {
+        ForEach(AIWorkflowBridge.DetectedAIApp.allCases) { app in
+            let connected = snapshot.connectedApps.contains(app)
+            let detected = snapshot.detectedApps.contains(app)
+            HStack(spacing: 4) {
+                if connected {
+                    SignView(sign: .done, size: 12)
+                }
+                Text(app.displayName)
+                    .font(.small.weight(.medium))
+                    .foregroundStyle(connected || detected ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3.5)
+            .background(
+                Bauspiel.Palette.page,
+                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+            )
+        }
+    }
+
+    private var copyPromptButton: some View {
+        Button {
+            if (try? HostOnlyPasteboard().copyHostOnly(AIWorkflowBridge.personalizePrompt)) != nil {
+                promptCopied = true
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    promptCopied = false
+                }
+            }
+        } label: {
+            ToolLabel(
+                promptCopied ? L10n.tr("Prompt copied") : L10n.tr("Copy prompt"),
+                symbol: "doc.on.doc",
+                done: promptCopied
+            )
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(SoftButtonStyle())
+        .help(L10n.tr("Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary"))
+    }
+
+    private var testPublishButton: some View {
+        Button {
+            testPublishLatest()
+        } label: {
+            if isTestingPublish {
+                HStack(spacing: 6) {
+                    WritingSign()
+                    LabelText(L10n.tr("Publishing latest"))
+                }
+            } else {
+                ToolLabel(L10n.tr("Test with the latest recording"), symbol: "play.fill")
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .buttonStyle(SoftButtonStyle())
+        .disabled(isWorking || isTestingPublish)
+    }
+
+    @ViewBuilder
+    private var lastLinkButton: some View {
+        if let rawURL = snapshot.lastPublishedURL, let url = URL(string: rawURL) {
+            Button {
+                NSWorkspace.shared.open(url)
+            } label: {
+                ToolLabel(L10n.tr("Open last link"), symbol: "arrow.up.forward.app")
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .buttonStyle(SoftButtonStyle())
         }
     }
 

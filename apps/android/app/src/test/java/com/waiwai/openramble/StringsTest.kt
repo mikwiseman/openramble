@@ -89,6 +89,41 @@ class StringsTest {
         }
     }
 
+    /**
+     * Words written into the code are English in every language. Whatever a
+     * screen, the keyboard or a notification shows comes from the resources.
+     */
+    @Test
+    fun noScreenHasWordsWrittenIntoItsCode() {
+        val names = setOf(
+            // The licences are legal texts under their own names, and the brand line is drawn like a logo.
+            "OpenRamble (MIT)", "Third-party notices", "Onest Font (SIL OFL 1.1)", "Geologica Font (SIL OFL 1.1)",
+            "OpenRamble Dictionary.json", "OPENRAMBLE // BAUSPIEL",
+            // The name of an animation, seen only in developer tools.
+            "Record shape",
+        )
+        val code = File("src/main/java/com/waiwai/openramble")
+        val shown = File(code, "ui").walkTopDown().filter { it.extension == "kt" }.toList() + listOf(
+            "MainActivity.kt", "system/OpenRambleImeService.kt", "system/RecordingService.kt",
+            "system/DictationTileService.kt", "system/DictationWidgetProvider.kt",
+        ).map { File(code, it) }
+        val literal = Regex(""""((?:[^"\\]|\\.)*)"""")
+        val template = Regex("""\$\{[^}]*\}?|\$\w+""")
+        // A word with a capital, or two words in a row; an address, a file name or a key has neither.
+        val words = Regex("""(^|[\s(·])\p{Lu}\p{L}+|\p{L}{2,} \p{L}+""")
+        val technical = Regex("""^\S*[./_:]\S*$""")
+        val left = shown.flatMap { file ->
+            file.readLines().withIndex()
+                .filterNot { (_, line) -> Regex("""^\s*(//|\*|/\*|@|import|require|throw|check)""").containsMatchIn(line) || "Exception(" in line || "error(" in line }
+                .flatMap { (at, line) -> literal.findAll(line).map { Triple(file.name, at + 1, it.groupValues[1]) } }
+                .filter { (_, _, text) ->
+                    val plain = template.replace(text, "")
+                    text !in names && !technical.matches(plain) && words.containsMatchIn(plain)
+                }
+        }
+        assertEquals(emptyList<Any>(), left)
+    }
+
     @Test
     fun blanksAreNumberedSoTranslatorsCanReorderThem() {
         val all = english.strings.values + english.plurals.values.flatMap { it.values }

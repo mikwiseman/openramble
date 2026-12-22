@@ -1032,6 +1032,7 @@ class VoiceLockController(
         enabled: Boolean,
         samples16k: FloatArray,
         activeDeviceUID: String?,
+        learn: Boolean = true,
     ): PrecheckOutcome {
         if (!enabled) {
             return PrecheckOutcome.FailOpen(VoiceLockKeepReason.PROFILE_NOT_READY)
@@ -1053,7 +1054,7 @@ class VoiceLockController(
             gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
         }
         if (failOpenReason != null) {
-            if (!hasEnrolledVoice && (failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
+            if (learn && !hasEnrolledVoice && (failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
                     failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
                 gate.isCleanEnrollmentCandidate(stats)
             ) {
@@ -1142,6 +1143,7 @@ class VoiceLockController(
      * when below 12 s (or after a microphone switch) and falling back cleanly
      * to whole-take gating when word timings or dense scan curves are absent.
      * Guarantees byte-identical `PassThrough` when disabled or unenrolled.
+     * Without [learn] nothing of the take is kept, not even in the voice profile.
      */
     fun filterWordsAndMaybeEnroll(
         enabled: Boolean,
@@ -1149,8 +1151,9 @@ class VoiceLockController(
         words: List<VoiceLockTimedWord>,
         activeDeviceUID: String?,
         config: VoiceLockWordFilterConfig = VoiceLockWordFilterConfig(),
+        learn: Boolean = true,
     ): VoiceLockWordFilterResult {
-        val ready = when (val outcome = precheckAndMaybeEnroll(enabled, samples16k, activeDeviceUID)) {
+        val ready = when (val outcome = precheckAndMaybeEnroll(enabled, samples16k, activeDeviceUID, learn)) {
             is PrecheckOutcome.FailOpen -> return VoiceLockWordFilterResult.PassThrough(outcome.reason)
             is PrecheckOutcome.Ready -> outcome
         }

@@ -155,7 +155,7 @@ final class ShareViewController: UIViewController {
             guard !Task.isCancelled, !cleanup.isDismissed else { return }
             let clean = words.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty {
-                status.phase = .transcript(text: String(localized: "No speech detected"), isEmptySpeech: true)
+                status.phase = .transcript(text: String(localized: "No words were heard in this recording."), isEmptySpeech: true)
             } else {
                 status.phase = .transcript(text: clean, isEmptySpeech: false)
             }
@@ -360,6 +360,10 @@ private struct ShareStatusView: View {
     let onOpenApp: () -> Void
     let onDone: () -> Void
 
+    private static func percent(_ progress: Double) -> String {
+        progress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
+    }
+
     var body: some View {
         VStack(spacing: 16) {
             switch status.phase {
@@ -371,7 +375,7 @@ private struct ShareStatusView: View {
 
             case let .transcribing(progress):
                 SignView(sign: .writing, size: 24)
-                Text(progress > 0 ? "Transcribing · \(Int((progress * 100).rounded(.down)))%" : "Transcribing voice note")
+                Text(progress > 0 ? "Writing · \(Self.percent(progress))" : "Writing")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 if progress > 0 {
@@ -385,7 +389,7 @@ private struct ShareStatusView: View {
 
             case let .transcript(text, isEmptySpeech):
                 HStack {
-                    Text("Voice Note")
+                    Text("Voice note")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                     Spacer()
@@ -417,7 +421,7 @@ private struct ShareStatusView: View {
                     }
 
                     Button(action: onSaveToLibrary) {
-                        Text(status.saved ? "Saved" : "Save to Library")
+                        Text(status.saved ? "Saved" : "Save to History")
                             .typeset(Bauspiel.Typography.label)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .frame(maxWidth: .infinity, minHeight: Bauspiel.Size.control)

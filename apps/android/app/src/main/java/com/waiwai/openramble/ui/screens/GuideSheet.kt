@@ -36,7 +36,6 @@ import com.waiwai.openramble.ui.theme.textStyle
 
 @Composable
 fun GuideScreen(
-    modelName: String,
     modelMegabytes: Int,
     onClose: () -> Unit,
 ) {

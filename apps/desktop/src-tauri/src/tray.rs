@@ -64,7 +64,7 @@ impl TrayMemory {
                 ending: Ending::Failed,
             } => self.last_failed = true,
             Block::Ending {
-                ending: Ending::Pasted | Ending::Copied | Ending::Kept,
+                ending: Ending::Pasted | Ending::Copied | Ending::Kept | Ending::NothingToInsert,
             } => self.last_failed = false,
             _ => {}
         }

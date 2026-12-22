@@ -28,13 +28,14 @@ data class ModelManifest(
     val files: List<ModelFileSpec>,
     val mirror: ModelMirrorSpec? = null,
 ) {
-    val displayName: String
+    /** Follows the words “Speech model”, which the screen says in its own language. */
+    val version: String
         get() = when {
-            modelID.contains("v5-2", ignoreCase = true) || modelID.contains("v5.2", ignoreCase = true) -> "Speech model v5.2"
-            modelID.contains("v5", ignoreCase = true) -> "Speech model v5"
-            modelID.contains("v4", ignoreCase = true) -> "Speech model v4"
-            modelID.contains("v3", ignoreCase = true) -> "Speech model v3"
-            else -> "Speech model"
+            modelID.contains("v5-2", ignoreCase = true) || modelID.contains("v5.2", ignoreCase = true) -> "v5.2"
+            modelID.contains("v5", ignoreCase = true) -> "v5"
+            modelID.contains("v4", ignoreCase = true) -> "v4"
+            modelID.contains("v3", ignoreCase = true) -> "v3"
+            else -> ""
         }
 
     val totalBytes: Long

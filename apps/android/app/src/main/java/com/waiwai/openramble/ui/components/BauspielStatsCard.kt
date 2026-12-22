@@ -28,15 +28,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.waiwai.openramble.R
 import com.waiwai.openramble.model.RambleStats
+import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.textStyle
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -59,15 +63,7 @@ fun BauspielStatsCard(
     onShared: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val wpm = stats.averageWpm().roundToLong()
-    val speedX = stats.speedMultiplierVsTyping()
-    val reclaimedMin = stats.minutesReclaimed()
-    val reclaimedLabel = if (reclaimedMin >= 60.0) {
-        String.format(Locale.ROOT, "%.1fh", stats.hoursReclaimed())
-    } else {
-        String.format(Locale.ROOT, "%.0fm", reclaimedMin.roundToLong().toDouble())
-    }
-    val longestS = stats.longestUnbrokenSeconds.roundToLong()
+    val metrics = statMetrics(context, stats)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -89,7 +85,7 @@ fun BauspielStatsCard(
                 color = BauhausInk,
             )
             Text(
-                text = "${stats.totalTakes} TAKES",
+                text = stringResource(R.string.stats_dictations, stats.totalTakes),
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = BauhausMuted,
             )
@@ -155,48 +151,28 @@ fun BauspielStatsCard(
             drawRect(color = BauhausInk, topLeft = Offset(0f, baseY), size = Size(size.width, 6f))
         }
 
-        // Crisp 2x2 numeric metrics grid.
+        // Two numbers to a row.
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                StatMetricBlock("WORDS", "${stats.totalWords}", BauhausVermilion, Modifier.weight(1f))
-                StatMetricBlock(
-                    "AVG WPM",
-                    String.format(Locale.ROOT, "%d (%.1fx)", wpm, speedX),
-                    BauhausCobalt,
-                    Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                StatMetricBlock("RECLAIMED", reclaimedLabel, BauhausOchre, Modifier.weight(1f))
-                StatMetricBlock(
-                    "STREAK",
-                    "${stats.currentStreakDays}d / ${stats.longestStreakDays}d",
-                    BauhausInk,
-                    Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                StatMetricBlock(
-                    "RESCUES",
-                    "${stats.totalRescues()} (${longestS}s max)",
-                    BauhausCobalt,
-                    Modifier.weight(1f),
-                )
+            metrics.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    pair.forEach { StatMetricBlock(it.label, it.value, Color(it.accent), Modifier.weight(1f)) }
+                }
             }
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "100% LOCAL · 0 WORDS STORED",
+                text = "${stringResource(R.string.stats_note)} ${typingNote(context)}",
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = BauhausMuted,
+                modifier = Modifier.weight(1f),
             )
             InkButton(
-                text = "Share card",
+                text = stringResource(R.string.action_share),
                 onClick = {
                     shareBauspielStatsImage(context, stats)
                     onShared?.invoke()
@@ -205,6 +181,37 @@ fun BauspielStatsCard(
         }
     }
 }
+
+private class StatMetric(val label: String, val value: String, val accent: Int)
+
+/** The numbers of the card, on the screen and in the shared picture, with no units to translate. */
+private fun statMetrics(context: Context, stats: RambleStats): List<StatMetric> {
+    val vermilion = BauhausVermilion.toArgb()
+    val cobalt = BauhausCobalt.toArgb()
+    val ochre = BauhausOchre.toArgb()
+    val ink = BauhausInk.toArgb()
+    val speed = String.format(
+        AppLanguage.locale(context), "%d (%.1f×)", stats.averageWpm().roundToLong(), stats.speedMultiplierVsTyping(),
+    )
+    return listOf(
+        StatMetric(context.getString(R.string.stats_words), "${stats.totalWords}", vermilion),
+        StatMetric(context.getString(R.string.stats_speed), speed, cobalt),
+        StatMetric(
+            context.getString(R.string.stats_time_saved), TimeFormatting.duration(stats.minutesReclaimed() * 60.0), ochre,
+        ),
+        StatMetric(
+            context.getString(R.string.stats_days), "${stats.currentStreakDays} / ${stats.longestStreakDays}", ink,
+        ),
+        StatMetric(context.getString(R.string.stats_rescues), "${stats.totalRescues()}", cobalt),
+        StatMetric(
+            context.getString(R.string.stats_longest), TimeFormatting.duration(stats.longestUnbrokenSeconds), vermilion,
+        ),
+    )
+}
+
+/** What the speed and the saved time are measured against. */
+private fun typingNote(context: Context): String =
+    context.getString(R.string.stats_typing, RambleStats.TYPING_BASELINE_WPM.roundToInt())
 
 @Composable
 private fun StatMetricBlock(
@@ -298,33 +305,19 @@ fun shareBauspielStatsImage(context: Context, stats: RambleStats): File? {
 
     // Right numeric stats panel
     val panelX = sculptLeft + sculptW + 56f
-    val wpm = stats.averageWpm().roundToLong()
-    val speedX = stats.speedMultiplierVsTyping()
-    val reclaimedMin = stats.minutesReclaimed()
-    val reclaimedLabel = if (reclaimedMin >= 60.0) {
-        String.format(Locale.ROOT, "%.1fh", stats.hoursReclaimed())
-    } else {
-        String.format(Locale.ROOT, "%.0fm", reclaimedMin.roundToLong().toDouble())
-    }
-    val metrics = listOf(
-        Triple("WORDS", "${stats.totalWords}", 0xFFE03C28.toInt()),
-        Triple("AVG WPM", String.format(Locale.ROOT, "%d (%.1fx)", wpm, speedX), 0xFF1F56B8.toInt()),
-        Triple("RECLAIMED", reclaimedLabel, 0xFFF0B429.toInt()),
-        Triple("STREAK", "${stats.currentStreakDays}d / ${stats.longestStreakDays}d max", 0xFF141414.toInt()),
-        Triple("RESCUES", "${stats.totalRescues()} (${stats.longestUnbrokenSeconds.roundToLong()}s max)", 0xFF1F56B8.toInt()),
-    )
-    metrics.forEachIndexed { idx, (label, value, dot) ->
-        val rowY = 176f + idx * 104f
-        paint.color = dot
+    val metrics = statMetrics(context, stats)
+    metrics.forEachIndexed { idx, metric ->
+        val rowY = 176f + idx * 88f
+        paint.color = metric.accent
         canvas.drawRect(panelX, rowY - 26f, panelX + 14f, rowY + 28f, paint)
         paint.color = 0xFF555555.toInt()
         paint.textSize = 20f
         paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        canvas.drawText(label, panelX + 30f, rowY - 4f, paint)
+        canvas.drawText(metric.label, panelX + 30f, rowY - 4f, paint)
         paint.color = 0xFF141414.toInt()
         paint.textSize = 36f
         paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        canvas.drawText(value, panelX + 30f, rowY + 34f, paint)
+        canvas.drawText(metric.value, panelX + 30f, rowY + 34f, paint)
     }
 
     // Footer
@@ -332,11 +325,12 @@ fun shareBauspielStatsImage(context: Context, stats: RambleStats): File? {
     paint.textSize = 22f
     paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
     canvas.drawText(
-        "100% LOCAL · 0 WORDS STORED · VS 53 WPM TYPING · ${stats.totalTakes} TAKES",
+        "${context.getString(R.string.stats_note)} ${context.getString(R.string.stats_dictations, stats.totalTakes)}",
         56f,
-        height - 48f,
+        height - 82f,
         paint,
     )
+    canvas.drawText(typingNote(context), 56f, height - 48f, paint)
 
     val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
     val outFile = File(exportsDir, "openramble-stats.png")
@@ -349,7 +343,7 @@ fun shareBauspielStatsImage(context: Context, stats: RambleStats): File? {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(share, "Share Bauspiel Stats"))
+        context.startActivity(Intent.createChooser(share, context.getString(R.string.stats_title)))
         outFile
     }.getOrNull()
 }

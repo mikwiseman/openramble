@@ -57,6 +57,35 @@ final class LocalizationTests: XCTestCase {
         XCTAssert(problems.isEmpty, "\(problems.count) problems:\n" + problems.prefix(60).joined(separator: "\n"))
     }
 
+    /// The catalog is written by hand, so a string that only the code has is
+    /// shown in English everywhere. Every literal the code gives to a text, a
+    /// button, VoiceOver or an intent is looked up in its target's catalog.
+    func testEveryVisibleStringIsInItsCatalog() throws {
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let catalogs = Dictionary(grouping: try Self.catalogs(), by: \.folder)
+        // The Kit's intents are listed by the app and drawn by the widgets.
+        let sources = Self.targets.map { ($0.0, [$0.0]) } + [("Kit/Sources", ["OpenRamble", "Widgets"])]
+        var problems: [String] = []
+        var count = 0
+        for (folder, targets) in sources {
+            let files = try XCTUnwrap(FileManager.default.enumerator(at: ios.appending(path: folder), includingPropertiesForKeys: nil))
+            for case let file as URL in files where file.pathExtension == "swift" {
+                let source = String(decoding: try Data(contentsOf: file), as: UTF8.self)
+                for literal in Self.visibleLiterals(in: source) where literal.contains(where: \.isLetter) {
+                    count += 1
+                    for target in targets {
+                        let keys = (catalogs[target] ?? []).flatMap { $0.strings.keys }.map(Self.withoutArguments)
+                        if !keys.contains(literal) {
+                            problems.append("\(target): \(file.lastPathComponent) shows \"\(literal)\"")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(count, 300, "the sources were found and read")
+        XCTAssert(problems.isEmpty, "\(problems.count) strings are in no catalog:\n" + problems.joined(separator: "\n"))
+    }
+
     /// What iOS reads: each translated language's tables in each bundle carry
     /// every key of that target's catalogs. The Shortcuts phrases are compiled
     /// into the App Intents metadata instead, so the catalog test covers them.
@@ -197,6 +226,79 @@ final class LocalizationTests: XCTestCase {
             positional.append((index, length + conversion))
         }
         return positional.sorted { $0.0 < $1.0 }.map(\.1)
+    }
+
+    /// The literals handed to something that shows or speaks them, with a
+    /// percent sign where an argument goes: `Text("…")`, `Button(on ? "…" : "…")`,
+    /// `String(localized: "…")`.
+    static func visibleLiterals(in source: String) -> [String] {
+        let calls = "Text|Button|Label|Toggle|Picker|TextField|Section|Menu|LabeledContent|LocalizedStringKey|LocalizedStringResource|IntentDescription|header|note|row|modePill|filterChip|navigationTitle|confirmationDialog|alert|accessibilityLabel|accessibilityHint|accessibilityValue"
+        let names = #"localized:|label:|shortTitle:|LocalizedStringResource\s*=|LocalizedStringKey\s*="#
+        let shows = #"\b(?:(?:"# + calls + #")\s*\(|"# + names + #")\s*"#
+        let regex = try! NSRegularExpression(pattern: shows)
+        let whole = source as NSString
+        var found: [String] = []
+        for match in regex.matches(in: source, range: NSRange(location: 0, length: whole.length)) {
+            let line = whole.substring(with: whole.lineRange(for: NSRange(location: match.range.location, length: 0)))
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
+            var rest = whole.substring(from: NSMaxRange(match.range))[...]
+            // A choice between literals: everything before it on the line is the condition.
+            let ahead = rest.prefix { $0 != "\"" && $0 != "\n" && $0 != "{" }
+            if !ahead.isEmpty {
+                guard ahead.hasSuffix("? "), !ahead.contains("verbatim:") else { continue }
+                rest = rest.dropFirst(ahead.count)
+            }
+            while rest.first == "\"" {
+                guard let (literal, after) = readLiteral(rest) else { break }
+                found.append(literal)
+                let between = after.prefix { $0 != "\"" && $0 != "\n" && $0 != ")" && $0 != "," }
+                guard !ahead.isEmpty, between.contains(":") else { break }
+                rest = after.dropFirst(between.count)
+            }
+        }
+        return found
+    }
+
+    private static func readLiteral(_ source: Substring) -> (String, Substring)? {
+        var literal = ""
+        var rest = source.dropFirst()
+        while let character = rest.first {
+            rest = rest.dropFirst()
+            switch character {
+            case "\"": return (literal, rest)
+            case "\\":
+                guard let escaped = rest.first else { return nil }
+                rest = rest.dropFirst()
+                switch escaped {
+                case "(":
+                    var depth = 1
+                    while depth > 0, let inside = rest.first {
+                        rest = rest.dropFirst()
+                        depth += inside == "(" ? 1 : inside == ")" ? -1 : 0
+                    }
+                    literal += "%"
+                case "n": literal += "\n"
+                default: literal.append(escaped)
+                }
+            default: literal.append(character)
+            }
+        }
+        return nil
+    }
+
+    /// A key as `visibleLiterals` reads it: `%@` and `%1$lld` are arguments, `%%` a sign.
+    static func withoutArguments(_ key: String) -> String {
+        key.replacingOccurrences(of: #"%(?:\d+\$)?(?:@|lld|ld|d|lf|f)|\$\{[A-Za-z]+\}"#, with: "%", options: .regularExpression)
+            .replacingOccurrences(of: "%%", with: "%")
+    }
+
+    func testVisibleLiteralsAreReadFromSource() {
+        XCTAssertEqual(Self.visibleLiterals(in: #"Text("One \(two(3))")"#), ["One %"])
+        XCTAssertEqual(Self.visibleLiterals(in: #"Label(on ? "Yes" : "No", systemImage: "x")"#), ["Yes", "No"])
+        XCTAssertEqual(Self.visibleLiterals(in: #"Text(verbatim: "Name")"#), [])
+        XCTAssertEqual(Self.visibleLiterals(in: #"// Text("Name")"#), [])
+        XCTAssertEqual(Self.visibleLiterals(in: #"block(label: "Days in a row", size: 2)"#), ["Days in a row"])
+        XCTAssertEqual(Self.withoutArguments("%1$lld of %2$@ · 5%%"), "% of % · 5%")
     }
 
     func testPlaceholdersAreReadByTypeAndPosition() {

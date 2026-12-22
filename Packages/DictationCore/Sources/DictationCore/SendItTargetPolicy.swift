@@ -173,7 +173,8 @@ public struct PinnedTargetApp: Codable, Sendable, Equatable {
         pinnedAt: Date = Date(),
         expiresAt: Date? = nil
     ) {
-        self.bundleIdentifier = bundleIdentifier.lowercased()
+        // As macOS writes it: whoever pastes compares it letter for letter.
+        self.bundleIdentifier = bundleIdentifier
         self.displayName = displayName
         self.processIdentifier = processIdentifier
         self.pinnedAt = pinnedAt
@@ -186,6 +187,11 @@ public struct PinnedTargetApp: Codable, Sendable, Equatable {
             return now <= expiresAt
         }
         return true
+    }
+
+    /// Whether `bundleIdentifier` names this app, however either was written.
+    public func isApp(_ bundleIdentifier: String?) -> Bool {
+        bundleIdentifier?.lowercased() == self.bundleIdentifier.lowercased()
     }
 
     public func toTargetApplication(fallbackPID: Int32 = 0) -> TargetApplication {
@@ -213,10 +219,12 @@ public struct BackgroundTargetRouter: Sendable, Equatable {
         if let pinnedTarget,
            isPinnedAppRunning,
            pinnedTarget.isActive(at: now) {
-            let matchingPID = frontmost?.bundleIdentifier?.lowercased() == pinnedTarget.bundleIdentifier
-                ? frontmost?.processIdentifier ?? 0
-                : 0
-            return (pinnedTarget.toTargetApplication(fallbackPID: matchingPID), true)
+            // Already in front: that is the app itself, with the id and the
+            // process it has now.
+            if let frontmost, pinnedTarget.isApp(frontmost.bundleIdentifier) {
+                return (frontmost, true)
+            }
+            return (pinnedTarget.toTargetApplication(), true)
         }
         return (frontmost, false)
     }

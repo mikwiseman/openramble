@@ -12,14 +12,20 @@ struct OpenRambleWidgets: WidgetBundle {
     }
 }
 
-/// Control Center toggle bound to whether a dictation is currently running.
-struct DictateControlProvider: ControlValueProvider {
-    var previewValue: Bool { false }
+private typealias Stage = DictationActivityAttributes.ContentState.Stage
 
-    func currentValue() async throws -> Bool {
-        Activity<DictationActivityAttributes>.activities.contains {
-            $0.content.state.stage == .listening
-        }
+private extension Stage {
+    /// Recording, or paused and waiting to go on: there is a take to stop.
+    var isRunning: Bool { self == .listening || self == .paused }
+}
+
+/// Control Center toggle bound to the dictation that is currently running.
+private struct DictateControlProvider: ControlValueProvider {
+    var previewValue: Stage? { nil }
+
+    func currentValue() async throws -> Stage? {
+        Activity<DictationActivityAttributes>.activities.lazy
+            .map(\.content.state.stage).first(where: \.isRunning)
     }
 }
 
@@ -28,13 +34,16 @@ struct DictateControl: ControlWidget {
         StaticControlConfiguration(
             kind: "is.waiwai.dictation.dictate",
             provider: DictateControlProvider()
-        ) { isListening in
+        ) { stage in
             ControlWidgetToggle(
                 "Dictate",
-                isOn: isListening,
+                isOn: stage != nil,
                 action: ToggleDictationIntent()
             ) { running in
-                Label(running ? "Listening" : "Dictate", systemImage: running ? "stop.circle.fill" : "record.circle")
+                Label(
+                    !running ? "Dictate" : stage == .paused ? "Paused" : "Listening",
+                    systemImage: running ? "stop.circle.fill" : "record.circle"
+                )
             }
             .tint(Bauspiel.Brand.dot)
         }
@@ -43,8 +52,8 @@ struct DictateControl: ControlWidget {
     }
 }
 
-/// The take while it is recorded and written. The island says only two
-/// things, each with its sign: listening, with the time, and writing.
+/// The take while it is recorded and written. The island says only three
+/// things, each with its sign: listening and paused, with the time, and writing.
 struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
@@ -53,6 +62,7 @@ struct DictationLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     StageSign(stage: context.state.stage, size: 20)
+                        .foregroundStyle(.white)
                         .environment(\.colorScheme, .dark)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.leading, 8)
@@ -70,7 +80,7 @@ struct DictationLiveActivity: Widget {
                             .font(.headline)
                             .foregroundStyle(.white)
                         Spacer(minLength: 0)
-                        if context.state.stage == .listening {
+                        if context.state.stage.isRunning {
                             StopBlock()
                                 .environment(\.colorScheme, .dark)
                         }
@@ -81,7 +91,7 @@ struct DictationLiveActivity: Widget {
                 CompactSign(stage: context.state.stage)
                     .environment(\.colorScheme, .dark)
             } compactTrailing: {
-                if context.state.stage == .listening {
+                if context.state.stage.isRunning {
                     Elapsed(state: context.state)
                         .font(.body.monospacedDigit())
                         .foregroundStyle(.white)
@@ -100,6 +110,7 @@ struct DictationLiveActivity: Widget {
     static func headline(_ state: DictationActivityAttributes.ContentState) -> String {
         switch state.stage {
         case .listening: String(localized: "Listening")
+        case .paused: String(localized: "Paused")
         case .writing: String(localized: "Writing")
         case .written: String(localized: "Done")
         case .failed: String(localized: "Couldn’t write this dictation")
@@ -109,7 +120,7 @@ struct DictationLiveActivity: Widget {
     /// The small facts under the headline: the length, the words, copied.
     static func facts(_ state: DictationActivityAttributes.ContentState) -> String? {
         switch state.stage {
-        case .listening, .writing:
+        case .listening, .paused, .writing:
             return nil
         case .written:
             var parts: [String] = []
@@ -123,7 +134,7 @@ struct DictationLiveActivity: Widget {
 }
 
 /// On the Lock Screen: the sign, the state, the time, and the stop block
-/// while listening, on the page colour.
+/// while listening or paused, on the page colour.
 ///
 /// The system resolves the card's background on its own and hands the words
 /// a scheme of its choosing, so a light page could carry dark-scheme ink:
@@ -136,6 +147,7 @@ private struct LockScreenTake: View {
     var body: some View {
         HStack(spacing: 12) {
             StageSign(stage: state.stage, size: 20)
+                .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
             VStack(alignment: .leading, spacing: 2) {
                 Text(DictationLiveActivity.headline(state))
                     .font(.headline)
@@ -150,7 +162,7 @@ private struct LockScreenTake: View {
             Elapsed(state: state)
                 .font(.body.monospacedDigit())
                 .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
-            if state.stage == .listening {
+            if state.stage.isRunning {
                 StopBlock()
             }
         }
@@ -178,7 +190,7 @@ private struct StopBlock: View {
     }
 }
 
-/// The take's sign at full size: listening, writing, kept, or needs you.
+/// The take's sign at full size: listening, paused, writing, kept, or needs you.
 private struct StageSign: View {
     let stage: DictationActivityAttributes.ContentState.Stage
     let size: CGFloat
@@ -187,6 +199,9 @@ private struct StageSign: View {
         Group {
             switch stage {
             case .listening: SignView(sign: .listening, size: size)
+            case .paused:
+                // The pause of the button that paused it, in the app.
+                Image(systemName: "pause.fill").resizable().scaledToFit().frame(height: size)
             case .writing: SignView(sign: .writing, size: size)
             case .written: SignView(sign: .done, size: size)
             case .failed: SignView(sign: .needsYou, size: size)
@@ -197,19 +212,20 @@ private struct StageSign: View {
     }
 }
 
-/// The compact island: the listening sign or the writing dots, and nothing
-/// else. A finished take leaves the island at once, so its sign is a fallback.
+/// The compact island: the listening sign, the pause or the writing dots, and
+/// nothing else. A finished take leaves the island at once, so its sign is a fallback.
 private struct CompactSign: View {
     let stage: DictationActivityAttributes.ContentState.Stage
 
     var body: some View {
         StageSign(stage: stage, size: 16)
+            .foregroundStyle(.white)
             .padding(.leading, 2)
     }
 }
 
 /// The running time while listening (the system counts it, no updates
-/// needed), the take's length afterwards.
+/// needed), the take's length while paused and afterwards.
 private struct Elapsed: View {
     let state: DictationActivityAttributes.ContentState
 
