@@ -376,9 +376,10 @@ impl RoadmapService {
     }
 
     /// Forget what is kept beside deleted takes: the flags of the takes `gone`,
-    /// and the continuation times of those no longer in `history`.
-    pub fn forget_deleted(&self, history: &HistoryStore, gone: &[String]) -> std::io::Result<()> {
-        let kept: BTreeSet<String> = history.entries()?.into_iter().map(|row| row.id).collect();
+    /// and the continuation times of those not among `rows`, which is all that
+    /// History has now.
+    pub fn forget_deleted(&self, rows: &[HistoryEntry], gone: &[String]) -> std::io::Result<()> {
+        let kept: BTreeSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         {
             let mut guard = self
                 .continued
@@ -386,7 +387,7 @@ impl RoadmapService {
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
             let times = guard.value()?;
             let before = times.len();
-            times.retain(|id, _| kept.contains(id));
+            times.retain(|id, _| kept.contains(id.as_str()));
             if times.len() != before {
                 guard.save()?;
             }
@@ -397,7 +398,7 @@ impl RoadmapService {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let flags = guard.value()?;
         let before = flags.len();
-        flags.retain(|id, _| kept.contains(id) || !gone.contains(id));
+        flags.retain(|id, _| kept.contains(id.as_str()) || !gone.contains(id));
         if flags.len() != before {
             guard.save()?;
         }
@@ -742,8 +743,8 @@ mod tests {
         let beside = std::fs::read_to_string(root.join(CONTINUED_FILE)).unwrap();
         assert!(!beside.contains("Anna"));
 
-        history.delete(&longer).unwrap();
-        service.forget_deleted(&history, &[longer]).unwrap();
+        let rows = history.delete(&longer).unwrap();
+        service.forget_deleted(&rows, &[longer]).unwrap();
         assert_eq!(read_continued(&root).get(), BTreeMap::new());
         let _ = std::fs::remove_dir_all(&root);
     }

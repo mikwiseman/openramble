@@ -384,11 +384,7 @@ pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) ->
     dictation
         .history()
         .delete(&id)
-        .and_then(|_| {
-            dictation
-                .roadmap()
-                .forget_deleted(dictation.history(), &[id])
-        })
+        .and_then(|rows| dictation.roadmap().forget_deleted(&rows, &[id]))
         .map_err(|error| action_error("error.delete", &error))
 }
 
@@ -405,11 +401,8 @@ pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
     dictation
         .history()
         .delete_all()
-        .and_then(|()| {
-            dictation
-                .roadmap()
-                .forget_deleted(dictation.history(), &gone)
-        })
+        .and_then(|()| dictation.history().entries())
+        .and_then(|rows| dictation.roadmap().forget_deleted(&rows, &gone))
         .map_err(|error| action_error("error.delete", &error))
 }
 
@@ -1115,8 +1108,9 @@ pub fn set_media_auto_pause(
         .map_err(|error| action_error("error.settings", &error))
 }
 
-/// Everything that was said, searched: dictations and whole recordings.
-#[tauri::command]
+/// Everything that was said, searched: dictations and whole recordings. Years
+/// of them take a while, and the window goes on meanwhile.
+#[tauri::command(async)]
 pub fn search_everything(
     dictation: State<'_, Arc<Dictation>>,
     meetings: State<'_, Arc<MeetingService>>,
