@@ -572,15 +572,15 @@
 "%@ is available" = "%@ está disponível";
 "Updating to %@" = "Atualizando para %@";
 "Verifying %@" = "Verificando %@";
-"%@ update failed" = "Falha ao atualizar %@";
+"%@ update failed" = "Falha ao atualizar para %@";
 "Update to %@…" = "Atualizar para %@…";
 "Updating speech model · %@" = "Atualizando o modelo de fala · %@";
 "Finishing speech model update" = "Concluindo a atualização do modelo de fala";
-"Retry %@ update" = "Tentar atualizar %@ de novo";
+"Retry %@ update" = "Tentar atualizar para %@ de novo";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Baixa %@ MB em segundo plano enquanto o modelo atual continua funcionando. Após a verificação, faz a troca automaticamente e remove a cópia antiga.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Baixa cerca de %@ MB em segundo plano. O ditado continua funcionando enquanto isso.";
 "Dictation keeps using the current model until verification finishes." = "O ditado continua usando o modelo atual até a verificação terminar.";
-"Dictation keeps working without it." = "O ditado continua funcionando sem ela.";
+"Dictation keeps working without it." = "O ditado continua funcionando sem ele.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A identificação de falantes usa pyannote segmentation (MIT) e WeSpeaker ResNet34 (CC BY 4.0), com conversões para CoreML por FluidInference.";
 "Share…" = "Compartilhar…";
 
@@ -1067,12 +1067,12 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Alterne entre o microfone do Mac, os AirPods ou um microfone USB diretamente da barra de menus, sem abrir os Ajustes.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Pressiona Return depois de colar em apps de terminal. Você pode ativar outros apps em Ajustes, na seção Integrações.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Associe uma frase curta, como “minha agenda” ou “endereço de entrega”, a um link, endereço de e-mail ou bloco de texto exato. Os trechos se expandem offline.";
-" (Settings → Privacy → Show support folder)." = " (Ajustes → Privacidade → Mostrar Pasta de Suporte).";
-"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Mais preciso em lugares barulhentos (%@ MB). Baixa em segundo plano enquanto você continua ditando com o modelo atual.";
+" (Settings → Privacy → Show support folder)." = " (Ajustes → Privacidade → Mostrar pasta de suporte).";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Mais preciso em ambientes barulhentos (%@ MB). Baixa em segundo plano enquanto você continua ditando com o modelo atual.";
 "Press %@ from any app to paste the newest dictation." = "Pressione %@ em qualquer app para colar o ditado mais recente.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "O reconhecimento funciona offline no próprio mecanismo local do Ramble. Não há conta, análises de uso, telemetria nem sincronização na nuvem. O app só usa a internet para os downloads de modelos que você inicia e para verificar atualizações, o que pode ser desativado nos Ajustes.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Ative “Aprender com suas edições” nos Ajustes se quiser que o Ramble perceba quando você corrige uma palavra depois de colar e a adicione ao dicionário. Fica desativado até você ativar.";
-"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Quando o Zoom, o Meet, o Teams ou o Slack abre o microfone, aparece um pequeno botão Gravar. Você pode desativá-lo nos Ajustes. O Ramble nunca entra em chamadas e nunca lê o seu calendário. No macOS 26, clique em Resumir em qualquer gravação para obter decisões e tarefas no dispositivo.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Quando o Zoom, o Meet, o Teams ou o Slack abre o microfone, aparece um pequeno botão Gravar. Você pode desativá-lo nos Ajustes. O Ramble nunca entra em chamadas e nunca lê o seu calendário. No macOS 26, clique em Resumir em qualquer gravação para obter decisões e tarefas neste Mac.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ative “Mostrar palavras enquanto falo” nos Ajustes para ver as palavras no painel flutuante de ditado enquanto você fala. Enquanto mostra palavras, o painel fica oculto em capturas e compartilhamentos de tela. Nos Ajustes, você pode colocá-lo em cima, sob o entalhe do MacBook ou embaixo.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "O macOS chama isso de Acessibilidade. O Ramble escreve no cursor.";
 "Accessibility is on. Ramble puts text at your cursor." = "A Acessibilidade está ativada. O Ramble coloca o texto no cursor.";

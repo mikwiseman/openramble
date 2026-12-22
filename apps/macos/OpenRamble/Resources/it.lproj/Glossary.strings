@@ -9,7 +9,7 @@
 "not your microphone" = "senza il tuo microfono";
 "nothing arriving" = "non arriva nulla";
 "Pasted" = "Incollato";
-"Press Escape to cancel" = "Premi Escape per annullare";
+"Press Escape to cancel" = "Premi Esc per annullare";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Scarica · %@ MB";

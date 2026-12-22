@@ -480,7 +480,7 @@
 "Removing Hebrew" = "Héber modell eltávolítása";
 "Hebrew" = "Héber";
 "Remove" = "Eltávolítás";
-"Downloads about %@ MB. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le. A diktálás közben is működik.";
+"Downloads about %@ MB. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le. A diktálás eközben is működik.";
 "Frees up disk space. Dictation in other languages is not affected." = "Helyet szabadít fel a lemezen. Ez nem érinti a más nyelvű diktálást.";
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Az opcionális héber modell a Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, CC BY 4.0 licenc alatt, az ivrit.ai hanganyagán tanítva. GGUF-konverzió: vladkens.";
 "Remove Hebrew?" = "Eltávolítja a héber modellt?";
@@ -578,7 +578,7 @@
 "Finishing speech model update" = "Beszédmodell frissítésének befejezése";
 "Retry %@ update" = "Frissítés újra: %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "%@ MB-ot tölt le a háttérben, miközben a jelenlegi modell tovább működik. Ellenőrzés után automatikusan átvált, majd törli a régi példányt.";
-"Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le a háttérben. A diktálás közben is működik.";
+"Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le a háttérben. A diktálás eközben is működik.";
 "Dictation keeps using the current model until verification finishes." = "Az ellenőrzés végéig a diktálás a jelenlegi modellt használja.";
 "Dictation keeps working without it." = "A diktálás nélküle is működik.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A beszélőazonosítás a pyannote segmentation (MIT) és a WeSpeaker ResNet34 (CC BY 4.0) modelleket használja, CoreML-konverzió: FluidInference.";
@@ -608,7 +608,7 @@
 "Correction" = "Javítás";
 "Um, so the deploy failed, uh, scratch that, the deploy passed." = "Um, so the deploy failed, uh, scratch that, the deploy passed.";
 "The deploy passed." = "The deploy passed.";
-"Fillers and hedges" = "Töltelékszavak és ismétlések";
+"Fillers and hedges" = "Töltelékszavak és hezitálás";
 "So, I think we, we should, like, roll back the release." = "So, I think we, we should, like, roll back the release.";
 "I think we should roll back the release." = "I think we should roll back the release.";
 "Email and links" = "E-mail-címek és hivatkozások";
@@ -1075,8 +1075,8 @@
 "A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Amikor a Zoom, a Meet, a Teams vagy a Slack bekapcsolja a mikrofont, egy kis Felvétel gomb jelenik meg. A Beállításokban kikapcsolhatja. A Ramble sosem csatlakozik hívásokhoz, és nem olvassa a naptárát. macOS 26 rendszeren bármely felvételnél kattintson az Összefoglalás gombra, és helyben megkapja a döntéseket és a teendőket.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Kapcsolja be a Beállításokban a „Szavak megjelenítése beszéd közben” lehetőséget, és beszéd közben látja a szavakat a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "A macOS ezt Kisegítő lehetőségeknek nevezi. A Ramble a kurzorhoz ír.";
-"Accessibility is on. Ramble puts text at your cursor." = "A kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír.";
-"Unpin" = "Megtartás visszavonása";
+"Accessibility is on. Ramble puts text at your cursor." = "A Kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír.";
+"Unpin" = "Kitűzés levétele";
 "Couldn’t save the change." = "Nem sikerült menteni a módosítást.";
 "Couldn’t delete the dictation." = "Nem sikerült törölni a diktálást.";
 "Couldn’t delete the history." = "Nem sikerült törölni az előzményeket.";

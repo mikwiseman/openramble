@@ -207,7 +207,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Продовж мою останню диктовку в ${applicationName}"
+              "Продовж моє останнє диктування в ${applicationName}"
             ]
           }
         }
@@ -627,7 +627,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Последняя запись ${applicationName}"
+              "Последняя диктовка ${applicationName}"
             ]
           }
         },

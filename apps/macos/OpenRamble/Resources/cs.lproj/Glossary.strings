@@ -32,7 +32,7 @@
 "Allow “%@” to access your microphone?" = "Povolit aplikaci %@ přístup k mikrofonu?";
 "Allow" = "Povolit";
 "Don’t Allow" = "Nepovolovat";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Malý hlasový model stažený s řečovým modelem rozlišuje hlasy na tomto Macu.";
+"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Malý model mluvčích stažený s řečovým modelem rozlišuje hlasy na tomto Macu.";
 "Download again · %@ MB" = "Stáhnout znovu · %@ MB";
 "Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Soustředí se na váš hlas. Když mluvíte s ostatními, Voice Lock vypněte.";
 "Runs on this Mac. No connection needed." = "Běží na tomto Macu. Není potřeba připojení.";

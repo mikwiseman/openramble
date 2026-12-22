@@ -433,7 +433,7 @@
 "Not pasted." = "Nevložené.";
 "%@ copies." = "%@ skopíruje.";
 "%@ pastes." = "%@ vloží.";
-"Pasted into %@." = "Vložené do %@.";
+"Pasted into %@." = "Vložené do aplikácie %@.";
 "Pasted." = "Vložené.";
 "Right ⌘" = "Pravý ⌘";
 "Right ⌥" = "Pravý ⌥";
@@ -551,13 +551,13 @@
 "Remember this voice locally" = "Zapamätať si tento hlas lokálne";
 "Identifying speakers" = "Rozpoznávajú sa hovoriaci";
 "Identify separate speakers on this Mac" = "Rozlíšiť jednotlivých hovoriacich na tomto Macu";
-"%@ call detected" = "Zistený hovor v %@";
+"%@ call detected" = "Zistený hovor v aplikácii %@";
 "Call in progress" = "Prebieha hovor";
 "Record this call locally on your Mac" = "Nahrať tento hovor lokálne na Macu";
 "Meetings" = "Stretnutia";
 "Watches locally for active conferencing calls without joining them or reading your calendar. Nothing is recorded until you click Record." = "Lokálne sleduje prebiehajúce konferenčné hovory bez pripájania sa k nim a bez čítania kalendára. Nič sa nenahráva, kým nekliknete na Nahrať.";
 "Notify when a call starts" = "Upozorniť na začiatok hovoru";
-"Offers a quiet floating Record button when a calling app is using the microphone." = "Keď aplikácia na hovory používa mikrofón, ponúkne nenápadné plávajúce tlačidlo Nahrať.";
+"Offers a quiet floating Record button when a calling app is using the microphone." = "Keď aplikácia na hovory používa mikrofón, zobrazí sa nenápadné plávajúce tlačidlo Nahrať.";
 "Index transcripts in Spotlight" = "Indexovať prepisy v Spotlighte";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Umožní vyhľadávať nahrávky a diktáty cez Spotlight, len na tomto Macu. Vypnutím sa údaje zo Spotlightu hneď vymažú.";
 "Couldn't copy for AI agent." = "Nepodarilo sa skopírovať pre AI agenta.";
@@ -717,7 +717,7 @@
 "%@ is blocking paste" = "%@ blokuje vkladanie";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nahrané v Ramble. Tento prepis vznikol na tomto Macu.";
 "Action items" = "Úlohy";
-"Add a name or term below so Ramble listens for it. Include “heard as” if it gets spelled differently." = "Nižšie pridajte meno alebo výraz, nech si ho Ramble všíma. Ak sa píše inak, ako znie, doplňte „znie ako“.";
+"Add a name or term below so Ramble listens for it. Include “heard as” if it gets spelled differently." = "Nižšie pridajte meno alebo výraz, nech si ho Ramble všíma. Ak ho aplikácia píše inak, doplňte „znie ako“.";
 "Add how a word sounds and how to spell it in Settings under Dictionary. Ramble shares your spellings with the speech model while it listens, so names come out right the first time. Common developer terms are already built in." = "V Nastaveniach v časti Slovník pridajte, ako slovo znie a ako sa píše. Ramble tieto tvary počas počúvania odovzdáva rečovému modelu, takže mená sú správne hneď napoprvé. Bežné vývojárske výrazy sú už zabudované.";
 "Adds phrases from a Ramble dictionary file" = "Pridá frázy zo súboru slovníka Ramble";
 "After that, Ramble works without the internet." = "Potom Ramble funguje bez internetu.";
@@ -864,7 +864,7 @@
 "Speech model not ready" = "Model nie je pripravený";
 "Speech model ready" = "Rečový model je pripravený";
 "Speech model ready, resting" = "Model je pripravený, odpočíva";
-"Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Rozpoznávanie reči beží na vlastnom lokálnom jadre Ramble (Metal na Apple silicon, CPU na Intel). Sparkle používa licenciu MIT.";
+"Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Rozpoznávanie reči beží na vlastnom lokálnom jadre Ramble (Metal na Apple silicon, CPU na Inteli). Sparkle používa licenciu MIT.";
 "Start Ramble at login" = "Spúšťať po prihlásení";
 "Start again" = "Začať znova";
 "Stop and insert" = "Zastaviť a vložiť";
@@ -1076,7 +1076,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Keď v Nastaveniach zapnete „Zobrazovať slová počas hovorenia“, uvidíte slová v plávajúcom paneli diktovania už počas hovorenia. Kým sú slová viditeľné, panel sa neobjaví na snímkach obrazovky ani pri jej zdieľaní. V Nastaveniach ho môžete umiestniť hore, pod výrez MacBooku alebo dole.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to nazýva Prístupnosť. Ramble vkladá text ku kurzoru.";
 "Accessibility is on. Ramble puts text at your cursor." = "Prístupnosť je zapnutá. Ramble vkladá text na pozíciu kurzora.";
-"Unpin" = "Zrušiť ponechanie";
+"Unpin" = "Odopnúť";
 "Couldn’t save the change." = "Zmenu sa nepodarilo uložiť.";
 "Couldn’t delete the dictation." = "Diktát sa nepodarilo vymazať.";
 "Couldn’t delete the history." = "Históriu sa nepodarilo vymazať.";

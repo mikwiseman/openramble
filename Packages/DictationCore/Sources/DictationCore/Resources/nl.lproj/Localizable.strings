@@ -34,7 +34,7 @@
 "Allow the microphone to record." = "Sta de microfoon toe om op te nemen.";
 "Apple's built-in dictation" = "de ingebouwde dicteerfunctie van Apple";
 "Ask on start" = "Vraag bij starten";
-"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatisch herstel van audio is uitgeschakeld na een opslagfout. Kies “Herstel staat uit: toon bestanden…” in het menu: onduidelijke opnamen zijn ongemoeid gelaten, niet verwijderd of geïmporteerd.";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Automatisch herstel van audio is uitgeschakeld na een opslagfout. Kies “Herstel staat uit: toon bestanden…” in het menu. Onduidelijke opnamen zijn ongemoeid gelaten, niet verwijderd of geïmporteerd.";
 "Back" = "Vorige";
 "Bottom" = "Onder";
 "Bubble off" = "Bubbel uit";
@@ -365,7 +365,7 @@
 "Waiting for the speech model." = "Wachten op het spraakmodel.";
 "Welcome" = "Welkom";
 "Which input to record through. The system default follows whatever your Mac is using." = "Via welke invoer je opneemt. De systeemstandaard volgt wat je Mac gebruikt.";
-"Working" = "Bezig";
+"Working" = "Werkt";
 "Write as" = "Schrijf als";
 "Yesterday" = "Gisteren";
 "You" = "Jij";
@@ -1068,15 +1068,15 @@
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Drukt na het plakken op Return in terminalapps. Andere apps zet je aan in Instellingen bij Integraties.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Koppel een korte zin zoals “mijn agenda” of “afleveradres” aan een exacte link, een e-mailadres of een tekstblok. Tekstfragmenten worden offline ingevuld.";
 " (Settings → Privacy → Show support folder)." = " (Instellingen → Privacy → Toon ondersteuningsmap).";
-"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Nauwkeuriger in lawaaiige ruimtes (%@ MB). Downloadt op de achtergrond terwijl je huidige model blijft dicteren.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Nauwkeuriger in rumoerige ruimtes (%@ MB). Downloadt op de achtergrond terwijl je huidige model blijft dicteren.";
 "Press %@ from any app to paste the newest dictation." = "Druk in elke app op %@ om het nieuwste dictaat te plakken.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Herkenning draait offline op de eigen lokale engine van Ramble. Geen account, geen analyse, geen telemetrie en geen cloudsynchronisatie. De app gebruikt internet alleen voor modeldownloads die je zelf start en voor updatecontroles die je in Instellingen kunt uitzetten.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Zet “Leer van je correcties” aan in Instellingen. Dan merkt Ramble wanneer je na het plakken een woord verbetert en voegt het toe aan je woordenboek. Het staat uit tot je het aanzet.";
-"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Als Zoom, Meet, Teams of Slack je microfoon opent, verschijnt een kleine opnameknop. Je kunt die uitzetten in Instellingen. Ramble neemt nooit deel aan gesprekken en leest nooit je agenda. Klik in macOS 26 bij een opname op “Vat samen” voor lokale besluiten en actiepunten.";
-"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Zet “Woorden tonen terwijl ik spreek” aan in Instellingen om de woorden in het zwevende dicteerpaneel te zien terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Als Zoom, Meet, Teams of Slack je microfoon opent, verschijnt een kleine opnameknop. Je kunt die uitzetten in Instellingen. Ramble neemt nooit deel aan gesprekken en leest nooit je agenda. Klik in macOS 26 bij een opname op “Vat samen” om op deze Mac besluiten en actiepunten te krijgen.";
+"Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Zet “Toon woorden terwijl ik praat” aan in Instellingen om de woorden in het zwevende dicteerpaneel te zien terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS noemt dit Toegankelijkheid. Ramble zet tekst bij je cursor.";
 "Accessibility is on. Ramble puts text at your cursor." = "Toegankelijkheid staat aan. Ramble zet tekst bij je cursor.";
-"Unpin" = "Niet meer bewaren";
+"Unpin" = "Maak los";
 "Couldn’t save the change." = "Kan de wijziging niet bewaren.";
 "Couldn’t delete the dictation." = "Kan het dictaat niet verwijderen.";
 "Couldn’t delete the history." = "Kan de geschiedenis niet verwijderen.";

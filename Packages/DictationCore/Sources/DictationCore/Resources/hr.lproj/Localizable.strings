@@ -23,7 +23,7 @@
 "Accessibility access needs repair" = "Dozvolu za Pristupačnost treba popraviti";
 "Accessibility access was revoked. Dictation stopped; open System Settings." = "Dozvola za Pristupačnost je opozvana. Diktat je zaustavljen; otvorite Postavke sustava.";
 "Accessibility access was revoked. Open System Settings." = "Dozvola za Pristupačnost je opozvana. Otvorite Postavke sustava.";
-"Activate, then press the keys you want" = "Aktivirajte polje, pa pritisnite željene tipke";
+"Activate, then press the keys you want" = "Aktivirajte polje pa pritisnite željene tipke";
 "Add" = "Dodaj";
 "Add a space after each dictation" = "Dodaj razmak nakon svakog diktata";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Dodajte ⌘, ⌃ ili ⌥ – obična tipka aktivirala bi se dok tipkate.";
@@ -46,12 +46,12 @@
 "Cancel" = "Odustani";
 "Change" = "Promijeni";
 "Check for updates automatically" = "Automatski provjeravaj ažuriranja";
-"Check that your display and selected devices are available, then try again." = "Provjerite jesu li zaslon i odabrani uređaji dostupni, pa pokušajte ponovno.";
+"Check that your display and selected devices are available, then try again." = "Provjerite jesu li zaslon i odabrani uređaji dostupni pa pokušajte ponovno.";
 "Checking every file against its checksum." = "Svaka se datoteka provjerava prema kontrolnom zbroju.";
 "Choose a display" = "Odaberite zaslon";
 "Choose what to include." = "Odaberite što uključiti u snimku.";
 "Command line" = "Naredbeni redak";
-"Connect a display, then try again." = "Priključite zaslon, pa pokušajte ponovno.";
+"Connect a display, then try again." = "Priključite zaslon pa pokušajte ponovno.";
 "Continue" = "Nastavi";
 "Copied to this Mac only." = "Kopirano samo na ovom Macu.";
 "Copy" = "Kopiraj";
@@ -429,7 +429,7 @@
 "The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Riječi nije moguće zalijepiti, a prethodni sadržaj međuspremnika nije moguće vratiti. Vaše riječi čekaju.";
 "Copied. Press ⌘V to paste." = "Kopirano. Pritisnite ⌘V za lijepljenje.";
 "Typing works again." = "Tipkanje ponovno radi.";
-"No text field. Click one, then tap %@." = "Nema polja za tekst. Kliknite u polje, pa pritisnite %@.";
+"No text field. Click one, then tap %@." = "Nema polja za tekst. Kliknite u polje pa pritisnite %@.";
 "Not pasted." = "Nije zalijepljeno.";
 "%@ copies." = "%@ za kopiranje.";
 "%@ pastes." = "%@ za lijepljenje.";
@@ -718,7 +718,7 @@
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Snimljeno aplikacijom Ramble. Ovaj je transkript izrađen na ovom Macu.";
 "Action items" = "Zadaci";
 "Add a name or term below so Ramble listens for it. Include “heard as” if it gets spelled differently." = "Dodajte ime ili pojam ispod kako bi ga Ramble osluškivao. Navedite „čuje se kao” ako se piše drukčije.";
-"Add how a word sounds and how to spell it in Settings under Dictionary. Ramble shares your spellings with the speech model while it listens, so names come out right the first time. Common developer terms are already built in." = "U Postavkama, u odjeljku Rječnik, dodajte kako riječ zvuči i kako se piše. Ramble predaje vaša pravila pisanja govornom modelu dok sluša, pa su imena točna već prvi put. Uobičajeni pojmovi za programere već su ugrađeni.";
+"Add how a word sounds and how to spell it in Settings under Dictionary. Ramble shares your spellings with the speech model while it listens, so names come out right the first time. Common developer terms are already built in." = "U Postavkama, u odjeljku Rječnik, dodajte kako riječ zvuči i kako se piše. Ramble predaje vaša pravila pisanja govornom modelu dok sluša pa su imena točna već prvi put. Uobičajeni pojmovi za programere već su ugrađeni.";
 "Adds phrases from a Ramble dictionary file" = "Dodaje fraze iz datoteke rječnika Ramble";
 "After that, Ramble works without the internet." = "Nakon toga Ramble radi bez interneta.";
 "All on this Mac" = "Sve na ovom Macu";
@@ -802,7 +802,7 @@
 "Press %@ from any app, or choose Start recording in the menu bar, to capture your microphone and what your Mac plays. Ramble transcribes while you record and labels You and Others." = "Pritisnite %@ u bilo kojoj aplikaciji ili odaberite „Pokreni snimanje” u traci s izbornicima da biste snimili mikrofon i zvuk koji Mac reproducira. Ramble transkribira dok snimate i označava govor kao „Vi” i „Sugovornici”.";
 "Press %@ to record a display with optional audio and a movable camera bubble. Ramble saves a local MP4 video alongside the audio and transcript with zero uploads." = "Pritisnite %@ da biste snimili zaslon, po želji sa zvukom i pomičnim kružićem kamere. Ramble sprema lokalni MP4 video uz zvuk i transkript, bez ikakvog slanja na internet.";
 "Press %@ twice for hands-free." = "Pritisnite %@ dvaput za način bez držanja.";
-"Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause." = "Pritisnite %@ dvaput za način bez držanja, pa još jednom za kraj. U Postavkama možete uključiti i automatsko zaustavljanje nakon stanke.";
+"Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause." = "Pritisnite %@ dvaput za način bez držanja pa još jednom za kraj. U Postavkama možete uključiti i automatsko zaustavljanje nakon stanke.";
 "Press Escape while listening or transcribing to discard the current dictation without pasting anything." = "Pritisnite Escape dok traje slušanje ili transkripcija da biste odbacili trenutačni diktat, a da se ništa ne zalijepi.";
 "Press this shortcut to paste the last dictation into the app in front" = "Ovaj prečac lijepi zadnji diktat u aktivnu aplikaciju";
 "Quit Ramble" = "Zatvori Ramble";
@@ -853,7 +853,7 @@
 "Show Ramble in" = "Prikaži Ramble";
 "Show Welcome again…" = "Ponovno pokreni uvodni vodič…";
 "Show support folder" = "Prikaži mapu podrške";
-"Shows Welcome again from the beginning" = "Pokreće interaktivni uvodni vodič od početka";
+"Shows Welcome again from the beginning" = "Ponovno pokreće uvodni vodič od početka";
 "Speaker identification and saved speakers" = "Prepoznavanje govornika i spremljeni govornici";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Govor se prepoznaje na ovom Macu. Ramble se spaja na internet samo da bi preuzeo govorni model i provjerio ažuriranja.";
 "Speech model installation failed" = "Instalacija govornog modela nije uspjela";
@@ -874,7 +874,7 @@
 "That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Diktat nije uspio. Vaš zvuk je spremljen. Kad se Ramble sljedeći put otvori, naći ćete ga u izborniku pod „Oporavljene snimke”.";
 "That’s it. Ramble lives in the menu bar." = "To je to. Ramble živi u traci s izbornicima.";
 "The dictations and their audio are removed from this Mac." = "Diktati i njihov zvuk uklanjaju se s ovog Maca.";
-"The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Prošla snimka nije zabilježila zvuk koji Mac reproducira. Uključite Ramble u odjeljku „Snimanje zaslona i zvuka sustava”, pa ponovno pokrenite aplikaciju.";
+"The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Prošla snimka nije zabilježila zvuk koji Mac reproducira. Uključite Ramble u odjeljku „Snimanje zaslona i zvuka sustava” pa ponovno pokrenite aplikaciju.";
 "The speech model is being deleted." = "Govorni model se briše.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Govorni model priprema se za ovaj Mac. To obično traje 20–40 sekundi i događa se samo jednom.";
 "The speech model is still being checked." = "Govorni model još se provjerava.";
@@ -889,7 +889,7 @@
 "Transcribe this audio again" = "Ponovno transkribiraj ovu snimku";
 "Try again" = "Pokušaj ponovno";
 "Turn on" = "Uključi";
-"Turn on Ramble in the System Settings window that just opened, then come back here." = "Uključite Ramble u prozoru Postavki sustava koji se upravo otvorio, pa se vratite ovamo.";
+"Turn on Ramble in the System Settings window that just opened, then come back here." = "Uključite Ramble u prozoru Postavki sustava koji se upravo otvorio pa se vratite ovamo.";
 "Update speech model" = "Ažuriraj govorni model";
 "Voice Lock download failed" = "Preuzimanje za Voice Lock nije uspjelo";
 "You can keep working. The download won’t be interrupted." = "Možete nastaviti raditi. Preuzimanje se neće prekinuti.";
@@ -1031,7 +1031,7 @@
 "Your devices" = "Vaši uređaji";
 "Add a device" = "Dodaj uređaj";
 "Does %@ show the same number?" = "Prikazuje li %@ isti broj?";
-"The numbers were not the same, so nothing was shared. Try again." = "Brojevi nisu bili isti, pa ništa nije podijeljeno. Pokušajte ponovno.";
+"The numbers were not the same, so nothing was shared. Try again." = "Brojevi nisu bili isti pa ništa nije podijeljeno. Pokušajte ponovno.";
 "No" = "Ne";
 "Forget" = "Zaboravi";
 "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Na drugom uređaju otvorite Ramble i u postavkama također odaberite „%@”. Oba moraju biti na istoj mreži.";
@@ -1074,9 +1074,9 @@
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Uključite „Uči iz vaših ispravaka” u Postavkama ako želite da Ramble primijeti kad ispravite riječ nakon lijepljenja i doda je u rječnik. Isključeno je dok to ne uključite.";
 "A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Kad Zoom, Meet, Teams ili Slack uključe vaš mikrofon, pojavljuje se mali gumb „Snimi”. Možete ga isključiti u Postavkama. Ramble se nikad ne pridružuje pozivima i nikad ne čita vaš kalendar. Na macOS-u 26 kliknite „Sažmi” na bilo kojoj snimci i dobit ćete odluke i zadatke izrađene na uređaju.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Uključite „Prikaži riječi dok govorim” u Postavkama da biste vidjeli riječi u plutajućem panelu diktata dok govorite. Dok su riječi vidljive, panel je skriven od snimki zaslona i dijeljenja zaslona. U Postavkama ga možete smjestiti na vrh, ispod izreza MacBooka ili na dno.";
-"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to zove Pristupačnost. Ramble stavlja tekst na kursor.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to zove Pristupačnost. Ramble stavlja tekst na mjesto kursora.";
 "Accessibility is on. Ramble puts text at your cursor." = "Pristupačnost je uključena. Ramble upisuje tekst na mjestu kursora.";
-"Unpin" = "Prestani čuvati";
+"Unpin" = "Otkvači";
 "Couldn’t save the change." = "Nije moguće spremiti promjenu.";
 "Couldn’t delete the dictation." = "Nije moguće obrisati diktat.";
 "Couldn’t delete the history." = "Nije moguće obrisati povijest.";

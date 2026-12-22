@@ -26,7 +26,7 @@
 "The active app changed." = "היישום הפעיל השתנה.";
 
 /* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "אפשר להגדיר קיצור מקשים תחת %@.";
+"Set a shortcut in %@." = "אפשר להגדיר קיצור מקלדת תחת %@.";
 "Audio unavailable" = "השמע אינו זמין";
 "Try another search or filter." = "כדאי לנסות חיפוש או מסנן אחר.";
 "Allow “%@” to access your microphone?" = "לאפשר גישה של ״%@״ למיקרופון?";

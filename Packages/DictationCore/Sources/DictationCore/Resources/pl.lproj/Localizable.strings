@@ -238,14 +238,14 @@
 "Recovered Recordings (%@)…" = "Odzyskane nagrania (%@)…";
 "Recovered after an interruption" = "Odzyskano po przerwaniu";
 "Recovered after an interruption. Everything recorded up to that moment was kept." = "Odzyskano po przerwaniu. Wszystko, co nagrano do tej chwili, zostało zachowane.";
-"Relaunch so macOS applies the permission to the new process" = "Uruchom ponownie, aby macOS zastosował pozwolenie do nowego procesu";
+"Relaunch so macOS applies the permission to the new process" = "Uruchom ponownie, aby macOS zastosował uprawnienie do nowego procesu";
 "Rename" = "Zmień nazwę";
 "Rename…" = "Zmień nazwę…";
 "Repair" = "Napraw";
 "Repair Accessibility access?" = "Naprawić dostęp do funkcji dostępności?";
 "Repair failed: %@" = "Naprawa nie powiodła się: %@";
 "Repairing Accessibility access" = "Naprawianie dostępu do funkcji dostępności";
-"Repairing the permission" = "Naprawianie pozwolenia";
+"Repairing the permission" = "Naprawianie dostępu";
 "Reset to default" = "Przywróć domyślne";
 "Restart" = "Uruchom ponownie";
 "Restarts the model download from the beginning." = "Rozpoczyna pobieranie modelu od nowa.";
@@ -565,7 +565,7 @@
 "Active" = "Aktywny";
 "Previous" = "Poprzedni";
 "Ready for offline dictation." = "Gotowy do dyktowania offline.";
-"Dictation and speaker identification stop working until you download the %@ MB model again." = "Dyktowanie i rozróżnianie mówców przestaną działać, dopóki ponownie nie pobierzesz modelu (%@ MB).";
+"Dictation and speaker identification stop working until you download the %@ MB model again." = "Dyktowanie i rozróżnianie mówców nie będą działać, dopóki ponownie nie pobierzesz modelu (%@ MB).";
 "Saved speakers" = "Zapisane głosy";
 "Recognized voices stored on this Mac for meeting and audio transcripts." = "Rozpoznane głosy przechowywane na tym Macu na potrzeby transkrypcji spotkań i plików audio.";
 "%@ is ready" = "Model %@ jest gotowy";
@@ -632,7 +632,7 @@
 "Available on this Mac" = "Dostępne na tym Macu";
 "Needs macOS 26 and Apple Intelligence" = "Wymaga macOS 26 i Apple Intelligence";
 "Rewrite selected text by voice" = "Przeredaguj zaznaczony tekst głosem";
-"Regular dictation never uses an AI writer" = "Zwykłe dyktowanie nigdy nie przepisuje tekstu przez AI";
+"Regular dictation never uses an AI writer" = "Zwykłe dyktowanie nigdy nie używa AI do redagowania tekstu";
 "Personal dictionary" = "Słownik osobisty";
 "Teach names, products, and acronyms" = "Naucz Ramble imion, nazw produktów i skrótowców";
 "Optional learning from your edits" = "Opcjonalna nauka z Twoich poprawek";
@@ -947,7 +947,7 @@
 "Not in the list?" = "Nie ma na liście?";
 "See everything Ramble can do" = "Zobacz wszystko, co potrafi Ramble";
 "Still recording?" = "Nadal nagrywasz?";
-"Keep going" = "Dalej";
+"Keep going" = "Kontynuuj";
 "Recording stopped after a quiet stretch" = "Nagrywanie zatrzymane po długiej ciszy";
 "Start recording again" = "Nagraj ponownie";
 "Your voice wasn’t heard" = "Nie było słychać Twojego głosu";
@@ -1076,7 +1076,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Włącz „Pokazuj słowa podczas mówienia” w Ustawieniach, aby podczas mówienia widzieć słowa w pływającym panelu dyktowania. Gdy widać słowa, panel jest ukryty na zrzutach ekranu i podczas udostępniania ekranu. W Ustawieniach możesz umieścić go na górze, pod wycięciem MacBooka lub na dole.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS nazywa to Dostępnością. Ramble wpisuje tekst w miejscu kursora.";
 "Accessibility is on. Ramble puts text at your cursor." = "Dostępność jest włączona. Ramble wstawia tekst w miejscu kursora.";
-"Unpin" = "Nie zachowuj";
+"Unpin" = "Odepnij";
 "Couldn’t save the change." = "Nie udało się zapisać zmiany.";
 "Couldn’t delete the dictation." = "Nie udało się usunąć dyktowania.";
 "Couldn’t delete the history." = "Nie udało się usunąć historii.";

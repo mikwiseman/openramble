@@ -588,7 +588,7 @@
 "Meetings and screen" = "Συσκέψεις και οθόνη";
 "Clear" = "Καθαρισμός";
 "Words and snippets" = "Λέξεις και έτοιμα κείμενα";
-"Languages, CLI, and privacy" = "Γλώσσες, CLI και απόρρητο";
+"Languages, CLI, and privacy" = "Γλώσσες, γραμμή εντολών και απόρρητο";
 "Hold to talk, hands-free mode, waiting words, and quick controls." = "Κράτημα για ομιλία, λειτουργία χωρίς κράτημα, λέξεις σε αναμονή και γρήγορα χειριστήρια.";
 "Automatic filler removal, spoken addresses, and voice commands." = "Αυτόματη αφαίρεση λέξεων-γεμισμάτων, υπαγόρευση διευθύνσεων και φωνητικές εντολές.";
 "Personal dictionary spellings, spoken snippets, and local edit learning." = "Ορθογραφία από το προσωπικό λεξικό, έτοιμα κείμενα με τη φωνή και τοπική εκμάθηση από τις διορθώσεις σας.";
@@ -706,9 +706,9 @@
 "Save" = "Αποθήκευση";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Έναρξη εγγραφής";
-"Listening hands-free, %@. Press %@ to finish." = "Ακούει χωρίς κράτημα, %@. Πατήστε %@ για ολοκλήρωση.";
-"Listening, %@." = "Ακούει, %@.";
-"Listening stopped, writing" = "Η ακρόαση σταμάτησε, γράφει";
+"Listening hands-free, %@. Press %@ to finish." = "Ακούω χωρίς κράτημα, %@. Πατήστε %@ για ολοκλήρωση.";
+"Listening, %@." = "Ακούω, %@.";
+"Listening stopped, writing" = "Η ακρόαση σταμάτησε, γράφω";
 "Paste last dictation" = "Επικόλληση τελευταίας υπαγόρευσης";
 "Copy last dictation" = "Αντιγραφή τελευταίας υπαγόρευσης";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Επικολλά την τελευταία υπαγόρευση στην ενεργή εφαρμογή. Κρατήστε πατημένο το Option για αντιγραφή.";
@@ -1076,7 +1076,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ενεργοποιήστε την «Εμφάνιση λέξεων όσο μιλάω» στις Ρυθμίσεις για να βλέπετε τις λέξεις στην αιωρούμενη ένδειξη υπαγόρευσης καθώς μιλάτε. Όσο φαίνονται λέξεις, η ένδειξη δεν εμφανίζεται σε στιγμιότυπα οθόνης και σε κοινή χρήση οθόνης. Στις Ρυθμίσεις μπορείτε να την τοποθετήσετε πάνω, κάτω από την εγκοπή του MacBook ή κάτω.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "Το macOS το ονομάζει Προσβασιμότητα. Το Ramble τοποθετεί κείμενο στον δρομέα.";
 "Accessibility is on. Ramble puts text at your cursor." = "Η Προσβασιμότητα είναι ενεργή. Το Ramble εισάγει κείμενο στον δρομέα.";
-"Unpin" = "Διακοπή διατήρησης";
+"Unpin" = "Ξεκαρφίτσωμα";
 "Couldn’t save the change." = "Δεν ήταν δυνατή η αποθήκευση της αλλαγής.";
 "Couldn’t delete the dictation." = "Δεν ήταν δυνατή η διαγραφή της υπαγόρευσης.";
 "Couldn’t delete the history." = "Δεν ήταν δυνατή η διαγραφή του ιστορικού.";

@@ -34,7 +34,7 @@
 "Allow the microphone to record." = "Erlaube den Zugriff auf das Mikrofon, um aufzunehmen.";
 "Apple's built-in dictation" = "die integrierte Diktierfunktion von Apple";
 "Ask on start" = "Beim Start fragen";
-"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Die automatische Audio-Wiederherstellung wurde nach einem Speicherfehler ausgeschaltet. Wähle im Menü „Wiederherstellung ist aus: Dateien anzeigen …“: Aufnahmen mit unklarem Status wurden nicht angerührt, weder gelöscht noch importiert.";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Die automatische Audio-Wiederherstellung wurde nach einem Speicherfehler ausgeschaltet. Wähle im Menü „Wiederherstellung ist aus: Dateien anzeigen …“. Aufnahmen mit unklarem Status wurden nicht angerührt, weder gelöscht noch importiert.";
 "Back" = "Zurück";
 "Bottom" = "Unten";
 "Bubble off" = "Kamerakreis aus";
@@ -365,7 +365,7 @@
 "Waiting for the speech model." = "Warten auf das Sprachmodell.";
 "Welcome" = "Willkommen";
 "Which input to record through. The system default follows whatever your Mac is using." = "Über welchen Eingang aufgenommen wird. Der Systemstandard folgt dem, was dein Mac gerade nutzt.";
-"Working" = "Arbeitet";
+"Working" = "Funktioniert";
 "Write as" = "Schreiben als";
 "Yesterday" = "Gestern";
 "You" = "Du";
@@ -1068,7 +1068,7 @@
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Drückt nach dem Einsetzen in Terminal-Apps Return. Weitere Apps kannst du in den Einstellungen unter „Integrationen“ einschalten.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Verknüpfe ein kurzes Stichwort wie „mein Kalender“ oder „Lieferadresse“ mit einem genauen Link, einer E-Mail-Adresse oder einem Textblock. Textbausteine werden offline eingesetzt.";
 " (Settings → Privacy → Show support folder)." = " (Einstellungen → Datenschutz → Support-Ordner anzeigen).";
-"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Genauer in lauten Räumen (%@ MB). Wird im Hintergrund geladen, während du mit dem aktuellen Modell weiter diktierst.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Genauer in lauten Räumen (%@ MB). Wird im Hintergrund geladen, während du mit dem aktuellen Modell weiterdiktierst.";
 "Press %@ from any app to paste the newest dictation." = "Drücke %@ in einer beliebigen App, um das neueste Diktat einzusetzen.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Die Erkennung läuft offline auf der eigenen lokalen Engine von Ramble. Es gibt keinen Account, keine Analyse, keine Telemetrie und keine Cloud-Synchronisierung. Die App nutzt das Internet nur für Modell-Downloads, die du startest, und für die Suche nach Updates, die du in den Einstellungen ausschalten kannst.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Schalte „Aus deinen Korrekturen lernen“ in den Einstellungen ein, wenn Ramble bemerken soll, dass du ein Wort nach dem Einsetzen korrigierst, und es ins Wörterbuch aufnehmen soll. Bis du es einschaltest, bleibt es aus.";
@@ -1076,7 +1076,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Schalte „Worte beim Sprechen zeigen“ in den Einstellungen ein, um die Wörter in der schwebenden Diktieranzeige zu sehen, während du sprichst. Solange Wörter zu sehen sind, bleibt die Anzeige in Bildschirmfotos und Bildschirmfreigaben verborgen. In den Einstellungen kannst du sie oben, unter der Notch des MacBook oder unten platzieren.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS nennt das Bedienungshilfen. Ramble setzt Text am Cursor ein.";
 "Accessibility is on. Ramble puts text at your cursor." = "Bedienungshilfen sind aktiviert. Ramble setzt Text an den Cursor.";
-"Unpin" = "Nicht mehr behalten";
+"Unpin" = "Loslösen";
 "Couldn’t save the change." = "Die Änderung konnte nicht gesichert werden.";
 "Couldn’t delete the dictation." = "Das Diktat konnte nicht gelöscht werden.";
 "Couldn’t delete the history." = "Der Verlauf konnte nicht gelöscht werden.";

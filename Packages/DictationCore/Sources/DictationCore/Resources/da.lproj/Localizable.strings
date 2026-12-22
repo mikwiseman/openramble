@@ -736,7 +736,7 @@
 "Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Oprydning fjerner fyldord, stammen, sætninger, du starter forfra på, og rettelser, du siger højt, uden at ændre dine formuleringer.";
 "Command-line tool" = "Kommandolinjeværktøj";
 "Connect" = "Forbind";
-"Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V.";
+"Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V for at indsætte.";
 "Copy for AI agent" = "Kopier til AI-agent";
 "Copy prompt" = "Kopier prompt";
 "Copy summary" = "Kopier resumé";
@@ -825,7 +825,7 @@
 "Ramble: turning on the microphone" = "Ramble: slår mikrofonen til";
 "Ramble: words waiting" = "Ramble: ord venter";
 "Ramble: writing" = "Ramble: skriver";
-"Ready. It loads when you next dictate." = "Klar. Indlæses næste gang du dikterer.";
+"Ready. It loads when you next dictate." = "Klar. Indlæses, næste gang du dikterer.";
 "Record screen…" = "Optag skærm…";
 "Recording details" = "Oplysninger om optagelsen";
 "Recording details…" = "Oplysninger om optagelsen…";
@@ -853,7 +853,7 @@
 "Show Ramble in" = "Vis Ramble i";
 "Show Welcome again…" = "Start introduktionen forfra…";
 "Show support folder" = "Vis supportmappe";
-"Shows Welcome again from the beginning" = "Starter den interaktive introduktion forfra";
+"Shows Welcome again from the beginning" = "Starter introduktionen forfra";
 "Speaker identification and saved speakers" = "Identifikation af talere og gemte talere";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Tale genkendes på denne Mac. Ramble går kun på nettet for at hente talemodellen og søge efter opdateringer.";
 "Speech model installation failed" = "Installation af talemodellen mislykkedes";
@@ -912,7 +912,7 @@
 "7 days" = "7 dage";
 "24 hours" = "24 timer";
 "Never" = "Aldrig";
-"Ready · Voice Lock on · Hold %@" = "Klar · Voice Lock til · Hold %@";
+"Ready · Voice Lock on · Hold %@" = "Klar · Voice Lock til · Hold %@ nede";
 "Covered dictation" = "Skjult diktering";
 
 "Teach Ramble your voice." = "Lær Ramble din stemme.";
@@ -1076,7 +1076,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slå »Vis ord, mens jeg taler« til i Indstillinger for at se ordene i det svævende dikteringspanel, mens du taler. Panelet er skjult på skærmbilleder og ved skærmdeling, mens der vises ord. I Indstillinger kan du placere det øverst, under kameraet på din MacBook eller nederst.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS kalder dette Tilgængelighed. Ramble sætter tekst ved markøren.";
 "Accessibility is on. Ramble puts text at your cursor." = "Tilgængelighed er slået til. Ramble indsætter tekst ved markøren.";
-"Unpin" = "Behold ikke længere";
+"Unpin" = "Frigør";
 "Couldn’t save the change." = "Ændringen kunne ikke gemmes.";
 "Couldn’t delete the dictation." = "Dikteringen kunne ikke slettes.";
 "Couldn’t delete the history." = "Historikken kunne ikke slettes.";
