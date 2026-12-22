@@ -1990,7 +1990,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתחו את Ramble כדי לנסות שוב."
+            "value": "יש לפתוח את Ramble כדי לנסות שוב."
           }
         },
         "hr": {
@@ -2452,7 +2452,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התחילו או הפסיקו את ההכתבה במכשיר הזה."
+            "value": "התחלה או עצירה של הכתבה במכשיר הזה."
           }
         },
         "hr": {

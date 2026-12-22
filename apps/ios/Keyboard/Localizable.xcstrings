@@ -1606,7 +1606,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוספת ההכתבה"
+            "value": "הכנסת ההכתבה"
           }
         },
         "hr": {
@@ -2850,7 +2850,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתחו את Ramble פעם אחת כדי להוריד את מודל הדיבור."
+            "value": "יש לפתוח את Ramble פעם אחת כדי להוריד את מודל הדיבור."
           }
         },
         "hr": {
@@ -3312,7 +3312,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ההקלטה קצרה מדי. נסו שוב."
+            "value": "ההקלטה קצרה מדי. אפשר לנסות שוב."
           }
         },
         "hr": {
@@ -4544,7 +4544,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקישו ודברו"
+            "value": "מקישים ומדברים"
           }
         },
         "hr": {
@@ -4852,7 +4852,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעילו גישה מלאה עבור Ramble בהגדרות iOS, תחת מקלדות."
+            "value": "יש להפעיל ״מתן גישה מלאה״ עבור Ramble ב״הגדרות״ של iOS, תחת ״מקלדות״."
           }
         },
         "hr": {

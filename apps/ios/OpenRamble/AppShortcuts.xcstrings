@@ -87,7 +87,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "המשך ההכתבה האחרונה שלי ב-${applicationName}"
+              "המשך את ההכתבה האחרונה שלי ב-${applicationName}"
             ]
           }
         },
@@ -311,7 +311,7 @@
             "state": "translated",
             "values": [
               "הכתבה עם ${applicationName}",
-              "הפעלת ${applicationName}"
+              "הפעל את ${applicationName}"
             ]
           }
         },
@@ -762,8 +762,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "עצירת ${applicationName}",
-              "סיום ההכתבה עם ${applicationName}"
+              "עצור את ${applicationName}",
+              "סיים את ההכתבה עם ${applicationName}"
             ]
           }
         },
@@ -991,7 +991,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "המרת שמע לטקסט עם ${applicationName}"
+              "המר שמע לטקסט עם ${applicationName}"
             ]
           }
         },
