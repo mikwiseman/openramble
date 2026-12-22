@@ -1032,42 +1032,29 @@ class DictationController(
         }
     }
 
-    private suspend fun recognizeRange(
+    /** Recognizes [sound] from [from] on, and answers whether all of it was heard with the known voice in mind. */
+    private suspend fun recognizeFrom(
         id: String,
-        samples: FloatArray,
-        rangeStart: Int,
+        sound: LongSound,
+        from: Int,
         allText: StringBuilder,
         allWords: MutableList<NativeTimedWord>,
-        speakerCond: Pair<FloatArray, FloatArray>? = null,
-        gain: Float = 1f,
+        fromMicrophone: Boolean,
+        deviceUid: String?,
+        gain: Float,
     ): Boolean {
-        // The rule every platform cuts by (core/ramble-audio `pauses`).
-        val ends = NativeBridge.pieceEnds(samples, rangeStart)
-        var offset = rangeStart
+        val follows = fromMicrophone && settings.state.value.voiceLockEnabled && engine.hasSpeakerCond
         var allConditioned = true
         var anyChunk = false
-        for (end in ends) {
-            if (end <= offset) continue
-            val slice = samples.copyOfRange(offset, end)
-            NativeBridge.raise(slice, gain)
-            val chunkFddt = speakerCond?.second?.let { fullFddt ->
-                val totalSteps = fullFddt.size / 4
-                if (totalSteps <= 0) {
-                    FloatArray(0)
-                } else {
-                    val step = 1280
-                    val t0 = (offset / step).coerceIn(0, totalSteps - 1)
-                    val t1 = ((end + step - 1) / step).coerceIn(t0 + 1, totalSteps)
-                    fullFddt.copyOfRange(t0 * 4, t1 * 4)
-                }
-            }
-            val res = engine.recognize(slice, speakerCond?.first, chunkFddt)
+        sound.pieces(from, follow = if (follows) { stretch -> speakerConditioning(stretch, deviceUid) } else null) { piece ->
+            NativeBridge.raise(piece.samples, gain)
+            val res = engine.recognize(piece.samples, piece.voice, piece.voiceOverTime)
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
             }
             anyChunk = true
             allConditioned = allConditioned && res.usedSpeakerConditioning
-            val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
+            val offsetMs = (piece.from.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
             val chunkText = res.text.trim()
             if (chunkText.isNotEmpty()) {
                 if (allText.isNotEmpty()) allText.append(' ')
@@ -1082,9 +1069,8 @@ class DictationController(
                     ),
                 )
             }
-            offset = end
-            if (ends.size > 1) {
-                setProgress(id, offset.toFloat() / samples.size.toFloat())
+            if (!piece.isAll) {
+                setProgress(id, piece.to.toFloat() / sound.samples.toFloat())
                 if (allText.isNotEmpty()) {
                     setDraft(id, allText.toString())
                 }
@@ -1109,11 +1095,21 @@ class DictationController(
     private suspend fun followVoice(
         raw: String,
         words: List<NativeTimedWord>,
-        samples: FloatArray,
+        sound: LongSound,
         conditioned: Boolean,
         deviceUid: String?,
     ): FollowedVoice {
         if (!settings.state.value.voiceLockEnabled || (conditioned && !requiresMatch)) return FollowedVoice(raw, words)
+        return sound.follow(raw, words) { part, partWords, samples -> followVoiceIn(part, partWords, samples, deviceUid) }
+    }
+
+    /** The same for one stretch of it: [samples] are its sound, and the times of [words] count from its beginning. */
+    private suspend fun followVoiceIn(
+        raw: String,
+        words: List<NativeTimedWord>,
+        samples: FloatArray,
+        deviceUid: String?,
+    ): FollowedVoice {
         val timed = words.map { word ->
             VoiceLockTimedWord(
                 startSeconds = word.t0Ms.coerceAtLeast(0L) / 1000.0,
@@ -1151,21 +1147,19 @@ class DictationController(
         beingWritten++
         _ui.value = _ui.value.copy(isTranscribing = true)
         opening?.join()
+        var reading: LongSound? = null
         return try {
-            val samples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
-            if (samples.isEmpty()) {
+            val sound = withContext(Dispatchers.IO) { WavFile.Reader.open(file) }?.let(::LongSound)
+            if (sound == null || sound.samples == 0) {
+                sound?.close()
                 store.update(id) { it.copy(state = TakeState.SILENT) }
                 return ""
             }
+            reading = sound
 
             val allText = StringBuilder()
             val allWords = mutableListOf<NativeTimedWord>()
-            val speakerCond = if (fromMicrophone) speakerConditioning(samples, deviceUid) else null
-            val gain = if (fromMicrophone) {
-                withContext(Dispatchers.Default) { NativeBridge.quietGain(samples) }
-            } else {
-                1f
-            }
+            val gain = if (fromMicrophone) sound.quietGain() else 1f
 
             var usedStreamed = false
             var usedSpeakerConditioning = false
@@ -1173,17 +1167,17 @@ class DictationController(
                 streamed.texts.size == streamed.sampleCounts.size
             ) {
                 val (kept, tailStart) = NativeBridge.tailStart(
-                    samples.size,
+                    sound.samples,
                     streamed.sampleCounts.toIntArray(),
                     // A 2.76 s ending can decode blank without the previous phrase.
                     3 * WavFile.SAMPLE_RATE,
                 )
-                if (tailStart <= samples.size) {
+                if (tailStart <= sound.samples) {
                     val tailOk = runCatching {
                         usedSpeakerConditioning = streamed.appendTo(
-                            samples.size, kept, tailStart, allText, allWords,
+                            sound.samples, kept, tailStart, allText, allWords,
                         ) {
-                            recognizeRange(id, samples, tailStart, allText, allWords, speakerCond, gain)
+                            recognizeFrom(id, sound, tailStart, allText, allWords, fromMicrophone, deviceUid, gain)
                         }
                     }.isSuccess
                     if (tailOk) {
@@ -1196,15 +1190,8 @@ class DictationController(
             }
 
             if (!usedStreamed) {
-                usedSpeakerConditioning = recognizeRange(
-                    id,
-                    samples,
-                    0,
-                    allText,
-                    allWords,
-                    speakerCond = speakerCond,
-                    gain = gain,
-                )
+                usedSpeakerConditioning =
+                    recognizeFrom(id, sound, 0, allText, allWords, fromMicrophone, deviceUid, gain)
             }
 
             val raw = allText.toString().trim()
@@ -1214,7 +1201,7 @@ class DictationController(
             }
 
             val voice = if (fromMicrophone) {
-                followVoice(raw, allWords, samples, usedSpeakerConditioning, deviceUid)
+                followVoice(raw, allWords, sound, usedSpeakerConditioning, deviceUid)
             } else {
                 FollowedVoice(raw, allWords)
             }
@@ -1336,6 +1323,7 @@ class DictationController(
             }
             null
         } finally {
+            reading?.close()
             clearProgressAndDraft(id)
             beingWritten--
             _ui.value = _ui.value.copy(isTranscribing = beingWritten > 0)

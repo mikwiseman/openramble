@@ -112,7 +112,11 @@ object NativeBridge {
     external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
-    external fun nativePieceEnds(samples: FloatArray, from: Int): IntArray
+    external fun nativeLoudnessCreate(): Long
+    external fun nativeLoudnessAdd(handle: Long, samples: FloatArray)
+    external fun nativeLoudnessGain(handle: Long): Float
+    external fun nativeLoudnessPieceEnds(handle: Long): IntArray
+    external fun nativeLoudnessClose(handle: Long)
     external fun nativeQuietGain(samples: FloatArray): Float
     external fun nativeRaise(samples: FloatArray, gain: Float)
     external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
@@ -154,12 +158,6 @@ object NativeBridge {
 
     fun decodeRecognizeResult(rawJson: String): RecognizeResult =
         json.decodeFromString(rawJson)
-
-    /** Where each piece of [samples] from [from] on ends: at a pause, at most 30 s apart. */
-    fun pieceEnds(samples: FloatArray, from: Int): IntArray {
-        ensureLoaded()
-        return nativePieceEnds(samples, from)
-    }
 
     /**
      * What a dictation is multiplied by for the engine alone: 1 unless the
@@ -227,6 +225,36 @@ class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
             handle = 0L
             NativeBridge.nativeSegmenterClose(h)
         }
+    }
+}
+
+/** How loud a recording is, heard a stretch at a time, so that its length does not matter. One answer ends it. */
+class NativeLoudness : AutoCloseable {
+    private var handle: Long
+
+    init {
+        NativeBridge.ensureLoaded()
+        handle = NativeBridge.nativeLoudnessCreate()
+    }
+
+    private fun takeHandle(): Long = handle.also {
+        check(it != 0L) { "the listening is over" }
+        handle = 0L
+    }
+
+    fun add(samples: FloatArray) {
+        check(handle != 0L) { "the listening is over" }
+        NativeBridge.nativeLoudnessAdd(handle, samples)
+    }
+
+    /** [NativeBridge.quietGain] of everything heard. */
+    fun quietGain(): Float = NativeBridge.nativeLoudnessGain(takeHandle())
+
+    /** Where each piece ends, by the rule every platform cuts by: at a pause, at most 30 s apart. */
+    fun pieceEnds(): IntArray = NativeBridge.nativeLoudnessPieceEnds(takeHandle())
+
+    override fun close() {
+        if (handle != 0L) NativeBridge.nativeLoudnessClose(takeHandle())
     }
 }
 
