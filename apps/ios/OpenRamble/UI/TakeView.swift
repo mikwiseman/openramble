@@ -15,7 +15,8 @@ import Translation
 /// So a word the model misheard is one tap from the truth.
 struct TakeView: View {
     let id: Take.ID
-    var initialSeekSeconds: TimeInterval? = nil
+    /// The word a search found, counted from zero.
+    var foundWord: Int?
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
     @Environment(DiarizationSetup.self) private var diarization
@@ -72,9 +73,6 @@ struct TakeView: View {
                 text = take.text
                 loaded = true
                 align()
-                if let seek = initialSeekSeconds, let audio = store.audioURL(for: take) {
-                    player.play(audio, from: seek)
-                }
             }
             .onChange(of: take.text) { _, written in
                 // The words arrived, were continued, or were written again while this page was open.
@@ -506,6 +504,7 @@ struct TakeView: View {
                                 // Before the take is played every word is in full ink.
                                 spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                                 tappable: timeline != nil && store.audioURL(for: take) != nil,
+                                opensAt: foundWord,
                                 footer: { notesSection(for: take) }
                             ) { word in
                                 openWordFix(word, for: take)
@@ -993,6 +992,8 @@ private struct Reader<Footer: View>: View {
     let role: Bauspiel.Typography.Role
     let spoken: Int?
     let tappable: Bool
+    /// The word the page opens at, counted from zero.
+    let opensAt: Int?
     @ViewBuilder let footer: () -> Footer
     let hear: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1025,6 +1026,7 @@ private struct Reader<Footer: View>: View {
                 hear(word)
                 return .handled
             })
+            .task(id: lines.isEmpty) { open(with: proxy) }
             .onChange(of: line(holding: spoken, in: lines)) { _, current in
                 // The page follows the voice.
                 guard let current else { return }
@@ -1033,6 +1035,15 @@ private struct Reader<Footer: View>: View {
                 }
             }
         }
+    }
+
+    /// A line may be a page long. Putting the same share of the line and of
+    /// the screen in one place leaves the word in view, wherever it is.
+    private func open(with proxy: ScrollViewProxy) {
+        guard let opensAt, opensAt > 0,
+              let line = lines.last(where: { !$0.words.isEmpty && $0.first <= opensAt }) else { return }
+        let share = Double(opensAt - line.first) / Double(line.words.count)
+        proxy.scrollTo(line.id, anchor: UnitPoint(x: 0, y: min(1, share)))
     }
 
     /// How many of this line's words are in full ink: all of them without

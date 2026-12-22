@@ -1469,12 +1469,8 @@
 "Remove flag" = "Poista merkki";
 "Flag (%@)" = "Merkitse (%@)";
 "Go to the flag at %@" = "Siirry merkkiin kohdassa %@";
-"Ask my rambles" = "Kysy saneluiltani";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Löytää kohdan, jossa sanoit sen, saneluista ja tallenteista. Kaikki pysyy tällä Macilla.";
-"Ask a question…" = "Esitä kysymys…";
 "Record or import audio and video" = "Tallenna tai tuo ääntä ja videota";
 "Delete…" = "Poista…";
-"Play from %@" = "Toista kohdasta %@";
 "Words from an unfinished dictation" = "Sanoja keskeneräisestä sanelusta";
 "Restore" = "Palauta";
 "Integrations" = "Integraatiot";

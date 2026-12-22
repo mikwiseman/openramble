@@ -1469,12 +1469,8 @@
 "Remove flag" = "Fjern markering";
 "Flag (%@)" = "Marker (%@)";
 "Go to the flag at %@" = "Gå til markeringen ved %@";
-"Ask my rambles" = "Spørg mine dikteringer";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Finder stedet, hvor du sagde det, i dine dikteringer og optagelser. Alt bliver på denne Mac.";
-"Ask a question…" = "Stil et spørgsmål…";
 "Record or import audio and video" = "Optag eller importer lyd og video";
 "Delete…" = "Slet…";
-"Play from %@" = "Afspil fra %@";
 "Words from an unfinished dictation" = "Ord fra en ufærdig diktering";
 "Restore" = "Gendan";
 "Integrations" = "Integrationer";

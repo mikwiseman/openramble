@@ -1469,12 +1469,8 @@
 "Remove flag" = "Verwijder markering";
 "Flag (%@)" = "Markeer (%@)";
 "Go to the flag at %@" = "Ga naar de markering op %@";
-"Ask my rambles" = "Vraag het mijn dictaten";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Vindt waar je het zei, in je dictaten en opnamen. Alles blijft op deze Mac.";
-"Ask a question…" = "Stel een vraag…";
 "Record or import audio and video" = "Neem audio en video op of importeer";
 "Delete…" = "Verwijder…";
-"Play from %@" = "Speel af vanaf %@";
 "Words from an unfinished dictation" = "Woorden uit een onvoltooid dictaat";
 "Restore" = "Herstel";
 "Integrations" = "Integraties";

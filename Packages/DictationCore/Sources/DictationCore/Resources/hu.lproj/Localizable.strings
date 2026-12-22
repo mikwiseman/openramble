@@ -1469,12 +1469,8 @@
 "Remove flag" = "Jelölés eltávolítása";
 "Flag (%@)" = "Jelölés (%@)";
 "Go to the flag at %@" = "Ugrás a jelöléshez itt: %@";
-"Ask my rambles" = "Kérdezem a diktálásaimat";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Megtalálja, hol mondta, a diktálásokban és a felvételekben. Minden ezen a Macen marad.";
-"Ask a question…" = "Tegyen fel egy kérdést…";
 "Record or import audio and video" = "Hang és videó felvétele vagy importálása";
 "Delete…" = "Törlés…";
-"Play from %@" = "Lejátszás innen: %@";
 "Words from an unfinished dictation" = "Szavak egy befejezetlen diktálásból";
 "Restore" = "Visszaállítás";
 "Integrations" = "Integrációk";

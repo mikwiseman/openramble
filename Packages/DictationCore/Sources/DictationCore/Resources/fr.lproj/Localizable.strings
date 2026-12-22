@@ -1469,12 +1469,8 @@
 "Remove flag" = "Supprimer le repère";
 "Flag (%@)" = "Marquer (%@)";
 "Go to the flag at %@" = "Aller au repère à %@";
-"Ask my rambles" = "Interroger mes dictées";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Retrouve où vous l’avez dit, dans vos dictées et enregistrements. Tout reste sur ce Mac.";
-"Ask a question…" = "Posez une question…";
 "Record or import audio and video" = "Enregistrer ou importer de l’audio et de la vidéo";
 "Delete…" = "Supprimer…";
-"Play from %@" = "Lire à partir de %@";
 "Words from an unfinished dictation" = "Mots d’une dictée inachevée";
 "Restore" = "Restaurer";
 "Integrations" = "Intégrations";

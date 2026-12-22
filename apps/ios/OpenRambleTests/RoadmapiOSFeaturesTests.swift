@@ -705,45 +705,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(TakeList.flagged(rig.store.takes).map(\.id), [flaggedTake.id])
     }
 
-    // MARK: - #22 'Ask My Rambles' Local Semantic Recall
-
-    func testAskMyRamblesReturnsRankedAnswersWithAudioCitationChips() throws {
-        let root = URL.temporaryDirectory.appending(path: "recall-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let store = TakeStore(root: root)
-
-        let k8sTake = Take(
-            duration: 30,
-            text: "We decided to deploy the Kubernetes cluster on Monday morning with zero downtime.",
-            state: .written
-        )
-        let groceryTake = Take(
-            duration: 10,
-            text: "Buy coffee beans and oat milk on the way home.",
-            state: .written
-        )
-        store.insert(k8sTake)
-        store.insert(groceryTake)
-        store.setTimes([
-            TimedWord(text: "We", start: 0.5, end: 0.8),
-            TimedWord(text: "decided", start: 1.0, end: 1.5),
-            TimedWord(text: "to", start: 1.6, end: 1.8),
-            TimedWord(text: "deploy", start: 2.0, end: 2.6),
-            TimedWord(text: "the", start: 2.7, end: 2.9),
-            TimedWord(text: "Kubernetes", start: 12.2, end: 13.0),
-            TimedWord(text: "cluster", start: 13.1, end: 13.8),
-            TimedWord(text: "Monday", start: 14.0, end: 14.6),
-        ], for: k8sTake.id)
-
-        let response = RambleRecallService.ask(query: "Kubernetes deployment Monday", in: store)
-        XCTAssertFalse(response.hits.isEmpty)
-        XCTAssertEqual(response.hits.first?.documentID, k8sTake.id)
-        let citation = try XCTUnwrap(response.hits.first?.citations.first)
-        XCTAssertEqual(citation.formattedTimestamp, "[00:12]")
-        XCTAssertEqual(citation.startSeconds, 12.2, accuracy: 0.1)
-        XCTAssertFalse(response.answerSummary.isEmpty)
-    }
-
     func testKeepDictationsNeverWritesZeroCrashRecoveryCheckpoints() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }

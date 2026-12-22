@@ -5,22 +5,13 @@ import UniformTypeIdentifiers
 
 struct TakeNavigationTarget: Hashable {
     let id: Take.ID
-    let seekSeconds: TimeInterval?
-
-    init(id: Take.ID, seekSeconds: TimeInterval? = nil) {
-        self.id = id
-        self.seekSeconds = seekSeconds
-    }
+    /// The word a search found, counted from zero: the page opens there.
+    var word: Int?
 }
 
 /// The recorder and the archive share a page. At regular width the archive
 /// stays in the sidebar while the recorder or the selected take fills the page.
 struct HomeView: View {
-    enum SearchMode: String, CaseIterable {
-        case find
-        case ask
-    }
-
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
     @Environment(DiarizationSetup.self) private var diarization
@@ -29,7 +20,6 @@ struct HomeView: View {
     @State private var path: [TakeNavigationTarget] = []
     @State private var selectedTarget: TakeNavigationTarget?
     @State private var searching = false
-    @State private var searchMode: SearchMode = .find
     @State private var flaggedOnly = false
     @State private var showsSettings = false
     @State private var showsWalkMode = false
@@ -56,11 +46,11 @@ struct HomeView: View {
                         .navigationTitle("History")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { visibilityButton }
-                        .searchable(text: $query, isPresented: $searching, prompt: searchMode == .ask ? "Ask about your dictations" : "Search dictations")
+                        .searchable(text: $query, isPresented: $searching, prompt: "Search dictations")
                         .disabled(active)
                 } detail: {
                     if let target = selectedTarget, store.take(target.id) != nil {
-                        TakeView(id: target.id, initialSeekSeconds: target.seekSeconds).id(target)
+                        TakeView(id: target.id, foundWord: target.word).id(target)
                             .toolbar {
                                 ToolbarItem(placement: .topBarLeading) {
                                     Button("Done") { self.selectedTarget = nil }.disabled(active)
@@ -75,7 +65,7 @@ struct HomeView: View {
                 NavigationStack(path: $path) {
                     recorder
                         .navigationDestination(for: TakeNavigationTarget.self) { target in
-                            TakeView(id: target.id, initialSeekSeconds: target.seekSeconds)
+                            TakeView(id: target.id, foundWord: target.word)
                         }
                 }
             }
@@ -178,9 +168,9 @@ struct HomeView: View {
         }
     }
 
-    private func select(_ id: Take.ID, seekSeconds: TimeInterval? = nil) {
+    private func select(_ id: Take.ID, word: Int? = nil) {
         dictation.endHoldSession()
-        let target = TakeNavigationTarget(id: id, seekSeconds: seekSeconds)
+        let target = TakeNavigationTarget(id: id, word: word)
         if wide { selectedTarget = target } else { path = [target] }
     }
 
@@ -232,21 +222,19 @@ struct HomeView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if searching && !wide && !active {
-                VStack(spacing: 8) {
-                    searchModeToggle
-                    HStack {
-                        TextField(searchMode == .ask ? "Ask about your dictations" : "Search dictations", text: $query)
-                            .focused($searchFocused)
-                            .submitLabel(.search)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .padding(.horizontal, 18)
-                            .frame(minHeight: 52)
-                            .floatingGlassCapsule(interactive: false)
-                            .onAppear { searchFocused = true }
-                        GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
-                    }
-                }.padding(16)
+                HStack {
+                    TextField("Search dictations", text: $query)
+                        .focused($searchFocused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 52)
+                        .floatingGlassCapsule(interactive: false)
+                        .onAppear { searchFocused = true }
+                    GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
+                }
+                .padding(16)
             } else {
                 RecordingDock(
                     search: search,
@@ -255,29 +243,6 @@ struct HomeView: View {
                 )
             }
         }
-    }
-
-    private var searchModeToggle: some View {
-        HStack(spacing: 6) {
-            modePill("Find", mode: .find)
-            modePill("Ask", mode: .ask)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func modePill(_ title: LocalizedStringKey, mode: SearchMode) -> some View {
-        let selected = searchMode == mode
-        return Button {
-            searchMode = mode
-        } label: {
-            Text(title)
-                .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(selected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 32)
-                .background(selected ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     @ToolbarContentBuilder private var visibilityButton: some ToolbarContent {
@@ -315,14 +280,8 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var history: some View {
-        if !TakeSearch.terms(query).isEmpty && !hidden {
-            if searchMode == .ask {
-                AskResultsView(query: query) { id, seek in
-                    select(id, seekSeconds: seek)
-                }
-            } else {
-                SearchResults(query: query, select: { select($0) })
-            }
+        if !query.allSatisfy(\.isWhitespace) && !hidden {
+            SearchResults(query: query, select: { select($0, word: $1) })
         } else if takes.isEmpty {
             if wide {
                 Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
@@ -338,11 +297,6 @@ struct HomeView: View {
         } else {
             ScrollViewReader { proxy in
                 List {
-                    if wide && searching {
-                        searchModeToggle
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
                     if allVisibleTakes.contains(where: \.hasFlags) {
                         HStack(spacing: 8) {
                             filterChip("All", active: !flaggedOnly) { flaggedOnly = false }
@@ -678,63 +632,89 @@ enum TakeList {
     }
 }
 /// What a search found: each take around the first place the words are, the
-/// found words on an ink block. Newest first, from the top, because the
-/// keyboard has the bottom.
+/// found words on an ink block. Every take that holds all of them, newest
+/// first; then those that come close. From the top, because the keyboard has
+/// the bottom.
 struct SearchResults: View {
     @Environment(TakeStore.self) private var store
     let query: String
-    let select: (Take.ID) -> Void
+    let select: (Take.ID, Int?) -> Void
+    @State private var recall = TakeRecall()
+    @State private var results: RecallResults?
+
+    private struct Search: Equatable {
+        let query: String
+        let takes: [Take]
+    }
 
     var body: some View {
-        let hits = TakeSearch.hits(for: query, in: store.takes)
-        if hits.isEmpty {
-            // Scrolls, so at the largest text it never pushes the field
-            // under the keyboard.
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("No matching dictations")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("Try fewer words or check your spelling.")
-                        .typeset(Bauspiel.Typography.note)
+        ScrollView {
+            if let results {
+                if results.isEmpty { nothing } else { list(results) }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .task(id: Search(query: query, takes: store.takes)) {
+            guard let found = await recall.find(query, in: store.takes), !Task.isCancelled else { return }
+            results = found
+        }
+    }
+
+    private var nothing: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("No matching dictations")
+                .typeset(Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.ink)
+            Text("Try fewer words or check your spelling.")
+                .typeset(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.grey)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 32)
+    }
+
+    private func list(_ results: RecallResults) -> some View {
+        LazyVStack(alignment: .leading, spacing: 4) {
+            ForEach(results.exact) { row($0) }
+            if !results.related.isEmpty {
+                Text("Similar")
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .padding(.horizontal, 16)
+                    .padding(.top, results.exact.isEmpty ? 0 : 20)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(results.related) { row($0) }
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 16)
+    }
+
+    @ViewBuilder
+    private func row(_ match: RecallMatch) -> some View {
+        if let take = store.take(match.id) {
+            Button { select(take.id, match.passage.wordsBefore) } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Self.caption(take))
+                        .typeset(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                        .frame(minHeight: 28, alignment: .leading)
+                    Self.marked(match.passage)
+                        .typeset(Bauspiel.Typography.wordsSmall)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .lineLimit(5)
+                        .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
+                        .inItsOwnDirection(match.passage.text)
+                        .privacySensitive()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 32)
+                .padding(.top, 8)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
             }
-            .scrollDismissesKeyboard(.interactively)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(hits) { hit in
-                        Button { select(hit.take.id) } label: {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(Self.caption(hit.take))
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                                    .frame(minHeight: 28, alignment: .leading)
-                                Self.marked(hit)
-                                    .typeset(Bauspiel.Typography.wordsSmall)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .lineLimit(5)
-                                    .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
-                                    .inItsOwnDirection(hit.snippet)
-                                    .privacySensitive()
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 8)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 12)
-                        }
-                        .buttonStyle(RowStyle())
-                        .accessibilityLabel(hit.snippet)
-                    }
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 16)
-            }
-            .scrollDismissesKeyboard(.interactively)
+            .buttonStyle(RowStyle())
+            .accessibilityLabel(match.passage.text)
         }
     }
 
@@ -749,8 +729,8 @@ struct SearchResults: View {
     /// block's 2 pt of air either side is set as space in the line itself,
     /// on the character before a found word and on its last one, so the
     /// words around it, and the punctuation after it, stay clear of the ink.
-    static func marked(_ hit: TakeSearch.Hit) -> Text {
-        let snippet = hit.snippet
+    static func marked(_ passage: RecallPassage) -> Text {
+        let snippet = passage.text
         let air = FoundWordBlocks.air
         var text = Text(verbatim: "")
         var cursor = snippet.startIndex
@@ -761,7 +741,7 @@ struct SearchResults: View {
             append(Text(verbatim: String(snippet[range.lowerBound..<last])))
             append(Text(verbatim: String(snippet[last])).kerning(air))
         }
-        for (index, match) in hit.matches.enumerated() where match.lowerBound >= cursor && !match.isEmpty {
+        for (index, match) in passage.matches.enumerated() where match.lowerBound >= cursor && !match.isEmpty {
             plain(cursor..<match.lowerBound)
             let last = snippet.index(before: match.upperBound)
             let found = FoundWord(index: index)
@@ -813,88 +793,6 @@ struct FoundWordBlocks: TextRenderer {
         }
         for line in layout {
             context.draw(line)
-        }
-    }
-}
-
-/// Local "Ask My Rambles" semantic recall results with clickable `[mm:ss]`
-/// audio citation chips jumping straight to the exact spoken timestamp.
-struct AskResultsView: View {
-    @Environment(TakeStore.self) private var store
-    let query: String
-    let openCitation: (Take.ID, TimeInterval?) -> Void
-
-    var body: some View {
-        let response = RambleRecallService.ask(query: query, in: store)
-        if response.hits.isEmpty {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("No matching dictations")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("Ask about a topic, a name or a decision.")
-                        .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 32)
-            }
-            .scrollDismissesKeyboard(.interactively)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
-                    ForEach(response.hits, id: \.documentID) { hit in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text(hit.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                                Spacer(minLength: 0)
-                                Button("Open") { openCitation(hit.documentID, nil) }
-                                    .typeset(Bauspiel.Typography.smallLabel)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                            }
-                            if let first = hit.citations.first {
-                                Text(first.excerpt)
-                                    .typeset(Bauspiel.Typography.body)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                    .lineLimit(4)
-                                    .privacySensitive()
-                            }
-                            if !hit.citations.isEmpty {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 6) {
-                                        ForEach(Array(hit.citations.enumerated()), id: \.offset) { _, chip in
-                                            Button {
-                                                openCitation(chip.documentID, chip.startSeconds)
-                                            } label: {
-                                                HStack(spacing: 4) {
-                                                    Image(systemName: "play.fill")
-                                                        .font(.caption2)
-                                                    Text(chip.formattedTimestamp)
-                                                        .typeset(Bauspiel.Typography.meta)
-                                                }
-                                                .foregroundStyle(Bauspiel.Palette.onInk)
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 6)
-                                                .background(Bauspiel.Palette.ink, in: Capsule())
-                                            }
-                                            .buttonStyle(.plain)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 16)
-            }
-            .scrollDismissesKeyboard(.interactively)
         }
     }
 }

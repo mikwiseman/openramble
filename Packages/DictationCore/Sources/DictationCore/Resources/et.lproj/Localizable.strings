@@ -1469,12 +1469,8 @@
 "Remove flag" = "Eemalda märk";
 "Flag (%@)" = "Märgi (%@)";
 "Go to the flag at %@" = "Mine märgi juurde kohas %@";
-"Ask my rambles" = "Küsi minu dikteerimistelt";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Leiab koha, kus te seda ütlesite, dikteerimistest ja salvestistest. Kõik jääb sellesse Maci.";
-"Ask a question…" = "Esitage küsimus…";
 "Record or import audio and video" = "Salvesta või impordi heli ja videot";
 "Delete…" = "Kustuta…";
-"Play from %@" = "Esita alates %@";
 "Words from an unfinished dictation" = "Sõnad lõpetamata dikteerimisest";
 "Restore" = "Taasta";
 "Integrations" = "Integratsioonid";

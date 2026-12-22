@@ -1469,12 +1469,8 @@
 "Remove flag" = "Odstrani oznako";
 "Flag (%@)" = "Oznaka (%@)";
 "Go to the flag at %@" = "Pojdi na oznako pri %@";
-"Ask my rambles" = "Vprašaj moje nareke";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Najde, kje ste to povedali, v narekih in posnetkih. Vse ostane na tem Macu.";
-"Ask a question…" = "Postavite vprašanje…";
 "Record or import audio and video" = "Posnemi ali uvozi zvok in video";
 "Delete…" = "Izbriši…";
-"Play from %@" = "Predvajaj od %@";
 "Words from an unfinished dictation" = "Besede iz nedokončanega nareka";
 "Restore" = "Obnovi";
 "Integrations" = "Integracije";

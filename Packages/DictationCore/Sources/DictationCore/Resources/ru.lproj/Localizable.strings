@@ -1469,12 +1469,8 @@
 "Remove flag" = "Удалить метку";
 "Flag (%@)" = "Метка (%@)";
 "Go to the flag at %@" = "Перейти к метке на %@";
-"Ask my rambles" = "Спросить мои записи";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Находит место, где вы это сказали, в диктовках и записях. Всё остаётся на этом Mac.";
-"Ask a question…" = "Задайте вопрос…";
 "Record or import audio and video" = "Записать или импортировать аудио и видео";
 "Delete…" = "Удалить…";
-"Play from %@" = "Слушать с %@";
 "Words from an unfinished dictation" = "Слова из незавершённой диктовки";
 "Restore" = "Восстановить";
 "Integrations" = "Интеграции";

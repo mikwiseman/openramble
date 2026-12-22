@@ -1469,12 +1469,8 @@
 "Remove flag" = "Видалити мітку";
 "Flag (%@)" = "Мітка (%@)";
 "Go to the flag at %@" = "Перейти до мітки на %@";
-"Ask my rambles" = "Запитати мої записи";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Знаходить місце, де ви це сказали, у диктуваннях і записах. Усе залишається на цьому Mac.";
-"Ask a question…" = "Поставте запитання…";
 "Record or import audio and video" = "Записати або імпортувати аудіо й відео";
 "Delete…" = "Видалити…";
-"Play from %@" = "Слухати з %@";
 "Words from an unfinished dictation" = "Слова з незавершеного диктування";
 "Restore" = "Відновити";
 "Integrations" = "Інтеграції";

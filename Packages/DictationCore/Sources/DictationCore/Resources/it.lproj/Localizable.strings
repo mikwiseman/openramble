@@ -1469,12 +1469,8 @@
 "Remove flag" = "Rimuovi segno";
 "Flag (%@)" = "Segna (%@)";
 "Go to the flag at %@" = "Vai al segno a %@";
-"Ask my rambles" = "Chiedi alle mie dettature";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Trova dove lo hai detto, nelle dettature e nelle registrazioni. Tutto resta su questo Mac.";
-"Ask a question…" = "Fai una domanda…";
 "Record or import audio and video" = "Registra o importa audio e video";
 "Delete…" = "Elimina…";
-"Play from %@" = "Riproduci da %@";
 "Words from an unfinished dictation" = "Parole di una dettatura non completata";
 "Restore" = "Ripristina";
 "Integrations" = "Integrazioni";

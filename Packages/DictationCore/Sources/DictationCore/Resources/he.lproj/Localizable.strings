@@ -1469,12 +1469,8 @@
 "Remove flag" = "הסרת הסימון";
 "Flag (%@)" = "סימון (%@)";
 "Go to the flag at %@" = "מעבר לסימון ב-%@";
-"Ask my rambles" = "לשאול את ההכתבות שלי";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "מוצא איפה זה נאמר, בהכתבות ובהקלטות. הכול נשאר ב-Mac הזה.";
-"Ask a question…" = "מה השאלה?";
 "Record or import audio and video" = "הקלטה או ייבוא של אודיו ווידאו";
 "Delete…" = "מחיקה…";
-"Play from %@" = "ניגון מ-%@";
 "Words from an unfinished dictation" = "מילים מהכתבה שלא הושלמה";
 "Restore" = "שחזור";
 "Integrations" = "שילובים";

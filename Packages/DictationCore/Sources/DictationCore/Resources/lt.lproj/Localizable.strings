@@ -1469,12 +1469,8 @@
 "Remove flag" = "Pašalinti žymą";
 "Flag (%@)" = "Žymėti (%@)";
 "Go to the flag at %@" = "Eiti į žymą ties %@";
-"Ask my rambles" = "Klausti mano diktavimų";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Randa, kur tai pasakėte, diktavimuose ir įrašuose. Viskas lieka šiame Mac.";
-"Ask a question…" = "Užduokite klausimą…";
 "Record or import audio and video" = "Įrašyti arba importuoti garsą ir vaizdą";
 "Delete…" = "Ištrinti…";
-"Play from %@" = "Leisti nuo %@";
 "Words from an unfinished dictation" = "Žodžiai iš nebaigto diktavimo";
 "Restore" = "Atkurti";
 "Integrations" = "Integracijos";

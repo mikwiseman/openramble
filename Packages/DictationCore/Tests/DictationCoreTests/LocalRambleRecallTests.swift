@@ -161,6 +161,14 @@ final class LocalRambleRecallTests: XCTestCase {
         XCTAssertEqual(marked(passage), ["town", "tomorrow"])
     }
 
+    func testAPassageKnowsWhichWordItIsAbout() throws {
+        let index = LocalRambleRecallIndex(documents: [said("One  two\n\n“three four” OpenRamble.", title: "Numbers")])
+        XCTAssertEqual(try index.find("one").exact.first.required().passage.wordsBefore, 0)
+        XCTAssertEqual(try index.find("three").exact.first.required().passage.wordsBefore, 2)
+        XCTAssertEqual(try index.find("ramble").exact.first.required().passage.wordsBefore, 4)
+        XCTAssertNil(try index.find("numbers").exact.first.required().passage.wordsBefore)
+    }
+
     // MARK: - Time
 
     func testTheTimeIsTheOneTheWordWasSaidAt() throws {

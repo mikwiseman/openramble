@@ -1469,12 +1469,8 @@
 "Remove flag" = "Neħħi l-marka";
 "Flag (%@)" = "Immarka (%@)";
 "Go to the flag at %@" = "Mur fil-marka f'%@";
-"Ask my rambles" = "Staqsi lid-dettaturi tiegħi";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Isib fejn għidtha, fid-dettaturi u r-reġistrazzjonijiet tiegħek. Kollox jibqa' fuq dan il-Mac.";
-"Ask a question…" = "Staqsi mistoqsija…";
 "Record or import audio and video" = "Irreġistra jew importa awdjo u vidjo";
 "Delete…" = "Ħassar…";
-"Play from %@" = "Daqq minn %@";
 "Words from an unfinished dictation" = "Kliem minn dettatura mhux mitmuma";
 "Restore" = "Irkupra";
 "Integrations" = "Integrazzjonijiet";

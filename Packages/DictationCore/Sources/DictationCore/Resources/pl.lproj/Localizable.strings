@@ -1469,12 +1469,8 @@
 "Remove flag" = "Usuń znacznik";
 "Flag (%@)" = "Znacznik (%@)";
 "Go to the flag at %@" = "Przejdź do znacznika w %@";
-"Ask my rambles" = "Zapytaj moje dyktowania";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Znajduje miejsce, w którym to padło, w dyktowaniach i nagraniach. Wszystko zostaje na tym Macu.";
-"Ask a question…" = "Zadaj pytanie…";
 "Record or import audio and video" = "Nagraj lub importuj dźwięk i wideo";
 "Delete…" = "Usuń…";
-"Play from %@" = "Odtwarzaj od %@";
 "Words from an unfinished dictation" = "Słowa z niedokończonego dyktowania";
 "Restore" = "Przywróć";
 "Integrations" = "Integracje";

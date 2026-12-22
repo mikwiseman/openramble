@@ -1469,12 +1469,8 @@
 "Remove flag" = "Odstranit značku";
 "Flag (%@)" = "Značka (%@)";
 "Go to the flag at %@" = "Přejít na značku v čase %@";
-"Ask my rambles" = "Zeptat se mých diktování";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Najde místo, kde jste to řekli, v diktováních a nahrávkách. Vše zůstává na tomto Macu.";
-"Ask a question…" = "Položte otázku…";
 "Record or import audio and video" = "Nahrát nebo importovat zvuk a video";
 "Delete…" = "Smazat…";
-"Play from %@" = "Přehrát od %@";
 "Words from an unfinished dictation" = "Slova z nedokončeného diktování";
 "Restore" = "Obnovit";
 "Integrations" = "Integrace";

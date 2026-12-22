@@ -36,6 +36,9 @@ public struct RecallPassage: Sendable, Equatable {
     public let text: String
     /// Where the found words are in `text`, in order and never overlapping.
     public let matches: [Range<String.Index>]
+    /// How many words of the whole text come before the first found one, to
+    /// open it there. `nil` when only the title was found.
+    public let wordsBefore: Int?
     /// When the first found word was said, or `nil` when that is not known.
     /// It is never estimated.
     public let startSeconds: TimeInterval?
@@ -248,11 +251,12 @@ public struct LocalRambleRecallIndex: Sendable {
             first = (range, term)
         }
         // Found by its title: the words themselves start at the beginning.
-        guard let first else { return RecallPassage(text: opening(of: text), matches: [], startSeconds: nil) }
+        guard let first else { return RecallPassage(text: opening(of: text), matches: [], wordsBefore: nil, startSeconds: nil) }
         let shown = snippet(of: text, around: first.range)
         return RecallPassage(
             text: shown,
             matches: merged(terms.flatMap { ranges(of: $0, in: shown) }),
+            wordsBefore: wordsBefore(first.range.lowerBound, in: text),
             startSeconds: startSeconds(of: first.term, at: first.range.lowerBound, in: document)
         )
     }
@@ -279,14 +283,23 @@ public struct LocalRambleRecallIndex: Sendable {
         }
         close()
         guard let place = best?.word else {
-            return RecallPassage(text: opening(of: text), matches: [], startSeconds: nil)
+            return RecallPassage(text: opening(of: text), matches: [], wordsBefore: nil, startSeconds: nil)
         }
         let shown = snippet(of: text, around: place)
         return RecallPassage(
             text: shown,
             matches: words(in: shown).filter { weights[fold(String(shown[$0]))] != nil },
+            wordsBefore: wordsBefore(place.lowerBound, in: text),
             startSeconds: startSeconds(of: String(text[place]), at: place.lowerBound, in: document)
         )
+    }
+
+    /// The word holding `index`, counted from zero. A word is what stands
+    /// between two spaces, the way the page counts them.
+    private static func wordsBefore(_ index: String.Index, in text: String) -> Int {
+        let words = text[..<index].split(whereSeparator: \.isWhitespace).count
+        let isInsideAWord = index > text.startIndex && !text[text.index(before: index)].isWhitespace
+        return isInsideAWord ? words - 1 : words
     }
 
     /// The time of the span holding the same occurrence of `term` as the text
