@@ -101,19 +101,4 @@ final class LiveWordsTests: XCTestCase {
         await live.idle()
         XCTAssertEqual(shown.texts, ["still here"])
     }
-
-    @MainActor
-    func testWordsThatMayNotBeSeenNeverAppear() async {
-        let shown = Shown()
-        let live = LiveWords(source: .init(
-            looks: nil,
-            look: { _ in Self.heard("mine theirs mine") },
-            allowed: { _, words in words.filter { $0.text != "theirs" } }
-        )) { shown.add($0) }
-        live.submit(.look(samples: Self.audio(3), baseOffset: 0))
-        await live.idle()
-        live.heard(Self.heard("mine theirs mine theirs"), in: Self.audio(3), baseOffset: 0)
-        await live.idle()
-        XCTAssertEqual(shown.texts, ["mine mine"])
-    }
 }

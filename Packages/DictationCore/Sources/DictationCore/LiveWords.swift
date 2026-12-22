@@ -11,23 +11,23 @@ import Foundation
 /// inserted, a look gives way as soon as a pause, a piece or the end of the
 /// take needs the engine, and a look that fails is only a look less.
 public final class LiveWords: @unchecked Sendable {
-    /// Where the words come from and who may see them.
+    /// Where the words come from.
+    ///
+    /// Voice Lock has no place here: with it on there is no source at all. A
+    /// voice can be told apart well enough for a finished take, but not for a
+    /// word half a second old. Any rule that let no stranger's word through
+    /// left out a third or more of the person's own, and none could promise it.
     public struct Source: Sendable {
         /// Recognizes audio only to show it. Cancelling the task stops it.
         public typealias Look = @Sendable (_ samples: [Float]) async throws -> ASRResult
-        /// The words of a stretch of audio that may be seen.
-        public typealias Allowed = @Sendable (_ samples: [Float], _ words: [ASRResult.Word]) async -> [ASRResult.Word]
 
         /// When to look; nil when only the pauses may give words.
         public var looks: LiveLooks.Parameters?
         public var look: Look
-        /// Voice Lock: nil when every word may be seen.
-        public var allowed: Allowed?
 
-        public init(looks: LiveLooks.Parameters?, look: @escaping Look, allowed: Allowed? = nil) {
+        public init(looks: LiveLooks.Parameters?, look: @escaping Look) {
             self.looks = looks
             self.look = look
-            self.allowed = allowed
         }
     }
 
@@ -104,8 +104,6 @@ public final class LiveWords: @unchecked Sendable {
     private func endLook() { lock.withLock { look = nil } }
 
     private func putDown(_ heard: [ASRResult.Word], in samples: [Float], baseOffset: Int, cut: Bool) async {
-        var heard = heard
-        if let allowed = source.allowed, !heard.isEmpty { heard = await allowed(samples, heard) }
         let start = Double(baseOffset) / Self.sampleRate
         let end = start + Double(samples.count) / Self.sampleRate
         let text: String? = lock.withLock {

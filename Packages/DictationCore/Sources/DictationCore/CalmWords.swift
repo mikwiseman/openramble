@@ -16,12 +16,16 @@ public struct CalmWords: Sendable, Equatable {
     /// a word. It waits for the next recognition, which hears all of it.
     public static let hold: TimeInterval = 0.5
 
+    /// How far the same word may stand from its place in two recognitions. The
+    /// engine times a word by its first sound and guesses its end.
+    static let drift: TimeInterval = 1.2
+
     /// The words shown so far, in one line.
     public private(set) var text = ""
-    /// When the last shown word ended, on the clock of the take.
-    private var end: TimeInterval = 0
     /// The last word shown, without the mark after it.
     private var last = ""
+    /// When it ended, on the clock of the take.
+    private var end: TimeInterval = 0
 
     public init() {}
 
@@ -31,26 +35,34 @@ public struct CalmWords: Sendable, Equatable {
     /// ended when it ended in the middle of speech, and nil at a pause.
     @discardableResult
     public mutating func hear(_ words: [ASRResult.Word], cut: TimeInterval? = nil) -> Bool {
-        let whole = words.filter { !$0.text.isEmpty && (cut == nil || $0.end <= cut! - Self.hold) }
-        guard let first = whole.firstIndex(where: { ($0.start + $0.end) / 2 > end }) else { return false }
-        if first > 0, !last.isEmpty, Self.bare(whole[first - 1].text) == last {
-            text += whole[first - 1].text.dropFirst(last.count)
+        let heard = words.filter { word in
+            !Self.bare(word.text).isEmpty && cut.map { word.end <= $0 - Self.hold } ?? true
         }
-        for word in whole[first...] {
+        // The last shown word is found again by itself, and only where it was
+        // heard differently this time, by the clock.
+        let again = heard.indices.filter { Self.same(heard[$0].text, last) && abs(heard[$0].end - end) < Self.drift }
+            .min { abs(heard[$0].end - end) < abs(heard[$1].end - end) }
+        let new = heard[(again.map { $0 + 1 } ?? heard.firstIndex { ($0.start + $0.end) / 2 > end } ?? heard.endIndex)...]
+        guard let newest = new.last else { return false }
+        if let again { text += heard[again].text.dropFirst(last.count) }
+        for word in new {
             if !text.isEmpty { text += " " }
             text += word.text
         }
-        end = whole[whole.count - 1].end
         // The mark after the newest word is a guess until the next word is
         // heard: a sentence that goes on would lose its full stop again.
-        last = Self.bare(whole[whole.count - 1].text)
-        text.removeLast(whole[whole.count - 1].text.count - last.count)
+        last = Self.bare(newest.text)
+        text.removeLast(newest.text.count - last.count)
+        end = newest.end
         return true
     }
 
-    /// A word without the marks after it.
+    private static func same(_ word: String, _ shown: String) -> Bool {
+        !shown.isEmpty && bare(word).lowercased() == shown.lowercased()
+    }
+
+    /// A word without the marks after it; empty when it is only marks.
     private static func bare(_ word: String) -> String {
-        let bare = word.reversed().drop { ".,!?…;:。、".contains($0) }.reversed()
-        return bare.isEmpty ? word : String(bare)
+        String(word.reversed().drop { ".,!?…;:。、".contains($0) }.reversed())
     }
 }

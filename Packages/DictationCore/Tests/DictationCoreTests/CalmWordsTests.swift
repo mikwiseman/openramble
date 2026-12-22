@@ -71,10 +71,34 @@ final class CalmWordsTests: XCTestCase {
         XCTAssertEqual(calm.text, "tires and")
     }
 
-    func testAWordOfMarksAloneIsKept() {
+    /// Two recognitions of one word can put its end a second apart, most of all
+    /// before a pause. The word itself says that it is the same.
+    func testAWordThatMovedIsNotShownTwice() {
+        var calm = CalmWords()
+        calm.hear([.init(text: "no", start: 1, end: 1.3), .init(text: "transcript.", start: 1.4, end: 1.9)])
+        calm.hear([.init(text: "no", start: 1, end: 1.3), .init(text: "Transcript,", start: 1.9, end: 2.9),
+                   .init(text: "instead", start: 3, end: 3.4)])
+        XCTAssertEqual(calm.text, "no transcript, instead")
+    }
+
+    /// A word said again later is a new word.
+    func testAWordSaidTwiceIsShownTwice() {
+        var calm = CalmWords()
+        calm.hear(said("very"))
+        calm.hear(said("very very good"))
+        XCTAssertEqual(calm.text, "very very good")
+        var later = CalmWords()
+        later.hear(said("yes"))
+        later.hear(said("yes", from: 4))
+        XCTAssertEqual(later.text, "yes yes")
+    }
+
+    func testMarksAloneAreNoWord() {
         var calm = CalmWords()
         calm.hear(said("wait …"))
+        XCTAssertEqual(calm.text, "wait")
+        XCTAssertFalse(calm.hear(said("wait …")))
         calm.hear(said("wait … what"))
-        XCTAssertEqual(calm.text, "wait … what")
+        XCTAssertEqual(calm.text, "wait what")
     }
 }
