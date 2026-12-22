@@ -19,6 +19,8 @@ struct SettingsView: View {
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
     @State private var confirmsDeleteAll = false
+    /// A shorter time to keep dictations, until the person agrees to what it deletes.
+    @State private var askedKeeping: Dictation.KeepDictations?
     @State private var showsVoiceLockTeaching = false
     @State private var voiceLockTeachingFresh = false
     @State private var showsGuide = false
@@ -153,12 +155,23 @@ struct SettingsView: View {
                         tool: "il-eye-off", isOn: $dictation.coverHistoryText
                     )
 
-                    Picker(selection: $dictation.keepDictations) {
+                    Picker(selection: keeping) {
                         ForEach(Dictation.KeepDictations.allCases) { option in
                             Text(option.title).tag(option)
                         }
                     } label: {
                         row("Keep dictations", tool: "il-history")
+                    }
+                    .confirmationDialog(
+                        askedKeeping == .never ? "Delete all dictations?" : "Delete older dictations?",
+                        isPresented: Binding(get: { askedKeeping != nil }, set: { if !$0 { askedKeeping = nil } }),
+                        titleVisibility: .visible, presenting: askedKeeping
+                    ) { choice in
+                        Button(choice == .never ? "Delete all" : "Delete", role: .destructive) {
+                            dictation.keepDictations = choice
+                        }
+                    } message: { _ in
+                        Text("This cannot be undone.")
                     }
 
                     switchRow("Show dictations in Spotlight", tool: "il-search", isOn: $dictation.spotlightIndexingEnabled)
@@ -386,6 +399,14 @@ struct SettingsView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var keeping: Binding<Dictation.KeepDictations> {
+        Binding {
+            askedKeeping ?? dictation.keepDictations
+        } set: { choice in
+            if dictation.deletesDictations(keeping: choice) { askedKeeping = choice } else { dictation.keepDictations = choice }
         }
     }
 

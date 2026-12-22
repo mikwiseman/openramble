@@ -477,6 +477,14 @@ final class Dictation {
         stageResult = nil
     }
 
+    /// Whether this choice deletes dictations that are here now.
+    func deletesDictations(keeping choice: KeepDictations, now: Date = .now) -> Bool {
+        guard choice != keepDictations, let maxAge = choice.maxAgeSeconds else { return false }
+        return store.takes.contains {
+            $0.state != .writing && $0.id != current?.id && $0.recordedAt < now.addingTimeInterval(-maxAge)
+        }
+    }
+
     func applyRetention(now: Date = .now) {
         if keepDictations == .never {
             let completed = store.takes.filter { $0.state != .writing && $0.id != current?.id }

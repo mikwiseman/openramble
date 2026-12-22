@@ -16363,6 +16363,160 @@
         }
       }
     },
+    "Delete older dictations?": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Да се изтрият ли по-старите диктовки?"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat starší diktáty?"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slet ældre dikteringer?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Diktate löschen?"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαγραφή παλαιότερων υπαγορεύσεων;"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar los dictados más antiguos?"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kas kustutada vanemad dikteerimised?"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poistetaanko vanhemmat sanelut?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer les dictées plus anciennes ?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את ההכתבות הישנות יותר?"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izbrisati starije diktate?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Törli a régebbi diktálásokat?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare le dettature più vecchie?"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ištrinti senesnius diktavimus?"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai dzēst vecākus diktātus?"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tħassar id-dittaturi eqdem?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oudere dictees verwijderen?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunąć starsze dyktowania?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar os ditados mais antigos?"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ștergeți dictările mai vechi?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить более старые диктовки?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vymazať staršie diktáty?"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izbrisati starejše nareke?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera äldre dikteringar?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити старіші диктовки?"
+          }
+        }
+      }
+    },
     "Delete speech model…": {
       "localizations": {
         "bg": {
@@ -16796,7 +16950,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить эту запись?"
+            "value": "Удалить эту диктовку?"
           }
         },
         "sk": {
@@ -20991,160 +21145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Адреса пошти"
-          }
-        }
-      }
-    },
-    "Every dictation keeps its audio. Open a dictation and tap any word to jump playback straight to that moment.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Всяка диктовка пази записа си. Отворете диктовка и докоснете дума, за да прескочите точно до този момент от записа."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Každé diktování si uchovává svou nahrávku. Otevřete diktování a klepnutím na libovolné slovo přeskočíte v přehrávání přímo na tu chvíli."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hver diktering beholder sin optagelse. Åbn en diktering, og tryk på et ord for at springe direkte til det sted i afspilningen."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jedes Diktat behält seine Aufnahme. Öffne ein Diktat und tippe auf ein Wort, um die Wiedergabe direkt an diese Stelle springen zu lassen."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Κάθε υπαγόρευση κρατά την εγγραφή της. Ανοίξτε μια υπαγόρευση και πατήστε μια λέξη για να πάει η αναπαραγωγή κατευθείαν σε εκείνο το σημείο."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada dictado conserva su audio. Abre un dictado y toca cualquier palabra para saltar justo a ese momento."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iga dikteerimise heli jääb alles. Avage dikteerimine ja puudutage mis tahes sõna, et taasesitus hüppaks otse sellesse kohta."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jokaisen sanelun ääni säilyy. Avaa sanelu ja napauta mitä tahansa sanaa, niin toisto siirtyy suoraan siihen kohtaan."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque dictée garde son audio. Ouvrez une dictée et touchez un mot pour écouter l’audio à partir de ce moment."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההקלטה של כל הכתבה נשמרת. פותחים הכתבה ומקישים על מילה כדי לקפוץ בהשמעה ישר לאותו רגע."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Svaki diktat čuva svoju snimku. Otvorite diktat i dodirnite bilo koju riječ da biste preslušali snimku točno od tog trenutka."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minden diktálás megőrzi a hangját. Nyisson meg egy diktálást, és koppintson bármelyik szóra: a lejátszás rögtön abba a pillanatba ugrik."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni dettatura conserva il suo audio. Apri una dettatura e tocca una parola per far partire l'ascolto da quel punto."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiekvienas diktavimas išsaugo savo garso įrašą. Atidarykite diktavimą ir palieskite bet kurį žodį, kad perklausa peršoktų tiesiai į tą vietą."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Katram diktātam saglabājas ieraksts. Atveriet diktātu un pieskarieties jebkuram vārdam, lai atskaņošana sāktos tieši no šīs vietas."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kull dettatura żżomm ir-reġistrazzjoni tagħha. Iftaħ dettatura u agħfas fuq kwalunkwe kelma biex taqbeż dritt għal dak il-mument."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elk dictaat bewaart zijn opname. Open een dictaat en tik op een woord om meteen vanaf dat moment af te spelen."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Każde dyktowanie zachowuje nagranie. Otwórz dyktowanie i stuknij dowolne słowo, aby odtworzyć nagranie od tego momentu."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada ditado mantém a sua gravação. Abra um ditado e toque em qualquer palavra para ouvir a partir daquele momento."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fiecare dictare își păstrează înregistrarea. Deschideți o dictare și apăsați pe orice cuvânt ca redarea să sară direct la acel moment."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "У каждой записи сохраняется звук. Откройте запись и нажмите на любое слово, чтобы сразу прослушать этот момент."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Každý diktát si ponecháva zvukový záznam. Otvorte diktát a klepnite na ľubovoľné slovo a prehrávanie preskočí priamo na to miesto."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vsak narek ohrani svoj posnetek. Odprite narek in tapnite katero koli besedo, da predvajanje skoči točno na tisti trenutek."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varje diktering behåller sin inspelning. Öppna en diktering och tryck på ett ord för att hoppa direkt till just det ögonblicket."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кожне диктування зберігає свій запис. Відкрийте диктування й натисніть будь-яке слово, щоб відтворення перейшло саме до цього моменту."
           }
         }
       }
@@ -26251,6 +26251,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Як звучить (необов’язково)"
+          }
+        }
+      }
+    },
+    "Hidden while the screen is recorded or shared.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрито, докато екранът се записва или споделя."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryto, dokud se obrazovka nahrává nebo sdílí."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skjult, mens skærmen optages eller deles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeblendet, solange der Bildschirm aufgenommen oder geteilt wird."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κρυμμένο όσο γίνεται εγγραφή ή κοινή χρήση της οθόνης."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculto mientras la pantalla se graba o se comparte."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peidetud, kuni ekraani salvestatakse või jagatakse."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piilotettu, kun näyttöä tallennetaan tai jaetaan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masqué tant que l’écran est enregistré ou partagé."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוסתר כל עוד המסך מוקלט או משותף."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriveno dok se zaslon snima ili dijeli."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejtve, amíg a képernyőt rögzítik vagy megosztják."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascosto mentre lo schermo viene registrato o condiviso."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paslėpta, kol ekranas įrašomas arba bendrinamas."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paslēpts, kamēr ekrāns tiek ierakstīts vai kopīgots."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moħbi waqt li l-iskrin ikun qed jiġi rreġistrat jew kondiviż."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verborgen zolang het scherm wordt opgenomen of gedeeld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryte, gdy ekran jest nagrywany lub udostępniany."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculto enquanto a tela é gravada ou compartilhada."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascuns cât timp ecranul este înregistrat sau partajat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыто, пока экран записывается или показывается другим."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryté, kým sa obrazovka nahráva alebo zdieľa."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrito, dokler se zaslon snema ali deli."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dolt medan skärmen spelas in eller delas."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приховано, поки екран записують або показують іншим."
           }
         }
       }
@@ -47621,156 +47775,156 @@
         }
       }
     },
-    "Share any audio or video message to Ramble from another app’s Share sheet, or press more and choose Add audio or video.": {
+    "Share any audio or video message to Ramble from another app’s Share sheet.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Споделете което и да е аудио- или видеосъобщение с Ramble от менюто за споделяне на друго приложение или натиснете „Още“ и изберете „Отваряне на аудиофайл“."
+            "value": "Споделете което и да е аудио- или видеосъобщение с Ramble от менюто за споделяне на друго приложение."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sdílejte do Ramble jakoukoli zvukovou nebo video zprávu přes nabídku sdílení v jiné aplikaci, nebo klepněte na „Další“ a vyberte „Otevřít zvukový soubor“."
+            "value": "Sdílejte do Ramble jakoukoli zvukovou nebo video zprávu přes nabídku sdílení v jiné aplikaci."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Del en lyd- eller videobesked med Ramble via Del i en anden app, eller tryk på Mere, og vælg Åbn lydfil."
+            "value": "Del en lyd- eller videobesked med Ramble via Del i en anden app."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teile eine Audio- oder Videonachricht aus einer anderen App über „Teilen“ mit Ramble, oder tippe auf „Mehr“ und wähle „Audiodatei öffnen“."
+            "value": "Teile eine Audio- oder Videonachricht aus einer anderen App über „Teilen“ mit Ramble."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Στείλτε ένα μήνυμα ήχου ή βίντεο στο Ramble από το μενού «Κοινή χρήση» άλλης εφαρμογής ή πατήστε «Περισσότερα» και επιλέξτε «Άνοιγμα αρχείου ήχου»."
+            "value": "Στείλτε ένα μήνυμα ήχου ή βίντεο στο Ramble από το μενού «Κοινή χρήση» άλλης εφαρμογής."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparte cualquier mensaje de audio o vídeo con Ramble desde el menú Compartir de otra app, o pulsa Más y elige «Abrir archivo de audio»."
+            "value": "Comparte cualquier mensaje de audio o vídeo con Ramble desde el menú Compartir de otra app."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jagage mis tahes heli- või videosõnumit teise rakenduse jagamismenüü kaudu Ramble'iga või vajutage „Veel“ ja valige „Ava helifail“."
+            "value": "Jagage mis tahes heli- või videosõnumit teise rakenduse jagamismenüü kaudu Ramble'iga."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jaa mikä tahansa ääni- tai videoviesti Ramblelle toisen apin Jaa-valikosta tai paina Lisää ja valitse Avaa äänitiedosto."
+            "value": "Jaa mikä tahansa ääni- tai videoviesti Ramblelle toisen apin Jaa-valikosta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partagez un message audio ou vidéo vers Ramble depuis le menu de partage d’une autre app, ou appuyez sur Plus et choisissez « Ouvrir un fichier audio »."
+            "value": "Partagez un message audio ou vidéo vers Ramble depuis le menu de partage d’une autre app."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משתפים עם Ramble הודעת שמע או וידאו מתפריט השיתוף של יישום אחר, או לוחצים על ״עוד״ ובוחרים ״פתיחת קובץ שמע״."
+            "value": "משתפים עם Ramble הודעת שמע או וידאו מתפריט השיתוף של יישום אחר."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podijelite bilo koju zvučnu poruku ili videoporuku s aplikacijom Ramble iz izbornika za dijeljenje druge aplikacije ili pritisnite „Više” i odaberite „Otvori zvučnu datoteku”."
+            "value": "Podijelite bilo koju zvučnu poruku ili videoporuku s aplikacijom Ramble iz izbornika za dijeljenje druge aplikacije."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bármely hang- vagy videoüzenetet megoszthat a Ramble-lel egy másik alkalmazás Megosztás menüjéből, vagy nyomja meg a Továbbiak gombot, és válassza a „Hangfájl megnyitása” lehetőséget."
+            "value": "Bármely hang- vagy videoüzenetet megoszthat a Ramble-lel egy másik alkalmazás Megosztás menüjéből."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Condividi con Ramble qualsiasi messaggio audio o video dal pulsante Condividi di un'altra app, oppure premi Altro e scegli “Apri file audio”."
+            "value": "Condividi con Ramble qualsiasi messaggio audio o video dal pulsante Condividi di un'altra app."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bet kokią garso ar vaizdo žinutę bendrinkite su Ramble per kitos programos bendrinimo meniu arba paspauskite „Daugiau“ ir pasirinkite „Atidaryti garso failą“."
+            "value": "Bet kokią garso ar vaizdo žinutę bendrinkite su Ramble per kitos programos bendrinimo meniu."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopīgojiet jebkuru audio vai video ziņu ar Ramble no citas lietotnes kopīgošanas izvēlnes vai nospiediet „Vairāk” un izvēlieties „Atvērt audio failu”."
+            "value": "Kopīgojiet jebkuru audio vai video ziņu ar Ramble no citas lietotnes kopīgošanas izvēlnes."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aqsam kwalunkwe messaġġ bl-awdjo jew bil-vidjo ma' Ramble mill-menu tal-qsim ta' app oħra, jew agħfas “Aktar” u agħżel “Iftaħ fajl tal-awdjo”."
+            "value": "Aqsam kwalunkwe messaġġ bl-awdjo jew bil-vidjo ma' Ramble mill-menu tal-qsim ta' app oħra."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deel een audio- of videobericht met Ramble via het deelmenu van een andere app, of druk op “Meer” en kies “Open audiobestand”."
+            "value": "Deel een audio- of videobericht met Ramble via het deelmenu van een andere app."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Udostępnij dowolną wiadomość audio lub wideo do Ramble przez arkusz udostępniania innej aplikacji albo naciśnij „Więcej” i wybierz „Otwórz plik audio”."
+            "value": "Udostępnij dowolną wiadomość audio lub wideo do Ramble przez arkusz udostępniania innej aplikacji."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compartilhe qualquer mensagem de áudio ou vídeo com o Ramble pelo botão Compartilhar de outro app, ou toque em Mais e escolha “Abrir Arquivo de Áudio”."
+            "value": "Compartilhe qualquer mensagem de áudio ou vídeo com o Ramble pelo botão Compartilhar de outro app."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partajați orice mesaj audio sau video către Ramble din meniul de partajare al altei aplicații sau apăsați „Mai multe” și alegeți „Deschideți un fișier audio”."
+            "value": "Partajați orice mesaj audio sau video către Ramble din meniul de partajare al altei aplicații."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отправьте любое аудио- или видеосообщение в Ramble через меню «Поделиться» другого приложения или нажмите «Ещё» и выберите «Открыть аудиофайл»."
+            "value": "Отправьте любое аудио- или видеосообщение в Ramble через меню «Поделиться» другого приложения."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zdieľajte akúkoľvek zvukovú alebo video správu do Ramble z ponuky Zdieľať v inej aplikácii, alebo stlačte „Viac“ a vyberte „Otvoriť zvukový súbor“."
+            "value": "Zdieľajte akúkoľvek zvukovú alebo video správu do Ramble z ponuky Zdieľať v inej aplikácii."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Katero koli zvočno ali video sporočilo pošljite v Ramble z gumbom Deli v drugi aplikaciji ali pa tapnite „Več“ in izberite „Odpri zvočno datoteko“."
+            "value": "Katero koli zvočno ali video sporočilo pošljite v Ramble z gumbom Deli v drugi aplikaciji."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dela ett ljud- eller videomeddelande till Ramble från delningsmenyn i en annan app, eller tryck på ”Mer” och välj ”Öppna ljudfil”."
+            "value": "Dela ett ljud- eller videomeddelande till Ramble från delningsmenyn i en annan app."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Надішліть будь-яке аудіо- чи відеоповідомлення в Ramble через меню «Поширити» іншої програми або натисніть «Ще» й виберіть «Відкрити аудіофайл»."
+            "value": "Надішліть будь-яке аудіо- чи відеоповідомлення в Ramble через меню «Поширити» іншої програми."
           }
         }
       }
@@ -69345,7 +69499,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когато „Копиране на всяка диктовка“ е включено, копираните думи остават само на този %@ и никога не отиват в Universal Clipboard на други устройства."
+            "value": "Когато „Копирай всяка диктовка“ е включено, копираните думи остават само на този %@ и никога не отиват в Universal Clipboard на други устройства."
           }
         },
         "cs": {
@@ -69357,7 +69511,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Når Kopier hver diktering er slået til, bliver kopierede ord kun på denne %@ og sendes aldrig til Universel udklipsholder på andre enheder."
+            "value": "Når Kopiér hver diktering er slået til, bliver kopierede ord kun på denne %@ og sendes aldrig til Universel udklipsholder på andre enheder."
           }
         },
         "de": {
@@ -69381,7 +69535,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kui „Kopeeri iga dikteerimine“ on sisse lülitatud, jäävad kopeeritud sõnad ainult sellesse %@'i ja neid ei saadeta kunagi Universal Clipboardi kaudu teistesse seadmetesse."
+            "value": "Kui „Kopeeri iga dikteering“ on sisse lülitatud, jäävad kopeeritud sõnad ainult sellesse %@'i ja neid ei saadeta kunagi Universal Clipboardi kaudu teistesse seadmetesse."
           }
         },
         "fi": {
@@ -69399,7 +69553,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כשהאפשרות ״העתקת כל הכתבה״ מופעלת, המילים שהועתקו נשארות רק ב-%@ זה ולא עוברות ללוח האוניברסלי במכשירים אחרים."
+            "value": "כשהאפשרות ״העתק כל הכתבה״ מופעלת, המילים שהועתקו נשארות רק ב-%@ זה ולא עוברות ללוח האוניברסלי במכשירים אחרים."
           }
         },
         "hr": {
@@ -69429,7 +69583,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kad ir ieslēgts „Kopēt katru diktātu”, nokopētie vārdi paliek tikai šajā %@ un nekad nenonāk Universal Clipboard citās ierīcēs."
+            "value": "Kad ir ieslēgts „Kopēt katru diktējumu”, nokopētie vārdi paliek tikai šajā %@ un nekad nenonāk Universal Clipboard citās ierīcēs."
           }
         },
         "mt": {
@@ -69441,7 +69595,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als “Kopieer elk dictaat” aanstaat, blijven gekopieerde woorden alleen op deze %@ en gaan ze nooit via Universeel klembord naar andere apparaten."
+            "value": "Als “Elke dictatie kopiëren” aanstaat, blijven gekopieerde woorden alleen op deze %@ en gaan ze nooit via Universeel klembord naar andere apparaten."
           }
         },
         "pl": {
@@ -69453,25 +69607,25 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Com “Copiar Cada Ditado” ativado, as palavras copiadas ficam só neste %@ e nunca vão para a Área de Transferência Universal em outros dispositivos."
+            "value": "Com “Copiar cada ditado” ativado, as palavras copiadas ficam só neste %@ e nunca vão para a Área de Transferência Universal em outros dispositivos."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Când „Copiați fiecare dictare” este activat, cuvintele copiate rămân doar pe acest %@ și nu ajung niciodată în Clipboard universal, pe alte dispozitive."
+            "value": "Când „Copiază fiecare dictare” este activat, cuvintele copiate rămân doar pe acest %@ și nu ajung niciodată în Clipboard universal, pe alte dispozitive."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когда включено «Копировать каждую запись», скопированный текст остаётся только на этом %@ и не попадает в Универсальный буфер обмена на других устройствах."
+            "value": "Когда включено «Копировать каждую диктовку», скопированный текст остаётся только на этом %@ и не попадает в Универсальный буфер обмена на других устройствах."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keď je zapnuté „Kopírovať každý diktát“, skopírované slová zostanú len v tomto %@ a nikdy sa neodošlú do Univerzálnej schránky na iných zariadeniach."
+            "value": "Keď je zapnuté „Kopírovať každé diktovanie“, skopírované slová zostanú len v tomto %@ a nikdy sa neodošlú do Univerzálnej schránky na iných zariadeniach."
           }
         },
         "sl": {
@@ -69489,7 +69643,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Коли ввімкнено «Копіювати кожне диктування», скопійовані слова лишаються тільки на цьому %@ і ніколи не потрапляють в Універсальний буфер обміну на інших пристроях."
+            "value": "Коли ввімкнено «Копіювати кожну диктовку», скопійовані слова лишаються тільки на цьому %@ і ніколи не потрапляють в Універсальний буфер обміну на інших пристроях."
           }
         }
       }
