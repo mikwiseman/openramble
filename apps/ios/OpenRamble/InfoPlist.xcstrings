@@ -482,163 +482,163 @@
         }
       }
     },
-    "OpenRamble Dictionary": {
+    "Ramble Dictionary": {
       "extractionState": "manual",
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Речник на OpenRamble"
+            "value": "Речник на Ramble"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovník OpenRamble"
+            "value": "Slovník Ramble"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-ordbog"
+            "value": "Ramble-ordbog"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-Wörterbuch"
+            "value": "Ramble-Wörterbuch"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Λεξικό OpenRamble"
+            "value": "Λεξικό Ramble"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble Dictionary"
+            "value": "Ramble Dictionary"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diccionario de OpenRamble"
+            "value": "Diccionario de Ramble"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble'i sõnastik"
+            "value": "Ramble'i sõnastik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-sanasto"
+            "value": "Ramble-sanasto"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictionnaire OpenRamble"
+            "value": "Dictionnaire Ramble"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מילון OpenRamble"
+            "value": "מילון Ramble"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rječnik OpenRamble"
+            "value": "Rječnik Ramble"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-szótár"
+            "value": "Ramble-szótár"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dizionario OpenRamble"
+            "value": "Dizionario Ramble"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble žodynas"
+            "value": "Ramble žodynas"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble vārdnīca"
+            "value": "Ramble vārdnīca"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dizzjunarju ta' OpenRamble"
+            "value": "Dizzjunarju ta' Ramble"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-woordenboek"
+            "value": "Ramble-woordenboek"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Słownik OpenRamble"
+            "value": "Słownik Ramble"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicionário do OpenRamble"
+            "value": "Dicionário do Ramble"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicționar OpenRamble"
+            "value": "Dicționar Ramble"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Словарь OpenRamble"
+            "value": "Словарь Ramble"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovník OpenRamble"
+            "value": "Slovník Ramble"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovar OpenRamble"
+            "value": "Slovar Ramble"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-ordlista"
+            "value": "Ramble-ordlista"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Словник OpenRamble"
+            "value": "Словник Ramble"
           }
         }
       }
