@@ -202,6 +202,16 @@ class TakeSafetyTest {
         assertEquals(emptyList<String>(), takesDir.list()!!.filter { it.endsWith(".wav") })
     }
 
+    @Test
+    fun aRecordingThatCouldNotBeSetAsideIsTakenBackWhole() {
+        val store = TakeStore(takesDir)
+        val audio = cutOff("here")
+        File(takesDir, "temp-here.wav/full").mkdirs()
+        val aside = store.setAside(audio)
+        assertEquals("the disk refused", audio, aside)
+        assertTrue(store.takeBack(aside).exists())
+    }
+
     // ---- What may not be kept -------------------------------------------------
 
     @Test
