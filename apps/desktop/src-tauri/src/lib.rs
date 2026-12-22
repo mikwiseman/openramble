@@ -17,6 +17,7 @@ pub mod session;
 pub mod stream;
 pub mod take;
 pub mod tray;
+pub mod unfinished;
 pub mod voice_lock;
 
 use adapters::block_window;
@@ -189,6 +190,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::l10n,
             commands::library_record,
+            commands::retry_dictation,
             commands::library_level,
             commands::set_language,
             commands::model_report,
@@ -343,6 +345,7 @@ pub fn run() {
             // Then every recording gets the words it still waits for.
             meetings_for_setup.recover_incomplete();
             meetings_for_setup.transcribe_waiting(commands::meetings_changed(&handle));
+            commands::retry_failed_dictations(&handle, &for_setup);
 
             let dictation = Arc::clone(&for_setup);
             let meetings_for_tray = Arc::clone(&meetings_for_setup);

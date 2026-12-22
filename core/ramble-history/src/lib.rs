@@ -116,8 +116,9 @@ impl HistoryStore {
 
     /// Record a finished dictation, moving its audio in beside the transcript.
     ///
-    /// Blank text is not a dictation and is not recorded — otherwise every silent
-    /// take would leave an empty row.
+    /// Blank text is a take that came to no words. It is kept for its sound, to
+    /// be recognized again, so without the sound there is nothing to keep, and a
+    /// sound that cannot be copied is an error rather than a row with nothing in it.
     pub fn record(
         &self,
         text: &str,
@@ -138,24 +139,28 @@ impl HistoryStore {
         id: String,
         voice_lock_suppressed: bool,
     ) -> std::io::Result<Vec<HistoryEntry>> {
-        if text.trim().is_empty() {
+        let wordless = text.trim().is_empty();
+        if wordless && audio.is_none() {
             return Ok(self.load());
         }
         std::fs::create_dir_all(&self.directory)?;
 
         let mut entries = self.stored()?;
-        // A take that cannot be copied must not cost the person the text.
-        let audio_file_name = audio.and_then(|source| {
+        let mut audio_file_name = None;
+        if let Some(source) = audio {
             let name = format!("{id}.wav");
             let stored = self.directory.join(&name);
             match std::fs::copy(source, &stored) {
-                Ok(_) => Some(name),
-                Err(_) => {
+                Ok(_) => audio_file_name = Some(name),
+                Err(error) => {
                     let _ = std::fs::remove_file(stored);
-                    None
+                    // A take that cannot be copied must not cost the person the text.
+                    if wordless {
+                        return Err(error);
+                    }
                 }
             }
-        });
+        }
 
         // Newest first: that is the one someone is looking for.
         entries.insert(
@@ -170,6 +175,23 @@ impl HistoryStore {
         );
         self.trim(&mut entries, limit)?;
         self.write(&entries)?;
+        Ok(entries)
+    }
+
+    /// Put new text on an entry and leave its date and its sound alone: the
+    /// take was recognized again. An entry that is gone stays gone.
+    pub fn replace_text(
+        &self,
+        id: &str,
+        text: &str,
+        voice_lock_suppressed: bool,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
+        let mut entries = self.stored()?;
+        if let Some(entry) = entries.iter_mut().find(|entry| entry.id == id) {
+            entry.text = text.trim().to_string();
+            entry.voice_lock_suppressed = voice_lock_suppressed;
+            self.write(&entries)?;
+        }
         Ok(entries)
     }
 
@@ -281,12 +303,44 @@ mod tests {
     }
 
     #[test]
-    fn blank_text_is_not_a_dictation() {
+    fn blank_text_without_sound_is_not_a_dictation() {
         let (_directory, store) = store();
         let entries = store
             .record("   \n ", None, 5, at(1.0), "a".into())
             .unwrap();
         assert!(entries.is_empty());
+    }
+
+    /// A take whose recognition failed has its sound and no words yet. The
+    /// words come when it is recognized again, and nothing else changes.
+    #[test]
+    fn a_take_without_words_is_kept_for_its_sound() {
+        let (directory, store) = store();
+        let source = wav(directory.path(), "source.wav");
+        store
+            .record("", Some(&source), KEEP_ALL, at(1.0), "a".into())
+            .unwrap();
+        let kept = store.load().remove(0);
+        assert_eq!((kept.text.as_str(), kept.date), ("", at(1.0)));
+        let sound = store.audio_path(&kept).expect("the sound is there");
+
+        store.replace_text("a", " Ship it Friday. ", false).unwrap();
+        store.replace_text("gone", "Nobody.", false).unwrap();
+        let rows = store.load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "Ship it Friday.");
+        assert_eq!(rows[0].date, at(1.0));
+        assert_eq!(store.audio_path(&rows[0]), Some(sound));
+    }
+
+    #[test]
+    fn a_take_with_neither_words_nor_sound_is_an_error_and_no_row() {
+        let (directory, store) = store();
+        let missing = directory.path().join("missing.wav");
+        assert!(store
+            .record("", Some(&missing), KEEP_ALL, at(1.0), "a".into())
+            .is_err());
+        assert!(store.load().is_empty());
     }
 
     /// "Keep dictations: Forever" keeps every one, with its audio. The fixed

@@ -39,8 +39,12 @@ pub enum Outcome {
     /// Carries nothing, for the same reason `Inserted` does: the words stay
     /// with the dictation service, and the block asks for them there.
     WordsWait,
-    /// Something failed, in words a person can act on.
+    /// The words could not be recognized. The sound is in History, to be
+    /// tried again. The reason is a technical one.
     Failed(String),
+    /// The same, where History keeps nothing or could not be written: the
+    /// take is held in memory until the person tries it again or Ramble closes.
+    FailedHeld(String),
 }
 
 /// Why a take did not start.

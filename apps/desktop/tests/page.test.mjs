@@ -110,6 +110,28 @@ test("nothing is deleted at the first press", { skip }, async () => {
   await page.context().close();
 });
 
+test("a dictation that failed can be tried again until it has words", { skip }, async () => {
+  const page = await open("model=ready&failed=again");
+  await page.click("#nav-history");
+  const row = page.locator("#view-history .history > li").first();
+  assert.equal(await row.locator(".said").textContent(), "Nothing recognized");
+  assert.equal(await row.locator("[data-does=copy], [data-does=shape]").count(), 0, "there are no words to copy or shape");
+  await row.locator("[data-does=again]").click();
+  await page.waitForSelector("#history-problem:not([hidden])");
+  assert.equal((await page.textContent("#history-problem")).trim(), "Still nothing recognized.");
+  assert.equal(await row.locator("[data-does=again]").count(), 1, "its sound is still there");
+  await page.context().close();
+
+  const never = await open("model=ready&failed=1&never=1");
+  await never.click("#nav-history");
+  const held = never.locator("#view-history .history > li").first();
+  assert.equal(await held.locator(".until").textContent(), "Here only until you quit Ramble.");
+  await held.locator("[data-does=again]").click();
+  await never.waitForFunction(() => !document.querySelector("#view-history .is-wordless"));
+  assert.match(await held.locator(".said").textContent(), /Thursday/);
+  await never.context().close();
+});
+
 test("a copy that fails is said", { skip }, async () => {
   const page = await open("model=ready&broken=1");
   await page.click("#nav-history");

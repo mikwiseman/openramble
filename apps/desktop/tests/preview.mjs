@@ -24,6 +24,8 @@
 //             &empty=1               no history yet
 //             &window=20             Continue's window closes in 20 seconds
 //             &never=1               a History that keeps nothing
+//             &failed=1              a dictation that came to no words (again:
+//                                    trying it again hears nothing either)
 //             &othervoice=1          Voice Lock holds a take recorded here
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
@@ -42,8 +44,8 @@
 //                                    rightAlt, rightShift, leftControl
 //   /take.html?block=recording       starting, recording, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
-//                                    failed, nothingToInsert, truncated,
-//                                    noMicrophone, microphonePermission,
+//                                    failed, failedHeld, nothingToInsert,
+//                                    truncated, noMicrophone, microphonePermission,
 //                                    waiting, waitingCopied, waitingUnkept
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
@@ -137,6 +139,9 @@ function standIn(languages, tables, manifestTotalBytes) {
     { id: "take-2", at: nowUnix - 1400, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false, flags: [] },
     { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
+  if (asked.has("failed")) {
+    history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: false, flags: [], hasAudio: true, held: asked.has("never") });
+  }
   if (asked.has("empty")) history = [];
   for (let at = 0; at < Number(asked.get("many")); at++) {
     history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.`, voiceLockSuppressed: false, flags: [] });
@@ -464,6 +469,12 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     library_level: voice,
     dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
+    // `&failed=again` still hears nothing.
+    retry_dictation: async ({ id }) => {
+      await new Promise((done) => setTimeout(done, 300));
+      if (asked.get("failed") === "again") throw { id: "history.stillNothing" };
+      history = history.map((row) => (row.id === id ? { ...row, text: "Let’s move the call to Thursday." } : row));
+    },
     copy_history_text: () => refused("error.copy", "the clipboard is in use by another application"),
     delete_history_entry: ({ id }) => {
       refused("error.delete", "Access is denied. (os error 5)");

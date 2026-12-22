@@ -295,7 +295,7 @@ fn report(outcome: &Outcome) {
         Outcome::Truncated => {
             eprintln!("The recording reached the ten-minute limit and was cut short.")
         }
-        Outcome::Failed(error) => eprintln!("{error}"),
+        Outcome::Failed(error) | Outcome::FailedHeld(error) => eprintln!("{error}"),
     }
 }
 

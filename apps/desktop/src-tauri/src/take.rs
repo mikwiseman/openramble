@@ -133,9 +133,12 @@ pub enum Ending {
     Kept,
     /// Voice Lock judged the dictation to be another voice. Nothing was typed.
     VoiceLocked,
-    /// The dictation failed, and neither its words nor its sound are kept.
-    /// History has no row that could be recognized again later.
+    /// The dictation failed. Its sound is in History, and is recognized again
+    /// when the person asks or when Ramble next opens.
     Failed,
+    /// The dictation failed where History keeps nothing. It is in the list
+    /// all the same, but only until Ramble closes.
+    FailedHeld,
     /// Cleanup took every word back, and History keeps nothing.
     NothingToInsert,
     /// The recording reached the ten-minute limit and typed what was heard.
@@ -154,7 +157,8 @@ impl Ending {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
             Ending::Kept | Ending::NothingToInsert => Duration::from_millis(1_500),
-            Ending::VoiceLocked | Ending::Failed | Ending::Truncated => Duration::from_secs(4),
+            Ending::VoiceLocked | Ending::Truncated => Duration::from_secs(4),
+            Ending::Failed | Ending::FailedHeld => Duration::from_secs(6),
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
@@ -244,6 +248,9 @@ impl Block {
             Outcome::Failed(_) => Block::Ending {
                 ending: Ending::Failed,
             },
+            Outcome::FailedHeld(_) => Block::Ending {
+                ending: Ending::FailedHeld,
+            },
             Outcome::Inserted | Outcome::DroppedSilently | Outcome::WordsWait => Block::Hidden,
         }
     }
@@ -326,6 +333,7 @@ impl Phase {
                 | Ending::Kept
                 | Ending::VoiceLocked
                 | Ending::Failed
+                | Ending::FailedHeld
                 | Ending::NothingToInsert
                 | Ending::Truncated => Phase::Idle,
             },
@@ -497,6 +505,7 @@ mod tests {
             Ending::Kept,
             Ending::VoiceLocked,
             Ending::Failed,
+            Ending::FailedHeld,
             Ending::NothingToInsert,
             Ending::Truncated,
             Ending::NoMicrophone,
@@ -509,6 +518,7 @@ mod tests {
                 | Ending::Kept
                 | Ending::VoiceLocked
                 | Ending::Failed
+                | Ending::FailedHeld
                 | Ending::NothingToInsert
                 | Ending::Truncated
                 | Ending::NoMicrophone
@@ -586,6 +596,7 @@ mod tests {
             Ending::Kept,
             Ending::VoiceLocked,
             Ending::Failed,
+            Ending::FailedHeld,
             Ending::NothingToInsert,
             Ending::Truncated,
             Ending::NoMicrophone,
@@ -597,7 +608,7 @@ mod tests {
                 "{ending:?} can be read"
             );
             assert!(
-                after <= Duration::from_secs(4),
+                after <= Duration::from_secs(6),
                 "{ending:?} is not in the way"
             );
         }
@@ -681,6 +692,12 @@ mod tests {
             Block::after(&Outcome::Failed("model crashed".into()), None, key),
             Block::Ending {
                 ending: Ending::Failed
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::FailedHeld("model crashed".into()), None, key),
+            Block::Ending {
+                ending: Ending::FailedHeld
             }
         );
         // A paste that landed leaves no banner.

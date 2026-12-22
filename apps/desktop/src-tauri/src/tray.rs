@@ -61,7 +61,7 @@ impl TrayMemory {
                 ending: Ending::NoMicrophone,
             } => self.microphone_missing = true,
             Block::Ending {
-                ending: Ending::Failed,
+                ending: Ending::Failed | Ending::FailedHeld,
             } => self.last_failed = true,
             Block::Ending {
                 ending: Ending::Pasted | Ending::Copied | Ending::Kept | Ending::NothingToInsert,

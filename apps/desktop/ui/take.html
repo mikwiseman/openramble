@@ -316,7 +316,7 @@
         mark = next;
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed"]);
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "failedHeld"]);
       function drawEnding({ ending }) {
         mark = "";
         if (ending === "nothingToInsert") {
