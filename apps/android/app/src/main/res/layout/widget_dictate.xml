@@ -6,8 +6,8 @@
     android:background="@drawable/widget_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="10dp">
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="4dp">
 
     <!-- Red record dot: the one primary control, matching the Stage. -->
     <ImageView
@@ -17,33 +17,44 @@
         android:background="@drawable/widget_record_dot"
         android:importantForAccessibility="no" />
 
+    <!-- The two lines meet a little under the middle and grow smaller before they are cut. -->
     <LinearLayout
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/widget_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="4"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeMinTextSize="7dp"
+            android:autoSizeTextType="uniform"
             android:ellipsize="end"
             android:fontFamily="@font/onest_medium"
+            android:gravity="bottom|start"
             android:maxLines="1"
             android:text="@string/tile_label"
-            android:textColor="@color/paper_ink"
-            android:textSize="16sp" />
+            android:textAlignment="viewStart"
+            android:textColor="@color/paper_ink" />
 
         <TextView
             android:id="@+id/widget_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="3"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="7dp"
+            android:autoSizeTextType="uniform"
             android:ellipsize="end"
             android:fontFamily="@font/onest_regular"
+            android:gravity="top|start"
             android:maxLines="1"
             android:text="@string/app_name"
-            android:textColor="@color/paper_grey"
-            android:textSize="12sp" />
+            android:textAlignment="viewStart"
+            android:textColor="@color/paper_grey" />
     </LinearLayout>
 </LinearLayout>
