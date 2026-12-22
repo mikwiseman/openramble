@@ -265,21 +265,22 @@ private fun HomeBar(
 ) {
     val voiceLockName = stringResource(R.string.settings_voice_lock)
     BarRow {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .height(48.dp)
-                .floatingGlass(CircleShape)
-                .clip(CircleShape)
-                .clickable(role = Role.Button) {
-                    if (knowsVoice) dictation.settings.setVoiceLockEnabled(!onlyMe) else onOpenVoiceLockTeaching()
-                }
-                .semantics { contentDescription = voiceLockName }
-                .padding(horizontal = 16.dp),
-        ) {
-            WhoIsHeard(onlyMe)
+        Box(Modifier.weight(1f).padding(end = 8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(48.dp)
+                    .floatingGlass(CircleShape)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) {
+                        if (knowsVoice) dictation.settings.setVoiceLockEnabled(!onlyMe) else onOpenVoiceLockTeaching()
+                    }
+                    .semantics { contentDescription = voiceLockName }
+                    .padding(horizontal = 16.dp),
+            ) {
+                WhoIsHeard(onlyMe)
+            }
         }
-        Spacer(Modifier.weight(1f))
         if (canPeek) {
             CircleActionButton(
                 iconRes = if (peeking) R.drawable.bs_il_eye_off else R.drawable.bs_il_eye,
@@ -395,11 +396,10 @@ private fun WhoIsHeard(onlyMe: Boolean) {
             tint = palette.ink,
             modifier = Modifier.size(18.dp),
         )
-        Text(
+        FittingText(
             text = stringResource(if (onlyMe) R.string.stage_only_me else R.string.stage_everyone),
             style = Bauspiel.Typography.smallLabel.textStyle(),
             color = palette.ink,
-            maxLines = 1,
         )
     }
 }
@@ -629,6 +629,7 @@ private fun Dock(
             }
             RecordBlock(
                 recording = ui.isRecording && !ui.paused,
+                paused = ui.paused,
                 onClick = { if (ui.paused) dictation.resumeRecording() else onToggleRecord() },
                 onHoldRelease = dictation::pauseRecording,
             )

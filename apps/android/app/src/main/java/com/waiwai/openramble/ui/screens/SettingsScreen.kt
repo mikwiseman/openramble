@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -611,7 +612,10 @@ private fun NavRow(
     ) {
         Beside(
             modifier = Modifier.weight(1f).padding(end = 8.dp),
-            words = { Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink) },
+            words = {
+                // A word wider than the row gets a hyphen, such as the Russian one for privacy in large text.
+                Text(title, style = Bauspiel.Typography.body.textStyle().copy(hyphens = Hyphens.Auto), color = palette.ink)
+            },
         ) {
             if (trailing != null) {
                 Text(text = trailing, style = Bauspiel.Typography.meta.textStyle(), color = palette.grey)

@@ -50,6 +50,7 @@ import com.waiwai.openramble.model.VoiceLockTeachingFeedback
 import com.waiwai.openramble.model.VoiceLockTeachingPhase
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.Reeds
@@ -242,10 +243,11 @@ fun VoiceLockTeachingScreen(
                 }
                 isListening -> {
                     val secs = teaching.enrolledSeconds.toInt().coerceIn(0, 12)
-                    Text(
+                    FittingText(
                         text = stringResource(R.string.teach_counter, secs),
                         style = Bauspiel.Typography.label.textStyle(),
                         color = palette.ink,
+                        modifier = Modifier.padding(horizontal = 14.dp),
                     )
                 }
                 !dictation.voiceLockModelReady && onDownloadSpeakerModel != null -> {

@@ -140,6 +140,8 @@ fun VoiceNoteSheet(
 
             Box(
                 modifier = Modifier
+                    // The buttons under it keep their height, whatever the size of the text.
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
                     .heightIn(min = 100.dp, max = 340.dp)
                     .verticalScroll(rememberScrollState()),

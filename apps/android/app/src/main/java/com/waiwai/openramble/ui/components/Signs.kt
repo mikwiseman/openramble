@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.Notice
@@ -189,6 +190,7 @@ fun NoticeCapsule(
                     text = labelCase(actionLabel),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = palette.ink,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(palette.page)

@@ -140,9 +140,10 @@ fun FittingText(
     style = style.copy(color = color, textAlign = textAlign),
     maxLines = lines,
     softWrap = lines > 1,
-    overflow = TextOverflow.Ellipsis,
+    // With an ellipsis the letters always shrink to the smallest size (Compose 1.8).
+    overflow = TextOverflow.Clip,
     // An em grows with the letters, so the line height has to follow them.
-    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.45f, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.4f, maxFontSize = style.fontSize, stepSize = 0.5.sp),
     modifier = modifier,
 )
 
@@ -250,12 +251,14 @@ private fun PaperButton(
             .background(bg, CircleShape)
             .padding(horizontal = padding, vertical = 6.dp),
     ) {
-        Text(
-            text = labelCase(text),
-            style = Bauspiel.Typography.label.textStyle(),
-            color = fg,
-            textAlign = TextAlign.Center,
-        )
+        val label = labelCase(text)
+        val letters = Bauspiel.Typography.label.textStyle()
+        // One word stays whole; more of them may take a second line.
+        if (label.any(Char::isWhitespace)) {
+            Text(text = label, style = letters, color = fg, textAlign = TextAlign.Center)
+        } else {
+            FittingText(text = label, style = letters, color = fg)
+        }
     }
 }
 
@@ -351,11 +354,18 @@ fun CircleActionButton(
 @Composable
 fun RecordBlock(
     recording: Boolean,
+    paused: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onHoldRelease: (() -> Unit)? = null,
 ) {
-    val description = stringResource(if (recording) R.string.record_stop else R.string.record_start)
+    val description = stringResource(
+        when {
+            recording -> R.string.record_stop
+            paused -> R.string.action_continue
+            else -> R.string.record_start
+        },
+    )
     val haptics = LocalHapticFeedback.current
     val action by rememberUpdatedState(onClick)
     val release by rememberUpdatedState(onHoldRelease)
