@@ -23,6 +23,8 @@ final class TakeStore {
     /// written again, and take no part in what the person is doing now.
     private(set) var found: Set<Take.ID> = []
 
+    private static let asidePrefix = "takes-unreadable-"
+
     let root: URL
     private let indexURL: URL
     let audioFolder: URL
@@ -152,6 +154,11 @@ final class TakeStore {
     func deleteAll() {
         if isUnread { load() }
         for take in takes { removeFiles(for: take) }
+        // A damaged list that was set aside holds the same words.
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        where name.hasPrefix(Self.asidePrefix) {
+            try? FileManager.default.removeItem(at: root.appending(path: name))
+        }
         takes = []
         save()
     }
@@ -225,7 +232,7 @@ final class TakeStore {
             // anything is written over it.
             // What can still be read in it stays, and every sound it no longer
             // names is written again.
-            let aside = root.appending(path: "takes-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
+            let aside = root.appending(path: "\(Self.asidePrefix)\(Int(Date.now.timeIntervalSince1970)).json")
             isUnread = (try? FileManager.default.copyItem(at: indexURL, to: aside)) == nil
             if !isUnread {
                 join((try? JSONDecoder.takes.decode([Readable].self, from: data))?.compactMap(\.take) ?? [])

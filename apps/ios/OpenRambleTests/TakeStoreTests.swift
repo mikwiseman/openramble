@@ -58,6 +58,10 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertNotNil(store.saveFailure, "the person is told")
         let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
         XCTAssertTrue(names.contains { $0.hasPrefix("takes-unreadable-") }, "the old index is kept for recovery")
+
+        store.deleteAll()
+        let left = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        XCTAssertFalse(left.contains { $0.hasPrefix("takes-unreadable-") }, "it holds the words of what is deleted")
     }
 
     func testADamagedListKeepsWhatItStillSaysAndTheSoundOfTheRest() async throws {
