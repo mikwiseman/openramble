@@ -524,7 +524,18 @@ public struct AppPaths: Sendable {
         }
 
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        Self.returnToBackup(directory)
         return directory
+    }
+
+    /// Versions 0.64 and 0.65 marked this whole folder as not for backups, and
+    /// so Time Machine left History and the recordings out.
+    private static func returnToBackup(_ directory: URL) {
+        var folder = directory
+        guard (try? folder.resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup == true else { return }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = false
+        try? folder.setResourceValues(values)
     }
 
     public func models() throws -> URL {
