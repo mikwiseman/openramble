@@ -1495,5 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Prima completa il download di Ramble Voice in Impostazioni → Info (pacchetto voci da 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Scarica l'ebraico in Impostazioni, nella sezione Info. Quando la tastiera del Mac è impostata sull'ebraico, Ramble ascolta automaticamente in ebraico e torna al modello principale quando cambi tastiera.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "In Impostazioni, nella sezione Integrazioni, installa lo strumento da riga di comando per trascrivere file audio in testo semplice, JSON con i tempi delle parole o sottotitoli SRT e VTT, oppure usa --diarize per distinguere le voci.";
-"New microphones" = "Nuovi microfoni";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock impara da solo un nuovo microfono durante la dettatura.";
+"Every microphone" = "Ogni microfono";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Insegna la tua voce a Ramble una volta sola. Voice Lock la riconosce su ogni microfono.";

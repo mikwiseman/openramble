@@ -47,6 +47,8 @@ enum WatchAnswer: Equatable, Sendable {
     case words(UUID, String)
     /// It was heard to the end, and there is nothing to read.
     case noWords(UUID)
+    /// Voice Lock heard somebody else.
+    case notYourVoice(UUID)
 
     /// More than anyone reads on a wrist, and far less than the system allows
     /// in one message. The iPhone has all of it.
@@ -54,7 +56,7 @@ enum WatchAnswer: Equatable, Sendable {
 
     var id: UUID {
         switch self {
-        case let .kept(id, _), let .words(id, _), let .noWords(id): id
+        case let .kept(id, _), let .words(id, _), let .noWords(id), let .notYourVoice(id): id
         }
     }
 
@@ -65,13 +67,15 @@ enum WatchAnswer: Equatable, Sendable {
             ["id": id.uuidString,
              "words": text.count > Self.longestText ? text.prefix(Self.longestText) + "…" : text]
         case let .noWords(id): ["id": id.uuidString, "words": ""]
+        case let .notYourVoice(id): ["id": id.uuidString, "words": "", "voice": false]
         }
     }
 
     init?(userInfo: [String: Any]) {
         guard let id = (userInfo["id"] as? String).flatMap(UUID.init(uuidString:)) else { return nil }
         if let text = userInfo["words"] as? String {
-            self = text.isEmpty ? .noWords(id) : .words(id, text)
+            self = !text.isEmpty ? .words(id, text)
+                : userInfo["voice"] as? Bool == false ? .notYourVoice(id) : .noWords(id)
         } else if let writing = userInfo["kept"] as? Bool {
             self = .kept(id, writing: writing)
         } else {

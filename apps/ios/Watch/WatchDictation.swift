@@ -15,6 +15,7 @@ final class WatchDictation {
         case kept(writing: Bool)
         case words(String)
         case noWords
+        case notYourVoice
         case notAllowed
         case didNotStart
     }
@@ -34,6 +35,9 @@ final class WatchDictation {
     /// The clip this page tells about: the last one recorded here.
     @ObservationIgnored private var shown: UUID?
     @ObservationIgnored private var starting = false
+    @ObservationIgnored private var started = Date.now
+    /// As on the iPhone.
+    private static let shortest: TimeInterval = 0.5
 
     init() {
         shelf = try? WatchShelf.standard()
@@ -59,6 +63,7 @@ final class WatchDictation {
         case "kept": stage = .kept(writing: false)
         case "words": stage = .words(words)
         case "noWords": stage = .noWords
+        case "notYourVoice": stage = .notYourVoice
         case "notAllowed": stage = .notAllowed
         case "didNotStart": stage = .didNotStart
         case "ready": picturedWaiting = Int(words)
@@ -83,6 +88,7 @@ final class WatchDictation {
         starting = true
         defer { starting = false }
         guard let shelf else { return fail(.didNotStart) }
+        // Named before the microphone opens, timed from when it is open.
         let clip = WatchClip()
         do {
             try await recorder.start(to: shelf.url(of: clip))
@@ -93,14 +99,22 @@ final class WatchDictation {
         }
         recording = clip
         shown = clip.id
-        stage = .listening(since: clip.recordedAt)
+        started = .now
+        stage = .listening(since: started)
         WKInterfaceDevice.current().play(.start)
     }
 
     func stop() {
-        guard isListening else { return }
+        guard isListening, let shelf, let clip = recording else { return }
         recorder.stop()
         recording = nil
+        // Two taps by mistake: there is nothing in it, and nothing to wait for.
+        guard Date.now.timeIntervalSince(started) >= Self.shortest else {
+            try? FileManager.default.removeItem(at: shelf.url(of: clip))
+            stage = .ready
+            WKInterfaceDevice.current().play(.stop)
+            return
+        }
         stage = .waiting
         WKInterfaceDevice.current().play(.stop)
         sendWaiting()
@@ -143,6 +157,8 @@ final class WatchDictation {
             WKInterfaceDevice.current().play(.success)
         case .noWords:
             stage = .noWords
+        case .notYourVoice:
+            stage = .notYourVoice
         }
     }
 }

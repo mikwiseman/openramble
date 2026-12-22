@@ -1495,5 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Pirmiausia užbaikite Ramble Voice atsisiuntimą: Nustatymai → Apie (14 MB kalbėtojų paketas).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Apie“. Kai Mac klaviatūra perjungta į hebrajų, Ramble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Nustatymų skiltyje „Integracijos“ įdiekite komandų eilutės įrankį, kad galėtumėte transkribuoti garso failus į paprastą tekstą, JSON su žodžių laiko žymomis, SRT ar VTT subtitrus, arba paleiskite su --diarize, kad būtų pažymėti kalbėtojai.";
-"New microphones" = "Nauji mikrofonai";
-"Voice Lock learns a new microphone by itself, during dictation." = "Diktuojant Voice Lock pats išmoksta naują mikrofoną.";
+"Every microphone" = "Kiekvienas mikrofonas";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Išmokyk Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną.";

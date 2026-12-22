@@ -189,8 +189,8 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "mic",
-                    title: L10n.tr("New microphones"),
-                    detail: L10n.tr("Voice Lock learns a new microphone by itself, during dictation.")
+                    title: L10n.tr("Every microphone"),
+                    detail: L10n.tr("Teach your voice once. Voice Lock knows it on every microphone.")
                 )
             }
         }

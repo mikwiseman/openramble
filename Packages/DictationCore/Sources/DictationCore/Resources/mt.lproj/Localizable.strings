@@ -1495,5 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "L-ewwel lesti t-tniżżil ta' Ramble Voice fl-Issettjar → Dwar (pakkett ta' 14 MB għall-kelliema).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Niżżel l-Ebrajk fl-Issettjar, taħt “Dwar”. Meta t-tastiera tal-Mac tkun fuq l-Ebrajk, Ramble awtomatikament jisma' bl-Ebrajk, u jerġa' lura meta tibdel it-tastiera.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Fl-Issettjar, taħt “Integrazzjonijiet”, installa l-għodda tal-linja tal-kmand biex tittraskrivi fajls tal-awdjo f'test sempliċi, JSON bil-ħin ta' kull kelma, sottotitli SRT jew VTT, jew ħaddem --diarize għall-ismijiet tal-kelliema.";
-"New microphones" = "Mikrofoni ġodda";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock jitgħallem mikrofonu ġdid waħdu waqt id-dettatura.";
+"Every microphone" = "Kull mikrofonu";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Għallem leħnek lil Ramble darba biss. Voice Lock jagħrfu fuq kull mikrofonu.";

@@ -26,10 +26,8 @@ struct WalkModeView: View {
             .accessibilityHint("Mark this moment")
             .sensoryFeedback(.impact(weight: .heavy), trigger: dictation.flagDroppedCount)
             block(Text("Done"), symbol: "checkmark", leads: !dictation.isPaused) {
-                Task {
-                    await dictation.finish()
-                    dismiss()
-                }
+                // The page leaves when the microphone is off.
+                Task { await dictation.finish() }
             }
             .accessibilityHint("Stops listening and writes your words.")
         }

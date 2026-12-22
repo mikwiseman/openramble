@@ -16,26 +16,18 @@ final class VoiceLockReferenceTests: XCTestCase {
         Dictionary(uniqueKeysWithValues: list.map { (VoiceLockProfileStore.deviceKey(for: $0.enrolledDeviceUID), $0) })
     }
 
-    private let clean = VoiceLockAudioStats(
-        rmsDBFS: -24, voicingRatio: 0.95, spectralFlatness: 0.05, voicedSeconds: 4
-    )
-
-    func testTheVoiceTaughtHereComesFirst() throws {
+    func testTheVoiceTaughtHereComesFirst() {
         let known = profiles(profile("built-in", seconds: 12), profile("headset", seconds: 14, updated: 9))
-        let reference = try XCTUnwrap(VoiceLockReference.choose(from: known, key: "built-in"))
-        XCTAssertEqual(reference.profile.enrolledDeviceUID, "built-in")
-        XCTAssertFalse(reference.isFromAnotherMicrophone)
+        XCTAssertEqual(VoiceLockReference.choose(from: known, key: "built-in")?.enrolledDeviceUID, "built-in")
     }
 
-    func testAnUnknownMicrophoneUsesTheLatestVoiceKnownElsewhere() throws {
+    func testAnUnknownMicrophoneUsesTheVoiceTaughtLast() {
         let known = profiles(
             profile("built-in", seconds: 12, updated: 1), profile("headset", seconds: 12, updated: 5),
             profile("camera", seconds: 4, updated: 9)
         )
         for key in ["studio", "camera", VoiceLockProfileStore.defaultDeviceKey] {
-            let reference = try XCTUnwrap(VoiceLockReference.choose(from: known, key: key))
-            XCTAssertEqual(reference.profile.enrolledDeviceUID, "headset", key)
-            XCTAssertTrue(reference.isFromAnotherMicrophone, key)
+            XCTAssertEqual(VoiceLockReference.choose(from: known, key: key)?.enrolledDeviceUID, "headset", key)
         }
     }
 
@@ -44,24 +36,16 @@ final class VoiceLockReferenceTests: XCTestCase {
         XCTAssertNil(VoiceLockReference.choose(from: profiles(profile("built-in", seconds: 11)), key: "built-in"))
     }
 
-    /// Measured on 189 speakers over four microphones: 40 % of a person's own
-    /// takes reach this, and 0.5 % of somebody else's.
-    func testOnlyAClearMatchTeachesTheNewMicrophone() {
-        let elsewhere = VoiceLockReference(profile: profile("built-in", seconds: 12), isFromAnotherMicrophone: true)
-        let here = VoiceLockReference(profile: profile("built-in", seconds: 12), isFromAnotherMicrophone: false)
-        let gate = VoiceLockGate()
-        let matched = VoiceLockWordFilterResult.passThrough(.speakerMatched)
-        XCTAssertTrue(elsewhere.teaches("headset", matched, likeness: 0.50, stats: clean, gate: gate))
-        XCTAssertFalse(elsewhere.teaches("headset", matched, likeness: 0.49, stats: clean, gate: gate))
-        XCTAssertFalse(elsewhere.teaches("headset", matched, likeness: nil, stats: clean, gate: gate))
-        XCTAssertFalse(elsewhere.teaches("headset", matched, likeness: .nan, stats: clean, gate: gate))
-        XCTAssertFalse(elsewhere.teaches("headset", .keepSubset(keptIndices: [0]), likeness: 0.9, stats: clean, gate: gate))
-        XCTAssertFalse(elsewhere.teaches("headset", .passThrough(.tooShort), likeness: 0.9, stats: clean, gate: gate))
-        XCTAssertFalse(elsewhere.teaches(nil, matched, likeness: 0.9, stats: clean, gate: gate), "which microphone?")
-        XCTAssertFalse(here.teaches("built-in", matched, likeness: 0.9, stats: clean, gate: gate))
-        let short = VoiceLockAudioStats(
-            rmsDBFS: -24, voicingRatio: 0.95, spectralFlatness: 0.05, voicedSeconds: 0.8
-        )
-        XCTAssertFalse(elsewhere.teaches("headset", matched, likeness: 0.9, stats: short, gate: gate))
+    /// "Teach again" replaces the voice everywhere: the Mac may have a new owner,
+    /// and an old voice must not stay behind on a microphone that is unplugged.
+    func testAVoiceTaughtAgainIsTheOnlyOneLeft() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "voice-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = VoiceLockProfileStore(fileURL: folder.appending(path: "voice.json"))
+        try store.save(profile("built-in", seconds: 12, updated: 1))
+        try store.save(profile("headset", seconds: 14, updated: 2))
+        try store.replaceAll(with: profile("camera", seconds: 13, updated: 3))
+        XCTAssertEqual(Set(store.loadAll().keys), ["camera"])
+        XCTAssertEqual(store.load()?.enrolledSeconds, 13)
     }
 }

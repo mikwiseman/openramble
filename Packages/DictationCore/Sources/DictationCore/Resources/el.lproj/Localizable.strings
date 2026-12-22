@@ -1495,5 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Ολοκληρώστε πρώτα τη λήψη του Ramble Voice στις Ρυθμίσεις → Πληροφορίες (πακέτο ομιλητών 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Κάντε λήψη των εβραϊκών στις Ρυθμίσεις, στην ενότητα Πληροφορίες. Όταν το πληκτρολόγιο του Mac είναι ρυθμισμένο στα εβραϊκά, το Ramble ακούει αυτόματα στα εβραϊκά και επιστρέφει όταν αλλάζετε πληκτρολόγιο.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις, εγκαταστήστε το εργαλείο γραμμής εντολών για να απομαγνητοφωνείτε αρχεία ήχου σε απλό κείμενο, JSON με χρονικές σημάνσεις λέξεων ή υπότιτλους SRT και VTT, ή εκτελέστε --diarize για ετικέτες ομιλητών.";
-"New microphones" = "Νέα μικρόφωνα";
-"Voice Lock learns a new microphone by itself, during dictation." = "Το Voice Lock μαθαίνει μόνο του ένα νέο μικρόφωνο κατά την υπαγόρευση.";
+"Every microphone" = "Κάθε μικρόφωνο";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Δίδαξε τη φωνή σου μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο.";

@@ -144,7 +144,7 @@ final class TakeStore {
     @discardableResult
     func prune(olderThan maxAge: TimeInterval, now: Date = .now) -> Set<Take.ID> {
         let cutoff = now.addingTimeInterval(-maxAge)
-        let expired = takes.filter { $0.state != .writing && $0.recordedAt < cutoff }
+        let expired = takes.filter { $0.state != .writing && ($0.countsFrom ?? $0.recordedAt) < cutoff }
         guard !expired.isEmpty else { return [] }
         let expiredIDs = Set(expired.map(\.id))
         for take in expired { removeFiles(for: take) }
