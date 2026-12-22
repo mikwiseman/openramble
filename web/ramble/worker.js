@@ -131,12 +131,14 @@ const jobs = {
   },
 };
 
-/** Ends the threads, lets the engine's memory go and closes the desk: the page is being left. */
+/**
+ * Ends the threads and lets the engine's memory go: the page is being left. The
+ * desk does not close itself: Chromium then keeps an engine now and again.
+ */
 function leave({ left }) {
   engine?.PThread.terminateAllThreads();
-  engine = desk = null;
+  engine = null;
   Atomics.store(left, 0, 1);
-  close();
 }
 
 async function work(data) {

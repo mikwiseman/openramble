@@ -593,7 +593,6 @@ pick.onchange = () => {
 function leave() {
   const left = new Int32Array(new SharedArrayBuffer(4));
   desk.postMessage({ job: "leave", left });
-  desk = null;
   return left;
 }
 addEventListener("beforeunload", (event) => {
@@ -601,8 +600,13 @@ addEventListener("beforeunload", (event) => {
   // A window that keeps no files has the model nowhere else.
   if (!desk || stage !== "ready" || !lasting) return;
   leave();
+  const old = desk;
+  desk = null;
   // Whoever stops the browser on its way stays here.
-  setTimeout(bring, 3000);
+  setTimeout(() => {
+    old.terminate();
+    bring();
+  }, 3000);
 });
 // What was still busy has this moment, and none once this handler returns.
 addEventListener("pagehide", () => {
