@@ -22,6 +22,7 @@ path = "src/bin/uniffi-bindgen.rs"
 ramble-core = { path = "../ramble-core" }
 ramble-history = { path = "../ramble-history" }
 ramble-model = { path = "../ramble-model" }
+ramble-page = { path = "../ramble-page" }
 ramble-sync = { path = "../ramble-sync" }
 ramble-text = { path = "../ramble-text" }
 getrandom = "0.3"

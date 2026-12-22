@@ -285,6 +285,16 @@ of them comes under these terms:
 > NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 > SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+The sound inside a recording's page (**Make a page** on Windows and Linux) is
+packed with [Opus](https://opus-codec.org) 1.6.1, built by the crates `opus` 0.4.0
+(MIT or Apache 2.0) and `opusic-sys` 0.7.9 (BSD 3-Clause). Opus: Copyright
+2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B.
+Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo,
+Mozilla, Amazon. It comes under the same three conditions and the same
+disclaimer as above, where the names that may not be used are those of Internet
+Society, IETF or IETF Trust, and of its contributors. It is subject to the
+royalty-free patent licences listed at <https://opus-codec.org/license/>.
+
 All platforms (Apple silicon Macs on Metal, Intel Macs, iPhone, Windows, Linux
 and the Linux server) recognize speech with OpenRamble's own engine in
 `engine/`. It follows transcribe.cpp and ggml closely in the places

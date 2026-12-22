@@ -565,7 +565,7 @@
       .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .history .acts {
-        grid-column: 2; grid-row: 1; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
+        grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
@@ -1695,6 +1695,8 @@
       let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
       let meetingStartedAtMs = 0;
       let meetingProblem = null;
+      /** The recording a page was last made of, and why it could not be. */
+      let pageNews = null;
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
@@ -3270,6 +3272,7 @@
         head.className = "meeting-head";
         head.setAttribute("aria-expanded", String(isOpen));
         head.addEventListener("click", async () => {
+          pageNews = null;
           if (openMeetingId === row.id) {
             openMeetingId = null;
             openMeetingTranscript = null;
@@ -3348,6 +3351,24 @@
           }, copiedHold());
         });
 
+        const page = toolButton("share", say.say("page.make"));
+        // An open recording has room for the words.
+        if (isOpen) {
+          page.className = "btn content";
+          page.append(say.label("page.make"));
+        }
+        page.addEventListener("click", async () => {
+          page.disabled = true;
+          try {
+            const day = say.day(new Date(begun(row) * 1000), "long"), rest = [say.time(begun(row)), say.minutes(row.duration / 60)].join(" · ");
+            await invoke("make_recording_page", { id: row.id, title: row.title || day, when: row.title ? `${day}, ${rest}` : rest });
+            pageNews = { id: row.id };
+          } catch (problem) {
+            pageNews = { id: row.id, problem };
+          }
+          refreshMeetings();
+        });
+
         const remove = toolButton("delete", say.say("meetings.delete"));
         remove.addEventListener("click", async () => {
           try {
@@ -3365,8 +3386,17 @@
 
         const actions = document.createElement("span");
         actions.className = "acts";
-        actions.append(copy, remove);
+        actions.append(copy, page, remove);
         item.append(head, actions);
+        if (pageNews?.id === row.id) {
+          const news = document.createElement("p"), sign = document.createElement("i");
+          news.className = "state";
+          news.setAttribute("role", "status");
+          sign.className = `sg ${pageNews.problem ? "need" : "done"}`;
+          sign.setAttribute("aria-hidden", "true");
+          news.append(sign, pageNews.problem ? line(pageNews.problem) : say.say("page.saved"));
+          item.append(news);
+        }
 
         if (isOpen && openMeetingTranscript) {
           const panel = document.createElement("div");

@@ -10,7 +10,9 @@ pub mod aligner;
 pub mod capture;
 pub mod echo;
 pub mod format;
+pub mod page;
 pub mod planner;
+pub mod sound;
 pub mod store;
 pub mod transcribe;
 pub mod writer;
@@ -24,7 +26,7 @@ use format::{
 };
 use serde::Serialize;
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 use store::{default_recordings_root, MeetingStore};
@@ -342,6 +344,47 @@ impl MeetingService {
         })
     }
 
+    /// Makes one page of a recording, with its words and its sound, and saves it
+    /// into `folder`. `title` and `when` are what stands at its head.
+    pub fn make_page(
+        &self,
+        id: &str,
+        title: &str,
+        when: &str,
+        folder: &Path,
+    ) -> Result<PathBuf, String> {
+        if !is_valid_uuid(id) {
+            return Err("Invalid recording identifier.".into());
+        }
+        let meta = self
+            .store
+            .metadata(id)
+            .ok_or_else(|| "Recording not found.".to_string())?;
+        let transcript = self.store.transcript(id).unwrap_or_default();
+        let peaks = self
+            .store
+            .peaks_path(id)
+            .and_then(|path| std::fs::read(path).ok())
+            .unwrap_or_default();
+        let sound = self
+            .store
+            .audio_path(id)
+            .map(|path| sound::compress(&path))
+            .transpose()
+            .map_err(|error| error.to_string())?;
+        let head = [title.to_owned(), when.to_owned()];
+        let page = page::page_of(
+            &meta,
+            &transcript,
+            &peaks,
+            sound.is_some(),
+            head,
+            &self.words,
+        );
+        page::save(folder, title, &page.with(&sound.unwrap_or_default()))
+            .map_err(|error| error.to_string())
+    }
+
     /// Permanently delete a published recording directory.
     pub fn delete(&self, id: &str) -> Result<(), String> {
         self.store.delete(id).map_err(|e| e.to_string())
@@ -486,6 +529,30 @@ mod tests {
         service.words.choose("ru").unwrap();
         let russian = service.get_transcript(&id).unwrap().plain_text;
         assert!(russian.contains("Вы: Testing You channel."), "{russian}");
+
+        // One page with the words and the sound, never over another file.
+        let folder = dir.join("downloads");
+        std::fs::create_dir_all(&folder).unwrap();
+        let first = service
+            .make_page(&id, "Созвон: пятница", "14:00", &folder)
+            .unwrap();
+        let second = service
+            .make_page(&id, "Созвон: пятница", "14:00", &folder)
+            .unwrap();
+        assert_eq!(first, folder.join("Созвон. пятница.html"));
+        assert_eq!(second, folder.join("Созвон. пятница 2.html"));
+        let page = std::fs::read_to_string(first).unwrap();
+        for part in [
+            "lang=\"ru\"",
+            ">Я</b>",
+            "Testing You channel.",
+            "data-kind=\"audio/webm\">GkXf",
+        ] {
+            assert!(page.contains(part), "{part}");
+        }
+        assert!(service
+            .make_page("../etc/passwd", "x", "", &folder)
+            .is_err());
 
         // Invalid UUID must be rejected cleanly (no path traversal).
         assert!(service.get_transcript("../etc/passwd").is_err());

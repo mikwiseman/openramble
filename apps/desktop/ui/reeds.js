@@ -287,7 +287,7 @@ export function draw(context, field, paint) {
     const tip = [foot[0] + Math.sin(lean) * long, foot[1] - Math.cos(lean) * long];
     const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
     // A leaning reed turns its face to the light, so a gust is a bright wave.
-    const light = reed === reeds[field.chosen] ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
+    const light = reed === reeds[field.chosen] || reed.across <= field.played ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
     const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
     const shade = Math.round(ink * SHADES);
     if (shade === 0) continue;

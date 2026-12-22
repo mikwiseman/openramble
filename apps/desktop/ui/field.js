@@ -108,6 +108,11 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
       level = Math.min(1, Math.max(0, next || 0));
       if (still.matches && phase !== "resting") move();
     },
+    /** Everything before this part of the whole is dark: it has been heard. */
+    play(part) {
+      field.played = part;
+      move();
+    },
     /** A hand at `x`, moving by `speed` points a second. */
     brush(x, speed) {
       if (!field || still.matches) return;
@@ -144,7 +149,7 @@ export function growDays(canvas, words) {
     const old = field;
     field = plantDays({ words, width: canvas.clientWidth - SIDE * 2, height: canvas.clientHeight });
     if (old) {
-      Object.assign(field, { grown: old.grown, chosen: old.chosen });
+      Object.assign(field, { grown: old.grown, chosen: old.chosen, played: old.played });
       goOn(field, old);
     }
     if (still.matches) field.grown = 1;
@@ -174,6 +179,11 @@ export function growDays(canvas, words) {
     /** The day that is read out. */
     choose(day) {
       field.chosen = day;
+      move();
+    },
+    /** Everything before this part of the whole is dark: it has been heard. */
+    play(part) {
+      field.played = part;
       move();
     },
     /** A hand at `x`, moving by `speed` points a second. */

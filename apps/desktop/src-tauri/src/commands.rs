@@ -640,6 +640,32 @@ pub fn get_meeting_transcript(
         .map_err(|error| action_error("error.meeting", &error))
 }
 
+/// Turns a recording into one page, puts it into Downloads and opens it.
+#[tauri::command]
+pub async fn make_recording_page(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    id: String,
+    title: String,
+    when: String,
+) -> Result<(), Line> {
+    let folder = app
+        .path()
+        .download_dir()
+        .map_err(|error| action_error("error.page", &error))?;
+    let meetings = Arc::clone(&meetings);
+    // An hour of sound takes some seconds to pack.
+    let page = tauri::async_runtime::spawn_blocking(move || {
+        std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+        meetings.make_page(&id, &title, &when, &folder)
+    })
+    .await
+    .map_err(|error| action_error("error.page", &error))?
+    .map_err(|error| action_error("error.page", &error))?;
+    tauri_plugin_opener::open_path(page, None::<&str>)
+        .map_err(|error| action_error("error.page", &error))
+}
+
 /// Permanently delete a local meeting recording directory.
 #[tauri::command]
 pub fn delete_meeting(

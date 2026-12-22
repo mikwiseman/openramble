@@ -223,6 +223,7 @@ pub fn run() {
             commands::stop_meeting,
             commands::list_meetings,
             commands::get_meeting_transcript,
+            commands::make_recording_page,
             commands::delete_meeting,
             commands::meetings_folder,
             commands::open_meetings_folder,
