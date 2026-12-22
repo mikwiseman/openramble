@@ -41,6 +41,31 @@ pub struct Pair {
     pub key: [u8; 32],
 }
 
+impl Pair {
+    /// What a device says about this pair to everybody on the network, so that
+    /// the other one knows whom to call. It is made with the key they share and
+    /// the `name` it goes by today, so it tells nobody else anything.
+    fn hint(&self, name: &str) -> String {
+        let code = tag(&self.key, "ramble here", &[name.as_bytes()])
+            .finalize()
+            .into_bytes();
+        code[..4].iter().map(|byte| format!("{byte:02x}")).collect()
+    }
+
+    /// The hints of all pairs, for a device that goes by `name`.
+    pub fn hints(pairs: &[Pair], name: &str) -> String {
+        pairs.iter().map(|pair| pair.hint(name)).collect()
+    }
+
+    /// Which of `pairs` the device that goes by `name` is, by its hints.
+    pub fn find<'a>(pairs: &'a [Pair], name: &str, hints: &str) -> Option<&'a Pair> {
+        pairs.iter().find(|pair| {
+            let hint = pair.hint(name);
+            hints.as_bytes().chunks(8).any(|one| one == hint.as_bytes())
+        })
+    }
+}
+
 /// 64 bytes from the system's source of randomness, new for each conversation.
 pub type Randomness = [u8; 64];
 
@@ -55,8 +80,11 @@ pub enum Effect {
     },
     /// Keep the pair.
     Paired(Pair),
-    /// Join this into the ledger of the app.
-    Join(Ledger),
+    /// Join what the device `from` sent into the ledger of the app.
+    Join {
+        from: String,
+        ledger: Ledger,
+    },
     /// Everything is said. Close the connection.
     Done,
     /// Close the connection. Nothing was joined after this.
@@ -125,8 +153,8 @@ enum Step {
     },
     /// Has greeted a known device, waits for its answer.
     Greeted(Pair),
-    /// Waits for the other ledger.
-    Sharing(Channel),
+    /// Waits for the ledger of this device.
+    Sharing(Channel, Device),
     Over,
 }
 
@@ -209,7 +237,7 @@ impl Conversation {
     /// The other device sent `frame`.
     pub fn hear(&mut self, frame: &[u8]) -> Vec<Effect> {
         let limit = match self.step {
-            Step::Comparing { .. } | Step::Sharing(_) => LONGEST_FRAME,
+            Step::Comparing { .. } | Step::Sharing(..) => LONGEST_FRAME,
             _ => LONGEST_GREETING,
         };
         let step = std::mem::replace(&mut self.step, Step::Over);
@@ -281,7 +309,7 @@ impl Conversation {
                             .into_bytes()
                             .into(),
                     });
-                    self.step = Step::Sharing(self.channel(key, &pair.key)?);
+                    self.step = Step::Sharing(self.channel(key, &pair.key)?, pair.device);
                     Ok(vec![answer])
                 }
                 Open::Pair { .. } => Err(Problem::Stranger),
@@ -337,15 +365,16 @@ impl Conversation {
                     .map_err(|_| Problem::Stranger)?;
                 let mut channel = self.channel(key, &pair.key)?;
                 let ledger = self.share(&mut channel);
-                self.step = Step::Sharing(channel);
+                self.step = Step::Sharing(channel, pair.device);
                 Ok(vec![ledger])
             }
-            Step::Sharing(mut channel) => {
+            Step::Sharing(mut channel, device) => {
                 let Sealed::Ledger { ledger } = unseal(&mut channel, frame)? else {
                     return Err(Problem::Damaged);
                 };
                 self.ledger.join(&ledger, &self.me.id);
-                let mut effects = vec![Effect::Join(ledger)];
+                let from = device.id;
+                let mut effects = vec![Effect::Join { from, ledger }];
                 if !self.called {
                     effects.push(self.share(&mut channel));
                 }
@@ -392,11 +421,11 @@ impl Conversation {
             };
             return;
         }
-        effects.push(Effect::Paired(pair));
+        effects.push(Effect::Paired(pair.clone()));
         if self.called {
             effects.push(self.share(&mut channel));
         }
-        self.step = Step::Sharing(channel);
+        self.step = Step::Sharing(channel, pair.device);
     }
 
     fn channel(&self, theirs: [u8; 32], pair: &[u8; 32]) -> Result<Channel, Problem> {
@@ -506,7 +535,7 @@ mod tests {
             no_acoustic_boost: false,
             allows_phonetic_matching: true,
         };
-        ledger.observe(&[word], &[], id, 1);
+        ledger.observe(&[word], None, id, 1);
         ledger
     }
 
@@ -603,13 +632,17 @@ mod tests {
         let (with_phone, with_mac, told) = paired();
         assert_eq!(with_phone.key, with_mac.key);
         assert_eq!(with_mac.device, device("mac"));
-        let [Effect::Join(on_mac), Effect::Done] = &told.caller[..] else {
+        let [Effect::Join {
+            from,
+            ledger: on_mac,
+        }, Effect::Done] = &told.caller[..]
+        else {
             panic!("{told:?}")
         };
-        let [Effect::Join(_), Effect::Done] = &told.listener[..] else {
+        let [Effect::Join { .. }, Effect::Done] = &told.listener[..] else {
             panic!("{told:?}")
         };
-        assert_eq!(on_mac.entries.len(), 2);
+        assert_eq!((from.as_str(), on_mac.entries.len()), ("phone", 2));
     }
 
     #[test]
@@ -635,7 +668,7 @@ mod tests {
         });
         for side in [&told.caller, &told.listener] {
             assert!(
-                matches!(&side[..], [Effect::Join(_), Effect::Done]),
+                matches!(&side[..], [Effect::Join { .. }, Effect::Done]),
                 "{told:?}"
             );
         }
@@ -644,6 +677,21 @@ mod tests {
             let text = String::from_utf8_lossy(&frame);
             assert!(!text.contains("vera") && !text.contains("person") && !text.contains("phone"));
         }
+    }
+
+    #[test]
+    fn a_known_device_is_found_by_a_hint_that_changes_with_its_name() {
+        let (with_phone, with_mac, _) = paired();
+        let other = Pair {
+            key: [9; 32],
+            device: device("other"),
+        };
+        let hints = Pair::hints(&[other.clone(), with_mac], "a1b2");
+        let pairs = [with_phone.clone(), other.clone()];
+        assert_eq!(Pair::find(&pairs[..1], "a1b2", &hints), Some(&with_phone));
+        assert_eq!(Pair::find(&pairs, "c3d4", &hints), None);
+        assert_eq!(Pair::find(&pairs[1..], "a1b2", &hints[8..]), None);
+        assert_eq!(Pair::find(&pairs, "a1b2", "é"), None);
     }
 
     #[test]

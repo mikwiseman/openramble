@@ -12,6 +12,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
+use crate::devices::{Devices, DevicesView};
 use crate::dictation::{Continuing, Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
@@ -340,6 +341,7 @@ pub fn dictionary(dictation: State<'_, Arc<Dictation>>) -> Vec<DictionaryRow> {
 #[tauri::command]
 pub fn set_dictionary(
     dictation: State<'_, Arc<Dictation>>,
+    devices: State<'_, Arc<Devices>>,
     rows: Vec<DictionaryRow>,
 ) -> Result<(), String> {
     dictation
@@ -349,7 +351,9 @@ pub fn set_dictionary(
                 .map(|row| (row.spoken, row.written))
                 .collect(),
         )
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    devices.touched();
+    Ok(())
 }
 
 /// Does OpenRamble start with the computer?
@@ -959,8 +963,36 @@ pub fn search_everything(
 
 /// What the page of numbers shows today.
 #[tauri::command]
-pub fn numbers(dictation: State<'_, Arc<Dictation>>) -> Numbers {
-    dictation.roadmap().numbers()
+pub fn numbers(devices: State<'_, Arc<Devices>>) -> Numbers {
+    devices.numbers()
+}
+
+/// The other devices of this person, and what is happening with them.
+#[tauri::command]
+pub fn devices(devices: State<'_, Arc<Devices>>) -> DevicesView {
+    devices.view()
+}
+
+/// The person starts adding a device, or stops.
+#[tauri::command(async)]
+pub fn set_adding_device(devices: State<'_, Arc<Devices>>, adding: bool) {
+    devices.set_adding(adding);
+}
+
+#[tauri::command(async)]
+pub fn add_device(devices: State<'_, Arc<Devices>>, id: String) {
+    devices.add(&id);
+}
+
+/// Whether both screens show the same digits.
+#[tauri::command]
+pub fn compare_device(devices: State<'_, Arc<Devices>>, same: bool) {
+    devices.answer(same);
+}
+
+#[tauri::command(async)]
+pub fn forget_device(devices: State<'_, Arc<Devices>>, id: String) {
+    devices.forget(&id);
 }
 
 /// Add a timestamped Moment Flag bookmark (to an existing entry or active take).

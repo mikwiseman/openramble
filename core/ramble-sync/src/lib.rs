@@ -10,10 +10,12 @@
 //! Dictations and sound are never part of it. `docs/sync.md` describes the
 //! protocol, and the Swift side in `DictationCore` speaks the same one.
 
+mod book;
 mod channel;
 mod conversation;
 mod ledger;
 
+pub use book::Book;
 pub use channel::Problem;
 pub use conversation::{Conversation, Device, Effect, Pair, Randomness};
 pub use ledger::{Entry, Ledger, Snippet, Word};

@@ -15,6 +15,7 @@ use ramble_recall::{Document, Span};
 use ramble_text::tone::ToneProfile;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -154,12 +155,12 @@ pub fn apply_tone_profile(text: &str, profile: ToneProfile, protected_terms: &[&
 }
 
 /// Today where the person is, as `YYYYMMDD`.
-fn today() -> u32 {
+pub(crate) fn today() -> u32 {
     let day = chrono::Local::now().date_naive();
     day.year().unsigned_abs() * 10_000 + day.month() * 100 + day.day()
 }
 
-fn now_unix_ms() -> i64 {
+pub(crate) fn now_unix_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
@@ -173,12 +174,30 @@ fn next_id(prefix: &str) -> String {
 }
 
 fn atomic_write_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
+    write_json(path, value, false)
+}
+
+/// Like the others, but only this person's account may read it.
+pub(crate) fn write_private_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
+    write_json(path, value, true)
+}
+
+fn write_json<T: Serialize>(path: &Path, value: &T, private: bool) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     let bytes = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
     let tmp = path.with_extension(format!("json.tmp.{}.{}", std::process::id(), next_id("w")));
-    std::fs::write(&tmp, bytes)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    if private {
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    }
+    // On Windows the folder already belongs to the person's account alone.
+    #[cfg(not(unix))]
+    let _ = private;
+    options.open(&tmp)?.write_all(&bytes)?;
     if let Err(err) = std::fs::rename(&tmp, path) {
         let _ = std::fs::remove_file(path);
         if std::fs::rename(&tmp, path).is_err() {
@@ -189,7 +208,7 @@ fn atomic_write_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()
     Ok(())
 }
 
-fn read_json_or_default<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
+pub(crate) fn read_json_or_default<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
     std::fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -280,11 +299,16 @@ impl RoadmapService {
         atomic_write_json(&self.root.join(STATS_FILE), &*stats)
     }
 
-    pub fn numbers(&self) -> Numbers {
+    /// The counters of this device.
+    pub fn stats(&self) -> RambleStats {
         self.stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .numbers(today())
+            .clone()
+    }
+
+    pub fn numbers(&self) -> Numbers {
+        self.stats().numbers(today())
     }
 
     /// Add a timestamped Moment Flag to an entry and persist it, unless

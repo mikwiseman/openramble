@@ -13,6 +13,7 @@ pub mod inject;
 pub mod linux_x11;
 pub mod media;
 pub mod microphone;
+pub mod nearby;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows_keyboard;

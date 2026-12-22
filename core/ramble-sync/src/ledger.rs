@@ -101,17 +101,26 @@ impl Snippet {
 
 impl Ledger {
     /// Notes what the person changed on this device, `me`, since the last look.
-    /// Returns whether anything did.
-    pub fn observe(&mut self, words: &[Word], snippets: &[Snippet], me: &str, now: u64) -> bool {
+    /// Returns whether anything did. An app that has no snippets says `None`,
+    /// which is not the same as having removed them.
+    pub fn observe(
+        &mut self,
+        words: &[Word],
+        snippets: Option<&[Snippet]>,
+        me: &str,
+        now: u64,
+    ) -> bool {
         let mut here: BTreeMap<String, (Option<Word>, Option<Snippet>)> = BTreeMap::new();
         for word in words {
             here.insert(word.name(), (Some(word.clone()), None));
         }
-        for snippet in snippets {
+        for snippet in snippets.into_iter().flatten() {
             here.insert(snippet.name(), (None, Some(snippet.clone())));
         }
-        for name in self.entries.keys() {
-            here.entry(name.clone()).or_default();
+        for (name, entry) in &self.entries {
+            if entry.snippet.is_none() || snippets.is_some() {
+                here.entry(name.clone()).or_default();
+            }
         }
 
         let mut changed = false;
@@ -273,8 +282,8 @@ mod tests {
         let (mut mac, mut phone) = (Ledger::default(), Ledger::default());
         let on_mac = [word("kuber neties", "Kubernetes"), word("anna", "Anna")];
         let on_phone = [word("vai vai", "WaiWai")];
-        assert!(mac.observe(&on_mac, &[], "mac", 100));
-        assert!(phone.observe(&on_phone, &[], "phone", 200));
+        assert!(mac.observe(&on_mac, Some(&[]), "mac", 100));
+        assert!(phone.observe(&on_phone, Some(&[]), "phone", 200));
 
         let mut both = mac.clone();
         both.join(&phone, "mac");
@@ -289,7 +298,7 @@ mod tests {
         assert_eq!(both, again);
         assert!(!both.observe(
             &both.words(&on_mac, Word::clone, |word, _| word.clone()),
-            &[],
+            Some(&[]),
             "mac",
             300
         ));
@@ -300,14 +309,19 @@ mod tests {
         let mut mac = Ledger::default();
         mac.observe(
             &[word("anna", "Anna"), word("jon", "John")],
-            &[],
+            Some(&[]),
             "mac",
             100,
         );
         let mut phone = mac.clone();
 
-        phone.observe(&[word("Anna ", "Anya")], &[], "phone", 200);
-        mac.observe(&[word("anna", "Ana"), word("jon", "John")], &[], "mac", 150);
+        phone.observe(&[word("Anna ", "Anya")], Some(&[]), "phone", 200);
+        mac.observe(
+            &[word("anna", "Ana"), word("jon", "John")],
+            Some(&[]),
+            "mac",
+            150,
+        );
         mac.join(&phone, "mac");
         assert_eq!(
             written(&mac, &[word("anna", "Ana"), word("jon", "John")]),
@@ -317,7 +331,12 @@ mod tests {
         assert!(!kept.contains("John") && !kept.contains("jon"), "{kept}");
 
         // It can be written down again.
-        mac.observe(&[word("anna", "Anya"), word("jon", "Jon")], &[], "mac", 300);
+        mac.observe(
+            &[word("anna", "Anya"), word("jon", "Jon")],
+            Some(&[]),
+            "mac",
+            300,
+        );
         phone.join(&mac, "phone");
         assert_eq!(written(&phone, &[word("Anna ", "Anya")]), ["Anya", "Jon"]);
     }
@@ -325,10 +344,10 @@ mod tests {
     #[test]
     fn a_clock_that_is_behind_does_not_lose_a_change() {
         let mut mac = Ledger::default();
-        mac.observe(&[word("anna", "Anna")], &[], "mac", 9_000);
+        mac.observe(&[word("anna", "Anna")], Some(&[]), "mac", 9_000);
         let mut phone = Ledger::default();
         phone.join(&mac, "phone");
-        phone.observe(&[word("anna", "Anya")], &[], "phone", 5);
+        phone.observe(&[word("anna", "Anya")], Some(&[]), "phone", 5);
         mac.join(&phone, "mac");
         assert_eq!(written(&mac, &[]), ["Anya"]);
     }
@@ -342,7 +361,7 @@ mod tests {
         };
         mac.observe(
             &[word("my calendar", "My Calendar")],
-            std::slice::from_ref(&snippet),
+            Some(std::slice::from_ref(&snippet)),
             "mac",
             1,
         );
@@ -351,6 +370,18 @@ mod tests {
             mac.snippets(&[], Snippet::clone, |snippet, _| snippet.clone()),
             [snippet]
         );
+    }
+
+    #[test]
+    fn an_app_without_snippets_does_not_remove_them() {
+        let mut phone = Ledger::default();
+        let snippet = Snippet {
+            trigger: "my calendar".into(),
+            expansion: "https://example.com".into(),
+        };
+        phone.observe(&[], Some(&[snippet]), "phone", 1);
+        assert!(!phone.observe(&[], None, "windows", 2));
+        assert!(phone.observe(&[], Some(&[]), "phone", 3));
     }
 
     #[test]
