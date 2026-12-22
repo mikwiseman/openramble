@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Le dictionnaire ne peut pas être modifié. %@";
 "Display" = "Écran";
 "Display %@" = "Écran %@";
-"Display: %@" = "Écran : %@";
 "Dock" = "Dock";
 "Done" = "Terminé";
 "Double-click to rename" = "Double-cliquez pour renommer";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Détecte votre touche de dictée et saisit le texte final à l’emplacement du curseur.";
 "OK" = "OK";
 "Off" = "Désactivé";
-"On" = "Activé";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Sur un clavier externe sans touche 🌐, la dictée ne démarrera pas du tout.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Uniquement en mode mains libres. Tant que vous maintenez la touche, une pause ne termine jamais la dictée.";
 "Only your microphone is being recorded" = "Seul votre micro est enregistré";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Ce raccourci démarre ou arrête un enregistrement";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "La touche 🌐 déclenche déjà %@ : la dictée et cette action se lanceront ensemble. Pour changer cela : Réglages Système → Clavier → « Appuyer sur la touche 🌐 pour ». %@";
 "Privacy" = "Confidentialité";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Relit le champ après le collage pour apprendre les mots que vous corrigez à la main";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Lit le champ dans lequel vous dictez au début de la dictée, pour que les noms et les termes de code qui s’y trouvent soient bien écrits dans cette dictée";
 "Ready to dictate" = "Prêt pour la dictée";
 "Ready to record" = "Prêt à enregistrer";
 "Record" = "Enregistrer";
@@ -268,7 +264,6 @@
 "Settings" = "Réglages";
 "Settings…" = "Réglages…";
 "Setup needed" = "Configuration requise";
-"Shortcut" = "Raccourci";
 "Show camera bubble" = "Afficher la bulle de caméra";
 "Show in Finder" = "Afficher dans le Finder";
 "Skip back 15 seconds" = "Reculer de 15 secondes";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Le micro ne répond plus : %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Le micro choisi n’est pas connecté. La dictée utilise le micro par défaut du système.";
 "The model didn't load. An explicit repair will redownload " = "Le modèle ne s’est pas chargé. Le réparer retéléchargera ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Le modèle est endommagé ou incomplet : %@. Retéléchargez-le.";
 "The model's file list is corrupted: %@" = "La liste des fichiers du modèle est corrompue : %@";
-"The only switch that changes the app's network behavior" = "Le seul réglage qui modifie l’usage du réseau par l’app";
 "The other side is being captured." = "Vos interlocuteurs sont enregistrés.";
 "The other side is not being captured." = "Vos interlocuteurs ne sont pas enregistrés.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Vos interlocuteurs ne sont pas enregistrés (%@). Seul votre micro l’est.";
@@ -354,7 +347,6 @@
 "Try saying" = "Dites par exemple";
 "Turned off" = "Désactivé";
 "Turning on the microphone" = "Activation du micro";
-"Unavailable" = "Indisponible";
 "Unavailable on this Mac" = "Indisponible sur ce Mac";
 "Updated %@ from the file." = "Mise à jour depuis le fichier : %@.";
 "Updates" = "Mises à jour";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Aucun raccourci vocal pour l’instant";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Ajoutez à gauche l’expression à dire, et à droite le texte ou le lien exact à insérer.";
 "When I say" = "Quand je dis";
-"Trigger phrase" = "Expression à dire";
 "Insert text" = "Insérer le texte";
-"Exact text, link, or template" = "Texte exact, lien ou modèle de texte";
 "Add voice snippet" = "Ajouter un raccourci vocal";
 "Delete snippet “%@”" = "Supprimer le raccourci vocal « %@ »";
 "Voice snippets weren't saved: %@" = "Les raccourcis vocaux n’ont pas été enregistrés : %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Retouche de la sélection sur ce Mac";
 "Say how to edit the selection" = "Dites comment modifier la sélection";
 "Edit selected text" = "Retoucher le texte sélectionné";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Sélectionnez du texte, appuyez sur ce raccourci et dites comment le réécrire, sur l’appareil";
 "Summarizing" = "Résumé en cours";
 "Summarize" = "Résumer";
 "Summarize locally with Apple Intelligence" = "Résumer localement avec Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Reconnecter";
 "Set Up Automatically" = "Configurer automatiquement";
 "Prompt copied" = "Prompt copié";
-"Copy Personalize Prompt" = "Copier le prompt de personnalisation";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Copier un prompt à coller dans votre app d’IA pour qu’elle personnalise le dictionnaire de votre Mac et de votre iPhone";
 "Auto-publish finished recordings" = "Publier automatiquement les enregistrements terminés";
-"Connected to %@. No terminal required." = "Connecté à %@. Aucun terminal nécessaire.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Connecté. Collez le prompt de personnalisation dans votre app d’IA pour synchroniser les noms avec le Mac et l’iPhone.";
-"Auto-publish turned off." = "Publication automatique désactivée.";
-"Connected to AI apps" = "Connecté aux apps d’IA";
 "Personalize automatically with AI" = "Personnaliser automatiquement avec l’IA";
 "No text field" = "Aucun champ de texte";
 "Typing protected" = "Saisie protégée";
@@ -693,7 +676,6 @@
 "Words" = "Mots";
 "No personal words yet" = "Aucun mot personnel pour l’instant";
 "Word or name" = "Mot ou nom";
-"Heard as (optional)" = "Entendu comme (facultatif)";
 "Add word" = "Ajouter le mot";
 "Adds this word to future dictations" = "Ajoute ce mot pour les prochaines dictées";
 "Enter a word or name" = "Saisissez un mot ou un nom";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Relancer la visite guidée…";
 "Show support folder" = "Afficher le dossier de l’app";
 "Shows Welcome again from the beginning" = "Relance la visite guidée interactive depuis le début";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Parlez français, anglais, allemand, espagnol, italien, polonais, ukrainien, russe et 17 autres langues européennes, une langue par dictée. Ramble détecte la langue tout seul.";
 "Speaker identification and saved speakers" = "Identification des intervenants et intervenants mémorisés";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "La parole est reconnue sur ce Mac. Ramble ne se connecte à Internet que pour télécharger le modèle vocal et rechercher les mises à jour.";
 "Speech model installation failed" = "Échec de l’installation du modèle vocal";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "La reconnaissance vocale utilise le moteur local de Ramble (Metal sur Apple silicon, processeur sur Intel). Sparkle est sous licence MIT.";
 "Start Ramble at login" = "Ouvrir à la connexion";
 "Start again" = "Recommencer";
-"Starts Ramble automatically when you sign in" = "Ouvre Ramble automatiquement à l’ouverture de session";
 "Stop and insert" = "Arrêter et insérer";
 "Stop and quit" = "Arrêter et quitter";
 "Stopped when Ramble quit." = "Arrêté à la fermeture de Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activez Ramble dans la fenêtre Réglages Système qui vient de s’ouvrir, puis revenez ici.";
 "Update speech model" = "Mettre à jour le modèle vocal";
 "Voice Lock download failed" = "Échec du téléchargement de Voice Lock";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock nécessite un autre petit téléchargement (%@ Mo).";
 "You can keep working. The download won’t be interrupted." = "Vous pouvez continuer à travailler. Le téléchargement ne sera pas interrompu.";
 "Your last dictation was not pasted." = "Votre dernière dictée n’a pas été collée.";
 "Your last dictation, one shortcut away" = "Votre dernière dictée, en un raccourci";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Rester dans la première app";
 "Your words go to the app you started in, even if you click another window to read." = "Vos mots vont dans l’app où vous avez commencé, même si vous cliquez sur une autre fenêtre pour lire.";
 "Flag this moment" = "Marquer ce moment";
-"Marks this moment in a dictation or a recording" = "Marque ce moment dans une dictée ou un enregistrement";
 "Mouse and clicker" = "Souris et télécommande";
 "Mouse side buttons" = "Boutons latéraux de la souris";
 "Bluetooth clicker" = "Télécommande Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Impossible d’enregistrer la modification.";
 "Couldn’t delete the dictation." = "Impossible de supprimer la dictée.";
 "Couldn’t delete the history." = "Impossible de supprimer l’historique.";
+"The model is damaged or incomplete: %@. Download it again." = "Le modèle est endommagé ou incomplet : %@. Retéléchargez-le.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Parlez français, anglais, allemand, espagnol, italien, polonais, ukrainien, russe et 17 autres langues européennes, une langue par dictée. Ramble détecte la langue tout seul.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Relit le champ après le collage pour apprendre les mots que vous corrigez à la main.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Lit le champ dans lequel vous dictez au début de la dictée, pour que les noms et les termes de code qui s’y trouvent soient bien écrits dans cette dictée.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Sélectionnez du texte, appuyez sur ce raccourci et dites comment le réécrire, sur l’appareil.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copier un prompt à coller dans votre app d’IA pour qu’elle personnalise le dictionnaire de votre Mac et de votre iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock nécessite un autre petit téléchargement.";
+"Marks this moment in a dictation or a recording." = "Marque ce moment dans une dictée ou un enregistrement.";
+"Words stay hidden while “%@” is on." = "Les mots restent masqués tant que « %@ » est activé.";

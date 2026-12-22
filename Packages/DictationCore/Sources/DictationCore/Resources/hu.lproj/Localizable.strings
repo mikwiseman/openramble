@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "A szótár nem szerkeszthető. %@";
 "Display" = "Kijelző";
 "Display %@" = "Kijelző %@";
-"Display: %@" = "Kijelző: %@";
 "Dock" = "Dockban";
 "Done" = "Kész";
 "Double-click to rename" = "Átnevezéshez kattintson duplán";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Észleli a diktálóbillentyűt, és a kurzor helyére írja a kész szöveget.";
 "OK" = "OK";
 "Off" = "Ki";
-"On" = "Be";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "🌐 billentyű nélküli külső billentyűzeten a diktálás egyáltalán nem indul el.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Csak szabadkezes módban. Amíg nyomva tartja a billentyűt, a szünet sosem számít befejezésnek.";
 "Only your microphone is being recorded" = "Csak a mikrofonja rögzül";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Ezzel a billentyűparanccsal indíthat vagy leállíthat egy felvételt";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "A 🌐 lenyomása már ezt indítja: %@ – így a diktálás és ez a művelet együtt indul. Módosítás: Rendszerbeállítások → Billentyűzet → „Nyomja meg a 🌐 billentyűt a következőhöz”. %@";
 "Privacy" = "Adatvédelem";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Visszaolvassa a mezőt, ahová beillesztett, hogy megtanulja a kézzel javított szavakat";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "A diktálás kezdetekor beolvassa a mezőt, amelybe diktál, hogy a benne szereplő neveket és kódkifejezéseket abban a diktálásban helyesen írja";
 "Ready to dictate" = "Diktálásra kész";
 "Ready to record" = "Felvételre kész";
 "Record" = "Felvétel";
@@ -268,7 +264,6 @@
 "Settings" = "Beállítások";
 "Settings…" = "Beállítások…";
 "Setup needed" = "Beállítás szükséges";
-"Shortcut" = "Billentyűparancs";
 "Show camera bubble" = "Kamerabuborék megjelenítése";
 "Show in Finder" = "Megjelenítés a Finderben";
 "Skip back 15 seconds" = "Vissza 15 másodperccel";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "A mikrofon nem válaszol: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "A kiválasztott mikrofon nincs csatlakoztatva. A diktálás a rendszer alapértelmezett mikrofonját használja.";
 "The model didn't load. An explicit repair will redownload " = "A modell nem töltődött be. Javításkor újra le kell tölteni: ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "A modell sérült vagy hiányos: %@. Töltse le újra.";
 "The model's file list is corrupted: %@" = "A modell fájllistája sérült: %@";
-"The only switch that changes the app's network behavior" = "Az egyetlen kapcsoló, amely az alkalmazás hálózati viselkedését módosítja";
 "The other side is being captured." = "A másik fél hangja rögzül.";
 "The other side is not being captured." = "A másik fél hangja nem rögzül.";
 "The other side isn't being recorded (%@). Only your microphone is." = "A másik fél hangja nem rögzül (%@). Csak a mikrofonja rögzül.";
@@ -354,7 +347,6 @@
 "Try saying" = "Mondja például ezt";
 "Turned off" = "Kikapcsolva";
 "Turning on the microphone" = "Mikrofon bekapcsolása";
-"Unavailable" = "Nem érhető el";
 "Unavailable on this Mac" = "Ezen a Macen nem érhető el";
 "Updated %@ from the file." = "Frissítve a fájlból: %@.";
 "Updates" = "Frissítések";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Még nincsenek szövegrészletek";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Balra írja a kulcskifejezést, jobbra a beillesztendő pontos szöveget vagy hivatkozást.";
 "When I say" = "Ha ezt mondom";
-"Trigger phrase" = "Kulcskifejezés";
 "Insert text" = "Beillesztendő szöveg";
-"Exact text, link, or template" = "Pontos szöveg, hivatkozás vagy sablon";
 "Add voice snippet" = "Szövegrészlet hozzáadása";
 "Delete snippet “%@”" = "„%@” szövegrészlet törlése";
 "Voice snippets weren't saved: %@" = "Nem sikerült menteni a szövegrészleteket: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Kijelölés szerkesztése ezen a Macen";
 "Say how to edit the selection" = "Mondja el, hogyan módosítsa a kijelölést";
 "Edit selected text" = "Kijelölt szöveg szerkesztése";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Jelöljön ki szöveget, nyomja meg ezt a billentyűparancsot, és mondja el, hogyan fogalmazza át helyben";
 "Summarizing" = "Összefoglaló készül";
 "Summarize" = "Összefoglalás";
 "Summarize locally with Apple Intelligence" = "Helyi összefoglalás az Apple Intelligence segítségével";
@@ -671,13 +660,7 @@
 "Reconnect" = "Újracsatlakoztatás";
 "Set Up Automatically" = "Automatikus beállítás";
 "Prompt copied" = "Utasítás kimásolva";
-"Copy Personalize Prompt" = "Személyre szabási utasítás másolása";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kimásol egy utasítást: illessze be az MI-alkalmazásba, és az személyre szabja a Mac és az iPhone szótárát";
 "Auto-publish finished recordings" = "Befejezett felvételek automatikus közzététele";
-"Connected to %@. No terminal required." = "Csatlakoztatva: %@. Nincs szükség terminálra.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Csatlakoztatva. Illessze be a személyre szabási utasítást az MI-alkalmazásba, hogy a nevek a Macre és az iPhone-ra kerüljenek.";
-"Auto-publish turned off." = "Automatikus közzététel kikapcsolva.";
-"Connected to AI apps" = "MI-alkalmazásokhoz csatlakoztatva";
 "Personalize automatically with AI" = "Automatikus személyre szabás MI-vel";
 "No text field" = "Nincs szövegmező";
 "Typing protected" = "Gépelés védve";
@@ -693,7 +676,6 @@
 "Words" = "Szavak";
 "No personal words yet" = "Még nincsenek saját szavak";
 "Word or name" = "Szó vagy név";
-"Heard as (optional)" = "Hallott alak (nem kötelező)";
 "Add word" = "Szó hozzáadása";
 "Adds this word to future dictations" = "Hozzáadja a szót a további diktálásokhoz";
 "Enter a word or name" = "Adjon meg egy szót vagy nevet";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Bemutató újraindítása…";
 "Show support folder" = "Támogatási mappa megjelenítése";
 "Shows Welcome again from the beginning" = "Elölről indítja a bemutatót";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Beszéljen magyarul, angolul, oroszul, németül, franciául, spanyolul, olaszul, lengyelül, ukránul vagy további 16 európai nyelven, diktálásonként egy nyelven. A Ramble magától felismeri a nyelvet.";
 "Speaker identification and saved speakers" = "Beszélőazonosítás és mentett beszélők";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "A beszédfelismerés ezen a Macen történik. A Ramble csak a beszédmodell letöltéséhez és a frissítések kereséséhez csatlakozik az internethez.";
 "Speech model installation failed" = "Nem sikerült telepíteni a beszédmodellt";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "A beszédfelismerést a Ramble saját helyi motorja végzi (Apple chipen Metal, Intel processzoron CPU). A Sparkle MIT-licenc alatt áll.";
 "Start Ramble at login" = "Indítás bejelentkezéskor";
 "Start again" = "Újrakezdés";
-"Starts Ramble automatically when you sign in" = "Bejelentkezéskor automatikusan elindítja a Ramble-t";
 "Stop and insert" = "Leállítás és beillesztés";
 "Stop and quit" = "Leállítás és kilépés";
 "Stopped when Ramble quit." = "Leállt, amikor a Ramble kilépett.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Kapcsolja be a Ramble-t a most megnyílt Rendszerbeállítások ablakban, majd térjen vissza ide.";
 "Update speech model" = "Beszédmodell frissítése";
 "Voice Lock download failed" = "Nem sikerült letölteni a Voice Lockot";
-"Voice Lock needs one more small download (%@ MB)." = "A Voice Lockhoz még egy kis letöltés szükséges (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Nyugodtan dolgozhat tovább. A letöltés nem szakad meg.";
 "Your last dictation was not pasted." = "A legutóbbi diktálás nem lett beillesztve.";
 "Your last dictation, one shortcut away" = "A legutóbbi diktálása egyetlen billentyűparanccsal";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Maradás az első alkalmazásnál";
 "Your words go to the app you started in, even if you click another window to read." = "A szavak abba az alkalmazásba kerülnek, amelyben elkezdte a diktálást, akkor is, ha olvasáshoz másik ablakra kattint.";
 "Flag this moment" = "A pillanat megjelölése";
-"Marks this moment in a dictation or a recording" = "Megjelöli ezt a pillanatot egy diktálásban vagy felvételben";
 "Mouse and clicker" = "Egér és távirányító";
 "Mouse side buttons" = "Az egér oldalsó gombjai";
 "Bluetooth clicker" = "Bluetooth-távirányító";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Nem sikerült menteni a módosítást.";
 "Couldn’t delete the dictation." = "Nem sikerült törölni a diktálást.";
 "Couldn’t delete the history." = "Nem sikerült törölni az előzményeket.";
+"The model is damaged or incomplete: %@. Download it again." = "A modell sérült vagy hiányos: %@. Töltse le újra.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Beszéljen magyarul, angolul, oroszul, németül, franciául, spanyolul, olaszul, lengyelül, ukránul vagy további 16 európai nyelven, diktálásonként egy nyelven. A Ramble magától felismeri a nyelvet.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Visszaolvassa a mezőt, ahová beillesztett, hogy megtanulja a kézzel javított szavakat.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "A diktálás kezdetekor beolvassa a mezőt, amelybe diktál, hogy a benne szereplő neveket és kódkifejezéseket abban a diktálásban helyesen írja.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Jelöljön ki szöveget, nyomja meg ezt a billentyűparancsot, és mondja el, hogyan fogalmazza át helyben.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kimásol egy utasítást: illessze be az MI-alkalmazásba, és az személyre szabja a Mac és az iPhone szótárát.";
+"Voice Lock needs one more small download." = "A Voice Lockhoz még egy kis letöltés szükséges.";
+"Marks this moment in a dictation or a recording." = "Megjelöli ezt a pillanatot egy diktálásban vagy felvételben.";
+"Words stay hidden while “%@” is on." = "A szavak rejtve maradnak, amíg a(z) „%@” be van kapcsolva.";

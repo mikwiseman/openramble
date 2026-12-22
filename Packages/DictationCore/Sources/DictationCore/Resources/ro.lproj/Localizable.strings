@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Dicționarul nu poate fi editat. %@";
 "Display" = "Ecran";
 "Display %@" = "Ecranul %@";
-"Display: %@" = "Ecran: %@";
 "Dock" = "În Dock";
 "Done" = "Gata";
 "Double-click to rename" = "Faceți dublu clic pentru a redenumi";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Observă tasta de dictare și scrie textul final la cursor.";
 "OK" = "OK";
 "Off" = "Dezactivat";
-"On" = "Activat";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Pe o tastatură externă fără tasta 🌐, dictarea nu va porni deloc.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Doar în modul mâini libere. Cât timp țineți tasta apăsată, o pauză nu încheie niciodată dictarea.";
 "Only your microphone is being recorded" = "Se înregistrează doar microfonul dvs.";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Apăsați această scurtătură pentru a porni sau a opri o înregistrare";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Apăsarea tastei 🌐 declanșează deja %@ — dictarea și acea acțiune se vor declanșa împreună. Pentru a schimba asta: Configurări sistem → Tastatură → „Apăsarea tastei 🌐”. %@";
 "Privacy" = "Intimitate";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Recitește câmpul în care a lipit, pentru a învăța cuvintele pe care le corectați manual";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Citește câmpul în care dictați atunci când începeți, pentru ca numele și termenii de cod din el să fie scriși corect în acea dictare";
 "Ready to dictate" = "Gata de dictare";
 "Ready to record" = "Gata de înregistrare";
 "Record" = "Înregistrați";
@@ -268,7 +264,6 @@
 "Settings" = "Configurări";
 "Settings…" = "Configurări…";
 "Setup needed" = "Necesită configurare";
-"Shortcut" = "Scurtătură";
 "Show camera bubble" = "Afișați bula camerei";
 "Show in Finder" = "Afișați în Finder";
 "Skip back 15 seconds" = "Înapoi 15 secunde";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Microfonul nu mai răspunde: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Microfonul ales nu este conectat. Dictarea folosește microfonul implicit al sistemului.";
 "The model didn't load. An explicit repair will redownload " = "Modelul nu s-a încărcat. O reparare explicită va descărca din nou ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modelul este deteriorat sau incomplet: %@. Descărcați-l din nou manual.";
 "The model's file list is corrupted: %@" = "Lista de fișiere a modelului este coruptă: %@";
-"The only switch that changes the app's network behavior" = "Singurul comutator care schimbă modul în care aplicația folosește rețeaua";
 "The other side is being captured." = "Ceilalți participanți sunt captați.";
 "The other side is not being captured." = "Ceilalți participanți nu sunt captați.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Ceilalți participanți nu sunt înregistrați (%@). Se înregistrează doar microfonul dvs.";
@@ -354,7 +347,6 @@
 "Try saying" = "Încercați să spuneți";
 "Turned off" = "Dezactivat";
 "Turning on the microphone" = "Se pornește microfonul";
-"Unavailable" = "Indisponibil";
 "Unavailable on this Mac" = "Indisponibil pe acest Mac";
 "Updated %@ from the file." = "Actualizate din fișier (%@).";
 "Updates" = "Actualizări";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Încă nu există fragmente vocale";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Adăugați o frază declanșatoare în stânga și textul exact sau linkul de inserat în dreapta.";
 "When I say" = "Când spun";
-"Trigger phrase" = "Frază declanșatoare";
 "Insert text" = "Text de inserat";
-"Exact text, link, or template" = "Text exact, link sau șablon";
 "Add voice snippet" = "Adăugați un fragment vocal";
 "Delete snippet “%@”" = "Ștergeți fragmentul „%@”";
 "Voice snippets weren't saved: %@" = "Fragmentele vocale nu au fost salvate: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Se editează selecția pe acest Mac";
 "Say how to edit the selection" = "Spuneți cum să fie editată selecția";
 "Edit selected text" = "Editați textul selectat";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Selectați text, apăsați această scurtătură și spuneți cum să fie rescris local";
 "Summarizing" = "Se creează rezumatul";
 "Summarize" = "Rezumați";
 "Summarize locally with Apple Intelligence" = "Rezumați local cu Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Reconectați";
 "Set Up Automatically" = "Configurați automat";
 "Prompt copied" = "Prompt copiat";
-"Copy Personalize Prompt" = "Copiați promptul de personalizare";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Copiați un prompt pe care să-l lipiți în aplicația IA, ca să vă personalizeze dicționarul de pe Mac și iPhone";
 "Auto-publish finished recordings" = "Publicați automat înregistrările încheiate";
-"Connected to %@. No terminal required." = "Conectat la %@. Nu este nevoie de terminal.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Conectat. Lipiți promptul de personalizare în aplicația IA pentru a sincroniza numele cu Mac și iPhone.";
-"Auto-publish turned off." = "Publicarea automată a fost dezactivată.";
-"Connected to AI apps" = "Conectat la aplicațiile IA";
 "Personalize automatically with AI" = "Personalizare automată cu IA";
 "No text field" = "Niciun câmp de text";
 "Typing protected" = "Tastare protejată";
@@ -693,7 +676,6 @@
 "Words" = "Cuvinte";
 "No personal words yet" = "Încă nu aveți cuvinte personale";
 "Word or name" = "Cuvânt sau nume";
-"Heard as (optional)" = "Auzit ca (opțional)";
 "Add word" = "Adăugați cuvântul";
 "Adds this word to future dictations" = "Adaugă acest cuvânt pentru dictările viitoare";
 "Enter a word or name" = "Introduceți un cuvânt sau un nume";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Reluați prezentarea inițială…";
 "Show support folder" = "Afișați dosarul de suport";
 "Shows Welcome again from the beginning" = "Afișează din nou prezentarea inițială, de la început";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Vorbiți în engleză, rusă, germană, franceză, spaniolă, italiană, poloneză, ucraineană și alte 17 limbi europene, câte o limbă pe dictare. Ramble detectează singur limba.";
 "Speaker identification and saved speakers" = "Identificarea vorbitorilor și vorbitorii salvați";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Vorbirea este recunoscută pe acest Mac. Ramble se conectează la internet doar pentru a descărca modelul de vorbire și pentru a căuta actualizări.";
 "Speech model installation failed" = "Instalarea modelului de vorbire a eșuat";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Recunoașterea vorbirii rulează pe motorul local propriu al Ramble (Metal pe Apple silicon, CPU pe Intel). Sparkle este distribuit sub licența MIT.";
 "Start Ramble at login" = "Deschideți Ramble la autentificare";
 "Start again" = "Începeți din nou";
-"Starts Ramble automatically when you sign in" = "Deschide automat Ramble când vă autentificați";
 "Stop and insert" = "Opriți și inserați";
 "Stop and quit" = "Opriți și ieșiți";
 "Stopped when Ramble quit." = "Oprită la ieșirea din Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activați Ramble în fereastra Configurări sistem care tocmai s-a deschis, apoi reveniți aici.";
 "Update speech model" = "Actualizați modelul de vorbire";
 "Voice Lock download failed" = "Descărcarea pentru Voice Lock a eșuat";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock are nevoie de încă o mică descărcare (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Puteți lucra în continuare. Descărcarea nu va fi întreruptă.";
 "Your last dictation was not pasted." = "Ultima dictare nu a fost lipită.";
 "Your last dictation, one shortcut away" = "Ultima dictare, la o scurtătură distanță";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Rămâneți la prima aplicație";
 "Your words go to the app you started in, even if you click another window to read." = "Cuvintele merg în aplicația în care ați început, chiar dacă faceți clic pe altă fereastră ca să citiți.";
 "Flag this moment" = "Marcați acest moment";
-"Marks this moment in a dictation or a recording" = "Marchează acest moment într-o dictare sau înregistrare";
 "Mouse and clicker" = "Maus și telecomandă";
 "Mouse side buttons" = "Butoanele laterale ale mausului";
 "Bluetooth clicker" = "Telecomandă Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Modificarea nu a putut fi salvată.";
 "Couldn’t delete the dictation." = "Dictarea nu a putut fi ștearsă.";
 "Couldn’t delete the history." = "Istoricul nu a putut fi șters.";
+"The model is damaged or incomplete: %@. Download it again." = "Modelul este deteriorat sau incomplet: %@. Descărcați-l din nou manual.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Vorbiți în engleză, rusă, germană, franceză, spaniolă, italiană, poloneză, ucraineană și alte 17 limbi europene, câte o limbă pe dictare. Ramble detectează singur limba.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Recitește câmpul în care a lipit, pentru a învăța cuvintele pe care le corectați manual.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Citește câmpul în care dictați atunci când începeți, pentru ca numele și termenii de cod din el să fie scriși corect în acea dictare.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Selectați text, apăsați această scurtătură și spuneți cum să fie rescris local.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copiați un prompt pe care să-l lipiți în aplicația IA, ca să vă personalizeze dicționarul de pe Mac și iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock are nevoie de încă o mică descărcare.";
+"Marks this moment in a dictation or a recording." = "Marchează acest moment într-o dictare sau înregistrare.";
+"Words stay hidden while “%@” is on." = "Cuvintele rămân ascunse cât timp „%@” este activat.";

@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "לא ניתן לערוך את המילון. %@";
 "Display" = "מסך";
 "Display %@" = "מסך %@";
-"Display: %@" = "מסך: %@";
 "Dock" = "ב-Dock";
 "Done" = "סיום";
 "Double-click to rename" = "לחיצה כפולה לשינוי השם";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "מזהה לחיצה על מקש ההכתבה ומקליד את הטקסט המוכן במקום הסמן.";
 "OK" = "אישור";
 "Off" = "כבוי";
-"On" = "פעיל";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "במקלדת חיצונית בלי מקש 🌐 ההכתבה לא תתחיל בכלל.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "רק במצב ללא ידיים. כל עוד מחזיקים את המקש, הפסקה בדיבור לא נחשבת לסיום.";
 "Only your microphone is being recorded" = "רק המיקרופון שלך מוקלט";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "קיצור המקלדת הזה מתחיל או עוצר הקלטה";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "לחיצה על 🌐 כבר מפעילה %@ — ההכתבה והפעולה הזו יופעלו יחד. לשינוי: הגדרות המערכת ← מקלדת ← ״לחיצה על המקש 🌐״. %@";
 "Privacy" = "פרטיות";
-"Reads back the field it pasted into, to learn words you fix by hand" = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "קורא את השדה שאליו מכתיבים בתחילת ההכתבה, כדי ששמות ומונחי קוד שמופיעים בו ייכתבו נכון באותה הכתבה";
 "Ready to dictate" = "מוכן להכתבה";
 "Ready to record" = "מוכן להקלטה";
 "Record" = "הקלטה";
@@ -268,7 +264,6 @@
 "Settings" = "הגדרות";
 "Settings…" = "הגדרות…";
 "Setup needed" = "נדרשת הגדרה";
-"Shortcut" = "קיצור מקלדת";
 "Show camera bubble" = "הצגת בועת המצלמה";
 "Show in Finder" = "הצגה ב-Finder";
 "Skip back 15 seconds" = "15 שניות אחורה";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "המיקרופון הפסיק להגיב: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "המיקרופון שבחרת לא מחובר. ההכתבה משתמשת בברירת המחדל של המערכת.";
 "The model didn't load. An explicit repair will redownload " = "המודל לא נטען. תיקון יוריד מחדש ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "המודל פגום או חסר: %@. יש להוריד אותו מחדש.";
 "The model's file list is corrupted: %@" = "רשימת הקבצים של המודל פגומה: %@";
-"The only switch that changes the app's network behavior" = "המתג היחיד שמשנה את השימוש של היישום ברשת";
 "The other side is being captured." = "הצד השני מוקלט.";
 "The other side is not being captured." = "הצד השני לא מוקלט.";
 "The other side isn't being recorded (%@). Only your microphone is." = "הצד השני לא מוקלט (%@). רק המיקרופון שלך מוקלט.";
@@ -354,7 +347,6 @@
 "Try saying" = "אומרים, למשל";
 "Turned off" = "כבוי";
 "Turning on the microphone" = "מפעיל את המיקרופון";
-"Unavailable" = "לא זמין";
 "Unavailable on this Mac" = "לא זמין ב-Mac זה";
 "Updated %@ from the file." = "עודכנו מהקובץ: %@.";
 "Updates" = "עדכונים";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "עדיין אין קטעים מוכנים";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "יש להוסיף ביטוי מפעיל ואת הטקסט או הקישור המדויק שיוכנס במקומו.";
 "When I say" = "כשאומרים";
-"Trigger phrase" = "ביטוי מפעיל";
 "Insert text" = "הטקסט שיוכנס";
-"Exact text, link, or template" = "טקסט מדויק, קישור או תבנית";
 "Add voice snippet" = "הוספת קטע מוכן";
 "Delete snippet “%@”" = "מחיקת הקטע המוכן ״%@״";
 "Voice snippets weren't saved: %@" = "הקטעים המוכנים לא נשמרו: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "עורך את הטקסט שנבחר ב-Mac זה";
 "Say how to edit the selection" = "מה לשנות בטקסט שנבחר?";
 "Edit selected text" = "עריכת טקסט נבחר";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר";
 "Summarizing" = "מסכם";
 "Summarize" = "סיכום";
 "Summarize locally with Apple Intelligence" = "סיכום מקומי עם Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "חיבור מחדש";
 "Set Up Automatically" = "הגדרה אוטומטית";
 "Prompt copied" = "ההנחיה הועתקה";
-"Copy Personalize Prompt" = "העתקת הנחיית ההתאמה";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone";
 "Auto-publish finished recordings" = "פרסום אוטומטי של הקלטות שהסתיימו";
-"Connected to %@. No terminal required." = "מחובר ל-%@. אין צורך בטרמינל.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "מחובר. יש להדביק את הנחיית ההתאמה ביישום ה-AI כדי לסנכרן שמות ל-Mac ול-iPhone.";
-"Auto-publish turned off." = "הפרסום האוטומטי כבוי.";
-"Connected to AI apps" = "מחובר ליישומי AI";
 "Personalize automatically with AI" = "התאמה אוטומטית עם AI";
 "No text field" = "אין שדה טקסט";
 "Typing protected" = "ההקלדה מוגנת";
@@ -693,7 +676,6 @@
 "Words" = "מילים";
 "No personal words yet" = "עדיין אין מילים אישיות";
 "Word or name" = "מילה או שם";
-"Heard as (optional)" = "נשמע כמו (לא חובה)";
 "Add word" = "הוספת מילה";
 "Adds this word to future dictations" = "מוסיף את המילה הזו להכתבות הבאות";
 "Enter a word or name" = "יש להזין מילה או שם";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "סיור ההיכרות מההתחלה…";
 "Show support folder" = "הצגת תיקיית התמיכה";
 "Shows Welcome again from the beginning" = "מציג שוב את סיור ההיכרות מההתחלה";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "אפשר לדבר אנגלית, רוסית, גרמנית, צרפתית, ספרדית, איטלקית, פולנית, אוקראינית ועוד 17 שפות אירופיות, שפה אחת בכל הכתבה. Ramble מזהה את השפה לבד.";
 "Speaker identification and saved speakers" = "זיהוי דוברים ודוברים שמורים";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "הדיבור מזוהה ב-Mac זה. Ramble מתחבר לאינטרנט רק כדי להוריד את מודל הדיבור ולבדוק עדכונים.";
 "Speech model installation failed" = "התקנת מודל הדיבור נכשלה";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "זיהוי הדיבור פועל במנוע המקומי של Ramble עצמו (Metal ב-Apple silicon, המעבד ב-Intel). Sparkle מופץ ברישיון MIT.";
 "Start Ramble at login" = "הפעלה בכניסה למערכת";
 "Start again" = "התחלה מחדש";
-"Starts Ramble automatically when you sign in" = "מפעיל את Ramble אוטומטית בכניסה למערכת";
 "Stop and insert" = "עצירה והדבקה";
 "Stop and quit" = "עצירה ויציאה";
 "Stopped when Ramble quit." = "נעצרה ביציאה מ-Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "יש להפעיל את Ramble בחלון ״הגדרות המערכת״ שנפתח עכשיו, ואז לחזור לכאן.";
 "Update speech model" = "עדכון מודל הדיבור";
 "Voice Lock download failed" = "הורדת Voice Lock נכשלה";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock צריך עוד הורדה קטנה אחת (%@ מ״ב).";
 "You can keep working. The download won’t be interrupted." = "אפשר להמשיך לעבוד. ההורדה לא תיפסק.";
 "Your last dictation was not pasted." = "ההכתבה האחרונה לא הודבקה.";
 "Your last dictation, one shortcut away" = "ההכתבה האחרונה שלך בקיצור מקלדת אחד";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "להישאר ביישום הראשון";
 "Your words go to the app you started in, even if you click another window to read." = "המילים מגיעות ליישום שבו התחילה ההכתבה, גם אחרי לחיצה על חלון אחר כדי לקרוא.";
 "Flag this moment" = "סימון הרגע הזה";
-"Marks this moment in a dictation or a recording" = "מסמן את הרגע הזה בהכתבה או בהקלטה";
 "Mouse and clicker" = "עכבר ושלט";
 "Mouse side buttons" = "כפתורי הצד של העכבר";
 "Bluetooth clicker" = "שלט Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "לא ניתן היה לשמור את השינוי.";
 "Couldn’t delete the dictation." = "לא ניתן היה למחוק את ההכתבה.";
 "Couldn’t delete the history." = "לא ניתן היה למחוק את ההיסטוריה.";
+"The model is damaged or incomplete: %@. Download it again." = "המודל פגום או חסר: %@. יש להוריד אותו מחדש.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "אפשר לדבר אנגלית, רוסית, גרמנית, צרפתית, ספרדית, איטלקית, פולנית, אוקראינית ועוד 17 שפות אירופיות, שפה אחת בכל הכתבה. Ramble מזהה את השפה לבד.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "קורא את השדה שאליו מכתיבים בתחילת ההכתבה, כדי ששמות ומונחי קוד שמופיעים בו ייכתבו נכון באותה הכתבה.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock צריך עוד הורדה קטנה אחת.";
+"Marks this moment in a dictation or a recording." = "מסמן את הרגע הזה בהכתבה או בהקלטה.";
+"Words stay hidden while “%@” is on." = "המילים מוסתרות כל עוד ״%@״ פועל.";

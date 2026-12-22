@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Речникът не може да се редактира. %@";
 "Display" = "Екран";
 "Display %@" = "Екран %@";
-"Display: %@" = "Екран: %@";
 "Dock" = "В Dock";
 "Done" = "Готово";
 "Double-click to rename" = "Щракнете два пъти, за да преименувате";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Следи клавиша за диктовка и въвежда готовия текст при курсора.";
 "OK" = "OK";
 "Off" = "Изкл.";
-"On" = "Вкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На външна клавиатура без клавиш 🌐 диктовката изобщо няма да стартира.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Само в режим без задържане. Докато държите клавиша, паузата никога не се приема за край.";
 "Only your microphone is being recorded" = "Записва се само микрофонът ви";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Тази комбинация стартира или спира запис";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Натискането на 🌐 вече задейства %@ — диктовката и това действие ще се изпълнят заедно. За да го промените: System Settings → Keyboard → „Press 🌐 key“. %@";
 "Privacy" = "Поверителност";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Прочита отново полето след поставянето, за да научи думите, които поправяте ръчно";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "В началото на диктовката прочита полето, в което диктувате, за да се изпишат правилно имената и термините от кода в него";
 "Ready to dictate" = "Готово за диктовка";
 "Ready to record" = "Готово за запис";
 "Record" = "Запиши";
@@ -268,7 +264,6 @@
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Setup needed" = "Нужно е настройване";
-"Shortcut" = "Клавишна комбинация";
 "Show camera bubble" = "Покажи кръгчето с камерата";
 "Show in Finder" = "Покажи във Finder";
 "Skip back 15 seconds" = "15 секунди назад";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Микрофонът спря да отговаря: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Избраният микрофон не е свързан. Диктовката използва микрофона по подразбиране.";
 "The model didn't load. An explicit repair will redownload " = "Моделът не се зареди. Поправянето ще изтегли отново ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Моделът е повреден или непълен: %@. Изтеглете го отново.";
 "The model's file list is corrupted: %@" = "Списъкът с файлове на модела е повреден: %@";
-"The only switch that changes the app's network behavior" = "Единственият превключвател, който променя как приложението ползва мрежата";
 "The other side is being captured." = "Събеседниците се записват.";
 "The other side is not being captured." = "Събеседниците не се записват.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Събеседниците не се записват (%@). Записва се само микрофонът ви.";
@@ -354,7 +347,6 @@
 "Try saying" = "Кажете например";
 "Turned off" = "Изключено";
 "Turning on the microphone" = "Включване на микрофона";
-"Unavailable" = "Недостъпно";
 "Unavailable on this Mac" = "Недостъпно на този Mac";
 "Updated %@ from the file." = "Обновени от файла: %@.";
 "Updates" = "Актуализации";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Още няма гласови фрагменти";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Добавете ключова фраза отляво и точния текст или връзка за поставяне отдясно.";
 "When I say" = "Когато кажа";
-"Trigger phrase" = "Ключова фраза";
 "Insert text" = "Постави текст";
-"Exact text, link, or template" = "Точен текст, връзка или шаблон";
 "Add voice snippet" = "Добави гласов фрагмент";
 "Delete snippet “%@”" = "Изтрий фрагмента „%@“";
 "Voice snippets weren't saved: %@" = "Гласовите фрагменти не са запазени: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Редактирам избрания текст на този Mac";
 "Say how to edit the selection" = "Кажете как да се промени избраният текст";
 "Edit selected text" = "Редактирай избрания текст";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Изберете текст, натиснете тази комбинация и кажете как да се пренапише локално";
 "Summarizing" = "Обобщавам";
 "Summarize" = "Обобщи";
 "Summarize locally with Apple Intelligence" = "Обобщи локално с Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Свържи отново";
 "Set Up Automatically" = "Настрой автоматично";
 "Prompt copied" = "Подканата е копирана";
-"Copy Personalize Prompt" = "Копирай подканата за персонализиране";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Копира подкана за вашето ИИ приложение, за да персонализира речника ви за Mac и iPhone";
 "Auto-publish finished recordings" = "Автоматично публикуване на завършените записи";
-"Connected to %@. No terminal required." = "Свързано с %@. Не е нужен терминал.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Свързано. Поставете подканата за персонализиране в ИИ приложението си, за да добавите имената на Mac и iPhone.";
-"Auto-publish turned off." = "Автоматичното публикуване е изключено.";
-"Connected to AI apps" = "Свързано с ИИ приложения";
 "Personalize automatically with AI" = "Автоматично персонализиране с ИИ";
 "No text field" = "Няма текстово поле";
 "Typing protected" = "Въвеждането е защитено";
@@ -693,7 +676,6 @@
 "Words" = "Думи";
 "No personal words yet" = "Още няма лични думи";
 "Word or name" = "Дума или име";
-"Heard as (optional)" = "Чува се като (по желание)";
 "Add word" = "Добави дума";
 "Adds this word to future dictations" = "Добавя думата за следващите диктовки";
 "Enter a word or name" = "Въведете дума или име";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Покажи отново въведението…";
 "Show support folder" = "Покажи папката за поддръжка";
 "Shows Welcome again from the beginning" = "Стартира интерактивното въведение отначало";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Говорете на английски, руски, немски, френски, испански, италиански, полски, украински и още 17 европейски езика, по един език на диктовка. Ramble разпознава езика автоматично.";
 "Speaker identification and saved speakers" = "Разпознаване на говорещите и запазени гласове";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Речта се разпознава на този Mac. Ramble излиза в интернет само за да изтегли модела за реч и да провери за актуализации.";
 "Speech model installation failed" = "Инсталирането на модела не успя";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Разпознаването на реч работи със собствения локален механизъм на Ramble (Metal на Apple silicon, процесора на Intel). Sparkle се разпространява под лиценз MIT.";
 "Start Ramble at login" = "Стартиране при влизане";
 "Start again" = "Отначало";
-"Starts Ramble automatically when you sign in" = "Стартира Ramble автоматично, когато влезете в системата";
 "Stop and insert" = "Спри и постави";
 "Stop and quit" = "Спри и излез";
 "Stopped when Ramble quit." = "Записът спря при затварянето на Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Включете Ramble в току-що отворения прозорец на System Settings и се върнете тук.";
 "Update speech model" = "Актуализирай модела за реч";
 "Voice Lock download failed" = "Voice Lock не можа да се изтегли";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock се нуждае от още едно малко изтегляне (%@ МБ).";
 "You can keep working. The download won’t be interrupted." = "Можете да продължите работа. Изтеглянето няма да прекъсне.";
 "Your last dictation was not pasted." = "Последната диктовка не бе поставена.";
 "Your last dictation, one shortcut away" = "Последната ви диктовка с една клавишна комбинация";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Оставай в първото приложение";
 "Your words go to the app you started in, even if you click another window to read." = "Думите отиват в приложението, в което сте започнали, дори ако отворите друг прозорец, за да четете.";
 "Flag this moment" = "Отбележи този момент";
-"Marks this moment in a dictation or a recording" = "Отбелязва този момент в диктовка или запис";
 "Mouse and clicker" = "Мишка и дистанционно";
 "Mouse side buttons" = "Странични бутони на мишката";
 "Bluetooth clicker" = "Bluetooth дистанционно";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Промяната не можа да се запази.";
 "Couldn’t delete the dictation." = "Диктовката не можа да се изтрие.";
 "Couldn’t delete the history." = "Историята не можа да се изтрие.";
+"The model is damaged or incomplete: %@. Download it again." = "Моделът е повреден или непълен: %@. Изтеглете го отново.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Говорете на английски, руски, немски, френски, испански, италиански, полски, украински и още 17 европейски езика, по един език на диктовка. Ramble разпознава езика автоматично.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Прочита отново полето след поставянето, за да научи думите, които поправяте ръчно.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "В началото на диктовката прочита полето, в което диктувате, за да се изпишат правилно имената и термините от кода в него.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Изберете текст, натиснете тази комбинация и кажете как да се пренапише локално.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Копира подкана за вашето ИИ приложение, за да персонализира речника ви за Mac и iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock се нуждае от още едно малко изтегляне.";
+"Marks this moment in a dictation or a recording." = "Отбелязва този момент в диктовка или запис.";
+"Words stay hidden while “%@” is on." = "Думите остават скрити, докато „%@“ е включено.";

@@ -124,6 +124,30 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
+    /// The menu's line about a failed update opens Settings → About, and the
+    /// look at the disk there used to erase the reason.
+    func testAFailedUpdateKeepsItsReasonInSettings() async throws {
+        try harness.installPreviousModelMarker()
+        try harness.installDiarizationModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.installModel()
+        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+
+        harness.downloader.release(throwing: .httpStatus(404))
+        for _ in 0..<500 {
+            if case .failed? = state.upgradeState { break }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await state.refreshModelState()
+
+        guard case .failed(.download)? = state.upgradeState else {
+            return XCTFail("the reason is gone: \(String(describing: state.upgradeState))")
+        }
+        XCTAssertTrue(state.modelState.isReady, "the previous model still serves")
+    }
+
     func testVoiceV5HasNoLegacyEquivalentPackagingAndHonorsVoiceV4UntilUpgraded() async throws {
         XCTAssertNil(try ModelManifest.bundledEquivalentCurrent())
 
@@ -162,6 +186,25 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertEqual(failed.actions, [.retry])
         XCTAssertEqual(failed.tone, .failure)
         XCTAssertTrue(failed.detail?.contains("current model") == true)
+    }
+
+    /// Voice Lock asked for its files, and the card in About shows the same
+    /// download: its Cancel stops it there too, not only on Voice Lock's page.
+    func testCancelInAboutStopsAVoiceDownloadThatCameAlone() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.installDiarizationModel()
+        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertTrue(harness.downloader.hasStarted)
+
+        state.cancelModelInstall()
+        for _ in 0..<500 {
+            if case .downloading = state.diarizationModelState { try await Task.sleep(for: .milliseconds(2)) } else { break }
+        }
+        if case .downloading = state.diarizationModelState { XCTFail("the download went on") }
     }
 }
 

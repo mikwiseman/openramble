@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Sanastoa ei voi muokata. %@";
 "Display" = "Näyttö";
 "Display %@" = "Näyttö %@";
-"Display: %@" = "Näyttö: %@";
 "Dock" = "Dock";
 "Done" = "Valmis";
 "Double-click to rename" = "Nimeä uudelleen kaksoisklikkaamalla";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Huomaa sanelunäppäimesi ja kirjoittaa valmiin tekstin kohdistimen kohdalle.";
 "OK" = "OK";
 "Off" = "Pois";
-"On" = "Päällä";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Ulkoisella näppäimistöllä, jossa ei ole 🌐-näppäintä, sanelu ei käynnisty lainkaan.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Vain kädet vapaana -tilassa. Kun pidät näppäintä painettuna, tauko ei koskaan lopeta sanelua.";
 "Only your microphone is being recorded" = "Vain mikrofoniasi tallennetaan";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Tällä oikotiellä aloitat tai lopetat tallennuksen";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "🌐-näppäimellä on jo toiminto: %@. Sanelu ja tämä toiminto käynnistyvät yhtä aikaa. Muuta asetusta: Järjestelmäasetukset → Näppäimistö → ”Kun painetaan 🌐-näppäintä”. %@";
 "Privacy" = "Tietosuoja";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Lukee kentän sijoittamisen jälkeen ja oppii sanat, jotka korjaat käsin";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Lukee sanelun alussa kentän, johon sanelet, jotta sen nimet ja koodin termit kirjoitetaan oikein tässä sanelussa";
 "Ready to dictate" = "Valmis saneluun";
 "Ready to record" = "Valmis tallentamaan";
 "Record" = "Tallenna";
@@ -268,7 +264,6 @@
 "Settings" = "Asetukset";
 "Settings…" = "Asetukset…";
 "Setup needed" = "Käyttöönotto kesken";
-"Shortcut" = "Oikotie";
 "Show camera bubble" = "Näytä kamerakupla";
 "Show in Finder" = "Näytä Finderissa";
 "Skip back 15 seconds" = "15 sekuntia taaksepäin";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Mikrofoni lakkasi vastaamasta: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitsemasi mikrofoni ei ole liitettynä. Sanelu käyttää järjestelmän oletusmikrofonia.";
 "The model didn't load. An explicit repair will redownload " = "Malli ei käynnistynyt. Korjaus lataa uudelleen ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Malli on vioittunut tai keskeneräinen: %@. Lataa se uudelleen.";
 "The model's file list is corrupted: %@" = "Mallin tiedostoluettelo on vioittunut: %@";
-"The only switch that changes the app's network behavior" = "Ainoa kytkin, joka muuttaa apin verkon käyttöä";
 "The other side is being captured." = "Toista osapuolta tallennetaan.";
 "The other side is not being captured." = "Toista osapuolta ei tallenneta.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Toista osapuolta ei tallenneta (%@). Vain mikrofoniasi tallennetaan.";
@@ -354,7 +347,6 @@
 "Try saying" = "Sano vaikka";
 "Turned off" = "Pois päältä";
 "Turning on the microphone" = "Laitetaan mikrofoni päälle";
-"Unavailable" = "Ei käytettävissä";
 "Unavailable on this Mac" = "Ei käytettävissä tässä Macissa";
 "Updated %@ from the file." = "Päivitetty tiedostosta: %@.";
 "Updates" = "Päivitykset";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Ei vielä pikatekstejä";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Lisää vasemmalle fraasi ja oikealle tarkka teksti tai linkki, joka sijoitetaan.";
 "When I say" = "Kun sanon";
-"Trigger phrase" = "Fraasi";
 "Insert text" = "Sijoita teksti";
-"Exact text, link, or template" = "Tarkka teksti, linkki tai pohja";
 "Add voice snippet" = "Lisää pikateksti";
 "Delete snippet “%@”" = "Poista pikateksti ”%@”";
 "Voice snippets weren't saved: %@" = "Pikatekstejä ei tallennettu: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Muokataan valintaa tällä Macilla";
 "Say how to edit the selection" = "Kerro, miten valintaa muokataan";
 "Edit selected text" = "Muokkaa valittua tekstiä";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Valitse teksti, paina tätä oikotietä ja kerro, miten se kirjoitetaan uudelleen laitteella";
 "Summarizing" = "Tehdään yhteenvetoa";
 "Summarize" = "Tee yhteenveto";
 "Summarize locally with Apple Intelligence" = "Tee yhteenveto paikallisesti Apple Intelligencellä";
@@ -671,13 +660,7 @@
 "Reconnect" = "Yhdistä uudelleen";
 "Set Up Automatically" = "Määritä automaattisesti";
 "Prompt copied" = "Kehote kopioitu";
-"Copy Personalize Prompt" = "Kopioi personointikehote";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopioi kehote, jonka sijoitat tekoälyappiin, niin se personoi Macin ja iPhonen sanaston";
 "Auto-publish finished recordings" = "Julkaise valmiit tallenteet automaattisesti";
-"Connected to %@. No terminal required." = "Yhdistetty: %@. Päätettä ei tarvita.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Yhdistetty. Sijoita personointikehote tekoälyappiin, niin nimet synkronoidaan Maciin ja iPhoneen.";
-"Auto-publish turned off." = "Automaattinen julkaisu pois päältä.";
-"Connected to AI apps" = "Yhdistetty tekoälyappeihin";
 "Personalize automatically with AI" = "Personoi automaattisesti tekoälyllä";
 "No text field" = "Ei tekstikenttää";
 "Typing protected" = "Kirjoittaminen suojattu";
@@ -693,7 +676,6 @@
 "Words" = "Sanat";
 "No personal words yet" = "Ei vielä omia sanoja";
 "Word or name" = "Sana tai nimi";
-"Heard as (optional)" = "Miltä kuulostaa (valinnainen)";
 "Add word" = "Lisää sana";
 "Adds this word to future dictations" = "Lisää tämän sanan tuleviin saneluihin";
 "Enter a word or name" = "Kirjoita sana tai nimi";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Näytä aloitusopastus uudelleen…";
 "Show support folder" = "Näytä tukikansio";
 "Shows Welcome again from the beginning" = "Näyttää aloitusopastuksen uudelleen alusta";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Puhu englantia, venäjää, saksaa, ranskaa, espanjaa, italiaa, puolaa, ukrainaa tai 17 muuta eurooppalaista kieltä, yhtä kieltä sanelua kohden. Ramble tunnistaa kielen itse.";
 "Speaker identification and saved speakers" = "Puhujien tunnistus ja tallennetut puhujat";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Puhe tunnistetaan tällä Macilla. Ramble käyttää verkkoa vain puhemallin lataamiseen ja päivitysten etsimiseen.";
 "Speech model installation failed" = "Puhemallin asennus epäonnistui";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Puheentunnistus toimii Ramblen omalla paikallisella moottorilla (Metal Apple siliconilla, suoritin Intelillä). Sparklen lisenssi on MIT.";
 "Start Ramble at login" = "Avaa sisäänkirjauduttaessa";
 "Start again" = "Aloita alusta";
-"Starts Ramble automatically when you sign in" = "Avaa Ramblen automaattisesti, kun kirjaudut sisään";
 "Stop and insert" = "Lopeta ja sijoita";
 "Stop and quit" = "Pysäytä ja lopeta";
 "Stopped when Ramble quit." = "Pysähtyi, kun Ramble lopetettiin.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Laita Ramble päälle juuri avautuneessa Järjestelmäasetukset-ikkunassa ja palaa sitten tänne.";
 "Update speech model" = "Päivitä puhemalli";
 "Voice Lock download failed" = "Voice Lockin lataus epäonnistui";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock tarvitsee vielä yhden pienen latauksen (%@ Mt).";
 "You can keep working. The download won’t be interrupted." = "Voit jatkaa töitä. Lataus ei keskeydy.";
 "Your last dictation was not pasted." = "Viimeisintä sanelua ei sijoitettu.";
 "Your last dictation, one shortcut away" = "Viimeisin sanelusi yhden oikotien päässä";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Pysy ensimmäisessä apissa";
 "Your words go to the app you started in, even if you click another window to read." = "Sanasi menevät appiin, jossa aloitit, vaikka klikkaisit toista ikkunaa lukeaksesi.";
 "Flag this moment" = "Merkitse tämä hetki";
-"Marks this moment in a dictation or a recording" = "Merkitsee tämän hetken sanelussa tai tallenteessa";
 "Mouse and clicker" = "Hiiri ja kaukosäädin";
 "Mouse side buttons" = "Hiiren sivupainikkeet";
 "Bluetooth clicker" = "Bluetooth-kaukosäädin";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Muutosta ei voitu tallentaa.";
 "Couldn’t delete the dictation." = "Sanelua ei voitu poistaa.";
 "Couldn’t delete the history." = "Historiaa ei voitu poistaa.";
+"The model is damaged or incomplete: %@. Download it again." = "Malli on vioittunut tai keskeneräinen: %@. Lataa se uudelleen.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Puhu englantia, venäjää, saksaa, ranskaa, espanjaa, italiaa, puolaa, ukrainaa tai 17 muuta eurooppalaista kieltä, yhtä kieltä sanelua kohden. Ramble tunnistaa kielen itse.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Lukee kentän sijoittamisen jälkeen ja oppii sanat, jotka korjaat käsin.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Lukee sanelun alussa kentän, johon sanelet, jotta sen nimet ja koodin termit kirjoitetaan oikein tässä sanelussa.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Valitse teksti, paina tätä oikotietä ja kerro, miten se kirjoitetaan uudelleen laitteella.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopioi kehote, jonka sijoitat tekoälyappiin, niin se personoi Macin ja iPhonen sanaston.";
+"Voice Lock needs one more small download." = "Voice Lock tarvitsee vielä yhden pienen latauksen.";
+"Marks this moment in a dictation or a recording." = "Merkitsee tämän hetken sanelussa tai tallenteessa.";
+"Words stay hidden while “%@” is on." = "Sanat pysyvät piilossa, kun ”%@” on päällä.";

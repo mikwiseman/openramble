@@ -131,6 +131,10 @@ struct OverlayContent: Equatable {
     /// take that runs with the key let go.
     var showsKeyCap: Bool { mark == .handsFree }
 
+    /// While the take is paused, the cap of the key that goes on. Without it
+    /// only VoiceOver heard how.
+    var resumeKey: String? { isPaused ? L10n.tr("Space") : nil }
+
     /// A fixed width, or `nil` for the capsule, which is as wide as what it
     /// holds, between its least and greatest width. A sentence needs room to
     /// wrap, a live preview expands calmly to show rolling words, and waiting
@@ -348,5 +352,21 @@ struct OverlayContent: Equatable {
     /// The recording is really going on, but that’s not enough.
     static func spokenSeconds(_ elapsed: TimeInterval) -> String {
         RecordingTime.spokenSeconds(elapsed)
+    }
+}
+
+/// Why the words of a running dictation stay off the screen.
+enum LivePreviewCover: Equatable {
+    /// The text of History is covered, so nothing of it appears beforehand.
+    case coveredText
+    /// The words are checked against the voice only when the take is complete.
+    case voiceLock
+
+    /// The line of the row it silences, naming the setting that does it.
+    var line: String {
+        switch self {
+        case .coveredText: return L10n.tr("Words stay hidden while “%@” is on.", L10n.tr("Cover text in History"))
+        case .voiceLock: return L10n.tr("Words stay hidden while “%@” is on.", L10n.tr("Voice Lock"))
+        }
     }
 }

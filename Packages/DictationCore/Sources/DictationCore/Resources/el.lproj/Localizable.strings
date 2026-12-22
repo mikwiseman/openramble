@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Δεν είναι δυνατή η επεξεργασία του λεξικού. %@";
 "Display" = "Οθόνη";
 "Display %@" = "Οθόνη %@";
-"Display: %@" = "Οθόνη: %@";
 "Dock" = "Dock";
 "Done" = "Τέλος";
 "Double-click to rename" = "Κάντε διπλό κλικ για μετονομασία";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Εντοπίζει πότε πατάτε το πλήκτρο υπαγόρευσης και γράφει το τελικό κείμενο στη θέση του δρομέα.";
 "OK" = "OK";
 "Off" = "Ανενεργό";
-"On" = "Ενεργό";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Σε εξωτερικό πληκτρολόγιο χωρίς πλήκτρο 🌐, η υπαγόρευση δεν θα ξεκινά καθόλου.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Μόνο στη λειτουργία χωρίς κράτημα. Όσο κρατάτε πατημένο το πλήκτρο, μια παύση δεν θεωρείται ποτέ τέλος.";
 "Only your microphone is being recorded" = "Καταγράφεται μόνο το μικρόφωνό σας";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Πατήστε αυτή τη συντόμευση για έναρξη ή διακοπή εγγραφής";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Το πάτημα του 🌐 ήδη ενεργοποιεί %@ — η υπαγόρευση και αυτή η ενέργεια θα εκτελούνται μαζί. Για να το αλλάξετε: Ρυθμίσεις συστήματος → Πληκτρολόγιο → «Πάτημα πλήκτρου 🌐 για». %@";
 "Privacy" = "Απόρρητο";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Ξαναδιαβάζει το πεδίο όπου έγινε η επικόλληση, για να μάθει τις λέξεις που διορθώνετε με το χέρι";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Διαβάζει το πεδίο όπου υπαγορεύετε τη στιγμή που ξεκινάτε, ώστε τα ονόματα και οι όροι κώδικα που περιέχει να γράφονται σωστά σε αυτή την υπαγόρευση";
 "Ready to dictate" = "Έτοιμο για υπαγόρευση";
 "Ready to record" = "Έτοιμο για εγγραφή";
 "Record" = "Εγγραφή";
@@ -268,7 +264,6 @@
 "Settings" = "Ρυθμίσεις";
 "Settings…" = "Ρυθμίσεις…";
 "Setup needed" = "Χρειάζεται ρύθμιση";
-"Shortcut" = "Συντόμευση";
 "Show camera bubble" = "Εμφάνιση κύκλου κάμερας";
 "Show in Finder" = "Εμφάνιση στο Finder";
 "Skip back 15 seconds" = "Πίσω 15 δευτερόλεπτα";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Το μικρόφωνο σταμάτησε να αποκρίνεται: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Το μικρόφωνο που επιλέξατε δεν είναι συνδεδεμένο. Η υπαγόρευση χρησιμοποιεί την προεπιλογή συστήματος.";
 "The model didn't load. An explicit repair will redownload " = "Το μοντέλο δεν φορτώθηκε. Μια επιδιόρθωση θα κάνει ξανά λήψη ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Το μοντέλο είναι κατεστραμμένο ή ελλιπές: %@. Κάντε ξανά λήψη του.";
 "The model's file list is corrupted: %@" = "Η λίστα αρχείων του μοντέλου είναι κατεστραμμένη: %@";
-"The only switch that changes the app's network behavior" = "Ο μόνος διακόπτης που αλλάζει τη χρήση του δικτύου από την εφαρμογή";
 "The other side is being captured." = "Οι συνομιλητές καταγράφονται.";
 "The other side is not being captured." = "Οι συνομιλητές δεν καταγράφονται.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Οι συνομιλητές δεν καταγράφονται (%@). Καταγράφεται μόνο το μικρόφωνό σας.";
@@ -354,7 +347,6 @@
 "Try saying" = "Δοκιμάστε να πείτε";
 "Turned off" = "Απενεργοποιημένο";
 "Turning on the microphone" = "Ενεργοποίηση μικροφώνου";
-"Unavailable" = "Μη διαθέσιμο";
 "Unavailable on this Mac" = "Μη διαθέσιμο σε αυτό το Mac";
 "Updated %@ from the file." = "Ενημέρωση από το αρχείο: %@.";
 "Updates" = "Ενημερώσεις";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Δεν υπάρχουν ακόμη έτοιμα κείμενα";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Προσθέστε μια φράση ενεργοποίησης αριστερά και το ακριβές κείμενο ή τον σύνδεσμο για εισαγωγή δεξιά.";
 "When I say" = "Όταν λέω";
-"Trigger phrase" = "Φράση ενεργοποίησης";
 "Insert text" = "Εισαγωγή κειμένου";
-"Exact text, link, or template" = "Ακριβές κείμενο, σύνδεσμος ή πρότυπο";
 "Add voice snippet" = "Προσθήκη έτοιμου κειμένου";
 "Delete snippet “%@”" = "Διαγραφή έτοιμου κειμένου «%@»";
 "Voice snippets weren't saved: %@" = "Τα έτοιμα κείμενα δεν αποθηκεύτηκαν: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Επεξεργάζομαι την επιλογή σε αυτό το Mac";
 "Say how to edit the selection" = "Πείτε πώς να αλλάξει η επιλογή";
 "Edit selected text" = "Επεξεργασία επιλεγμένου κειμένου";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Επιλέξτε κείμενο, πατήστε αυτή τη συντόμευση και πείτε πώς να ξαναγραφτεί τοπικά";
 "Summarizing" = "Συνοψίζω";
 "Summarize" = "Σύνοψη";
 "Summarize locally with Apple Intelligence" = "Σύνοψη τοπικά με το Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Επανασύνδεση";
 "Set Up Automatically" = "Αυτόματη ρύθμιση";
 "Prompt copied" = "Η οδηγία αντιγράφηκε";
-"Copy Personalize Prompt" = "Αντιγραφή οδηγίας προσαρμογής";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Αντιγράψτε μια οδηγία για να την επικολλήσετε στην εφαρμογή ΤΝ, ώστε να προσαρμόσει το λεξικό σας σε Mac και iPhone";
 "Auto-publish finished recordings" = "Αυτόματη δημοσίευση ολοκληρωμένων εγγραφών";
-"Connected to %@. No terminal required." = "Συνδέθηκε: %@. Δεν χρειάζεται τερματικό.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Συνδέθηκε. Επικολλήστε την οδηγία προσαρμογής στην εφαρμογή ΤΝ για να συγχρονίσετε ονόματα σε Mac και iPhone.";
-"Auto-publish turned off." = "Η αυτόματη δημοσίευση απενεργοποιήθηκε.";
-"Connected to AI apps" = "Συνδέθηκε με εφαρμογές ΤΝ";
 "Personalize automatically with AI" = "Αυτόματη προσαρμογή με ΤΝ";
 "No text field" = "Δεν υπάρχει πεδίο κειμένου";
 "Typing protected" = "Προστατευμένη πληκτρολόγηση";
@@ -693,7 +676,6 @@
 "Words" = "Λέξεις";
 "No personal words yet" = "Δεν υπάρχουν ακόμη προσωπικές λέξεις";
 "Word or name" = "Λέξη ή όνομα";
-"Heard as (optional)" = "Ακούγεται ως (προαιρετικό)";
 "Add word" = "Προσθήκη λέξης";
 "Adds this word to future dictations" = "Προσθέτει αυτή τη λέξη στις επόμενες υπαγορεύσεις";
 "Enter a word or name" = "Εισαγάγετε λέξη ή όνομα";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Γνωριμία από την αρχή…";
 "Show support folder" = "Εμφάνιση φακέλου υποστήριξης";
 "Shows Welcome again from the beginning" = "Ξεκινά ξανά τη γνωριμία από την αρχή";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Μιλήστε ελληνικά, αγγλικά, γερμανικά, γαλλικά, ισπανικά, ιταλικά, πολωνικά, ρωσικά, ουκρανικά και άλλες 16 ευρωπαϊκές γλώσσες, μία γλώσσα σε κάθε υπαγόρευση. Το Ramble αναγνωρίζει τη γλώσσα μόνο του.";
 "Speaker identification and saved speakers" = "Αναγνώριση ομιλητών και αποθηκευμένοι ομιλητές";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Η ομιλία αναγνωρίζεται σε αυτό το Mac. Το Ramble συνδέεται στο διαδίκτυο μόνο για τη λήψη του μοντέλου ομιλίας και τον έλεγχο για ενημερώσεις.";
 "Speech model installation failed" = "Η εγκατάσταση του μοντέλου ομιλίας απέτυχε";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Η αναγνώριση ομιλίας γίνεται από την τοπική μηχανή του ίδιου του Ramble (Metal σε Apple silicon, επεξεργαστής σε Intel). Το Sparkle διατίθεται με άδεια MIT.";
 "Start Ramble at login" = "Άνοιγμα κατά τη σύνδεση";
 "Start again" = "Από την αρχή";
-"Starts Ramble automatically when you sign in" = "Ανοίγει αυτόματα το Ramble όταν συνδέεστε";
 "Stop and insert" = "Διακοπή και εισαγωγή";
 "Stop and quit" = "Διακοπή και έξοδος";
 "Stopped when Ramble quit." = "Σταμάτησε κατά την έξοδο από το Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ενεργοποιήστε το Ramble στο παράθυρο των Ρυθμίσεων συστήματος που μόλις άνοιξε και επιστρέψτε εδώ.";
 "Update speech model" = "Ενημέρωση μοντέλου ομιλίας";
 "Voice Lock download failed" = "Η λήψη του Voice Lock απέτυχε";
-"Voice Lock needs one more small download (%@ MB)." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Μπορείτε να συνεχίσετε τη δουλειά σας. Η λήψη δεν θα διακοπεί.";
 "Your last dictation was not pasted." = "Η τελευταία υπαγόρευση δεν επικολλήθηκε.";
 "Your last dictation, one shortcut away" = "Η τελευταία σας υπαγόρευση με μία συντόμευση";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Παραμονή στην πρώτη εφαρμογή";
 "Your words go to the app you started in, even if you click another window to read." = "Οι λέξεις πηγαίνουν στην εφαρμογή όπου ξεκινήσατε, ακόμη και αν κάνετε κλικ σε άλλο παράθυρο για να διαβάσετε.";
 "Flag this moment" = "Σήμανση αυτής της στιγμής";
-"Marks this moment in a dictation or a recording" = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή";
 "Mouse and clicker" = "Ποντίκι και χειριστήριο";
 "Mouse side buttons" = "Πλευρικά κουμπιά ποντικιού";
 "Bluetooth clicker" = "Χειριστήριο Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Δεν ήταν δυνατή η αποθήκευση της αλλαγής.";
 "Couldn’t delete the dictation." = "Δεν ήταν δυνατή η διαγραφή της υπαγόρευσης.";
 "Couldn’t delete the history." = "Δεν ήταν δυνατή η διαγραφή του ιστορικού.";
+"The model is damaged or incomplete: %@. Download it again." = "Το μοντέλο είναι κατεστραμμένο ή ελλιπές: %@. Κάντε ξανά λήψη του.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Μιλήστε ελληνικά, αγγλικά, γερμανικά, γαλλικά, ισπανικά, ιταλικά, πολωνικά, ρωσικά, ουκρανικά και άλλες 16 ευρωπαϊκές γλώσσες, μία γλώσσα σε κάθε υπαγόρευση. Το Ramble αναγνωρίζει τη γλώσσα μόνο του.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Ξαναδιαβάζει το πεδίο όπου έγινε η επικόλληση, για να μάθει τις λέξεις που διορθώνετε με το χέρι.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Διαβάζει το πεδίο όπου υπαγορεύετε τη στιγμή που ξεκινάτε, ώστε τα ονόματα και οι όροι κώδικα που περιέχει να γράφονται σωστά σε αυτή την υπαγόρευση.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Επιλέξτε κείμενο, πατήστε αυτή τη συντόμευση και πείτε πώς να ξαναγραφτεί τοπικά.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Αντιγράψτε μια οδηγία για να την επικολλήσετε στην εφαρμογή ΤΝ, ώστε να προσαρμόσει το λεξικό σας σε Mac και iPhone.";
+"Voice Lock needs one more small download." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη.";
+"Marks this moment in a dictation or a recording." = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή.";
+"Words stay hidden while “%@” is on." = "Οι λέξεις μένουν κρυφές όσο είναι ενεργό το «%@».";

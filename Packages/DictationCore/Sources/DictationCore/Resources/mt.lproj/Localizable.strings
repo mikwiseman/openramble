@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Id-dizzjunarju ma jistax jiġi editjat. %@";
 "Display" = "Skrin";
 "Display %@" = "Skrin %@";
-"Display: %@" = "Skrin: %@";
 "Dock" = "Fid-Dock";
 "Done" = "Lest";
 "Double-click to rename" = "Ikklikkja darbtejn biex tibdel l-isem";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Jinduna bit-tasta tad-dettatura u jikteb it-test lest fejn hemm il-kursur.";
 "OK" = "OK";
 "Off" = "Mitfi";
-"On" = "Mixgħul";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Fuq tastiera esterna mingħajr tasta 🌐, id-dettatura ma tibda xejn.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Fil-modalità mingħajr idejn biss. Waqt li żżomm it-tasta, pawża qatt ma titqies bħala t-tmiem.";
 "Only your microphone is being recorded" = "Qed jiġi rreġistrat il-mikrofonu tiegħek biss";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Agħfas dan ix-shortcut biex tibda jew twaqqaf reġistrazzjoni";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Meta tagħfas 🌐 diġà tattiva %@ — id-dettatura u dik l-azzjoni se jaħdmu flimkien. Biex tibdel dan: System Settings → Keyboard → “Press 🌐 key to”. %@";
 "Privacy" = "Privatezza";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Jerġa' jaqra l-qasam fejn waħħal, biex jitgħallem il-kliem li tikkoreġi int";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Jaqra l-qasam li tiddetta fih meta tibda, biex l-ismijiet u t-termini tal-kodiċi li fih jinkitbu sew f'dik id-dettatura";
 "Ready to dictate" = "Lest għad-dettatura";
 "Ready to record" = "Lest biex jirreġistra";
 "Record" = "Irreġistra";
@@ -268,7 +264,6 @@
 "Settings" = "Issettjar";
 "Settings…" = "Issettjar…";
 "Setup needed" = "Jeħtieġ tħejjija";
-"Shortcut" = "Shortcut";
 "Show camera bubble" = "Uri l-bużżieqa tal-kamera";
 "Show in Finder" = "Uri f'Finder";
 "Skip back 15 seconds" = "Mur lura 15-il sekonda";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Il-mikrofonu waqaf iwieġeb: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Il-mikrofonu li għażilt mhux imqabbad. Id-dettatura qed tuża d-default tas-sistema.";
 "The model didn't load. An explicit repair will redownload " = "Il-mudell ma tgħabbiex. Tiswija espliċita terġa' tniżżel ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Il-mudell għandu ħsara jew mhux komplut: %@. Erġa' niżżlu.";
 "The model's file list is corrupted: %@" = "Il-lista tal-fajls tal-mudell għandha ħsara: %@";
-"The only switch that changes the app's network behavior" = "L-uniku swiċċ li jbiddel kif l-app tuża n-netwerk";
 "The other side is being captured." = "In-naħa l-oħra qed tiġi rreġistrata.";
 "The other side is not being captured." = "In-naħa l-oħra mhix qed tiġi rreġistrata.";
 "The other side isn't being recorded (%@). Only your microphone is." = "In-naħa l-oħra mhix qed tiġi rreġistrata (%@). Qed jiġi rreġistrat il-mikrofonu tiegħek biss.";
@@ -354,7 +347,6 @@
 "Try saying" = "Ipprova għid";
 "Turned off" = "Mitfi";
 "Turning on the microphone" = "Qed jinxtegħel il-mikrofonu";
-"Unavailable" = "Mhux disponibbli";
 "Unavailable on this Mac" = "Mhux disponibbli fuq dan il-Mac";
 "Updated %@ from the file." = "Aġġornati mill-fajl (%@).";
 "Updates" = "Aġġornamenti";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Għad m'hemmx snippets bil-vuċi";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Żid fuq ix-xellug il-frażi li tgħid, u fuq il-lemin it-test jew il-link eżatt li jiddaħħal.";
 "When I say" = "Meta ngħid";
-"Trigger phrase" = "Frażi li tgħid";
 "Insert text" = "Daħħal test";
-"Exact text, link, or template" = "Test eżatt, link jew template";
 "Add voice snippet" = "Żid snippet bil-vuċi";
 "Delete snippet “%@”" = "Ħassar is-snippet “%@”";
 "Voice snippets weren't saved: %@" = "Is-snippets bil-vuċi ma ġewx issejvjati: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Qed neditja l-għażla fuq dan il-Mac";
 "Say how to edit the selection" = "Għid kif tibdel l-għażla";
 "Edit selected text" = "Editja t-test magħżul";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Agħżel test, agħfas dan ix-shortcut u għid kif jinkiteb mill-ġdid fuq l-apparat";
 "Summarizing" = "Qed nagħmel sommarju";
 "Summarize" = "Sommarju";
 "Summarize locally with Apple Intelligence" = "Agħmel sommarju lokalment b'Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Erġa' qabbad";
 "Set Up Automatically" = "Issettja awtomatikament";
 "Prompt copied" = "Prompt ikkupjat";
-"Copy Personalize Prompt" = "Ikkopja l-prompt tal-personalizzazzjoni";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Ikkopja prompt biex twaħħlu fl-app AI tiegħek ħalli tippersonalizza d-dizzjunarju tal-Mac u tal-iPhone";
 "Auto-publish finished recordings" = "Ippubblika awtomatikament ir-reġistrazzjonijiet lesti";
-"Connected to %@. No terminal required." = "Imqabbad ma' %@. M'hemmx bżonn terminal.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Imqabbad. Waħħal il-prompt tal-personalizzazzjoni fl-app AI tiegħek biex tibgħat l-ismijiet lill-Mac u lill-iPhone.";
-"Auto-publish turned off." = "Pubblikazzjoni awtomatika mitfija.";
-"Connected to AI apps" = "Imqabbad mal-apps AI";
 "Personalize automatically with AI" = "Ippersonalizza awtomatikament bl-AI";
 "No text field" = "L-ebda qasam tat-test";
 "Typing protected" = "Tajpjar protett";
@@ -693,7 +676,6 @@
 "Words" = "Kliem";
 "No personal words yet" = "Għad m'hemmx kliem personali";
 "Word or name" = "Kelma jew isem";
-"Heard as (optional)" = "Tinstema' bħala (opzjonali)";
 "Add word" = "Żid kelma";
 "Adds this word to future dictations" = "Iżid din il-kelma għad-dettaturi li ġejjin";
 "Enter a word or name" = "Daħħal kelma jew isem";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Erġa' ibda l-introduzzjoni…";
 "Show support folder" = "Uri l-folder tal-appoġġ";
 "Shows Welcome again from the beginning" = "Jibda l-introduzzjoni interattiva mill-bidu";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Tkellem bl-Ingliż, bir-Russu, bil-Ġermaniż, bil-Franċiż, bl-Ispanjol, bit-Taljan, bil-Pollakk, bl-Ukren u 17-il lingwa Ewropea oħra, lingwa waħda għal kull dettatura. Ramble jagħraf il-lingwa waħdu.";
 "Speaker identification and saved speakers" = "Identifikazzjoni tal-kelliema u kelliema ssejvjati";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "It-taħdit jingħaraf fuq dan il-Mac. Ramble jmur online biss biex iniżżel il-mudell tad-diskors u jiċċekkja għal aġġornamenti.";
 "Speech model installation failed" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Ir-rikonoxximent tad-diskors jaħdem fuq il-magna lokali ta' Ramble stess (Metal fuq Apple silicon, CPU fuq Intel). Sparkle huwa liċenzjat taħt MIT.";
 "Start Ramble at login" = "Iftaħ Ramble meta tidħol";
 "Start again" = "Ibda mill-ġdid";
-"Starts Ramble automatically when you sign in" = "Jiftaħ Ramble awtomatikament meta tidħol";
 "Stop and insert" = "Waqqaf u daħħal";
 "Stop and quit" = "Waqqaf u oħroġ";
 "Stopped when Ramble quit." = "Waqfet meta Ramble ingħalaq.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ixgħel Ramble fit-tieqa ta' System Settings li għadha kif infetħet, imbagħad erġa' lura hawn.";
 "Update speech model" = "Aġġorna l-mudell tad-diskors";
 "Voice Lock download failed" = "It-tniżżil ta' Voice Lock ma rnexxiex";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock jeħtieġ tniżżil żgħir ieħor (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Tista' tkompli taħdem. It-tniżżil mhux se jieqaf.";
 "Your last dictation was not pasted." = "L-aħħar dettatura tiegħek ma twaħħlitx.";
 "Your last dictation, one shortcut away" = "L-aħħar dettatura tiegħek, b'shortcut wieħed";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Ibqa' fl-ewwel app";
 "Your words go to the app you started in, even if you click another window to read." = "Kliemek imur fl-app fejn bdejt, anki jekk tikklikkja tieqa oħra biex taqra.";
 "Flag this moment" = "Immarka dan il-mument";
-"Marks this moment in a dictation or a recording" = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni";
 "Mouse and clicker" = "Maws u remote";
 "Mouse side buttons" = "Buttuni tal-ġenb tal-maws";
 "Bluetooth clicker" = "Remote Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Il-bidla ma setgħetx tiġi ssejvjata.";
 "Couldn’t delete the dictation." = "Id-dettatura ma setgħetx titħassar.";
 "Couldn’t delete the history." = "L-istorja ma setgħetx titħassar.";
+"The model is damaged or incomplete: %@. Download it again." = "Il-mudell għandu ħsara jew mhux komplut: %@. Erġa' niżżlu.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Tkellem bl-Ingliż, bir-Russu, bil-Ġermaniż, bil-Franċiż, bl-Ispanjol, bit-Taljan, bil-Pollakk, bl-Ukren u 17-il lingwa Ewropea oħra, lingwa waħda għal kull dettatura. Ramble jagħraf il-lingwa waħdu.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Jerġa' jaqra l-qasam fejn waħħal, biex jitgħallem il-kliem li tikkoreġi int.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Jaqra l-qasam li tiddetta fih meta tibda, biex l-ismijiet u t-termini tal-kodiċi li fih jinkitbu sew f'dik id-dettatura.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Agħżel test, agħfas dan ix-shortcut u għid kif jinkiteb mill-ġdid fuq l-apparat.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Ikkopja prompt biex twaħħlu fl-app AI tiegħek ħalli tippersonalizza d-dizzjunarju tal-Mac u tal-iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
+"Marks this moment in a dictation or a recording." = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni.";
+"Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";

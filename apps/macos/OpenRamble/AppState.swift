@@ -1417,6 +1417,24 @@ public final class AppState: ObservableObject {
         )
     }
 
+    /// A field in Settings is waiting for new keys. The app's own shortcuts rest
+    /// meanwhile: the system would keep their keys from the field and do what
+    /// they are for, so pressing one started a recording instead.
+    @Published public var isRecordingShortcut = false {
+        didSet {
+            guard oldValue != isRecordingShortcut else { return }
+            applyAllShortcuts()
+        }
+    }
+
+    private func applyAllShortcuts() {
+        applyCopyShortcut()
+        applyRecordingShortcut()
+        applyScreenRecordingShortcut()
+        applyEditSelectionShortcut()
+        applyMomentFlagShortcut()
+    }
+
     private func applyShortcutMonitor(
         _ monitor: (any ShortcutMonitoring)?,
         shortcut: KeyCombination?
@@ -1424,6 +1442,10 @@ public final class AppState: ObservableObject {
         guard let monitor else { return }
         monitor.setShortcut(shortcut)
         guard shortcut != nil else { return }
+        guard !isRecordingShortcut else {
+            monitor.stop()
+            return
+        }
         // Only once dictation itself is running: before that the app has no
         // Accessibility permission and starting would fail silently.
         if hotkeyMonitor.isRunning, !monitor.isRunning {
@@ -2322,7 +2344,7 @@ public final class AppState: ObservableObject {
                 if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.recordRecoveryCheckpoint(partialTranscript: text)
                 }
-                let preview = self.showsLivePreview && !self.coverHistoryText && !self.requiresSpeakerMatch ? text : nil
+                let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onStateChange = { [weak self] state in
@@ -2431,7 +2453,7 @@ public final class AppState: ObservableObject {
                 // The panel shows a lock: the key is up and the microphone is
                 // still live, which is otherwise indistinguishable from holding.
                 (self?.overlay as? any HandsFreePresenting)?
-                    .setHandsFree(finishKey: active ? self?.hotkey.title : nil)
+                    .setHandsFree(finishKey: active ? self?.hotkey.titleInSentence : nil)
             }
             controller.onTranscriptionStall = { [weak self] in
                 // Recognition blew its deadline: the engine is presumed wedged
@@ -6213,11 +6235,7 @@ public final class AppState: ObservableObject {
         // the start key would be silent until the application was restarted.
         if accessibility {
             hotkeyMonitor.start()
-            applyCopyShortcut()
-            applyRecordingShortcut()
-            applyScreenRecordingShortcut()
-            applyEditSelectionShortcut()
-            applyMomentFlagShortcut()
+            applyAllShortcuts()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
             hotkeyMonitor.stop()
@@ -6342,7 +6360,13 @@ public final class AppState: ObservableObject {
         let mainState = usingEquivalent ? equivalentState : primaryState
         currentEngineDirectory = usingEquivalent ? equivalentCurrentEngineDirectory : primaryEngineDirectory
         let previousState = await previousStore?.refreshState() ?? .notInstalled
-        var refreshed = await applyLineup(current: mainState, previous: previousState)
+        let (lastSaid, lastUpgradeSaid) = (modelState, upgradeState)
+        var refreshed = Self.keepingFailure(
+            lastSaid, over: await applyLineup(current: mainState, previous: previousState)
+        )
+        if let lastUpgradeSaid, let found = upgradeState {
+            upgradeState = Self.keepingFailure(lastUpgradeSaid, over: found)
+        }
         // Inspection of the disk does not see a Core ML failure: the files are intact, but the model has not risen.
         // Until the person explicitly requests restoration, the refusal remains on the screen -
         // otherwise the recovery button disappears and dictation still doesn't work.
@@ -6363,6 +6387,14 @@ public final class AppState: ObservableObject {
         // An imported file may have been waiting for exactly this model.
         importer?.modelsChanged()
         evaluateVoiceUpgradeOffer()
+    }
+
+    /// A look at the disk finds no model after a failed download, which is no
+    /// news. The reason stays, with its Try again, until something is tried: a
+    /// switch of keyboards or a visit to Settings used to take it away unread.
+    private static func keepingFailure(_ said: ModelState, over found: ModelState) -> ModelState {
+        if case .failed = said, found == .notInstalled { return said }
+        return found
     }
 
     /// Point recognition at the model the lineup chooses and publish both states.
@@ -6732,7 +6764,8 @@ public final class AppState: ObservableObject {
     }
 
     public func cancelModelInstall() {
-        guard isInstalling else { return }
+        // The voice files may be coming alone, asked for by Voice Lock.
+        guard isInstalling else { return cancelDiarizationModelInstall() }
         installCancelRequested = true
         Task {
             await store?.cancelInstall()
@@ -6762,7 +6795,7 @@ public final class AppState: ObservableObject {
             if let hebrewLoadFailure, refreshed.isReady {
                 refreshed = .repairRequired(hebrewLoadFailure)
             }
-            hebrewModelState = refreshed
+            hebrewModelState = Self.keepingFailure(hebrewModelState, over: refreshed)
         }
         let rule = hebrewRule
         offersHebrewModelInSetup = rule.isOfferedInSetup
@@ -6833,7 +6866,7 @@ public final class AppState: ObservableObject {
 
     private func refreshDiarizationModel() async {
         guard let diarizationStore, !isDiarizationStoreBusy else { return }
-        diarizationModelState = await diarizationStore.refreshState()
+        diarizationModelState = Self.keepingFailure(diarizationModelState, over: await diarizationStore.refreshState())
         if voiceLockEnabled {
             warmVoiceLockModelIfNeeded()
         }
@@ -7183,6 +7216,14 @@ public final class AppState: ObservableObject {
 
     private var requiresSpeakerMatch: Bool {
         voiceLockEnabled && knowsVoice
+    }
+
+    /// The setting that keeps the words of a running dictation off the screen
+    /// although "Show words while I talk" is on. Its row names it, because a
+    /// switch that is on and shows nothing looks broken.
+    var livePreviewCover: LivePreviewCover? {
+        if coverHistoryText { return .coveredText }
+        return requiresSpeakerMatch ? .voiceLock : nil
     }
 
     private func beginVoiceLockCapture() {

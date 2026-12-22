@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Slovník sa nedá upraviť. %@";
 "Display" = "Obrazovka";
 "Display %@" = "Obrazovka %@";
-"Display: %@" = "Obrazovka: %@";
 "Dock" = "V Docku";
 "Done" = "Hotovo";
 "Double-click to rename" = "Dvojitým kliknutím premenujete";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Zachytí stlačenie klávesu na diktovanie a napíše hotový text na miesto kurzora.";
 "OK" = "OK";
 "Off" = "Vypnuté";
-"On" = "Zapnuté";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Na externej klávesnici bez klávesu 🌐 sa diktovanie vôbec nespustí.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Len v režime bez držania. Kým držíte kláves, pauza nikdy neznamená koniec.";
 "Only your microphone is being recorded" = "Nahráva sa len váš mikrofón";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Touto klávesovou skratkou spustíte alebo zastavíte nahrávanie";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Stlačenie 🌐 už spúšťa %@ – diktovanie a táto akcia sa spustia naraz. Zmeniť to môžete tu: Systémové nastavenia → Klávesnica → „Stlačenie klávesu 🌐“. %@";
 "Privacy" = "Súkromie";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Po vložení znova prečíta pole a naučí sa slová, ktoré ručne opravíte";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Na začiatku prečíta pole, do ktorého diktujete, aby sa mená a výrazy z kódu, ktoré v ňom sú, v tomto diktáte napísali správne";
 "Ready to dictate" = "Môžete diktovať";
 "Ready to record" = "Môžete nahrávať";
 "Record" = "Nahrať";
@@ -268,7 +264,6 @@
 "Settings" = "Nastavenia";
 "Settings…" = "Nastavenia…";
 "Setup needed" = "Treba dokončiť nastavenie";
-"Shortcut" = "Klávesová skratka";
 "Show camera bubble" = "Zobraziť okienko kamery";
 "Show in Finder" = "Zobraziť vo Finderi";
 "Skip back 15 seconds" = "Posunúť späť o 15 sekúnd";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Mikrofón prestal reagovať: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Vybraný mikrofón nie je pripojený. Diktovanie používa predvolený mikrofón systému.";
 "The model didn't load. An explicit repair will redownload " = "Model sa nenačítal. Oprava znova stiahne ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Model je poškodený alebo neúplný: %@. Stiahnite ho znova.";
 "The model's file list is corrupted: %@" = "Zoznam súborov modelu je poškodený: %@";
-"The only switch that changes the app's network behavior" = "Jediný prepínač, ktorý mení, ako aplikácia používa sieť";
 "The other side is being captured." = "Druhá strana sa nahráva.";
 "The other side is not being captured." = "Druhá strana sa nenahráva.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Druhá strana sa nenahráva (%@). Nahráva sa len váš mikrofón.";
@@ -354,7 +347,6 @@
 "Try saying" = "Skúste povedať";
 "Turned off" = "Vypnuté";
 "Turning on the microphone" = "Zapína sa mikrofón";
-"Unavailable" = "Nedostupné";
 "Unavailable on this Mac" = "Na tomto Macu nedostupné";
 "Updated %@ from the file." = "Aktualizované zo súboru: %@.";
 "Updates" = "Aktualizácie";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Zatiaľ žiadne hlasové skratky";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Vľavo zadajte spúšťaciu frázu a vpravo presný text alebo odkaz, ktorý sa má vložiť.";
 "When I say" = "Keď poviem";
-"Trigger phrase" = "Spúšťacia fráza";
 "Insert text" = "Vložiť text";
-"Exact text, link, or template" = "Presný text, odkaz alebo šablóna";
 "Add voice snippet" = "Pridať hlasovú skratku";
 "Delete snippet “%@”" = "Vymazať hlasovú skratku „%@“";
 "Voice snippets weren't saved: %@" = "Hlasové skratky sa neuložili: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Upravuje sa výber na tomto Macu";
 "Say how to edit the selection" = "Povedzte, ako upraviť výber";
 "Edit selected text" = "Upraviť vybraný text";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Vyberte text, stlačte túto klávesovú skratku a povedzte, ako ho priamo v zariadení upraviť";
 "Summarizing" = "Vytvára sa zhrnutie";
 "Summarize" = "Zhrnúť";
 "Summarize locally with Apple Intelligence" = "Zhrnúť lokálne pomocou Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Znova pripojiť";
 "Set Up Automatically" = "Nastaviť automaticky";
 "Prompt copied" = "Pokyn skopírovaný";
-"Copy Personalize Prompt" = "Kopírovať pokyn na prispôsobenie";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Skopírujte pokyn, vložte ho do AI aplikácie a tá prispôsobí váš slovník na Macu a iPhone";
 "Auto-publish finished recordings" = "Automaticky zverejňovať hotové nahrávky";
-"Connected to %@. No terminal required." = "Pripojené k %@. Terminál netreba.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Pripojené. Vložte pokyn na prispôsobenie do AI aplikácie a mená sa prenesú do Macu aj iPhonu.";
-"Auto-publish turned off." = "Automatické zverejňovanie je vypnuté.";
-"Connected to AI apps" = "Pripojené k AI aplikáciám";
 "Personalize automatically with AI" = "Automatické prispôsobenie pomocou AI";
 "No text field" = "Žiadne textové pole";
 "Typing protected" = "Písanie je chránené";
@@ -693,7 +676,6 @@
 "Words" = "Slová";
 "No personal words yet" = "Zatiaľ žiadne vlastné slová";
 "Word or name" = "Slovo alebo meno";
-"Heard as (optional)" = "Znie ako (voliteľné)";
 "Add word" = "Pridať slovo";
 "Adds this word to future dictations" = "Pridá toto slovo do budúcich diktátov";
 "Enter a word or name" = "Zadajte slovo alebo meno";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Znova spustiť úvodného sprievodcu…";
 "Show support folder" = "Zobraziť priečinok podpory";
 "Shows Welcome again from the beginning" = "Znova spustí úvodného sprievodcu od začiatku";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Hovorte po anglicky, rusky, nemecky, francúzsky, španielsky, taliansky, poľsky, ukrajinsky alebo v ďalších 17 európskych jazykoch, v každom diktáte jedným jazykom. Ramble jazyk rozpozná automaticky.";
 "Speaker identification and saved speakers" = "Rozpoznávanie hovoriacich a uložení hovoriaci";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Reč sa rozpoznáva na tomto Macu. Ramble sa pripája na internet len na stiahnutie rečového modelu a vyhľadanie aktualizácií.";
 "Speech model installation failed" = "Inštalácia modelu zlyhala";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Rozpoznávanie reči beží na vlastnom lokálnom jadre Ramble (Metal na Apple silicon, CPU na Intel). Sparkle používa licenciu MIT.";
 "Start Ramble at login" = "Spúšťať po prihlásení";
 "Start again" = "Začať znova";
-"Starts Ramble automatically when you sign in" = "Automaticky spustí Ramble po prihlásení";
 "Stop and insert" = "Zastaviť a vložiť";
 "Stop and quit" = "Zastaviť a ukončiť";
 "Stopped when Ramble quit." = "Zastavené pri ukončení Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V práve otvorenom okne Systémových nastavení zapnite Ramble a potom sa sem vráťte.";
 "Update speech model" = "Aktualizovať rečový model";
 "Voice Lock download failed" = "Voice Lock sa nepodarilo stiahnuť";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock potrebuje ešte jedno malé stiahnutie (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Môžete pokračovať v práci. Sťahovanie sa nepreruší.";
 "Your last dictation was not pasted." = "Posledný diktát sa nevložil.";
 "Your last dictation, one shortcut away" = "Posledný diktát jednou skratkou";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Zostať pri prvej aplikácii";
 "Your words go to the app you started in, even if you click another window to read." = "Vaše slová pôjdu do aplikácie, v ktorej ste začali, aj keď si na čítanie otvoríte iné okno.";
 "Flag this moment" = "Označiť tento okamih";
-"Marks this moment in a dictation or a recording" = "Označí tento okamih v diktáte alebo nahrávke";
 "Mouse and clicker" = "Myš a ovládač";
 "Mouse side buttons" = "Bočné tlačidlá myši";
 "Bluetooth clicker" = "Ovládač Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Zmenu sa nepodarilo uložiť.";
 "Couldn’t delete the dictation." = "Diktát sa nepodarilo vymazať.";
 "Couldn’t delete the history." = "Históriu sa nepodarilo vymazať.";
+"The model is damaged or incomplete: %@. Download it again." = "Model je poškodený alebo neúplný: %@. Stiahnite ho znova.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Hovorte po anglicky, rusky, nemecky, francúzsky, španielsky, taliansky, poľsky, ukrajinsky alebo v ďalších 17 európskych jazykoch, v každom diktáte jedným jazykom. Ramble jazyk rozpozná automaticky.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Po vložení znova prečíta pole a naučí sa slová, ktoré ručne opravíte.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Na začiatku prečíta pole, do ktorého diktujete, aby sa mená a výrazy z kódu, ktoré v ňom sú, v tomto diktáte napísali správne.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Vyberte text, stlačte túto klávesovú skratku a povedzte, ako ho priamo v zariadení upraviť.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Skopírujte pokyn, vložte ho do AI aplikácie a tá prispôsobí váš slovník na Macu a iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock potrebuje ešte jedno malé stiahnutie.";
+"Marks this moment in a dictation or a recording." = "Označí tento okamih v diktáte alebo nahrávke.";
+"Words stay hidden while “%@” is on." = "Slová zostanú skryté, kým je zapnuté „%@“.";

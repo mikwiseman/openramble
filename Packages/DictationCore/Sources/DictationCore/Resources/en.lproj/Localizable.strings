@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Dictionary can't be edited. %@";
 "Display" = "Display";
 "Display %@" = "Display %@";
-"Display: %@" = "Display: %@";
 "Dock" = "Dock";
 "Done" = "Done";
 "Double-click to rename" = "Double-click to rename";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Notices your dictation key and types the finished text at your cursor.";
 "OK" = "OK";
 "Off" = "Off";
-"On" = "On";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "On an external keyboard without a 🌐 key, dictation won't start at all.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Only in hands-free mode. While you hold the key, a pause is never treated as the end.";
 "Only your microphone is being recorded" = "Only your microphone is being recorded";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Press this shortcut to start or stop a recording";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@";
 "Privacy" = "Privacy";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Reads back the field it pasted into, to learn words you fix by hand";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation";
 "Ready to dictate" = "Ready to dictate";
 "Ready to record" = "Ready to record";
 "Record" = "Record";
@@ -268,7 +264,6 @@
 "Settings" = "Settings";
 "Settings…" = "Settings…";
 "Setup needed" = "Setup needed";
-"Shortcut" = "Shortcut";
 "Show camera bubble" = "Show camera bubble";
 "Show in Finder" = "Show in Finder";
 "Skip back 15 seconds" = "Skip back 15 seconds";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "The microphone stopped responding: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "The microphone you chose isn't connected. Dictation is using the system default.";
 "The model didn't load. An explicit repair will redownload " = "The model didn't load. An explicit repair will redownload ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "The model is damaged or incomplete: %@. Redownload it explicitly.";
 "The model's file list is corrupted: %@" = "The model's file list is corrupted: %@";
-"The only switch that changes the app's network behavior" = "The only switch that changes the app's network behavior";
 "The other side is being captured." = "The other side is being captured.";
 "The other side is not being captured." = "The other side is not being captured.";
 "The other side isn't being recorded (%@). Only your microphone is." = "The other side isn't being recorded (%@). Only your microphone is.";
@@ -354,7 +347,6 @@
 "Try saying" = "Try saying";
 "Turned off" = "Turned off";
 "Turning on the microphone" = "Turning on the microphone";
-"Unavailable" = "Unavailable";
 "Unavailable on this Mac" = "Unavailable on this Mac";
 "Updated %@ from the file." = "Updated %@ from the file.";
 "Updates" = "Updates";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "No voice snippets yet";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Add a trigger phrase on the left and the exact text or link to insert on the right.";
 "When I say" = "When I say";
-"Trigger phrase" = "Trigger phrase";
 "Insert text" = "Insert text";
-"Exact text, link, or template" = "Exact text, link, or template";
 "Add voice snippet" = "Add voice snippet";
 "Delete snippet “%@”" = "Delete snippet “%@”";
 "Voice snippets weren't saved: %@" = "Voice snippets weren't saved: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Editing selection on this Mac";
 "Say how to edit the selection" = "Say how to edit the selection";
 "Edit selected text" = "Edit selected text";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Select text, press this shortcut, and say how to rewrite it on-device";
 "Summarizing" = "Summarizing";
 "Summarize" = "Summarize";
 "Summarize locally with Apple Intelligence" = "Summarize locally with Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Reconnect";
 "Set Up Automatically" = "Set Up Automatically";
 "Prompt copied" = "Prompt copied";
-"Copy Personalize Prompt" = "Copy Personalize Prompt";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary";
 "Auto-publish finished recordings" = "Auto-publish finished recordings";
-"Connected to %@. No terminal required." = "Connected to %@. No terminal required.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone.";
-"Auto-publish turned off." = "Auto-publish turned off.";
-"Connected to AI apps" = "Connected to AI apps";
 "Personalize automatically with AI" = "Personalize automatically with AI";
 "No text field" = "No text field";
 "Typing protected" = "Typing protected";
@@ -693,7 +676,6 @@
 "Words" = "Words";
 "No personal words yet" = "No personal words yet";
 "Word or name" = "Word or name";
-"Heard as (optional)" = "Heard as (optional)";
 "Add word" = "Add word";
 "Adds this word to future dictations" = "Adds this word to future dictations";
 "Enter a word or name" = "Enter a word or name";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Show Welcome again…";
 "Show support folder" = "Show support folder";
 "Shows Welcome again from the beginning" = "Shows Welcome again from the beginning";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself.";
 "Speaker identification and saved speakers" = "Speaker identification and saved speakers";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates.";
 "Speech model installation failed" = "Speech model installation failed";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT.";
 "Start Ramble at login" = "Start Ramble at login";
 "Start again" = "Start again";
-"Starts Ramble automatically when you sign in" = "Starts Ramble automatically when you sign in";
 "Stop and insert" = "Stop and insert";
 "Stop and quit" = "Stop and quit";
 "Stopped when Ramble quit." = "Stopped when Ramble quit.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Turn on Ramble in the System Settings window that just opened, then come back here.";
 "Update speech model" = "Update speech model";
 "Voice Lock download failed" = "Voice Lock download failed";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock needs one more small download (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "You can keep working. The download won’t be interrupted.";
 "Your last dictation was not pasted." = "Your last dictation was not pasted.";
 "Your last dictation, one shortcut away" = "Your last dictation, one shortcut away";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Stay with the first app";
 "Your words go to the app you started in, even if you click another window to read." = "Your words go to the app you started in, even if you click another window to read.";
 "Flag this moment" = "Flag this moment";
-"Marks this moment in a dictation or a recording" = "Marks this moment in a dictation or a recording";
 "Mouse and clicker" = "Mouse and clicker";
 "Mouse side buttons" = "Mouse side buttons";
 "Bluetooth clicker" = "Bluetooth clicker";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Couldn’t save the change.";
 "Couldn’t delete the dictation." = "Couldn’t delete the dictation.";
 "Couldn’t delete the history." = "Couldn’t delete the history.";
+"The model is damaged or incomplete: %@. Download it again." = "The model is damaged or incomplete: %@. Download it again.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Reads back the field it pasted into, to learn words you fix by hand.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Select text, press this shortcut, and say how to rewrite it on-device.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary.";
+"Voice Lock needs one more small download." = "Voice Lock needs one more small download.";
+"Marks this moment in a dictation or a recording." = "Marks this moment in a dictation or a recording.";
+"Words stay hidden while “%@” is on." = "Words stay hidden while “%@” is on.";

@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Vārdnīcu nevar rediģēt. %@";
 "Display" = "Displejs";
 "Display %@" = "Displejs %@";
-"Display: %@" = "Displejs: %@";
 "Dock" = "Dock";
 "Done" = "Gatavs";
 "Double-click to rename" = "Dubultklikšķis, lai pārdēvētu";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Pamana diktēšanas taustiņu un ievada gatavo tekstu kursora vietā.";
 "OK" = "Labi";
 "Off" = "Izslēgts";
-"On" = "Ieslēgts";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Ārējā tastatūrā bez taustiņa 🌐 diktēšana nesāksies vispār.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Tikai brīvroku režīmā. Kamēr turat taustiņu, pauze nekad netiek uzskatīta par beigām.";
 "Only your microphone is being recorded" = "Tiek ierakstīts tikai jūsu mikrofons";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Ar šo īsinājumtaustiņu var sākt vai apturēt ierakstu";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Taustiņš 🌐 jau izsauc %@ — diktēšana un šī darbība nostrādās kopā. Lai to mainītu: System Settings → Keyboard → „Press 🌐 key to”. %@";
 "Privacy" = "Privātums";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Nolasa lauku pēc ielīmēšanas, lai iemācītos vārdus, ko labojat ar roku";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Diktēšanas sākumā nolasa lauku, kurā diktējat, lai tajā esošie vārdi un koda termini šajā diktātā būtu uzrakstīti pareizi";
 "Ready to dictate" = "Var diktēt";
 "Ready to record" = "Var ierakstīt";
 "Record" = "Ierakstīt";
@@ -268,7 +264,6 @@
 "Settings" = "Iestatījumi";
 "Settings…" = "Iestatījumi…";
 "Setup needed" = "Jāpabeidz iestatīšana";
-"Shortcut" = "Īsinājumtaustiņš";
 "Show camera bubble" = "Rādīt kameras apli";
 "Show in Finder" = "Rādīt Finder logā";
 "Skip back 15 seconds" = "Atpakaļ par 15 sekundēm";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Mikrofons pārstāja reaģēt: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Izvēlētais mikrofons nav pievienots. Diktēšanai tiek izmantots sistēmas noklusējuma mikrofons.";
 "The model didn't load. An explicit repair will redownload " = "Modelis netika ielādēts. Labošanai būs atkārtoti jālejupielādē ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modelis ir bojāts vai nepilnīgs: %@. Lejupielādējiet to vēlreiz.";
 "The model's file list is corrupted: %@" = "Modeļa failu saraksts ir bojāts: %@";
-"The only switch that changes the app's network behavior" = "Vienīgais slēdzis, kas maina lietotnes darbību tīklā";
 "The other side is being captured." = "Sarunbiedri tiek ierakstīti.";
 "The other side is not being captured." = "Sarunbiedri netiek ierakstīti.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Sarunbiedri netiek ierakstīti (%@). Tiek ierakstīts tikai jūsu mikrofons.";
@@ -354,7 +347,6 @@
 "Try saying" = "Pasakiet, piemēram";
 "Turned off" = "Izslēgts";
 "Turning on the microphone" = "Ieslēdz mikrofonu";
-"Unavailable" = "Nav pieejams";
 "Unavailable on this Mac" = "Šajā Mac nav pieejams";
 "Updated %@ from the file." = "No faila atjauninātas frāzes: %@.";
 "Updates" = "Atjauninājumi";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Vēl nav balss saīsņu";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Kreisajā pusē pievienojiet frāzi, bet labajā — precīzu tekstu vai saiti, ko ievietot.";
 "When I say" = "Kad es saku";
-"Trigger phrase" = "Izrunājamā frāze";
 "Insert text" = "Ievietot tekstu";
-"Exact text, link, or template" = "Precīzs teksts, saite vai veidne";
 "Add voice snippet" = "Pievienot balss saīsni";
 "Delete snippet “%@”" = "Dzēst saīsni „%@”";
 "Voice snippets weren't saved: %@" = "Balss saīsnes netika saglabātas: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Rediģēju atlasi šajā Mac";
 "Say how to edit the selection" = "Pasakiet, kā rediģēt atlasi";
 "Edit selected text" = "Rediģēt atlasīto tekstu";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to pārrakstīt — viss notiek šajā ierīcē";
 "Summarizing" = "Apkopoju";
 "Summarize" = "Apkopot";
 "Summarize locally with Apple Intelligence" = "Apkopot lokāli ar Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Savienot vēlreiz";
 "Set Up Automatically" = "Iestatīt automātiski";
 "Prompt copied" = "Uzvedne nokopēta";
-"Copy Personalize Prompt" = "Kopēt personalizēšanas uzvedni";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopēt uzvedni, ko ielīmēt MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu";
 "Auto-publish finished recordings" = "Automātiski publicēt pabeigtos ierakstus";
-"Connected to %@. No terminal required." = "Savienots ar %@. Terminālis nav vajadzīgs.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Savienots. Ielīmējiet personalizēšanas uzvedni savā MI lietotnē, lai sinhronizētu vārdus ar Mac un iPhone.";
-"Auto-publish turned off." = "Automātiskā publicēšana izslēgta.";
-"Connected to AI apps" = "Savienots ar MI lietotnēm";
 "Personalize automatically with AI" = "Automātiska personalizēšana ar MI";
 "No text field" = "Nav teksta lauka";
 "Typing protected" = "Rakstīšana aizsargāta";
@@ -693,7 +676,6 @@
 "Words" = "Vārdi";
 "No personal words yet" = "Vēl nav personisku vārdu";
 "Word or name" = "Vārds vai nosaukums";
-"Heard as (optional)" = "Dzirdēts kā (nav obligāti)";
 "Add word" = "Pievienot vārdu";
 "Adds this word to future dictations" = "Pievieno šo vārdu turpmākajiem diktātiem";
 "Enter a word or name" = "Ievadiet vārdu vai nosaukumu";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Sākt iepazīšanos no jauna…";
 "Show support folder" = "Rādīt atbalsta mapi";
 "Shows Welcome again from the beginning" = "Sāk iepazīšanos no sākuma";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Runājiet latviski, angliski, krieviski, vāciski, franciski, spāniski, itāliski, poliski, ukrainiski un vēl 16 Eiropas valodās, vienā diktātā vienā valodā. Ramble pats nosaka valodu.";
 "Speaker identification and saved speakers" = "Runātāju noteikšana un saglabātie runātāji";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Runa tiek atpazīta šajā Mac. Ramble izmanto internetu tikai runas modeļa lejupielādei un atjauninājumu pārbaudei.";
 "Speech model installation failed" = "Runas modeli neizdevās instalēt";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Runas atpazīšana darbojas Ramble paša lokālajā dzinējā (Metal datoros ar Apple silicon, CPU datoros ar Intel). Sparkle tiek izplatīts ar MIT licenci.";
 "Start Ramble at login" = "Palaist pēc pieteikšanās";
 "Start again" = "Sākt no jauna";
-"Starts Ramble automatically when you sign in" = "Automātiski palaiž Ramble, kad piesakāties sistēmā";
 "Stop and insert" = "Apturēt un ievietot";
 "Stop and quit" = "Apturēt un iziet";
 "Stopped when Ramble quit." = "Apturēts, kad Ramble beidza darbu.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ieslēdziet Ramble tikko atvērtajā „System Settings” logā un atgriezieties šeit.";
 "Update speech model" = "Atjaunināt runas modeli";
 "Voice Lock download failed" = "Voice Lock neizdevās lejupielādēt";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock nepieciešama vēl viena neliela lejupielāde (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Varat turpināt darbu. Lejupielāde netiks pārtraukta.";
 "Your last dictation was not pasted." = "Pēdējais diktāts netika ielīmēts.";
 "Your last dictation, one shortcut away" = "Pēdējais diktāts ar vienu īsinājumtaustiņu";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Palikt pirmajā lietotnē";
 "Your words go to the app you started in, even if you click another window to read." = "Vārdi nonāk lietotnē, kurā sākāt, pat ja lasīšanai noklikšķināt uz cita loga.";
 "Flag this moment" = "Atzīmēt šo brīdi";
-"Marks this moment in a dictation or a recording" = "Atzīmē šo brīdi diktātā vai ierakstā";
 "Mouse and clicker" = "Pele un pults";
 "Mouse side buttons" = "Peles sānu pogas";
 "Bluetooth clicker" = "Bluetooth pults";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Neizdevās saglabāt izmaiņu.";
 "Couldn’t delete the dictation." = "Neizdevās dzēst diktātu.";
 "Couldn’t delete the history." = "Neizdevās dzēst vēsturi.";
+"The model is damaged or incomplete: %@. Download it again." = "Modelis ir bojāts vai nepilnīgs: %@. Lejupielādējiet to vēlreiz.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Runājiet latviski, angliski, krieviski, vāciski, franciski, spāniski, itāliski, poliski, ukrainiski un vēl 16 Eiropas valodās, vienā diktātā vienā valodā. Ramble pats nosaka valodu.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Nolasa lauku pēc ielīmēšanas, lai iemācītos vārdus, ko labojat ar roku.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktēšanas sākumā nolasa lauku, kurā diktējat, lai tajā esošie vārdi un koda termini šajā diktātā būtu uzrakstīti pareizi.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to pārrakstīt — viss notiek šajā ierīcē.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopēt uzvedni, ko ielīmēt MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu.";
+"Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
+"Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
+"Words stay hidden while “%@” is on." = "Vārdi paliek paslēpti, kamēr ir ieslēgts „%@”.";

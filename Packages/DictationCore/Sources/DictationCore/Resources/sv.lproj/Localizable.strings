@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Ordlistan kan inte redigeras. %@";
 "Display" = "Skärm";
 "Display %@" = "Skärm %@";
-"Display: %@" = "Skärm: %@";
 "Dock" = "Dock";
 "Done" = "Klar";
 "Double-click to rename" = "Dubbelklicka för att byta namn";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Märker när du använder dikteringstangenten och skriver den färdiga texten vid markören.";
 "OK" = "OK";
 "Off" = "Av";
-"On" = "På";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På ett externt tangentbord utan 🌐-tangent startar dikteringen inte alls.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Bara i handsfreeläge. Medan du håller ned tangenten räknas en paus aldrig som slutet.";
 "Only your microphone is being recorded" = "Bara din mikrofon spelas in";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Det här kortkommandot startar eller stoppar en inspelning";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Ett tryck på 🌐 utlöser redan %@ – dikteringen och den åtgärden startar samtidigt. Så ändrar du det: Systeminställningar → Tangentbord → ”Tryck på 🌐-tangenten för att”. %@";
 "Privacy" = "Integritet";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Läser fältet du dikterar i när du börjar, så att namn och kodtermer i det stavas rätt i den dikteringen";
 "Ready to dictate" = "Redo att diktera";
 "Ready to record" = "Redo att spela in";
 "Record" = "Spela in";
@@ -268,7 +264,6 @@
 "Settings" = "Inställningar";
 "Settings…" = "Inställningar…";
 "Setup needed" = "Konfiguration krävs";
-"Shortcut" = "Kortkommando";
 "Show camera bubble" = "Visa kamerabubblan";
 "Show in Finder" = "Visa i Finder";
 "Skip back 15 seconds" = "Hoppa bakåt 15 sekunder";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Mikrofonen slutade svara: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Mikrofonen du valde är inte ansluten. Dikteringen använder systemets förvalda mikrofon.";
 "The model didn't load. An explicit repair will redownload " = "Modellen kunde inte läsas in. En reparation hämtar modellen igen: ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Modellen är skadad eller ofullständig: %@. Hämta den igen manuellt.";
 "The model's file list is corrupted: %@" = "Modellens fillista är skadad: %@";
-"The only switch that changes the app's network behavior" = "Det enda reglaget som ändrar hur appen använder nätverket";
 "The other side is being captured." = "De andra spelas in.";
 "The other side is not being captured." = "De andra spelas inte in.";
 "The other side isn't being recorded (%@). Only your microphone is." = "De andra spelas inte in (%@). Bara din mikrofon spelas in.";
@@ -354,7 +347,6 @@
 "Try saying" = "Prova att säga";
 "Turned off" = "Avstängt";
 "Turning on the microphone" = "Slår på mikrofonen";
-"Unavailable" = "Inte tillgängligt";
 "Unavailable on this Mac" = "Inte tillgängligt på den här Macen";
 "Updated %@ from the file." = "Uppdaterade %@ från filen.";
 "Updates" = "Uppdateringar";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Inga textsnuttar än";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Skriv till vänster vad du vill säga och till höger den exakta texten eller länken som ska infogas.";
 "When I say" = "När jag säger";
-"Trigger phrase" = "Fras att säga";
 "Insert text" = "Infoga text";
-"Exact text, link, or template" = "Exakt text, länk eller mall";
 "Add voice snippet" = "Lägg till textsnutt";
 "Delete snippet “%@”" = "Radera textsnutten ”%@”";
 "Voice snippets weren't saved: %@" = "Textsnuttarna sparades inte: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Redigerar markeringen på den här Macen";
 "Say how to edit the selection" = "Säg hur markeringen ska ändras";
 "Edit selected text" = "Redigera markerad text";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten";
 "Summarizing" = "Sammanfattar";
 "Summarize" = "Sammanfatta";
 "Summarize locally with Apple Intelligence" = "Sammanfatta lokalt med Apple Intelligence";
@@ -671,13 +660,7 @@
 "Reconnect" = "Anslut igen";
 "Set Up Automatically" = "Konfigurera automatiskt";
 "Prompt copied" = "Prompt kopierad";
-"Copy Personalize Prompt" = "Kopiera anpassningsprompt";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone";
 "Auto-publish finished recordings" = "Publicera färdiga inspelningar automatiskt";
-"Connected to %@. No terminal required." = "Ansluten till %@. Ingen terminal behövs.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Ansluten. Klistra in anpassningsprompten i din AI-app för att synka namn till Mac och iPhone.";
-"Auto-publish turned off." = "Autopublicering avstängd.";
-"Connected to AI apps" = "Ansluten till AI-appar";
 "Personalize automatically with AI" = "Anpassa automatiskt med AI";
 "No text field" = "Inget textfält";
 "Typing protected" = "Inmatning skyddad";
@@ -693,7 +676,6 @@
 "Words" = "Ord";
 "No personal words yet" = "Inga egna ord än";
 "Word or name" = "Ord eller namn";
-"Heard as (optional)" = "Hörs som (valfritt)";
 "Add word" = "Lägg till ord";
 "Adds this word to future dictations" = "Lägger till ordet i kommande dikteringar";
 "Enter a word or name" = "Ange ett ord eller namn";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Visa introduktionen igen…";
 "Show support folder" = "Visa supportmappen";
 "Shows Welcome again from the beginning" = "Startar den interaktiva introduktionen från början";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Prata engelska, ryska, tyska, franska, spanska, italienska, polska, ukrainska och 17 andra europeiska språk, ett språk per diktering. Ramble känner av språket själv.";
 "Speaker identification and saved speakers" = "Identifiering av talare och sparade talare";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Talet känns igen på den här Macen. Ramble går bara ut på nätet för att hämta talmodellen och söka efter uppdateringar.";
 "Speech model installation failed" = "Talmodellen kunde inte installeras";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Taligenkänningen körs i Rambles egen lokala motor (Metal på Apple-chip, CPU på Intel). Sparkle är licensierat under MIT.";
 "Start Ramble at login" = "Öppna vid inloggning";
 "Start again" = "Börja om";
-"Starts Ramble automatically when you sign in" = "Öppnar Ramble automatiskt när du loggar in";
 "Stop and insert" = "Stoppa och infoga";
 "Stop and quit" = "Stoppa och avsluta";
 "Stopped when Ramble quit." = "Stoppades när Ramble avslutades.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Slå på Ramble i fönstret Systeminställningar som just öppnades och kom sedan tillbaka hit.";
 "Update speech model" = "Uppdatera talmodellen";
 "Voice Lock download failed" = "Kunde inte hämta Voice Lock";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock behöver ytterligare en liten hämtning (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Du kan fortsätta arbeta. Hämtningen avbryts inte.";
 "Your last dictation was not pasted." = "Din senaste diktering klistrades inte in.";
 "Your last dictation, one shortcut away" = "Din senaste diktering ett kortkommando bort";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Stanna i den första appen";
 "Your words go to the app you started in, even if you click another window to read." = "Orden går till appen du började i, även om du klickar på ett annat fönster för att läsa.";
 "Flag this moment" = "Markera det här ögonblicket";
-"Marks this moment in a dictation or a recording" = "Markerar det här ögonblicket i en diktering eller inspelning";
 "Mouse and clicker" = "Mus och klickare";
 "Mouse side buttons" = "Musens sidoknappar";
 "Bluetooth clicker" = "Bluetooth-klickare";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Kunde inte spara ändringen.";
 "Couldn’t delete the dictation." = "Kunde inte radera dikteringen.";
 "Couldn’t delete the history." = "Kunde inte radera historiken.";
+"The model is damaged or incomplete: %@. Download it again." = "Modellen är skadad eller ofullständig: %@. Hämta den igen manuellt.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Prata engelska, ryska, tyska, franska, spanska, italienska, polska, ukrainska och 17 andra europeiska språk, ett språk per diktering. Ramble känner av språket själv.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Läser fältet du dikterar i när du börjar, så att namn och kodtermer i det stavas rätt i den dikteringen.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock behöver ytterligare en liten hämtning.";
+"Marks this moment in a dictation or a recording." = "Markerar det här ögonblicket i en diktering eller inspelning.";
+"Words stay hidden while “%@” is on." = "Orden förblir dolda så länge ”%@” är på.";

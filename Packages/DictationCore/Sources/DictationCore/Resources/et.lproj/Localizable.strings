@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Sõnastikku ei saa muuta. %@";
 "Display" = "Ekraan";
 "Display %@" = "Ekraan %@";
-"Display: %@" = "Ekraan: %@";
 "Dock" = "Dockis";
 "Done" = "Valmis";
 "Double-click to rename" = "Ümbernimetamiseks topeltklõpsake";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Märkab dikteerimisklahvi ja sisestab valmis teksti kursori kohale.";
 "OK" = "OK";
 "Off" = "Väljas";
-"On" = "Sees";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Ilma 🌐 klahvita välisklaviatuuril dikteerimine üldse ei käivitu.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Ainult vabakäerežiimis. Kui hoiate klahvi all, ei loeta pausi kunagi lõpuks.";
 "Only your microphone is being recorded" = "Salvestatakse ainult teie mikrofoni";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Selle kiirklahviga saate salvestamist alustada või lõpetada";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "🌐 klahvile on juba määratud %@ – dikteerimine ja see toiming käivituvad koos. Muutmiseks: System Settings → Keyboard → „Press 🌐 key“. %@";
 "Privacy" = "Privaatsus";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Loeb pärast kleepimist välja uuesti, et õppida sõnu, mida käsitsi parandate";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Loeb dikteerimise alguses välja, kuhu dikteerite, et seal olevad nimed ja kooditerminid saaksid selles dikteerimises õigesti kirja";
 "Ready to dictate" = "Valmis dikteerimiseks";
 "Ready to record" = "Valmis salvestamiseks";
 "Record" = "Salvesta";
@@ -268,7 +264,6 @@
 "Settings" = "Seaded";
 "Settings…" = "Seaded…";
 "Setup needed" = "Vaja häälestada";
-"Shortcut" = "Kiirklahv";
 "Show camera bubble" = "Näita kaameramulli";
 "Show in Finder" = "Näita Finderis";
 "Skip back 15 seconds" = "15 sekundit tagasi";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Mikrofon lakkas vastamast: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitud mikrofon pole ühendatud. Dikteerimiseks kasutatakse süsteemi vaikemikrofoni.";
 "The model didn't load. An explicit repair will redownload " = "Mudelit ei õnnestunud laadida. Parandamine laadib uuesti alla ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Mudel on kahjustatud või puudulik: %@. Laadige see uuesti alla.";
 "The model's file list is corrupted: %@" = "Mudeli faililoend on rikutud: %@";
-"The only switch that changes the app's network behavior" = "Ainus lüliti, mis muudab rakenduse võrgukasutust";
 "The other side is being captured." = "Teist poolt salvestatakse.";
 "The other side is not being captured." = "Teist poolt ei salvestata.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Teist poolt ei salvestata (%@). Salvestatakse ainult teie mikrofoni.";
@@ -354,7 +347,6 @@
 "Try saying" = "Öelge näiteks";
 "Turned off" = "Välja lülitatud";
 "Turning on the microphone" = "Mikrofoni sisselülitamine";
-"Unavailable" = "Pole saadaval";
 "Unavailable on this Mac" = "Selles Macis pole saadaval";
 "Updated %@ from the file." = "Failist värskendatud: %@.";
 "Updates" = "Värskendused";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Kiirtekste veel pole";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Lisage vasakule käivitusfraas ja paremale täpne tekst või link, mis sisestatakse.";
 "When I say" = "Kui ütlen";
-"Trigger phrase" = "Käivitusfraas";
 "Insert text" = "Sisesta tekst";
-"Exact text, link, or template" = "Täpne tekst, link või mall";
 "Add voice snippet" = "Lisa kiirtekst";
 "Delete snippet “%@”" = "Kustuta kiirtekst „%@“";
 "Voice snippets weren't saved: %@" = "Kiirtekste ei salvestatud: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Muudan valikut selles Macis";
 "Say how to edit the selection" = "Öelge, kuidas valikut muuta";
 "Edit selected text" = "Muuda valitud teksti";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Valige tekst, vajutage seda kiirklahvi ja öelge, kuidas seda seadmes ümber kirjutada";
 "Summarizing" = "Teen kokkuvõtet";
 "Summarize" = "Tee kokkuvõte";
 "Summarize locally with Apple Intelligence" = "Tee kokkuvõte seadmes Apple Intelligence'iga";
@@ -671,13 +660,7 @@
 "Reconnect" = "Ühenda uuesti";
 "Set Up Automatically" = "Häälesta automaatselt";
 "Prompt copied" = "Päring kopeeritud";
-"Copy Personalize Prompt" = "Kopeeri isikupärastamise päring";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopeerige päring ja kleepige see oma TI-rakendusse, et see isikupärastaks teie Maci ja iPhone'i sõnastiku";
 "Auto-publish finished recordings" = "Avalda valmis salvestised automaatselt";
-"Connected to %@. No terminal required." = "Ühendatud: %@. Terminali pole vaja.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Ühendatud. Kleepige isikupärastamise päring oma TI-rakendusse, et nimed Maci ja iPhone'i sünkroonida.";
-"Auto-publish turned off." = "Automaatne avaldamine on välja lülitatud.";
-"Connected to AI apps" = "TI-rakendustega ühendatud";
 "Personalize automatically with AI" = "Isikupärastage automaatselt TI abil";
 "No text field" = "Tekstivälja pole";
 "Typing protected" = "Kirjutamine on kaitstud";
@@ -693,7 +676,6 @@
 "Words" = "Sõnad";
 "No personal words yet" = "Isiklikke sõnu veel pole";
 "Word or name" = "Sõna või nimi";
-"Heard as (optional)" = "Kõlab nagu (valikuline)";
 "Add word" = "Lisa sõna";
 "Adds this word to future dictations" = "Lisab selle sõna edaspidistesse dikteerimistesse";
 "Enter a word or name" = "Sisestage sõna või nimi";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Näita tutvustust uuesti…";
 "Show support folder" = "Näita tugikausta";
 "Shows Welcome again from the beginning" = "Näitab tutvustust uuesti algusest";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Rääkige inglise, vene, saksa, prantsuse, hispaania, itaalia, poola, ukraina ja veel 17 Euroopa keeles, üks keel dikteerimise kohta. Ramble tuvastab keele ise.";
 "Speaker identification and saved speakers" = "Kõnelejate tuvastamine ja salvestatud kõnelejad";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Kõne tuvastatakse selles Macis. Ramble läheb internetti ainult kõnemudeli allalaadimiseks ja värskenduste otsimiseks.";
 "Speech model installation failed" = "Kõnemudeli paigaldamine nurjus";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Kõnetuvastus töötab Ramble'i enda kohalikul mootoril (Apple siliconil Metal, Intelil protsessor). Sparkle'i litsents on MIT.";
 "Start Ramble at login" = "Käivita sisselogimisel";
 "Start again" = "Alusta uuesti";
-"Starts Ramble automatically when you sign in" = "Käivitab Ramble'i sisselogimisel automaatselt";
 "Stop and insert" = "Lõpeta ja sisesta";
 "Stop and quit" = "Lõpeta ja sulge";
 "Stopped when Ramble quit." = "Peatus, kui Ramble suleti.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Lülitage äsja avanenud aknas System Settings Ramble sisse ja tulge siis siia tagasi.";
 "Update speech model" = "Värskenda kõnemudelit";
 "Voice Lock download failed" = "Voice Locki allalaadimine nurjus";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock vajab veel ühte väikest allalaadimist (%@ MB).";
 "You can keep working. The download won’t be interrupted." = "Võite edasi töötada. Allalaadimine ei katke.";
 "Your last dictation was not pasted." = "Teie viimast dikteerimist ei kleebitud.";
 "Your last dictation, one shortcut away" = "Teie viimane dikteerimine ühe kiirklahvi kaugusel";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Jää esimese rakenduse juurde";
 "Your words go to the app you started in, even if you click another window to read." = "Sõnad lähevad rakendusse, milles alustasite, isegi kui klõpsate lugemiseks teist akent.";
 "Flag this moment" = "Märgi see hetk";
-"Marks this moment in a dictation or a recording" = "Märgib selle hetke dikteerimises või salvestises";
 "Mouse and clicker" = "Hiir ja pult";
 "Mouse side buttons" = "Hiire küljenupud";
 "Bluetooth clicker" = "Bluetooth-pult";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Muudatust ei õnnestunud salvestada.";
 "Couldn’t delete the dictation." = "Dikteerimist ei õnnestunud kustutada.";
 "Couldn’t delete the history." = "Ajalugu ei õnnestunud kustutada.";
+"The model is damaged or incomplete: %@. Download it again." = "Mudel on kahjustatud või puudulik: %@. Laadige see uuesti alla.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Rääkige inglise, vene, saksa, prantsuse, hispaania, itaalia, poola, ukraina ja veel 17 Euroopa keeles, üks keel dikteerimise kohta. Ramble tuvastab keele ise.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Loeb pärast kleepimist välja uuesti, et õppida sõnu, mida käsitsi parandate.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Loeb dikteerimise alguses välja, kuhu dikteerite, et seal olevad nimed ja kooditerminid saaksid selles dikteerimises õigesti kirja.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Valige tekst, vajutage seda kiirklahvi ja öelge, kuidas seda seadmes ümber kirjutada.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopeerige päring ja kleepige see oma TI-rakendusse, et see isikupärastaks teie Maci ja iPhone'i sõnastiku.";
+"Voice Lock needs one more small download." = "Voice Lock vajab veel ühte väikest allalaadimist.";
+"Marks this moment in a dictation or a recording." = "Märgib selle hetke dikteerimises või salvestises.";
+"Words stay hidden while “%@” is on." = "Sõnad on peidetud, kuni „%@“ on sisse lülitatud.";

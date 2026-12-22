@@ -78,46 +78,23 @@ struct ScreenRecordingSetup: View {
     }
 
     private var displaySelection: some View {
-        HStack(spacing: 14) {
-            RowIconBadge(symbol: "display")
-
-            VStack(alignment: .leading, spacing: 2) {
-                LabelText(L10n.tr("Display"), role: Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                Text(selectedDisplayName)
-                    .font(.system(size: 16, weight: .semibold))
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
+        BlockRow(
+            title: L10n.tr("Display"),
+            detail: state.screenDisplays.count > 1 ? nil : selectedDisplayName,
+            symbol: "display"
+        ) {
             if state.screenDisplays.count > 1 {
-                Menu {
+                Picker("", selection: $state.screenRecordingOptions.displayID) {
                     ForEach(state.screenDisplays) { display in
-                        Button {
-                            state.screenRecordingOptions.displayID = display.id
-                        } label: {
-                            if display.id == state.screenRecordingOptions.displayID {
-                                MenuLabel(display.name, symbol: "checkmark")
-                            } else {
-                                Text(display.name)
-                            }
-                        }
+                        Text(display.name).tag(display.id as UInt32?)
                     }
-                } label: {
-                    MenuLabel(L10n.tr("Change"), symbol: "chevron.up.chevron.down")
-                        .font(.detail.weight(.medium))
                 }
-                .menuStyle(.borderedButton)
-                .controlSize(.regular)
+                .labelsHidden()
+                .fixedSize()
+                .accessibilityLabel(L10n.tr("Display"))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
         .groupedCardSurface()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.tr("Display: %@", String(describing: selectedDisplayName)))
     }
 
     private var captureControls: some View {
@@ -136,7 +113,7 @@ struct ScreenRecordingSetup: View {
                 ) {
                     state.refreshScreenRecordingPermissions()
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 CaptureOptionRow(
                     title: L10n.tr("Microphone"),
                     subtitle: microphoneSubtitle,
@@ -146,7 +123,7 @@ struct ScreenRecordingSetup: View {
                 ) {
                     state.refreshScreenRecordingPermissions()
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 CaptureOptionRow(
                     title: L10n.tr("Mac audio"),
                     subtitle: state.systemAudioMode == .unsupported ? L10n.tr("Unavailable on this Mac") : L10n.tr("System sound"),
@@ -328,30 +305,15 @@ private struct CaptureOptionRow: View {
     var onChange: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 12) {
-            RowIconBadge(symbol: symbol)
-            VStack(alignment: .leading, spacing: 2) {
-                LabelText(title)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Text(subtitle)
-                    .font(.detail)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
+        BlockRow(title: title, detail: subtitle, symbol: symbol) {
             Toggle("", isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(BlockSwitchStyle())
                 .onChange(of: isOn) { _, _ in onChange?() }
                 .disabled(isDisabled)
+                .accessibilityLabel(title)
+                .accessibilityHint(subtitle)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 50)
-        .opacity(isDisabled ? 0.45 : 1)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(title)
-        .accessibilityValue(isDisabled ? L10n.tr("Unavailable") : (isOn ? L10n.tr("On") : L10n.tr("Off")))
     }
 }
 

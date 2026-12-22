@@ -97,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Словарь нельзя редактировать. %@";
 "Display" = "Экран";
 "Display %@" = "Экран %@";
-"Display: %@" = "Экран: %@";
 "Dock" = "В Dock";
 "Done" = "Готово";
 "Double-click to rename" = "Двойной щелчок для переименования";
@@ -187,7 +186,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Реагирует на клавишу диктовки и вставляет готовый текст у курсора.";
 "OK" = "ОК";
 "Off" = "Выкл.";
-"On" = "Вкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На внешней клавиатуре без клавиши 🌐 диктовка не запустится.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Только в режиме без удержания клавиши. Пока клавиша нажата, пауза не завершает диктовку.";
 "Only your microphone is being recorded" = "Записывается только ваш микрофон";
@@ -215,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Эта комбинация начинает или останавливает запись";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Нажатие 🌐 уже вызывает %@. Диктовка и это действие сработают вместе. Изменить назначение можно в Системных настройках → Клавиатура → «Нажатие клавиши 🌐». %@";
 "Privacy" = "Приватность";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Читает поле, в которое вы диктуете, в начале диктовки, чтобы имена и код из него писались правильно в этой диктовке";
 "Ready to dictate" = "Можно диктовать";
 "Ready to record" = "Можно начинать запись";
 "Record" = "Записать";
@@ -268,7 +264,6 @@
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Setup needed" = "Нужна настройка";
-"Shortcut" = "Горячие клавиши";
 "Show camera bubble" = "Показать камеру";
 "Show in Finder" = "Показать в Finder";
 "Skip back 15 seconds" = "Назад на 15 секунд";
@@ -318,9 +313,7 @@
 "The microphone stopped responding: %@" = "Микрофон перестал отвечать: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Выбранный микрофон не подключён. Для диктовки используется системный микрофон.";
 "The model didn't load. An explicit repair will redownload " = "Модель не загрузилась. Восстановление скачает заново ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Модель повреждена или неполная: %@. Скачайте её заново.";
 "The model's file list is corrupted: %@" = "Список файлов модели повреждён: %@";
-"The only switch that changes the app's network behavior" = "Единственный переключатель, меняющий сетевое поведение приложения";
 "The other side is being captured." = "Звук собеседников записывается.";
 "The other side is not being captured." = "Звук собеседников не записывается.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Звук собеседников не записывается (%@). Записывается только ваш микрофон.";
@@ -354,7 +347,6 @@
 "Try saying" = "Скажите, например";
 "Turned off" = "Выключено";
 "Turning on the microphone" = "Включение микрофона";
-"Unavailable" = "Недоступно";
 "Unavailable on this Mac" = "Недоступно на этом Mac";
 "Updated %@ from the file." = "Обновлено из файла: %@.";
 "Updates" = "Обновления";
@@ -529,9 +521,7 @@
 "No voice snippets yet" = "Голосовых сниппетов пока нет";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Укажите фразу-триггер слева и точный текст или ссылку для вставки справа.";
 "When I say" = "Когда я говорю";
-"Trigger phrase" = "Фраза-триггер";
 "Insert text" = "Вставить текст";
-"Exact text, link, or template" = "Точный текст, ссылка или шаблон";
 "Add voice snippet" = "Добавить голосовой сниппет";
 "Delete snippet “%@”" = "Удалить сниппет «%@»";
 "Voice snippets weren't saved: %@" = "Не удалось сохранить сниппеты: %@";
@@ -550,7 +540,6 @@
 "Editing selection on this Mac" = "Редактирую выделение на этом Mac";
 "Say how to edit the selection" = "Скажите, как изменить выделение";
 "Edit selected text" = "Редактировать выделенный текст";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Выделите текст, нажмите сочетание и скажите, как его переписать локально";
 "Summarizing" = "Собираю сводку";
 "Summarize" = "Сводка";
 "Summarize locally with Apple Intelligence" = "Сделать сводку локально с помощью Apple Intelligence";
@@ -591,7 +580,7 @@
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Загрузится в фоне (%@ МБ), пока текущая модель продолжает работать. После проверки переключится сама и удалит прежнюю копию.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Загрузит около %@ МБ в фоне. Диктовка продолжит работать.";
 "Dictation keeps using the current model until verification finishes." = "Диктовка продолжает использовать текущую модель до завершения проверки.";
-"Dictation keeps working without it." = "Диктовка продолжает работать без этого модуля.";
+"Dictation keeps working without it." = "Диктовка работает и без этого.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Голоса различают pyannote segmentation (MIT) и WeSpeaker ResNet34 (CC BY 4.0), конвертация в CoreML: FluidInference.";
 "Share…" = "Поделиться…";
 
@@ -671,13 +660,7 @@
 "Reconnect" = "Подключить заново";
 "Set Up Automatically" = "Настроить автоматически";
 "Prompt copied" = "Запрос скопирован";
-"Copy Personalize Prompt" = "Скопировать запрос для настройки";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone";
 "Auto-publish finished recordings" = "Автопубликация готовых записей";
-"Connected to %@. No terminal required." = "Подключено к %@. Терминал не нужен.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Готово. Вставьте скопированный запрос в ИИ-приложение, чтобы загрузить имена на Mac и iPhone.";
-"Auto-publish turned off." = "Автопубликация выключена.";
-"Connected to AI apps" = "ИИ-приложения подключены";
 "Personalize automatically with AI" = "Автоматическая настройка словаря с ИИ";
 "No text field" = "Нет поля ввода";
 "Typing protected" = "Ввод защищён";
@@ -693,7 +676,6 @@
 "Words" = "Слова";
 "No personal words yet" = "Личных слов пока нет";
 "Word or name" = "Слово или имя";
-"Heard as (optional)" = "Слышится как (необязательно)";
 "Add word" = "Добавить слово";
 "Adds this word to future dictations" = "Добавляет это слово для будущих диктовок";
 "Enter a word or name" = "Введите слово или имя";
@@ -872,7 +854,6 @@
 "Show Welcome again…" = "Пройти знакомство заново…";
 "Show support folder" = "Открыть папку поддержки";
 "Shows Welcome again from the beginning" = "Запускает знакомство с самого начала";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Говорите на русском, английском, немецком, французском, испанском, итальянском, польском, украинском и ещё 17 европейских языках, по одному языку на диктовку. Ramble определяет язык сам.";
 "Speaker identification and saved speakers" = "Различение голосов и сохранённые собеседники";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Речь распознаётся на этом Mac. Ramble выходит в интернет, только чтобы скачать речевую модель и проверить обновления.";
 "Speech model installation failed" = "Не удалось установить модель";
@@ -886,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Распознавание речи работает на собственном локальном движке Ramble (Metal на Apple silicon, процессор на Intel). Sparkle распространяется по лицензии MIT.";
 "Start Ramble at login" = "Запускать при входе";
 "Start again" = "Начать заново";
-"Starts Ramble automatically when you sign in" = "Автоматически запускает Ramble при входе в систему";
 "Stop and insert" = "Остановить и вставить";
 "Stop and quit" = "Остановить и выйти";
 "Stopped when Ramble quit." = "Запись остановлена при выходе из Ramble.";
@@ -912,7 +892,6 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Включите Ramble в открывшемся окне Системных настроек, затем вернитесь сюда.";
 "Update speech model" = "Обновить речевую модель";
 "Voice Lock download failed" = "Не удалось загрузить Voice Lock";
-"Voice Lock needs one more small download (%@ MB)." = "Для Voice Lock нужна ещё одна небольшая загрузка (%@ МБ).";
 "You can keep working. The download won’t be interrupted." = "Можно продолжать работу. Загрузка не прервётся.";
 "Your last dictation was not pasted." = "Последняя диктовка не вставилась.";
 "Your last dictation, one shortcut away" = "Последняя диктовка одним сочетанием клавиш";
@@ -1020,7 +999,6 @@
 "Stay with the first app" = "Оставаться в первом приложении";
 "Your words go to the app you started in, even if you click another window to read." = "Слова попадут в приложение, где вы начали, даже если вы откроете другое окно, чтобы что-то прочитать.";
 "Flag this moment" = "Отметить этот момент";
-"Marks this moment in a dictation or a recording" = "Отмечает этот момент в диктовке или записи";
 "Mouse and clicker" = "Мышь и пульт";
 "Mouse side buttons" = "Боковые кнопки мыши";
 "Bluetooth clicker" = "Пульт Bluetooth";
@@ -1102,3 +1080,12 @@
 "Couldn’t save the change." = "Не удалось сохранить изменение.";
 "Couldn’t delete the dictation." = "Не удалось удалить диктовку.";
 "Couldn’t delete the history." = "Не удалось удалить историю.";
+"The model is damaged or incomplete: %@. Download it again." = "Модель повреждена или неполная: %@. Скачайте её заново.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Говорите на русском, английском, немецком, французском, испанском, итальянском, польском, украинском и ещё 17 европейских языках, по одному языку на диктовку. Ramble определяет язык сам.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Читает поле, в которое вы диктуете, в начале диктовки, чтобы имена и код из него писались правильно в этой диктовке.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Выделите текст, нажмите сочетание и скажите, как его переписать локально.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone.";
+"Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
+"Marks this moment in a dictation or a recording." = "Отмечает этот момент в диктовке или записи.";
+"Words stay hidden while “%@” is on." = "Слова не показываются, пока включена настройка «%@».";
