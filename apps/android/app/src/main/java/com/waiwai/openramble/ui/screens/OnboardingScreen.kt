@@ -6,24 +6,17 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,18 +51,19 @@ import com.waiwai.openramble.model.Trial
 import com.waiwai.openramble.model.TrialState
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.Beside
-import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
-import com.waiwai.openramble.ui.components.PAGE_WIDTH
+import com.waiwai.openramble.ui.components.PageBar
 import com.waiwai.openramble.ui.components.ProgressBlocks
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.QuietReeds
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WholeWords
+import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 
@@ -228,9 +222,8 @@ private fun WelcomeStep(
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .widthIn(max = PAGE_WIDTH)
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, top = if (low) 32.dp else 64.dp),
+                .padding(start = pageEdge(), end = pageEdge(), top = if (low) 32.dp else 64.dp),
         ) {
             WholeWords(
                 text = stringResource(R.string.first_run_motto),
@@ -248,10 +241,10 @@ private fun WelcomeStep(
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .widthIn(max = PAGE_WIDTH)
-                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp),
+                .fillMaxWidth()
+                .padding(start = pageEdge(), end = pageEdge(), top = 12.dp, bottom = 16.dp),
         ) {
             if (modelPhase is ModelPhase.Failed) {
                 FirstRunDownloadLine(phase = modelPhase, showReady = false, onRetry = onRetryDownload)
@@ -301,37 +294,18 @@ private fun TryItStep(
             .statusBarsPadding()
             .navigationBarsPadding()
             .then(if (low) scroll else Modifier)
-            .padding(horizontal = pageEdge(20.dp)),
+            .padding(horizontal = pageEdge()),
     ) {
-        // Top bar: Back | Step 3 of 3
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 8.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                enabled = !isRecording,
-                onClick = onBack,
+        PageBar(onBack, edge = 0.dp, enabled = !isRecording) {
+            Text(
+                text = stringResource(R.string.first_run_step, FirstRunStep.TRY_IT.number, FirstRunStep.count),
+                style = Bauspiel.Typography.meta.textStyle(),
+                color = palette.grey,
             )
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = stringResource(R.string.first_run_step, FirstRunStep.TRY_IT.number, FirstRunStep.count),
-                    style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
-                )
-            }
-            Spacer(Modifier.size(44.dp))
         }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .then(if (low) Modifier else Modifier.weight(1f).then(scroll))
                 .fillMaxWidth()
@@ -339,18 +313,17 @@ private fun TryItStep(
         ) {
             WholeWords(
                 text = stringResource(R.string.first_run_try_title),
-                style = Bauspiel.Typography.display.textStyle(),
+                style = Bauspiel.Typography.title.textStyle(),
                 color = palette.ink,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = stringResource(R.string.first_run_try_gesture),
-                style = Bauspiel.Typography.body.textStyle(),
+                style = Bauspiel.Typography.body.balancedStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
             )
-
-            Spacer(Modifier.height(8.dp))
 
             if (modelPhase is ModelPhase.Failed || modelPhase is ModelPhase.Absent) {
                 // The line below says what is missing, and has the button for it.
@@ -358,13 +331,8 @@ private fun TryItStep(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(vertical = 24.dp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 32.dp),
                 ) {
-                    CircularProgressIndicator(
-                        color = palette.ink,
-                        strokeWidth = 3.dp,
-                        modifier = Modifier.size(36.dp),
-                    )
                     Text(
                         text = stringResource(R.string.first_run_almost_ready),
                         style = Bauspiel.Typography.heading.textStyle(),
@@ -373,6 +341,8 @@ private fun TryItStep(
                     if (modelPhase is ModelPhase.Downloading && modelPhase.total > 0L) {
                         val frac = (modelPhase.received.toFloat() / modelPhase.total.toFloat()).coerceIn(0f, 1f)
                         ProgressBlocks(fraction = frac)
+                    } else {
+                        WritingDots()
                     }
                 }
             } else {
@@ -383,12 +353,12 @@ private fun TryItStep(
                 }
                 if (cardText != null) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(Bauspiel.Radius.pane))
                             .background(palette.card)
-                            .border(1.dp, palette.divider, RoundedCornerShape(16.dp))
+                            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
                             .padding(16.dp),
                     ) {
                         Text(
@@ -422,12 +392,13 @@ private fun TryItStep(
                     )
                 }
 
-                Spacer(Modifier.height(4.dp))
                 // The same block as on Home: hold and let go to pause, tap to stop.
                 RecordBlock(
                     recording = isRecording && !paused,
+                    paused = paused,
                     onClick = { if (paused) onResume() else onToggleRecord() },
                     onHoldRelease = onPause,
+                    modifier = Modifier.padding(vertical = 16.dp),
                 )
             }
 
@@ -442,15 +413,13 @@ private fun TryItStep(
             showReady = true,
             onRetry = onRetryDownload,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         InkButton(
             text = stringResource(R.string.action_done),
             enabled = !isRecording || paused,
             onClick = onDone,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(12.dp))
-        StepDots(current = FirstRunStep.TRY_IT)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -520,21 +489,3 @@ private fun FirstRunDownloadLine(
     }
 }
 
-@Composable
-private fun StepDots(current: FirstRunStep) {
-    val palette = BauspielPaletteCurrent
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FirstRunStep.entries.forEach { candidate ->
-            val active = candidate == current
-            Box(
-                modifier = Modifier
-                    .width(if (active) 20.dp else 6.dp)
-                    .height(6.dp)
-                    .background(if (active) palette.ink else palette.soft3, CircleShape),
-            )
-        }
-    }
-}

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,8 +40,10 @@ import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
@@ -62,13 +65,13 @@ fun SetupScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = pageEdge(), vertical = 16.dp),
     ) {
         Spacer(Modifier.weight(1f))
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.widthIn(max = 320.dp),
         ) {
             WholeWords(
@@ -79,31 +82,38 @@ fun SetupScreen(
             )
             Text(
                 text = stringResource(R.string.setup_note),
-                style = Bauspiel.Typography.note.textStyle(),
+                style = Bauspiel.Typography.note.balancedStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Center,
             )
 
             Spacer(Modifier.height(12.dp))
 
-            ModelProgress(phase)
-            when (phase) {
-                ModelPhase.Absent -> {
-                    InkButton(
-                        text = downloadLabel,
-                        onClick = { setup.download() },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    QuietButton(text = stringResource(R.string.guide_title), onClick = onOpenGuide)
+            // As tall as its tallest state, so that the words above it stay where they are.
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.heightIn(min = 148.dp),
+            ) {
+                ModelProgress(phase)
+                when (phase) {
+                    ModelPhase.Absent -> {
+                        InkButton(
+                            text = downloadLabel,
+                            onClick = { setup.download() },
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        QuietButton(text = stringResource(R.string.guide_title), onClick = onOpenGuide)
+                    }
+                    is ModelPhase.Downloading -> {
+                        QuietButton(text = stringResource(R.string.action_cancel), onClick = { setup.cancelDownload() })
+                    }
+                    is ModelPhase.Failed -> {
+                        Spacer(Modifier.height(4.dp))
+                        InkButton(text = stringResource(R.string.action_try_again), onClick = { setup.download() })
+                    }
+                    ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
                 }
-                is ModelPhase.Downloading -> {
-                    QuietButton(text = stringResource(R.string.action_cancel), onClick = { setup.cancelDownload() })
-                }
-                is ModelPhase.Failed -> {
-                    Spacer(Modifier.height(4.dp))
-                    InkButton(text = stringResource(R.string.action_try_again), onClick = { setup.download() })
-                }
-                ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
             }
         }
 
@@ -149,7 +159,7 @@ fun ModelProgress(
     val textAlign = if (horizontalAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
     Column(
         horizontalAlignment = horizontalAlignment,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
     ) {
         when (phase) {
@@ -197,7 +207,7 @@ fun ModelProgress(
                 SignView(BauspielSign.NEEDS_YOU, size = 24.dp)
                 Text(
                     text = stringResource(Wording.modelFailure(phase.reason)),
-                    style = Bauspiel.Typography.body.textStyle(),
+                    style = Bauspiel.Typography.body.balancedStyle(),
                     color = palette.ink,
                     textAlign = textAlign,
                 )
