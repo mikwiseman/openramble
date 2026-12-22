@@ -58,6 +58,32 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(journal.contains("dictationUnrecognized"), "the kept take is counted, numbers only")
     }
 
+    /// "Never" keeps no words, but here there are none: the sound is all the
+    /// person has. It can be heard and tried again until Ramble quits, and is
+    /// not lying about for the next start.
+    func testWithHistoryOffAWordlessTakeStaysUntilQuit() async throws {
+        await harness.capture.setBufferedSamples(quiet + [0.1] + quiet)
+        let state = harness.makeState()
+        state.historyRetention = .never
+
+        try await dictate(state)
+
+        XCTAssertEqual(
+            state.lastNotice?.message,
+            "Nothing was recognized. The recording stays in History only until you quit Ramble."
+        )
+        let held = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(state.history.map(\.text), [""])
+        XCTAssertNil(held.voiceLockDeviceKey)
+        let sound = try XCTUnwrap(state.historyAudioURL(for: held))
+        let take = try AppPaths(root: harness.root).takes().appending(path: "test-take.wav")
+        try await waitUntil { !FileManager.default.fileExists(atPath: take.path) }
+
+        state.forgetWhatStaysUntilQuit()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertTrue(harness.makeState().history.isEmpty)
+    }
+
     /// The journal counts a wordless take only once History holds it, so the
     /// count can be checked against the rows rather than proving itself. The
     /// take History could not store stays in Takes, where automatic recovery

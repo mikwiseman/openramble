@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Από τη συσκευή «%@» ακούστηκε μόνο σιωπή.";
 "Still nothing recognized." = "Ακόμη δεν αναγνωρίστηκε τίποτα.";
 "Nothing was recognized. The recording is in History." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή βρίσκεται στο Ιστορικό.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή μένει στο Ιστορικό μόνο μέχρι να κλείσετε το Ramble.";
 "The text was inserted, but pressing Return failed." = "Το κείμενο εισήχθη, αλλά το πάτημα του Return απέτυχε.";
 "Couldn't record audio." = "Δεν ήταν δυνατή η εγγραφή ήχου.";
 "Couldn't transcribe speech." = "Δεν ήταν δυνατή η απομαγνητοφώνηση της ομιλίας.";

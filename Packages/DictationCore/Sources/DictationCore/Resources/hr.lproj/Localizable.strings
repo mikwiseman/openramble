@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "S uređaja „%@” stigla je samo tišina.";
 "Still nothing recognized." = "I dalje ništa nije prepoznato.";
 "Nothing was recognized. The recording is in History." = "Ništa nije prepoznato. Snimka je u Povijesti.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Ništa nije prepoznato. Snimka ostaje u Povijesti samo dok ne zatvorite Ramble.";
 "The text was inserted, but pressing Return failed." = "Tekst je umetnut, ali pritisak tipke Return nije uspio.";
 "Couldn't record audio." = "Nije moguće snimiti zvuk.";
 "Couldn't transcribe speech." = "Govor nije moguće transkribirati.";

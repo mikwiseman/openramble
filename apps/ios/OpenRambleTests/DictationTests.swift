@@ -335,6 +335,46 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(rig.dictation.notice, .message("The dictation could not be written again. Its words are as they were."))
     }
 
+    /// The second try can hear nothing: a new voice model, a quiet recording.
+    /// That is no reason to take the words of the first.
+    func testATakeWrittenAgainToNothingKeepsItsWords() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+        let times = rig.store.times(for: take.id)
+        XCTAssertTrue(take.hasWords)
+        XCTAssertFalse(times.isEmpty)
+
+        await rig.engine.say("")
+        await rig.dictation.writeAgain(take.id)
+
+        XCTAssertEqual(rig.store.take(take.id), take)
+        XCTAssertEqual(rig.store.times(for: take.id), times)
+        XCTAssertEqual(rig.dictation.notice, .message("The dictation could not be written again. Its words are as they were."))
+    }
+
+    /// The app can be ended while a take is written again. It is tried once
+    /// more at the next start, and has its old words whatever comes of that.
+    func testAnInterruptedSecondTryKeepsTheWordsWhateverComesOfIt() async throws {
+        for fails in [false, true] {
+            let rig = await Rig()
+            defer { rig.clean() }
+            await rig.dictation.start()
+            await rig.dictation.finish()
+            let take = try XCTUnwrap(rig.store.takes.last)
+            var interrupted = take
+            interrupted.state = .writing
+            rig.store.update(interrupted)
+
+            if fails { await rig.engine.fail(.inferenceFailed("boom")) } else { await rig.engine.say("") }
+            await rig.dictation.write(take.id)
+
+            XCTAssertEqual(rig.store.take(take.id), take, fails ? "the engine failed" : "nothing was heard")
+        }
+    }
+
     // MARK: - Files, long imports, and sharing
 
     func testAnOpenedFileBeforeTheModelIsReadyWaitsAndWritesAutomatically() async throws {

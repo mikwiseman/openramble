@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "От %@ се чу само тишина.";
 "Still nothing recognized." = "Пак нищо не е разпознато.";
 "Nothing was recognized. The recording is in History." = "Нищо не беше разпознато. Записът е в историята.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Нищо не беше разпознато. Записът остава в историята само докато не излезете от Ramble.";
 "The text was inserted, but pressing Return failed." = "Текстът е поставен, но натискането на Return не успя.";
 "Couldn't record audio." = "Звукът не можа да се запише.";
 "Couldn't transcribe speech." = "Речта не можа да се разпознае.";

@@ -54,6 +54,13 @@ final class WaveFileWriter {
         try? handle.close()
     }
 
+    /// Finishes the file, or says that the disk did not take all of it.
+    func finish() throws {
+        defer { try? handle.close() }
+        try writeSizes()
+        try handle.synchronize()
+    }
+
     /// Brings the sizes in a recording's header up to what its file holds.
     ///
     /// A recording whose writer was ended in the middle of a sentence says it
@@ -208,7 +215,8 @@ enum WaveFileMerger {
         }
 
         _ = try writeAudio(from: segmentURL, into: writer)
-        writer.close()
+        // Both recordings are let go once this one has them.
+        try writer.finish()
         succeeded = true
 
         let rate = Double(WaveFileWriter.sampleRate)

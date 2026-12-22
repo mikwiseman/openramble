@@ -443,7 +443,7 @@ public struct AppEnvironment {
                     let readyAt = ContinuousClock.now
                     try await transcriber.prepare(modelDirectory: engineDirectory())
                     let prepared = readyAt.duration(to: .now)
-                    let result = try await transcriber.transcribe(fileURL: url)
+                    let result = try await transcriber.transcribe(dictationURL: url, speakerConditioning: nil)
                     return ASRResult(
                         text: result.text,
                         words: result.words,
@@ -2308,7 +2308,7 @@ public final class AppState: ObservableObject {
                         try await transcriber.prepare(modelDirectory: engineDirectory())
                         let prepared = readyAt.duration(to: .now)
                         let result = try await transcriber.transcribe(
-                            fileURL: url,
+                            dictationURL: url,
                             speakerConditioning: speakerCond
                         )
                         return ASRResult(
@@ -2541,24 +2541,32 @@ public final class AppState: ObservableObject {
                 defer { self.lockCouldNotCompareTake = false }
                 self.finishRambleSessionTracking()
 
-                // The lock can miss its own person, and with History off
-                // nothing would show that it did. So they are told, and the
-                // sound stays until Ramble quits. When the lock could not say
-                // whose take it was, the person was just told so: that one
-                // stays for recovery.
-                if leftOutByLock, text.isEmpty, self.historyRetention == .never {
+                // Nothing heard while the lock was on counts as left out too:
+                // a second look may find words, and they may be somebody else's.
+                let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
+                let voiceLockDeviceKey = locked
+                    ? microphone
+                        ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+                    : nil
+
+                // The recognizer can miss words and the lock its own person,
+                // and with History off nothing would show it. So the sound of
+                // a take without words stays until Ramble quits, and the
+                // person is told: here, or in `takeEndingNotice`. When the
+                // lock could not say whose take it was, the person was just
+                // told so: that one stays for recovery.
+                if text.isEmpty, self.historyRetention == .never, !self.lockCouldNotCompareTake {
                     self.continuingHistoryEntryID = nil
-                    guard !self.lockCouldNotCompareTake,
-                          self.archive(
+                    guard self.archive(
                               text: "", audio: audio, appCategory: PromptModePolicy.category(for: target),
-                              voiceLockDeviceKey: microphone
-                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID)),
-                              untilQuit: true
+                              voiceLockDeviceKey: voiceLockDeviceKey, untilQuit: true
                           )
                     else { return false }
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
+                    self.diagnostics.record(.dictationUnrecognized)
+                    guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
                         message: L10n.tr("Your voice wasn’t heard. The recording stays in History only until you quit Ramble."),
@@ -2592,19 +2600,13 @@ public final class AppState: ObservableObject {
                 }
                 self.continuingHistoryEntryID = nil
 
-                // Nothing heard while the lock was on counts too: a second
-                // look may find words, and they may be somebody else's.
-                let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
                 guard self.archive(
                           text: text,
                           audio: audio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
                           language: self.keyboardLanguages().current,
-                          voiceLockDeviceKey: locked
-                              ? microphone
-                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
-                              : nil,
+                          voiceLockDeviceKey: voiceLockDeviceKey,
                           words: self.controller?.lastTakeWords
                       )
                 else { return false }
@@ -3010,6 +3012,14 @@ public final class AppState: ObservableObject {
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it.
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
+        if historyRetention == .never,
+           notice?.message == L10n.tr("Nothing was recognized. The recording is in History.") {
+            return DictationNotice(
+                kind: .info,
+                message: L10n.tr("Nothing was recognized. The recording stays in History only until you quit Ramble."),
+                wordsDidNotLand: true
+            )
+        }
         guard takeNotKept else { return notice }
         takeNotKept = false
         let notKept = L10n.tr("This dictation couldn't be saved to History.")
@@ -3098,7 +3108,7 @@ public final class AppState: ObservableObject {
         Task { [weak self] in
             defer { Task { @MainActor in self?.isRetranscribing = false } }
             do {
-                let result = try await transcriber.transcribe(fileURL: audio)
+                let result = try await transcriber.transcribe(dictationURL: audio, speakerConditioning: nil)
                 guard let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
                 let text = self?.makePipeline(for: entry.appCategory ?? .unknown)
                     .run(ParagraphBreaks.mark(own.text, words: own.words))

@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "З пристрою «%@» надходила лише тиша.";
 "Still nothing recognized." = "Досі нічого не розпізнано.";
 "Nothing was recognized. The recording is in History." = "Нічого не розпізнано. Запис збережено в Історії.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Нічого не розпізнано. Запис зберігається в Історії, лише доки ви не вийдете з Ramble.";
 "The text was inserted, but pressing Return failed." = "Текст вставлено, але натиснути Return не вдалося.";
 "Couldn't record audio." = "Не вдалося записати звук.";
 "Couldn't transcribe speech." = "Не вдалося розпізнати мовлення.";

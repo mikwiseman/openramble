@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "מ-%@ נשמע רק שקט.";
 "Still nothing recognized." = "עדיין שום דבר לא זוהה.";
 "Nothing was recognized. The recording is in History." = "שום דבר לא זוהה. ההקלטה נמצאת בהיסטוריה.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "שום דבר לא זוהה. ההקלטה נשארת בהיסטוריה רק עד ליציאה מ-Ramble.";
 "The text was inserted, but pressing Return failed." = "הטקסט הוכנס, אבל הלחיצה על Return נכשלה.";
 "Couldn't record audio." = "לא ניתן היה להקליט שמע.";
 "Couldn't transcribe speech." = "לא ניתן היה לתמלל את הדיבור.";

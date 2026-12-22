@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Solo silenzio da %@.";
 "Still nothing recognized." = "Ancora nessuna parola riconosciuta.";
 "Nothing was recognized. The recording is in History." = "Nessuna parola riconosciuta. L'audio è in Cronologia.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Nessuna parola riconosciuta. L'audio resta in Cronologia solo finché non esci da Ramble.";
 "The text was inserted, but pressing Return failed." = "Il testo è stato inserito, ma non è stato possibile premere Invio.";
 "Couldn't record audio." = "Impossibile registrare l'audio.";
 "Couldn't transcribe speech." = "Impossibile trascrivere il parlato.";
