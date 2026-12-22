@@ -10,6 +10,10 @@ struct RecordingsList: View {
     @ObservedObject var state: AppState
     @Binding var selection: Set<UUID>
     let days: [LibraryDay]
+    /// What comes close to a search, the closest first.
+    var similar: [LibraryItem] = []
+    /// Where a search found its words, by item.
+    var passages: [UUID: RecallPassage] = [:]
     var isTextCovered: Bool = true
     let onRename: (UUID, String?) -> Void
     let onDelete: (Set<UUID>) -> Void
@@ -27,87 +31,16 @@ struct RecordingsList: View {
             }
             ForEach(days) { day in
                 Section {
-                    ForEach(day.items) { item in
-                        switch item {
-                        case let .dictation(entry):
-                            DictationRow(entry: entry, isTextCovered: isTextCovered)
-                                .tag(entry.id)
-                                .listRowSeparator(.hidden)
-                                .selectionBlock(selection.contains(entry.id))
-                                .contextMenu {
-                                    Button {
-                                        state.copyHistoryEntry(entry)
-                                    } label: {
-                                        MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
-                                    }
-                                    .disabled(entry.text.isEmpty)
-
-                                    Button {
-                                        state.setHistoryEntryKept(!entry.isKept, for: entry)
-                                    } label: {
-                                        MenuLabel(
-                                            entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"),
-                                            symbol: "tray"
-                                        )
-                                    }
-
-                                    Divider()
-
-                                    Button {
-                                        onDelete([entry.id])
-                                    } label: {
-                                        MenuLabel(L10n.tr("Delete"), symbol: "trash")
-                                    }
-                                }
-                        case let .recording(recording):
-                            RecordingRow(
-                                recording: recording,
-                                showsSeconds: day.needsSeconds(for: recording),
-                                isEditing: editingID == recording.id,
-                                editingTitle: $draftTitle,
-                                focusedEditingID: $focusedEditingID,
-                                onCommit: { commitRenaming(recording) },
-                                onCancel: cancelRenaming,
-                                importLine: RecordingsPlaceholder.importLine(
-                                    for: recording.id,
-                                    activity: state.importActivity,
-                                    isDictating: state.dictationState != .idle
-                                ),
-                                importFraction: state.importActivity.transcribing == recording.id
-                                    ? state.importActivity.fraction
-                                    : nil
-                            )
-                                .tag(recording.id)
-                                .listRowSeparator(.hidden)
-                                .selectionBlock(selection.contains(recording.id))
-                                .contentShape(Rectangle())
-                                .onTapGesture(count: 2) {
-                                    guard editingID == nil else { return }
-                                    beginRenaming(recording)
-                                }
-                                .accessibilityAction(named: L10n.tr("Rename")) { beginRenaming(recording) }
-                                .contextMenu {
-                                    Button {
-                                        beginRenaming(recording)
-                                    } label: {
-                                        MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
-                                    }
-                                    Divider()
-                                    Button {
-                                        onDelete([recording.id])
-                                    } label: {
-                                        MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
-                                    }
-                                }
-                        }
-                    }
+                    ForEach(day.items) { item in row(item, in: day) }
                 } header: {
-                    Text(day.title)
-                        .font(.small.weight(.semibold))
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .textCase(nil)
-                        .padding(.top, 8)
-                        .padding(.bottom, 2)
+                    heading(day.title)
+                }
+            }
+            if !similar.isEmpty {
+                Section {
+                    ForEach(similar) { item in row(item, in: nil) }
+                } header: {
+                    heading(L10n.tr("Similar"))
                 }
             }
         }
@@ -138,6 +71,99 @@ struct RecordingsList: View {
                   let recording = state.recordings.first(where: { $0.id == editingID }) else { return }
             commitRenaming(recording)
         }
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title)
+            .font(.small.weight(.semibold))
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .textCase(nil)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+    }
+
+    @ViewBuilder
+    private func row(_ item: LibraryItem, in day: LibraryDay?) -> some View {
+        switch item {
+        case let .dictation(entry): dictationRow(entry)
+        case let .recording(recording):
+            recordingRow(recording, showsSeconds: day?.needsSeconds(for: recording) == true)
+        }
+    }
+
+    private func dictationRow(_ entry: HistoryEntry) -> some View {
+        DictationRow(entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id])
+            .tag(entry.id)
+            .listRowSeparator(.hidden)
+            .selectionBlock(selection.contains(entry.id))
+            .contextMenu {
+                Button {
+                    state.copyHistoryEntry(entry)
+                } label: {
+                    MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
+                }
+                .disabled(entry.text.isEmpty)
+
+                Button {
+                    state.setHistoryEntryKept(!entry.isKept, for: entry)
+                } label: {
+                    MenuLabel(
+                        entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"),
+                        symbol: "tray"
+                    )
+                }
+
+                Divider()
+
+                Button {
+                    onDelete([entry.id])
+                } label: {
+                    MenuLabel(L10n.tr("Delete"), symbol: "trash")
+                }
+            }
+    }
+
+    private func recordingRow(_ recording: MeetingRecordingMetadata, showsSeconds: Bool) -> some View {
+        RecordingRow(
+            recording: recording,
+            showsSeconds: showsSeconds,
+            passage: isTextCovered ? nil : passages[recording.id],
+            isEditing: editingID == recording.id,
+            editingTitle: $draftTitle,
+            focusedEditingID: $focusedEditingID,
+            onCommit: { commitRenaming(recording) },
+            onCancel: cancelRenaming,
+            importLine: RecordingsPlaceholder.importLine(
+                for: recording.id,
+                activity: state.importActivity,
+                isDictating: state.dictationState != .idle
+            ),
+            importFraction: state.importActivity.transcribing == recording.id
+                ? state.importActivity.fraction
+                : nil
+        )
+            .tag(recording.id)
+            .listRowSeparator(.hidden)
+            .selectionBlock(selection.contains(recording.id))
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) {
+                guard editingID == nil else { return }
+                beginRenaming(recording)
+            }
+            .accessibilityAction(named: L10n.tr("Rename")) { beginRenaming(recording) }
+            .contextMenu {
+                Button {
+                    beginRenaming(recording)
+                } label: {
+                    MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
+                }
+                Divider()
+                Button {
+                    onDelete([recording.id])
+                } label: {
+                    MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
+                }
+            }
     }
 
     private func beginRenaming(_ recording: MeetingRecordingMetadata) {
@@ -240,6 +266,8 @@ private struct ListPaintsNoSelection: NSViewRepresentable {
 struct DictationRow: View {
     let entry: HistoryEntry
     var isTextCovered: Bool = true
+    /// Where a search found its words.
+    var passage: RecallPassage?
 
     private var time: String {
         entry.date.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale))
@@ -305,10 +333,14 @@ struct DictationRow: View {
                 .frame(height: 22)
                 .accessibilityHidden(true)
             } else {
-                Text(entry.text.isEmpty ? entry.wordlessTitle : entry.text)
-                    .bauspiel(Bauspiel.Typography.body)
-                    .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
-                    .lineLimit(1)
+                if let passage {
+                    FoundWords(passage: passage)
+                } else {
+                    Text(entry.text.isEmpty ? entry.wordlessTitle : entry.text)
+                        .bauspiel(Bauspiel.Typography.body)
+                        .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+                        .lineLimit(1)
+                }
 
                 HStack(spacing: 5) {
                     Text(time)
@@ -349,7 +381,7 @@ struct DictationRow: View {
         let words: String = if isTextCovered {
             L10n.tr("Covered dictation")
         } else {
-            entry.text.isEmpty ? entry.wordlessTitle : String(entry.text.prefix(120))
+            passage?.text ?? (entry.text.isEmpty ? entry.wordlessTitle : String(entry.text.prefix(120)))
         }
         let length = duration.map { RecordingTime.spoken($0) }
         return [words, date, length, appName, entry.isKept ? L10n.tr("Kept") : nil]
@@ -358,9 +390,48 @@ struct DictationRow: View {
     }
 }
 
+/// The lines a search found, its words on ink. A recording says when they
+/// were said, because it opens there.
+struct FoundWords: View {
+    let passage: RecallPassage
+
+    private var words: AttributedString {
+        var line = AttributedString()
+        var cursor = passage.text.startIndex
+        for match in passage.matches {
+            line += AttributedString(passage.text[cursor..<match.lowerBound])
+            var word = AttributedString(passage.text[match])
+            word.foregroundColor = Bauspiel.Palette.onInk
+            word.backgroundColor = Bauspiel.Palette.ink
+            line += word
+            cursor = match.upperBound
+        }
+        return line + AttributedString(passage.text[cursor...])
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let start = passage.startSeconds {
+                Text(RecordingTime.clock(start))
+                    .bauspiel(Bauspiel.Typography.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize()
+            }
+            Text(words)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 struct RecordingRow: View {
     let recording: MeetingRecordingMetadata
     var showsSeconds = false
+    /// Where a search found its words, and when they were said.
+    var passage: RecallPassage?
     var isEditing = false
     var editingTitle: Binding<String>? = nil
     var focusedEditingID: FocusState<UUID?>.Binding? = nil
@@ -426,6 +497,11 @@ struct RecordingRow: View {
                     .foregroundStyle(importLine != nil ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                     .lineLimit(1)
 
+                if let passage, !passage.matches.isEmpty {
+                    FoundWords(passage: passage)
+                        .padding(.top, 2)
+                }
+
                 if let fraction = importFraction {
                     BlockProgress(fraction: fraction)
                         .padding(.top, 2)
@@ -459,6 +535,7 @@ struct RecordingRow: View {
             recording.startedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale)),
         ]
         if let importLine { parts.append(importLine) }
+        if let passage, !passage.matches.isEmpty { parts.append(passage.text) }
         if let note = RecordingsPlaceholder.endNote(for: recording.endReason) { parts.append(note) }
         if let note = RecordingsPlaceholder.degradedNote(for: recording) { parts.append(note) }
         return parts.joined(separator: ", ")

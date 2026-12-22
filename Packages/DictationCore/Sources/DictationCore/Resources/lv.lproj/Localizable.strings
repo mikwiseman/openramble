@@ -1469,12 +1469,8 @@
 "Remove flag" = "Noņemt atzīmi";
 "Flag (%@)" = "Atzīmēt (%@)";
 "Go to the flag at %@" = "Pāriet uz atzīmi pie %@";
-"Ask my rambles" = "Jautāt maniem diktātiem";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Atrod, kur jūs to teicāt, diktātos un ierakstos. Viss paliek šajā Mac.";
-"Ask a question…" = "Uzdodiet jautājumu…";
 "Record or import audio and video" = "Ierakstīt vai importēt audio un video";
 "Delete…" = "Dzēst…";
-"Play from %@" = "Atskaņot no %@";
 "Words from an unfinished dictation" = "Vārdi no nepabeigta diktāta";
 "Restore" = "Atjaunot";
 "Integrations" = "Integrācijas";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Vārdi no jūsu projekta";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Termināļos un koda redaktoros nolasa projekta failu nosaukumus, zaru un piezīmes, lai vārdi būtu uzrakstīti pareizi. Glabājas tikai atmiņā un nekad netiek saglabāts.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Termināļos un koda redaktoros „dash dash dry run” kļūst par --dry-run.";
-"Dot at the text cursor" = "Punkts pie teksta kursora";
-"Shows where your words will land while you dictate." = "Diktēšanas laikā rāda, kur nonāks jūsu vārdi.";
 "Stay with the first app" = "Palikt pirmajā lietotnē";
 "Your words go to the app you started in, even if you click another window to read." = "Vārdi nonāk lietotnē, kurā sākāt, pat ja lasīšanai noklikšķināt uz cita loga.";
 "Translation" = "Tulkojums";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Izslēgt";
 "Couldn’t save the file" = "Neizdevās saglabāt failu";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Tālāk savienojiet savu MI lietotni. Pēc tam palūdziet tai atrast kaut ko, ko teicāt, iemācīties jūsu lietotos vārdus vai publicēt ierakstu kā lapu. Bez jūsu lūguma nekas netiek publicēts.";
+"Similar" = "Līdzīgi";

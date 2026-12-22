@@ -22,7 +22,6 @@ extension AppState {
             _ = ramblePauseState.pause(at: now)
             isRamblePaused = true
             (overlay as? any OverlayModePresenting)?.setRamblePaused(true)
-            updateCursorLandingOverlay()
             persistActiveRecoveryCheckpoint(at: now)
             return true
         case .resumeRecording:
@@ -30,7 +29,6 @@ extension AppState {
             _ = ramblePauseState.resume(at: now)
             isRamblePaused = false
             (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
-            updateCursorLandingOverlay()
             persistActiveRecoveryCheckpoint(at: now)
             return true
         case .passThrough:
@@ -45,7 +43,6 @@ extension AppState {
         _ = ramblePauseState.togglePause(at: now)
         isRamblePaused = ramblePauseState.isPaused
         (overlay as? any OverlayModePresenting)?.setRamblePaused(isRamblePaused)
-        updateCursorLandingOverlay()
         persistActiveRecoveryCheckpoint(at: now)
     }
 
@@ -453,7 +450,7 @@ extension AppState {
         return entries.isEmpty ? nil : MarkdownExport.file(entries)
     }
 
-    // MARK: - #12 Cursor Landing Dot & Target-App Lock
+    // MARK: - #12 Target-App Lock
 
     public func lockOriginTargetIfNeeded(_ target: TargetApplication?) {
         guard targetAppLockEnabled, let target else { return }
@@ -481,23 +478,6 @@ extension AppState {
     public func resolvedDestinationTarget(frontmost: TargetApplication?) -> TargetApplication? {
         if targetAppLockEnabled, let lockedOriginTarget { return lockedOriginTarget }
         return frontmost
-    }
-
-    func updateCursorLandingOverlay() {
-        guard cursorLandingDotEnabled, let presenter = cursorLandingPresenter else {
-            cursorLandingPresenter?.hide()
-            return
-        }
-        let target = lockedOriginTarget ?? resolvedDestinationTarget(frontmost: targetApplicationSnapshot())
-        switch dictationState {
-        case .listening:
-            let state: CursorLandingVisualState = isRamblePaused
-                ? .paused(isTargetLocked: targetAppLockEnabled && lockedOriginTarget != nil)
-                : .recording(isTargetLocked: targetAppLockEnabled && lockedOriginTarget != nil)
-            presenter.update(state: state, target: target)
-        case .preparing, .transcribing, .inserting, .idle:
-            presenter.hide()
-        }
     }
 
     // MARK: - Notes an earlier version kept next to a recording
@@ -658,26 +638,21 @@ extension AppState {
         }
     }
 
-    // MARK: - #22 'Ask My Rambles' Local Semantic Recall
+    // MARK: - Search in History
 
-    /// The dictations and recordings that say it best, or `nil` when the task
-    /// asking was cancelled because the question changed.
-    public func askMyRambles(_ question: String, limit: Int = 8) async -> [RecallHit]? {
-        await rambleRecall.hits(
-            for: question,
-            in: RambleRecall.Library(
-                history: history,
-                recordings: recordings,
-                transcripts: loadedTranscripts,
-                historyStore: historyStore,
-                meetingStore: meetingStore
-            ),
-            limit: limit
-        )
+    /// The dictations and recordings that hold these words, then those that
+    /// come close, or `nil` when the search was cancelled for a newer one.
+    func searchHistory(_ query: String) async -> RecallResults? {
+        await rambleRecall.find(query, in: RambleRecall.Library(
+            history: history,
+            recordings: recordings,
+            transcripts: loadedTranscripts,
+            meetingStore: meetingStore
+        ))
     }
 
-    /// Asking is over: the words read for it leave memory.
-    func forgetAskedRambles() {
+    /// The search is over: the words read for it leave memory.
+    func forgetHistorySearch() {
         Task { [rambleRecall] in await rambleRecall.forget() }
     }
 
@@ -713,7 +688,6 @@ enum RoadmapKeys {
     static let whisperModeEnabled = "whisperModeEnabled"
     static let useRepoContext = "useRepoContext"
     static let formatSpokenShellIdioms = "formatSpokenShellIdioms"
-    static let cursorLandingDotEnabled = "cursorLandingDotEnabled"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"
     static let sendItPolicy = "sendItPolicy"

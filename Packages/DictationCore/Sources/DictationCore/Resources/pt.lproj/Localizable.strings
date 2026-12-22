@@ -1469,12 +1469,8 @@
 "Remove flag" = "Remover marca";
 "Flag (%@)" = "Marcar (%@)";
 "Go to the flag at %@" = "Ir para a marca em %@";
-"Ask my rambles" = "Perguntar aos meus ditados";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Encontra onde você disse isso, nos ditados e gravações. Tudo fica neste Mac.";
-"Ask a question…" = "Faça uma pergunta…";
 "Record or import audio and video" = "Gravar ou importar áudio e vídeo";
 "Delete…" = "Apagar…";
-"Play from %@" = "Reproduzir a partir de %@";
 "Words from an unfinished dictation" = "Palavras de um ditado não concluído";
 "Restore" = "Restaurar";
 "Integrations" = "Integrações";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Nomes do seu projeto";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Em terminais e editores de código, lê os nomes de arquivos, o branch e as notas do projeto para escrever os nomes certo. Fica só na memória, nunca é salvo.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Em terminais e editores de código, “dash dash dry run” vira --dry-run.";
-"Dot at the text cursor" = "Ponto ao lado do cursor de texto";
-"Shows where your words will land while you dictate." = "Mostra onde suas palavras vão cair enquanto você dita.";
 "Stay with the first app" = "Ficar no primeiro app";
 "Your words go to the app you started in, even if you click another window to read." = "Suas palavras vão para o app em que você começou, mesmo que você clique em outra janela para ler.";
 "Translation" = "Tradução";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Desativar";
 "Couldn’t save the file" = "Não foi possível guardar o ficheiro";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Conecte seu app de IA abaixo. Depois peça para ele encontrar algo que você disse, aprender os nomes que você usa ou publicar uma gravação como página. Nada é publicado se você não pedir.";
+"Similar" = "Semelhantes";

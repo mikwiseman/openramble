@@ -66,7 +66,6 @@ public struct AppEnvironment {
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
     /// Minimal caret-anchored cursor landing indicator.
-    public var cursorLandingPresenter: (any CursorLandingPresenting)?
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
     public var protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     /// Strictly on-device Apple Foundation Models service for Edit Mode & summaries.
@@ -252,7 +251,6 @@ public struct AppEnvironment {
         momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
         mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
         spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
-        cursorLandingPresenter: (any CursorLandingPresenting)? = nil,
         protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
         inserter: any TextInserting,
@@ -350,7 +348,6 @@ public struct AppEnvironment {
         self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
         self.mediaTransportDriver = mediaTransportDriver
         self.spacebarPauseInterceptor = spacebarPauseInterceptor
-        self.cursorLandingPresenter = cursorLandingPresenter
         self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
         self.inserter = inserter
@@ -421,7 +418,6 @@ public struct AppEnvironment {
             momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
             mediaTransportDriver: SystemMediaTransportDriver(),
             spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
-            cursorLandingPresenter: CursorLandingOverlay(),
             protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
             inserter: TextInserter(restoreReporter: restoreReporter),
             targetApplicationSnapshot: { activeApplication.current() },
@@ -1371,13 +1367,6 @@ public final class AppState: ObservableObject {
     @Published public var shapedRambles: [UUID: ShapedRamble] = [:]
     @Published public var shapingEntryID: UUID?
 
-    @Published public var cursorLandingDotEnabled: Bool {
-        didSet {
-            guard oldValue != cursorLandingDotEnabled else { return }
-            defaults.set(cursorLandingDotEnabled, forKey: RoadmapKeys.cursorLandingDotEnabled)
-            updateCursorLandingOverlay()
-        }
-    }
     @Published public var targetAppLockEnabled: Bool {
         didSet {
             guard oldValue != targetAppLockEnabled else { return }
@@ -1432,7 +1421,6 @@ public final class AppState: ObservableObject {
     let preRollCoordinator = PreRollAudioCoordinator()
     let mediaPlaybackController: MediaPlaybackController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
-    let cursorLandingPresenter: (any CursorLandingPresenting)?
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
     var crashRecoveryDraftStore: CrashRecoveryDraftStore?
@@ -1901,7 +1889,6 @@ public final class AppState: ObservableObject {
         editSelectionShortcutMonitor = environment.editSelectionShortcutMonitor
         momentFlagShortcutMonitor = environment.momentFlagShortcutMonitor
         spacebarPauseInterceptor = environment.spacebarPauseInterceptor
-        cursorLandingPresenter = environment.cursorLandingPresenter
         protectedInputDevice = environment.protectedInputDevice
         hardwareTriggers = HardwareTriggerController(defaults: environment.defaults)
         let storedAutoPause = environment.defaults.object(forKey: RoadmapKeys.autoPauseMedia) as? Bool
@@ -1923,8 +1910,6 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.useRepoContext
         formatSpokenShellIdioms = environment.defaults.object(forKey: RoadmapKeys.formatSpokenShellIdioms) as? Bool
             ?? SettingsDefaults.formatSpokenShellIdioms
-        cursorLandingDotEnabled = environment.defaults.object(forKey: RoadmapKeys.cursorLandingDotEnabled) as? Bool
-            ?? SettingsDefaults.cursorLandingDotEnabled
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2491,7 +2476,6 @@ public final class AppState: ObservableObject {
                     self?.spacebarPauseInterceptor.setActive(false)
                     self?.preRollCoordinator.clear()
                     self?.continuingHistoryEntryID = nil
-                    self?.updateCursorLandingOverlay()
                     if self?.modelSwitchPending == true {
                         Task { await self?.refreshModelState() }
                     }
@@ -2518,7 +2502,6 @@ public final class AppState: ObservableObject {
                     self?.beginRambleSessionTracking()
                     self?.captureFieldContextIfEnabled()
                     self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.targetApplicationSnapshot())
-                    self?.updateCursorLandingOverlay()
                     self?.warmEngineUnderVoice()
                 }
                 // The moment the person stopped speaking, before any of the
@@ -2526,7 +2509,6 @@ public final class AppState: ObservableObject {
                 // machine here so the closing sample has something to be
                 // differenced against; a release build does nothing at all.
                 if state == .transcribing, let self {
-                    self.updateCursorLandingOverlay()
                     DictationDiagnostics.noteStop(engineWasReady: self.isEngineReady)
                 }
                 // Every state change re-arms or cancels the idle-unload

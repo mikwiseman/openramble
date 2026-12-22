@@ -1469,12 +1469,8 @@
 "Remove flag" = "Usuń znacznik";
 "Flag (%@)" = "Znacznik (%@)";
 "Go to the flag at %@" = "Przejdź do znacznika w %@";
-"Ask my rambles" = "Zapytaj moje dyktowania";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Znajduje miejsce, w którym to padło, w dyktowaniach i nagraniach. Wszystko zostaje na tym Macu.";
-"Ask a question…" = "Zadaj pytanie…";
 "Record or import audio and video" = "Nagraj lub importuj dźwięk i wideo";
 "Delete…" = "Usuń…";
-"Play from %@" = "Odtwarzaj od %@";
 "Words from an unfinished dictation" = "Słowa z niedokończonego dyktowania";
 "Restore" = "Przywróć";
 "Integrations" = "Integracje";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Nazwy z Twojego projektu";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "W terminalach i edytorach kodu czyta nazwy plików, gałąź i notatki projektu, aby poprawnie zapisywać nazwy. Trzyma je tylko w pamięci i nigdy nie zachowuje.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "W terminalach i edytorach kodu „dash dash dry run” zmienia się w --dry-run.";
-"Dot at the text cursor" = "Kropka przy kursorze tekstu";
-"Shows where your words will land while you dictate." = "Pokazuje, gdzie trafią Twoje słowa, gdy dyktujesz.";
 "Stay with the first app" = "Zostań przy pierwszej aplikacji";
 "Your words go to the app you started in, even if you click another window to read." = "Twoje słowa trafią do aplikacji, w której zaczynasz, nawet jeśli klikniesz inne okno, aby coś przeczytać.";
 "Translation" = "Tłumaczenie";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Wyłącz";
 "Couldn’t save the file" = "Nie udało się zapisać pliku";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Połącz poniżej swoją aplikację AI. Potem poproś ją, by znalazła coś, co powiedziałeś, nauczyła się używanych przez ciebie nazw albo opublikowała nagranie jako stronę. Bez twojej prośby nic nie jest publikowane.";
+"Similar" = "Podobne";

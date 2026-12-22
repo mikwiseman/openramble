@@ -1469,12 +1469,8 @@
 "Remove flag" = "Видалити мітку";
 "Flag (%@)" = "Мітка (%@)";
 "Go to the flag at %@" = "Перейти до мітки на %@";
-"Ask my rambles" = "Запитати мої записи";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Знаходить місце, де ви це сказали, у диктуваннях і записах. Усе залишається на цьому Mac.";
-"Ask a question…" = "Поставте запитання…";
 "Record or import audio and video" = "Записати або імпортувати аудіо й відео";
 "Delete…" = "Видалити…";
-"Play from %@" = "Слухати з %@";
 "Words from an unfinished dictation" = "Слова з незавершеного диктування";
 "Restore" = "Відновити";
 "Integrations" = "Інтеграції";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Імена з вашого проєкту";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "У терміналах і редакторах коду читає імена файлів, гілку та нотатки проєкту, щоб імена писалися правильно. Тримається лише в пам’яті й не зберігається.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "У терміналах і редакторах коду «dash dash dry run» стає --dry-run.";
-"Dot at the text cursor" = "Крапка біля текстового курсора";
-"Shows where your words will land while you dictate." = "Показує, куди потраплять слова, поки ви диктуєте.";
 "Stay with the first app" = "Залишатися в першій програмі";
 "Your words go to the app you started in, even if you click another window to read." = "Слова потраплять у програму, де ви почали, навіть якщо ви відкриєте інше вікно, щоб щось прочитати.";
 "Translation" = "Переклад";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Вимкнути";
 "Couldn’t save the file" = "Не вдалося зберегти файл";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Підключіть програму ШІ нижче. Потім попросіть її знайти сказане вами, вивчити ваші імена й назви або опублікувати запис сторінкою. Без вашого прохання нічого не публікується.";
+"Similar" = "Схожі";

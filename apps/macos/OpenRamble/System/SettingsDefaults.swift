@@ -34,7 +34,6 @@ public enum SettingsDefaults {
     public static let whisperModeEnabled = false
     public static let useRepoContext = true
     public static let formatSpokenShellIdioms = true
-    public static let cursorLandingDotEnabled = true
     public static let targetAppLockEnabled = false
     public static let translateTargetLanguage = "en"
     public static let momentFlagShortcut: KeyCombination? = .controlCommandM

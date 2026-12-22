@@ -1469,12 +1469,8 @@
 "Remove flag" = "Eliminar marca";
 "Flag (%@)" = "Marcar (%@)";
 "Go to the flag at %@" = "Ir a la marca en %@";
-"Ask my rambles" = "Preguntar a mis dictados";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Encuentra dónde lo dijiste, en tus dictados y grabaciones. Todo se queda en este Mac.";
-"Ask a question…" = "Haz una pregunta…";
 "Record or import audio and video" = "Grabar o importar audio y vídeo";
 "Delete…" = "Eliminar…";
-"Play from %@" = "Reproducir desde %@";
 "Words from an unfinished dictation" = "Palabras de un dictado sin terminar";
 "Restore" = "Recuperar";
 "Integrations" = "Integraciones";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Nombres de tu proyecto";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "En terminales y editores de código, lee los nombres de archivo, la rama y las notas del proyecto para escribir bien sus nombres. Solo en memoria, nunca se guarda.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "En terminales y editores de código, «dash dash dry run» se convierte en --dry-run.";
-"Dot at the text cursor" = "Punto junto al cursor de texto";
-"Shows where your words will land while you dictate." = "Muestra dónde caerán tus palabras mientras dictas.";
 "Stay with the first app" = "Quedarse en la primera app";
 "Your words go to the app you started in, even if you click another window to read." = "Tus palabras van a la app en la que empezaste, aunque hagas clic en otra ventana para leer.";
 "Translation" = "Traducción";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Desactivar";
 "Couldn’t save the file" = "No se pudo guardar el archivo";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Conecta tu app de IA abajo. Luego pídele que encuentre algo que dijiste, que aprenda los nombres que usas o que publique una grabación como página. No se publica nada si no lo pides.";
+"Similar" = "Parecidos";

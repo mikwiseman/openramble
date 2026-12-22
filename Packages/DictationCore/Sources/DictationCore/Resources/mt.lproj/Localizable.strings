@@ -1469,12 +1469,8 @@
 "Remove flag" = "Neħħi l-marka";
 "Flag (%@)" = "Immarka (%@)";
 "Go to the flag at %@" = "Mur fil-marka f'%@";
-"Ask my rambles" = "Staqsi lid-dettaturi tiegħi";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Isib fejn għidtha, fid-dettaturi u r-reġistrazzjonijiet tiegħek. Kollox jibqa' fuq dan il-Mac.";
-"Ask a question…" = "Staqsi mistoqsija…";
 "Record or import audio and video" = "Irreġistra jew importa awdjo u vidjo";
 "Delete…" = "Ħassar…";
-"Play from %@" = "Daqq minn %@";
 "Words from an unfinished dictation" = "Kliem minn dettatura mhux mitmuma";
 "Restore" = "Irkupra";
 "Integrations" = "Integrazzjonijiet";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Ismijiet mill-proġett tiegħek";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Fit-terminals u l-edituri tal-kodiċi, jaqra l-ismijiet tal-fajls, il-fergħa u n-noti tal-proġett biex l-ismijiet jinkitbu sew. Jinżamm fil-memorja biss, qatt ma jiġi ssejvjat.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Fit-terminals u l-edituri tal-kodiċi, “dash dash dry run” isir --dry-run.";
-"Dot at the text cursor" = "Tikka ħdejn il-cursor tat-test";
-"Shows where your words will land while you dictate." = "Turi fejn se jaslu kliemek waqt li tiddetta.";
 "Stay with the first app" = "Ibqa' fl-ewwel app";
 "Your words go to the app you started in, even if you click another window to read." = "Kliemek imur fl-app fejn bdejt, anki jekk tikklikkja tieqa oħra biex taqra.";
 "Translation" = "Traduzzjoni";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Itfi";
 "Couldn’t save the file" = "Il-fajl ma setax jiġi ssejvjat";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Qabbad l-app AI tiegħek hawn taħt. Imbagħad itlobha ssib xi ħaġa li għidt, titgħallem l-ismijiet li tuża jew tippubblika reġistrazzjoni bħala paġna. Xejn ma jiġi ppubblikat jekk ma titlobx.";
+"Similar" = "Jixxiebħu";

@@ -1469,12 +1469,8 @@
 "Remove flag" = "Αφαίρεση σήμανσης";
 "Flag (%@)" = "Σήμανση (%@)";
 "Go to the flag at %@" = "Μετάβαση στη σήμανση στο %@";
-"Ask my rambles" = "Ερώτηση στις υπαγορεύσεις μου";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Βρίσκει πού το είπατε, στις υπαγορεύσεις και τις εγγραφές σας. Όλα μένουν σε αυτό το Mac.";
-"Ask a question…" = "Κάντε μια ερώτηση…";
 "Record or import audio and video" = "Εγγραφή ή εισαγωγή ήχου και βίντεο";
 "Delete…" = "Διαγραφή…";
-"Play from %@" = "Αναπαραγωγή από %@";
 "Words from an unfinished dictation" = "Λέξεις από μια ημιτελή υπαγόρευση";
 "Restore" = "Επαναφορά";
 "Integrations" = "Ενσωματώσεις";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Ονόματα από το έργο σας";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Στα τερματικά και τους επεξεργαστές κώδικα, διαβάζει τα ονόματα αρχείων, τον κλάδο και τις σημειώσεις του έργου, ώστε τα ονόματα να γράφονται σωστά. Μένουν μόνο στη μνήμη και δεν αποθηκεύονται ποτέ.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Στα τερματικά και τους επεξεργαστές κώδικα, το «dash dash dry run» γίνεται --dry-run.";
-"Dot at the text cursor" = "Κουκκίδα δίπλα στον δρομέα κειμένου";
-"Shows where your words will land while you dictate." = "Δείχνει πού θα μπουν οι λέξεις σας ενώ υπαγορεύετε.";
 "Stay with the first app" = "Παραμονή στην πρώτη εφαρμογή";
 "Your words go to the app you started in, even if you click another window to read." = "Οι λέξεις πηγαίνουν στην εφαρμογή όπου ξεκινήσατε, ακόμα και αν κάνετε κλικ σε άλλο παράθυρο για να διαβάσετε.";
 "Translation" = "Μετάφραση";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Απενεργοποίηση";
 "Couldn’t save the file" = "Δεν ήταν δυνατή η αποθήκευση του αρχείου";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Συνδέστε την εφαρμογή ΤΝ παρακάτω. Έπειτα ζητήστε της να βρει κάτι που είπατε, να μάθει τα ονόματα που χρησιμοποιείτε ή να δημοσιεύσει μια εγγραφή ως σελίδα. Τίποτα δεν δημοσιεύεται αν δεν το ζητήσετε.";
+"Similar" = "Παρόμοια";

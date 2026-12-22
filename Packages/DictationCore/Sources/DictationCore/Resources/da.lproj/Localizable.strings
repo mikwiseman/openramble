@@ -1469,12 +1469,8 @@
 "Remove flag" = "Fjern markering";
 "Flag (%@)" = "Marker (%@)";
 "Go to the flag at %@" = "Gå til markeringen ved %@";
-"Ask my rambles" = "Spørg mine dikteringer";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Finder stedet, hvor du sagde det, i dine dikteringer og optagelser. Alt bliver på denne Mac.";
-"Ask a question…" = "Stil et spørgsmål…";
 "Record or import audio and video" = "Optag eller importer lyd og video";
 "Delete…" = "Slet…";
-"Play from %@" = "Afspil fra %@";
 "Words from an unfinished dictation" = "Ord fra en ufærdig diktering";
 "Restore" = "Gendan";
 "Integrations" = "Integrationer";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Navne fra dit projekt";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "I terminaler og kodeeditorer læses projektets filnavne, gren og noter, så navnene staves rigtigt. Holdes kun i hukommelsen og gemmes aldrig.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "I terminaler og kodeeditorer bliver »dash dash dry run« til --dry-run.";
-"Dot at the text cursor" = "Prik ved tekstmarkøren";
-"Shows where your words will land while you dictate." = "Viser, hvor dine ord lander, mens du dikterer.";
 "Stay with the first app" = "Bliv ved den første app";
 "Your words go to the app you started in, even if you click another window to read." = "Dine ord går til den app, du startede i, også selvom du klikker på et andet vindue for at læse.";
 "Translation" = "Oversættelse";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Slå fra";
 "Couldn’t save the file" = "Filen kunne ikke gemmes";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Forbind din AI-app nedenfor. Bed den så om at finde noget, du har sagt, lære de navne, du bruger, eller udgive en optagelse som en side. Intet udgives, medmindre du beder om det.";
+"Similar" = "Lignende";

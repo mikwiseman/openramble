@@ -538,32 +538,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertLessThan(first.lowerBound, second.lowerBound, "in the order they were said")
     }
 
-    // MARK: - 9. #12 Cursor Landing Dot & Target-App Lock
+    // MARK: - 9. #12 Target-App Lock
 
-    func testCursorLandingGeometryAndTargetAppLock() {
-        let screenFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
-        // AX coordinates use top-left origin: caret at (300, 200), height 20 -> AppKit bottom-left Y = 900 - 200 - 20 = 680
-        let axCaret = CGRect(x: 300, y: 200, width: 2, height: 20)
-        let origin = CursorLandingGeometry.dotOrigin(
-            axCaretBounds: axCaret,
-            primaryScreenHeight: 900,
-            visibleScreenFrame: screenFrame,
-            dotSize: 10
-        )
-        XCTAssertNotNil(origin)
-        XCTAssertEqual(origin!.x, 306, accuracy: 2)
-        XCTAssertEqual(origin!.y, 685, accuracy: 2)
-
-        // Invalid/zero caret falls back cleanly to nil
-        XCTAssertNil(
-            CursorLandingGeometry.dotOrigin(
-                axCaretBounds: .zero,
-                primaryScreenHeight: 900,
-                visibleScreenFrame: screenFrame,
-                dotSize: 10
-            )
-        )
-
+    func testWordsGoToTheAppTheyWereStartedIn() {
         // Target-App Lock preserves origin target even if user switches to another window to read
         let state = harness.makeState()
         let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 201, localizedName: "Notes")
@@ -690,78 +667,70 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(relaunched.momentFlags(for: recordingID).count, 2)
     }
 
-    // MARK: - 15. #22 'Ask My Rambles' Local Semantic Recall
+    // MARK: - 15. Search in History
 
-    func testAskMyRamblesLocalSemanticRecallAcrossHistoryAndMeetings() async throws {
+    func testOneSearchFindsDictationsAndWholeRecordings() async throws {
         let state = harness.makeState()
         let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
         let store = DictationHistoryStore(directory: historyDir)
-        let words = [
-            WordTimestamp(text: "We", start: 0.0, end: 0.2),
-            WordTimestamp(text: "chose", start: 0.2, end: 0.5),
-            WordTimestamp(text: "PostgreSQL", start: 0.5, end: 1.1),
-            WordTimestamp(text: "for", start: 1.1, end: 1.3),
-            WordTimestamp(text: "analytics", start: 1.3, end: 1.9),
-        ]
-        _ = try store.record(text: "We chose PostgreSQL for analytics", audio: nil, limit: 10, durationSeconds: 2.0, words: words)
+        _ = try store.record(text: "We chose PostgreSQL for analytics", audio: nil, limit: 10, durationSeconds: 2.0, words: [])
         state.reloadHistoryForTests()
 
         let meetingStore = MeetingStore(root: try AppPaths(root: harness.root).recordings())
         let meetingID = UUID()
-        let meta = MeetingRecordingMetadata(
-            id: meetingID,
-            startedAt: Date(),
-            duration: 95,
-            title: "Architecture Review",
+        try meetingStore.write(MeetingRecordingMetadata(
+            id: meetingID, startedAt: Date(), duration: 95, title: "Architecture Review",
             systemAudio: SystemAudioSummary(wasRequested: true)
-        )
-        let utterances = [
-            MeetingUtterance(channel: .system, start: 42.0, end: 52.0, text: "Релиз мобильного приложения запланирован на вторник."),
-        ]
-        try meetingStore.write(meta)
-        try meetingStore.write(MeetingTranscript(utterances: utterances), for: meetingID)
+        ))
+        try meetingStore.write(MeetingTranscript(utterances: [
+            MeetingUtterance(channel: .microphone, start: 3, end: 9, text: "Let’s begin."),
+            MeetingUtterance(channel: .system, start: 42, end: 52, text: "Релиз мобильного приложения запланирован на вторник."),
+        ]), for: meetingID)
         state.reloadRecordings()
 
-        let english = await state.askMyRambles("PostgreSQL analytics")
-        XCTAssertEqual(english?.first?.citations.first?.formattedTimestamp, "[00:00]")
+        let dictation = await state.searchHistory("analytics postgresql")
+        XCTAssertEqual(dictation?.exact.map(\.id), state.history.map(\.id))
+        XCTAssertNil(dictation?.exact.first?.passage.startSeconds, "a dictation opens as a whole")
 
-        let russian = await state.askMyRambles("релиз вторник")
-        XCTAssertEqual(russian?.first?.documentID, meetingID)
-        XCTAssertEqual(russian?.first?.citations.first?.formattedTimestamp, "[00:42]")
+        let recording = await state.searchHistory("что мы говорили про релиз во вторник")
+        XCTAssertEqual(recording?.exact.map(\.id), [meetingID])
+        XCTAssertEqual(recording?.exact.first?.passage.startSeconds, 42, "when that line was said")
 
-        let nothing = await state.askMyRambles("   ")
-        XCTAssertEqual(nothing, [])
+        let named = await state.searchHistory("architecture")
+        XCTAssertEqual(named?.exact.map(\.id), [meetingID], "a recording is found by its name too")
+        let nothing = await state.searchHistory("   ")
+        XCTAssertEqual(nothing, RecallResults.none)
     }
 
-    /// Later questions read only what changed, so a take that was fixed,
+    /// Later searches read only what changed, so a take that was fixed,
     /// deleted or added since the last one has to be seen.
-    func testAskMyRamblesSeesWhatChangedSinceTheLastQuestion() async throws {
+    func testASearchSeesWhatChangedSinceTheLastOne() async throws {
         let recall = RambleRecall()
         let first = HistoryEntry(date: Date(), text: "The harbour opens on Friday", audioFileName: nil)
         let second = HistoryEntry(date: Date(), text: "Buy lemons and bread", audioFileName: nil)
-        func ask(_ question: String, _ history: [HistoryEntry]) async -> [UUID]? {
+        func search(_ query: String, _ history: [HistoryEntry]) async -> [UUID]? {
             let library = RambleRecall.Library(history: history, recordings: [], transcripts: [:])
-            return await recall.hits(for: question, in: library, limit: 8)?.map(\.documentID)
+            return await recall.find(query, in: library)?.exact.map(\.id)
         }
-        var found = await ask("harbour", [first])
+        var found = await search("harbour", [first])
         XCTAssertEqual(found, [first.id])
-        found = await ask("lemons", [second, first])
+        found = await search("lemons", [second, first])
         XCTAssertEqual(found, [second.id], "added")
         let fixed = HistoryEntry(id: second.id, date: second.date, text: "Buy oranges and bread", audioFileName: nil)
-        found = await ask("lemons", [fixed, first])
+        found = await search("lemons", [fixed, first])
         XCTAssertEqual(found, [], "fixed")
-        found = await ask("oranges", [fixed, first])
+        found = await search("oranges", [fixed, first])
         XCTAssertEqual(found, [second.id])
-        found = await ask("harbour", [fixed])
+        found = await search("harbour", [fixed])
         XCTAssertEqual(found, [], "deleted")
         await recall.forget()
-        found = await ask("oranges", [fixed])
+        found = await search("oranges", [fixed])
         XCTAssertEqual(found, [second.id], "read again after it was forgotten")
     }
 
-    /// The question changed while the search was running: it stops, and the
+    /// The words changed while the search was running: it stops, and the
     /// main thread never waits for it.
-    func testAReplacedQuestionStopsAndTheMainThreadStaysFree() async throws {
+    func testAReplacedSearchStopsAndTheMainThreadStaysFree() async throws {
         let words = ["ship", "quiet", "build", "after", "lunch", "window", "river", "table", "green", "paper"]
         let history = (0..<5_000).map { (take: Int) -> HistoryEntry in
             let said = (0..<45).map { (place: Int) -> String in
@@ -773,7 +742,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         let library = RambleRecall.Library(history: history, recordings: [], transcripts: [:])
         let recall = RambleRecall()
 
-        let replaced = Task { await recall.hits(for: "quiet river", in: library, limit: 8) }
+        let replaced = Task { await recall.find("quiet river", in: library) }
         replaced.cancel()
         let stopped = await replaced.value
         XCTAssertNil(stopped)
@@ -782,9 +751,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         var isDone = false
         let started = clock.now
         let search = Task {
-            let hits = await recall.hits(for: "quiet river", in: library, limit: 8)
+            let results = await recall.find("quiet river", in: library)
             isDone = true
-            return hits
+            return results
         }
         var longestWait = Duration.zero
         while !isDone {
@@ -793,9 +762,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
             longestWait = max(longestWait, clock.now - before)
         }
         let whole = clock.now - started
-        let hits = await search.value
-        XCTAssertEqual(hits?.count, 8)
-        print("ask: 5000 takes, first question \(whole), longest wait on the main thread \(longestWait)")
+        let results = await search.value
+        XCTAssertFalse(results?.isEmpty ?? true)
+        print("search: 5000 takes, the first search \(whole), longest wait on the main thread \(longestWait)")
         XCTAssertLessThan(longestWait, whole / 2)
     }
 

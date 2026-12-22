@@ -1469,12 +1469,8 @@
 "Remove flag" = "Odstrániť značku";
 "Flag (%@)" = "Značka (%@)";
 "Go to the flag at %@" = "Prejsť na značku v čase %@";
-"Ask my rambles" = "Opýtať sa mojich diktátov";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Nájde miesto, kde ste to povedali, v diktátoch a nahrávkach. Všetko zostáva na tomto Macu.";
-"Ask a question…" = "Položte otázku…";
 "Record or import audio and video" = "Nahrať alebo importovať zvuk a video";
 "Delete…" = "Vymazať…";
-"Play from %@" = "Prehrať od %@";
 "Words from an unfinished dictation" = "Slová z nedokončeného diktátu";
 "Restore" = "Obnoviť";
 "Integrations" = "Integrácie";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Mená z vášho projektu";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "V termináloch a editoroch kódu číta názvy súborov, vetvu a poznámky projektu, aby sa mená písali správne. Drží ich len v pamäti a nikdy neukladá.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "V termináloch a editoroch kódu sa z „dash dash dry run“ stane --dry-run.";
-"Dot at the text cursor" = "Bodka pri textovom kurzore";
-"Shows where your words will land while you dictate." = "Ukazuje, kam pôjdu vaše slová počas diktovania.";
 "Stay with the first app" = "Zostať pri prvej aplikácii";
 "Your words go to the app you started in, even if you click another window to read." = "Vaše slová pôjdu do aplikácie, v ktorej ste začali, aj keď si na čítanie otvoríte iné okno.";
 "Translation" = "Preklad";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Vypnúť";
 "Couldn’t save the file" = "Súbor sa nepodarilo uložiť";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Nižšie pripojte svoju AI aplikáciu. Potom ju požiadajte, aby našla niečo, čo ste povedali, naučila sa mená, ktoré používate, alebo zverejnila nahrávku ako stránku. Bez vašej žiadosti sa nič nezverejní.";
+"Similar" = "Podobné";

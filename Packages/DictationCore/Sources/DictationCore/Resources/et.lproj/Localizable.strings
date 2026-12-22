@@ -1469,12 +1469,8 @@
 "Remove flag" = "Eemalda märk";
 "Flag (%@)" = "Märgi (%@)";
 "Go to the flag at %@" = "Mine märgi juurde kohas %@";
-"Ask my rambles" = "Küsi minu dikteerimistelt";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Leiab koha, kus te seda ütlesite, dikteerimistest ja salvestistest. Kõik jääb sellesse Maci.";
-"Ask a question…" = "Esitage küsimus…";
 "Record or import audio and video" = "Salvesta või impordi heli ja videot";
 "Delete…" = "Kustuta…";
-"Play from %@" = "Esita alates %@";
 "Words from an unfinished dictation" = "Sõnad lõpetamata dikteerimisest";
 "Restore" = "Taasta";
 "Integrations" = "Integratsioonid";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Nimed teie projektist";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Loeb terminalides ja koodiredaktorites projekti failinimesid, haru ja märkmeid, et nimed saaksid õigesti kirja. Hoitakse ainult mälus, ei salvestata kunagi.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Terminalides ja koodiredaktorites saab „dash dash dry run“ kujuks --dry-run.";
-"Dot at the text cursor" = "Täpp tekstikursori juures";
-"Shows where your words will land while you dictate." = "Näitab dikteerimise ajal, kuhu teie sõnad jõuavad.";
 "Stay with the first app" = "Jää esimese rakenduse juurde";
 "Your words go to the app you started in, even if you click another window to read." = "Sõnad lähevad rakendusse, milles alustasite, isegi kui klõpsate lugemiseks teist akent.";
 "Translation" = "Tõlge";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Lülita välja";
 "Couldn’t save the file" = "Faili ei õnnestunud salvestada";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Ühenda allpool oma TI-rakendus. Seejärel palu tal leida midagi, mida ütlesid, õppida ära sinu kasutatavad nimed või avaldada salvestis lehena. Ilma sinu palveta ei avaldata midagi.";
+"Similar" = "Sarnased";

@@ -218,14 +218,6 @@ private struct GeneralSettings: View {
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Dot at the text cursor"),
-                    symbol: "cursorarrow.rays",
-                    hint: L10n.tr("Shows where your words will land while you dictate."),
-                    isOn: $state.cursorLandingDotEnabled,
-                    default: SettingsDefaults.cursorLandingDotEnabled
-                )
-                BlockDivider(inset: 54)
-                toggleRow(
                     L10n.tr("Stay with the first app"),
                     symbol: "lock.rectangle",
                     hint: L10n.tr("Your words go to the app you started in, even if you click another window to read."),

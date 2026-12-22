@@ -1469,12 +1469,8 @@
 "Remove flag" = "Markierung entfernen";
 "Flag (%@)" = "Markieren (%@)";
 "Go to the flag at %@" = "Zur Markierung bei %@";
-"Ask my rambles" = "Meine Diktate fragen";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Findet die Stelle, an der du es gesagt hast, in Diktaten und Aufnahmen. Alles bleibt auf diesem Mac.";
-"Ask a question…" = "Frage stellen …";
 "Record or import audio and video" = "Audio und Video aufnehmen oder importieren";
 "Delete…" = "Löschen …";
-"Play from %@" = "Ab %@ abspielen";
 "Words from an unfinished dictation" = "Wörter aus einem nicht abgeschlossenen Diktat";
 "Restore" = "Wiederherstellen";
 "Integrations" = "Integrationen";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Namen aus deinem Projekt";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Liest in Terminals und Code-Editoren Dateinamen, Branch und Notizen des Projekts, damit Namen richtig geschrieben werden. Bleibt nur im Arbeitsspeicher, wird nie gesichert.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "In Terminals und Code-Editoren wird aus „dash dash dry run“ --dry-run.";
-"Dot at the text cursor" = "Punkt am Textcursor";
-"Shows where your words will land while you dictate." = "Zeigt beim Diktieren, wo deine Wörter landen.";
 "Stay with the first app" = "Bei der ersten App bleiben";
 "Your words go to the app you started in, even if you click another window to read." = "Deine Wörter gehen an die App, in der du begonnen hast, auch wenn du zum Lesen ein anderes Fenster anklickst.";
 "Translation" = "Übersetzung";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Ausschalten";
 "Couldn’t save the file" = "Die Datei konnte nicht gesichert werden";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Verbinde unten deine KI-App. Bitte sie dann, etwas zu finden, das du gesagt hast, deine Namen zu lernen oder eine Aufnahme als Seite zu veröffentlichen. Ohne deine Bitte wird nichts veröffentlicht.";
+"Similar" = "Ähnliche";

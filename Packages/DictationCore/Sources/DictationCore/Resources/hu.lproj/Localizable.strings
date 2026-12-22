@@ -1469,12 +1469,8 @@
 "Remove flag" = "Jelölés eltávolítása";
 "Flag (%@)" = "Jelölés (%@)";
 "Go to the flag at %@" = "Ugrás a jelöléshez itt: %@";
-"Ask my rambles" = "Kérdezem a diktálásaimat";
-"Finds where you said it, in your dictations and recordings. Everything stays on this Mac." = "Megtalálja, hol mondta, a diktálásokban és a felvételekben. Minden ezen a Macen marad.";
-"Ask a question…" = "Tegyen fel egy kérdést…";
 "Record or import audio and video" = "Hang és videó felvétele vagy importálása";
 "Delete…" = "Törlés…";
-"Play from %@" = "Lejátszás innen: %@";
 "Words from an unfinished dictation" = "Szavak egy befejezetlen diktálásból";
 "Restore" = "Visszaállítás";
 "Integrations" = "Integrációk";
@@ -1488,8 +1484,6 @@
 "Names from your project" = "Nevek a projektjéből";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Terminálokban és kódszerkesztőkben beolvassa a projekt fájlneveit, ágát és jegyzeteit, hogy a nevek helyesen jelenjenek meg. Csak a memóriában marad, sosem menti.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Terminálokban és kódszerkesztőkben a „dash dash dry run” ebből lesz: --dry-run.";
-"Dot at the text cursor" = "Pont a szövegkurzornál";
-"Shows where your words will land while you dictate." = "Diktálás közben mutatja, hová kerülnek a szavak.";
 "Stay with the first app" = "Maradás az első appnál";
 "Your words go to the app you started in, even if you click another window to read." = "A szavak abba az appba kerülnek, amelyben elkezdte, akkor is, ha olvasáshoz másik ablakra kattint.";
 "Translation" = "Fordítás";
@@ -1530,3 +1524,4 @@
 "Turn off" = "Kikapcsolás";
 "Couldn’t save the file" = "A fájlt nem sikerült menteni";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Csatlakoztassa lent az MI-alkalmazását. Ezután kérje meg, hogy keressen meg valamit, amit mondott, tanulja meg az Ön által használt neveket, vagy tegyen közzé egy felvételt oldalként. Kérés nélkül semmi sem kerül közzétételre.";
+"Similar" = "Hasonlók";

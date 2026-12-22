@@ -40,20 +40,6 @@ enum LibraryItem: Identifiable, Equatable {
         case let .recording(recording): return recording.startedAt
         }
     }
-
-    /// Whether the search finds it: a dictation by its words, a recording by
-    /// its name. Case and diacritics do not matter; an empty query finds
-    /// everything.
-    func matches(_ query: String) -> Bool {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return true }
-        let haystack: String
-        switch self {
-        case let .dictation(entry): haystack = entry.text
-        case let .recording(recording): haystack = recording.title ?? ""
-        }
-        return haystack.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-    }
 }
 
 /// One day of the Library, newest item first.
@@ -86,17 +72,18 @@ enum LibraryIndex {
         return order[index...].first { !removed.contains($0) } ?? order[..<index].last
     }
 
+    /// - Parameter found: What a search found, or `nil` to show everything.
     static func days(
         dictations: [HistoryEntry],
         recordings: [MeetingRecordingMetadata],
         scope: LibraryScope = .all,
-        query: String = "",
+        found: Set<UUID>? = nil,
         calendar: Calendar = .current
     ) -> [LibraryDay] {
         var items: [LibraryItem] = []
         if scope != .recordings { items += dictations.map(LibraryItem.dictation) }
         if scope != .dictations { items += recordings.map(LibraryItem.recording) }
-        return Dictionary(grouping: items.filter { $0.matches(query) }) { calendar.startOfDay(for: $0.date) }
+        return Dictionary(grouping: items.filter { found?.contains($0.id) ?? true }) { calendar.startOfDay(for: $0.date) }
             .map { LibraryDay(day: $0.key, items: $0.value.sorted { $0.date > $1.date }) }
             .sorted { $0.day > $1.day }
     }

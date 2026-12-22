@@ -26,22 +26,25 @@ final class LibraryIndexTests: XCTestCase {
         )
     }
 
+    private lazy var dictations = [
+        dictation("Send it to Ana by noon.", date(7, 9, 38)),
+        dictation("Ship the menu bar fix before Friday.", date(6, 16, 12)),
+        dictation("Напомни позвонить в банк в четыре.", date(7, 9, 12)),
+    ]
+    private lazy var recordings = [
+        recording("Weekly sync", date(7, 8, 2)),
+        recording(nil, date(6, 17, 46)),
+    ]
+
     private func days(
         scope: LibraryScope = .all,
-        query: String = ""
+        found: Set<UUID>? = nil
     ) -> [LibraryDay] {
         LibraryIndex.days(
-            dictations: [
-                dictation("Send it to Ana by noon.", date(7, 9, 38)),
-                dictation("Ship the menu bar fix before Friday.", date(6, 16, 12)),
-                dictation("Напомни позвонить в банк в четыре.", date(7, 9, 12)),
-            ],
-            recordings: [
-                recording("Weekly sync", date(7, 8, 2)),
-                recording(nil, date(6, 17, 46)),
-            ],
+            dictations: dictations,
+            recordings: recordings,
             scope: scope,
-            query: query,
+            found: found,
             calendar: calendar
         )
     }
@@ -74,20 +77,14 @@ final class LibraryIndexTests: XCTestCase {
         }
     }
 
-    /// One search: a dictation is found by its words, a recording by its
-    /// name. Case does not matter, in either alphabet.
-    func testSearchFindsWordsAndNames() {
-        XCTAssertEqual(days(query: "ana").flatMap(\.items).map(\.date), [date(7, 9, 38)])
-        XCTAssertEqual(days(query: "WEEKLY").flatMap(\.items).map(\.date), [date(7, 8, 2)])
-        XCTAssertEqual(days(query: "банк").flatMap(\.items).map(\.date), [date(7, 9, 12)])
-        XCTAssertEqual(days(query: "БАНК").flatMap(\.items).count, 1)
-        XCTAssertEqual(days(query: "nothing like this"), [])
-        XCTAssertEqual(days(query: "   ").flatMap(\.items).count, 5, "a blank query finds everything")
-    }
-
-    /// A day with nothing left after the search is not listed at all.
-    func testEmptyDaysAreNotListed() {
-        XCTAssertEqual(days(query: "friday").map(\.day), [date(6, 0)])
+    /// What a search found keeps its days and its order, and a day with
+    /// nothing left is not listed at all.
+    func testASearchLeavesWhatItFound() {
+        let found = days(found: [dictations[1].id, recordings[1].id])
+        XCTAssertEqual(found.map(\.day), [date(6, 0)])
+        XCTAssertEqual(found.flatMap(\.items).map(\.id), [recordings[1].id, dictations[1].id])
+        XCTAssertEqual(days(scope: .dictations, found: [recordings[1].id]), [])
+        XCTAssertEqual(days(found: []), [], "nothing found")
     }
 
     /// Seconds appear only where two recordings would otherwise read alike.
