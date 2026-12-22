@@ -179,6 +179,7 @@ def place(take):
 # --- words --------------------------------------------------------------------------------------------------------------
 
 RUSSIAN, ENGLISH = re.compile("[а-яё]"), re.compile("[a-z]")
+FILLERS = {"um", "uh", "uhm", "erm", "hmm", "mm", "mhm", "э", "ээ", "эээ", "эм", "мм", "ммм", "хм"}
 _MAP = str.maketrans({"ё": "е", "Ё": "Е", "ς": "σ", "’": "'", "‘": "'", "ʼ": "'", "‐": "-", "‑": "-", "…": ".", ";": ",", **dict.fromkeys("«»“”„‟\"‹›()[]{}")})
 
 
@@ -190,6 +191,13 @@ def language(text):
     t = (text or "").lower()
     ru, en = len(RUSSIAN.findall(t)), len(ENGLISH.findall(t))
     return "?" if not ru + en else "ru" if ru > en else "en"
+
+
+def side(text):
+    """Which teacher and which judge hear a take, by the text Ramble has for it: "en" for Latin letters alone, otherwise "ru".
+    Both alphabets, or no text yet, go to "ru": a model that writes Russian also writes English, the other way round it may not."""
+    t = (text or "").lower()
+    return "en" if ENGLISH.search(t) and not RUSSIAN.search(t) else "ru"
 
 
 def loops(ws):
@@ -283,6 +291,37 @@ def halves(a, b, ps, least=2):
     return [(a, max(inside)[1]), (max(inside)[1], b)] if inside else []
 
 
+# --- teachers and judges -----------------------------------------------------------------------------------------------
+
+
+def teacher(lang, settings):
+    """Who writes the lessons of a language, and where: {"name", "place": "server" or "mac", "run"}. The one on the server, unless
+    config.json names another for this language under "teachers"."""
+    server = (settings.get("server") or {}).get("teacher") or ""
+    t = {"name": server, "place": "server", **(settings.get("teachers") or {}).get(lang, {})}
+    if t["place"] not in ("server", "mac"):
+        raise ValueError(f"the place of the {lang} teacher must be server or mac")
+    if t["place"] == "mac" and not (t["name"] and t.get("run")):
+        raise ValueError(f"the {lang} teacher on this Mac needs a name and a program to run")
+    if t["place"] == "server" and t["name"] != server:
+        raise ValueError(f"the server has one teacher, and the {lang} one is another")
+    return t
+
+
+def judge(lang, settings):
+    """The independent model for the test-only takes of a language, always on this Mac: {"name", "run"}. None if config.json has none under
+    "judges". It may never be the teacher of that language."""
+    j = (settings.get("judges") or {}).get(lang)
+    if not j:
+        return None
+    if not (j.get("name") and j.get("run")):
+        raise ValueError(f"the {lang} judge needs a name and a program to run")
+    same = lambda name: re.sub(r"[^a-z0-9.]+", "", name.lower().split("/")[-1])
+    if same(j["name"]) == same(teacher(lang, settings)["name"]):
+        raise ValueError(f"the {lang} judge is also the {lang} teacher")
+    return j
+
+
 # --- money and scores ---------------------------------------------------------------------------------------------------
 
 
@@ -304,10 +343,20 @@ def month(ledger, today):
     return sum(r["cost"] for r in ledger if r["day"][:7] == today.isoformat()[:7])
 
 
+def wrong(text, reference):
+    """(wrong, missing and extra words; words of the reference). Marks and capitals do not count, nor do um and uh."""
+    a, b = ([w for w in words(t) if w not in FILLERS] for t in (text, reference))
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        last, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y))
+    return row[-1], len(b)
+
+
 def score_line(teacher, other, other_name):
-    """A pupil is never scored against its own teacher alone. Wrong words of 100, against both texts, or no number at all."""
+    """Wrong words of 100. A pupil is never scored against its own teacher alone: without an independent text there is no number at all.
+    A teacher on the server never hears a test-only take, so the independent text may stand alone."""
     if other is None or not other_name:
         return "not scored (no independent text yet)"
-    if teacher is None:
-        return "not scored (no teacher text yet)"
-    return f"{teacher:.1f} wrong words of 100 against the teacher, {other:.1f} against {other_name}"
+    return (f"{teacher:.1f} wrong words of 100 against the teacher, " if teacher is not None else "wrong words of 100: ") + f"{other:.1f} against {other_name}"

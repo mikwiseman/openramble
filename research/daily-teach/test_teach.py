@@ -399,6 +399,90 @@ class Whole(unittest.TestCase):
         self.teach("status")
         self.assertEqual(len(self.state()), 1)
 
+    # --- teachers and judges on this Mac
+
+    def model(self, name, body='"Это {n}"'):
+        """A pretend model on this Mac. It writes down which files it got and whether it could reach the network."""
+        f = self.d / "bin" / name
+        f.write_text("#!/usr/bin/python3\nimport json, socket, sys\n"
+                     f"try: socket.create_connection(('127.0.0.1', {self.server.server_port}), 5).close(); net = 'yes'\n"
+                     "except OSError: net = 'no'\nfiles = open(sys.argv[-1]).read().splitlines()\n"
+                     f"open({str(self.d / (name + '.log'))!r}, 'a').write(net + ' ' + str(len(files)) + '\\n')\n"
+                     f"for n, p in enumerate(files): print(json.dumps(dict(n=n, text=f{body})))\n")
+        f.chmod(stat.S_IRWXU)
+        return {"name": name, "run": [str(f)]}
+
+    def log(self, name):
+        f = self.d / f"{name}.log"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def test_a_language_with_a_teacher_on_this_mac(self):
+        self.hour()
+        for n, r in enumerate(self.records):
+            r["text"] = "Привет, open it" if n % 2 else "hello"
+        self.history()
+        rules.MIN_MINUTES = 2
+        teach.save("config.json", dict(self.config, teachers={"ru": dict(self.model("small"), place="mac")}))
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        got = {(r["take"], r["teacher_model"], r["text"][:3]) for r in self.lessons()}
+        sides = {k: t["side"] for k, t in self.state().items() if t["list"] == "teach"}
+        self.assertEqual(set(sides.values()), {"ru", "en"})
+        self.assertEqual({(k, m) for k, m, _ in got}, {(k, "small" if s == "ru" else "a-teacher") for k, s in sides.items()})
+        self.assertEqual({t for _, m, t in got if m == "small"}, {"Это"})
+        self.assertEqual({x.split()[0] for x in self.log("small")}, {"no"}, "a model on this Mac must not reach the network")
+        self.assertEqual(len([r for r in teach.load("money.json", []) if r["minutes"]]), 1)
+
+    def test_everything_on_this_mac_rents_nothing(self):
+        self.hour()
+        m = dict(self.model("small", '"So it is {n}"'), place="mac")
+        teach.save("config.json", dict(self.config, server={}, teachers={"ru": m, "en": m}))
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual({r["take"] for r in self.lessons()}, {f"T{n}" for n in range(6)})
+        self.assertEqual((self.cloud()["asked"], teach.load("money.json", [])), ([], []))
+
+    def test_a_judge_hears_only_test_takes_and_gives_a_score(self):
+        self.hour()
+        teach.save("config.json", dict(self.config, judges={"en": self.model("judge", '"hello there"')}))
+        code, out = self.teach("judge")
+        self.assertEqual(code, 0, out)
+        self.assertIn("judge wrote 1 of 1 test-only takes, 1.0 min", out)
+        had = teach.load("judged/en.json", {})
+        self.assertEqual(list(had["texts"]), ["test-one"])
+        self.assertIn("English as Ramble wrote it then, wrong words of 100: ", out)
+        self.assertIn("against judge (1 takes, ", out)
+        self.assertNotIn(SECRET, out)
+        self.assertEqual(self.log("judge")[0].split()[0], "no")
+        self.teach("judge")
+        self.assertEqual(len(self.log("judge")), 1, "heard once is enough")
+        self.records = [r for r in self.records if r["id"] != "test-one"]
+        self.history()
+        self.assertIn("not scored", self.teach("status")[1])
+        self.assertEqual(teach.load("judged/en.json", {})["texts"], {})
+
+    def test_a_judge_that_fails_gives_no_number_and_stops_nothing(self):
+        self.hour()
+        (self.d / "bin/broken").write_text("#!/bin/sh\nexit 1\n")
+        (self.d / "bin/broken").chmod(stat.S_IRWXU)
+        teach.save("config.json", dict(self.config, judges={"en": {"name": "broken", "run": [str(self.d / "bin/broken")]}}))
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("broken wrote 0 of 1", out)
+        self.assertEqual(len({r["take"] for r in self.lessons()}), 6)
+        self.assertIn("not scored", self.teach("status")[1])
+
+    def test_a_judge_that_is_the_teacher_is_refused(self):
+        teach.save("config.json", dict(self.config, judges={"ru": self.model("A teacher")}))
+        code, out = self.teach("run")
+        self.assertEqual(code, 1)
+        self.assertIn("the ru judge is also the ru teacher", out)
+
+    def test_an_import_leaves_out_a_language_with_another_teacher(self):
+        self.hour()
+        teach.save("config.json", dict(self.config, teachers={"en": dict(self.model("small"), place="mac")}))
+        self.assertIn("Taken in: 0 pieces of 0 takes, 0.0 min. Not used: another teacher writes this language 10", self.teach("import", self.elsewhere())[1])
+
     # --- texts written elsewhere
 
     def elsewhere(self, half="learn", seconds=60, text=f"So {SECRET}, um, this is it."):

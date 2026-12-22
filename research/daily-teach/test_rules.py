@@ -283,10 +283,47 @@ class Money(unittest.TestCase):
             self.assertTrue(R.may_spend([], date(2027, 1, 10), price, self.LIM), price)
 
 
+class TeacherAndJudge(unittest.TestCase):
+    BASE = {"server": {"teacher": "maker/Big-1"}}
+
+    def test_one_teacher_on_the_server_for_both_languages_unless_told_otherwise(self):
+        for lang in ("ru", "en"):
+            self.assertEqual(R.teacher(lang, self.BASE), {"name": "maker/Big-1", "place": "server"})
+            self.assertIsNone(R.judge(lang, self.BASE))
+
+    def test_a_language_may_have_a_teacher_of_its_own_on_this_mac(self):
+        c = {**self.BASE, "teachers": {"ru": {"name": "Small-2", "place": "mac", "run": ["x"]}}}
+        self.assertEqual(R.teacher("ru", c)["name"], "Small-2")
+        self.assertEqual(R.teacher("en", c)["name"], "maker/Big-1")
+
+    def test_settings_that_make_no_sense_are_refused(self):
+        for t in ({"place": "cloud"}, {"name": "a", "place": "mac"}, {"place": "mac", "run": ["x"]}, {"name": "Other", "place": "server"}):
+            with self.assertRaises(ValueError, msg=t):
+                R.teacher("ru", {**({} if t.get("run") else self.BASE), "teachers": {"ru": t}})
+        with self.assertRaises(ValueError):
+            R.judge("ru", {**self.BASE, "judges": {"ru": {"name": "a"}}})
+
+    def test_a_judge_is_never_the_teacher_of_its_language(self):
+        c = {**self.BASE, "teachers": {"ru": {"name": "lab/Small-2", "place": "mac", "run": ["x"]}}, "judges": {k: {"name": "small 2", "run": ["x"]} for k in ("ru", "en")}}
+        with self.assertRaises(ValueError):
+            R.judge("ru", c)
+        self.assertEqual(R.judge("en", c)["name"], "small 2")
+
+    def test_both_alphabets_and_no_text_go_to_the_russian_side(self):
+        for text, side in (("Fine, thank you.", "en"), ("Всё хорошо", "ru"), ("Открой Settings", "ru"), ("open the файл now please", "ru"), ("", "ru"), (None, "ru"), ("12 34", "ru")):
+            self.assertEqual(R.side(text), side, text)
+
+
 class Score(unittest.TestCase):
+    def test_wrong_words(self):
+        for text, reference, n in (("Well, it works.", "well it works", (0, 3)), ("Ещё раз", "еще раз", (0, 2)), ("Um, it works", "it works", (0, 2)), ("it work", "it works", (1, 2)),
+                                   ("it", "it works", (1, 2)), ("it really works", "it works", (1, 2)), ("", "it works", (2, 2)), ("it works", "", (2, 0)), (None, None, (0, 0))):
+            self.assertEqual(R.wrong(text, reference), n, (text, reference))
+
     def test_never_against_the_teacher_alone(self):
         self.assertEqual(R.score_line(5.0, None, None), "not scored (no independent text yet)")
-        self.assertEqual(R.score_line(None, 7.0, "Other"), "not scored (no teacher text yet)")
+        self.assertEqual(R.score_line(None, 7.0, "Other"), "wrong words of 100: 7.0 against Other")
+        self.assertEqual(R.score_line(None, None, None), "not scored (no independent text yet)")
         line = R.score_line(5.0, 7.25, "Other")
         self.assertIn("5.0", line)
         self.assertIn("7.2", line)

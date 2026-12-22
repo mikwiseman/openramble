@@ -5,6 +5,7 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach status           minutes waiting, taught and test-only, who still needs what, money spent
     teach run              collect, check, ask the teacher, write lessons
     teach run --dry-run    everything except the rented machine
+    teach judge            independent texts for the test-only takes, made on this Mac
     teach import FOLDER    texts the same teacher already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            folders, the program's own copy, the daily job (written, not loaded)
 
@@ -27,6 +28,21 @@ the folder with the name, a minute in all. It is asked again when a new voice be
 file) and `label/nemotron-learn.jsonl` (id, text). They pass the same doors and the same checks as a normal run, and their takes count as
 taught. A test-only take or a piece that does not fit its take stops the whole import, and nothing is taken in.
 
+**Teachers.** One teacher on the server writes both languages (`server.teacher`). A language can have its own on this Mac:
+
+    "teachers": {"ru": {"name": "GigaAM-v4", "place": "mac", "run": ["<python>", "<app>/judges/gigaam.py", "<model folder>"]}}
+
+A take goes by the text Ramble wrote for it: Latin letters alone are English; Russian letters, both alphabets or no text yet are Russian,
+because a model that writes Russian also writes English and not the other way round. The server starts one teacher only.
+
+**Judges** write independent texts for the test-only takes, always on this Mac, so no such take leaves it and a score is possible:
+
+    "judges": {"ru": {"name": "...", "run": [...]}, "en": {"name": "...", "run": ["<apple-transcribe>", "run", "en-US"]}}
+
+`run` is any program that takes a list of WAV files (at most 20 seconds each) as its last argument and prints a line
+`{"n" or "file", "text"}` for each. Models on this Mac run without a network. A judge that is also the teacher of its language is refused.
+`judges/gigaam.py` runs GigaAM v4; Apple's own recognizer is `research/voice-2026-11/teachers/apple/main.swift`.
+
 **Rules**, each a small function in `rules.py` with its tests:
 
 - A pause of 20 minutes ends a session. One session in five is test-only for good, chosen by its start time, never by what was said.
@@ -34,7 +50,8 @@ taught. A test-only take or a piece that does not fit its take stops the whole i
 - The word list may only respell names. The clean text may only leave words out; otherwise the lesson has the spoken text alone.
 - A take deleted in Ramble takes its lesson with it. A History that cannot be read stops the run and deletes nothing.
 - At most $2 a run, $30 a month, one run a day. The provider's price is asked before each run; no price, no run.
-- A model is never scored against its own teacher alone: two numbers, one of them from an independent text, or "not scored".
+- A model is never scored against its own teacher alone: without an independent text there is no number. `status` shows how Ramble's own text
+  of the day compares with the judge's.
 
 **The machine** (`machine.py`, `server/`). Spot first, regular if there is no room. Its own timer switches it off 45 minutes after every
 start. Sound and texts are only in its memory, the shared disk is read-only, and the model's server listens to that machine alone.

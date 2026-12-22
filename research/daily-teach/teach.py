@@ -4,6 +4,7 @@
     teach status           minutes waiting, taught and test-only, who still needs what, money spent
     teach run              collect, check, ask the teacher, write lessons
     teach run --dry-run    the same without a rented machine
+    teach judge            independent texts for the test-only takes, made on this Mac by the judges of config.json
     teach import FOLDER    texts the same teacher already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            the folders, the program's own copy and the daily job (written, not loaded)
 
@@ -39,9 +40,10 @@ HOME = Path(os.environ.get("TEACH_HOME", USUAL)).expanduser()
 APPLE = 978307200       # History counts seconds from 2001
 KINDS = (".wav", ".m4a", ".mp3")
 TOGETHER = "Together"
+SEALED = "(version 1)(allow default)(deny network*)"        # for models on this Mac: they hear private sound, so they get no network
 DEFAULTS = {"history": "~/Library/Application Support/OpenRamble/History", "folder": "~/Documents/Ramble teaching",
             "old_lists": "~/.openramble/voice6/own", "voice_model": "", "voice_check": str(HOME / "bin/voice_check"),
-            "limits": {"run": 2.0, "month": 30.0}, "server": {}}
+            "limits": {"run": 2.0, "month": 30.0}, "server": {}, "teachers": {}, "judges": {}}
 LANG = {"en": "English", "ru": "Russian", "?": "language not known yet"}
 
 
@@ -77,6 +79,10 @@ def settings():
     people = {p["code"]: p for p in load("people.json", [])}
     if sum(bool(p.get("owner")) for p in people.values()) != 1:
         raise machine.Stop("people.json must name exactly one owner of this Mac")
+    try:
+        [(rules.teacher(lang, c), rules.judge(lang, c)) for lang in ("ru", "en")]
+    except (ValueError, TypeError, AttributeError) as e:
+        raise machine.Stop(f"config.json: {e}") from None
     return c, people
 
 
@@ -88,7 +94,7 @@ def history(folder, owner):
     try:
         records = json.loads((folder / "history.json").read_text(encoding="utf-8"))
         return {r["id"]: {"person": owner, "from": "history", "file": r["audioFileName"], "date": r["date"] + APPLE, "seconds": r["durationSeconds"],
-                          "lang": rules.language(r.get("text"))}
+                          "lang": rules.language(r.get("text")), "side": rules.side(r.get("text"))}
                 for r in records if r.get("audioFileName") and (folder / r["audioFileName"]).is_file()}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         raise machine.Stop(f"Ramble's History could not be read ({type(e).__name__}); nothing was changed") from None
@@ -196,6 +202,10 @@ def forget(state, keys):
             f.unlink()
         elif len(left) < len(rows):
             save(f"lessons/{f.name}", "".join(left))
+    for f in (HOME / "judged").glob("*.json"):
+        had = load(f"judged/{f.name}", {})
+        if set(keys) & set(had["texts"]):
+            save(f"judged/{f.name}", {**had, "texts": {k: v for k, v in had["texts"].items() if k not in keys}})
     for k in keys:
         (HOME / "sound" / f"{k}.wav").unlink(missing_ok=True)
         del state["takes"][k]
@@ -290,6 +300,7 @@ def divide(c, people, state):
         for n, (a, b, who) in enumerate(clear):
             write(HOME / "sound" / f"{k}+{n}.wav", x[int(a * 16000):int(b * 16000)])
             takes[f"{k}+{n}"] = {"person": who, "from": "part", "of": k, "file": t["file"], "date": t["date"] + a, "seconds": round(b - a, 2), "lang": t["lang"],
+                                 "side": side(t),
                                  "verdict": "solo", "list": "teach", "heard": t["heard"]}
 
 
@@ -374,6 +385,77 @@ def lessons(rows, texts, terms, teacher, version, day):
     return out, drops
 
 
+def side(take):
+    """Folder takes have no text of Ramble until they are taught."""
+    return take.get("side", "ru")
+
+
+def listen(run, files):
+    """Texts from a model on this Mac for recordings of at most 20 seconds, by number of the file. `run` is a program that takes a list of
+    files as its last argument and prints a line {"n" or "file", "text"} for each. It gets no network. Nothing if it fails."""
+    with tempfile.NamedTemporaryFile("w", suffix=".lst", encoding="utf-8", dir=HOME / "tmp") as f:
+        f.write("".join(f"{p}\n" for p in files))
+        f.flush()
+        r = subprocess.run(["/usr/bin/sandbox-exec", "-p", SEALED, "/usr/bin/nice", "-n", "15", *(os.path.expanduser(a) for a in run), f.name],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    number, out = {str(p): n for n, p in enumerate(files)}, {}
+    for line in r.stdout.splitlines() if r.returncode == 0 else ():
+        try:
+            row = json.loads(line)
+            if isinstance(row.get("text"), str) and not row.get("error"):
+                out[row["n"] if "n" in row else number[row["file"]]] = row["text"].strip()
+        except (ValueError, KeyError, AttributeError):
+            continue
+    return out
+
+
+def judge(c, state, dry=False):
+    """Independent texts for the test-only takes, made here: no test-only take ever leaves this Mac. Kept in judged/, gone with the take."""
+    HOME.joinpath("tmp").mkdir(parents=True, exist_ok=True)
+    for lang in ("ru", "en"):
+        j = rules.judge(lang, c)
+        if not j:
+            continue
+        had = load(f"judged/{lang}.json", {})
+        if had.get("name") != j["name"]:        # another judge starts anew
+            had = {"name": j["name"], "texts": {}}
+        todo = [k for k, t in state["takes"].items() if rules.place(t) == "test" and side(t) == lang and k not in had["texts"]]
+        if dry or not todo:
+            say(f"{j['name']} has {len(todo)} test-only takes to hear ({minutes(state['takes'][k] for k in todo):.1f} min)")
+            continue
+        begin, files, whose = time.time(), [], []
+        with tempfile.TemporaryDirectory(dir=HOME / "tmp") as d:
+            for k in todo:
+                x = samples(sound(c, k, state["takes"][k]))
+                for a, b in rules.pieces(len(x) / 16000, loudness(x) if len(x) > 320000 else []):
+                    files.append(Path(d) / f"{len(files)}.wav")
+                    whose.append(k)
+                    write(files[-1], x[int(a * 16000):int(b * 16000)])
+            texts = listen(j["run"], files)
+        for k in dict.fromkeys(whose):
+            mine = [texts.get(n) for n, kk in enumerate(whose) if kk == k]
+            if None not in mine:        # half a text would look like many missing words
+                had["texts"][k] = " ".join(mine)
+        save(f"judged/{lang}.json", had)
+        say(f"{j['name']} wrote {sum(k in had['texts'] for k in todo)} of {len(todo)} test-only takes, {minutes(state['takes'][k] for k in todo):.1f} min "
+            f"in {(time.time() - begin) / 60:.1f} min, on this Mac")
+
+
+def scores(c, state):
+    """What Ramble itself wrote for the test-only takes, on the day, against the independent texts. Counts only."""
+    out, ramble = [], {}
+    for lang in ("ru", "en"):
+        j, had = rules.judge(lang, c), load(f"judged/{lang}.json", {})
+        if not j or had.get("name") != j["name"]:
+            continue
+        ramble = ramble or {r["id"]: r.get("text") for r in json.loads((c["history"] / "history.json").read_text(encoding="utf-8"))}
+        pairs = [rules.wrong(ramble[k], text) for k, text in had["texts"].items() if k in ramble and rules.place(state["takes"].get(k, {"list": "", "verdict": ""})) == "test"]
+        n = sum(b for _, b in pairs)
+        if n:
+            out.append(f"{LANG[lang]} as Ramble wrote it then, " + rules.score_line(None, 100 * sum(a for a, _ in pairs) / n, j["name"]) + f" ({len(pairs)} takes, {n} words)")
+    return out or [rules.score_line(None, None, None)]
+
+
 def keep_lessons(state, rows, made, texts, day):
     f = HOME / "lessons" / f"{day}.jsonl"
     save(f"lessons/{day}.jsonl", (f.read_text(encoding="utf-8") if f.exists() else "") + "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in made))
@@ -411,6 +493,8 @@ def bring_in(c, people, state, folder, dry):
                 raise machine.Stop("a test-only take is among the texts; nothing was taken in")
             if not t or k not in free:
                 left["deleted in Ramble" if not t else "taught already" if t.get("lesson") else "must stay as it is"] += 1
+            elif rules.teacher(side(t), c)["place"] != "server":
+                left["another teacher writes this language"] += 1
             elif abs(t["seconds"] - theirs[base]["duration"]) > .1 or a < 0 or not 0 < long <= 20.1 or a + long > t["seconds"] + .1:
                 raise machine.Stop("a piece does not fit its take; nothing was taken in")
             else:
@@ -489,22 +573,38 @@ def status(c, people, state, unread):
     book = load("money.json", [])
     say(f"Money: ${rules.month(book, today):.2f} of ${c['limits']['month']:.2f} this month, runs so far: {len(book)}"
         + (f"; the disk of the stopped machine is about ${machine.disk(c['server']):.2f} a month more" if book else ""))
-    say("Scores: " + rules.score_line(None, None, None))
+    for line in scores(c, state):
+        say("Scores: " + line)
     say("Training on the lessons: not connected yet")
 
 
 def run(c, people, state, dry):
     unread, today = refresh(c, people, state), date.today()
     never = {k for k, t in state["takes"].items() if t["file"] in {f for f, lst in old_lists(c["old_lists"]).items() if lst == "test"}}
-    keys = rules.to_send(state["takes"], people, never, today)
-    ready = minutes(state["takes"][k] for k in keys)
     if dry:
         status(c, people, state, unread)
         say("\nDry run:")
-    say(f"New teaching sound that may be sent: {ready:.1f} min in {len(keys)} takes; a run starts from {rules.MIN_MINUTES}")
+    judge(c, state, dry)
+    groups = {}
+    for k in rules.to_send(state["takes"], people, never, today):
+        t = rules.teacher(side(state["takes"][k]), c)
+        groups.setdefault((t["place"], t["name"]), (t, []))[1].append(k)
+    if not any(place == "server" for place, _ in groups) and any(rules.teacher(lang, c)["place"] == "server" for lang in ("ru", "en")):
+        groups["server", ""] = {"place": "server"}, []
+    for _, (t, keys) in sorted(groups.items(), key=lambda g: g[0]):      # this Mac first, it costs nothing
+        teach(c, people, state, keys, t, dry, today)
+    if not dry:
+        train()
+
+
+def teach(c, people, state, keys, teacher, dry, today):
+    """One teacher writes the texts of these takes, on a rented machine or on this Mac."""
+    here, ready = teacher["place"] == "mac", minutes(state["takes"][k] for k in keys)
+    say((f"New teaching sound for {teacher['name']} on this Mac" if here else "New teaching sound that may be sent")
+        + f": {ready:.1f} min in {len(keys)} takes; a run starts from {rules.MIN_MINUTES}")
     if ready < rules.MIN_MINUTES:
         return
-    if not dry:
+    if not dry and not here:
         machine.ready(c["server"])
     HOME.joinpath("tmp").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=HOME / "tmp") as d:
@@ -518,7 +618,15 @@ def run(c, people, state, dry):
             save("state.json", state)
             return
         if dry:
-            say("Not sent: this is a dry run, no machine was asked for")
+            say("Not asked: this is a dry run" if here else "Not sent: this is a dry run, no machine was asked for")
+            return
+        if here:
+            got = listen(teacher["run"], [to / "wav" / f"{r['id']}.wav" for r in rows])
+            texts = {r["id"]: {"spoken": got[n]} for n, r in enumerate(rows) if n in got}
+            made, drops = lessons(rows, texts, [], teacher["name"], "on this Mac", today.isoformat())
+            keep_lessons(state, rows, made, texts, today.isoformat())
+            save("state.json", state)
+            say(told(made, drops))
             return
         book = load("money.json", [])
         subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])      # the Mac stays awake until this program ends
@@ -528,8 +636,11 @@ def run(c, people, state, dry):
         save("state.json", state)
         book[-1]["lessons"], book[-1]["drops"] = len(made), dict(drops)
         save("money.json", book)
-    say(f"Lessons: {len(made)} pieces, {sum(r['duration'] for r in made) / 60:.1f} min. Dropped or changed: " + (", ".join(f"{k} {n}" for k, n in drops.items()) or "none"))
-    train()
+    say(told(made, drops))
+
+
+def told(made, drops):
+    return f"Lessons: {len(made)} pieces, {sum(r['duration'] for r in made) / 60:.1f} min. Dropped or changed: " + (", ".join(f"{k} {n}" for k, n in drops.items()) or "none")
 
 
 def train():
@@ -543,7 +654,7 @@ def setup(c, people):
     app = HOME / "app"
     if HERE != app:
         app.mkdir(parents=True, exist_ok=True)
-        for f in ("teach.py", "rules.py", "machine.py", "server/run.sh", "server/ask.py"):
+        for f in ("teach.py", "rules.py", "machine.py", "server/run.sh", "server/ask.py", "judges/gigaam.py"):
             (app / f).parent.mkdir(exist_ok=True)
             shutil.copyfile(HERE / f, app / f)
     save("teach", f'#!/bin/sh\nexec /usr/bin/python3 "{app}/teach.py" "$@"\n')
@@ -559,7 +670,7 @@ def setup(c, people):
 def main(args):
     os.umask(0o077)
     dry = args[-1:] == ["--dry-run"]
-    if args not in (["status"], ["run"], ["run", "--dry-run"], ["setup"]) and not (args[:1] == ["import"] and len(args) == 2 + dry):
+    if args not in (["status"], ["run"], ["run", "--dry-run"], ["judge"], ["setup"]) and not (args[:1] == ["import"] and len(args) == 2 + dry):
         say(__doc__)
         return 2
     HOME.mkdir(parents=True, exist_ok=True)
@@ -576,6 +687,10 @@ def main(args):
                 setup(c, people)
             elif args[0] == "status":
                 status(c, people, state, refresh(c, people, state))
+            elif args[0] == "judge":
+                unread = refresh(c, people, state)
+                judge(c, state)
+                status(c, people, state, unread)
             elif args[0] == "import":
                 bring_in(c, people, state, Path(args[1]).expanduser(), dry)
             else:
