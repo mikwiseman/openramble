@@ -10,7 +10,7 @@
   "computer.title": "המחשב הזה",
   "devices.add": "הוספת מכשיר",
   "devices.compare": "האם אותו מספר מופיע ב-{name}?",
-  "devices.connect": "התחברות",
+  "devices.connect": "חיבור",
   "devices.differed": "המספרים לא היו זהים, ולכן שום דבר לא שותף. נסו שוב.",
   "devices.different": "לא",
   "devices.forget": "הסרת המכשיר",

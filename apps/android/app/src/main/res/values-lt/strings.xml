@@ -164,7 +164,7 @@
     <string name="devices_note">Žodynas ir jūsų skaičiai visuose vienodi, per jūsų pačių tinklą ir be interneto.</string>
     <string name="devices_add">Pridėti įrenginį</string>
     <string name="devices_looking">Kitame įrenginyje atidarykite Ramble ir nustatymuose taip pat pasirinkite „%1$s“. Abu turi būti tame pačiame tinkle.</string>
-    <string name="devices_connect">Prisijungti</string>
+    <string name="devices_connect">Prijungti</string>
     <string name="devices_compare">Ar %1$s rodo tą patį skaičių?</string>
     <string name="devices_same">Taip, tą patį</string>
     <string name="devices_different">Ne</string>
