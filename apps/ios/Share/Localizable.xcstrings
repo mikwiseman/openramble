@@ -160,7 +160,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Копиране"
+            "value": "Копирай"
           }
         },
         "cs": {
@@ -1084,7 +1084,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отваряне в Ramble"
+            "value": "Отвори в Ramble"
           }
         },
         "cs": {
@@ -1700,7 +1700,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запазване в История"
+            "value": "Запази в История"
           }
         },
         "cs": {
@@ -2460,7 +2460,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перестає слухати й записує ваші слова."
+            "value": "Перестає слухати й перетворює сказане на текст."
           }
         }
       }
@@ -2922,7 +2922,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записую"
+            "value": "Пишу"
           }
         }
       }
@@ -3076,7 +3076,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записую · %@"
+            "value": "Пишу · %@"
           }
         }
       }

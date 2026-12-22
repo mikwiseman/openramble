@@ -6,7 +6,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктуване"
+            "value": "Диктувай"
           }
         },
         "cs": {
@@ -316,7 +316,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "В Settings включете „Microphone“."
+            "value": "В Настройки включете „Микрофон“."
           }
         },
         "cs": {
@@ -436,7 +436,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В настройках включите «Микрофон»."
+            "value": "В Настройках включите «Микрофон»."
           }
         },
         "sk": {
@@ -2016,7 +2016,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записую"
+            "value": "Пишу"
           }
         }
       },

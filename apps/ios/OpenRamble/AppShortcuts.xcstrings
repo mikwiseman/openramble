@@ -207,7 +207,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Продовж мою останню диктовку в ${applicationName}"
+              "Продовж моє останнє диктування в ${applicationName}"
             ]
           }
         }
@@ -627,7 +627,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Последняя запись ${applicationName}"
+              "Покажи последнюю диктовку в ${applicationName}"
             ]
           }
         },
@@ -862,7 +862,7 @@
             "state": "translated",
             "values": [
               "Останови ${applicationName}",
-              "Закончить диктовку в ${applicationName}"
+              "Закончи диктовку в ${applicationName}"
             ]
           }
         },
@@ -898,7 +898,7 @@
             "state": "translated",
             "values": [
               "Зупини ${applicationName}",
-              "Завершити диктування в ${applicationName}"
+              "Заверши диктування в ${applicationName}"
             ]
           }
         }
@@ -1079,7 +1079,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Аудио в текст в ${applicationName}"
+              "Преврати аудио в текст в ${applicationName}"
             ]
           }
         },
