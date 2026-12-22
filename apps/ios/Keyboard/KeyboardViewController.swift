@@ -41,7 +41,7 @@ final class KeyboardViewController: UIInputViewController {
             onBlockActivate: { [weak self] in self?.blockActivated() },
             onUnlockedTake: { [weak self] in self?.startTake(allowAllVoices: true) },
             onWords: { [weak self] words in self?.show(words) },
-            onInsert: { [weak self] text in self?.insert(text) },
+            onInsert: { [weak self] text, take in self?.insert(text, of: take) },
             onReturn: { [weak self] in self?.type("\n") },
             onBackspaceTap: { [weak self] in self?.backspace() },
             onBackspacePressChanged: { [weak self] pressing in self?.setBackspaceRepeating(pressing) },
@@ -255,13 +255,14 @@ final class KeyboardViewController: UIInputViewController {
             let result = await dictation.finish()
             guard let current = composing, current.id == take.id else { return }
             switch result {
-            case let .words(text):
+            case let .words(text, id):
                 if stoppedHere && !current.moved && take.place == place {
                     land(text)
+                    markLanded(id)
                 } else if take.place.visit == visit {
                     clearMarkedWords()
                     state.statusBanner = nil
-                    state.offer = KeyboardBridge.PendingInsertion(text: text)
+                    state.offer = KeyboardBridge.PendingInsertion(text: text, take: id)
                 }
             case let .nothing(sentence):
                 clearMarkedWords()
@@ -305,12 +306,18 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     /// A recent take or a snippet, or words brought back from the app.
-    private func insert(_ text: String) {
+    private func insert(_ text: String, of take: UUID? = nil) {
         let payload = Spacing.joined(after: textDocumentProxy.documentContextBeforeInput, words: text)
         guard !payload.isEmpty else { return }
         state.offer = nil
         textDocumentProxy.insertText(payload)
+        if let take { markLanded(take) }
         state.inserted = Insertion(text: payload, field: textDocumentProxy.documentIdentifier)
+    }
+
+    /// Words that never got this far are shown by the app.
+    private func markLanded(_ take: UUID) {
+        if let folder = KeyboardTakes.folder() { KeyboardTakes.markLanded(take, in: folder) }
     }
 
     /// A key of the keyboard's own. After it, the last words are no longer
@@ -425,7 +432,7 @@ private struct KeyboardBarView: View {
     let onBlockActivate: () -> Void
     let onUnlockedTake: () -> Void
     let onWords: (String) -> Void
-    let onInsert: (String) -> Void
+    let onInsert: (String, UUID?) -> Void
     let onReturn: () -> Void
     let onBackspaceTap: () -> Void
     let onBackspacePressChanged: (Bool) -> Void
@@ -571,7 +578,7 @@ private struct KeyboardBarView: View {
                 guard state.offer == offer else { return }
                 state.offer = nil
                 guard (0...300).contains(Date.now.timeIntervalSince(offer.createdAt)) else { return }
-                onInsert(offer.text)
+                onInsert(offer.text, offer.take)
             }
         } else if !state.hasVoice {
             note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.grey)
@@ -624,11 +631,11 @@ private struct KeyboardBarView: View {
                     HStack(spacing: 4) {
                         if showingRecent {
                             ForEach(state.recentTakes) { take in
-                                chip(preview(take.text)) { onInsert(take.text) }
+                                chip(preview(take.text)) { onInsert(take.text, take.id) }
                             }
                         } else {
                             ForEach(state.snippets) { snippet in
-                                chip(snippet.trigger) { onInsert(snippet.expansion) }
+                                chip(snippet.trigger) { onInsert(snippet.expansion, nil) }
                             }
                         }
                     }

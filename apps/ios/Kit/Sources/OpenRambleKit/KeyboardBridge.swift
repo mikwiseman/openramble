@@ -70,11 +70,14 @@ public enum KeyboardBridge {
         public let createdAt: Date
 
         public let field: UUID?
+        /// The take spoken into the keyboard that the words are of.
+        public let take: UUID?
 
-        public init(text: String, createdAt: Date = Date(), field: UUID? = nil) {
+        public init(text: String, createdAt: Date = Date(), field: UUID? = nil, take: UUID? = nil) {
             self.text = text
             self.createdAt = createdAt
             self.field = field
+            self.take = take
         }
     }
 
