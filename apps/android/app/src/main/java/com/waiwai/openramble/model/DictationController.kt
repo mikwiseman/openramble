@@ -508,6 +508,13 @@ class DictationController(
             var readySegment: FloatArray? = null
             synchronized(pendingLock) {
                 val needed = pendingLen + frame.size
+                if (needed > LONGEST_PHRASE) {
+                    // A room that is never quiet. The engine takes no more at once, and the recording is
+                    // cut at its quietest moments when it is over.
+                    failed = true
+                    pending = FloatArray(0)
+                    return
+                }
                 if (needed > pending.size) {
                     val grown = FloatArray(maxOf(needed, pending.size * 2))
                     System.arraycopy(pending, 0, grown, 0, pendingLen)
@@ -1515,5 +1522,6 @@ class DictationController(
     private companion object {
         const val SHORTEST_SEC = 0.25
         const val UNDO_MS = 5_000
+        const val LONGEST_PHRASE = 120 * WavFile.SAMPLE_RATE
     }
 }
