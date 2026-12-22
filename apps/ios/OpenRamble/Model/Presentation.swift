@@ -29,6 +29,49 @@ extension Take {
     }
 }
 
+extension TimeInterval {
+    /// "0:07", "59:59", "1:15:03": the figures a running time counts in.
+    var counted: String {
+        let whole = Duration.seconds(Swift.max(0, Int(rounded(.down))))
+        return whole.formatted(.time(pattern: self >= 3600 ? .hourMinuteSecond : .minuteSecond))
+    }
+}
+
+/// A dictation with several voices, one paragraph a turn: "Speaker 1: …".
+enum SpeakerText {
+    /// The words are those on the page, with the person's corrections, and
+    /// each goes to the voice that was heard when it was spoken. `nil` when too
+    /// few of them are found in what was heard to say so.
+    static func labelled(
+        _ text: String, heard: [TimedWord], segments: [DiarizationSegment], name: (String) -> String
+    ) -> String? {
+        let voices = Set(segments.map(\.speakerID)).map { name($0) + ":" }
+        // The names of an earlier time go: they are not words that were said.
+        let bare = text.components(separatedBy: "\n").map { line in
+            voices.first { line.hasPrefix($0) }.map { String(line.dropFirst($0.count)) } ?? line
+        }.joined(separator: "\n")
+        guard !segments.isEmpty, let timeline = WordTimeline(shown: Reading.words(bare), heard: heard) else { return nil }
+        var turns: [(voice: String, words: String)] = []
+        var lastLine = 0
+        for line in Reading.lines(bare) {
+            for (offset, word) in line.words.enumerated() {
+                let index = line.first + offset
+                let start = timeline.starts[index]
+                let voice = SpeakerClustering.speaker(for: start..<max(start, timeline.ends[index]), in: segments)
+                    ?? turns.last?.voice ?? segments[0].speakerID
+                if turns.last?.voice == voice {
+                    let gap = offset == 0 ? String(repeating: "\n", count: line.id - lastLine) : " "
+                    turns[turns.count - 1].words += gap + word
+                } else {
+                    turns.append((voice, word))
+                }
+                lastLine = line.id
+            }
+        }
+        return turns.map { "\(name($0.voice)): \($0.words)" }.joined(separator: "\n\n")
+    }
+}
+
 extension MomentFlag {
     /// The button that flags this moment, with how many there are.
     static func title(count: Int) -> String {

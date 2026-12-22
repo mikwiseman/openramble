@@ -788,29 +788,12 @@ struct TakeView: View {
             let result = try await diarization.diarize(fileURL: audio)
             guard var current = store.take(id) else { return }
             current.speakerSegments = result.segments
-            let timedWords = store.times(for: id)
-            if !timedWords.isEmpty, !result.segments.isEmpty {
-                var lines: [String] = []
-                var activeSpeaker: String?
-                var buffer: [String] = []
-                for word in timedWords {
-                    let label = SpeakerClustering.speaker(for: word.start..<max(word.start, word.end), in: result.segments)
-                        ?? activeSpeaker ?? "Speaker 1"
-                    if let prev = activeSpeaker, prev != label, !buffer.isEmpty {
-                        lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
-                        buffer = []
-                    }
-                    activeSpeaker = label
-                    buffer.append(word.text)
-                }
-                if let prev = activeSpeaker, !buffer.isEmpty {
-                    lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
-                }
-                if !lines.isEmpty {
-                    beforeSpeakers = text
-                    text = lines.joined(separator: "\n\n")
-                    current.text = text
-                }
+            if let labelled = SpeakerText.labelled(
+                text, heard: store.times(for: id), segments: result.segments, name: Self.speakerName
+            ) {
+                beforeSpeakers = beforeSpeakers ?? text
+                text = labelled
+                current.text = labelled
             }
             store.update(current)
             align()

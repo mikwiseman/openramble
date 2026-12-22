@@ -1,3 +1,4 @@
+import DictationCore
 import XCTest
 @testable import OpenRamble
 
@@ -6,6 +7,24 @@ final class WordTimelineTests: XCTestCase {
         Reading.words(text).enumerated().map { index, word in
             TimedWord(text: word, start: Double(index) * step, end: Double(index) * step + 0.4)
         }
+    }
+
+    /// The names of the speakers are put into the words on the page. The raw
+    /// words of the recognizer once took their place, and the person's
+    /// corrections were gone.
+    func testSpeakersAreNamedInThePersonsOwnWords() throws {
+        let segments = [
+            DiarizationSegment(start: 0, end: 1.9, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 1.9, end: 4, speakerID: "Speaker 2"),
+        ]
+        let words = heard("we deploy with century fine by me then")
+        let page = "We deploy\n\nwith Sentry. Fine by me, then."
+        let named = try XCTUnwrap(SpeakerText.labelled(page, heard: words, segments: segments) { $0 })
+        XCTAssertEqual(named, "Speaker 1: We deploy\n\nwith Sentry.\n\nSpeaker 2: Fine by me, then.")
+        XCTAssertEqual(SpeakerText.labelled(named, heard: words, segments: segments) { $0 }?.contains("Speaker 1: Speaker"), false,
+                       "asked twice, a voice is named once")
+        XCTAssertNil(SpeakerText.labelled("Something else entirely.", heard: words, segments: segments) { $0 },
+                     "words that were not heard are left as they are")
     }
 
     func testWordsThatWereKeptTakeTheTimeTheyWereSpoken() throws {
