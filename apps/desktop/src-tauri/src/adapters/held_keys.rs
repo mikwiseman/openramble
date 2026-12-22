@@ -5,7 +5,7 @@
 //! pass unheard and the microphone would stay open. The state of a key can
 //! still be asked for. This is the decision; `windows_keyboard` does the asking.
 
-use rdev::Key;
+use super::hotkey::Key;
 
 /// So many answers of "up", one after another, are a release.
 const UPS: u8 = 2;

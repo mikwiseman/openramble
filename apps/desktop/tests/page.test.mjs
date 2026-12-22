@@ -217,13 +217,24 @@ test("a copy that fails is said", { skip }, async () => {
   await page.context().close();
 });
 
-test("the first page needs no scrolling in the smallest window, in any language", { skip }, async () => {
+// The hints are in the system's own font, and a wider one makes a line more of
+// them. No system's font is wider than the one with letters of one width.
+test("the first page has room to spare in the smallest window, in any language", { skip }, async () => {
   for (const language of languages) {
     const page = await open(`model=ready&language=${language}`, { width: 520, height: 480 });
     await phase(page, "idle");
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--system", "monospace");
+      return document.fonts.ready;
+    });
     const over = await page.$eval("#content-scroll", (box) => [box.scrollHeight - box.clientHeight, box.scrollWidth - box.clientWidth]);
     assert.deepEqual(over, [0, 0], language);
+    const spare = await page.$eval("#view-stage", (stage) => {
+      const given = stage.getBoundingClientRect().height;
+      stage.style.minHeight = 0;
+      return given - stage.getBoundingClientRect().height;
+    });
+    assert.ok(spare >= 16, `${language}: ${spare} px to spare`);
     await page.context().close();
   }
 });

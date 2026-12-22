@@ -91,31 +91,19 @@ fn spawn_hotkey_listener(
         };
         #[cfg(windows)]
         let result = adapters::windows_keyboard::listen(key_event);
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
+        let result = adapters::linux_keyboard::listen(key_event);
+        // The Mac has an app of its own; there this one is only built.
+        #[cfg(not(any(windows, target_os = "linux")))]
         let result = {
-            // Timestamp events on arrival, like the Windows hook. Recognition
-            // on this callback would delay the timestamp until after delivery.
-            let (send, events) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
-                let mut key_event = key_event;
-                for (key, pressed, at) in events {
-                    key_event(key, pressed, at);
-                }
-            });
-            rdev::listen(move |event| {
-                let (key, pressed) = match event.event_type {
-                    rdev::EventType::KeyPress(key) => (key, true),
-                    rdev::EventType::KeyRelease(key) => (key, false),
-                    _ => return,
-                };
-                let _ = send.send((key, pressed, Instant::now()));
-            })
+            drop(key_event);
+            Err::<(), _>(std::io::Error::from(std::io::ErrorKind::Unsupported))
         };
 
         if let Err(error) = result {
-            // Almost always a missing permission: Accessibility on macOS, or an
-            // X11 display the process cannot reach. Without a word about it the
-            // app looks installed and simply never responds to the key.
+            // Almost always an X11 display the process cannot reach. Without a
+            // word about it the app looks installed and simply never responds
+            // to the key.
             eprintln!("The dictation key cannot be watched ({error:?}).");
             app.state::<commands::KeyWatch>()
                 .stopped

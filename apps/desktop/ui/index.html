@@ -867,8 +867,10 @@
         #take-record:active { transform:scale(.94) }
       }
       @media (max-height:730px) { .recent-row:nth-child(n+3) { display:none } .stage { gap:8px } }
-      @media (max-height:540px) {
+      @media (max-height:580px) {
         .recent-row:nth-child(n+2) { display:none }
+        /* room for a line more in a language or a system font that needs it */
+        .stage { padding-bottom:0 }
         /* a notice needs its lines more than the last dictation does */
         .stage-center:has(#stage-status:not([hidden])) .recent-take { padding-block:8px }
         .stage-center:has(#stage-status:not([hidden])) .recent-take span { -webkit-line-clamp:1 }
