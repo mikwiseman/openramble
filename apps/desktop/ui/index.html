@@ -563,6 +563,15 @@
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      .is-shaped > span { display: block; position: relative; margin-top: calc(2 * var(--grid)); }
+      .is-shaped > span:first-child { margin-top: 0; }
+      .is-shaped > .is-title { font-weight: 600; }
+      .is-shaped > :is(.is-task, .is-point) { padding-inline-start: 24px; }
+      .is-shaped > :is(.is-task, .is-point)::before {
+        content: ""; position: absolute; inset-inline-start: 1px; top: .22em; box-sizing: border-box;
+        inline-size: 14px; block-size: 14px; border: 1.5px solid var(--grey); border-radius: 4px;
+      }
+      .is-shaped > .is-point::before { inset-inline-start: 5px; top: .58em; inline-size: 5px; block-size: 5px; border: 0; border-radius: 50%; background: var(--grey); }
       :is(.said, .meeting-preview) mark { background: var(--ink); color: var(--on-ink); border-radius: 3px; padding: 0 2px; }
 
       /* ---------- a recording: one row that opens to who said what ---------- */
@@ -1556,6 +1565,7 @@
       import { watchGlass, lens } from "./lens.js";
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
+      import { shapedLines } from "./shape.mjs";
 
       const refreshGlassLenses = watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
@@ -3550,7 +3560,15 @@
           body.dir = "auto";
           const isPassage = hit && !wholeHistoryIds.has(row.id);
           if (isPassage) body.append(...foundWords(hit));
-          else body.textContent = text;
+          else if (shapedByEntryId.has(row.id)) {
+            body.classList.add("is-shaped");
+            for (const { kind, words } of shapedLines(text)) {
+              const line = document.createElement("span");
+              line.className = `is-${kind}`;
+              line.textContent = words;
+              body.append(line);
+            }
+          } else body.textContent = text;
           body.addEventListener("click", () => {
             if (isPassage) {
               wholeHistoryIds.add(row.id);

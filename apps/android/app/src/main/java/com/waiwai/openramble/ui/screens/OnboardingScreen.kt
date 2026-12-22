@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,9 +54,12 @@ import com.waiwai.openramble.model.Trial
 import com.waiwai.openramble.model.TrialState
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.components.QuietButton
+import com.waiwai.openramble.ui.components.QuietReeds
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
@@ -201,55 +205,55 @@ private fun WelcomeStep(
             .fillMaxSize()
             .background(palette.page)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .navigationBarsPadding(),
     ) {
         Column(
-            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .weight(1f)
+                .weight(1f, fill = false)
+                .widthIn(max = PAGE_WIDTH)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 64.dp),
         ) {
-            Spacer(Modifier.height(48.dp))
-            WelcomeWaveformPicture()
-            Spacer(Modifier.height(36.dp))
             Text(
                 text = stringResource(R.string.first_run_motto),
                 style = Bauspiel.Typography.display.textStyle(),
                 color = palette.ink,
             )
-            Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.first_run_subtitle),
                 style = Bauspiel.Typography.body.textStyle(),
                 color = palette.grey,
             )
-            Spacer(Modifier.height(24.dp))
         }
 
-        if (modelPhase is ModelPhase.Failed) {
-            FirstRunDownloadLine(phase = modelPhase, showReady = false, onRetry = onRetryDownload)
-            Spacer(Modifier.height(10.dp))
-        }
+        QuietReeds(Modifier.weight(1f).fillMaxWidth())
 
-        InkButton(
-            text = stringResource(R.string.first_run_get_started),
-            onClick = onGetStarted,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (FirstRunStep.WELCOME.downloadsOnContinue(modelPhase)) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.first_run_download_note, totalMegabytes),
-                style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
-                textAlign = TextAlign.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .widthIn(max = PAGE_WIDTH)
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp),
+        ) {
+            if (modelPhase is ModelPhase.Failed) {
+                FirstRunDownloadLine(phase = modelPhase, showReady = false, onRetry = onRetryDownload)
+            }
+            InkButton(
+                text = stringResource(R.string.first_run_get_started),
+                onClick = onGetStarted,
+                modifier = Modifier.fillMaxWidth(),
             )
+            if (FirstRunStep.WELCOME.downloadsOnContinue(modelPhase)) {
+                Text(
+                    text = stringResource(R.string.first_run_download_note, totalMegabytes),
+                    style = Bauspiel.Typography.meta.textStyle(),
+                    color = palette.grey,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        Spacer(Modifier.height(14.dp))
-        StepDots(current = FirstRunStep.WELCOME)
-        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -278,7 +282,7 @@ private fun TryItStep(
             .background(palette.page)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = pageEdge(20.dp)),
     ) {
         // Top bar: Back | Step 3 of 3
         Row(

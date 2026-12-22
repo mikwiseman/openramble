@@ -8,7 +8,7 @@
 //!   `weight.bin` by SHA-256 before loading and failing open cleanly when the
 //!   local model file is absent or corrupt.
 //!
-//! Strictly offline: zero network calls, zero telemetry, zero cloud sync.
+//! Strictly offline: no network, and nothing leaves this computer.
 
 use ramble_core::voice_lock::{
     l2_normalize, TimedWord, VoiceEmbedder, VoiceLockAudioStats, VoiceLockDecision,

@@ -7,7 +7,6 @@
     <string name="action_done">Valmis</string>
     <string name="action_delete">Poista</string>
     <string name="action_remove">Poista</string>
-    <string name="action_import">Tuo</string>
     <string name="action_try_again">Yritä uudelleen</string>
     <string name="action_copy">Kopioi</string>
     <string name="action_copied">Kopioitu</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">Sanat ja ääni poistetaan tästä puhelimesta.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Ääninäppäimistö</string>
     <string name="settings_keyboard_name">Ramble-näppäimistö</string>
     <string name="settings_keyboard_on">Päällä. Vaihda näppäimistöä missä tahansa sovelluksessa ja sanele ilman verkkoa.</string>
     <string name="settings_keyboard_off">Ota se käyttöön Androidin näppäimistöasetuksissa, niin voit sanella missä tahansa sovelluksessa.</string>
-    <string name="settings_switch_keyboard">Vaihda näppäimistöä</string>
     <string name="words_title">Sanakirja</string>
     <string name="settings_section_dictation">Sanelu</string>
     <string name="settings_auto_copy">Kopioi jokainen sanelu</string>
     <string name="settings_auto_copy_note">Kopioi sen heti valmiina. Leikepöytä pysyy tässä puhelimessa.</string>
-    <string name="settings_paragraphs">Kappaleet ja sanellut luettelot</string>
-    <string name="settings_paragraphs_note">Pitkä tauko lauseen jälkeen aloittaa uuden kappaleen. Englanniksi tai venäjäksi voit myös sanoa ”new paragraph” tai ”bullet point” (venäjäksi ”новый абзац” tai ”новый пункт”).</string>
-    <string name="settings_corrections">Puhutut korjaukset</string>
-    <string name="settings_corrections_note">Peru edellinen lause sanomalla ”scratch that”. Venäjäksi sano ”отмени последнее”. Toimii, kun puhut englantia tai venäjää.</string>
-    <string name="settings_starter">Kehittäjien perussanasto</string>
-    <string name="settings_starter_note">Venäjänkieliseen puheeseen: kirjoittaa kehittäjien sanat, kuten pull request ja deploy, niin kuin ne kirjoitetaan englanniksi.</string>
     <string name="settings_section_model">Puhemalli</string>
     <string name="model_name_and_size">%1$s · %2$d Mt</string>
-    <string name="settings_model_offline">Toimii ilman internetiä.</string>
     <string name="settings_remove_model">Poista puhemalli…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d sanelu tallessa tässä puhelimessa</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Vapauttaa %1$d Mt. Voit ladata sen uudelleen milloin tahansa.</string>
     <string name="settings_section_language">Sovelluksen kieli</string>
     <string name="language_note">Tämä on sovelluksen oma kieli. Se ei muuta kieltä, jolla sanelet.</string>
-    <string name="settings_section_about">Tietosuoja ja tietoja</string>
     <string name="settings_walkthrough">Näytä Tervetuloa uudelleen…</string>
     <string name="settings_privacy_policy">Tietosuojakäytäntö</string>
     <string name="settings_licences">Avoimen lähdekoodin lisenssit</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Jokaisen sanelun ääni säilyy tässä puhelimessa, kunnes poistat sen. Avaa sanelu ja napauta mitä tahansa sanaa, niin kuulet äänen siitä kohdasta.</string>
     <string name="guide_share_title">Ääniviestit tekstiksi</string>
     <string name="guide_share_body">Jaa ääniviesti tai video Ramblelle Telegramista, WhatsAppista tai Files-sovelluksesta, niin sen puhe muutetaan tekstiksi tässä puhelimessa ilman internetyhteyttä.</string>
-    <string name="guide_sync_title">Sanakirja ja synkronointi</string>
-    <string name="guide_sync_body">Lisää nimet, termit ja katkelmat Asetusten Sanakirja-kohdassa. Sama tiedosto toimii Macissa ja iPhonessa.</string>
+    <string name="guide_dictionary_body">Lisää nimet, termit ja katkelmat Asetusten Sanakirja-kohdassa.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Jatka</string>
@@ -151,26 +139,19 @@
     <string name="first_run_sign_listening">Kuunnellaan</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Sanat (%1$d)</string>
-    <string name="words_tab_snippets">Pikatekstit (%1$d)</string>
+    <string name="words_tab_words">Sanat</string>
+    <string name="words_tab_snippets">Pikatekstit</string>
     <string name="words_written_placeholder">Kirjoita näin (esim. Kubernetes)</string>
     <string name="words_spoken_placeholder">Kuullaan (valinnainen)</string>
     <string name="words_add_word">Lisää sana</string>
     <string name="words_trigger_placeholder">Sano näin (esim. kalenterini)</string>
     <string name="words_expansion_placeholder">Tarkka teksti tai linkki</string>
     <string name="words_add_snippet">Lisää pikateksti</string>
-    <string name="words_import_json">Tuo JSON</string>
-    <string name="words_paste_link">Liitä linkki</string>
-    <string name="words_export">Vie</string>
-    <string name="words_copy_link">Kopioi linkki</string>
-    <string name="words_link_copied">Synkronointilinkki kopioitu.</string>
     <string name="words_empty_words">Tänne lisäämäsi nimet, lyhenteet ja projektitermit pysyvät tässä puhelimessa ja auttavat Ramblea kirjoittamaan ne oikein.</string>
     <string name="words_empty_snippets">Pikateksti muuttaa lyhyen sanotun fraasin tarkaksi linkiksi, osoitteeksi tai tekstipohjaksi.</string>
     <string name="words_heard_as">Kuullaan ”%1$s”</string>
     <string name="words_snippet_phrase">”%1$s”</string>
     <string name="words_remove">Poista %1$s</string>
-    <string name="words_import_link_title">Tuo synkronointilinkki</string>
-    <string name="words_export_title">Vie sanasto</string>
     <string name="dictionary_nothing_new">Ei mitään uutta. Kaikki sanat ovat jo sanastossasi.</string>
     <plurals name="dictionary_added">
         <item quantity="one">%1$d sana lisätty.</item>
@@ -187,23 +168,16 @@
     <string name="dictionary_link_unreadable">Sanaston synkronointilinkkiä ei voitu lukea.</string>
     <string name="dictionary_link_needs_newer">Tämä sanastolinkki vaatii Ramblen uudemman version (muoto %1$d).</string>
     <string name="dictionary_link_too_large">Sanaston synkronointilinkki on liian suuri.</string>
-    <string name="dictionary_import_failed">Sanastoa ei voitu tuoda.</string>
-    <string name="dictionary_export_failed">Sanastoa ei voitu viedä.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Pikatekstit</string>
-    <string name="ime_recent">Uusimmat</string>
     <string name="ime_tap_to_speak">Napauta ja puhu</string>
     <string name="ime_tap_download">Lataa puhemalli napauttamalla</string>
     <string name="ime_tap_allow_mic">Salli mikrofoni napauttamalla</string>
-    <string name="ime_listening">Kuunnellaan · %1$s</string>
     <string name="ime_next_keyboard">Seuraava näppäimistö</string>
     <string name="ime_undo">Kumoa</string>
     <string name="ime_space">Välilyönti</string>
     <string name="ime_return">Rivinvaihto</string>
     <string name="ime_backspace">Askelpalautin</string>
-    <string name="ime_snippets_hint">Lisää pikatekstejä Ramblessa.</string>
-    <string name="ime_recent_hint">Uusimmat sanelut näkyvät tässä. Lisää sanelu napauttamalla sitä.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Sanele</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">Toinen ääni</string>
     <string name="settings_show_words">Näytä sanat puhuessani</string>
     <string name="settings_show_words_note">Tämän sanelun sanat sitä mukaa kun sanot ne.</string>
-    <string name="settings_keyboard_recent">Näytä viimeisimmät sanelut näppäimistössä</string>
-    <string name="settings_keyboard_recent_note">Kaikki näppäimistösi näkevät näkevät ne.</string>
-    <string name="settings_section_privacy">Yksityisyys</string>
     <string name="settings_cover_history">Peitä teksti historiassa</string>
     <string name="settings_cover_history_note">Teksti pysyy peitettynä, kunnes pyydät sitä.</string>
     <string name="settings_keep_dictations">Säilytä sanelut</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Puhelimen mikrofoni</string>
     <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen Asetuksista.</string>
     <string name="action_download">Lataa</string>
-    <string name="first_run_wave_you">sinä</string>
-    <string name="first_run_wave_around">ympärilläsi</string>
     <string name="first_run_almost_ready">Melkein valmis</string>
     <string name="first_run_see_all">Katso kaikki, mitä Ramble osaa</string>
     <string name="first_run_downloading_pct">Ladataan puhemallia · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Rento</string>
     <string name="tone_literal">Sanatarkka</string>
     <string name="tone_code">Koodi</string>
-    <string name="ime_style">Tyyli: %1$s</string>
     <string name="stats_speed">Sanaa minuutissa</string>
     <string name="stats_time_saved">Säästetty aika</string>
     <string name="stats_days">Päiviä peräkkäin</string>

@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeepDictations
@@ -371,7 +372,7 @@ private fun BarRow(content: @Composable RowScope.() -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp)
+            .padding(start = pageEdge(20.dp), end = pageEdge(20.dp), top = 12.dp, bottom = 8.dp)
             .heightIn(min = 48.dp),
         content = content,
     )
@@ -447,7 +448,7 @@ private fun Stage(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(if (hasField) 1 - FIELD_SHARE else 1f)
-                .padding(start = 20.dp, end = 20.dp, bottom = if (hasField) 0.dp else DOCK_HEIGHT),
+                .padding(start = pageEdge(20.dp), end = pageEdge(20.dp), bottom = if (hasField) 0.dp else DOCK_HEIGHT),
         ) {
             when (content) {
                 StageContent.HISTORY -> Unit
@@ -601,7 +602,7 @@ private fun Dock(
             // The list fades out under the button.
             .background(Brush.verticalGradient(0f to palette.tone.copy(alpha = 0f), 0.3f to palette.tone))
             .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 52.dp, bottom = 8.dp),
+            .padding(start = pageEdge(20.dp), end = pageEdge(20.dp), top = 52.dp, bottom = 8.dp),
     ) {
         // The record button stays one and the same view as the microphone opens and closes.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

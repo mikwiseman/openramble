@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,6 +31,7 @@ import com.waiwai.openramble.model.FirstRunStep
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.ui.components.NoticeCapsule
+import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 
 sealed interface Screen {
@@ -208,87 +210,89 @@ fun RootScreen(
                     }
                 }
 
-                when (val current = screen) {
-                    Screen.Walkthrough -> OnboardingScreen(
-                        container = container,
-                        isReplay = true,
-                        onRequestRecordToggle = onRequestRecordToggle,
-                        onOpenAppSettings = onOpenMicSettings,
-                        onFinish = { screen = Screen.Settings },
-                    )
-                    Screen.Home -> HomeScreen(
-                        dictation = container.dictation,
-                        onToggleRecord = onRequestRecordToggle,
-                        onOpenTake = { id -> screen = Screen.TakeDetail(id) },
-                        onOpenAudioFile = onPickAudioFile,
-                        onOpenSettings = { screen = Screen.Settings },
-                        onOpenVoiceLockTeaching = {
-                            screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
-                        },
-                        onOpenWalkMode = {
-                            // Only this tap starts the recording: the page itself can come back on its own.
-                            if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
-                            screen = Screen.WalkMode
-                        },
-                        onOpenStats = { screen = Screen.Stats },
-                    )
-                    is Screen.TakeDetail -> TakeScreen(
-                        takeId = current.takeId,
-                        dictation = container.dictation,
-                        onContinueTake = { id ->
-                            onRequestContinueTake(id)
-                            screen = Screen.Home
-                        },
-                        onBack = { screen = Screen.Home },
-                    )
-                    Screen.WalkMode -> WalkModeScreen(
-                        dictation = container.dictation,
-                        onRequestStartRecording = onRequestRecordToggle,
-                        onExit = { screen = Screen.Home },
-                    )
-                    Screen.Stats -> {
-                        val stats by container.statsStore.stats.collectAsState()
-                        NumbersScreen(stats, onBack = { screen = Screen.Home })
+                Page(fillsScreen = screen is Screen.Home || screen is Screen.WalkMode || screen is Screen.Walkthrough || screen is Screen.VoiceLockTeaching) {
+                    when (val current = screen) {
+                        Screen.Walkthrough -> OnboardingScreen(
+                            container = container,
+                            isReplay = true,
+                            onRequestRecordToggle = onRequestRecordToggle,
+                            onOpenAppSettings = onOpenMicSettings,
+                            onFinish = { screen = Screen.Settings },
+                        )
+                        Screen.Home -> HomeScreen(
+                            dictation = container.dictation,
+                            onToggleRecord = onRequestRecordToggle,
+                            onOpenTake = { id -> screen = Screen.TakeDetail(id) },
+                            onOpenAudioFile = onPickAudioFile,
+                            onOpenSettings = { screen = Screen.Settings },
+                            onOpenVoiceLockTeaching = {
+                                screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
+                            },
+                            onOpenWalkMode = {
+                                // Only this tap starts the recording: the page itself can come back on its own.
+                                if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
+                                screen = Screen.WalkMode
+                            },
+                            onOpenStats = { screen = Screen.Stats },
+                        )
+                        is Screen.TakeDetail -> TakeScreen(
+                            takeId = current.takeId,
+                            dictation = container.dictation,
+                            onContinueTake = { id ->
+                                onRequestContinueTake(id)
+                                screen = Screen.Home
+                            },
+                            onBack = { screen = Screen.Home },
+                        )
+                        Screen.WalkMode -> WalkModeScreen(
+                            dictation = container.dictation,
+                            onRequestStartRecording = onRequestRecordToggle,
+                            onExit = { screen = Screen.Home },
+                        )
+                        Screen.Stats -> {
+                            val stats by container.statsStore.stats.collectAsState()
+                            NumbersScreen(stats, onBack = { screen = Screen.Home })
+                        }
+                        Screen.Settings -> SettingsScreen(
+                            settings = container.settings,
+                            modelSetup = container.modelSetup,
+                            dictation = container.dictation,
+                            onOpenWords = { screen = Screen.Words },
+                            onOpenLanguage = { screen = Screen.Language },
+                            onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
+                            onOpenVoiceLockTeaching = { fresh ->
+                                screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
+                            },
+                            onReplayWalkthrough = { screen = Screen.Walkthrough },
+                            onOpenLicenses = { screen = Screen.Licenses },
+                            onBack = { screen = Screen.Home },
+                        )
+                        is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
+                            dictation = container.dictation,
+                            fresh = current.fresh,
+                            speakerDownloading = speakerDownloading,
+                            onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
+                            onOpenMicSettings = onOpenMicSettings,
+                            onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
+                            onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
+                            onCompleted = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
+                        )
+                        Screen.Words -> WordsScreen(
+                            wordBook = container.wordBook,
+                            onBack = { screen = Screen.Settings },
+                        )
+                        is Screen.Guide -> GuideScreen(
+                            modelMegabytes = modelMegabytes,
+                            onClose = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
+                        )
+                        Screen.Licenses -> LicensesScreen(
+                            onClose = { screen = Screen.Settings },
+                        )
+                        Screen.Language -> LanguageScreen(
+                            onChoose = onChooseLanguage,
+                            onBack = { screen = Screen.Settings },
+                        )
                     }
-                    Screen.Settings -> SettingsScreen(
-                        settings = container.settings,
-                        modelSetup = container.modelSetup,
-                        dictation = container.dictation,
-                        onOpenWords = { screen = Screen.Words },
-                        onOpenLanguage = { screen = Screen.Language },
-                        onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
-                        onOpenVoiceLockTeaching = { fresh ->
-                            screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
-                        },
-                        onReplayWalkthrough = { screen = Screen.Walkthrough },
-                        onOpenLicenses = { screen = Screen.Licenses },
-                        onBack = { screen = Screen.Home },
-                    )
-                    is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
-                        dictation = container.dictation,
-                        fresh = current.fresh,
-                        speakerDownloading = speakerDownloading,
-                        onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
-                        onOpenMicSettings = onOpenMicSettings,
-                        onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
-                        onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
-                        onCompleted = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
-                    )
-                    Screen.Words -> WordsScreen(
-                        wordBook = container.wordBook,
-                        onBack = { screen = Screen.Settings },
-                    )
-                    is Screen.Guide -> GuideScreen(
-                        modelMegabytes = modelMegabytes,
-                        onClose = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
-                    )
-                    Screen.Licenses -> LicensesScreen(
-                        onClose = { screen = Screen.Settings },
-                    )
-                    Screen.Language -> LanguageScreen(
-                        onChoose = onChooseLanguage,
-                        onBack = { screen = Screen.Settings },
-                    )
                 }
             }
         }
@@ -332,4 +336,13 @@ fun RootScreen(
             }
         }
     }
+}
+
+/** A page of text stands in the middle of a wide screen, as wide as a line reads well. */
+@Composable
+private fun Page(fillsScreen: Boolean, content: @Composable () -> Unit) = Box(
+    contentAlignment = Alignment.TopCenter,
+    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page),
+) {
+    Box(if (fillsScreen) Modifier else Modifier.widthIn(max = PAGE_WIDTH + 40.dp)) { content() }
 }

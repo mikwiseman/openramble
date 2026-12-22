@@ -1319,11 +1319,6 @@ class DictationController(
         if (effectiveStyle == ToneStyle.LITERAL) {
             return raw
         }
-        val s = settings.state.value
-        val effectiveProseMode = when (effectiveStyle) {
-            ToneStyle.CODE_TERMINAL -> false
-            else -> s.proseMode
-        }
         val cfg = PipelineConfigInput(
             replacements = wordBook.entries.value.map {
                 PipelineReplacementInput(
@@ -1339,9 +1334,9 @@ class DictationController(
                 PipelineSnippetInput(id = it.id, trigger = it.trigger, expansion = it.expansion)
             },
             words = words,
-            includeStarter = s.includeStarterDictionary,
-            proseMode = effectiveProseMode,
-            spokenCorrections = s.spokenCorrections,
+            includeStarter = true,
+            proseMode = effectiveStyle != ToneStyle.CODE_TERMINAL,
+            spokenCorrections = true,
             allowPressReturn = false,
             toneProfile = if (effectiveStyle == ToneStyle.AUTO) null else effectiveStyle.key,
         )

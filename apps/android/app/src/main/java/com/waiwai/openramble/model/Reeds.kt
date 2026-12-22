@@ -7,6 +7,7 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tanh
@@ -198,6 +199,9 @@ class ReedField private constructor(
         private const val SINK = 0.5
 
         fun mix(from: Double, to: Double, amount: Double): Double = from + (to - from) * amount
+
+        /** The wind on a field that hears nothing: a light gust every eight seconds. */
+        fun breeze(time: Double): Double = 0.34 * max(0.0, sin(time * 0.8 - 0.6)).pow(6)
 
         fun ease(amount: Double): Double = amount * amount * (3 - 2 * amount)
 

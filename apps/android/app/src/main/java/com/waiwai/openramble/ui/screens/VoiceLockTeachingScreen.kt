@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -44,6 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.ReedField
+import com.waiwai.openramble.ui.components.pageEdge
+import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.VoiceLockTeachingFeedback
 import com.waiwai.openramble.model.VoiceLockTeachingPhase
@@ -142,7 +143,7 @@ fun VoiceLockTeachingScreen(
             .background(palette.page)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = pageEdge(20.dp))
             .verticalScroll(rememberScrollState()),
     ) {
         // Top bar: Back | optional Step counter | Not now
@@ -198,6 +199,7 @@ fun VoiceLockTeachingScreen(
             modifier = Modifier.padding(horizontal = 8.dp),
         )
 
+        Spacer(Modifier.height(20.dp))
         Spacer(Modifier.weight(1f))
 
         // Progress ring + Start / counter / Voice Lock is on.
@@ -273,29 +275,12 @@ fun VoiceLockTeachingScreen(
 
         Spacer(Modifier.height(14.dp))
 
-        // Live 7-bar audio level meter
-        val weights = listOf(0.45f, 0.72f, 0.92f, 1.0f, 0.92f, 0.72f, 0.45f)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.height(26.dp),
-        ) {
-            weights.forEach { w ->
-                val targetHeight = if (isListening) (6f + teaching.level * 20f * w).dp else 6.dp
-                val h by animateDpAsState(
-                    targetValue = targetHeight,
-                    animationSpec = tween(durationMillis = 75),
-                    label = "teach_bar",
-                )
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .height(h)
-                        .clip(CircleShape)
-                        .background(if (isListening) palette.live else palette.soft3),
-                )
-            }
-        }
+        Reeds(
+            phase = if (isListening) ReedField.Phase.LISTENING else ReedField.Phase.RESTING,
+            level = teaching.level,
+            size = ReedField.Size.CAPSULE,
+            modifier = Modifier.width(120.dp).height(32.dp),
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -349,6 +334,7 @@ fun VoiceLockTeachingScreen(
             color = palette.grey,
         )
 
+        Spacer(Modifier.height(20.dp))
         Spacer(Modifier.weight(1f))
 
         Text(

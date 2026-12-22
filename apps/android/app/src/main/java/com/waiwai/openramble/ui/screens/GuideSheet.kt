@@ -85,7 +85,7 @@ fun GuideScreen(
             GuideCard(R.string.guide_clean_title, stringResource(R.string.guide_clean_body))
             GuideCard(R.string.guide_words_title, stringResource(R.string.guide_words_body))
             GuideCard(R.string.guide_share_title, stringResource(R.string.guide_share_body))
-            GuideCard(R.string.guide_sync_title, stringResource(R.string.guide_sync_body))
+            GuideCard(R.string.words_title, stringResource(R.string.guide_dictionary_body))
             Spacer(Modifier.height(24.dp))
         }
     }
