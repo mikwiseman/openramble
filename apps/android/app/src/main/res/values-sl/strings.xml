@@ -123,7 +123,7 @@
     <string name="guide_keyboard_title">Glasovna tipkovnica v kateri koli aplikaciji</string>
     <string name="guide_keyboard_body">V nastavitvah Androida vklopite tipkovnico Ramble. Preklopite nanjo, kadar koli želite narekovati neposredno v Telegram, WhatsApp, Slack, Gmail ali zapiske.</string>
     <string name="guide_clean_title">Brez mašil, z glasovnimi ukazi</string>
-    <string name="guide_clean_body">Mašila in ponovitve odpadejo, vaše besede pa ostanejo nespremenjene. Recite »scratch that«, da izbrišete zadnji stavek, »new paragraph«, da začnete nov odstavek, ali »bullet point«, da dodate točko seznama. Rusko recite »отмени последнее«, »новый абзац« ali »новый пункт«.</string>
+    <string name="guide_clean_body">Ko govorite angleško ali rusko, mašila in ponovitve odpadejo, vaše besede pa ostanejo nespremenjene. Recite »scratch that«, da izbrišete zadnji stavek, »new paragraph«, da začnete nov odstavek, ali »bullet point«, da dodate točko seznama. Rusko recite »отмени последнее«, »новый абзац« ali »новый пункт«. Dolg premor po stavku začne nov odstavek v vsakem jeziku.</string>
     <string name="guide_words_title">Tapnite besedo, da jo slišite ali popravite</string>
     <string name="guide_words_body">Posnetek nareka ostane na tem telefonu tako dolgo, kot izberete v Nastavitvah.</string>
     <string name="guide_share_title">Delite glasovna sporočila</string>
@@ -303,7 +303,7 @@
     <string name="action_save">Shrani</string>
     <string name="state_paused">Začasno ustavljeno</string>
     <string name="voice_note_title">Glasovni zapisek</string>
-    <string name="shape_action_items">Naloge</string>
+    <string name="shape_action_items">Opravila</string>
     <string name="tone_prose">Proza</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s beseda</item>

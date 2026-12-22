@@ -123,7 +123,7 @@
     <string name="guide_keyboard_title">Голосова клавіатура в будь-якій програмі</string>
     <string name="guide_keyboard_body">Увімкніть клавіатуру Ramble в налаштуваннях Android. Перемикайтеся на неї щоразу, коли хочете диктувати просто в Telegram, WhatsApp, Slack, Gmail чи нотатки.</string>
     <string name="guide_clean_title">Без слів-паразитів, із командами</string>
-    <string name="guide_clean_body">Слова-паразити й повтори прибираються, а ваші формулювання не змінюються. Скажіть «scratch that», щоб скасувати останнє речення, «new paragraph», щоб почати новий абзац, або «bullet point», щоб додати пункт списку. Російською кажіть «отмени последнее», «новый абзац» або «новый пункт».</string>
+    <string name="guide_clean_body">Коли ви говорите англійською або російською, слова-паразити й повтори прибираються, а ваші формулювання не змінюються. Скажіть «scratch that», щоб скасувати останнє речення, «new paragraph», щоб почати новий абзац, або «bullet point», щоб додати пункт списку. Російською кажіть «отмени последнее», «новый абзац» або «новый пункт». Довга пауза після речення починає новий абзац будь-якою мовою.</string>
     <string name="guide_words_title">Натисніть слово, щоб почути або виправити його</string>
     <string name="guide_words_body">Запис диктування зберігається на цьому телефоні стільки, скільки ви виберете в Налаштуваннях.</string>
     <string name="guide_share_title">Голосові повідомлення в текст</string>
@@ -133,7 +133,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Продовжити</string>
     <string name="first_run_step">Крок %1$d з %2$d</string>
-    <string name="first_run_motto">Думайте вголос навіть у шумній кімнаті.</string>
+    <string name="first_run_motto">Думайте вголос у шумній кімнаті.</string>
     <string name="first_run_subtitle">Працює на цьому телефоні. Інтернет не потрібен.</string>
     <string name="first_run_privacy">Ваше аудіо залишається на цьому телефоні.</string>
     <string name="first_run_get_started">Почати</string>
@@ -298,7 +298,7 @@
     <string name="stats_speed">Слів за хвилину</string>
     <string name="stats_time_saved">Заощаджено часу</string>
     <string name="stats_days">Днів поспіль</string>
-    <string name="stats_note">Лише цифри, і лише на ваших пристроях.</string>
+    <string name="stats_note">Лише числа, і лише на ваших пристроях.</string>
     <string name="stats_typing">Час заощаджено порівняно з набором зі швидкістю %1$s слова за хвилину.</string>
     <string name="action_save">Зберегти</string>
     <string name="state_paused">Призупинено</string>

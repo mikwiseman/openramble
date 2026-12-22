@@ -42,7 +42,7 @@
   "error.dictionary": "Slovník sa nepodarilo uložiť: {detail}",
   "error.hotkey": "Nepodarilo sa zmeniť kláves na diktovanie: {detail}",
   "error.language": "Nepodarilo sa zmeniť jazyk: {detail}",
-  "error.meeting": "Nepodarilo sa aktualizovať nahrávku stretnutia: {detail}",
+  "error.meeting": "Nahrávku sa nepodarilo aktualizovať: {detail}",
   "error.microphoneSettings": "Nepodarilo sa otvoriť nastavenia mikrofónu: {detail}",
   "error.page": "Stránku sa nepodarilo vytvoriť: {detail}",
   "error.play": "Nahrávku sa nepodarilo prehrať: {detail}",

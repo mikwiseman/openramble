@@ -79,7 +79,7 @@
     <string name="take_deleted">Poistettu</string>
     <string name="take_tap_word_hint">Napauta sanaa, niin kuulet tai korjaat sen.</string>
     <string name="take_nothing_heard">Mitään ei kuulunut.</string>
-    <string name="take_write_again">Tunnista uudelleen</string>
+    <string name="take_write_again">Muunna uudelleen tekstiksi</string>
     <string name="take_share_audio">Jaa ääni</string>
     <string name="take_share_text">Jaa teksti</string>
 

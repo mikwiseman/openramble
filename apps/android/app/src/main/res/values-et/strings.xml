@@ -79,7 +79,7 @@
     <string name="take_deleted">Kustutatud</string>
     <string name="take_tap_word_hint">Puudutage sõna, et seda kuulda või parandada.</string>
     <string name="take_nothing_heard">Midagi ei kuuldud.</string>
-    <string name="take_write_again">Tuvasta uuesti</string>
+    <string name="take_write_again">Tekstista uuesti</string>
     <string name="take_share_audio">Jaga heli</string>
     <string name="take_share_text">Jaga teksti</string>
 
@@ -254,7 +254,7 @@
     <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja te saate selle seadetes kustutada.</string>
     <string name="action_download">Laadi alla</string>
     <string name="first_run_almost_ready">Peaaegu valmis</string>
-    <string name="first_run_see_all">Vaata kõike, mida Ramble suudab</string>
+    <string name="first_run_see_all">Vaadake kõike, mida Ramble suudab</string>
     <string name="first_run_downloading_pct">Kõnemudeli allalaadimine · %1$d%%</string>
     <string name="first_run_checking_download">Allalaadimise kontrollimine</string>
     <string name="first_run_model_ready">Kõnemudel on valmis</string>

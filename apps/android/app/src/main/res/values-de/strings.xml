@@ -197,7 +197,7 @@
     <string name="settings_voice_lock_learning">Lernt deine Stimme: %1$d von 12 Sekunden.</string>
     <string name="settings_voice_lock_once">Bring Ramble deine Stimme einmal bei. Voice Lock erkennt sie an jedem Mikrofon.</string>
     <string name="settings_voice_lock_known">Kennt deine Stimme</string>
-    <string name="settings_voice_lock_unreadable">Ramble kann dein Stimmprofil nicht lesen. Bring Ramble deine Stimme neu bei.</string>
+    <string name="settings_voice_lock_unreadable">Ramble kann dein Stimmprofil nicht lesen. Bring Ramble deine Stimme noch einmal bei.</string>
     <string name="settings_voice_lock_reset">Stimmprofil löschen</string>
     <string name="settings_voice_lock_reset_title">Stimmprofil löschen?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock bleibt aus, bis du Ramble deine Stimme erneut beibringst.</string>

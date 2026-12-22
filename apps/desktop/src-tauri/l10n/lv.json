@@ -42,7 +42,7 @@
   "error.dictionary": "Neizdevās saglabāt vārdnīcu: {detail}",
   "error.hotkey": "Neizdevās nomainīt diktēšanas taustiņu: {detail}",
   "error.language": "Neizdevās nomainīt valodu: {detail}",
-  "error.meeting": "Neizdevās atjaunināt sapulces ierakstu: {detail}",
+  "error.meeting": "Neizdevās atjaunināt ierakstu: {detail}",
   "error.microphoneSettings": "Neizdevās atvērt mikrofona iestatījumus: {detail}",
   "error.page": "Neizdevās izveidot lapu: {detail}",
   "error.play": "Neizdevās atskaņot ierakstu: {detail}",

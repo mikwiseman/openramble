@@ -123,7 +123,7 @@
     <string name="guide_keyboard_title">Hlasová klávesnica v každej aplikácii</string>
     <string name="guide_keyboard_body">Zapnite klávesnicu Ramble v nastaveniach Androidu. Prepnite na ňu vždy, keď chcete diktovať priamo do Telegramu, WhatsAppu, Slacku, Gmailu alebo poznámok.</string>
     <string name="guide_clean_title">Bez výplňových slov, s hlasovými príkazmi</string>
-    <string name="guide_clean_body">Výplňové slová a opakovania sa odstránia, vaše formulácie zostanú. Povedzte „scratch that“ a posledná veta zmizne, „new paragraph“ a začne sa nový odsek, alebo „bullet point“ a začne sa položka zoznamu. Po rusky povedzte „отмени последнее“, „новый абзац“ alebo „новый пункт“.</string>
+    <string name="guide_clean_body">Keď hovoríte po anglicky alebo po rusky, výplňové slová a opakovania sa odstránia a vaše formulácie zostanú. Povedzte „scratch that“ a posledná veta zmizne, „new paragraph“ a začne sa nový odsek, alebo „bullet point“ a začne sa položka zoznamu. Po rusky povedzte „отмени последнее“, „новый абзац“ alebo „новый пункт“. Dlhá pauza po vete začne nový odsek v každom jazyku.</string>
     <string name="guide_words_title">Klepnutím na slovo si ho vypočujete alebo opravíte</string>
     <string name="guide_words_body">Zvukový záznam diktátu zostáva v tomto telefóne tak dlho, ako si zvolíte v Nastaveniach.</string>
     <string name="guide_share_title">Zdieľajte hlasové správy</string>
