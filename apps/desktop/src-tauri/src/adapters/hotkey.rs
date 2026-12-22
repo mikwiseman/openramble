@@ -1,9 +1,9 @@
 //! The key you hold to dictate.
 //!
-//! rdev delivers raw key events; the gesture — press, hold, release, double-tap,
-//! and the ways a hold turns out to have been a shortcut — belongs to
-//! `ramble_core::hotkey`. What lives here is the translation between them, and
-//! that translation is the part with a trap in it.
+//! A listener for each system delivers raw key events; the gesture — press,
+//! hold, release, double-tap, and the ways a hold turns out to have been a
+//! shortcut — belongs to `ramble_core::hotkey`. What lives here is the
+//! translation between them, and that translation is the part with a trap in it.
 //!
 //! The trap is stated on `ModifierEvent` in the core and it is worth repeating:
 //! the machine must be told about **one physical key**, never the category. Every
@@ -14,11 +14,33 @@
 
 use crate::roadmap::{set_setting, settings};
 use ramble_core::hotkey::{Action, GestureMachine, ModifierEvent};
-use rdev::Key;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
+
+/// A physical key: the modifiers by name, because only they are held to
+/// dictate, and any other by the number the system gives it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Key {
+    ControlLeft,
+    ControlRight,
+    ShiftLeft,
+    ShiftRight,
+    Alt,
+    AltGr,
+    MetaLeft,
+    MetaRight,
+    Other(u32),
+}
+
+impl Key {
+    /// If a modifier is down alongside the hotkey, the person is reaching for a
+    /// shortcut and not for dictation.
+    pub fn is_modifier(self) -> bool {
+        !matches!(self, Key::Other(_))
+    }
+}
 
 /// The keys offered as a dictation hotkey.
 ///
@@ -117,28 +139,9 @@ impl HotkeyStore {
     }
 }
 
-/// Every key that counts as a chord partner.
-///
-/// If one of these is down alongside the hotkey, the person is reaching for a
-/// shortcut and not for dictation.
-fn is_modifier(key: Key) -> bool {
-    matches!(
-        key,
-        Key::ControlLeft
-            | Key::ControlRight
-            | Key::ShiftLeft
-            | Key::ShiftRight
-            | Key::Alt
-            | Key::AltGr
-            | Key::MetaLeft
-            | Key::MetaRight
-            | Key::Function
-    )
-}
-
 /// Tracks which keys are physically down and turns that into gesture events.
 ///
-/// Pure: no rdev listener, no threads. Feed it key transitions and read the
+/// Pure: no listener, no threads. Feed it key transitions and read the
 /// actions out.
 pub struct HotkeyTracker {
     hotkey: Hotkey,
@@ -171,7 +174,7 @@ impl HotkeyTracker {
 
     pub fn key_down(&mut self, key: Key, at: Duration) -> Action {
         self.pressed.insert(key);
-        if !is_modifier(key) {
+        if !key.is_modifier() {
             // An ordinary key early in a hold means this was a shortcut.
             return self.machine.handle_foreign_key_down(at);
         }
@@ -180,7 +183,7 @@ impl HotkeyTracker {
 
     pub fn key_up(&mut self, key: Key, at: Duration) -> Action {
         self.pressed.remove(&key);
-        if !is_modifier(key) {
+        if !key.is_modifier() {
             return Action::None;
         }
         self.feed(key, at)
@@ -194,7 +197,7 @@ impl HotkeyTracker {
             && !self
                 .pressed
                 .iter()
-                .any(|&pressed| pressed != bound && is_modifier(pressed));
+                .any(|&pressed| pressed != bound && pressed.is_modifier());
 
         let event = if key == bound {
             ModifierEvent::hotkey(is_down, is_exclusive, at)
@@ -208,6 +211,8 @@ impl HotkeyTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const LETTER: Key = Key::Other(38);
 
     fn at(millis: u64) -> Duration {
         Duration::from_millis(millis)
@@ -243,8 +248,8 @@ mod tests {
         assert_eq!(tracker.key_down(key, at(250)), Action::DoubleTap);
         tracker.set_hands_free(true);
         assert_eq!(tracker.key_up(key, at(320)), Action::None);
-        assert_eq!(tracker.key_down(Key::KeyA, at(400)), Action::None);
-        assert_eq!(tracker.key_up(Key::KeyA, at(450)), Action::None);
+        assert_eq!(tracker.key_down(LETTER, at(400)), Action::None);
+        assert_eq!(tracker.key_up(LETTER, at(450)), Action::None);
         assert_eq!(tracker.key_down(key, at(5_000)), Action::StopHandsFree);
     }
 
@@ -286,8 +291,8 @@ mod tests {
     fn a_letter_during_the_hold_makes_it_a_shortcut() {
         let mut tracker = tracker();
         assert_eq!(tracker.key_down(Key::ControlRight, at(0)), Action::Press);
-        assert_eq!(tracker.key_down(Key::KeyC, at(50)), Action::AbortShortcut);
-        assert_eq!(tracker.key_up(Key::KeyC, at(60)), Action::None);
+        assert_eq!(tracker.key_down(LETTER, at(50)), Action::AbortShortcut);
+        assert_eq!(tracker.key_up(LETTER, at(60)), Action::None);
         assert_eq!(tracker.key_up(Key::ControlRight, at(100)), Action::None);
     }
 
@@ -297,8 +302,8 @@ mod tests {
     fn a_letter_after_a_long_hold_does_not_interrupt_the_dictation() {
         let mut tracker = tracker();
         assert_eq!(tracker.key_down(Key::ControlRight, at(0)), Action::Press);
-        assert_eq!(tracker.key_down(Key::KeyC, at(1_000)), Action::None);
-        assert_eq!(tracker.key_up(Key::KeyC, at(1_010)), Action::None);
+        assert_eq!(tracker.key_down(LETTER, at(1_000)), Action::None);
+        assert_eq!(tracker.key_up(LETTER, at(1_010)), Action::None);
         assert_eq!(
             tracker.key_up(Key::ControlRight, at(1_500)),
             Action::Release {
@@ -321,8 +326,8 @@ mod tests {
     #[test]
     fn an_unrelated_key_on_its_own_does_nothing() {
         let mut tracker = tracker();
-        assert_eq!(tracker.key_down(Key::KeyA, at(0)), Action::None);
-        assert_eq!(tracker.key_up(Key::KeyA, at(10)), Action::None);
+        assert_eq!(tracker.key_down(LETTER, at(0)), Action::None);
+        assert_eq!(tracker.key_up(LETTER, at(10)), Action::None);
     }
 
     #[test]
@@ -348,7 +353,7 @@ mod tests {
     fn every_offered_hotkey_is_a_modifier() {
         // A non-modifier would steal a keystroke from the application beneath.
         for hotkey in OFFERED {
-            assert!(is_modifier(hotkey.key()), "{hotkey:?}");
+            assert!(hotkey.key().is_modifier(), "{hotkey:?}");
         }
     }
 

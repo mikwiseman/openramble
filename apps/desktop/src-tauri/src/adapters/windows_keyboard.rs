@@ -1,7 +1,7 @@
 //! Windows low-level keyboard events. Keep audio and UI work off the hook thread.
 
 use super::held_keys::HeldKeys;
-use rdev::Key;
+use super::hotkey::Key;
 use std::cell::RefCell;
 use std::io;
 use std::mem::MaybeUninit;
@@ -43,7 +43,7 @@ fn key(code: u32, scan: u32, flags: u32) -> Key {
         VK_SHIFT => Key::ShiftLeft,
         VK_LWIN => Key::MetaLeft,
         VK_RWIN => Key::MetaRight,
-        _ => Key::Unknown(code),
+        _ => Key::Other(code),
     }
 }
 
@@ -182,6 +182,6 @@ mod tests {
         ] {
             assert_eq!(code(key(vk as u32, 0, 0)), Some(vk));
         }
-        assert_eq!(code(Key::KeyA), None);
+        assert_eq!(code(Key::Other(0x41)), None);
     }
 }
