@@ -100,7 +100,7 @@ object NativeBridge {
     external fun nativeSetActiveThreads(handle: Long, threads: Int)
     external fun nativeTrim(handle: Long)
     external fun nativeHasSpeakerCond(handle: Long): Boolean
-    external fun nativeRecognize(handle: Long, samples: FloatArray): String
+    external fun nativeRecognize(handle: Long, samples: FloatArray, marks: Boolean): String
     external fun nativeRecognizeWithSpeakerCond(
         handle: Long,
         samples: FloatArray,
@@ -286,7 +286,7 @@ internal class RunningWork {
  * keyboard IME; only one recognition runs at a time, and `abort()` can safely
  * interrupt an in-flight run from any thread.
  */
-class SpeechEngine {
+open class SpeechEngine {
     private val mutex = Mutex()
 
     @Volatile
@@ -303,7 +303,7 @@ class SpeechEngine {
     var hasSpeakerCond: Boolean = false
         private set
 
-    val isReady: Boolean
+    open val isReady: Boolean
         get() = handle != 0L
 
     suspend fun open(modelFile: File, threads: Int = 0) = withContext(Dispatchers.Default) {
@@ -363,11 +363,16 @@ class SpeechEngine {
         if (h != 0L) NativeBridge.nativeAbort(h)
     }
 
-    suspend fun recognize(
+    /**
+     * Without [marks], English that comes out bare gets no commas, full stops and capitals. That is for words
+     * that are still being said: another look at every one of them would move the commas about.
+     */
+    open suspend fun recognize(
         samples: FloatArray,
         ownerEmbedding: FloatArray? = null,
         fddt: FloatArray? = null,
         owner: Any? = null,
+        marks: Boolean = true,
     ): RecognizeResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
@@ -386,7 +391,7 @@ class SpeechEngine {
                         fddt ?: FloatArray(0),
                     )
                 } else {
-                    NativeBridge.nativeRecognize(h, samples)
+                    NativeBridge.nativeRecognize(h, samples, marks)
                 }
             } finally {
                 running.end()

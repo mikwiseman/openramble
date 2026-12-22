@@ -1412,7 +1412,7 @@ class DictationController(
                 val snap = recorder.recentSamples(maxSeconds = 18)
                 if (snap.size >= WavFile.SAMPLE_RATE) {
                     NativeBridge.raise(snap, NativeBridge.quietGain(snap))
-                    val res = engine.recognize(snap, owner = previewWork)
+                    val res = engine.recognize(snap, owner = previewWork, marks = false)
                     if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
                         val preview = runCatching { runTextPipeline(res.text, res.words) }
                             .getOrDefault(res.text.trim())

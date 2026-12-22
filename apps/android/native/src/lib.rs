@@ -105,6 +105,7 @@ extern "C" {
     );
     fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
     fn ore_session_trim(session: *mut RawSession);
+    fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_text(session: *const RawSession) -> *const c_char;
     fn ore_word_count(session: *const RawSession) -> c_int;
@@ -807,6 +808,7 @@ fn recognize_with_optional_cond(
     samples: &[f32],
     owner: Option<&[f32]>,
     fddt: Option<&[f32]>,
+    marks: bool,
 ) -> Result<RecognizeResponse, &'static str> {
     struct SpeakerCondReset(*mut RawSession);
     impl Drop for SpeakerCondReset {
@@ -824,6 +826,8 @@ fn recognize_with_optional_cond(
     let _reset = SpeakerCondReset(guard.session);
     unsafe {
         let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
+        // One session does both, so every run says it: words that are still being said go without.
+        ore_session_set_marks(guard.session, c_int::from(marks));
     }
 
     let mut applied_cond = false;
@@ -934,6 +938,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
     _class: JClass,
     handle: jlong,
     samples_array: JFloatArray,
+    marks: jboolean,
 ) -> jstring {
     if handle == 0 {
         let resp = RecognizeResponse {
@@ -967,7 +972,8 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
     }
 
     let engine = unsafe { &*(handle as *const EngineHandle) };
-    let resp = match recognize_with_optional_cond(engine, &samples, None, None) {
+    let resp = match recognize_with_optional_cond(engine, &samples, None, None, marks != JNI_FALSE)
+    {
         Ok(r) => r,
         Err(msg) => {
             throw_runtime(&mut env, msg);
@@ -1045,6 +1051,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
         &samples,
         (owner.len() == ORE_SPEAKER_DIM).then_some(owner.as_slice()),
         (!fddt.is_empty()).then_some(fddt.as_slice()),
+        true,
     ) {
         Ok(r) => r,
         Err(msg) => {
