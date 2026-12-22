@@ -322,7 +322,7 @@ class Score(unittest.TestCase):
 
     def test_never_against_the_teacher_alone(self):
         self.assertEqual(R.score_line(5.0, None, None), "not scored (no independent text yet)")
-        self.assertEqual(R.score_line(None, 7.0, "Other"), "wrong words of 100: 7.0 against Other")
+        self.assertEqual(R.score_line(None, 7.0, "Other"), "7.0 of 100 words differ from Other")
         self.assertEqual(R.score_line(None, None, None), "not scored (no independent text yet)")
         line = R.score_line(5.0, 7.25, "Other")
         self.assertIn("5.0", line)

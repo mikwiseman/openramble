@@ -355,8 +355,9 @@ def wrong(text, reference):
 
 
 def score_line(teacher, other, other_name):
-    """Wrong words of 100. A pupil is never scored against its own teacher alone: without an independent text there is no number at all.
-    A teacher on the server never hears a test-only take, so the independent text may stand alone."""
+    """Words of 100 that differ. The other text has mistakes of its own, so this compares models and does not count mistakes. A pupil is
+    never scored against its own teacher alone: without an independent text there is no number at all. A teacher on the server never hears
+    a test-only take, so the independent text may stand alone."""
     if other is None or not other_name:
         return "not scored (no independent text yet)"
-    return (f"{teacher:.1f} wrong words of 100 against the teacher, " if teacher is not None else "wrong words of 100: ") + f"{other:.1f} against {other_name}"
+    return (f"{teacher:.1f} of 100 words differ from the teacher's text, " if teacher is not None else "") + f"{other:.1f} of 100 words differ from {other_name}"
