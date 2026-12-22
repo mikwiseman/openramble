@@ -602,6 +602,7 @@ struct TakeView: View {
                             _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
                         }
                         .accessibilityLabel("Mark this moment")
+                        .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
                     }
                     ForEach(flags) { flag in
                         let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp

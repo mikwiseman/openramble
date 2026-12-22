@@ -146,6 +146,7 @@ struct GlassCircle: View {
         .buttonStyle(.plain)
         .modifier(FloatingGlassCircleModifier(reduceTransparency: reduceTransparency, highContrast: contrast == .increased))
         .accessibilityLabel(label)
+        .accessibilityInputLabels(caption.map { [Text($0), Text(label)] } ?? [Text(label)])
         .overlay(alignment: .top) {
             if let caption {
                 Text(caption)

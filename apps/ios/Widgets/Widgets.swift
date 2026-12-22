@@ -245,6 +245,7 @@ private struct SmallTake: View {
         let timed = state.stage.needsTheApp || state.stage == .written
         HStack(spacing: 12) {
             StageSign(stage: state.stage, size: 28)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 // A state is one word and stays whole. What went wrong is a
                 // sentence and has the lines of the time as well.
