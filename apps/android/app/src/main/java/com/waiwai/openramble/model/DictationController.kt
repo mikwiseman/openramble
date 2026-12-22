@@ -23,14 +23,17 @@ import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -51,6 +54,7 @@ enum class VoiceLockTeachingFeedback {
     ANOTHER_VOICE,
     SILENCE,
     MICROPHONE_MISSING,
+    NOT_SAVED,
 }
 
 enum class VoiceLockTeachingPhase {
@@ -115,8 +119,7 @@ class DictationController(
     private val _ui = MutableStateFlow(DictationUiState())
     val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
 
-    val voiceLockProfile: StateFlow<VoiceLockProfile?> = voiceLock.profile
-    val voiceLockProfiles: StateFlow<Map<String, VoiceLockProfile>> = voiceLock.profiles
+    val keptVoices: StateFlow<KeptVoices> = voiceLock.kept
     val voiceLockModelReady: Boolean
         get() = voiceLock.isModelReady
     val activeInputDeviceUid: String?
@@ -160,11 +163,12 @@ class DictationController(
     }
 
     /**
-     * Actively teaches Voice Lock on the active microphone without requiring
-     * the speech model. Captures 16 kHz mono frames, diagnoses quiet/noisy/other
-     * voices, and turns Voice Lock on automatically once 12 s are learned.
+     * Actively teaches Voice Lock without requiring the speech model. Captures
+     * 16 kHz mono frames, diagnoses quiet/noisy/other voices, and turns Voice Lock
+     * on automatically once 12 s are learned. A voice that is known already stays
+     * as it is until then.
      */
-    fun startVoiceLockTeaching(fresh: Boolean = false) {
+    fun startVoiceLockTeaching() {
         if (_ui.value.isRecording) return
         teachingJob?.cancel()
         teachingJob = scope.launch {
@@ -189,11 +193,9 @@ class DictationController(
 
             try {
                 val deviceUid = recorder.activeInputDeviceUid
-                if (fresh) {
-                    voiceLock.reset(deviceUid)
-                }
+                val lesson = voiceLock.beginLesson(deviceUid)
+                val teaching = coroutineContext.job
                 val required = VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS
-                var enrolled = voiceLock.profileForDevice(deviceUid)?.enrolledSeconds ?: 0.0
                 var promptIndex = 0
                 var feedback: VoiceLockTeachingFeedback? = null
                 var lastVoicedMs = System.currentTimeMillis()
@@ -201,7 +203,7 @@ class DictationController(
 
                 _teaching.value = VoiceLockTeachingUiState(
                     phase = VoiceLockTeachingPhase.LISTENING,
-                    enrolledSeconds = enrolled.coerceAtMost(required),
+                    enrolledSeconds = lesson.seconds.coerceAtMost(required),
                     requiredSeconds = required,
                     level = 0f,
                     promptIndex = promptIndex,
@@ -231,7 +233,7 @@ class DictationController(
 
                     _teaching.value = VoiceLockTeachingUiState(
                         phase = VoiceLockTeachingPhase.LISTENING,
-                        enrolledSeconds = enrolled.coerceAtMost(required),
+                        enrolledSeconds = lesson.seconds.coerceAtMost(required),
                         requiredSeconds = required,
                         level = level,
                         promptIndex = promptIndex,
@@ -251,16 +253,18 @@ class DictationController(
                     if (chunk == null || !voiceLock.isModelReady) continue
 
                     val activeUid = recorder.activeInputDeviceUid ?: deviceUid
-                    val result = withContext(Dispatchers.Default) {
-                        voiceLock.enrollTeachingChunk(chunk, activeUid, fresh = false)
+                    // A voice that has been kept is always turned on, even when the page closes just then.
+                    val result = withContext(NonCancellable + Dispatchers.Default) {
+                        voiceLock.teach(lesson, chunk, activeUid, isWanted = { teaching.isActive })
                     }
+                    val known = result is VoiceLockEnrollResult.Accepted && result.profile.isReady
+                    if (known) settings.setVoiceLockEnabled(true)
+                    ensureActive()
                     when (result) {
                         is VoiceLockEnrollResult.Accepted -> {
-                            enrolled = result.profile.enrolledSeconds
                             feedback = null
                             promptIndex = (promptIndex + 1) % 4
-                            if (result.profile.isReady(required)) {
-                                settings.setVoiceLockEnabled(true)
+                            if (known) {
                                 _teaching.value = VoiceLockTeachingUiState(
                                     phase = VoiceLockTeachingPhase.COMPLETED,
                                     enrolledSeconds = required,
@@ -283,6 +287,14 @@ class DictationController(
                                 VoiceLockEnrollmentRejection.ANOTHER_VOICE ->
                                     feedback = VoiceLockTeachingFeedback.ANOTHER_VOICE
                             }
+                        }
+                        VoiceLockEnrollResult.NotSaved -> {
+                            _teaching.value = _teaching.value.copy(
+                                phase = VoiceLockTeachingPhase.IDLE,
+                                level = 0f,
+                                feedback = VoiceLockTeachingFeedback.NOT_SAVED,
+                            )
+                            return@launch
                         }
                     }
                 }
@@ -562,10 +574,8 @@ class DictationController(
 
     private var pausedAudio: Pair<File?, Double>? = null
     private var continuationTargetId: String? = null
-    private var previousRoute: String? = null
-    private var mixedRoutes = false
     private val requiresMatch: Boolean
-        get() = settings.state.value.voiceLockEnabled && voiceLock.hasEnrolledVoice
+        get() = settings.state.value.voiceLockEnabled && voiceLock.knowsVoice
 
     fun dropMomentFlag(label: String? = null): MomentFlag? {
         if (!_ui.value.isRecording) return null
@@ -615,7 +625,6 @@ class DictationController(
         stopMeteringAndPreview()
         liveStream?.cancel()
         liveStream = null
-        previousRoute = recorder.activeInputDeviceUid
         val (file, duration) = recorder.stop()
         pausedAudio = file to duration
         val id = activeTakeId
@@ -657,7 +666,6 @@ class DictationController(
     private fun closeAudio(): Pair<File?, Double> {
         val result = pausedAudio ?: recorder.stop()
         pausedAudio = null
-        previousRoute = null
         return result
     }
 
@@ -692,7 +700,6 @@ class DictationController(
             return false
         }
 
-        mixedRoutes = false
         liveStream = stream
         activeTakeId = id
         recordingForIme = forIme
@@ -737,8 +744,7 @@ class DictationController(
         val targetContinueId = continuationTargetId
         val capturedFlags = _ui.value.activeFlags
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
-            else recorder.activeInputDeviceUid
+        val deviceUid = recorder.activeInputDeviceUid
 
         activeTakeId = null
         continuationTargetId = null
@@ -824,8 +830,7 @@ class DictationController(
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
-            else recorder.activeInputDeviceUid
+        val deviceUid = recorder.activeInputDeviceUid
         activeTakeId = null
         continuationTargetId = null
         recordingForIme = false
@@ -1373,16 +1378,6 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                val route = recorder.activeInputDeviceUid
-                if (route != null && previousRoute != null && previousRoute != route) {
-                    mixedRoutes = true
-                    if (requiresMatch && !recordingForIme) {
-                        pauseRecording()
-                        showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 3000L)
-                        break
-                    }
-                }
-                if (route != null) previousRoute = route
                 _ui.value = _ui.value.copy(
                     elapsedSec = recorder.durationSeconds,
                     level = recorder.level(),

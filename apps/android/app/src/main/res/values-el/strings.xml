@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους.</string>
     <string name="settings_voice_lock_learning">Εκμάθηση της φωνής σας: %1$d από 12 δευτερόλεπτα.</string>
+    <string name="settings_voice_lock_once">Μάθετε στο Ramble τη φωνή σας μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο.</string>
+    <string name="settings_voice_lock_known">Γνωρίζει τη φωνή σας</string>
+    <string name="settings_voice_lock_unreadable">Το Ramble δεν μπορεί να διαβάσει το προφίλ φωνής σας. Μάθετέ του ξανά τη φωνή σας.</string>
     <string name="settings_voice_lock_reset">Διαγραφή προφίλ φωνής</string>
     <string name="settings_voice_lock_reset_title">Διαγραφή του προφίλ φωνής σας;</string>
     <string name="settings_voice_lock_reset_body">Το Voice Lock απενεργοποιείται μέχρι να διδάξετε ξανά το Ramble.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Εκμάθηση ξανά</string>
     <string name="settings_voice_lock_getting_ready">Προετοιμασία Voice Lock…</string>
     <string name="teach_counter">%1$d από 12 δ.</string>
-    <string name="settings_voice_lock_active_mic">Ενεργό. Ακολουθεί τη φωνή σας στο %1$s.</string>
     <string name="teach_phone_mic">Μικρόφωνο τηλεφώνου</string>
     <string name="teach_privacy">Το φωνητικό σας προφίλ είναι περίπου 1 KB. Μένει σε αυτό το τηλέφωνο και μπορείτε να το διαγράψετε στις Ρυθμίσεις.</string>
     <string name="action_download">Λήψη</string>

@@ -197,6 +197,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Izdvaja vaš glas. Isključite ga kad govorite s drugima.</string>
     <string name="settings_voice_lock_learning">Uči vaš glas: %1$d od 12 sekundi.</string>
+    <string name="settings_voice_lock_once">Naučite Ramble svoj glas jednom. Voice Lock ga prepoznaje na svakom mikrofonu.</string>
+    <string name="settings_voice_lock_known">Poznaje vaš glas</string>
+    <string name="settings_voice_lock_unreadable">Ramble ne može pročitati vaš glasovni profil. Ponovno ga naučite svoj glas.</string>
     <string name="settings_voice_lock_reset">Izbriši glasovni profil</string>
     <string name="settings_voice_lock_reset_title">Izbrisati vaš glasovni profil?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock se isključuje dok ponovno ne naučite Ramble svoj glas.</string>
@@ -249,7 +252,6 @@
     <string name="settings_voice_lock_teach_again">Nauči ponovno</string>
     <string name="settings_voice_lock_getting_ready">Priprema Voice Locka…</string>
     <string name="teach_counter">%1$d od 12 s</string>
-    <string name="settings_voice_lock_active_mic">Uključeno. Prati vaš glas na %1$s.</string>
     <string name="teach_phone_mic">Mikrofon telefona</string>
     <string name="teach_privacy">Vaš glasovni profil ima oko 1 KB. Ostaje na ovom telefonu i možete ga izbrisati u Postavkama.</string>
     <string name="action_download">Preuzmi</string>

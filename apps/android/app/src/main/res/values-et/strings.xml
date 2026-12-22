@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Keskendub teie häälele. Koos rääkimiseks lülitage see välja.</string>
     <string name="settings_voice_lock_learning">Õpib su häält: %1$d / 12 sekundit.</string>
+    <string name="settings_voice_lock_once">Õpetage Ramble’ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis.</string>
+    <string name="settings_voice_lock_known">Tunneb teie häält</string>
+    <string name="settings_voice_lock_unreadable">Ramble ei saa teie hääleprofiili lugeda. Õpetage talle oma häält uuesti.</string>
     <string name="settings_voice_lock_reset">Kustuta hääleprofiil</string>
     <string name="settings_voice_lock_reset_title">Kas kustutada su hääleprofiil?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock lülitub välja, kuni õpetad Ramble’ile oma hääle uuesti selgeks.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Õpeta uuesti</string>
     <string name="settings_voice_lock_getting_ready">Voice Locki ettevalmistamine…</string>
     <string name="teach_counter">%1$d / 12 s</string>
-    <string name="settings_voice_lock_active_mic">Sees. Järgib teie häält mikrofoniga %1$s.</string>
     <string name="teach_phone_mic">Telefoni mikrofon</string>
     <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja saate selle Seadetes kustutada.</string>
     <string name="action_download">Laadi alla</string>

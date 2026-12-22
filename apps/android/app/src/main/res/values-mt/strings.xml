@@ -201,6 +201,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien.</string>
     <string name="settings_voice_lock_learning">Qed jitgħallem leħnek: %1$d minn 12-il sekonda.</string>
+    <string name="settings_voice_lock_once">Għallem leħnek lil Ramble darba biss. Voice Lock jagħrfu fuq kull mikrofonu.</string>
+    <string name="settings_voice_lock_known">Jaf leħnek</string>
+    <string name="settings_voice_lock_unreadable">Ramble ma jistax jaqra l-profil tal-leħen tiegħek. Erġa’ għallmu leħnek.</string>
     <string name="settings_voice_lock_reset">Ħassar il-profil tal-leħen</string>
     <string name="settings_voice_lock_reset_title">Tħassar il-profil tal-leħen tiegħek?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock jintefa sakemm terġa’ tgħallem lil Ramble.</string>
@@ -253,7 +256,6 @@
     <string name="settings_voice_lock_teach_again">Erġa’ għallem</string>
     <string name="settings_voice_lock_getting_ready">Qed iħejji Voice Lock…</string>
     <string name="teach_counter">%1$d minn 12 s</string>
-    <string name="settings_voice_lock_active_mic">Mixgħul. Isegwi l-vuċi tiegħek fuq %1$s.</string>
     <string name="teach_phone_mic">Mikrofonu tat-telefown</string>
     <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru fis-Settings.</string>
     <string name="action_download">Niżżel</string>

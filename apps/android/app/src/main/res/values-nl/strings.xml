@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Richt zich op jouw stem. Zet dit uit om samen te praten.</string>
     <string name="settings_voice_lock_learning">Je stem leren: %1$d van 12 seconden.</string>
+    <string name="settings_voice_lock_once">Leer Ramble je stem één keer. Voice Lock herkent die op elke microfoon.</string>
+    <string name="settings_voice_lock_known">Kent je stem</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan je stemprofiel niet lezen. Leer Ramble je stem opnieuw.</string>
     <string name="settings_voice_lock_reset">Stemprofiel verwijderen</string>
     <string name="settings_voice_lock_reset_title">Je stemprofiel verwijderen?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock gaat uit totdat je Ramble je stem opnieuw leert.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Opnieuw leren</string>
     <string name="settings_voice_lock_getting_ready">Voice Lock voorbereiden…</string>
     <string name="teach_counter">%1$d van 12 s</string>
-    <string name="settings_voice_lock_active_mic">Aan. Volgt jouw stem op %1$s.</string>
     <string name="teach_phone_mic">Telefoonmicrofoon</string>
     <string name="teach_privacy">Je stemprofiel is ongeveer 1 KB. Het blijft op deze telefoon staan en je kunt het verwijderen in Instellingen.</string>
     <string name="action_download">Download</string>

@@ -197,6 +197,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem.</string>
     <string name="settings_voice_lock_learning">Mācās jūsu balsi: %1$d no 12 sekundēm.</string>
+    <string name="settings_voice_lock_once">Iemāciet Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā.</string>
+    <string name="settings_voice_lock_known">Pazīst jūsu balsi</string>
+    <string name="settings_voice_lock_unreadable">Ramble nevar nolasīt jūsu balss profilu. Iemāciet tam savu balsi vēlreiz.</string>
     <string name="settings_voice_lock_reset">Dzēst balss profilu</string>
     <string name="settings_voice_lock_reset_title">Vai dzēst jūsu balss profilu?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock izslēgsies, līdz atkal iemācīsiet Ramble savu balsi.</string>
@@ -249,7 +252,6 @@
     <string name="settings_voice_lock_teach_again">Mācīt vēlreiz</string>
     <string name="settings_voice_lock_getting_ready">Sagatavo Voice Lock…</string>
     <string name="teach_counter">%1$d no 12 s</string>
-    <string name="settings_voice_lock_active_mic">Ieslēgts. Seko tavai balsij uz %1$s.</string>
     <string name="teach_phone_mic">Tālruņa mikrofons</string>
     <string name="teach_privacy">Jūsu balss profils ir apmēram 1 KB. Tas paliek šajā tālrunī, un to varat dzēst Iestatījumos.</string>
     <string name="action_download">Lejupielādēt</string>

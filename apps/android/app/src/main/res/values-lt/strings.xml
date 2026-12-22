@@ -199,6 +199,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.</string>
     <string name="settings_voice_lock_learning">Mokosi jūsų balso: %1$d iš 12 sekundžių.</string>
+    <string name="settings_voice_lock_once">Išmokykite Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną.</string>
+    <string name="settings_voice_lock_known">Pažįsta jūsų balsą</string>
+    <string name="settings_voice_lock_unreadable">Ramble negali perskaityti jūsų balso profilio. Išmokykite jį savo balso dar kartą.</string>
     <string name="settings_voice_lock_reset">Ištrinti balso profilį</string>
     <string name="settings_voice_lock_reset_title">Ištrinti jūsų balso profilį?</string>
     <string name="settings_voice_lock_reset_body">„Voice Lock“ išsijungs, kol vėl neišmokysite Ramble savo balso.</string>
@@ -251,7 +254,6 @@
     <string name="settings_voice_lock_teach_again">Mokyti dar kartą</string>
     <string name="settings_voice_lock_getting_ready">Ruošiamas Voice Lock…</string>
     <string name="teach_counter">%1$d iš 12 s</string>
-    <string name="settings_voice_lock_active_mic">Įjungta. Seka tavo balsą per %1$s.</string>
     <string name="teach_phone_mic">Telefono mikrofonas</string>
     <string name="teach_privacy">Jūsų balso profilis užima apie 1 KB. Jis lieka šiame telefone ir jį galite ištrinti Nustatymuose.</string>
     <string name="action_download">Atsisiųsti</string>

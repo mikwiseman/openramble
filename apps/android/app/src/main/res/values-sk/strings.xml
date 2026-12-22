@@ -199,6 +199,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Sústredí sa na váš hlas. Keď hovoríte s ostatnými, vypnite ho.</string>
     <string name="settings_voice_lock_learning">Učí sa váš hlas: %1$d z 12 sekúnd.</string>
+    <string name="settings_voice_lock_once">Hlas naučíte Ramble len raz. Voice Lock ho spozná na každom mikrofóne.</string>
+    <string name="settings_voice_lock_known">Pozná váš hlas</string>
+    <string name="settings_voice_lock_unreadable">Ramble nedokáže prečítať váš hlasový profil. Naučte ho svoj hlas znova.</string>
     <string name="settings_voice_lock_reset">Odstrániť hlasový profil</string>
     <string name="settings_voice_lock_reset_title">Odstrániť váš hlasový profil?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock sa vypne, kým Ramble znova nenaučíte svoj hlas.</string>
@@ -251,7 +254,6 @@
     <string name="settings_voice_lock_teach_again">Naučiť znova</string>
     <string name="settings_voice_lock_getting_ready">Príprava Voice Lock…</string>
     <string name="teach_counter">%1$d z 12 s</string>
-    <string name="settings_voice_lock_active_mic">Zapnuté. Sleduje váš hlas na %1$s.</string>
     <string name="teach_phone_mic">Mikrofón telefónu</string>
     <string name="teach_privacy">Váš hlasový profil má asi 1 KB. Zostáva v tomto telefóne a môžete ho zmazať v Nastaveniach.</string>
     <string name="action_download">Stiahnuť</string>

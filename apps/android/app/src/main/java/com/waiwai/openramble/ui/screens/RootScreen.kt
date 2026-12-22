@@ -46,7 +46,7 @@ sealed interface Screen {
     /** The first run, replayed from Settings. */
     data object Walkthrough : Screen
     data object Language : Screen
-    data class VoiceLockTeaching(val fresh: Boolean, val returnToSettings: Boolean) : Screen
+    data class VoiceLockTeaching(val returnToSettings: Boolean) : Screen
     data object WalkMode : Screen
     data object Stats : Screen
 }
@@ -67,7 +67,7 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Licenses -> "licenses"
             Screen.Walkthrough -> "walkthrough"
             Screen.Language -> "language"
-            is Screen.VoiceLockTeaching -> "teach:${screen.fresh}:${screen.returnToSettings}"
+            is Screen.VoiceLockTeaching -> "teach:${screen.returnToSettings}"
             Screen.WalkMode -> "walk"
             Screen.Stats -> "stats"
         }
@@ -75,13 +75,7 @@ private val ScreenSaver = Saver<Screen, String>(
     restore = { saved ->
         when {
             saved.startsWith("take:") -> Screen.TakeDetail(saved.removePrefix("take:"))
-            saved.startsWith("teach:") -> {
-                val parts = saved.split(":")
-                Screen.VoiceLockTeaching(
-                    fresh = parts.getOrNull(1) == "true",
-                    returnToSettings = parts.getOrNull(2) == "true",
-                )
-            }
+            saved.startsWith("teach:") -> Screen.VoiceLockTeaching(returnToSettings = saved.removePrefix("teach:") == "true")
             saved == "settings" -> Screen.Settings
             saved == "words" -> Screen.Words
             saved == "devices" -> Screen.Devices
@@ -231,7 +225,7 @@ fun RootScreen(
                             onOpenAudioFile = onPickAudioFile,
                             onOpenSettings = { screen = Screen.Settings },
                             onOpenVoiceLockTeaching = {
-                                screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
+                                screen = Screen.VoiceLockTeaching(returnToSettings = false)
                             },
                             onOpenWalkMode = {
                                 // Only this tap starts the recording: the page itself can come back on its own.
@@ -268,16 +262,13 @@ fun RootScreen(
                             onOpenDevices = { screen = Screen.Devices },
                             onOpenLanguage = { screen = Screen.Language },
                             onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
-                            onOpenVoiceLockTeaching = { fresh ->
-                                screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
-                            },
+                            onOpenVoiceLockTeaching = { screen = Screen.VoiceLockTeaching(returnToSettings = true) },
                             onReplayWalkthrough = { screen = Screen.Walkthrough },
                             onOpenLicenses = { screen = Screen.Licenses },
                             onBack = { screen = Screen.Home },
                         )
                         is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
                             dictation = container.dictation,
-                            fresh = current.fresh,
                             speakerDownloading = speakerDownloading,
                             speakerFailure = container.modelSetup.speakerFailure.collectAsState().value,
                             onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },

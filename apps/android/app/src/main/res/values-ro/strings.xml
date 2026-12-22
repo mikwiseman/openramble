@@ -197,6 +197,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții.</string>
     <string name="settings_voice_lock_learning">Îți învață vocea: %1$d din 12 secunde.</string>
+    <string name="settings_voice_lock_once">Învățați-l pe Ramble vocea dvs. o singură dată. Voice Lock o recunoaște la orice microfon.</string>
+    <string name="settings_voice_lock_known">Vă cunoaște vocea</string>
+    <string name="settings_voice_lock_unreadable">Ramble nu poate citi profilul dvs. vocal. Învățați-l din nou vocea dvs.</string>
     <string name="settings_voice_lock_reset">Șterge profilul vocal</string>
     <string name="settings_voice_lock_reset_title">Ștergeți profilul vocal?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock se oprește până când învățați din nou Ramble vocea dvs.</string>
@@ -249,7 +252,6 @@
     <string name="settings_voice_lock_teach_again">Învățați din nou</string>
     <string name="settings_voice_lock_getting_ready">Se pregătește Voice Lock…</string>
     <string name="teach_counter">%1$d din 12 s</string>
-    <string name="settings_voice_lock_active_mic">Pornit. Urmărește vocea dvs. pe %1$s.</string>
     <string name="teach_phone_mic">Microfonul telefonului</string>
     <string name="teach_privacy">Profilul dvs. vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl puteți șterge din Setări.</string>
     <string name="action_download">Descarcă</string>

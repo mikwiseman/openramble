@@ -7,7 +7,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -288,6 +291,9 @@ enum class VoiceLockEnrollmentRejection {
 sealed interface VoiceLockEnrollResult {
     data class Accepted(val profile: VoiceLockProfile) : VoiceLockEnrollResult
     data class Rejected(val reason: VoiceLockEnrollmentRejection) : VoiceLockEnrollResult
+
+    /** The phone could not keep it. What was kept before stays as it was. */
+    data object NotSaved : VoiceLockEnrollResult
 }
 
 /** Pure, deterministic policy for auto-learned pause-only Voice Lock.
@@ -401,7 +407,7 @@ data class VoiceLockGate(
         nowIso8601: String = Instant.now().toString(),
     ): VoiceLockProfile? = when (val res = enrollChecked(profile, embedding, stats, activeDeviceUID, nowIso8601)) {
         is VoiceLockEnrollResult.Accepted -> res.profile
-        is VoiceLockEnrollResult.Rejected -> null
+        else -> null
     }
 
     fun precheckFailOpen(
@@ -834,10 +840,7 @@ private class Radix2FFT(private val size: Int) {
     }
 }
 
-/**
- * Strictly on-device private JSON store for `voice-lock-profile.json`.
- * Never backed up (`allowBackup="false"`) and removable in one tap.
- */
+/** The file, in the shape the other apps write it. */
 @Serializable
 private data class VoiceLockProfileArchive(
     val version: Int = 2,
@@ -845,6 +848,38 @@ private data class VoiceLockProfileArchive(
     val lastUpdatedKey: String? = null,
 )
 
+/** The known voice a take is compared with, on whatever microphone. As `VoiceLockReference.swift`. */
+object VoiceLockReference {
+    const val DEFAULT_DEVICE_KEY = "__default__"
+
+    private val NUMBERED_ROUTE = Regex("""(\d+):\d+:(.*)""")
+
+    /**
+     * One microphone's name. Android numbers its devices anew when the phone starts, so
+     * "15:3:bottom" and "15:21:bottom" are the same one.
+     */
+    fun deviceKey(deviceUID: String?): String {
+        val uid = deviceUID?.takeIf { it.isNotBlank() } ?: return DEFAULT_DEVICE_KEY
+        return NUMBERED_ROUTE.matchEntire(uid)?.let { "${it.groupValues[1]}:${it.groupValues[2]}" } ?: uid
+    }
+
+    /**
+     * The voice taught on this microphone (versions up to 1.9 kept one for each), or else the one
+     * taught last. Null before any voice is known.
+     */
+    fun choose(
+        voices: Map<String, VoiceLockProfile>,
+        activeDeviceUID: String?,
+        requiredSeconds: Double = VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS,
+    ): VoiceLockProfile? =
+        voices[deviceKey(activeDeviceUID)]?.takeIf { it.isReady(requiredSeconds) }
+            ?: voices.values.filter { it.isReady(requiredSeconds) }.maxByOrNull { it.updatedAt }
+}
+
+/**
+ * Strictly on-device private JSON store for `voice-lock-profile.json`.
+ * Never backed up (`allowBackup="false"`) and removable in one tap.
+ */
 class VoiceLockProfileStore(val file: File) {
     private val json = Json {
         prettyPrint = true
@@ -856,186 +891,191 @@ class VoiceLockProfileStore(val file: File) {
             profile.embedding.all { it.isFinite() } &&
             profile.enrolledSeconds.isFinite()
 
-    fun loadAll(): Map<String, VoiceLockProfile> {
-        if (!file.isFile) return emptyMap()
-        val raw = runCatching { file.readText() }.getOrNull() ?: return emptyMap()
-        val archive = runCatching { json.decodeFromString<VoiceLockProfileArchive>(raw) }.getOrNull()
-        if (archive != null && archive.profiles.isNotEmpty()) {
-            return archive.profiles.filterValues(::isValid).entries
-                .sortedBy { it.value.updatedAt }
-                .associate { deviceKey(it.key) to it.value }
-        }
-        val legacy = runCatching { json.decodeFromString<VoiceLockProfile>(raw) }.getOrNull()
-            ?: return emptyMap()
-        if (!isValid(legacy)) return emptyMap()
-        return mapOf(deviceKey(legacy.enrolledDeviceUID) to legacy)
-    }
-
-    fun load(deviceUID: String?): VoiceLockProfile? = loadAll()[deviceKey(deviceUID)]
-
-    fun load(): VoiceLockProfile? {
-        if (!file.isFile) return null
-        val raw = runCatching { file.readText() }.getOrNull() ?: return null
-        val archive = runCatching { json.decodeFromString<VoiceLockProfileArchive>(raw) }.getOrNull()
-        if (archive != null && archive.profiles.isNotEmpty()) {
-            val valid = archive.profiles.filterValues(::isValid)
-            val preferred = archive.lastUpdatedKey?.let { valid[it] }
-            return preferred ?: valid.values.maxByOrNull { it.updatedAt }
-        }
-        val parsed = runCatching { json.decodeFromString<VoiceLockProfile>(raw) }.getOrNull()
-            ?: return null
-        if (!isValid(parsed)) return null
-        return parsed
-    }
-
-    fun save(profile: VoiceLockProfile) {
-        val current = loadAll().toMutableMap()
-        val key = deviceKey(profile.enrolledDeviceUID)
-        current[key] = profile
-        writeArchive(VoiceLockProfileArchive(version = 2, profiles = current, lastUpdatedKey = key))
-    }
-
-    fun clearDevice(deviceUID: String?) {
-        val current = loadAll().toMutableMap()
-        if (current.remove(deviceKey(deviceUID)) == null) return
-        if (current.isEmpty()) {
-            clear()
+    /** Everything that is kept, under the microphone it was heard on. Throws when a file that is there cannot be used. */
+    fun load(): Map<String, VoiceLockProfile> {
+        if (!file.exists()) return emptyMap()
+        val raw = file.readText()
+        val kept = if ("profiles" in json.parseToJsonElement(raw).jsonObject) {
+            json.decodeFromString<VoiceLockProfileArchive>(raw).profiles.values
         } else {
-            val latestKey = current.entries.maxByOrNull { it.value.updatedAt }?.key
-            writeArchive(VoiceLockProfileArchive(version = 2, profiles = current, lastUpdatedKey = latestKey))
+            // The first versions kept a single voice and no list.
+            listOf(json.decodeFromString<VoiceLockProfile>(raw))
+        }
+        val usable = kept.filter(::isValid)
+        if (usable.isEmpty() && kept.isNotEmpty()) throw IOException("no voice in the file can be used")
+        return usable.sortedBy { it.updatedAt }.associateBy { VoiceLockReference.deviceKey(it.enrolledDeviceUID) }
+    }
+
+    /** Puts these voices in the place of all that is kept, in one step. If that fails, the file that was there stays. */
+    fun save(voices: Map<String, VoiceLockProfile>) {
+        val archive = VoiceLockProfileArchive(
+            profiles = voices,
+            lastUpdatedKey = voices.maxByOrNull { it.value.updatedAt }?.key,
+        )
+        val folder = file.absoluteFile.parentFile
+        folder?.mkdirs()
+        val fresh = File(folder, "${file.name}$UNFINISHED${System.nanoTime()}")
+        try {
+            FileOutputStream(fresh).use { out ->
+                out.write(json.encodeToString(archive).toByteArray())
+                out.fd.sync()
+            }
+            if (!fresh.renameTo(file)) throw IOException("the voice could not be put in place")
+        } catch (failure: Throwable) {
+            fresh.delete()
+            throw failure
         }
     }
 
-    private fun writeArchive(archive: VoiceLockProfileArchive) {
-        file.parentFile?.mkdirs()
-        val temp = File(file.parentFile, "${file.name}.tmp.${System.nanoTime()}")
-        temp.writeText(json.encodeToString(archive))
-        if (!temp.renameTo(file)) {
-            file.writeText(temp.readText())
-            temp.delete()
-        }
-    }
-
+    /** Deletes the voice, with whatever a write that was cut off left of it. */
     fun clear() {
-        if (file.exists()) {
-            file.delete()
-        }
+        file.absoluteFile.parentFile?.listFiles { _, name -> name.startsWith(file.name + UNFINISHED) }?.forEach { it.delete() }
+        if (file.exists() && !file.delete()) throw IOException("the voice could not be deleted")
     }
 
-    companion object {
-        const val DEFAULT_DEVICE_KEY = "__default__"
-
-        private val NUMBERED_ROUTE = Regex("""(\d+):\d+:(.*)""")
-
-        /**
-         * One microphone's name. Android numbers its devices anew when the phone starts, so
-         * "15:3:bottom" and "15:21:bottom" are the same one.
-         */
-        fun deviceKey(deviceUID: String?): String {
-            val uid = deviceUID?.takeIf { it.isNotBlank() } ?: return DEFAULT_DEVICE_KEY
-            return NUMBERED_ROUTE.matchEntire(uid)?.let { "${it.groupValues[1]}:${it.groupValues[2]}" } ?: uid
-        }
+    private companion object {
+        const val UNFINISHED = ".tmp."
     }
 }
 
+/** What is kept of the person's voice: one voice taught to the end, or the beginnings of one. */
+data class KeptVoices(
+    val voices: Map<String, VoiceLockProfile> = emptyMap(),
+    /** The file is there and cannot be read. It stays until the voice is taught again or deleted. */
+    val unreadable: Boolean = false,
+) {
+    /** Taught once, a voice counts on every microphone. */
+    val isKnown: Boolean
+        get() = voices.values.any { it.isReady }
+
+    val isEmpty: Boolean
+        get() = voices.isEmpty() && !unreadable
+
+    /** How much of a voice that is not known yet was heard on this microphone, or lately when none has been open. */
+    fun begunSeconds(activeDeviceUID: String?): Double {
+        val begun = if (activeDeviceUID == null) {
+            voices.values.maxByOrNull { it.updatedAt }
+        } else {
+            voices[VoiceLockReference.deviceKey(activeDeviceUID)]
+        }
+        return begun?.enrolledSeconds ?: 0.0
+    }
+}
+
+/** One teaching of the voice, from Start until all of it is known or the page is closed. */
+class VoiceLockLesson internal constructor(
+    /** Something is kept that this voice will replace. It stays as it is until this one is whole. */
+    internal val replaces: Boolean,
+    internal var taught: VoiceLockProfile?,
+) {
+    val seconds: Double
+        get() = taught?.enrolledSeconds ?: 0.0
+}
+
 /**
- * Coordinates Pause-Only Voice Lock enrollment, gating, and per-microphone profiles on Android.
+ * Coordinates Voice Lock teaching and gating on Android. A voice is taught once and compared on every
+ * microphone. A dictation never changes a voice that is known; only teaching does.
  */
 class VoiceLockController(
     private val store: VoiceLockProfileStore,
     private val embedder: VoiceEmbedder,
-    private val gate: VoiceLockGate = VoiceLockGate(),
 ) {
+    private val gate = VoiceLockGate()
     private val lock = Any()
     private var resetGeneration: Long = 0L
 
-    private val _profiles = MutableStateFlow(store.loadAll())
-    val profiles: StateFlow<Map<String, VoiceLockProfile>> = _profiles.asStateFlow()
-
-    private val _profile = MutableStateFlow(store.load())
-    val profile: StateFlow<VoiceLockProfile?> = _profile.asStateFlow()
+    private val _kept = MutableStateFlow(
+        runCatching { KeptVoices(store.load()) }.getOrElse { KeptVoices(unreadable = true) },
+    )
+    val kept: StateFlow<KeptVoices> = _kept.asStateFlow()
 
     val isModelReady: Boolean
         get() = embedder.isAvailable
 
-    val hasEnrolledVoice: Boolean
-        get() = _profiles.value.values.any { it.isReady(gate.requiredEnrolledSeconds) }
-
-    val isProfileReady: Boolean
-        get() = _profile.value?.isReady(gate.requiredEnrolledSeconds) == true
-
-    fun profileForDevice(deviceUID: String?): VoiceLockProfile? {
-        val key = VoiceLockProfileStore.deviceKey(deviceUID)
-        return synchronized(lock) { _profiles.value[key] }
-    }
-
-    fun isProfileReady(activeDeviceUID: String?): Boolean =
-        profileForDevice(activeDeviceUID)?.isReady(gate.requiredEnrolledSeconds) == true
-
-    /** The voice the next dictation goes by. Until a microphone has been open, the one learned last. */
-    fun expectedProfile(activeDeviceUID: String?): VoiceLockProfile? =
-        if (activeDeviceUID == null) _profile.value else profileForDevice(activeDeviceUID)
-
-    fun knowsVoice(activeDeviceUID: String?): Boolean =
-        isModelReady && expectedProfile(activeDeviceUID)?.isReady(gate.requiredEnrolledSeconds) == true
+    val knowsVoice: Boolean
+        get() = _kept.value.isKnown
 
     fun reset() {
         synchronized(lock) {
             resetGeneration++
-            store.clear()
-            _profiles.value = emptyMap()
-            _profile.value = null
-        }
-    }
-
-    fun reset(deviceUID: String?) {
-        synchronized(lock) {
-            resetGeneration++
-            store.clearDevice(deviceUID)
-            val reloaded = store.loadAll()
-            _profiles.value = reloaded
-            _profile.value = store.load()
+            // What could not be deleted still shows in Settings, to be deleted.
+            if (runCatching { store.clear() }.isSuccess) _kept.value = KeptVoices()
         }
     }
 
     /**
-     * Actively enrolls one 16 kHz mono teaching chunk without requiring the
-     * speech model or Voice Lock to be enabled beforehand.
+     * Starts teaching. It goes on where the last one stopped on this microphone, or begins anew when
+     * a voice is known already.
      */
-    fun enrollTeachingChunk(
+    fun beginLesson(activeDeviceUID: String?): VoiceLockLesson {
+        val kept = _kept.value
+        val replaces = kept.unreadable || kept.isKnown
+        return VoiceLockLesson(
+            replaces = replaces,
+            taught = if (replaces) null else kept.voices[VoiceLockReference.deviceKey(activeDeviceUID)],
+        )
+    }
+
+    /**
+     * Adds one 16 kHz mono piece to a lesson, without the speech model or Voice Lock being on. Once
+     * the voice is whole it is the only one that is kept. [isWanted] is asked last, so that a page
+     * that was closed meanwhile changes nothing.
+     */
+    fun teach(
+        lesson: VoiceLockLesson,
         samples16k: FloatArray,
         activeDeviceUID: String?,
-        fresh: Boolean = false,
+        isWanted: () -> Boolean = { true },
     ): VoiceLockEnrollResult {
         if (samples16k.isEmpty() || !embedder.isAvailable) {
             return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
         }
-        if (fresh) {
-            reset(activeDeviceUID)
-        }
         val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
-        val acousticIssue = gate.diagnoseEnrollmentCandidate(stats)
-        if (acousticIssue != null) {
-            return VoiceLockEnrollResult.Rejected(acousticIssue)
-        }
+        gate.diagnoseEnrollmentCandidate(stats)?.let { return VoiceLockEnrollResult.Rejected(it) }
         val embedding = embedder.embed(samples16k)
             ?: return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
-        val key = VoiceLockProfileStore.deviceKey(activeDeviceUID)
         return synchronized(lock) {
-            val existing = _profiles.value[key]
-            val result = gate.enrollChecked(existing, embedding, stats, activeDeviceUID)
+            if (!isWanted()) return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
+            val result = add(lesson.taught, embedding, stats, activeDeviceUID)
             if (result is VoiceLockEnrollResult.Accepted) {
-                runCatching { store.save(result.profile) }
-                    .onSuccess {
-                        val next = _profiles.value.toMutableMap()
-                        next[key] = result.profile
-                        _profiles.value = next
-                        _profile.value = result.profile
-                    }
+                if ((result.profile.isReady || !lesson.replaces) && !keep(result.profile)) {
+                    return VoiceLockEnrollResult.NotSaved
+                }
+                lesson.taught = result.profile
             }
             result
         }
     }
+
+    private fun add(
+        voice: VoiceLockProfile?,
+        embedding: FloatArray,
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+    ): VoiceLockEnrollResult =
+        gate.enrollChecked(
+            profile = voice,
+            embedding = embedding,
+            stats = stats,
+            // The same microphone, under the number it had when the voice was begun.
+            activeDeviceUID = if (heardOn(voice, activeDeviceUID)) voice?.enrolledDeviceUID else activeDeviceUID,
+        )
+
+    /**
+     * A voice that is taught to the end is the only one. Until then its beginning is kept beside
+     * whatever else there is. False when it could not be saved: then nothing has changed.
+     */
+    private fun keep(voice: VoiceLockProfile): Boolean {
+        val own = mapOf(VoiceLockReference.deviceKey(voice.enrolledDeviceUID) to voice)
+        val voices = if (voice.isReady) own else _kept.value.voices + own
+        if (runCatching { store.save(voices) }.isFailure) return false
+        _kept.value = KeptVoices(voices)
+        return true
+    }
+
+    private fun heardOn(voice: VoiceLockProfile?, activeDeviceUID: String?): Boolean =
+        voice != null &&
+            VoiceLockReference.deviceKey(voice.enrolledDeviceUID) == VoiceLockReference.deviceKey(activeDeviceUID)
 
     fun close() {
         (embedder as? AutoCloseable)?.close()
@@ -1058,59 +1098,37 @@ class VoiceLockController(
             return PrecheckOutcome.FailOpen(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
         }
 
-        val key = VoiceLockProfileStore.deviceKey(activeDeviceUID)
-        val (currentProfile, hadOtherDeviceProfile, generation) = synchronized(lock) {
-            val map = _profiles.value
-            Triple(map[key], map.isNotEmpty() && !map.containsKey(key), resetGeneration)
-        }
+        val (kept, generation) = synchronized(lock) { _kept.value to resetGeneration }
         val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
-
-        val failOpenReason = if (currentProfile == null && hadOtherDeviceProfile) {
-            VoiceLockKeepReason.MICROPHONE_CHANGED
-        } else {
-            gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
-        }
-        if (failOpenReason != null) {
-            if (!hasEnrolledVoice && (failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
-                    failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
-                gate.isCleanEnrollmentCandidate(stats)
-            ) {
-                val embedding = embedder.embed(samples16k)
-                if (embedding != null) {
-                    synchronized(lock) {
-                        if (resetGeneration == generation) {
-                            val existingForDevice = _profiles.value[key]
-                            val updated = gate.enroll(
-                                profile = existingForDevice,
-                                embedding = embedding,
-                                stats = stats,
-                                activeDeviceUID = activeDeviceUID,
-                            )
-                            if (updated != null) {
-                                runCatching { store.save(updated) }
-                                    .onSuccess {
-                                        val nextMap = _profiles.value.toMutableMap()
-                                        nextMap[key] = updated
-                                        _profiles.value = nextMap
-                                        _profile.value = updated
-                                    }
-                            }
-                        }
-                    }
-                }
+        val voice = VoiceLockReference.choose(kept.voices, activeDeviceUID)
+        if (voice == null) {
+            // No voice is known yet: the first clean takes teach it. A file that cannot be read may
+            // hold the voice, so nobody else's may take its place unasked.
+            if (!kept.unreadable && gate.isCleanEnrollmentCandidate(stats)) {
+                learn(samples16k, stats, activeDeviceUID, generation)
             }
-            return PrecheckOutcome.FailOpen(failOpenReason)
+            return PrecheckOutcome.FailOpen(VoiceLockKeepReason.PROFILE_NOT_READY)
         }
+        // The voice is compared on the terms of the microphone that taught it.
+        val failOpenReason = gate.precheckFailOpen(stats, voice.enrolledDeviceUID, voice)
+            ?: return PrecheckOutcome.Ready(profile = voice, stats = stats)
+        return PrecheckOutcome.FailOpen(failOpenReason)
+    }
 
-        val enrolled = currentProfile
-            ?: return PrecheckOutcome.FailOpen(VoiceLockKeepReason.PROFILE_NOT_READY)
-        return PrecheckOutcome.Ready(profile = enrolled, stats = stats)
+    /** Adds a clean take to a voice that is not known yet. */
+    private fun learn(samples16k: FloatArray, stats: VoiceLockAudioStats, activeDeviceUID: String?, generation: Long) {
+        val embedding = embedder.embed(samples16k) ?: return
+        synchronized(lock) {
+            if (resetGeneration != generation || knowsVoice) return
+            val begun = _kept.value.voices[VoiceLockReference.deviceKey(activeDeviceUID)]
+            val result = add(begun, embedding, stats, activeDeviceUID)
+            if (result is VoiceLockEnrollResult.Accepted) keep(result.profile)
+        }
     }
 
     /**
      * Evaluates one recognized take at 16 kHz mono PCM without altering audio.
-     * Enrolls clean solo speech when below 12 s (or learns a separate profile
-     * for a new microphone without erasing previously learned microphones).
+     * While no voice is known, clean solo speech teaches it.
      */
     fun evaluateAndMaybeEnroll(
         enabled: Boolean,
@@ -1126,16 +1144,17 @@ class VoiceLockController(
             stats = ready.stats,
             wholeSimilarity = similarity?.whole,
             maxSubWindowSimilarity = similarity?.maxSubWindow,
-            activeDeviceUID = activeDeviceUID,
+            activeDeviceUID = ready.profile.enrolledDeviceUID,
             profile = ready.profile,
         )
     }
 
     /**
      * Computes in-encoder Target-Speaker conditioning inputs (`emb256` +
-     * row-major `[T * 4]` 80 ms FDDT features) when Voice Lock is enabled, the
-     * profile is ready on `activeDeviceUID`, and speaker weights are available.
-     * Returns `null` with zero work when disabled, unenrolled, or on a new mic.
+     * row-major `[T * 4]` 80 ms FDDT features) when Voice Lock is enabled, speaker
+     * weights are available, and the voice was taught on this very microphone.
+     * On any other it returns `null` with zero work, as on the Mac: the words are
+     * compared with the voice after they are written.
      */
     fun prepareSpeakerConditioning(
         enabled: Boolean,
@@ -1143,22 +1162,18 @@ class VoiceLockController(
         activeDeviceUID: String?,
     ): Pair<FloatArray, FloatArray>? {
         if (!enabled || samples16k.isEmpty() || !embedder.isAvailable) return null
-        val currentProfile = profileForDevice(activeDeviceUID) ?: return null
-        if (!currentProfile.isReady(gate.requiredEnrolledSeconds) ||
-            currentProfile.enrolledDeviceUID != activeDeviceUID
-        ) {
-            return null
-        }
-        val voiceprint = VoiceLockMath.l2Normalize(currentProfile.embedding.toFloatArray()) ?: return null
+        val voice = VoiceLockReference.choose(_kept.value.voices, activeDeviceUID)
+        if (voice == null || !heardOn(voice, activeDeviceUID)) return null
+        val voiceprint = VoiceLockMath.l2Normalize(voice.embedding.toFloatArray()) ?: return null
         val fddt = embedder.buildFddt(samples16k, voiceprint) ?: return null
         return voiceprint to fddt
     }
 
     /**
      * Evaluates timed words from one recognized take using single-pass dense
-     * speaker scanning + 2-state Viterbi filtering, enrolling clean solo takes
-     * when below 12 s (or after a microphone switch) and falling back cleanly
-     * to whole-take gating when word timings or dense scan curves are absent.
+     * speaker scanning + 2-state Viterbi filtering, learning from clean solo takes
+     * while no voice is known and falling back cleanly to whole-take gating when
+     * word timings or dense scan curves are absent.
      * Guarantees byte-identical `PassThrough` when disabled or unenrolled.
      */
     fun filterWordsAndMaybeEnroll(
@@ -1180,7 +1195,7 @@ class VoiceLockController(
                 return gate.viterbiFilterWords(
                     enabled = true,
                     stats = ready.stats,
-                    activeDeviceUID = activeDeviceUID,
+                    activeDeviceUID = ready.profile.enrolledDeviceUID,
                     profile = ready.profile,
                     words = words,
                     wholeSimilarity = scanned.wholeSimilarity,
@@ -1196,7 +1211,7 @@ class VoiceLockController(
                 stats = ready.stats,
                 wholeSimilarity = similarity?.whole,
                 maxSubWindowSimilarity = similarity?.maxSubWindow,
-                activeDeviceUID = activeDeviceUID,
+                activeDeviceUID = ready.profile.enrolledDeviceUID,
                 profile = ready.profile,
             )
         ) {
