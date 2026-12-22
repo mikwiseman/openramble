@@ -325,9 +325,14 @@ pub struct Dictation {
 
 impl Dictation {
     pub fn new() -> Option<Self> {
+        Self::open(support_root()?, models_root()?)
+    }
+
+    /// Read what is there. A second copy of Ramble gets this far before it
+    /// finds the first and leaves, so nothing is changed: see `settle`.
+    fn open(root: PathBuf, models: PathBuf) -> Option<Self> {
         let manifest = Manifest::parse(SHIPPING_MANIFEST).ok()?;
         let speaker_manifest = Manifest::parse(SPEAKER_MANIFEST).ok()?;
-        let models = models_root()?;
         let previous_store = if cfg!(target_os = "macos") {
             None
         } else {
@@ -337,11 +342,6 @@ impl Dictation {
         };
         let store = ModelStore::new(manifest, models.clone());
         let speaker_store = ModelStore::new(speaker_manifest, models.clone());
-        // Anything an interrupted install left behind is settled before the
-        // person is shown a state.
-        let _ = store.recover_interrupted_promotion();
-        let _ = speaker_store.recover_interrupted_promotion();
-        let root = support_root()?;
         let voice_lock = Arc::new(VoiceLockService::open(&root, &models));
         let preferences = Arc::new(crate::preferences::PreferencesStore::open(&root));
         let roadmap = Arc::new(RoadmapService::open(&root));
@@ -375,15 +375,22 @@ impl Dictation {
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
         };
-        let is_empty = dictation.history.entries().is_ok_and(|rows| rows.is_empty());
-        let _ = dictation.preferences.mend(is_empty);
-        let _ = dictation.history.mend();
-        let _ = dictation.apply_retention();
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
         dictation.reload_pipeline();
-        dictation.retire_previous_model();
         Some(dictation)
+    }
+
+    /// Put in order what the last run left, once this is the only copy of
+    /// Ramble that runs, and before the person is shown a state.
+    pub fn settle(&self) {
+        let _ = self.store.recover_interrupted_promotion();
+        let _ = self.speaker_store.recover_interrupted_promotion();
+        let is_empty = self.listed().is_empty() && self.history.entries().is_ok();
+        let _ = self.preferences.mend(is_empty);
+        let _ = self.history.mend();
+        let _ = self.apply_retention();
+        self.retire_previous_model();
     }
 
     /// A dictation service that touches no clipboard and no keyboard, and has
@@ -2490,6 +2497,22 @@ pub(crate) mod tests {
         files.open(16_000).unwrap().send(sound.to_vec()).unwrap();
         files.settle();
         files
+    }
+
+    /// A second copy of Ramble reads the same files, finds the first one and
+    /// leaves. It must not delete or mend anything under the first one's hands.
+    #[test]
+    fn a_second_copy_changes_nothing_before_it_knows_that_it_is_alone() {
+        let root = fresh_root("second-copy");
+        let first = dictation_keeping_history_in(root.join("History"), &root);
+        remember(&first, "Ship it Friday.", &[0.1; 1_600]);
+        keep_nothing(&first);
+
+        let second = Dictation::open(root.clone(), root.join("Models")).unwrap();
+        assert_eq!(second.history().load().len(), 1);
+        second.settle();
+        assert!(second.history().load().is_empty());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// The settings cannot be read, and they may say Never: nothing is stored,

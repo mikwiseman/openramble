@@ -679,7 +679,7 @@ mod tests {
     /// spoken commands. Each is what the app's own text pipeline does.
     #[test]
     fn the_examples_are_what_the_app_really_writes() {
-        // As `Dictation::new` builds it.
+        // As `Dictation::open` builds it.
         let pipeline = ramble_text::pipeline::TextPipeline::with_replacements(
             ramble_text::starter::developer(),
         );

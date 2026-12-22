@@ -276,6 +276,8 @@ pub fn run() {
             commands::shape_ramble,
         ])
         .setup(move |app| {
+            // Here, because a second copy has left by now.
+            for_setup.settle();
             let (status_line, copy_last_line, meeting_line, open_line, leave) = {
                 let words = app.state::<l10n::Words>();
                 let vl = commands::current_voice_lock_status(&for_setup);
