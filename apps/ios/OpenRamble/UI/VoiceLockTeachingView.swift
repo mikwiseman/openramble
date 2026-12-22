@@ -165,7 +165,7 @@ struct VoiceLockTeachingView: View {
 
                     VStack(spacing: 12) {
                         ProgressView(value: progress)
-                            .tint(Bauspiel.Palette.live)
+                            .tint(isListening ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
                             .accessibilityLabel("Voice Lock")
                         Text("\(min(12, Int(enrolledSeconds))) of 12 s")
                             .monospacedDigit()
@@ -224,7 +224,12 @@ struct VoiceLockTeachingView: View {
                     Text("Getting Voice Lock ready…")
                         .typeset(Bauspiel.Typography.note)
                 } else {
-                    Button("Download") { diarization.download() }
+                    if case let .failed(reason) = diarization.phase {
+                        Text(verbatim: reason)
+                            .typeset(Bauspiel.Typography.note)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Download · \(DownloadPace.size(diarization.byteCount))") { diarization.download() }
                         .buttonStyle(.ink)
                 }
             case .checking, .downloading, .verifying, .removing:
