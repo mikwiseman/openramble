@@ -1113,7 +1113,6 @@
 "Another language" = "Muu kieli";
 "App language" = "Käyttöliittymän kieli";
 "Apps and editing by voice" = "Sovellukset ja äänimuokkaus";
-"Better with files that mix languages." = "Sujuvammat sekakieliset tiedostot";
 "Cancel dictation" = "Kumoa sanelu";
 "Cancel download" = "Kumoa lataus";
 "Check now" = "Tarkista nyt";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Näppäimistöasetukset…";
 "Let Ramble type for you" = "Anna Ramblen kirjoittaa puolestasi";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Antaa Ramblen tallentaa puhelun muut osallistujat. Käytössä vain tallennuksen aikana.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Siistimmät meluisat tauot, parempi venäjä ja sujuvammat sekakieliset tiedostot (%@ Mt). Latautuu taustalla, kun nykyinen malli jatkaa sanelua.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Tarkempi meluisissa tiloissa (%@ Mt). Latautuu taustalla, kun nykyinen malli jatkaa sanelua.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Siirrä Ramble ensin Apit-kansioon: muuten linkki osoittaisi paikkaan, joka katoaa.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Ei tiliä, ei analytiikkaa, ei pilveä. Raportit sisältävät vain teknisiä tapahtumia, ei koskaan puhettasi, ja ne lähetetään vain jos sinä lähetät ne.";
 "No dictations yet" = "Ei vielä saneluja";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Päätteet lähettävät aina, kun lopetat sanoihin ”Send it”. Ota muita appeja käyttöön tässä. Keskellä lausetta se on tavallista tekstiä.";
 "Licenses" = "Lisenssit";
 "More accurate in noisy rooms." = "Tarkempi meluisissa tiloissa.";
-"Stronger recognition in Russian." = "Tunnistaa venäjää paremmin.";
 "Click to hear and fix this word" = "Kuuntele ja korjaa tämä sana klikkaamalla";
 "Click to fix this word" = "Korjaa tämä sana klikkaamalla";
 "Hear this word" = "Kuuntele tämä sana";

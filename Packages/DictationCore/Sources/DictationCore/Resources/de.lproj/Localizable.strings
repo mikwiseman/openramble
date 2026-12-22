@@ -1113,7 +1113,6 @@
 "Another language" = "Andere Sprache";
 "App language" = "Sprache der App";
 "Apps and editing by voice" = "Apps und Bearbeiten per Stimme";
-"Better with files that mix languages." = "Bessere gemischte Dateien";
 "Cancel dictation" = "Diktat abbrechen";
 "Cancel download" = "Download abbrechen";
 "Check now" = "Jetzt prüfen";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Tastatureinstellungen …";
 "Let Ramble type for you" = "Lass Ramble für dich tippen";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Damit kann Ramble die anderen in einem Anruf aufnehmen. Wird nur während einer Aufnahme genutzt.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Sauberere Pausen bei Lärm, stärkeres Russisch und bessere gemischte Dateien (%@ MB). Wird im Hintergrund geladen, während du mit dem aktuellen Modell weiter diktierst.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Genauer in lauten Räumen (%@ MB). Wird im Hintergrund geladen, während du mit dem aktuellen Modell weiter diktierst.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Bewege Ramble zuerst in den Ordner „Programme“. Sonst würde der Link auf einen Ort zeigen, der verschwindet.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Kein Konto, keine Analyse, keine Cloud. Berichte enthalten nur technische Ereignisse, niemals deine Sprache, und werden nur von dir gesendet.";
 "No dictations yet" = "Noch keine Diktate";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals senden immer, wenn du mit „Send it“ endest. Schalte hier weitere Apps ein. Mitten im Satz bleibt es normaler Text.";
 "Licenses" = "Lizenzen";
 "More accurate in noisy rooms." = "Genauer in lauten Räumen.";
-"Stronger recognition in Russian." = "Bessere Erkennung für Russisch.";
 "Click to hear and fix this word" = "Klicke, um dieses Wort zu hören und zu korrigieren";
 "Click to fix this word" = "Klicke, um dieses Wort zu korrigieren";
 "Hear this word" = "Dieses Wort anhören";

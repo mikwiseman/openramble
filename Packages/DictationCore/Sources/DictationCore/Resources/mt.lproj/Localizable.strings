@@ -1113,7 +1113,6 @@
 "Another language" = "Lingwa oħra";
 "App language" = "Lingwa tal-interfaċċja";
 "Apps and editing by voice" = "Apps u editjar bil-vuċi";
-"Better with files that mix languages." = "Fajls imħallta aħjar";
 "Cancel dictation" = "Ikkanċella d-dettatura";
 "Cancel download" = "Ikkanċella t-tniżżil";
 "Check now" = "Iċċekkja issa";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Issettjar tat-tastiera…";
 "Let Ramble type for you" = "Ħalli lil Ramble jikteb għalik";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Iħalli lil Ramble jirreġistra lill-persuni l-oħra f'sejħa. Jintuża biss waqt li tkun qed tirreġistra.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Pawżi bl-istorbju aktar nodfa, Russu aħjar u fajls imħallta aħjar (%@ MB). Jitniżżel fl-isfond waqt li tibqa' tiddetta bil-mudell kurrenti.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Aktar preċiż fi kmamar storbjużi (%@ MB). Jitniżżel fl-isfond waqt li tibqa' tiddetta bil-mudell kurrenti.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "L-ewwel mexxi Ramble fil-folder Applications: inkella l-link jipponta lejn post li jisparixxi.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "L-ebda kont, l-ebda analitika, l-ebda sħaba. Ir-rapporti jżommu avvenimenti tekniċi biss, qatt id-diskors tiegħek, u jintbagħtu biss jekk tibgħathom int.";
 "No dictations yet" = "Għad m’hemmx dettati";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "It-terminals dejjem jibagħtu meta tispiċċa b'“Send it”. Ixgħel apps oħra hawn. F'nofs sentenza jibqa' test normali.";
 "Licenses" = "Liċenzji";
 "More accurate in noisy rooms." = "Aktar preċiż fi kmamar storbjużi.";
-"Stronger recognition in Russian." = "Rikonoxximent aħjar tar-Russu.";
 "Click to hear and fix this word" = "Ikklikkja biex tisma' u tikkoreġi din il-kelma";
 "Click to fix this word" = "Ikklikkja biex tikkoreġi din il-kelma";
 "Hear this word" = "Isma' din il-kelma";

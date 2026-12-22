@@ -1113,7 +1113,6 @@
 "Another language" = "Iný jazyk";
 "App language" = "Jazyk rozhrania";
 "Apps and editing by voice" = "Aplikácie a úpravy hlasom";
-"Better with files that mix languages." = "Plynulejšie zmiešané súbory";
 "Cancel dictation" = "Zrušiť diktovanie";
 "Cancel download" = "Zrušiť sťahovanie";
 "Check now" = "Skontrolovať teraz";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Nastavenia klávesnice…";
 "Let Ramble type for you" = "Nechajte Ramble písať za vás";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Umožní Ramble nahrávať ostatných účastníkov hovoru. Používa sa len počas nahrávania.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Čistejšie pauzy v hluku, lepšia ruština a plynulejšie zmiešané súbory (%@ MB). Stiahne sa na pozadí, kým diktujete s aktuálnym modelom.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Presnejšie v hlučných miestnostiach (%@ MB). Stiahne sa na pozadí, kým diktujete s aktuálnym modelom.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Najprv presuňte Ramble do priečinka Aplikácie: odkaz by inak smeroval na miesto, ktoré zmizne.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Žiadny účet, žiadna analytika, žiadny cloud. Správy obsahujú len technické udalosti, nikdy vašu reč, a odošlú sa len ak ich pošlete vy.";
 "No dictations yet" = "Zatiaľ žiadne diktovania";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminály odošlú text vždy, keď skončíte slovami „Send it“. Ďalšie aplikácie zapnete tu. Uprostred vety to zostane bežný text.";
 "Licenses" = "Licencie";
 "More accurate in noisy rooms." = "Presnejšie v hlučných miestnostiach.";
-"Stronger recognition in Russian." = "Lepšie rozpoznávanie ruštiny.";
 "Click to hear and fix this word" = "Kliknutím si slovo vypočujete a opravíte";
 "Click to fix this word" = "Kliknutím slovo opravíte";
 "Hear this word" = "Vypočuť toto slovo";

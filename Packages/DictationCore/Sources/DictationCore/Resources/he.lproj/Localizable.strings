@@ -1113,7 +1113,6 @@
 "Another language" = "שפה אחרת";
 "App language" = "שפת הממשק";
 "Apps and editing by voice" = "אפליקציות ועריכה בקול";
-"Better with files that mix languages." = "קבצים מעורבים חלקים יותר";
 "Cancel dictation" = "ביטול ההכתבה";
 "Cancel download" = "ביטול ההורדה";
 "Check now" = "בדיקה עכשיו";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "הגדרות מקלדת…";
 "Let Ramble type for you" = "אפשר ל-Ramble להקליד עבורך";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "מאפשר ל-Ramble להקליט את המשתתפים האחרים בשיחה. בשימוש רק בזמן הקלטה.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "הפסקות רועשות נקיות יותר, רוסית טובה יותר וקבצים מעורבים חלקים יותר (%@ מ״ב). ההורדה מתבצעת ברקע, והמודל הנוכחי ממשיך לעבוד.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "מדויק יותר בחדרים רועשים (%@ מ״ב). ההורדה מתבצעת ברקע, והמודל הנוכחי ממשיך לעבוד.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "יש להעביר קודם את Ramble לתיקייה ״יישומים״: אחרת הקישור יפנה למיקום שייעלם.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "ללא חשבון, ללא אנליטיקה, ללא ענן. דוחות כוללים רק אירועים טכניים, אף פעם לא את הדיבור שלך, ונשלחים רק אם אתה שולח אותם.";
 "No dictations yet" = "אין עדיין הכתבות";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "בטרמינלים הטקסט נשלח תמיד כשמסיימים ב״Send it״. כאן אפשר להפעיל יישומים נוספים. באמצע משפט זה נשאר טקסט רגיל.";
 "Licenses" = "רישיונות";
 "More accurate in noisy rooms." = "מדויק יותר בחדרים רועשים.";
-"Stronger recognition in Russian." = "זיהוי טוב יותר של רוסית.";
 "Click to hear and fix this word" = "לחיצה להשמעת המילה ולתיקונה";
 "Click to fix this word" = "לחיצה לתיקון המילה";
 "Hear this word" = "השמעת המילה";

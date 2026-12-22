@@ -1113,7 +1113,6 @@
 "Another language" = "Másik nyelv";
 "App language" = "A felület nyelve";
 "Apps and editing by voice" = "Appok és hangalapú szerkesztés";
-"Better with files that mix languages." = "Jobb vegyes felvételek";
 "Cancel dictation" = "Diktálás megszakítása";
 "Cancel download" = "Letöltés megszakítása";
 "Check now" = "Ellenőrzés most";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Billentyűzet-beállítások…";
 "Let Ramble type for you" = "Engedje, hogy a Ramble gépeljen Ön helyett";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Lehetővé teszi, hogy a Ramble rögzítse a hívás többi résztvevőjét. Csak felvétel közben aktív.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Tisztább zajos szünetek, jobb orosz felismerés és jobb vegyes felvételek (%@ MB). A háttérben töltődik le, miközben a jelenlegi modellel tovább diktálhat.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Pontosabb zajos helyeken (%@ MB). A háttérben töltődik le, miközben a jelenlegi modellel tovább diktálhat.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Előbb helyezze át a Ramble-t az Alkalmazások mappába: a hivatkozás különben egy eltűnő helyre mutatna.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Nincs fiók, nincs analitika, nincs felhő. A jelentések csak technikai eseményeket tartalmaznak, soha nem a beszédedet, és csak akkor mennek el, ha elküldöd őket.";
 "No dictations yet" = "Még nincsenek diktálások";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "A terminálok mindig elküldik a szöveget, ha a „Send it” szavakkal zárja. Itt kapcsolhat be más appokat. Mondat közben egyszerű szöveg marad.";
 "Licenses" = "Licencek";
 "More accurate in noisy rooms." = "Pontosabb zajos helyeken.";
-"Stronger recognition in Russian." = "Jobb orosz nyelvű felismerés.";
 "Click to hear and fix this word" = "Kattintson a szó meghallgatásához és javításához";
 "Click to fix this word" = "Kattintson a szó javításához";
 "Hear this word" = "A szó meghallgatása";

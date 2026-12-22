@@ -1113,7 +1113,6 @@
 "Another language" = "Muu keel";
 "App language" = "Liidese keel";
 "Apps and editing by voice" = "Rakendused ja häälega muutmine";
-"Better with files that mix languages." = "Sujuvamad segakeelsed failid";
 "Cancel dictation" = "Tühista dikteerimine";
 "Cancel download" = "Tühista allalaadimine";
 "Check now" = "Kontrolli kohe";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Klaviatuuri seaded…";
 "Let Ramble type for you" = "Lubage Ramble’il enda eest kirjutada";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Võimaldab Ramble'il salvestada kõne teisi osalejaid. Kasutatakse ainult salvestamise ajal.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Puhtamad mürarikkad pausid, parem vene keel ja sujuvamad segakeelsed failid (%@ MB). Laaditakse taustal alla, praegune mudel dikteerib samal ajal edasi.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Täpsem lärmakates ruumides (%@ MB). Laaditakse taustal alla, praegune mudel dikteerib samal ajal edasi.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Teisaldage Ramble esmalt kausta „Applications“: muidu viitaks link asukohale, mis kaob.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Pole kontot, analüütikat ega pilve. Aruanded sisaldavad ainult tehnilisi sündmusi, mitte kunagi teie kõnet, ja saadetakse ainult siis, kui teie need saadate.";
 "No dictations yet" = "Dikteerimisi pole veel";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminalid saadavad alati, kui lõpetate sõnadega „Send it“. Teised rakendused saab sisse lülitada siin. Lause keskel jääb see tavaliseks tekstiks.";
 "Licenses" = "Litsentsid";
 "More accurate in noisy rooms." = "Täpsem lärmakates ruumides.";
-"Stronger recognition in Russian." = "Parem vene keele tuvastus.";
 "Click to hear and fix this word" = "Klõpsake selle sõna kuulamiseks ja parandamiseks";
 "Click to fix this word" = "Klõpsake selle sõna parandamiseks";
 "Hear this word" = "Kuula seda sõna";

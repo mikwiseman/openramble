@@ -1113,7 +1113,6 @@
 "Another language" = "Друг език";
 "App language" = "Език на интерфейса";
 "Apps and editing by voice" = "Приложения и гласово редактиране";
-"Better with files that mix languages." = "По-гладко при смесени файлове";
 "Cancel dictation" = "Отмяна на диктовката";
 "Cancel download" = "Отмяна на изтеглянето";
 "Check now" = "Проверка сега";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Настройки на клавиатурата…";
 "Let Ramble type for you" = "Позволете на Ramble да пише вместо вас";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Позволява на Ramble да записва другите хора в разговора. Използва се само докато записвате.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "По-чисти паузи при шум, по-добър руски и по-гладко при смесени файлове (%@ МБ). Изтегля се на заден план, докато диктувате със сегашния модел.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "По-точно в шумни помещения (%@ МБ). Изтегля се на заден план, докато диктувате със сегашния модел.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Първо преместете Ramble в „Applications“: иначе връзката ще сочи място, което ще изчезне.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Без акаунт, аналитика или облак. Отчетите съдържат само технически събития, никога речта ви, и се изпращат само ако ги изпратите вие.";
 "No dictations yet" = "Все още няма диктовки";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Терминалите винаги изпращат, ако завършите с „Send it“. Включете други приложения тук. В средата на изречение остава обикновен текст.";
 "Licenses" = "Лицензи";
 "More accurate in noisy rooms." = "По-точно в шумни помещения.";
-"Stronger recognition in Russian." = "По-добро разпознаване на руски.";
 "Click to hear and fix this word" = "Щракнете, за да чуете и поправите тази дума";
 "Click to fix this word" = "Щракнете, за да поправите тази дума";
 "Hear this word" = "Чуване на тази дума";

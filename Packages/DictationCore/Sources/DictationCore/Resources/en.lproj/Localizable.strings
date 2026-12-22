@@ -1113,7 +1113,6 @@
 "Another language" = "Another language";
 "App language" = "App language";
 "Apps and editing by voice" = "Apps and editing by voice";
-"Better with files that mix languages." = "Better with files that mix languages.";
 "Cancel dictation" = "Cancel dictation";
 "Cancel download" = "Cancel download";
 "Check now" = "Check now";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Keyboard settings…";
 "Let Ramble type for you" = "Let Ramble type for you";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Lets Ramble record the other people in a call. Used only while you are recording.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Move Ramble to Applications first: the link would point at a location that disappears.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them.";
 "No dictations yet" = "No dictations yet";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text.";
 "Licenses" = "Licenses";
 "More accurate in noisy rooms." = "More accurate in noisy rooms.";
-"Stronger recognition in Russian." = "Stronger recognition in Russian.";
 "Click to hear and fix this word" = "Click to hear and fix this word";
 "Click to fix this word" = "Click to fix this word";
 "Hear this word" = "Hear this word";

@@ -1113,7 +1113,6 @@
 "Another language" = "Annat språk";
 "App language" = "Appens språk";
 "Apps and editing by voice" = "Appar och röstredigering";
-"Better with files that mix languages." = "Smidigare blandade filer";
 "Cancel dictation" = "Avbryt diktering";
 "Cancel download" = "Avbryt hämtning";
 "Check now" = "Sök nu";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Tangentbordsinställningar…";
 "Let Ramble type for you" = "Låt Ramble skriva åt dig";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Låter Ramble spela in de andra i ett samtal. Används bara medan du spelar in.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Renare pauser med bakgrundsljud, bättre ryska och smidigare blandade filer (%@ MB). Hämtas i bakgrunden medan den nuvarande modellen fortsätter att diktera.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Noggrannare i bullriga rum (%@ MB). Hämtas i bakgrunden medan den nuvarande modellen fortsätter att diktera.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Flytta först Ramble till ”Program”: annars pekar länken på en plats som försvinner.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Inget konto, ingen analys, inget moln. Rapporter innehåller bara tekniska händelser, aldrig ditt tal, och skickas bara om du skickar dem.";
 "No dictations yet" = "Inga dikteringar än";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminaler skickar alltid när du slutar med ”Send it”. Slå på andra appar här. Mitt i en mening förblir det vanlig text.";
 "Licenses" = "Licenser";
 "More accurate in noisy rooms." = "Noggrannare i bullriga rum.";
-"Stronger recognition in Russian." = "Bättre igenkänning av ryska.";
 "Click to hear and fix this word" = "Klicka för att höra och rätta ordet";
 "Click to fix this word" = "Klicka för att rätta ordet";
 "Hear this word" = "Hör ordet";

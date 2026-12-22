@@ -1113,7 +1113,6 @@
 "Another language" = "Drug jezik";
 "App language" = "Jezik vmesnika";
 "Apps and editing by voice" = "Aplikacije in glasovno urejanje";
-"Better with files that mix languages." = "Boljše mešane datoteke";
 "Cancel dictation" = "Prekliči narek";
 "Cancel download" = "Prekliči prenos";
 "Check now" = "Preveri zdaj";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Nastavitve tipkovnice …";
 "Let Ramble type for you" = "Dovolite, da Ramble tipka namesto vas";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Omogoča, da Ramble posname sogovornike v klicu. Uporablja se samo med snemanjem.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Čistejši premori s šumom, boljša ruščina in boljše mešane datoteke (%@ MB). Prenese se v ozadju, medtem ko trenutni model še naprej deluje.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Natančneje v hrupnih prostorih (%@ MB). Prenese se v ozadju, medtem ko trenutni model še naprej deluje.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Najprej premaknite Ramble v mapo Aplikacije: sicer bi povezava kazala na mesto, ki izgine.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Brez računa, brez analitike, brez oblaka. Poročila vsebujejo le tehnične dogodke, nikoli vašega govora, in se pošljejo le, če jih pošljete vi.";
 "No dictations yet" = "Še ni narekov";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminali vedno pošljejo, ko končate s „Send it“. Druge aplikacije vklopite tukaj. Sredi stavka ostane običajno besedilo.";
 "Licenses" = "Licence";
 "More accurate in noisy rooms." = "Natančneje v hrupnih prostorih.";
-"Stronger recognition in Russian." = "Boljše prepoznavanje ruščine.";
 "Click to hear and fix this word" = "Kliknite, da slišite in popravite to besedo";
 "Click to fix this word" = "Kliknite, da popravite to besedo";
 "Hear this word" = "Poslušaj to besedo";

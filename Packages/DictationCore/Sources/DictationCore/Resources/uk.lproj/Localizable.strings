@@ -1113,7 +1113,6 @@
 "Another language" = "Інша мова";
 "App language" = "Мова інтерфейсу";
 "Apps and editing by voice" = "Програми та редагування голосом";
-"Better with files that mix languages." = "Плавніша робота зі змішаними файлами";
 "Cancel dictation" = "Скасувати диктування";
 "Cancel download" = "Скасувати викачування";
 "Check now" = "Перевірити зараз";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Параметри клавіатури…";
 "Let Ramble type for you" = "Дозвольте Ramble друкувати за вас";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Дає Ramble змогу записувати співрозмовників під час дзвінка. Використовується лише тоді, коли ви записуєте.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Чистіші паузи з шумом, краща російська й плавніша робота зі змішаними файлами (%@ МБ). Викачується у фоні, поки поточна модель працює.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Точніше в шумних місцях (%@ МБ). Викачується у фоні, поки поточна модель працює.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Спершу перемістіть Ramble у «Програми»: інакше посилання вестиме в місце, яке зникне.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Без облікового запису, аналітики й хмари. Звіти містять лише технічні події, ніколи не ваше мовлення, і надсилаються лише вами.";
 "No dictations yet" = "Диктовок поки немає";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "У терміналах текст надсилається завжди, якщо закінчити словами «Send it». Тут можна ввімкнути інші програми. Посеред речення це звичайний текст.";
 "Licenses" = "Ліцензії";
 "More accurate in noisy rooms." = "Точніше в шумних місцях.";
-"Stronger recognition in Russian." = "Краще розуміє російську.";
 "Click to hear and fix this word" = "Натисніть, щоб почути й виправити це слово";
 "Click to fix this word" = "Натисніть, щоб виправити це слово";
 "Hear this word" = "Послухати це слово";

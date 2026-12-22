@@ -1113,7 +1113,6 @@
 "Another language" = "Cita valoda";
 "App language" = "Saskarnes valoda";
 "Apps and editing by voice" = "Lietotnes un labošana ar balsi";
-"Better with files that mix languages." = "Labāki jaukti faili";
 "Cancel dictation" = "Atcelt diktēšanu";
 "Cancel download" = "Atcelt lejupielādi";
 "Check now" = "Pārbaudīt tūlīt";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Tastatūras iestatījumi…";
 "Let Ramble type for you" = "Ļaujiet Ramble rakstīt jūsu vietā";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Ļauj Ramble ierakstīt sarunbiedrus zvanā. Tiek izmantots tikai ierakstīšanas laikā.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Tīrākas pauzes ar fona troksni, labāka krievu valoda un labāki jaukti faili (%@ MB). Lejupielādējas fonā, kamēr diktējat ar pašreizējo modeli.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Precīzāk trokšņainās telpās (%@ MB). Lejupielādējas fonā, kamēr diktējat ar pašreizējo modeli.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Vispirms pārvietojiet Ramble uz mapi Applications: citādi saite norādītu uz vietu, kas pazudīs.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Bez konta, bez analītikas, bez mākoņa. Ziņojumos ir tikai tehniski notikumi, nekad jūsu runa, un tos nosūta tikai tad, ja jūs tos nosūtāt.";
 "No dictations yet" = "Vēl nav diktējumu";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Termināļi vienmēr nosūta, ja beidzat ar „Send it”. Citas lietotnes ieslēdziet šeit. Teikuma vidū tas paliek parasts teksts.";
 "Licenses" = "Licences";
 "More accurate in noisy rooms." = "Precīzāk trokšņainās telpās.";
-"Stronger recognition in Russian." = "Labāka krievu valodas atpazīšana.";
 "Click to hear and fix this word" = "Noklikšķiniet, lai dzirdētu un izlabotu šo vārdu";
 "Click to fix this word" = "Noklikšķiniet, lai izlabotu šo vārdu";
 "Hear this word" = "Klausīties šo vārdu";

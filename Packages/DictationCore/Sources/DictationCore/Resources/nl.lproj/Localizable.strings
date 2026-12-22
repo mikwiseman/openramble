@@ -1113,7 +1113,6 @@
 "Another language" = "Andere taal";
 "App language" = "Taal van de app";
 "Apps and editing by voice" = "Apps en bewerken met je stem";
-"Better with files that mix languages." = "Soepeler bij gemengde bestanden";
 "Cancel dictation" = "Annuleer dictaat";
 "Cancel download" = "Annuleer download";
 "Check now" = "Controleer nu";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Toetsenbordinstellingen…";
 "Let Ramble type for you" = "Laat Ramble voor je typen";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Hiermee kan Ramble de anderen in een gesprek opnemen. Wordt alleen gebruikt tijdens een opname.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Schonere pauzes bij achtergrondgeluid, beter Russisch en soepeler bij gemengde bestanden (%@ MB). Downloadt op de achtergrond terwijl je huidige model blijft dicteren.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Nauwkeuriger in lawaaiige ruimtes (%@ MB). Downloadt op de achtergrond terwijl je huidige model blijft dicteren.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Zet Ramble eerst in de map Apps: anders wijst de link naar een plek die verdwijnt.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Geen account, geen analytics, geen cloud. Rapporten bevatten alleen technische gebeurtenissen, nooit je spraak, en worden alleen verzonden als jij ze verstuurt.";
 "No dictations yet" = "Nog geen dictaten";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals versturen altijd als je eindigt met “Send it”. Zet hier andere apps aan. Midden in een zin blijft het gewone tekst.";
 "Licenses" = "Licenties";
 "More accurate in noisy rooms." = "Nauwkeuriger in lawaaiige ruimtes.";
-"Stronger recognition in Russian." = "Betere herkenning van Russisch.";
 "Click to hear and fix this word" = "Klik om dit woord te horen en te verbeteren";
 "Click to fix this word" = "Klik om dit woord te verbeteren";
 "Hear this word" = "Hoor dit woord";

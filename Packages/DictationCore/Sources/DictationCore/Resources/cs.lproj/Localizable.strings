@@ -1113,7 +1113,6 @@
 "Another language" = "Jiný jazyk";
 "App language" = "Jazyk rozhraní";
 "Apps and editing by voice" = "Aplikace a úpravy hlasem";
-"Better with files that mix languages." = "Plynulejší smíšené soubory";
 "Cancel dictation" = "Zrušit diktování";
 "Cancel download" = "Zrušit stahování";
 "Check now" = "Zkontrolovat nyní";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Nastavení klávesnice…";
 "Let Ramble type for you" = "Nechte Ramble psát za vás";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Umožní Ramble nahrávat ostatní účastníky hovoru. Používá se jen během nahrávání.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Čistší pauzy v hluku, lepší ruština a plynulejší smíšené soubory (%@ MB). Stáhne se na pozadí, zatímco diktujete se současným modelem.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Přesnější v hlučných místnostech (%@ MB). Stáhne se na pozadí, zatímco diktujete se současným modelem.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Nejdřív přesuňte Ramble do složky Aplikace: jinak by odkaz vedl do umístění, které zmizí.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Žádný účet, žádná analytika, žádný cloud. Zprávy obsahují jen technické události, nikdy vaši řeč, a odešlou se jen když je pošlete vy.";
 "No dictations yet" = "Zatím žádné diktování";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminály odešlou text vždy, když skončíte slovy „Send it“. Další aplikace zapnete tady. Uprostřed věty to zůstane běžný text.";
 "Licenses" = "Licence";
 "More accurate in noisy rooms." = "Přesnější v hlučných místnostech.";
-"Stronger recognition in Russian." = "Lepší rozpoznávání ruštiny.";
 "Click to hear and fix this word" = "Kliknutím si slovo poslechnete a opravíte";
 "Click to fix this word" = "Kliknutím slovo opravíte";
 "Hear this word" = "Poslechnout toto slovo";

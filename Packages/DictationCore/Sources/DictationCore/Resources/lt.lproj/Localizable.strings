@@ -1113,7 +1113,6 @@
 "Another language" = "Kita kalba";
 "App language" = "Sąsajos kalba";
 "Apps and editing by voice" = "Programos ir redagavimas balsu";
-"Better with files that mix languages." = "Sklandesni mišrūs failai";
 "Cancel dictation" = "Atšaukti diktavimą";
 "Cancel download" = "Atšaukti atsisiuntimą";
 "Check now" = "Tikrinti dabar";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Klaviatūros nustatymai…";
 "Let Ramble type for you" = "Leiskite Ramble rašyti už jus";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Leidžia Ramble įrašyti pašnekovus skambučio metu. Naudojama tik tada, kai įrašote.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Švaresnės pauzės triukšme, geresnė rusų kalba ir sklandesni mišrūs failai (%@ MB). Atsisiunčiama fone, kol dabartinis modelis toliau veikia.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Tiksliau triukšmingose patalpose (%@ MB). Atsisiunčiama fone, kol dabartinis modelis toliau veikia.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Pirmiausia perkelkite Ramble į aplanką „Applications“: kitaip nuoroda rodytų į vietą, kuri išnyks.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Be paskyros, be analitikos, be debesies. Ataskaitose tik techniniai įvykiai, niekada ne jūsų kalba, ir jos siunčiamos tik jei patys jas siunčiate.";
 "No dictations yet" = "Diktavimų dar nėra";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminalai visada išsiunčia, kai baigiate žodžiais „Send it“. Kitas programas įjunkite čia. Sakinio viduryje tai lieka paprastas tekstas.";
 "Licenses" = "Licencijos";
 "More accurate in noisy rooms." = "Tiksliau triukšmingose patalpose.";
-"Stronger recognition in Russian." = "Geresnis rusų kalbos atpažinimas.";
 "Click to hear and fix this word" = "Spustelėkite, kad išgirstumėte ir pataisytumėte šį žodį";
 "Click to fix this word" = "Spustelėkite, kad pataisytumėte šį žodį";
 "Hear this word" = "Išgirsti šį žodį";

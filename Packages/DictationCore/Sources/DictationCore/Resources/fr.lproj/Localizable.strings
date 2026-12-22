@@ -1113,7 +1113,6 @@
 "Another language" = "Autre langue";
 "App language" = "Langue de l’interface";
 "Apps and editing by voice" = "Apps et modification vocale";
-"Better with files that mix languages." = "Fichiers multilingues plus fluides";
 "Cancel dictation" = "Annuler la dictée";
 "Cancel download" = "Annuler le téléchargement";
 "Check now" = "Vérifier maintenant";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Réglages Clavier…";
 "Let Ramble type for you" = "Laissez Ramble saisir pour vous";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Permet à Ramble d’enregistrer vos interlocuteurs pendant un appel. Utilisé uniquement pendant l’enregistrement.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Moins d’erreurs dans les pauses bruyantes, meilleur en russe et fichiers multilingues plus fluides (%@ Mo). Téléchargement en arrière-plan pendant que le modèle actuel continue de fonctionner.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Plus précis dans les pièces bruyantes (%@ Mo). Téléchargement en arrière-plan pendant que le modèle actuel continue de fonctionner.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Déplacez d’abord Ramble dans Applications : sinon le lien pointerait vers un emplacement qui va disparaître.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Aucun compte, aucune analytique, aucun cloud. Les rapports ne contiennent que des événements techniques, jamais votre voix, et ne sont envoyés que par vous.";
 "No dictations yet" = "Aucune dictée pour le moment";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Les terminaux envoient toujours quand vous terminez par « Send it ». Activez d’autres apps ici. Au milieu d’une phrase, cela reste du texte ordinaire.";
 "Licenses" = "Licences";
 "More accurate in noisy rooms." = "Plus précis dans les pièces bruyantes.";
-"Stronger recognition in Russian." = "Meilleure reconnaissance du russe.";
 "Click to hear and fix this word" = "Cliquez pour écouter et corriger ce mot";
 "Click to fix this word" = "Cliquez pour corriger ce mot";
 "Hear this word" = "Écouter ce mot";

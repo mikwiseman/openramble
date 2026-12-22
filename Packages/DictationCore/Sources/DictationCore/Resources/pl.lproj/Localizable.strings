@@ -1113,7 +1113,6 @@
 "Another language" = "Inny język";
 "App language" = "Język interfejsu";
 "Apps and editing by voice" = "Aplikacje i edycja głosem";
-"Better with files that mix languages." = "Płynniejsze pliki wielojęzyczne";
 "Cancel dictation" = "Anuluj dyktowanie";
 "Cancel download" = "Anuluj pobieranie";
 "Check now" = "Sprawdź teraz";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Ustawienia klawiatury…";
 "Let Ramble type for you" = "Pozwól Ramble pisać za ciebie";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Pozwala Ramble nagrywać rozmówców. Używane tylko podczas nagrywania.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Czystsze pauzy w hałasie, lepszy rosyjski i płynniejsze pliki wielojęzyczne (%@ MB). Pobiera się w tle, a obecny model nadal działa.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Dokładniej w hałaśliwych miejscach (%@ MB). Pobiera się w tle, a obecny model nadal działa.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Najpierw przenieś Ramble do folderu Aplikacje – inaczej łącze wskazywałoby miejsce, które zniknie.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Bez konta, bez analityki, bez chmury. Raporty zawierają tylko zdarzenia techniczne, nigdy twoją mowę, i są wysyłane wyłącznie przez ciebie.";
 "No dictations yet" = "Brak dyktowań";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminale zawsze wysyłają, gdy kończysz słowami „Send it”. Inne aplikacje włączysz tutaj. W środku zdania to zwykły tekst.";
 "Licenses" = "Licencje";
 "More accurate in noisy rooms." = "Dokładniej w hałaśliwych miejscach.";
-"Stronger recognition in Russian." = "Lepsze rozpoznawanie rosyjskiego.";
 "Click to hear and fix this word" = "Kliknij, aby usłyszeć i poprawić to słowo";
 "Click to fix this word" = "Kliknij, aby poprawić to słowo";
 "Hear this word" = "Posłuchaj tego słowa";

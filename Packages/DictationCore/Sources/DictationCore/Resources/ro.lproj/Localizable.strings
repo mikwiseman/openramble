@@ -1113,7 +1113,6 @@
 "Another language" = "Altă limbă";
 "App language" = "Limba interfeței";
 "Apps and editing by voice" = "Aplicații și editare vocală";
-"Better with files that mix languages." = "Fișiere mixte mai fluide";
 "Cancel dictation" = "Anulați dictarea";
 "Cancel download" = "Anulați descărcarea";
 "Check now" = "Verificați acum";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Configurări tastatură…";
 "Let Ramble type for you" = "Lasă Ramble să tasteze pentru tine";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Permite aplicației Ramble să-i înregistreze pe ceilalți participanți la un apel. Se folosește doar cât timp înregistrați.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Pauze cu zgomot mai curate, rusă mai precisă și fișiere mixte mai fluide (%@ MB). Se descarcă în fundal, în timp ce modelul curent continuă să funcționeze.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Mai precis în încăperi zgomotoase (%@ MB). Se descarcă în fundal, în timp ce modelul curent continuă să funcționeze.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Mai întâi mutați Ramble în dosarul Aplicații: altfel, linkul ar indica o locație care dispare.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Fără cont, fără analiză, fără cloud. Rapoartele conțin doar evenimente tehnice, niciodată vocea ta, și se trimit doar dacă le trimiți tu.";
 "No dictations yet" = "Nu există dictări încă";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminalele trimit întotdeauna când încheiați cu „Send it”. Activați aici alte aplicații. În mijlocul unei fraze rămâne text obișnuit.";
 "Licenses" = "Licențe";
 "More accurate in noisy rooms." = "Mai precis în încăperi zgomotoase.";
-"Stronger recognition in Russian." = "Recunoaștere mai bună a limbii ruse.";
 "Click to hear and fix this word" = "Faceți clic pentru a asculta și corecta acest cuvânt";
 "Click to fix this word" = "Faceți clic pentru a corecta acest cuvânt";
 "Hear this word" = "Ascultați acest cuvânt";

@@ -1113,7 +1113,6 @@
 "Another language" = "Άλλη γλώσσα";
 "App language" = "Γλώσσα εφαρμογής";
 "Apps and editing by voice" = "Εφαρμογές και επεξεργασία με φωνή";
-"Better with files that mix languages." = "Ομαλότερα μικτά αρχεία";
 "Cancel dictation" = "Ακύρωση υπαγόρευσης";
 "Cancel download" = "Ακύρωση λήψης";
 "Check now" = "Έλεγχος τώρα";
@@ -1171,7 +1170,7 @@
 "Keyboard settings…" = "Ρυθμίσεις πληκτρολογίου…";
 "Let Ramble type for you" = "Αφήστε το Ramble να πληκτρολογεί για εσάς";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Επιτρέπει στο Ramble να καταγράφει τους συνομιλητές σε μια κλήση. Χρησιμοποιείται μόνο κατά την εγγραφή.";
-"More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating." = "Καθαρότερες παύσεις με θόρυβο, καλύτερα ρωσικά και ομαλότερα μικτά αρχεία (%@ MB). Η λήψη γίνεται στο παρασκήνιο, ενώ το τρέχον μοντέλο συνεχίζει την υπαγόρευση.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Πιο ακριβές σε θορυβώδεις χώρους (%@ MB). Η λήψη γίνεται στο παρασκήνιο, ενώ το τρέχον μοντέλο συνεχίζει την υπαγόρευση.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Μετακινήστε πρώτα το Ramble στις Εφαρμογές: αλλιώς ο σύνδεσμος θα οδηγεί σε θέση που θα εξαφανιστεί.";
 "No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Χωρίς λογαριασμό, αναλυτικά ή cloud. Οι αναφορές περιέχουν μόνο τεχνικά συμβάντα, ποτέ την ομιλία σας, και στέλνονται μόνο αν τις στείλετε εσείς.";
 "No dictations yet" = "Δεν υπάρχουν υπαγορεύσεις ακόμη";
@@ -1439,7 +1438,6 @@
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Τα τερματικά στέλνουν πάντα όταν τελειώνετε με «Send it». Ενεργοποιήστε εδώ άλλες εφαρμογές. Στη μέση μιας πρότασης παραμένει απλό κείμενο.";
 "Licenses" = "Άδειες χρήσης";
 "More accurate in noisy rooms." = "Πιο ακριβές σε θορυβώδεις χώρους.";
-"Stronger recognition in Russian." = "Καλύτερη αναγνώριση ρωσικών.";
 "Click to hear and fix this word" = "Κάντε κλικ για να ακούσετε και να διορθώσετε αυτή τη λέξη";
 "Click to fix this word" = "Κάντε κλικ για να διορθώσετε αυτή τη λέξη";
 "Hear this word" = "Ακρόαση αυτής της λέξης";
