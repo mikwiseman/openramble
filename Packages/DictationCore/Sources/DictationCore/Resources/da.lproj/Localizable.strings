@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Optagelsen stoppede efter lang tids stilhed";
 "Start recording again" = "Optag igen";
 "Your voice wasn’t heard" = "Din stemme blev ikke hørt";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Din stemme blev ikke hørt. Lydoptagelsen ligger kun i Historik, indtil du afslutter Ramble.";
 "Always write it this way" = "Skriv det altid sådan";
 "The draft was empty and was removed." = "Kladden var tom og blev fjernet.";
 "The draft is back in History." = "Kladden er tilbage i Historik.";

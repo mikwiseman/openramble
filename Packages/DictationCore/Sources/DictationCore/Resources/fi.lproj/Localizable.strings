@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Tallennus pysähtyi pitkän hiljaisuuden jälkeen";
 "Start recording again" = "Aloita tallennus uudelleen";
 "Your voice wasn’t heard" = "Ääntäsi ei kuulunut";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Ääntäsi ei kuulunut. Sanelu on tallessa historiassa vain, kunnes lopetat Ramblen.";
 "Always write it this way" = "Kirjoita aina näin";
 "The draft was empty and was removed." = "Luonnos oli tyhjä, ja se poistettiin.";
 "The draft is back in History." = "Luonnos on taas historiassa.";

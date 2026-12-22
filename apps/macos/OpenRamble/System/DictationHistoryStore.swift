@@ -197,6 +197,12 @@ public struct DictationHistoryStore: Sendable {
         return entries(in: data).entries
     }
 
+    /// The list at launch. One that is damaged is mended here and not at the
+    /// next take, so that nobody looks for a dictation that seems to be gone.
+    public func loadAtLaunch() -> [HistoryEntry] {
+        (try? loadToChange()) ?? load()
+    }
+
     /// One entry of a damaged list, if that one can be read.
     private struct Readable: Decodable {
         let entry: HistoryEntry?
@@ -213,7 +219,8 @@ public struct DictationHistoryStore: Sendable {
     /// A file that is there and cannot be read is not an empty list: the
     /// change is refused, and the person told, rather than written over every
     /// take there is. Of one that can be read only in part a copy is set aside
-    /// first, and what could be read becomes the list.
+    /// first, and what could be read becomes the list, with the sound of the
+    /// others: they can be recognized again.
     private func loadToChange() throws -> [HistoryEntry] {
         guard fileManager.fileExists(atPath: indexURL.path) else { return [] }
         guard let data = fileManager.contents(atPath: indexURL.path) else { throw CocoaError(.fileReadNoPermission) }
@@ -221,9 +228,25 @@ public struct DictationHistoryStore: Sendable {
         if !list.isWhole {
             let name = "\(Self.asidePrefix)\(Int(Date().timeIntervalSince1970)).json"
             try fileManager.copyItem(at: indexURL, to: directory.appending(path: name, directoryHint: .notDirectory))
-            try write(list.entries)
+            let mended = (list.entries + soundWithoutEntry(in: list.entries)).sorted { $0.date > $1.date }
+            try write(mended)
+            return mended
         }
         return list.entries
+    }
+
+    /// Recordings here that no entry names, as takes without words. The list
+    /// is damaged, so nobody can say which microphone Voice Lock knew them by.
+    private func soundWithoutEntry(in entries: [HistoryEntry]) -> [HistoryEntry] {
+        let named = Set(entries.compactMap(\.audioFileName))
+        return ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [])
+            .filter { $0.hasSuffix(".wav") && !named.contains($0) }
+            .compactMap { name in
+                let file = directory.appending(path: name, directoryHint: .notDirectory)
+                guard let seconds = Self.wavDurationSeconds(at: file) else { return nil }
+                let made = (try? fileManager.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+                return HistoryEntry(date: made ?? Date(), text: "", audioFileName: name, durationSeconds: seconds)
+            }
     }
 
     private static let asidePrefix = "history-unreadable-"

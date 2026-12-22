@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Recording stopped after a quiet stretch";
 "Start recording again" = "Start recording again";
 "Your voice wasn’t heard" = "Your voice wasn’t heard";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Your voice wasn’t heard. The recording stays in History only until you quit Ramble.";
 "Always write it this way" = "Always write it this way";
 "The draft was empty and was removed." = "The draft was empty and was removed.";
 "The draft is back in History." = "The draft is back in History.";

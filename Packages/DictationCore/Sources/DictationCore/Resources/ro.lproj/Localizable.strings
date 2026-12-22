@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Înregistrarea s-a oprit după o tăcere lungă";
 "Start recording again" = "Înregistrați din nou";
 "Your voice wasn’t heard" = "Vocea dvs. nu s-a auzit";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Vocea dvs. nu s-a auzit. Înregistrarea rămâne în Istoric doar până când ieșiți din Ramble.";
 "Always write it this way" = "Scrieți mereu așa";
 "The draft was empty and was removed." = "Ciorna era goală și a fost eliminată.";
 "The draft is back in History." = "Ciorna este din nou în Istoric.";

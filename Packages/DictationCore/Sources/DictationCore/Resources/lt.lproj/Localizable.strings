@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Įrašymas sustabdytas po ilgos tylos";
 "Start recording again" = "Vėl pradėti įrašymą";
 "Your voice wasn’t heard" = "Jūsų balso nesigirdėjo";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Jūsų balso nesigirdėjo. Įrašas liks istorijoje tik tol, kol išeisite iš Ramble.";
 "Always write it this way" = "Visada rašyti taip";
 "The draft was empty and was removed." = "Juodraštis buvo tuščias ir pašalintas.";
 "The draft is back in History." = "Juodraštis vėl yra istorijoje.";

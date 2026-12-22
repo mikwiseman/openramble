@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Opname gestopt na een lange stilte";
 "Start recording again" = "Neem opnieuw op";
 "Your voice wasn’t heard" = "Je stem was niet te horen";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Je stem was niet te horen. De opname blijft alleen in Geschiedenis tot je Ramble afsluit.";
 "Always write it this way" = "Schrijf het altijd zo";
 "The draft was empty and was removed." = "Het concept was leeg en is verwijderd.";
 "The draft is back in History." = "Het concept staat weer in Geschiedenis.";
