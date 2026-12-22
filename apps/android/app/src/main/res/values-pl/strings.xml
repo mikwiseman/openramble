@@ -222,6 +222,7 @@
     <string name="history_cover_text">Zakryj tekst</string>
     <string name="history_covered_label">Zakryte dyktowanie</string>
     <string name="history_another_voice">Inny głos</string>
+    <string name="history_until_closed">Jest tu, tylko dopóki nie zamkniesz Ramble.</string>
     <string name="settings_show_words">Pokazuj słowa podczas mówienia</string>
     <string name="settings_show_words_note">Słowa tego dyktowania, gdy je wypowiadasz.</string>
     <string name="settings_cover_history">Zakryj tekst w Historii</string>

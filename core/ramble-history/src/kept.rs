@@ -102,6 +102,24 @@ pub fn set_aside_copy(path: &Path, bytes: &[u8]) -> Result<()> {
     write(&free_name(path), bytes)
 }
 
+/// The files under such names that were once this one.
+pub fn aside(path: &Path) -> Result<Vec<PathBuf>> {
+    let folder = match std::fs::read_dir(path.parent().unwrap_or(Path::new(""))) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        folder => folder?,
+    };
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let start = format!("{stem}{DAMAGED}");
+    let mut found = Vec::new();
+    for file in folder {
+        let file = file?;
+        if file.file_name().to_string_lossy().starts_with(&start) {
+            found.push(file.path());
+        }
+    }
+    Ok(found)
+}
+
 /// Remove a file. One that is not there is removed already.
 pub fn remove(path: &Path) -> Result<()> {
     match patiently(|| std::fs::remove_file(path)) {
@@ -150,6 +168,11 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> Kept<T> {
             },
         };
         Ok(self.value.insert(value))
+    }
+
+    /// Remove what was damaged and set aside.
+    pub fn forget_damaged(&self) -> Result<()> {
+        aside(&self.path)?.iter().try_for_each(|file| remove(file))
     }
 
     /// What is in the file, or how it all starts while it cannot be read.
@@ -201,7 +224,7 @@ fn named(path: &Path, name: impl FnOnce(&str) -> String) -> PathBuf {
 }
 
 /// What the name of a damaged file has after the name it had.
-pub(crate) const DAMAGED: &str = ".damaged-";
+const DAMAGED: &str = ".damaged-";
 
 fn free_name(path: &Path) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -271,6 +294,13 @@ mod tests {
             .collect();
         kept.sort();
         assert_eq!(kept, ["", "[1,", "{\"other\": 1}"]);
+
+        std::fs::write(folder.path().join("words.damaged-1.json"), "").unwrap();
+        Kept::<Vec<u32>>::open(path).forget_damaged().unwrap();
+        assert_eq!(
+            self::names(folder.path()),
+            ["numbers.json", "words.damaged-1.json"]
+        );
     }
 
     /// Locked, or not allowed. A folder in its place fails in the same way.

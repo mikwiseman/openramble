@@ -225,6 +225,7 @@
     <string name="history_cover_text">Скрыть текст</string>
     <string name="history_covered_label">Скрытая диктовка</string>
     <string name="history_another_voice">Чужой голос</string>
+    <string name="history_until_closed">Хранится здесь, только пока вы не закроете Ramble.</string>
     <string name="settings_show_words">Показывать слова, пока я говорю</string>
     <string name="settings_show_words_note">Слова этой диктовки, пока вы говорите.</string>
     <string name="settings_cover_history">Скрывать текст в Истории</string>

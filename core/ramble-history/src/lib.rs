@@ -195,17 +195,6 @@ impl HistoryStore {
         Ok(beside)
     }
 
-    /// Damaged lists that were set aside.
-    fn set_aside(&self) -> std::io::Result<Vec<PathBuf>> {
-        let start = format!("history{}", kept::DAMAGED);
-        let mut names = self.files()?;
-        names.retain(|name| name.starts_with(&start));
-        Ok(names
-            .into_iter()
-            .map(|name| self.directory.join(name))
-            .collect())
-    }
-
     /// The audio for an entry, if the file is still there.
     pub fn audio_path(&self, entry: &HistoryEntry) -> Option<PathBuf> {
         let name = entry.audio_file_name.as_ref()?;
@@ -287,6 +276,11 @@ impl HistoryStore {
         Ok(entries)
     }
 
+    /// Whether the sound of the entry `id` is here.
+    pub fn has_sound(&self, id: &str) -> bool {
+        self.directory.join(format!("{id}{SOUND}")).is_file()
+    }
+
     /// Put new text on an entry and leave its date and its sound alone: the
     /// take was recognized again. An entry that is gone stays gone.
     pub fn replace_text(
@@ -326,7 +320,7 @@ impl HistoryStore {
                 kept::remove(&self.directory.join(name))?;
             }
         }
-        for aside in self.set_aside()? {
+        for aside in kept::aside(&self.index_path())? {
             let written = ReferenceDate::from_system_time(aside.metadata()?.modified()?);
             let bytes = std::fs::read(&aside)?;
             // The rest of it is as old as the oldest that can be read in it.
@@ -359,7 +353,7 @@ impl HistoryStore {
     pub fn delete(&self, id: &str) -> std::io::Result<Vec<HistoryEntry>> {
         let _changing = self.changing();
         let mut entries = self.stored()?;
-        for aside in self.set_aside()? {
+        for aside in kept::aside(&self.index_path())? {
             let mut bytes = std::fs::read(&aside)?;
             if !names(&bytes, id) {
                 continue;

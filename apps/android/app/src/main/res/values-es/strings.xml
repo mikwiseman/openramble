@@ -218,6 +218,7 @@
     <string name="history_cover_text">Ocultar texto</string>
     <string name="history_covered_label">Dictado oculto</string>
     <string name="history_another_voice">Otra voz</string>
+    <string name="history_until_closed">Se queda aquí solo hasta que cierres Ramble.</string>
     <string name="settings_show_words">Mostrar palabras mientras hablo</string>
     <string name="settings_show_words_note">Las palabras de este dictado a medida que las dices.</string>
     <string name="settings_cover_history">Ocultar texto en el Historial</string>

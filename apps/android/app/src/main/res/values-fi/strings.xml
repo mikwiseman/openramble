@@ -218,6 +218,7 @@
     <string name="history_cover_text">Peitä teksti</string>
     <string name="history_covered_label">Peitetty sanelu</string>
     <string name="history_another_voice">Toinen ääni</string>
+    <string name="history_until_closed">Täällä vain, kunnes suljet Ramblen.</string>
     <string name="settings_show_words">Näytä sanat puhuessani</string>
     <string name="settings_show_words_note">Tämän sanelun sanat sitä mukaa kun sanot ne.</string>
     <string name="settings_cover_history">Peitä teksti historiassa</string>

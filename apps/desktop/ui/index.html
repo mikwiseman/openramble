@@ -565,6 +565,12 @@
       .history > li > .t-meta { min-height: var(--size-icon-block); display: flex; align-items: center; grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .is-wordless { color: var(--secondary); }
+      /* the word that is being put right, and the line under it that asks how */
+      .is-fixing { border-radius: 3px; background: var(--soft-3); box-shadow: 0 0 0 2px var(--soft-3); }
+      .word-fix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: calc(2 * var(--grid)) calc(4 * var(--grid)); padding-block: calc(2 * var(--grid)); }
+      .word-fix .field { flex: 1 1 160px; min-width: 0; }
+      .word-fix label { display: flex; align-items: center; gap: calc(2 * var(--grid)); font: var(--t-note); }
+      .word-fix-acts { display: flex; gap: calc(2 * var(--grid)); margin-inline-start: auto; }
       .history .said.is-wordless { cursor: default; }
       .history .until { grid-column: 1 / -1; }
       .history > li:has(> .is-wordless) .acts { opacity: 1; pointer-events: auto; } /* it asks for a press */
@@ -573,6 +579,10 @@
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      /* where they are many and the words long, the menu gives way: its list opens in full */
+      .history .acts:has(.pick) .btn { flex: none; white-space: nowrap; }
+      .history .acts .pick { flex: 0 1 auto; min-width: 0; }
+      .history .acts .pick select { width: 100%; min-width: 0; text-overflow: ellipsis; }
       /* Delete asks: the sign turns red and says its word */
       .ibtn > .word { display: none; font: var(--t-label-s); }
       .ibtn.is-asking { width: auto; border-radius: 999px; padding-inline: 10px; grid-auto-flow: column; gap: 6px; }
@@ -606,7 +616,7 @@
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
       }
       .player { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(4 * var(--grid)); min-width: 0; padding-block: calc(2 * var(--grid)); }
-      .player svg { width: var(--size-icon); height: var(--size-icon); fill: currentColor; }
+      :is(.player, .acts) .ibtn svg { width: var(--size-icon); height: var(--size-icon); fill: currentColor; }
       .player-field { flex: 1; min-width: 0; margin-inline: calc(2 * var(--grid)); border-radius: 4px; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
       .player-field canvas { display: block; width: calc(100% + 40px); height: 56px; margin-inline: -20px; } /* the outermost reeds bend beyond it */
       [dir="rtl"] .player-field canvas { transform: scaleX(-1); }
@@ -867,8 +877,10 @@
         #take-record:active { transform:scale(.94) }
       }
       @media (max-height:730px) { .recent-row:nth-child(n+3) { display:none } .stage { gap:8px } }
-      @media (max-height:540px) {
+      @media (max-height:580px) {
         .recent-row:nth-child(n+2) { display:none }
+        /* room for a line more in a language or a system font that needs it */
+        .stage { padding-bottom:0 }
         /* a notice needs its lines more than the last dictation does */
         .stage-center:has(#stage-status:not([hidden])) .recent-take { padding-block:8px }
         .stage-center:has(#stage-status:not([hidden])) .recent-take span { -webkit-line-clamp:1 }
@@ -1014,6 +1026,7 @@
               </div>
               <p class="state" id="history-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </div>
+            <div class="notice" data-notice="notice.filesClosed" data-after="meeting-toggle" role="status" hidden></div>
             <div class="notice" data-notice="notice.historyDamaged" data-after="meeting-toggle" role="status" hidden></div>
             <p class="t-note" id="history-note" data-say="history.coverNote" hidden></p>
             <div class="history-empty-box" id="history-empty" hidden>
@@ -1172,6 +1185,7 @@
       <!-- Settings: five named pages -->
       <div id="view-settings" class="settings-view" hidden>
         <h1 class="t-title" data-label="settings"></h1>
+        <div class="notice" data-notice="notice.filesClosed" data-after="nav-settings" role="status" hidden></div>
         <div class="notice" data-notice="notice.settingsDamaged" data-after="nav-settings" role="status" hidden></div>
         <div class="settings-shell">
           <div class="settings-nav" id="settings-nav" role="tablist" aria-orientation="vertical" data-say-aria-label="settings">
@@ -1252,13 +1266,6 @@
               </div>
 
               <div class="settings-card">
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="dictating.showWords"></b>
-                    <span class="t-note" data-say="dictating.showWordsNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="show-words-while-talking" />
-                </label>
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
                     <b class="t-label" data-sign-in></b>
@@ -1607,7 +1614,9 @@
       import { watchGlass, lens } from "./lens.js";
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
-      import { recordingPlayer } from "./player.js";
+      import { momentOfWord, wordAt } from "./moments.mjs";
+      import { playButton, recordingPlayer } from "./player.js";
+      import { nextWord, pressedWord, wordFix } from "./word-fix.js";
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
 
@@ -1793,12 +1802,15 @@
       let openMeetingId = null;
       // The sound of the opened recording. It outlives a redrawn list.
       let player = null;
+      /** The dictation that plays, or was stopped, and where it is in seconds. */
+      let sounding = { id: null, at: 0, isPlaying: false };
+      /** The word of a dictation that is being put right, and the line that asks how. */
+      let fixing = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
       let preferences = {
         coverHistory: false,
         keepDictations: "forever",
-        showWordsWhileTalking: false,
         solidSurfaces: false,
         toneProfile: "auto",
         mediaAutoPause: false,
@@ -1912,6 +1924,8 @@
 
       function resetHistoryCover() {
         closePlayer();
+        quietDictation();
+        fixing = null;
         historyShowAll = false;
         windowTakeShown = false;
         revealedHistoryIds.clear();
@@ -2541,7 +2555,6 @@
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
-        el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
         const style = el("settings-tone-profile");
@@ -2635,16 +2648,6 @@
         }
         paintPreferences();
         refreshHistory();
-      });
-      el("show-words-while-talking").addEventListener("change", async (event) => {
-        const enabled = event.target.checked;
-        try {
-          preferences = await invoke("set_show_words_while_talking", { enabled });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
       });
       // ---------- the voice model, in settings and in the first run ----------
       function syncModelUI() {
@@ -3587,7 +3590,10 @@
         historySays(payload);
       });
       listen("recording-plays", ({ payload }) => {
-        if (payload.id === player?.id) player.heard(payload);
+        if (payload.id === player?.id) {
+          player.heard(payload);
+          if (payload.playing) dictationHeard({ playing: false });
+        } else if (payload.id === sounding.id) dictationHeard(payload);
       });
       listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
@@ -3787,6 +3793,73 @@
         return again;
       }
 
+      function dictationHeard({ at = sounding.at, playing, ended }) {
+        sounding.at = ended ? 0 : at;
+        if (playing !== sounding.isPlaying) sounding.paint?.(playing);
+        sounding.isPlaying = playing;
+      }
+      function quietDictation() {
+        if (sounding.isPlaying) invoke("pause_recording");
+      }
+      /** Plays on from where it was, or while a word of it is put right, from there. */
+      async function playDictation(row) {
+        await player?.pause();
+        if (sounding.id !== row.id) {
+          sounding.paint?.(false);
+          sounding = { id: row.id, at: 0, isPlaying: false };
+          renderHistoryList();
+        }
+        dictationHeard({ playing: true });
+        let problem = null;
+        try {
+          const share = fixing?.id === row.id ? momentOfWord(row.text, fixing.start, 0, 1) : null;
+          await invoke("play_dictation", { id: row.id, from: sounding.at, share });
+        } catch (error) {
+          problem = error;
+          dictationHeard({ playing: false });
+        }
+        historySays(problem);
+      }
+
+      const focusRow = (id) => el("view-history").querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+
+      function fixWord(row, found) {
+        const close = () => {
+          fixing = null;
+          renderHistoryList();
+          focusRow(row.id);
+        };
+        const { node, field } = wordFix({
+          heard: found.word,
+          say,
+          isOrdinary: (word) => invoke("is_ordinary_word", { word }),
+          close,
+          step(by) {
+            const next = nextWord(row.text, by > 0 ? found.end : found.start, by, found.index);
+            if (next) fixWord(row, next);
+          },
+          async save(written, always) {
+            let problem = null;
+            try {
+              await invoke("fix_word", { id: row.id, index: found.index, written, always });
+              fixing = null;
+              shapedByEntryId.delete(row.id);
+            } catch (error) {
+              problem = error;
+            }
+            historySays(problem);
+            await refreshHistory();
+            if (!fixing) focusRow(row.id);
+            if (always) refreshTerms();
+          },
+        });
+        fixing = { id: row.id, ...found, node };
+        renderHistoryList();
+        field.focus();
+        field.select();
+        if (sounding.id === row.id && sounding.isPlaying) playDictation(row);
+      }
+
       /** One dictation. `hit` is the passage in it that the search found; a click shows the rest. */
       function historyItem([row, hit], isSimilar) {
         const item = document.createElement("li");
@@ -3796,6 +3869,9 @@
         const wordless = isWordless(row);
         const revealed = wordless || (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
         const text = shapedByEntryId.get(row.id)?.text ?? row.text;
+        // Its own words can be put right, and not what they were turned into.
+        const canFix = revealed && !wordless && !suppressed && !shapedByEntryId.has(row.id) && !(hit && !wholeHistoryIds.has(row.id));
+        const fix = canFix && fixing?.id === row.id && wordAt(row.text, fixing.start)?.word === fixing.word ? fixing : null;
 
         const when = document.createElement("span");
         when.className = "t-meta";
@@ -3827,13 +3903,25 @@
               line.textContent = words;
               body.append(line);
             }
+          } else if (fix) {
+            const word = document.createElement("span");
+            word.className = "is-fixing";
+            word.textContent = fix.word;
+            body.append(text.slice(0, fix.start), word, text.slice(fix.end));
           } else body.textContent = text;
-          body.addEventListener("click", () => {
+          if (canFix) body.title = say.say("terms.fixWord");
+          // The second press of a double click does not take the hand from the field.
+          if (fix) body.addEventListener("mousedown", (event) => event.detail > 1 && event.preventDefault());
+          body.addEventListener("click", (event) => {
             if (isPassage) {
               wholeHistoryIds.add(row.id);
               renderHistoryList();
               return;
             }
+            // Marking words to copy them is not a wish to change one.
+            if (!getSelection().isCollapsed) return;
+            const found = canFix ? pressedWord(body, event) : null;
+            if (found) return found.index === fix?.index ? undefined : fixWord(row, found);
             if (!preferences.coverHistory && !suppressed) return;
             revealedHistoryIds.delete(row.id);
             renderHistoryList();
@@ -3897,9 +3985,24 @@
           actions.append(more);
         }
         if (revealed && !suppressed && !wordless) actions.append(shapePicker(row));
+        if (row.hasAudio) {
+          const { button, paint } = playButton(say);
+          const isIt = sounding.id === row.id;
+          paint(isIt && sounding.isPlaying);
+          if (isIt) Object.assign(sounding, { button, paint });
+          button.addEventListener("click", () => (sounding.id === row.id && sounding.isPlaying ? quietDictation() : playDictation(row)));
+          actions.append(button);
+        }
         if (!wordless) actions.append(copyButton("history.copy", () => text));
         actions.append(remove);
         item.append(when, actions, body);
+        if (fix) item.append(fix.node);
+        if (canFix) {
+          item.addEventListener("keydown", (event) => {
+            const first = event.key === "Enter" && event.target === item ? nextWord(row.text, 0) : null;
+            if (first) fixWord(row, first);
+          });
+        }
         if (row.held) {
           const until = document.createElement("p");
           until.className = "t-note until";
@@ -3953,6 +4056,8 @@
         );
         el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
         if (player && !player.node.isConnected) closePlayer();
+        if (!sounding.button?.isConnected) quietDictation();
+        if (!fixing?.node.isConnected) fixing = null;
         syncHistoryCoverButton(rows.length > 0);
         paintSearchState();
         // Continue leaves a row the moment its window closes.

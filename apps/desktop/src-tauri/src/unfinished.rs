@@ -47,6 +47,22 @@ impl HeldTakes {
         Some(one.sound.clone())
     }
 
+    /// Whether recognizing it ended the app itself, at an earlier start.
+    pub fn is_tried(&self, id: &str) -> bool {
+        self.files_of(id, TakeFiles::is_tried).unwrap_or(false)
+    }
+
+    /// Note that a held take is being recognized, or that the app outlived it.
+    pub fn note_trying(&self, id: &str, is_trying: bool) {
+        self.files_of(id, |files| files.note_trying(is_trying));
+    }
+
+    fn files_of<T>(&self, id: &str, ask: impl FnOnce(&TakeFiles) -> T) -> Option<T> {
+        let held = self.held();
+        let one = held.iter().find(|held| held.entry.id == id)?;
+        one.files.as_ref().map(ask)
+    }
+
     /// Put its words on a held take. `false` when it is not held here.
     pub fn write(&self, id: &str, words: &str, voice_lock_suppressed: bool) -> bool {
         let mut held = self.held();

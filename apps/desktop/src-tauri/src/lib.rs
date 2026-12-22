@@ -11,6 +11,7 @@ pub mod dictation;
 pub mod l10n;
 pub mod meetings;
 pub mod on_disk;
+pub mod ordinary;
 pub mod preferences;
 pub mod roadmap;
 pub mod runner;
@@ -76,13 +77,15 @@ fn spawn_hotkey_listener(
                 // `after` is what is left of the moment in which a second
                 // press makes a tap hands-free. After a hold it is zero.
                 Action::Release { after } => {
+                    let began = Instant::now();
                     runner.key_up(after);
-                    finished_at = Instant::now();
+                    finished_at = runner.finished_since(began);
                 }
                 Action::StopHandsFree => {
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
+                    let began = Instant::now();
                     runner.stop_hands_free(target);
-                    finished_at = Instant::now();
+                    finished_at = runner.finished_since(began);
                 }
                 // The hold turned out to be a shortcut.
                 Action::AbortShortcut => runner.shortcut(),
@@ -91,31 +94,19 @@ fn spawn_hotkey_listener(
         };
         #[cfg(windows)]
         let result = adapters::windows_keyboard::listen(key_event);
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
+        let result = adapters::linux_keyboard::listen(key_event);
+        // The Mac has an app of its own; there this one is only built.
+        #[cfg(not(any(windows, target_os = "linux")))]
         let result = {
-            // Timestamp events on arrival, like the Windows hook. Recognition
-            // on this callback would delay the timestamp until after delivery.
-            let (send, events) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
-                let mut key_event = key_event;
-                for (key, pressed, at) in events {
-                    key_event(key, pressed, at);
-                }
-            });
-            rdev::listen(move |event| {
-                let (key, pressed) = match event.event_type {
-                    rdev::EventType::KeyPress(key) => (key, true),
-                    rdev::EventType::KeyRelease(key) => (key, false),
-                    _ => return,
-                };
-                let _ = send.send((key, pressed, Instant::now()));
-            })
+            drop(key_event);
+            Err::<(), _>(std::io::Error::from(std::io::ErrorKind::Unsupported))
         };
 
         if let Err(error) = result {
-            // Almost always a missing permission: Accessibility on macOS, or an
-            // X11 display the process cannot reach. Without a word about it the
-            // app looks installed and simply never responds to the key.
+            // Almost always an X11 display the process cannot reach. Without a
+            // word about it the app looks installed and simply never responds
+            // to the key.
             eprintln!("The dictation key cannot be watched ({error:?}).");
             app.state::<commands::KeyWatch>()
                 .stopped
@@ -222,7 +213,6 @@ pub fn run() {
             commands::preferences,
             commands::set_cover_history,
             commands::set_keep_dictations,
-            commands::set_show_words_while_talking,
             commands::platform_surface,
             commands::quit,
             commands::open_new_versions,
@@ -250,6 +240,9 @@ pub fn run() {
             commands::make_recording_page,
             commands::delete_meeting,
             commands::play_recording,
+            commands::play_dictation,
+            commands::fix_word,
+            commands::is_ordinary_word,
             commands::pause_recording,
             commands::recording_loudness,
             commands::meetings_folder,
@@ -276,6 +269,8 @@ pub fn run() {
             commands::shape_ramble,
         ])
         .setup(move |app| {
+            // Here, because a second copy has left by now.
+            for_setup.settle();
             let (status_line, copy_last_line, meeting_line, open_line, leave) = {
                 let words = app.state::<l10n::Words>();
                 let vl = commands::current_voice_lock_status(&for_setup);

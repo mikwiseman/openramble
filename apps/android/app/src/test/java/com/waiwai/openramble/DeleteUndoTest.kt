@@ -114,6 +114,20 @@ class DeleteUndoTest {
         assertTrue(store.takes.value.isEmpty())
         store.putBack()
         assertEquals("ready now", store.takes.value.single().text)
+        assertEquals("its sound is where it was", 16_000, WavFile.readAsFloats(store.audioFileFor(store.takes.value.single())!!).size)
+        assertEquals(setOf("takes.json", busy.audioFileName), dir.list()!!.toSet())
+    }
+
+    @Test
+    fun whatIsDeletedWhileItIsWrittenDoesNotComeBackWhenTheAppEnds() = runTest {
+        val store = TakeStore(dir)
+        val busy = take("", 0, TakeState.WRITING).also(store::add)
+        controller(store).deleteTake(busy.id)
+
+        val next = TakeStore(dir)
+        controller(next)
+        assertTrue(next.takes.value.isEmpty())
+        assertEquals(listOf("takes.json"), dir.list()!!.toList())
     }
 
     @Test

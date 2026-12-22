@@ -11,7 +11,7 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | | Dictation key | Without holding |
 |---|---|---|
 | Mac | right ⌘ | press it twice, then once to stop |
-| Windows, Linux | right Ctrl | click the red button in the window, then click it again to stop |
+| Windows, Linux | right Ctrl | press it twice, then once to stop, or click the red button in the window |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
 You can choose another key in Settings. On the Mac, Escape throws the dictation away.
@@ -54,7 +54,7 @@ Voice Lock follows your voice and leaves out other people. Turn it on when you d
 
 Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
-When Ramble hears only another voice, it types nothing. The sound stays in History, in case it was you.
+When Ramble hears only another voice, it usually types nothing, and the sound stays in History, in case it was you. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
 
 [How well it works, with numbers](../research/crowded-rooms-2026-12/results/voice-v5.1.md)
 
@@ -117,7 +117,7 @@ New in iPhone version 1.11. Tap, talk, tap again. The watch records, your iPhone
 
 ## In the browser
 
-Ramble also runs inside a browser tab. It is not online yet, so you [build it yourself](#browser). Hold Space or the red button and talk, or choose an audio file.
+Ramble also runs inside a browser tab, at [ramble.is/talk](https://ramble.is/talk). You can also [build it yourself](#browser). Hold Space or the red button and talk, or choose an audio file.
 
 - The speech model (489 MB) is downloaded once and kept in this browser.
 - The text stays on the page until you press Clear. The sound is not stored.

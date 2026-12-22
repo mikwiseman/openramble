@@ -13,11 +13,12 @@
 //! file is bare 16-bit sound with its rate in its name: nothing in it has to be
 //! mended after a crash.
 
-use ramble_history::ReferenceDate;
+use ramble_history::{kept, ReferenceDate};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex, Weak};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -28,17 +29,28 @@ const TO_DISK_EVERY: Duration = Duration::from_secs(1);
 pub type Sink = Sender<Vec<f32>>;
 
 /// The folder the unfinished dictations are in.
-pub struct TakeFolder(PathBuf);
+pub struct TakeFolder {
+    path: PathBuf,
+    /// The names of those whose files somebody in this run holds.
+    held: Mutex<Vec<Weak<str>>>,
+}
 
 impl TakeFolder {
     pub fn new(support_root: &Path) -> Self {
-        TakeFolder(support_root.join("Unfinished"))
+        TakeFolder {
+            path: support_root.join("Unfinished"),
+            held: Mutex::default(),
+        }
     }
 
     /// A new dictation. Nothing is written before its microphone is open.
     pub fn begin(&self, id: String) -> TakeFiles {
+        let id: Arc<str> = id.into();
+        let mut held = self.held.lock().unwrap_or_else(|gone| gone.into_inner());
+        held.retain(|one| one.strong_count() > 0);
+        held.push(Arc::downgrade(&id));
         TakeFiles {
-            folder: self.0.clone(),
+            folder: self.path.clone(),
             id,
             parts: Vec::new(),
             writer: None,
@@ -51,16 +63,19 @@ impl TakeFolder {
         let mut takes: Vec<TakeFiles> = Vec::new();
         let mut names: Vec<String> = self.names().collect();
         names.sort();
+        let mut notes = Vec::new();
         for name in names {
             let Some((id, _)) = part_of(&name) else {
                 if name.ends_with(".wav") {
                     // A copy on its way into History.
-                    let _ = fs::remove_file(self.0.join(name));
+                    let _ = kept::remove(&self.path.join(name));
+                } else if name.ends_with(TRIED) {
+                    notes.push(name);
                 }
                 continue;
             };
-            let part = self.0.join(&name);
-            match takes.last_mut().filter(|take| take.id == id) {
+            let part = self.path.join(&name);
+            match takes.last_mut().filter(|take| *take.id == *id) {
                 Some(take) => take.parts.push(part),
                 None => {
                     let mut take = self.begin(id.to_string());
@@ -69,21 +84,44 @@ impl TakeFolder {
                 }
             }
         }
+        for name in notes {
+            if !takes
+                .iter()
+                .any(|take| take.note() == self.path.join(&name))
+            {
+                let _ = kept::remove(&self.path.join(name));
+            }
+        }
         takes
+    }
+
+    /// Remove everything that is here, but for the dictations whose files
+    /// somebody holds.
+    pub fn clear(&self) -> io::Result<()> {
+        let held = self.held.lock().unwrap_or_else(|gone| gone.into_inner());
+        let held: Vec<Arc<str>> = held.iter().filter_map(Weak::upgrade).collect();
+        let mut done = Ok(());
+        for name in self.names() {
+            let id = name.split(['-', '.']).next();
+            if !held.iter().any(|one| Some(&**one) == id) {
+                done = done.and(kept::remove(&self.path.join(name)));
+            }
+        }
+        done
     }
 
     /// Where a file may stand for a moment, out of everybody else's sight.
     pub fn passing(&self, id: &str) -> PathBuf {
         // If this fails, so does writing there, and that is where it is seen.
-        let _ = make_private(&self.0);
-        self.0.join(format!("{id}.wav"))
+        let _ = make_private(&self.path);
+        self.path.join(format!("{id}.wav"))
     }
 
     /// Remember that a dictation in History waits for the recognizer. One that
     /// was heard and came to nothing does not: the start of the app would try
     /// it for ever.
     pub fn mark(&self, id: &str) {
-        if let Err(error) = make_private(&self.0).and_then(|()| File::create(self.marked(id))) {
+        if let Err(error) = make_private(&self.path).and_then(|()| File::create(self.marked(id))) {
             eprintln!("A dictation will not be tried again by itself: {error}");
         }
     }
@@ -93,7 +131,7 @@ impl TakeFolder {
     }
 
     pub fn unmark(&self, id: &str) {
-        let _ = fs::remove_file(self.marked(id));
+        let _ = kept::remove(&self.marked(id));
     }
 
     /// Forget the marks of dictations that are no longer in History.
@@ -108,25 +146,53 @@ impl TakeFolder {
     }
 
     fn marked(&self, id: &str) -> PathBuf {
-        self.0.join(format!("{id}.again"))
+        self.path.join(format!("{id}.again"))
     }
 
     fn names(&self) -> impl Iterator<Item = String> {
-        let entries = fs::read_dir(&self.0).into_iter().flatten().flatten();
+        let entries = fs::read_dir(&self.path).into_iter().flatten().flatten();
         entries.filter_map(|entry| entry.file_name().into_string().ok())
     }
 }
+
+/// What the name of the note ends with that a dictation was tried again.
+const TRIED: &str = ".tried";
 
 /// The files of one dictation. Dropping it leaves them where they are, for the
 /// next start to find: only [`TakeFiles::remove`] takes them away.
 pub struct TakeFiles {
     folder: PathBuf,
-    id: String,
+    id: Arc<str>,
     parts: Vec<PathBuf>,
     writer: Option<JoinHandle<()>>,
 }
 
 impl TakeFiles {
+    /// The dictation has this name in History too, so that the next start sees
+    /// what is written already, wherever a crash comes.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Whether recognizing it again was begun and never came to an end: its
+    /// sound ends the app itself.
+    pub fn is_tried(&self) -> bool {
+        self.note().exists()
+    }
+
+    /// Note that it is being tried, or that the app has outlived it.
+    pub fn note_trying(&self, is_trying: bool) {
+        let _ = if is_trying {
+            File::create(self.note()).map(drop)
+        } else {
+            kept::remove(&self.note())
+        };
+    }
+
+    fn note(&self) -> PathBuf {
+        self.folder.join(format!("{}{TRIED}", self.id))
+    }
+
     /// The microphone opened. `None` when the disk refuses the file: the
     /// dictation goes on in memory.
     pub fn open(&mut self, rate: u32) -> Option<Sink> {
@@ -176,12 +242,13 @@ impl TakeFiles {
     }
 
     /// The words are written, or nobody wants them.
+    ///
+    /// On Windows a scanner can hold a file for a moment, so this is patient:
+    /// one that stayed would bring the dictation back at the next start.
     pub fn remove(self) {
-        for part in &self.parts {
-            if let Err(error) = fs::remove_file(part) {
-                if error.kind() != io::ErrorKind::NotFound {
-                    eprintln!("The sound of a finished dictation could not be deleted: {error}");
-                }
+        for file in self.parts.iter().chain([&self.note()]) {
+            if let Err(error) = kept::remove(file) {
+                eprintln!("The sound of a finished dictation could not be deleted: {error}");
             }
         }
     }
@@ -309,7 +376,7 @@ mod tests {
         drop(take.open(48_000));
         let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&take.parts[0]), 0o600);
-        assert_eq!(mode(&takes.0), 0o700);
+        assert_eq!(mode(&takes.path), 0o700);
         take.settle();
         take.remove();
         let _ = fs::remove_dir_all(root);
@@ -320,11 +387,29 @@ mod tests {
     fn a_disk_that_refuses_leaves_the_dictation_in_memory() {
         let (root, takes) = folder("refused");
         fs::create_dir_all(&root).unwrap();
-        fs::write(&takes.0, b"a file where the folder belongs").unwrap();
+        fs::write(&takes.path, b"a file where the folder belongs").unwrap();
         let mut take = takes.begin("18a".into());
         assert!(take.open(16_000).is_none());
         take.settle();
         take.remove();
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// Delete all takes what an earlier start could not read, and the marks. A
+    /// dictation that is being said, or written now, goes on.
+    #[test]
+    fn clearing_leaves_only_what_is_in_somebodys_hands() {
+        let (root, takes) = folder("clear");
+        let mut said_now = takes.begin("18a".into());
+        said_now.open(16_000).unwrap();
+        drop(takes.begin("17f".into()).open(16_000));
+        takes.mark("17f");
+        said_now.settle();
+        takes.clear().unwrap();
+        assert_eq!(takes.names().collect::<Vec<_>>(), ["18a-000-16000.pcm"]);
+        drop(said_now);
+        takes.clear().unwrap();
+        assert_eq!(takes.names().count(), 0);
         let _ = fs::remove_dir_all(root);
     }
 

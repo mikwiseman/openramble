@@ -220,6 +220,7 @@
     <string name="history_cover_text">כיסוי הטקסט</string>
     <string name="history_covered_label">הכתבה מכוסה</string>
     <string name="history_another_voice">קול אחר</string>
+    <string name="history_until_closed">נשאר כאן רק עד לסגירת Ramble.</string>
     <string name="settings_show_words">הצגת מילים בזמן הדיבור</string>
     <string name="settings_show_words_note">המילים של ההכתבה הזו, תוך כדי דיבור.</string>
     <string name="settings_cover_history">כיסוי טקסט בהיסטוריה</string>

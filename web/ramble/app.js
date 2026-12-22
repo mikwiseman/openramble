@@ -12,6 +12,8 @@ const paper = el("paper");
 const record = el("record");
 const pick = el("shape");
 const KEEP = "ramble-text";
+/** Beside it, the words that a shape was made from. */
+const ASIDE = "ramble-first";
 /** A press shorter than this starts a dictation that goes on by itself. */
 const TAP = 400;
 const RECIPES = ["bullets", "actionItems", "spec", "email", "post"];
@@ -128,7 +130,7 @@ async function bring() {
     await ask("bring", { model });
     stage = "ready";
     // What could not be written before is written now.
-    for (const again of el("failed").querySelectorAll("button")) again.click();
+    for (const again of el("failed").querySelectorAll("li:not(.by-hand) button")) again.click();
   } catch (error) {
     stop(error);
     // Any other trouble is the desk's own, and it would have it again.
@@ -166,6 +168,8 @@ let ear = null;
 let began = 0;
 let press = 0;
 let wish = "";
+/** The next press came while the microphone was still closing. */
+let next = false;
 /** The browser is asking the person for the microphone. */
 let asking = false;
 /** Sound whose words are still to come. */
@@ -174,6 +178,7 @@ const takes = new Set();
 const unwritten = () => phase === "live" || phase === "stopping" || takes.size > 0 || el("failed").children.length > 0;
 
 async function begin() {
+  if (phase === "stopping") next = true;
   if (phase !== "idle") return;
   phase = "starting";
   wish = "";
@@ -204,6 +209,7 @@ async function begin() {
 /** Stops listening and has the words written. */
 async function finish() {
   if (phase === "starting") wish = "finish";
+  if (phase === "stopping") next = false;
   if (phase !== "live") return;
   phase = "stopping";
   paint();
@@ -212,12 +218,15 @@ async function finish() {
   phase = "idle";
   // A touch of the button is not a dictation. Nor is it one when the key is
   // let go to answer the browser, which asks for the microphone.
-  if (heard.sound.length < heard.rate * 0.3) {
+  if (heard.sound.length >= heard.rate * 0.3) {
+    write({ ...heard, dictated: true });
+  } else {
     paint();
     if (!asking) note(say.say("web.silence"));
-    return;
   }
-  write({ ...heard, dictated: true });
+  if (!next) return;
+  next = false;
+  begin();
 }
 
 /** Has the sound of `take` turned into words on the page. The sound stays until they are there. */
@@ -238,13 +247,21 @@ async function write(take) {
     if (!text) note(say.say("web.silence"));
   } catch {
     takes.delete(take);
-    keepForAnotherTry(take);
+    // The engine broke on this very sound, and may be broken for the next one
+    // too: another one starts. It hears this again only when a hand asks, or a
+    // sound that breaks every engine would go round for ever.
+    const broke = stage === "ready";
+    keepForAnotherTry(take, broke && lasting);
+    if (broke) lose();
+    // Elsewhere the model has to be downloaded again, and a person says when.
+    if (broke && lasting) bring();
     paint();
   }
 }
 
-function keepForAnotherTry(take) {
+function keepForAnotherTry(take, byHand) {
   const row = document.createElement("li");
+  row.classList.toggle("by-hand", byHand);
   const text = document.createElement("span");
   text.textContent = say.say("web.failed");
   const again = document.createElement("button");
@@ -293,21 +310,43 @@ function meter() {
 
 /** The words before they were given a shape, while nobody has changed them since. */
 let plain = null;
+/** The same words, once somebody has: Undo puts them back above the others. */
+let first = "";
 /** What was cleared last. Words that come later do not take it away. */
 let cleared = "";
+const together = (...parts) => parts.filter(Boolean).join("\n\n");
 
 function keep() {
   try {
     if (paper.value) localStorage.setItem(KEEP, paper.value);
     else localStorage.removeItem(KEEP);
+    if (paper.value && (first || plain !== null)) localStorage.setItem(ASIDE, JSON.stringify({ first, plain, recipe: pick.value }));
+    else localStorage.removeItem(ASIDE);
   } catch {
     // A private window keeps nothing. The words are on the page.
   }
 }
 
+/** Has on the page what this browser keeps of it. */
+function recall() {
+  let aside = null;
+  try {
+    paper.value = localStorage.getItem(KEEP) ?? "";
+    aside = JSON.parse(localStorage.getItem(ASIDE));
+  } catch {
+    // A private window has nothing to bring back.
+  }
+  ({ first, plain, recipe: pick.value } = aside ?? { first: "", plain: null, recipe: "" });
+}
+
 /** Adds words at the end. Whoever is writing in the middle stays there. */
 function put(text) {
   const typing = document.activeElement === paper;
+  // New words go to the ones that were said, not to the shape that was made of them.
+  if (plain !== null && !typing) {
+    paper.value = plain;
+    plain = null;
+  }
   const end = (typing ? paper.value : paper.value.trimEnd()).length;
   paper.setRangeText(end ? `\n\n${text}` : text, end, paper.value.length, typing ? "preserve" : "end");
   changed();
@@ -316,20 +355,21 @@ function put(text) {
 }
 
 function changed() {
+  if (plain !== null) first = together(first, plain);
   plain = null;
-  el("shape").value = "";
+  pick.value = "";
   keep();
   paint();
 }
 
 async function shape(recipe) {
-  plain ??= paper.value;
-  const from = plain;
+  const seen = paper.value;
+  const from = plain ?? seen;
   const shaped = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }).catch(() => null) : from;
-  // New words came meanwhile, or somebody changed these.
-  if (plain !== from) return;
+  // New words came meanwhile, or somebody changed these, or wants another shape.
+  if (paper.value !== seen || pick.value !== recipe) return;
   paper.value = shaped ?? from;
-  if (!recipe || shaped === null) plain = null;
+  plain = recipe && shaped !== null ? from : null;
   if (shaped === null) {
     pick.value = "";
     note(say.say("web.broken"));
@@ -341,11 +381,9 @@ async function shape(recipe) {
 // Another tab has written, or cleared: both show the same words.
 addEventListener("storage", (event) => {
   // No key: everything of this site was cleared.
-  if (event.key !== null && event.key !== KEEP) return;
+  if (event.key !== null && event.key !== KEEP && event.key !== ASIDE) return;
   if (event.key === null) cleared = "";
-  paper.value = event.newValue ?? "";
-  plain = null;
-  el("shape").value = "";
+  recall();
   paint();
 });
 
@@ -431,9 +469,9 @@ function paint() {
   show(el("get-app"), stage !== "old" && stage !== "phone");
   show(el("app-store"), stage === "phone" && !/Android/.test(navigator.userAgent));
   show(el("google-play"), stage === "phone" && /Android/.test(navigator.userAgent));
-  show(el("choose"), stage === "ready" && !cleared);
-  show(el("undo"), !written && Boolean(cleared));
-  show(el("restore"), Boolean(cleared));
+  show(el("choose"), stage === "ready" && !cleared && !first);
+  show(el("undo"), !written && Boolean(cleared || first));
+  show(el("restore"), Boolean(cleared || first));
   el("small").textContent =
     stage === "away" ? say.say(lasting ? "web.model" : "web.storage", { size: say.size(model.size) })
     : stage === "coming" && come >= model.size ? say.label("try.almostReady")
@@ -443,8 +481,8 @@ function paint() {
 
   // The field is the whole page while it writes. When that takes long, the
   // words that are here already come back, and nobody who writes there loses them.
-  const [first] = takes;
-  const writing = Boolean(first) && stage === "ready" && !(written && (first.part || document.activeElement === paper));
+  const [take] = takes;
+  const writing = Boolean(take) && stage === "ready" && !(written && (take.part || document.activeElement === paper));
   document.body.classList.toggle("busy", phase !== "idle" || writing);
   document.body.classList.toggle("written", written);
   record.dataset.phase = phase === "live" || phase === "starting" ? "live" : "idle";
@@ -463,7 +501,7 @@ function paint() {
 // By the clock of the hand: the page may be busy when it hears of it.
 function down({ timeStamp }) {
   if (record.hidden) return;
-  if (phase === "idle") {
+  if (phase === "idle" || phase === "stopping") {
     press = timeStamp;
     begin();
   } else {
@@ -567,15 +605,15 @@ el("copy").onclick = async () => {
   setTimeout(() => { el("copy").textContent = say.label("history.copy"); }, 1600);
 };
 el("clear").onclick = () => {
-  const words = plain ?? paper.value;
-  paper.value = "";
+  cleared = together(first, plain ?? paper.value);
+  paper.value = first = "";
+  plain = null;
   changed();
-  cleared = words;
-  paint();
 };
 for (const undo of [el("undo"), el("restore")]) undo.onclick = () => {
-  paper.value = [cleared, paper.value].filter(Boolean).join("\n\n");
-  cleared = "";
+  paper.value = together(cleared, first, plain ?? paper.value);
+  cleared = first = "";
+  plain = null;
   changed();
 };
 pick.append(new Option(say.label("shape.title"), "", true), ...RECIPES.map((recipe) => new Option(say.label(`shape.${recipe}`), recipe)));
@@ -628,11 +666,7 @@ addEventListener("pageshow", ({ persisted }) => {
 const phone = navigator.userAgentData?.mobile ?? (/iPhone|iPad|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1));
 const SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
 
-try {
-  paper.value = localStorage.getItem(KEEP) ?? "";
-} catch {
-  // A private window has nothing to bring back.
-}
+recall();
 if (phone) {
   stage = "phone";
 } else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !WebAssembly.validate(new Uint8Array(SIMD))) {

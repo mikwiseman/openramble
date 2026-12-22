@@ -187,7 +187,7 @@ class DictationController(
         if (_ui.value.isRecording) return
         teachingJob?.cancel()
         teachingJob = scope.launch {
-            val tempFile = File(context.cacheDir, "openramble-teach-${UUID.randomUUID()}.wav")
+            val tempFile = File(context.cacheDir, "$TAUGHT${UUID.randomUUID()}.wav")
             val pendingLock = Any()
             val pending = ArrayList<Float>(WavFile.SAMPLE_RATE * 4)
 
@@ -381,21 +381,66 @@ class DictationController(
     /** With "Never", words written again on a take's own page go when the page is closed, not before. */
     fun closeTakePage(id: String) {
         if (settings.state.value.keepDictations != KeepDictations.NEVER || _ui.value.continuingTakeId == id) return
-        if (store.take(id)?.state == TakeState.WRITTEN) store.delete(id)
+        if (store.take(id)?.let { it.state == TakeState.WRITTEN && !it.voiceLockSuppressed } == true) store.delete(id)
     }
 
     init {
+        val start = System.currentTimeMillis()
         store.open {
+            deleteCopies(before = start)
             store.recoverUnlisted()
-            if (settings.state.value.keepDictations == KeepDictations.NEVER) {
-                // What was never written or never read still needs the person.
-                store.takes.value
-                    .filterNot { it.state == TakeState.WRITING || it.unseen && it.hasWords || hasSoundToWrite(it) }
-                    .forEach { store.delete(it.id) }
-            } else {
-                applyRetention()
-            }
+            if (settings.state.value.keepDictations == KeepDictations.NEVER) forgetWhatIsDone() else applyRetention()
         }
+    }
+
+    /** The app is closed. With "Never" a dictation without words, or in another voice, stays only until then. */
+    fun onClosed() {
+        if (settings.state.value.keepDictations == KeepDictations.NEVER) forgetWhatIsDone()
+    }
+
+    /** What was never written or never read still needs the person. */
+    private fun forgetWhatIsDone() {
+        store.takes.value
+            .filterNot {
+                it.state == TakeState.WRITING || it.unseen && it.hasWords || hasSoundToWrite(it) || it.id == continuationTargetId
+            }
+            .forEach { store.delete(it.id) }
+    }
+
+    /** Copies of an opened file, and of a voice being taught, that Android left behind when it ended the app. */
+    private fun deleteCopies(before: Long) {
+        context.cacheDir.listFiles { file ->
+            COPIES.any(file.name::startsWith) && file.lastModified() < before
+        }?.forEach { it.delete() }
+    }
+
+    /** Whether the page is on the screen. Words that come while it is not wait in the list with "Never". */
+    var isOnScreen = false
+        set(value) {
+            field = value
+            endWithoutScreen()
+        }
+
+    /** Android did not let the recording go on without the page. */
+    private var needsScreen = false
+
+    /** Android refused the notification that lets a recording go on in other apps. */
+    fun onNotificationRefused() {
+        needsScreen = true
+        endWithoutScreen()
+    }
+
+    /** Without the page Android would only record silence, and could end the app: what was heard until now is written. */
+    private fun endWithoutScreen() {
+        val ui = _ui.value
+        if (needsScreen && !isOnScreen && ui.isRecording && !ui.paused && keyboardField == null) {
+            finishBrokenOff(CaptureEnd.MICROPHONE_STOPPED)
+        }
+    }
+
+    private fun startService() {
+        needsScreen = false
+        if (!RecordingService.start(context)) onNotificationRefused()
     }
 
     private fun hasSoundToWrite(take: Take): Boolean =
@@ -651,7 +696,7 @@ class DictationController(
         val started = startRecording()
         if (!started) {
             continuationTargetId = null
-        } else {
+        } else if (_ui.value.isRecording) {
             _ui.value = _ui.value.copy(continuingTakeId = takeId)
         }
         return started
@@ -711,10 +756,10 @@ class DictationController(
             return
         }
         pausedAudio = null
-        RecordingService.start(context)
         _ui.value = _ui.value.copy(paused = false)
         startMetering()
         startLivePreview()
+        startService()
     }
 
     private fun closeAudio(): Pair<File?, Double> {
@@ -735,7 +780,7 @@ class DictationController(
         if (settings.state.value.keepDictations == KeepDictations.NEVER) {
             // Words written again from the list have been read by now.
             store.takes.value
-                .filter { it.state == TakeState.WRITTEN && !it.unseen && it.id != continuationTargetId }
+                .filter { it.state == TakeState.WRITTEN && !it.unseen && !it.voiceLockSuppressed && it.id != continuationTargetId }
                 .forEach { store.delete(it.id) }
         }
 
@@ -759,10 +804,6 @@ class DictationController(
         activeTakeId = id
         keyboardField = field
 
-        if (field == null) {
-            RecordingService.start(context)
-        }
-
         _ui.value = _ui.value.copy(
             isRecording = true,
             paused = false,
@@ -777,6 +818,7 @@ class DictationController(
 
         startMetering()
         startLivePreview()
+        if (field == null) startService()
         return true
     }
 
@@ -1014,11 +1056,18 @@ class DictationController(
         }
     }
 
+    /** Writes a take once more, the way it was written first. The words it has stay when none are heard now. */
     fun rewriteTake(id: String) {
-        scope.launch {
-            store.update(id) { it.copy(state = TakeState.WRITING, failure = null) }
-            transcribeTake(id, autoCopy = false)
-        }
+        val before = store.take(id)?.takeIf { it.state != TakeState.WRITING } ?: return
+        store.update(id) { it.copy(state = TakeState.WRITING, failure = null) }
+        scope.launch { transcribeTake(id, autoCopy = false, fromMicrophone = before.isRecorded, before = before) }
+    }
+
+    /** Writing [id] gave no words. Those it had [before] stay, and [notice] says that there are no new ones. */
+    private fun endWithoutWords(id: String, before: Take?, notice: Notice, end: (Take) -> Take) {
+        if (before?.hasWords != true) return store.update(id, end)
+        store.update(id) { it.copy(state = TakeState.WRITTEN, failure = null) }
+        if (store.take(id) != null) showNotice(notice, 3200L)
     }
 
     fun copyTake(take: Take) {
@@ -1161,13 +1210,24 @@ class DictationController(
         targetPackage: String? = null,
         /** The page does not show the words, so they stay in the list until someone has them. */
         waits: Boolean = false,
+        /** The take as it was, when it is written once more from its page or from the list. */
+        before: Take? = null,
     ): String? {
-        val take = store.takeOrRemoved(id) ?: return null
-        val file = store.audioFileFor(take)
-        if (file == null || !file.exists()) {
-            store.update(id) { it.copy(state = TakeState.FAILED, failure = TakeFailure.RECORDING_MISSING) }
+        fun failed(failure: TakeFailure): String? {
+            endWithoutWords(id, before, Notice.Error(text(Wording.failure(failure)))) {
+                it.copy(state = TakeState.FAILED, failure = failure)
+            }
             return null
         }
+        fun nothingHeard(): String {
+            endWithoutWords(id, before, Notice.Message(text(R.string.take_nothing_heard))) {
+                it.copy(state = TakeState.SILENT, text = "", words = emptyList(), unseen = false)
+            }
+            return ""
+        }
+        val take = store.takeOrRemoved(id) ?: return null
+        val file = store.audioFileFor(take)
+        if (file == null || !file.exists()) return failed(TakeFailure.RECORDING_MISSING)
 
         beingWritten++
         _ui.value = _ui.value.copy(isTranscribing = true)
@@ -1177,8 +1237,7 @@ class DictationController(
             val sound = withContext(Dispatchers.IO) { WavFile.Reader.open(file) }?.let(::LongSound)
             if (sound == null || sound.samples == 0) {
                 sound?.close()
-                store.update(id) { it.copy(state = TakeState.SILENT, unseen = false) }
-                return ""
+                return nothingHeard()
             }
             reading = sound
 
@@ -1220,10 +1279,7 @@ class DictationController(
             }
 
             val raw = allText.toString().trim()
-            if (raw.isEmpty()) {
-                store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList(), unseen = false) }
-                return ""
-            }
+            if (raw.isEmpty()) return nothingHeard()
 
             val voice = if (fromMicrophone) {
                 followVoice(raw, allWords, sound, usedSpeakerConditioning, deviceUid)
@@ -1232,8 +1288,15 @@ class DictationController(
             }
             val effectiveWords = voice.words
             val suppressedAll = voice.suppressedAll
+            if (suppressedAll && before?.hasWords == true) {
+                endWithoutWords(id, before, Notice.Message(text(R.string.notice_voice_lock_ignored))) { it }
+                return ""
+            }
+            val never = settings.state.value.keepDictations == KeepDictations.NEVER
+            // Nobody looks at the page, or it covers the words.
+            val isHidden = never && (!isOnScreen || settings.state.value.coverHistoryText)
             // Another voice is nobody's loss.
-            val staysUnseen = waits && !suppressedAll
+            val staysUnseen = (waits || isHidden && !autoCopy) && !suppressedAll
             val partialFiltered = voice.partial
 
             val polished = withContext(Dispatchers.Default) {
@@ -1243,18 +1306,15 @@ class DictationController(
                     targetPackage = targetPackage,
                 )
             }
-            if (polished.isBlank()) {
-                store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList(), unseen = false) }
-                return ""
-            }
+            if (polished.isBlank()) return nothingHeard()
 
             val timedWords = effectiveWords.map {
                 TimedWord(text = it.text, startSec = it.t0Ms / 1000.0, endSec = it.t1Ms / 1000.0)
             }
 
             // A continued dictation: the words and the sound of the new part join the target take.
-            // If they cannot be joined, the part goes on below as a take of its own.
-            val merged = if (continuationTargetTakeId != null && !suppressedAll) {
+            // If they cannot be joined, or the part was deleted meanwhile, it goes on below as a take of its own.
+            val merged = if (continuationTargetTakeId != null && !suppressedAll && store.take(id) != null) {
                 joining.withLock {
                     withContext(Dispatchers.IO) {
                         store.audioFileFor(take)?.let { audio ->
@@ -1275,7 +1335,13 @@ class DictationController(
             }
             if (merged != null) {
                 store.delete(id)
-                _ui.value = _ui.value.copy(stageResult = merged)
+                // Only the new part is copied.
+                if (staysUnseen || isHidden) {
+                    store.update(merged.id) { it.copy(unseen = true) }
+                } else {
+                    _ui.value = _ui.value.copy(stageResult = merged)
+                    if (never) store.delete(merged.id)
+                }
                 statsStore.recordTake(
                     words = RambleStats.countWords(polished),
                     speakingSeconds = take.durationSec,
@@ -1298,30 +1364,32 @@ class DictationController(
                     failure = null,
                     voiceLockSuppressed = suppressedAll,
                     voiceLockPartialFiltered = partialFiltered && !suppressedAll,
-                    unseen = if (fromMicrophone) staysUnseen else it.unseen,
+                    unseen = when {
+                        before != null -> it.unseen || staysUnseen
+                        fromMicrophone -> staysUnseen
+                        else -> it.unseen
+                    },
                 )
             }
 
+            // Deleted meanwhile: its words wait with it for Undo, and go nowhere else.
+            val finishedTake = store.take(id) ?: return polished
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
-            val finishedTake = store.take(id)
             // A take written again was counted the first time.
-            if (finishedTake != null && !suppressedAll && take.text.isBlank()) {
+            if (!suppressedAll && take.text.isBlank()) {
                 statsStore.recordTake(
                     words = RambleStats.countWords(polished),
                     speakingSeconds = finishedTake.durationSec,
                 )
             }
-            if (finishedTake != null && fromMicrophone && !staysUnseen) {
+            if (fromMicrophone && before == null && !staysUnseen) {
                 _ui.value = _ui.value.copy(stageResult = finishedTake)
-            }
-            val keep = settings.state.value.keepDictations
-            if (keep == KeepDictations.NEVER) {
                 // The page a file was opened on, or a take was tried again on, removes it when it is closed.
-                if (fromMicrophone && !staysUnseen) store.delete(id)
-            } else if (keep.maxAgeMs != null) {
-                store.pruneOlderThan(keep.maxAgeMs)
+                // Voice Lock can be wrong: what it left out stays until the app is closed.
+                if (never && !suppressedAll) store.delete(id)
             }
+            settings.state.value.keepDictations.maxAgeMs?.takeIf { !never }?.let { store.pruneOlderThan(it) }
 
             if (suppressedAll) {
                 showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 2600L)
@@ -1336,13 +1404,7 @@ class DictationController(
             }
             polished
         } catch (t: Throwable) {
-            store.update(id) {
-                it.copy(
-                    state = TakeState.FAILED,
-                    failure = (t as? RecognitionStopped)?.failure ?: TakeFailure.NOT_WRITTEN,
-                )
-            }
-            null
+            failed((t as? RecognitionStopped)?.failure ?: TakeFailure.NOT_WRITTEN)
         } finally {
             reading?.close()
             clearProgressAndDraft(id)
@@ -1527,5 +1589,7 @@ class DictationController(
     private companion object {
         const val SHORTEST_SEC = 0.25
         const val UNDO_MS = 5_000
+        const val TAUGHT = "openramble-teach-"
+        val COPIES = listOf(TAUGHT, AudioDecoder.COPY)
     }
 }
