@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "Ramble nutzt die Kamera nur, wenn du für eine Bildschirmaufnahme den Kamerakreis einschaltest. Das Video bleibt auf diesem Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble nimmt den Bildschirm auf, den du auswählst, wenn du eine Bildschirmaufnahme startest. Das Video bleibt auf diesem Mac.";
 "NSLocalNetworkUsageDescription" = "Ramble sucht deine eigenen Geräte, damit Wörterbuch und Zahlen auf allen gleich sind. Nichts geht über das Internet.";
+"NSDownloadsFolderUsageDescription" = "Wenn du aus einer Aufnahme eine Seite erstellst, legt Ramble sie in deinen Ordner „Downloads“.";

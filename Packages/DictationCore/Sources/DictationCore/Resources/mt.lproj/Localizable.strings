@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Ħassarhom int stess: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Ħassar din id-dettatura";
 "Deleting model" = "Qed jitħassar il-mudell";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Id-dettatura teħtieġ aċċess għal Accessibility. Iftaħ Issettjar → Tħejjija.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Id-dettatura ġiet ikkanċellata. Ir-reġistrazzjoni lokali tagħha se titħassar.";
 "Dictation is in progress. Wait for it to finish." = "Id-dettatura għadha għaddejja. Stenna sakemm tispiċċa.";
 "Dictation is off: grant %@ in System Settings." = "Id-dettatura mitfija: agħti %@ f'System Settings.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Niżżel l-Ebrajk fl-Issettjar, taħt “Tħejjija”. Meta t-tastiera tal-Mac tkun fuq l-Ebrajk, OpenRamble awtomatikament jisma' bl-Ebrajk, u jerġa' lura meta tibdel it-tastiera.";
 "Command-line tool and AI agents" = "Għodda tal-linja tal-kmand u aġenti AI";
 "Install the openramble CLI" = "Installa s-CLI openramble";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Fl-Issettjar, taħt “Tħejjija”, installa l-għodda tal-linja tal-kmand biex tittraskrivi fajls tal-awdjo f'test sempliċi, JSON bil-ħin ta' kull kelma, sottotitli SRT jew VTT, jew ħaddem --diarize għall-ismijiet tal-kelliema.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Uża t-traskrizzjonijiet ma' Antigravity, Claude Code u Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Ikklikkja “Ikkopja għall-aġent” fuq kull reġistrazzjoni, jew ikklikkja “Issettja awtomatikament” hawn taħt, mingħajr bżonn ta' terminal. Il-plugin ta' OpenRamble jippersonalizza d-dizzjunarju tal-Mac u tal-iPhone mix-xogħol tiegħek, u jista' jippubblika awtomatikament il-laqgħat lesti fuq Codex Sites, ChatGPT Pages, Artifacts ta' Claude jew Antigravity, jew paġni HTML offline b'link li tista' tikklikkja.";
 "Verified local privacy" = "Privatezza lokali vverifikata";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "L-edituri tal-kodiċi u t-terminals jieħdu linja sempliċi waħda. L-apps tal-kitba jieħdu paragrafi u listi.";
 "Command-line tool" = "Għodda tal-linja tal-kmand";
 "Connect" = "Qabbad";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Il-konnessjoni żżid plugin fuq dan il-Mac. L-app tal-AI tiegħek tista’ titgħallem l-ismijiet tiegħek u tippubblika r-reġistrazzjonijiet li tagħżel. Ramble innifsu xorta ma jibgħat xejn.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Ikkupjat. %@ jimblokka t-twaħħil. Agħfas ⌘V.";
 "Copy for agent" = "Ikkopja għall-aġent";
 "Copy prompt" = "Ikkopja l-prompt tal-personalizzazzjoni";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Waslet dettatura mill-iPhone.";
 "Didn’t paste while typing is protected." = "Ma twaħħalx għax it-tajpjar huwa protett.";
 "Didn’t paste: %@ is blocking paste." = "Ma twaħħalx: %@ qed jimblokka t-twaħħil.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Niżżel l-Ebrajk fl-Issettjar, taħt “Tħejjija”. Meta t-tastiera tal-Mac tkun fuq l-Ebrajk, Ramble awtomatikament jisma' bl-Ebrajk, u jerġa' lura meta tibdel it-tastiera.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "L-ewwel niżżel il-mudell tad-diskors. Mingħajru, Ramble ma jistax jifhem dak li tgħid.";
 "Downloading the speech model" = "Qed jitniżżel il-mudell";
 "Downloads once. After that it works without the internet." = "Jitniżżel darba. Wara jaħdem mingħajr internet.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ippermetti lil Ramble fl-issettjar tal-mikrofonu, jew itfi l-mikrofonu.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ippermetti lil Ramble f'“Screen & System Audio Recording”. Erġa' lura hawn biex terġa' tiċċekkja.";
 "Fewer stray words when the room is loud." = "Pawżi bl-istorbju aktar nodfa";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "L-ewwel lesti t-tniżżil ta' Ramble Voice fl-Issettjar → Tħejjija (pakkett ta' 14 MB għall-kelliema).";
 "Finish setup…" = "Lesti t-tħejjija…";
 "Follows your voice and leaves out everyone else." = "Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien.";
 "Formatted" = "Proża";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jekk l-aċċess huwa mixgħul fl-Issettjar u “Erġa' pprova” xorta ma jirnexxix, agħlaq Ramble u erġa' iftħu darba.";
 "If your Mac asks which apps, choose all apps." = "Jekk il-Mac jistaqsi liema apps, agħżel l-apps kollha.";
 "Import audio or video…" = "Importa awdjo jew vidjo…";
-"Install" = "Installa l-għodda tal-linja tal-kmand";
+"Install" = "Installa";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Jinstalla l-plugin ta' Ramble u l-għodda tal-linja tal-kmand f'daqqa waħda, mingħajr kmandi fit-terminal.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Il-fajl tal-awdjo tagħha tmexxa jew tħassar barra minn Ramble. Tista' tneħħi din l-entrata.";
 "Jump to latest" = "Mur għall-aħħar";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Dettalji tar-reġistrazzjoni…";
 "Recovery is off: show files…" = "L-irkupru huwa mitfi: uri l-fajls…";
 "Regenerate summary" = "Erġa' agħmel is-sommarju";
-"Reinstall" = "Erġa' installa l-għodda tal-linja tal-kmand";
+"Reinstall" = "Erġa' installa";
 "Relaunch Ramble" = "Erġa' iftaħ Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Ineħħi l-entrata l-qadima ta' Ramble f'Accessibility u jerġa' jiftaħ l-app.";
 "Removing the old entry and relaunching Ramble." = "Qed titneħħa l-entrata l-qadima u jerġa' jinfetaħ Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Il-mudell tar-rikonoxximent qed jitħassar.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Il-mudell qed jitħejja għal dan il-Mac. Normalment dan jieħu 20–40 sekonda, u jiġri darba biss.";
 "The speech model is still being checked." = "Il-mudell imniżżel għadu qed jiġi vverifikat.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Il-mudell tar-rikonoxximent għadu ma tniżżilx. Iftaħ Issettjar → Tħejjija.";
-"The speech model needs repair. Open Settings → Setup." = "Il-mudell tar-rikonoxximent irid jissewwa. Iftaħ Issettjar → Tħejjija.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice jaħdem fuq dan il-Mac għar-rikonoxximent tad-diskors u l-identifikazzjoni tal-kelliema. L-awdjo jibqa' offline u qatt ma joħroġ mill-kompjuter tiegħek.";
 "This Mac cannot run Voice Lock." = "Dan il-Mac ma jistax iħaddem Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Din il-kopja ta' Ramble ma fihiex l-għodda tal-linja tal-kmand.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "L-aħħar sinkronizzazzjoni: %@";
 "Now answer on %@." = "Issa wieġeb fuq %@.";
 "Allow Ramble to use your local network in Settings." = "Ħalli lil Ramble juża n-netwerk lokali tiegħek fl-Issettjar.";
+"Make a page" = "Oħloq paġna";
+"Me" = "Jien";
+"Not recognized" = "Mhux magħruf";
+"The recording, moment by moment" = "Ir-reġistrazzjoni, mument b’mument";
+"Made with Ramble, without the internet." = "Magħmul b’Ramble, mingħajr internet.";
+"Partial transcript" = "Traskrizzjoni parzjali";
+"Speaker %@" = "Kelliem %@";
+"Making the page…" = "Qed tinħoloq il-paġna…";
+"One file with the words and the sound. It opens in any browser." = "Fajl wieħed bil-kliem u l-ħoss. Jinfetaħ f’kull brawżer.";
+"The page was not made. %@" = "Il-paġna ma nħolqitx. %@";
+"This recording has no words yet." = "Din ir-reġistrazzjoni għad m’għandhiex kliem.";
+"The page could not be drawn." = "Il-paġna ma setgħetx titpinġa.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Pereżempju: “Oħloq paġna mill-aħħar reġistrazzjoni tiegħi u agħtini link privat.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Id-dettatura teħtieġ aċċess għal Accessibility. Iftaħ Issettjar → Privatezza.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Il-mudell tar-rikonoxximent għadu ma tniżżilx. Iftaħ Issettjar → Dwar.";
+"The speech model needs repair. Open Settings → About." = "Il-mudell tar-rikonoxximent irid jissewwa. Iftaħ Issettjar → Dwar.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "L-ewwel lesti t-tniżżil ta' Ramble Voice fl-Issettjar → Dwar (pakkett ta' 14 MB għall-kelliema).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Niżżel l-Ebrajk fl-Issettjar, taħt “Dwar”. Meta t-tastiera tal-Mac tkun fuq l-Ebrajk, Ramble awtomatikament jisma' bl-Ebrajk, u jerġa' lura meta tibdel it-tastiera.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Fl-Issettjar, taħt “Integrazzjonijiet”, installa l-għodda tal-linja tal-kmand biex tittraskrivi fajls tal-awdjo f'test sempliċi, JSON bil-ħin ta' kull kelma, sottotitli SRT jew VTT, jew ħaddem --diarize għall-ismijiet tal-kelliema.";

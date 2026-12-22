@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Apague-os manualmente: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Apagar este ditado";
 "Deleting model" = "Apagando o modelo";
-"Dictation needs Accessibility access. Open Settings → Setup." = "O ditado precisa da permissão de Acessibilidade. Abra Ajustes → Configuração.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Ditado cancelado. A gravação local está na fila para ser apagada.";
 "Dictation is in progress. Wait for it to finish." = "Há um ditado em andamento. Aguarde até que ele termine.";
 "Dictation is off: grant %@ in System Settings." = "O ditado está desativado: permita %@ nos Ajustes do Sistema.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Baixe o hebraico em Ajustes, na seção Configuração. Quando o teclado do Mac estiver em hebraico, o OpenRamble ouve em hebraico automaticamente e volta ao normal quando você troca de teclado.";
 "Command-line tool and AI agents" = "Linha de comando e agentes de IA";
 "Install the openramble CLI" = "Instale a CLI openramble";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Em Ajustes, na seção Configuração, instale a ferramenta de linha de comando para transcrever arquivos de áudio em texto simples, JSON com o tempo de cada palavra, legendas SRT ou VTT, ou use --diarize para identificar os falantes.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Use transcrições com o Antigravity, o Claude Code e o Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Clique em “Copiar para Agente” em qualquer gravação ou em “Configurar Automaticamente” abaixo, sem precisar do terminal. O plugin do OpenRamble personaliza o dicionário do Mac e do iPhone com base no seu trabalho e pode publicar automaticamente as reuniões concluídas no Codex Sites, no ChatGPT Pages, em artefatos do Claude ou do Antigravity ou em páginas HTML offline, com um link clicável.";
 "Verified local privacy" = "Privacidade local verificada";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Os editores de código e terminais recebem uma linha simples. As apps de escrita recebem parágrafos e listas.";
 "Command-line tool" = "Ferramenta de linha de comandos";
 "Connect" = "Conectar";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Ligar adiciona um plugin neste Mac. A tua app de IA pode aprender os teus nomes e publicar as gravações que escolheres. O próprio Ramble continua sem enviar nada.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiado. %@ bloqueia a colagem. Prima ⌘V.";
 "Copy for agent" = "Copiar para Agente";
 "Copy prompt" = "Copiar Prompt de Personalização";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Ditado recebido do iPhone.";
 "Didn’t paste while typing is protected." = "Não colado porque a digitação está protegida.";
 "Didn’t paste: %@ is blocking paste." = "Não colado: %@ está a bloquear a colagem.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Baixe o hebraico em Ajustes, na seção Configuração. Quando o teclado do Mac estiver em hebraico, o Ramble ouve em hebraico automaticamente e volta ao normal quando você troca de teclado.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Primeiro baixe o modelo de fala. Sem ele, o Ramble não entende a fala.";
 "Downloading the speech model" = "Baixando o modelo";
 "Downloads once. After that it works without the internet." = "Descarrega uma vez. Depois funciona sem internet.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ative o Ramble nos ajustes de Microfone ou desative o microfone.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ative o Ramble em “Gravação do Áudio do Sistema e da Tela”. Depois volte aqui para verificar novamente.";
 "Fewer stray words when the room is loud." = "Pausas com ruído mais limpas";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Primeiro conclua o download do Ramble Voice em Ajustes → Configuração (pacote de falantes de 14 MB).";
 "Finish setup…" = "Concluir Configuração…";
 "Follows your voice and leaves out everyone else." = "Foca na sua voz. Desative para falar com outras pessoas.";
 "Formatted" = "Prosa";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Se o acesso estiver ativado nos Ajustes e “Tentar Novamente” ainda falhar, encerre e abra o Ramble mais uma vez.";
 "If your Mac asks which apps, choose all apps." = "Se o Mac perguntar para que apps, escolha todas as apps.";
 "Import audio or video…" = "Importar Áudio ou Vídeo…";
-"Install" = "Instalar ferramenta de linha de comando";
+"Install" = "Instalar";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Instala o plugin do Ramble e a ferramenta de linha de comando com um clique, sem comandos no terminal.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "O arquivo de áudio foi movido ou apagado fora do Ramble. O item pode ser removido da lista.";
 "Jump to latest" = "Ir para o Mais Recente";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Detalhes da Gravação…";
 "Recovery is off: show files…" = "Recuperação desativada: mostrar ficheiros…";
 "Regenerate summary" = "Gerar Resumo Novamente";
-"Reinstall" = "Reinstalar ferramenta de linha de comando";
+"Reinstall" = "Reinstalar";
 "Relaunch Ramble" = "Reabrir Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Remove a entrada antiga do Ramble em Acessibilidade e reabre o app.";
 "Removing the old entry and relaunching Ramble." = "Removendo a entrada antiga e reabrindo o Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "O modelo de reconhecimento está sendo apagado.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "O modelo está sendo preparado para este Mac. Isso costuma levar 20–40 segundos e acontece só uma vez.";
 "The speech model is still being checked." = "O modelo baixado ainda está sendo verificado.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "O modelo de reconhecimento ainda não foi baixado. Abra Ajustes → Configuração.";
-"The speech model needs repair. Open Settings → Setup." = "O modelo de reconhecimento precisa de reparo. Abra Ajustes → Configuração.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "O Ramble Voice funciona neste Mac para reconhecer a fala e identificar os falantes. O áudio fica offline e nunca sai do seu computador.";
 "This Mac cannot run Voice Lock." = "Este Mac não consegue executar o Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Esta cópia do Ramble não contém a ferramenta de linha de comando.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Última sincronização: %@";
 "Now answer on %@." = "Agora responda em %@.";
 "Allow Ramble to use your local network in Settings." = "Permita que o Ramble use sua rede local nos Ajustes.";
+"Make a page" = "Criar uma página";
+"Me" = "Eu";
+"Not recognized" = "Não reconhecido";
+"The recording, moment by moment" = "A gravação, momento a momento";
+"Made with Ramble, without the internet." = "Feito com o Ramble, sem internet.";
+"Partial transcript" = "Transcrição parcial";
+"Speaker %@" = "Falante %@";
+"Making the page…" = "Criando a página…";
+"One file with the words and the sound. It opens in any browser." = "Um só arquivo com as palavras e o som. Abre em qualquer navegador.";
+"The page was not made. %@" = "A página não foi criada. %@";
+"This recording has no words yet." = "Esta gravação ainda não tem palavras.";
+"The page could not be drawn." = "Não foi possível desenhar a página.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Por exemplo: “Crie uma página da minha última gravação e me dê um link privado.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "O ditado precisa da permissão de Acessibilidade. Abra Ajustes → Privacidade.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "O modelo de reconhecimento ainda não foi baixado. Abra Ajustes → Sobre.";
+"The speech model needs repair. Open Settings → About." = "O modelo de reconhecimento precisa de reparo. Abra Ajustes → Sobre.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Primeiro conclua o download do Ramble Voice em Ajustes → Sobre (pacote de falantes de 14 MB).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Baixe o hebraico em Ajustes, na seção Sobre. Quando o teclado do Mac estiver em hebraico, o Ramble ouve em hebraico automaticamente e volta ao normal quando você troca de teclado.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Em Ajustes, na seção Integrações, instale a ferramenta de linha de comando para transcrever arquivos de áudio em texto simples, JSON com o tempo de cada palavra, legendas SRT ou VTT, ou use --diarize para identificar os falantes.";

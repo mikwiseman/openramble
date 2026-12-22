@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Slet dem manuelt: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Slet denne diktering";
 "Deleting model" = "Sletter model";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Diktering kræver adgang til Tilgængelighed. Åbn Indstillinger → Opsætning.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Dikteringen er annulleret. Den lokale lydoptagelse står i kø til sletning.";
 "Dictation is in progress. Wait for it to finish." = "En diktering er i gang. Vent, til den er færdig.";
 "Dictation is off: grant %@ in System Settings." = "Diktering er slået fra: giv %@ i Systemindstillinger.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Hent hebraisk i Indstillinger under Opsætning. Når tastaturet på din Mac er sat til hebraisk, lytter OpenRamble automatisk efter hebraisk og skifter tilbage, når du skifter tastatur.";
 "Command-line tool and AI agents" = "Kommandolinjeværktøj og AI-agenter";
 "Install the openramble CLI" = "Installer kommandolinjeværktøjet openramble";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installer kommandolinjeværktøjet i Indstillinger under Opsætning for at transskribere lydfiler til ren tekst, JSON med tidsstempler for hvert ord eller undertekster i SRT eller VTT, eller kør --diarize for at få talernavne.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Brug transskriptioner med Antigravity, Claude Code og Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Klik på Kopier til agent ved en optagelse, eller klik på Indstil automatisk nedenfor. Du skal ikke bruge terminalen. OpenRamble-pluginnet tilpasser ordbogen på din Mac og iPhone ud fra dit arbejde og kan automatisk udgive færdige møder til Codex Sites, ChatGPT Pages, artefakter i Claude eller Antigravity eller offline HTML-sider med et link, du kan klikke på.";
 "Verified local privacy" = "Privatliv, du kan efterprøve";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Kodeeditorer og terminaler får én ren linje. Skriveapps får afsnit og lister.";
 "Command-line tool" = "Kommandolinjeværktøj";
 "Connect" = "Forbind";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Tilslutning tilføjer et plugin på denne Mac. Din AI-app kan derefter lære dine navne og udgive de optagelser, du vælger. Ramble selv sender intet.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V.";
 "Copy for agent" = "Kopier til agent";
 "Copy prompt" = "Kopier prompt til tilpasning";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Diktering modtaget fra iPhone.";
 "Didn’t paste while typing is protected." = "Ikke indsat, mens indtastning er beskyttet.";
 "Didn’t paste: %@ is blocking paste." = "Blev ikke indsat: %@ blokerer indsætning.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hent hebraisk i Indstillinger under Opsætning. Når tastaturet på din Mac er sat til hebraisk, lytter Ramble automatisk efter hebraisk og skifter tilbage, når du skifter tastatur.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Hent talemodellen først. Uden den kan Ramble ikke forstå tale.";
 "Downloading the speech model" = "Henter model";
 "Downloads once. After that it works without the internet." = "Hentes én gang. Derefter virker det uden internet.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Slå Ramble til i indstillingerne for Mikrofon, eller slå mikrofonen fra.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Slå Ramble til under »Optagelse af skærm og systemlyd«. Kom så tilbage hertil for at tjekke igen.";
 "Fewer stray words when the room is loud." = "Renere pauser med støj";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Hent først Ramble Voice færdig i Indstillinger → Opsætning (talerpakke på 14 MB).";
 "Finish setup…" = "Fuldfør opsætning…";
 "Follows your voice and leaves out everyone else." = "Fokuserer på din stemme. Slå den fra, når I taler sammen.";
 "Formatted" = "Prosa";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Hvis adgangen er slået til i Indstillinger, og »Prøv igen« stadig ikke virker, så slut Ramble, og åbn den igen.";
 "If your Mac asks which apps, choose all apps." = "Hvis din Mac spørger hvilke apps, vælg alle apps.";
 "Import audio or video…" = "Importer lyd eller video…";
-"Install" = "Installer kommandolinjeværktøj";
+"Install" = "Installer";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Installerer Ramble-pluginnet og kommandolinjeværktøjet med ét klik uden terminalkommandoer.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Lydfilen blev flyttet eller slettet uden for Ramble. Posten kan fjernes.";
 "Jump to latest" = "Gå til seneste";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Oplysninger om optagelsen…";
 "Recovery is off: show files…" = "Gendannelse er slået fra: vis filer…";
 "Regenerate summary" = "Lav resumé igen";
-"Reinstall" = "Geninstaller kommandolinjeværktøj";
+"Reinstall" = "Geninstaller";
 "Relaunch Ramble" = "Genstart Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Fjerner Rambles gamle post under Tilgængelighed og genstarter appen.";
 "Removing the old entry and relaunching Ramble." = "Fjerner den gamle post og genstarter Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Talemodellen slettes.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modellen gøres klar til denne Mac. Det tager som regel 20–40 sekunder og sker kun én gang.";
 "The speech model is still being checked." = "Den hentede model kontrolleres stadig.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Talemodellen er ikke hentet endnu. Åbn Indstillinger → Opsætning.";
-"The speech model needs repair. Open Settings → Setup." = "Talemodellen skal repareres. Åbn Indstillinger → Opsætning.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice kører på denne Mac og står for talegenkendelse og identifikation af talere. Lyden forbliver offline og forlader aldrig din computer.";
 "This Mac cannot run Voice Lock." = "Denne Mac kan ikke køre Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Denne kopi af Ramble indeholder ikke kommandolinjeværktøjet.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Sidst synkroniseret: %@";
 "Now answer on %@." = "Svar nu på %@.";
 "Allow Ramble to use your local network in Settings." = "Giv Ramble adgang til dit lokale netværk i Indstillinger.";
+"Make a page" = "Lav en side";
+"Me" = "Mig";
+"Not recognized" = "Ikke genkendt";
+"The recording, moment by moment" = "Optagelsen, øjeblik for øjeblik";
+"Made with Ramble, without the internet." = "Lavet med Ramble, uden internet.";
+"Partial transcript" = "Delvis transskription";
+"Speaker %@" = "Taler %@";
+"Making the page…" = "Laver siden…";
+"One file with the words and the sound. It opens in any browser." = "Én fil med ordene og lyden. Den åbner i enhver browser.";
+"The page was not made. %@" = "Siden blev ikke lavet. %@";
+"This recording has no words yet." = "Denne optagelse har ingen ord endnu.";
+"The page could not be drawn." = "Siden kunne ikke tegnes.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "For eksempel: “Lav en side ud fra min seneste optagelse, og giv mig et privat link.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Diktering kræver adgang til Tilgængelighed. Åbn Indstillinger → Privatliv.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Talemodellen er ikke hentet endnu. Åbn Indstillinger → Om.";
+"The speech model needs repair. Open Settings → About." = "Talemodellen skal repareres. Åbn Indstillinger → Om.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Hent først Ramble Voice færdig i Indstillinger → Om (talerpakke på 14 MB).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hent hebraisk i Indstillinger under Om. Når tastaturet på din Mac er sat til hebraisk, lytter Ramble automatisk efter hebraisk og skifter tilbage, når du skifter tastatur.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installer kommandolinjeværktøjet i Indstillinger under Integrationer for at transskribere lydfiler til ren tekst, JSON med tidsstempler for hvert ord eller undertekster i SRT eller VTT, eller kør --diarize for at få talernavne.";

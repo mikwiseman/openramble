@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Ștergeți-le manual: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Ștergeți această dictare";
 "Deleting model" = "Se șterge modelul";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Dictarea necesită acces la Accesibilitate. Deschideți Configurări → Instalare.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Dictarea a fost anulată. Înregistrarea locală urmează să fie ștearsă.";
 "Dictation is in progress. Wait for it to finish." = "Dictarea este în curs. Așteptați să se încheie.";
 "Dictation is off: grant %@ in System Settings." = "Dictarea este oprită: acordați %@ în Configurări sistem.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Descărcați ebraica în Configurări, la Instalare. Când tastatura Mac-ului este setată pe ebraică, OpenRamble ascultă automat în ebraică și revine când schimbați tastatura.";
 "Command-line tool and AI agents" = "Instrument din linia de comandă și agenți IA";
 "Install the openramble CLI" = "Instalați CLI-ul openramble";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "În Configurări, la Instalare, instalați instrumentul din linia de comandă pentru a transcrie fișiere audio în text simplu, JSON cu marcaje temporale pentru cuvinte, subtitrări SRT sau VTT, ori rulați cu --diarize pentru etichete de vorbitori.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Folosiți transcrierile cu Antigravity, Claude Code și Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Faceți clic pe „Copiați pentru agent” la orice înregistrare sau pe „Configurați automat” mai jos, fără să aveți nevoie de terminal. Pluginul OpenRamble vă personalizează dicționarul de pe Mac și iPhone pe baza muncii dvs. și poate publica automat întâlnirile încheiate în Codex Sites, ChatGPT Pages, artefacte Claude sau Antigravity ori pagini HTML offline, cu un link pe care se poate face clic.";
 "Verified local privacy" = "Intimitate locală verificată";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Editoarele de cod și terminalele primesc o linie simplă. Aplicațiile de scris primesc paragrafe și liste.";
 "Command-line tool" = "Instrument de linie de comandă";
 "Connect" = "Conectare";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Conectarea adaugă un plugin pe acest Mac. Aplicația ta AI poate învăța numele tale și publica înregistrările alese. Ramble în sine nu trimite nimic.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiat. %@ blochează lipirea. Apăsați ⌘V.";
 "Copy for agent" = "Copiați pentru agent";
 "Copy prompt" = "Copiați promptul de personalizare";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Dictare primită de pe iPhone.";
 "Didn’t paste while typing is protected." = "Nu s-a lipit: tastarea este protejată.";
 "Didn’t paste: %@ is blocking paste." = "Nu s-a lipit: %@ blochează lipirea.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Descărcați ebraica în Configurări, la Instalare. Când tastatura Mac-ului este setată pe ebraică, Ramble ascultă automat în ebraică și revine când schimbați tastatura.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Mai întâi descărcați modelul de vorbire. Fără el, Ramble nu poate înțelege ce spuneți.";
 "Downloading the speech model" = "Se descarcă modelul";
 "Downloads once. After that it works without the internet." = "Se descarcă o singură dată. Apoi funcționează fără internet.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Activați Ramble în configurările pentru Microfon sau dezactivați microfonul.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Activați Ramble în „Înregistrare ecran și audio sistem”. Reveniți aici pentru a verifica din nou.";
 "Fewer stray words when the room is loud." = "Pauze cu zgomot mai curate";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Mai întâi finalizați descărcarea Ramble Voice în Configurări → Instalare (pachetul de 14 MB pentru vorbitori).";
 "Finish setup…" = "Finalizați configurarea…";
 "Follows your voice and leaves out everyone else." = "Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții.";
 "Formatted" = "Proză";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Dacă accesul este permis în Configurări și „Reîncercați” tot nu funcționează, închideți și redeschideți Ramble o dată.";
 "If your Mac asks which apps, choose all apps." = "Dacă Mac-ul întreabă pentru ce aplicații, alege toate aplicațiile.";
 "Import audio or video…" = "Importați audio sau video…";
-"Install" = "Instalați instrumentul din linia de comandă";
+"Install" = "Instalați";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Instalează pluginul Ramble și instrumentul din linia de comandă cu un singur clic, fără comenzi în terminal.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Fișierul audio a fost mutat sau șters în afara Ramble. Intrarea poate fi eliminată.";
 "Jump to latest" = "Salt la final";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Detaliile înregistrării…";
 "Recovery is off: show files…" = "Recuperarea este oprită: arată fișierele…";
 "Regenerate summary" = "Regenerați rezumatul";
-"Reinstall" = "Reinstalați instrumentul din linia de comandă";
+"Reinstall" = "Reinstalați";
 "Relaunch Ramble" = "Reporniți Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Elimină vechea intrare Ramble din Accesibilitate și repornește aplicația.";
 "Removing the old entry and relaunching Ramble." = "Se elimină vechea intrare și se repornește Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Modelul de recunoaștere este în curs de ștergere.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelul se pregătește pentru acest Mac. De obicei durează 20–40 de secunde și se întâmplă o singură dată.";
 "The speech model is still being checked." = "Modelul descărcat este încă în curs de verificare.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Modelul de recunoaștere nu este încă descărcat. Deschideți Configurări → Instalare.";
-"The speech model needs repair. Open Settings → Setup." = "Modelul de recunoaștere trebuie reparat. Deschideți Configurări → Instalare.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice rulează pe acest Mac pentru recunoașterea vorbirii și identificarea vorbitorilor. Sunetul rămâne offline și nu părăsește niciodată computerul.";
 "This Mac cannot run Voice Lock." = "Acest Mac nu poate rula Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Această copie a Ramble nu conține instrumentul din linia de comandă.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Ultima sincronizare: %@";
 "Now answer on %@." = "Acum răspundeți pe %@.";
 "Allow Ramble to use your local network in Settings." = "Permiteți lui Ramble să folosească rețeaua locală, în Configurări.";
+"Make a page" = "Creați o pagină";
+"Me" = "Eu";
+"Not recognized" = "Nerecunoscut";
+"The recording, moment by moment" = "Înregistrarea, clipă de clipă";
+"Made with Ramble, without the internet." = "Creat cu Ramble, fără internet.";
+"Partial transcript" = "Transcriere parțială";
+"Speaker %@" = "Vorbitorul %@";
+"Making the page…" = "Se creează pagina…";
+"One file with the words and the sound. It opens in any browser." = "Un singur fișier cu cuvintele și sunetul. Se deschide în orice browser.";
+"The page was not made. %@" = "Pagina nu a fost creată. %@";
+"This recording has no words yet." = "Această înregistrare nu are încă niciun cuvânt.";
+"The page could not be drawn." = "Pagina nu a putut fi desenată.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "De exemplu: „Creează o pagină din ultima mea înregistrare și dă-mi un link privat.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Dictarea necesită acces la Accesibilitate. Deschideți Configurări → Intimitate.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Modelul de recunoaștere nu este încă descărcat. Deschideți Configurări → Despre.";
+"The speech model needs repair. Open Settings → About." = "Modelul de recunoaștere trebuie reparat. Deschideți Configurări → Despre.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Mai întâi finalizați descărcarea Ramble Voice în Configurări → Despre (pachetul de 14 MB pentru vorbitori).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Descărcați ebraica în Configurări, la Despre. Când tastatura Mac-ului este setată pe ebraică, Ramble ascultă automat în ebraică și revine când schimbați tastatura.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "În Configurări, la Integrări, instalați instrumentul din linia de comandă pentru a transcrie fișiere audio în text simplu, JSON cu marcaje temporale pentru cuvinte, subtitrări SRT sau VTT, ori rulați cu --diarize pentru etichete de vorbitori.";

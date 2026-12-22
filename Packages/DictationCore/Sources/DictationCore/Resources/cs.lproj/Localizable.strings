@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Smažte je ručně: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Smazat toto diktování";
 "Deleting model" = "Mazání modelu";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Diktování potřebuje oprávnění Zpřístupnění. Otevřete Nastavení → Příprava.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Diktování zrušeno. Jeho zvukový záznam na tomto Macu čeká na smazání.";
 "Dictation is in progress. Wait for it to finish." = "Diktování probíhá. Počkejte, až skončí.";
 "Dictation is off: grant %@ in System Settings." = "Diktování je vypnuté: povolte %@ v Nastavení systému.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Stáhněte hebrejštinu v Nastavení v části Příprava. Když máte na Macu nastavenou hebrejskou klávesnici, OpenRamble automaticky poslouchá hebrejsky a po přepnutí klávesnice se vrátí zpět.";
 "Command-line tool and AI agents" = "Nástroj příkazového řádku a AI agenti";
 "Install the openramble CLI" = "Nainstalujte nástroj openramble pro příkazový řádek";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "V Nastavení v části Příprava nainstalujte nástroj příkazového řádku a přepisujte zvukové soubory do prostého textu, JSON s časy slov nebo titulků SRT či VTT. Pro označení mluvčích použijte --diarize.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Používejte přepisy v Antigravity, Claude Code a Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "U kterékoli nahrávky klikněte na Zkopírovat pro agenta, nebo níže klikněte na Nastavit automaticky – terminál není potřeba. Plugin OpenRamble přizpůsobí slovník na Macu i iPhonu podle vaší práce a umí hotové schůzky automaticky publikovat do Codex Sites, ChatGPT Pages, artefaktů Claude či Antigravity nebo jako offline stránky HTML s odkazem, na který stačí kliknout.";
 "Verified local privacy" = "Ověřené místní soukromí";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Editory kódu a terminály dostanou prostý řádek. Aplikace pro psaní dostanou odstavce a seznamy.";
 "Command-line tool" = "Nástroj příkazového řádku";
 "Connect" = "Připojit";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Připojení přidá plugin na tento Mac. Vaše AI aplikace se pak může naučit vaše jména a publikovat vybrané nahrávky. Samotný Ramble nic neodesílá.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Zkopírováno. %@ blokuje vkládání. Stiskněte ⌘V.";
 "Copy for agent" = "Zkopírovat pro agenta";
 "Copy prompt" = "Zkopírovat zadání pro přizpůsobení";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Diktování z iPhonu bylo přijato.";
 "Didn’t paste while typing is protected." = "Nevloženo, protože je psaní chráněné.";
 "Didn’t paste: %@ is blocking paste." = "Nevloženo: %@ blokuje vkládání.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Stáhněte hebrejštinu v Nastavení v části Příprava. Když máte na Macu nastavenou hebrejskou klávesnici, Ramble automaticky poslouchá hebrejsky a po přepnutí klávesnice se vrátí zpět.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Nejdřív stáhněte řečový model. Bez něj Ramble řeči nerozumí.";
 "Downloading the speech model" = "Stahování modelu";
 "Downloads once. After that it works without the internet." = "Stáhne se jednou. Pak funguje bez internetu.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Povolte Ramble v nastavení Mikrofon nebo vypněte mikrofon.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Povolte Ramble v části „Záznam obrazovky a systémového zvuku“. Pak se sem vraťte a zkontrolujte to znovu.";
 "Fewer stray words when the room is loud." = "Čistší pauzy v hluku";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Nejdřív dokončete stahování Ramble Voice v Nastavení → Příprava (balíček pro rozlišení mluvčích, 14 MB).";
 "Finish setup…" = "Dokončit přípravu…";
 "Follows your voice and leaves out everyone else." = "Soustředí se na váš hlas. Když mluvíte s ostatními, vypněte ho.";
 "Formatted" = "Próza";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Pokud je přístup v Nastavení povolený a Opakovat stále nepomáhá, ukončete Ramble a znovu ho otevřete.";
 "If your Mac asks which apps, choose all apps." = "Pokud se Mac zeptá pro které aplikace, vyberte všechny aplikace.";
 "Import audio or video…" = "Importovat zvuk nebo video…";
-"Install" = "Instalovat nástroj příkazového řádku";
+"Install" = "Nainstalovat";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Jedním kliknutím nainstaluje plugin Ramble a nástroj příkazového řádku, bez příkazů v terminálu.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Zvukový soubor byl přesunut nebo smazán mimo Ramble. Položku můžete odstranit.";
 "Jump to latest" = "Přejít na nejnovější";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Podrobnosti nahrávky…";
 "Recovery is off: show files…" = "Obnovení je vypnuté: zobrazit soubory…";
 "Regenerate summary" = "Vytvořit shrnutí znovu";
-"Reinstall" = "Přeinstalovat nástroj příkazového řádku";
+"Reinstall" = "Přeinstalovat";
 "Relaunch Ramble" = "Restartovat Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Odstraní starou položku Ramble v seznamu Zpřístupnění a znovu spustí aplikaci.";
 "Removing the old entry and relaunching Ramble." = "Odstraňuje se stará položka a Ramble se restartuje.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Řečový model se maže.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Model se připravuje pro tento Mac. Obvykle to trvá 20–40 sekund a stane se to jen jednou.";
 "The speech model is still being checked." = "Stažený model se ještě ověřuje.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Řečový model ještě není stažený. Otevřete Nastavení → Příprava.";
-"The speech model needs repair. Open Settings → Setup." = "Řečový model je třeba opravit. Otevřete Nastavení → Příprava.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice běží na tomto Macu, rozpoznává řeč a rozlišuje mluvčí. Zvuk zůstává offline a nikdy neopustí váš počítač.";
 "This Mac cannot run Voice Lock." = "Tento Mac nemůže spustit Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Tato kopie Ramble neobsahuje nástroj příkazového řádku.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Naposledy synchronizováno: %@";
 "Now answer on %@." = "Teď odpovězte na zařízení %@.";
 "Allow Ramble to use your local network in Settings." = "Povolte Ramble přístup k místní síti v Nastavení.";
+"Make a page" = "Vytvořit stránku";
+"Me" = "Já";
+"Not recognized" = "Nerozpoznáno";
+"The recording, moment by moment" = "Nahrávka, okamžik po okamžiku";
+"Made with Ramble, without the internet." = "Vytvořeno v Ramble, bez internetu.";
+"Partial transcript" = "Částečný přepis";
+"Speaker %@" = "Mluvčí %@";
+"Making the page…" = "Vytvářím stránku…";
+"One file with the words and the sound. It opens in any browser." = "Jeden soubor se slovy i zvukem. Otevře se v každém prohlížeči.";
+"The page was not made. %@" = "Stránka se nevytvořila. %@";
+"This recording has no words yet." = "V této nahrávce zatím nejsou slova.";
+"The page could not be drawn." = "Stránku se nepodařilo vykreslit.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Například: „Vytvoř stránku z mé poslední nahrávky a dej mi soukromý odkaz.“";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Diktování potřebuje oprávnění Zpřístupnění. Otevřete Nastavení → Soukromí.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Řečový model ještě není stažený. Otevřete Nastavení → O aplikaci.";
+"The speech model needs repair. Open Settings → About." = "Řečový model je třeba opravit. Otevřete Nastavení → O aplikaci.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Nejdřív dokončete stahování Ramble Voice v Nastavení → O aplikaci (balíček pro rozlišení mluvčích, 14 MB).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Stáhněte hebrejštinu v Nastavení v části O aplikaci. Když máte na Macu nastavenou hebrejskou klávesnici, Ramble automaticky poslouchá hebrejsky a po přepnutí klávesnice se vrátí zpět.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "V Nastavení v části Integrace nainstalujte nástroj příkazového řádku a přepisujte zvukové soubory do prostého textu, JSON s časy slov nebo titulků SRT či VTT. Pro označení mluvčích použijte --diarize.";

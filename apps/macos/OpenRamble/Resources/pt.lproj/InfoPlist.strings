@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "O Ramble só usa a câmera quando você ativa a bolha da câmera em uma gravação de tela. O vídeo fica neste Mac.";
 "NSScreenCaptureUsageDescription" = "O Ramble grava a tela que você escolhe ao iniciar uma gravação de tela. O vídeo fica neste Mac.";
 "NSLocalNetworkUsageDescription" = "O Ramble procura seus próprios dispositivos, para que o dicionário e os seus números sejam iguais em todos. Nada passa pela internet.";
+"NSDownloadsFolderUsageDescription" = "Quando você cria uma página de uma gravação, o Ramble a coloca na sua pasta Downloads.";

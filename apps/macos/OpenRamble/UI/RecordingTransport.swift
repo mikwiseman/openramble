@@ -6,6 +6,8 @@ import SwiftUI
 struct RecordingTransport: View {
     @ObservedObject var player: RecordingPlayer
     var flags: [MomentFlag] = []
+    /// Puts a flag on the moment that plays now.
+    var onFlag: (() -> Void)?
     @State private var scrubPosition: TimeInterval?
     @State private var wasPlayingBeforeScrub = false
     @State private var isScrubbing = false
@@ -53,6 +55,15 @@ struct RecordingTransport: View {
                 .bauspiel(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(minWidth: 40, alignment: .leading)
+
+            if let onFlag {
+                Button(action: onFlag) { ToolIcon(symbol: "flag") }
+                    .buttonStyle(IconBlockButtonStyle())
+                    .keyboardShortcut("m", modifiers: [.control, .command])
+                    .help(L10n.tr("Flag this moment (⌃⌘M)"))
+                    .accessibilityLabel(L10n.tr("Flag"))
+                    .disabled(player.duration == 0)
+            }
         }
         .padding(12)
         .glassBlock()
@@ -93,10 +104,10 @@ struct RecordingTransport: View {
                         } label: {
                             VStack(spacing: 1) {
                                 Circle()
-                                    .fill(Bauspiel.Palette.live)
+                                    .fill(Bauspiel.Palette.ink)
                                     .frame(width: 5, height: 5)
                                 Rectangle()
-                                    .fill(Bauspiel.Palette.live)
+                                    .fill(Bauspiel.Palette.ink)
                                     .frame(width: 1.5, height: 9)
                             }
                         }

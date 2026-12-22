@@ -17,6 +17,7 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble listen [--timeout SEC] [--json]
        openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
+       openramble meetings page <id|latest> [--notes notes.md] [--output page.html] [--without-sound]
        openramble meetings path <id|latest>
        openramble dictionary list [--json]
        openramble dictionary add <written> [--spoken <phrase>] [--no-inflect] [--no-phonetic] [--no-boost]
@@ -73,9 +74,16 @@ distributed notifications (no network sockets) and prints the finished take.
 let meetingsUsage = """
 Usage: openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
+       openramble meetings page <id|latest> [--notes notes.md] [--output page.html] [--without-sound]
        openramble meetings path <id|latest>
 
 Reads local OpenRamble recordings directly from Application Support, completely offline.
+
+`page` makes one HTML file with the words and the sound, which opens in any browser
+without the internet, and prints its path. It goes to Downloads under the recording's
+name, beside what is there already; --output puts it exactly where you say, in place
+of what was there. The Markdown of --notes stands above the words, and a time in it,
+such as [12:31], plays the recording from there.
 """
 
 let dictionaryUsage = """
@@ -95,6 +103,7 @@ enum MeetingsCommand: Sendable {
     case list(json: Bool, limit: Int?, completedOnly: Bool)
     case get(query: String, format: MeetingOutputFormat)
     case path(query: String)
+    case page(query: String, notes: String?, output: String?, withSound: Bool)
 }
 
 enum MeetingOutputFormat: String, Sendable {
@@ -157,6 +166,36 @@ func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
             throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
         }
         return .get(query: query, format: format)
+    case "page":
+        var query: String?
+        var notes: String?
+        var output: String?
+        var withSound = true
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--notes", "--output":
+                guard let path = args.popFirst(), !path.isEmpty else {
+                    throw CLIError(code: 64, message: "\(arg) requires a file")
+                }
+                if arg == "--notes" { notes = path } else { output = path }
+            case "--without-sound":
+                withSound = false
+            case "-h", "--help":
+                return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for meetings page: \(arg)")
+                }
+                guard query == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                query = arg
+            }
+        }
+        guard let query else {
+            throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
+        }
+        return .page(query: query, notes: notes, output: output, withSound: withSound)
     case "path":
         var query: String?
         while let arg = args.popFirst() {
@@ -640,6 +679,13 @@ func resolveMeeting(
     return first
 }
 
+/// A page speaks the language of the app, also when the command line runs from
+/// outside of it and has preferences of its own.
+func speakTheLanguageOfTheApp() {
+    let chosen = (try? resolveDictionaryDefaults())?.defaults.string(forKey: L10n.preferenceKey)
+    L10n.shared.followTheMacUntilChosen(preferredLanguages: (chosen.map { [$0] } ?? []) + Locale.preferredLanguages)
+}
+
 func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
     if case .help = command {
         print(meetingsUsage)
@@ -708,6 +754,31 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
         let target = try resolveMeeting(query: query, in: meetings, root: root)
         let dir = root.appending(path: target.id.uuidString, directoryHint: .isDirectory).path
         try FileHandle.standardOutput.write(contentsOf: Data((dir + "\n").utf8))
+        return 0
+    case let .page(query, notes, output, withSound):
+        let target = try resolveMeeting(query: query, in: meetings, root: root)
+        guard target.transcriptionState != .live else {
+            throw CLIError(code: 75, message: "The words of this recording are still being written. Try again when they are done.")
+        }
+        let written = try notes.map { path in
+            guard let text = FileManager.default.contents(atPath: path).flatMap({ String(data: $0, encoding: .utf8) }) else {
+                throw CLIError(code: 66, message: "Could not read the notes in \(path).")
+            }
+            return text
+        }
+        speakTheLanguageOfTheApp()
+        do {
+            let page = try RecordingPage.make(
+                target,
+                from: MeetingStore(root: root),
+                notes: written,
+                withSound: withSound,
+                at: output.map { .file(URL(fileURLWithPath: $0)) } ?? .folder(.downloadsDirectory)
+            )
+            try FileHandle.standardOutput.write(contentsOf: Data((page.path + "\n").utf8))
+        } catch {
+            throw CLIError(code: 73, message: L10n.tr("The page was not made. %@", error.localizedDescription))
+        }
         return 0
     }
 }

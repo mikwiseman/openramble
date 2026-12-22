@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "Ramble uporablja kamero samo, ko pri snemanju zaslona vklopite krogec kamere. Video ostane na tem Macu.";
 "NSScreenCaptureUsageDescription" = "Ramble snema zaslon, ki ga izberete ob začetku snemanja zaslona. Video ostane na tem Macu.";
 "NSLocalNetworkUsageDescription" = "Ramble išče vaše naprave, da so slovar in številke na vseh enaki. Prek interneta ne gre nič.";
+"NSDownloadsFolderUsageDescription" = "Ko iz posnetka ustvarite stran, jo Ramble shrani v vašo mapo Prenosi.";

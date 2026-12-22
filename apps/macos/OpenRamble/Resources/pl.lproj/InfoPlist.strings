@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "Ramble używa kamery tylko wtedy, gdy włączysz kółko kamery przy nagrywaniu ekranu. Wideo zostaje na tym Macu.";
 "NSScreenCaptureUsageDescription" = "Gdy zaczynasz nagrywać ekran, Ramble nagrywa wybrany przez Ciebie wyświetlacz. Wideo zostaje na tym Macu.";
 "NSLocalNetworkUsageDescription" = "Ramble szuka Twoich urządzeń, żeby słownik i liczby były na wszystkich takie same. Nic nie idzie przez internet.";
+"NSDownloadsFolderUsageDescription" = "Gdy tworzysz stronę z nagrania, Ramble umieszcza ją w Twoim folderze Pobrane rzeczy.";

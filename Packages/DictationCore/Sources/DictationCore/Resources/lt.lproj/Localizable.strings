@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Ištrinkite juos rankiniu būdu: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Ištrinti šį diktavimą";
 "Deleting model" = "Ištrinamas modelis";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Diktavimui reikia „Accessibility“ leidimo. Eikite į Nustatymai → Sąranka.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Diktavimas atšauktas. Jo garso įrašas laukia ištrynimo.";
 "Dictation is in progress. Wait for it to finish." = "Diktavimas dar vyksta. Palaukite, kol jis baigsis.";
 "Dictation is off: grant %@ in System Settings." = "Diktavimas išjungtas: Sistemos nustatymuose suteikite %@.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Sąranka“. Kai Mac klaviatūra perjungta į hebrajų, OpenRamble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
 "Command-line tool and AI agents" = "Komandų eilutės įrankis ir DI agentai";
 "Install the openramble CLI" = "Įdiekite openramble CLI";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Nustatymų skiltyje „Sąranka“ įdiekite komandų eilutės įrankį, kad galėtumėte transkribuoti garso failus į paprastą tekstą, JSON su žodžių laiko žymomis, SRT ar VTT subtitrus, arba paleiskite su --diarize, kad būtų pažymėti kalbėtojai.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Naudokite transkripcijas su Antigravity, Claude Code ir Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Prie bet kurio įrašo spustelėkite „Kopijuoti agentui“ arba žemiau spustelėkite „Nustatyti automatiškai“ – terminalo nereikia. OpenRamble papildinys pagal jūsų darbą pritaiko Mac ir iPhone žodyną ir gali automatiškai publikuoti baigtus susitikimus į Codex Sites, ChatGPT Pages, Claude ar Antigravity artefaktus arba vietinius HTML puslapius su spustelėjama nuoroda.";
 "Verified local privacy" = "Patikrintas vietinis privatumas";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Kodo redaktoriai ir terminalai gauna vieną paprastą eilutę. Rašymo programos gauna pastraipas ir sąrašus.";
 "Command-line tool" = "Komandinės eilutės įrankis";
 "Connect" = "Prijungti";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Prisijungimas prideda papildinį šiame Mac. Jūsų DI programa gali išmokti jūsų vardus ir paskelbti pasirinktus įrašus. Pats Ramble nieko nesiunčia.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nukopijuota. %@ blokuoja įklijavimą. Spauskite ⌘V.";
 "Copy for agent" = "Kopijuoti agentui";
 "Copy prompt" = "Kopijuoti pritaikymo užklausą";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Diktavimas gautas iš iPhone.";
 "Didn’t paste while typing is protected." = "Neįklijuota, nes rašymas apsaugotas.";
 "Didn’t paste: %@ is blocking paste." = "Neįklijuota: %@ blokuoja įklijavimą.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Sąranka“. Kai Mac klaviatūra perjungta į hebrajų, Ramble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Pirmiausia atsisiųskite kalbos modelį. Be jo Ramble negali suprasti kalbos.";
 "Downloading the speech model" = "Atsisiunčiamas modelis";
 "Downloads once. After that it works without the internet." = "Atsisiunčiama vieną kartą. Vėliau veikia be interneto.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Įjunkite Ramble mikrofono nustatymuose arba išjunkite mikrofoną.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Įjunkite Ramble skiltyje „Screen & System Audio Recording“. Tada grįžkite čia ir patikrinkite dar kartą.";
 "Fewer stray words when the room is loud." = "Švaresnės pauzės triukšme";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Pirmiausia užbaikite Ramble Voice atsisiuntimą: Nustatymai → Sąranka (14 MB kalbėtojų paketas).";
 "Finish setup…" = "Užbaigti sąranką…";
 "Follows your voice and leaves out everyone else." = "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.";
 "Formatted" = "Proza";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jei prieiga nustatymuose leista, bet „Kartoti“ vis tiek nepadeda, vieną kartą uždarykite ir vėl atidarykite Ramble.";
 "If your Mac asks which apps, choose all apps." = "Jei Mac paklaus kurioms programoms, pasirinkite visas programas.";
 "Import audio or video…" = "Importuoti garso ar vaizdo failą…";
-"Install" = "Įdiegti komandų eilutės įrankį";
+"Install" = "Įdiegti";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Vienu spustelėjimu įdiegia Ramble papildinį ir komandų eilutės įrankį – be terminalo komandų.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Garso failas perkeltas arba ištrintas ne per Ramble. Įrašą galima pašalinti iš sąrašo.";
 "Jump to latest" = "Į naujausią";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Įrašo informacija…";
 "Recovery is off: show files…" = "Atkūrimas išjungtas: rodyti failus…";
 "Regenerate summary" = "Sukurti santrauką iš naujo";
-"Reinstall" = "Iš naujo įdiegti komandų eilutės įrankį";
+"Reinstall" = "Įdiegti iš naujo";
 "Relaunch Ramble" = "Iš naujo paleisti Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Pašalina seną Ramble įrašą „Accessibility“ sąraše ir iš naujo paleidžia programą.";
 "Removing the old entry and relaunching Ramble." = "Šalinamas senas leidimas ir iš naujo paleidžiama Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Atpažinimo modelis ištrinamas.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelis ruošiamas šiam Mac kompiuteriui. Paprastai tai užtrunka 20–40 sekundžių ir vyksta tik kartą.";
 "The speech model is still being checked." = "Atsisiųstas modelis dar tikrinamas.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Atpažinimo modelis dar neatsisiųstas. Eikite į Nustatymai → Sąranka.";
-"The speech model needs repair. Open Settings → Setup." = "Atpažinimo modelį reikia pataisyti. Eikite į Nustatymai → Sąranka.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice veikia šiame Mac kompiuteryje – atpažįsta kalbą ir kalbėtojus. Garsas niekur nesiunčiamas ir nepalieka jūsų kompiuterio.";
 "This Mac cannot run Voice Lock." = "Šis Mac negali paleisti Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Šioje Ramble kopijoje nėra komandų eilutės įrankio.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Paskutinį kartą sinchronizuota: %@";
 "Now answer on %@." = "Dabar atsakykite įrenginyje %@.";
 "Allow Ramble to use your local network in Settings." = "Nustatymuose leiskite Ramble naudotis jūsų vietiniu tinklu.";
+"Make a page" = "Sukurti puslapį";
+"Me" = "Aš";
+"Not recognized" = "Neatpažinta";
+"The recording, moment by moment" = "Įrašas, akimirka po akimirkos";
+"Made with Ramble, without the internet." = "Sukurta su „Ramble“, be interneto.";
+"Partial transcript" = "Dalinė transkripcija";
+"Speaker %@" = "Kalbėtojas %@";
+"Making the page…" = "Kuriamas puslapis…";
+"One file with the words and the sound. It opens in any browser." = "Vienas failas su žodžiais ir garsu. Jis atsidaro bet kurioje naršyklėje.";
+"The page was not made. %@" = "Puslapis nesukurtas. %@";
+"This recording has no words yet." = "Šiame įraše dar nėra žodžių.";
+"The page could not be drawn." = "Nepavyko nupiešti puslapio.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Pavyzdžiui: „Sukurk puslapį iš paskutinio mano įrašo ir duok man privačią nuorodą.“";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Diktavimui reikia „Accessibility“ leidimo. Eikite į Nustatymai → Privatumas.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Atpažinimo modelis dar neatsisiųstas. Eikite į Nustatymai → Apie.";
+"The speech model needs repair. Open Settings → About." = "Atpažinimo modelį reikia pataisyti. Eikite į Nustatymai → Apie.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Pirmiausia užbaikite Ramble Voice atsisiuntimą: Nustatymai → Apie (14 MB kalbėtojų paketas).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Apie“. Kai Mac klaviatūra perjungta į hebrajų, Ramble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Nustatymų skiltyje „Integracijos“ įdiekite komandų eilutės įrankį, kad galėtumėte transkribuoti garso failus į paprastą tekstą, JSON su žodžių laiko žymomis, SRT ar VTT subtitrus, arba paleiskite su --diarize, kad būtų pažymėti kalbėtojai.";

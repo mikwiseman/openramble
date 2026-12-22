@@ -593,6 +593,8 @@ final class AppHarness {
     let meetingCapture = FakeMeetingCapture()
     let screenCapture = FakeScreenRecordingCapture()
     let announcer = FakeAnnouncer()
+    /// The pages the browser was asked to show.
+    var openedPages: [URL] = []
     /// How often the Settings pane for system audio was asked for.
     var systemAudioSettingsOpened = 0
     let inserter = FakeInserter()
@@ -746,6 +748,9 @@ final class AppHarness {
         // screen and Core Audio work; a test records what would be shown.
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
+        // No page of a test reaches the tester's Downloads or browser.
+        state.pagesFolder = root
+        state.openPage = { [weak self] page in self?.openedPages.append(page) }
         return state
     }
 

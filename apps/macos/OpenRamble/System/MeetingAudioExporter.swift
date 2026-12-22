@@ -1,4 +1,5 @@
 import AVFoundation
+import DictationCore
 import Foundation
 
 /// The audio a person actually sends someone.

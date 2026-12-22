@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "המצלמה משמשת את Ramble רק כשמפעילים את בועת המצלמה בהקלטת מסך. הווידאו נשאר ב-Mac זה.";
 "NSScreenCaptureUsageDescription" = "כשמתחילים הקלטת מסך, Ramble מקליט את המסך שבחרת. הווידאו נשאר ב-Mac זה.";
 "NSLocalNetworkUsageDescription" = "Ramble מחפש את המכשירים שלך, כדי שהמילון והמספרים יהיו זהים בכולם. שום דבר לא עובר דרך האינטרנט.";
+"NSDownloadsFolderUsageDescription" = "כשיוצרים דף מהקלטה, Ramble שומר אותו בתיקיית ההורדות.";

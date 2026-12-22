@@ -134,7 +134,7 @@ struct ClickableWordText: View {
                 if line.tokens.isEmpty {
                     Color.clear.frame(height: 8)
                 } else {
-                    WordFlowLayout(horizontalSpacing: 5, verticalSpacing: 3) {
+                    WordFlowLayout(horizontalSpacing: 0, verticalSpacing: 3) {
                         ForEach(line.tokens) { token in
                             wordButton(token)
                         }
@@ -160,6 +160,7 @@ struct ClickableWordText: View {
                 isOrdinary: OrdinaryWord.isOne(spoken, in: OrdinaryWord.languages(of: whole, or: languages()))
             )
         } label: {
+            // The room on both sides is the space between two words.
             Text(token.text)
                 .bauspiel(role)
                 .foregroundStyle(Bauspiel.Palette.ink)

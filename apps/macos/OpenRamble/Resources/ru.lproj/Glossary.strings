@@ -51,7 +51,7 @@
 "Allow “%@” to access your microphone?" = "Разрешить приложению «%@» доступ к микрофону?";
 "Allow" = "Разрешить";
 "Don’t Allow" = "Не разрешать";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Небольшая модель голосов, загружаемая вместе с языковой моделью, различает спикеров на этом Mac.";
+"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Небольшая модель голосов, загружаемая вместе с языковой моделью, различает голоса на этом Mac.";
 "Download again · %@ MB" = "Загрузить заново · %@ МБ";
 "Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Выделяет ваш голос. Говорите вместе? Выключите Voice Lock.";
 "Runs on this Mac. No connection needed." = "Работает на этом Mac. Подключение не нужно.";

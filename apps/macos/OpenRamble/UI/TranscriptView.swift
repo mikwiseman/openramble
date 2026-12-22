@@ -114,7 +114,7 @@ struct TranscriptView: View {
 
     private func sectionDisplayName(_ section: TranscriptSection) -> String {
         if let id = section.speakerID {
-            return speakerNames[id] ?? id
+            return speakerNames[id] ?? MeetingTranscriptFormatter.speakerLabel(id)
         }
         return MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue
     }
@@ -141,7 +141,7 @@ private struct SpeakerSectionHeader: View {
         HStack(spacing: 8) {
             if onRename != nil {
                 Button {
-                    draftName = displayName.hasPrefix("Speaker ") ? "" : displayName
+                    draftName = displayName == speakerID.map(MeetingTranscriptFormatter.speakerLabel) ? "" : displayName
                     saveAsVoiceprint = canSaveVoiceprint
                     isEditing = true
                 } label: {
@@ -153,7 +153,7 @@ private struct SpeakerSectionHeader: View {
                     VStack(alignment: .leading, spacing: 12) {
                         LabelText(L10n.tr("Name this speaker"), role: Bauspiel.Typography.heading)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                        TextField(speakerID ?? displayName, text: $draftName)
+                        TextField(speakerID.map(MeetingTranscriptFormatter.speakerLabel) ?? displayName, text: $draftName)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit(commit)
                         if canSaveVoiceprint {

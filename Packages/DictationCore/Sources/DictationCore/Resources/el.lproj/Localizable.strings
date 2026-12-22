@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Διαγράψτε τα χειροκίνητα: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Διαγραφή αυτής της υπαγόρευσης";
 "Deleting model" = "Διαγραφή μοντέλου";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Η υπαγόρευση χρειάζεται άδεια Προσβασιμότητας. Ανοίξτε Ρυθμίσεις → Εγκατάσταση.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Η υπαγόρευση ακυρώθηκε. Η τοπική της εγγραφή θα διαγραφεί.";
 "Dictation is in progress. Wait for it to finish." = "Η υπαγόρευση βρίσκεται σε εξέλιξη. Περιμένετε να ολοκληρωθεί.";
 "Dictation is off: grant %@ in System Settings." = "Η υπαγόρευση είναι ανενεργή: επιτρέψτε την πρόσβαση %@ στις Ρυθμίσεις συστήματος.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Κάντε λήψη των εβραϊκών στις Ρυθμίσεις, στην ενότητα Εγκατάσταση. Όταν το πληκτρολόγιο του Mac είναι ρυθμισμένο στα εβραϊκά, το OpenRamble ακούει αυτόματα στα εβραϊκά και επιστρέφει όταν αλλάζετε πληκτρολόγιο.";
 "Command-line tool and AI agents" = "Εργαλείο γραμμής εντολών και πράκτορες ΤΝ";
 "Install the openramble CLI" = "Εγκατάσταση του openramble CLI";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Στις Ρυθμίσεις, στην ενότητα Εγκατάσταση, εγκαταστήστε το εργαλείο γραμμής εντολών για να απομαγνητοφωνείτε αρχεία ήχου σε απλό κείμενο, JSON με χρονικές σημάνσεις λέξεων ή υπότιτλους SRT και VTT, ή εκτελέστε --diarize για ετικέτες ομιλητών.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Χρήση απομαγνητοφωνήσεων με Antigravity, Claude Code και Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Κάντε κλικ στο «Αντιγραφή για πράκτορα ΤΝ» σε οποιαδήποτε εγγραφή ή στο «Αυτόματη ρύθμιση» παρακάτω, χωρίς τερματικό. Το πρόσθετο OpenRamble προσαρμόζει το λεξικό σας σε Mac και iPhone με βάση τη δουλειά σας και μπορεί να δημοσιεύει αυτόματα τις ολοκληρωμένες συσκέψεις σε Codex Sites, ChatGPT Pages, Artifacts του Claude ή του Antigravity ή σε σελίδες HTML εκτός σύνδεσης, με σύνδεσμο.";
 "Verified local privacy" = "Επαληθευμένο τοπικό απόρρητο";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Οι επεξεργαστές κώδικα και τα τερματικά λαμβάνουν μία απλή γραμμή. Οι εφαρμογές γραφής λαμβάνουν παραγράφους και λίστες.";
 "Command-line tool" = "Εργαλείο γραμμής εντολών";
 "Connect" = "Σύνδεση";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Η σύνδεση προσθέτει ένα πρόσθετο σε αυτό το Mac. Η εφαρμογή AI μπορεί να μάθει τα ονόματά σας και να δημοσιεύσει τις εγγραφές που επιλέγετε. Το ίδιο το Ramble δεν στέλνει τίποτα.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Αντιγράφηκε. Το %@ αποκλείει την επικόλληση. Πατήστε ⌘V.";
 "Copy for agent" = "Αντιγραφή για πράκτορα ΤΝ";
 "Copy prompt" = "Αντιγραφή οδηγίας προσαρμογής";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Ελήφθη υπαγόρευση από το iPhone.";
 "Didn’t paste while typing is protected." = "Δεν έγινε επικόλληση, γιατί η πληκτρολόγηση είναι προστατευμένη.";
 "Didn’t paste: %@ is blocking paste." = "Δεν επικολλήθηκε: το %@ αποκλείει την επικόλληση.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Κάντε λήψη των εβραϊκών στις Ρυθμίσεις, στην ενότητα Εγκατάσταση. Όταν το πληκτρολόγιο του Mac είναι ρυθμισμένο στα εβραϊκά, το Ramble ακούει αυτόματα στα εβραϊκά και επιστρέφει όταν αλλάζετε πληκτρολόγιο.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Κάντε πρώτα λήψη του μοντέλου ομιλίας. Χωρίς αυτό, το Ramble δεν μπορεί να καταλάβει την ομιλία.";
 "Downloading the speech model" = "Λήψη μοντέλου";
 "Downloads once. After that it works without the internet." = "Κατεβαίνει μία φορά. Μετά λειτουργεί χωρίς διαδίκτυο.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ενεργοποιήστε το Ramble στις ρυθμίσεις Μικροφώνου ή απενεργοποιήστε το μικρόφωνο.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ενεργοποιήστε το Ramble στην «Εγγραφή οθόνης και ήχου συστήματος». Επιστρέψτε εδώ για νέο έλεγχο.";
 "Fewer stray words when the room is loud." = "Καθαρότερες παύσεις με θόρυβο";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Ολοκληρώστε πρώτα τη λήψη του Ramble Voice στις Ρυθμίσεις → Εγκατάσταση (πακέτο ομιλητών 14 MB).";
 "Finish setup…" = "Ολοκλήρωση ρύθμισης…";
 "Follows your voice and leaves out everyone else." = "Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους.";
 "Formatted" = "Πρόζα";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Αν η πρόσβαση είναι ενεργή στις Ρυθμίσεις και η Επανάληψη εξακολουθεί να αποτυγχάνει, κλείστε και ανοίξτε ξανά το Ramble.";
 "If your Mac asks which apps, choose all apps." = "Αν το Mac ρωτήσει για ποιες εφαρμογές, επιλέξτε όλες τις εφαρμογές.";
 "Import audio or video…" = "Εισαγωγή ήχου ή βίντεο…";
-"Install" = "Εγκατάσταση εργαλείου γραμμής εντολών";
+"Install" = "Εγκατάσταση";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Εγκαθιστά το πρόσθετο Ramble και το εργαλείο γραμμής εντολών με ένα κλικ, χωρίς εντολές τερματικού.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Το αρχείο ήχου μετακινήθηκε ή διαγράφηκε εκτός Ramble. Η καταχώριση μπορεί να αφαιρεθεί.";
 "Jump to latest" = "Μετάβαση στο πιο πρόσφατο";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Λεπτομέρειες εγγραφής…";
 "Recovery is off: show files…" = "Η ανάκτηση είναι ανενεργή: εμφάνιση αρχείων…";
 "Regenerate summary" = "Νέα σύνοψη";
-"Reinstall" = "Επανεγκατάσταση εργαλείου γραμμής εντολών";
+"Reinstall" = "Επανεγκατάσταση";
 "Relaunch Ramble" = "Επανεκκίνηση του Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Αφαιρεί την παλιά καταχώριση του Ramble στην Προσβασιμότητα και επανεκκινεί την εφαρμογή.";
 "Removing the old entry and relaunching Ramble." = "Αφαίρεση της παλιάς καταχώρισης και επανεκκίνηση του Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Το μοντέλο αναγνώρισης διαγράφεται.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Το μοντέλο προετοιμάζεται για αυτό το Mac. Συνήθως διαρκεί 20–40 δευτερόλεπτα και γίνεται μόνο μία φορά.";
 "The speech model is still being checked." = "Το μοντέλο που ελήφθη επαληθεύεται ακόμη.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Δεν έχει γίνει ακόμη λήψη του μοντέλου αναγνώρισης. Ανοίξτε Ρυθμίσεις → Εγκατάσταση.";
-"The speech model needs repair. Open Settings → Setup." = "Το μοντέλο αναγνώρισης χρειάζεται επιδιόρθωση. Ανοίξτε Ρυθμίσεις → Εγκατάσταση.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Το Ramble Voice λειτουργεί σε αυτό το Mac για αναγνώριση ομιλίας και ομιλητών. Ο ήχος μένει εκτός σύνδεσης και δεν φεύγει ποτέ από τον υπολογιστή σας.";
 "This Mac cannot run Voice Lock." = "Αυτό το Mac δεν μπορεί να εκτελέσει το Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Αυτό το αντίγραφο του Ramble δεν περιέχει το εργαλείο γραμμής εντολών.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Τελευταίος συγχρονισμός: %@";
 "Now answer on %@." = "Τώρα απαντήστε στο %@.";
 "Allow Ramble to use your local network in Settings." = "Επιτρέψτε στο Ramble να χρησιμοποιεί το τοπικό σας δίκτυο στις Ρυθμίσεις.";
+"Make a page" = "Δημιουργία σελίδας";
+"Me" = "Εγώ";
+"Not recognized" = "Δεν αναγνωρίστηκε";
+"The recording, moment by moment" = "Η ηχογράφηση, στιγμή προς στιγμή";
+"Made with Ramble, without the internet." = "Φτιάχτηκε με το Ramble, χωρίς ίντερνετ.";
+"Partial transcript" = "Μερική απομαγνητοφώνηση";
+"Speaker %@" = "Ομιλητής %@";
+"Making the page…" = "Δημιουργία σελίδας…";
+"One file with the words and the sound. It opens in any browser." = "Ένα αρχείο με τα λόγια και τον ήχο. Ανοίγει σε κάθε πρόγραμμα περιήγησης.";
+"The page was not made. %@" = "Η σελίδα δεν δημιουργήθηκε. %@";
+"This recording has no words yet." = "Αυτή η ηχογράφηση δεν έχει ακόμα λόγια.";
+"The page could not be drawn." = "Δεν ήταν δυνατή η σχεδίαση της σελίδας.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Για παράδειγμα: «Φτιάξε μια σελίδα από την τελευταία μου εγγραφή και δώσε μου έναν ιδιωτικό σύνδεσμο.»";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Η υπαγόρευση χρειάζεται άδεια Προσβασιμότητας. Ανοίξτε Ρυθμίσεις → Απόρρητο.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Δεν έχει γίνει ακόμη λήψη του μοντέλου αναγνώρισης. Ανοίξτε Ρυθμίσεις → Πληροφορίες.";
+"The speech model needs repair. Open Settings → About." = "Το μοντέλο αναγνώρισης χρειάζεται επιδιόρθωση. Ανοίξτε Ρυθμίσεις → Πληροφορίες.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Ολοκληρώστε πρώτα τη λήψη του Ramble Voice στις Ρυθμίσεις → Πληροφορίες (πακέτο ομιλητών 14 MB).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Κάντε λήψη των εβραϊκών στις Ρυθμίσεις, στην ενότητα Πληροφορίες. Όταν το πληκτρολόγιο του Mac είναι ρυθμισμένο στα εβραϊκά, το Ramble ακούει αυτόματα στα εβραϊκά και επιστρέφει όταν αλλάζετε πληκτρολόγιο.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις, εγκαταστήστε το εργαλείο γραμμής εντολών για να απομαγνητοφωνείτε αρχεία ήχου σε απλό κείμενο, JSON με χρονικές σημάνσεις λέξεων ή υπότιτλους SRT και VTT, ή εκτελέστε --diarize για ετικέτες ομιλητών.";

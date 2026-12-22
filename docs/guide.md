@@ -41,8 +41,8 @@ openramble *.m4a --format json --output-dir transcripts
 openramble lecture.m4a --hebrew > lecture.txt
 openramble meetings list --json --completed-only
 openramble meetings get latest
-openramble dictionary add "WaiWai" --spoken "вай вай"
 openramble meetings page latest --notes notes.md
+openramble dictionary add "WaiWai" --spoken "вай вай"
 openramble --check-model
 ```
 

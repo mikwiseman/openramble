@@ -33,13 +33,19 @@ struct RecordingDetail: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            RecordingTransport(player: player, flags: state.momentFlags(for: recording.id))
+            RecordingTransport(player: player, flags: state.momentFlags(for: recording.id)) {
+                _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
+            }
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
                 .padding(.bottom, 6)
         }
         .onAppear(perform: load)
-        .onChange(of: recording.id) { _, _ in load() }
+        .onChange(of: recording.id) { left, _ in
+            state.forgetPage(of: left)
+            load()
+        }
+        .onDisappear { state.forgetPage(of: recording.id) }
         .onKeyPress(.space) {
             guard !isRenaming, !titleIsFocused else { return .ignored }
             player.toggle()
@@ -139,7 +145,7 @@ struct RecordingDetail: View {
                 TextField(
                     L10n.tr("Recording name"),
                     text: $draftTitle,
-                    prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
+                    prompt: Text(RecordingTime.moment(recording.startedAt))
                 )
                 .textFieldStyle(.plain)
                 .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
@@ -151,7 +157,7 @@ struct RecordingDetail: View {
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     // The recording's name is the person's: the system face.
-                    Text(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
+                    Text(RecordingTime.title(of: recording))
                         .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(2)
@@ -169,44 +175,48 @@ struct RecordingDetail: View {
                 .accessibilityIdentifier("rename-recording")
             }
 
-            HStack(spacing: 8) {
-                LabelText(RecordingsPlaceholder.kind(of: recording), role: Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-
-                Text(recording.title == nil
-                     ? RecordingTime.brief(recording.duration)
-                     : recording.startedAt.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: L10n.shared.language.locale))
-                        + " · " + RecordingTime.brief(recording.duration))
-                    .font(.detail)
-                    .monospacedDigit()
-                    .foregroundStyle(Bauspiel.Palette.grey)
-
-                Spacer(minLength: 8)
-
-                let flags = state.momentFlags(for: recording.id)
-                Button {
-                    _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
-                } label: {
-                    ToolLabel(L10n.tr("Flag"), symbol: "flag")
+            // Beside the date where there is room, under it where there is not.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    facts.fixedSize()
+                    Spacer(minLength: 16)
+                    tools.fixedSize()
                 }
-                .buttonStyle(SoftButtonStyle())
-                .keyboardShortcut("m", modifiers: [.control, .command])
-                .help(L10n.tr("Flag this moment (⌃⌘M)"))
+                VStack(alignment: .leading, spacing: 12) {
+                    facts
+                    tools
+                }
+            }
+        }
+        .frame(maxWidth: 748, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
-                if !flags.isEmpty {
-                    Button {
-                        showFlaggedOnly.toggle()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(Bauspiel.Palette.live)
-                                .frame(width: 6, height: 6)
-                            Text(L10n.tr("Flags (%@)", String(describing: flags.count)))
-                                .bauspiel(Bauspiel.Typography.meta, weight: showFlaggedOnly ? .semibold : .medium)
-                        }
+    private var facts: some View {
+        HStack(spacing: 8) {
+            LabelText(RecordingsPlaceholder.kind(of: recording), role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+
+            Text(RecordingTime.line(for: recording))
+                .font(.detail)
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundStyle(Bauspiel.Palette.grey)
+        }
+    }
+
+    private var tools: some View {
+        HStack(spacing: 8) {
+            let flags = state.momentFlags(for: recording.id)
+            if !flags.isEmpty {
+                Button {
+                    showFlaggedOnly.toggle()
+                } label: {
+                    Text(L10n.tr("Flags (%@)", String(describing: flags.count)))
+                        .bauspiel(Bauspiel.Typography.meta, weight: showFlaggedOnly ? .semibold : .medium)
                         .foregroundStyle(showFlaggedOnly ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -214,74 +224,65 @@ struct RecordingDetail: View {
                             showFlaggedOnly ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
                             in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
                         )
-                    }
-                    .buttonStyle(.plain)
-                    .help(L10n.tr("Show only what was said near the flags"))
-                    .contextMenu {
-                        ForEach(flags) { flag in
-                            Button(role: .destructive) {
-                                state.removeMomentFlag(id: flag.id, from: recording.id)
-                            } label: {
-                                Text(verbatim: "\(flag.formattedTimestamp) · \(L10n.tr("Remove flag"))")
-                            }
-                        }
-                    }
                 }
-
-                if !state.meetingNotes(for: recording.id).isEmpty {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            showsNotesPane.toggle()
-                        }
-                    } label: {
-                        ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                }
-
-                if state.diarizationModelState.isReady,
-                   !state.transcript(for: recording.id).isEmpty,
-                   state.recordingAudioURL(recording.id) != nil {
-                    if state.diarizingRecordingID == recording.id {
-                        HStack(spacing: 8) {
-                            WritingSign()
-                            LabelText(L10n.tr("Identifying speakers"))
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        .accessibilityElement(children: .combine)
-                    } else if recording.speakerEmbeddings.isEmpty {
-                        Button {
-                            state.diarizeRecording(recording.id)
+                .buttonStyle(.plain)
+                .help(L10n.tr("Show only what was said near the flags"))
+                .contextMenu {
+                    ForEach(flags) { flag in
+                        Button(role: .destructive) {
+                            state.removeMomentFlag(id: flag.id, from: recording.id)
                         } label: {
-                            ToolLabel(L10n.tr("Identify speakers"), symbol: "person.2.wave.2")
+                            Text(verbatim: "\(flag.formattedTimestamp) · \(L10n.tr("Remove flag"))")
                         }
-                        .buttonStyle(SoftButtonStyle())
-                        .help(L10n.tr("Identify separate speakers on this Mac"))
-                    }
-                }
-
-                if state.isOnDeviceIntelligenceAvailable, !state.transcript(for: recording.id).isEmpty {
-                    if state.summarizingRecordingID == recording.id {
-                        HStack(spacing: 8) {
-                            WritingSign()
-                            LabelText(L10n.tr("Summarizing"))
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        .accessibilityElement(children: .combine)
-                    } else if recording.summary == nil {
-                        Button {
-                            state.summarizeRecording(recording.id)
-                        } label: {
-                            ToolLabel(L10n.tr("Summarize"), symbol: "sparkles")
-                        }
-                        .buttonStyle(SoftButtonStyle())
-                        .help(L10n.tr("Summarize locally with Apple Intelligence"))
                     }
                 }
             }
+
+            if !state.meetingNotes(for: recording.id).isEmpty {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showsNotesPane.toggle()
+                    }
+                } label: {
+                    ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
+                }
+                .buttonStyle(SoftButtonStyle())
+            }
+
+            if state.diarizationModelState.isReady,
+               !state.transcript(for: recording.id).isEmpty,
+               state.recordingAudioURL(recording.id) != nil {
+                if state.diarizingRecordingID == recording.id {
+                    AtWork(L10n.tr("Identifying speakers"))
+                } else if recording.speakerEmbeddings.isEmpty {
+                    Button {
+                        state.diarizeRecording(recording.id)
+                    } label: {
+                        ToolLabel(L10n.tr("Identify speakers"), symbol: "person.2.wave.2")
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .help(L10n.tr("Identify separate speakers on this Mac"))
+                }
+            }
+
+            if state.isOnDeviceIntelligenceAvailable, !state.transcript(for: recording.id).isEmpty {
+                if state.summarizingRecordingID == recording.id {
+                    AtWork(L10n.tr("Summarizing"))
+                } else if recording.summary == nil {
+                    Button {
+                        state.summarizeRecording(recording.id)
+                    } label: {
+                        ToolLabel(L10n.tr("Summarize"), symbol: "sparkles")
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .help(L10n.tr("Summarize locally with Apple Intelligence"))
+                }
+            }
+
+            if state.canMakePage(of: recording.id) {
+                PageTool(state: state, id: recording.id)
+            }
         }
-        .frame(maxWidth: 748, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -662,6 +663,75 @@ struct RecordingDetail: View {
         panel.nameFieldStringValue = "\(state.exportName(recording.id)).mp4"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         state.exportVideo(recording.id, to: url)
+    }
+}
+
+/// Makes a page of the recording, and then says in the same place where it is.
+private struct PageTool: View {
+    @ObservedObject var state: AppState
+    let id: UUID
+
+    var body: some View {
+        Group {
+            switch state.pageStep(for: id) {
+            case nil:
+                Button { state.makePage(of: id) } label: {
+                    ToolLabel(L10n.tr("Make a page"), symbol: "square.and.arrow.up")
+                }
+                .buttonStyle(SoftButtonStyle())
+                .help(L10n.tr("One file with the words and the sound. It opens in any browser."))
+            case .making:
+                AtWork(L10n.tr("Making the page…"))
+            case .made(let page):
+                HStack(spacing: 8) {
+                    SignView(sign: .done)
+                    Text(verbatim: page.lastPathComponent)
+                        .font(.detail)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([page]) } label: {
+                        LabelText(L10n.tr("Show in Finder"))
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .fixedSize()
+                }
+            case .failed(let why):
+                HStack(spacing: 8) {
+                    SignView(sign: .need)
+                    Text(L10n.tr("The page was not made. %@", why))
+                        .font(.detail)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button { state.makePage(of: id) } label: { LabelText(L10n.tr("Retry")) }
+                        .buttonStyle(SoftButtonStyle())
+                        .fixedSize()
+                }
+            }
+        }
+        .onChange(of: state.pageStep(for: id)) { _, step in
+            switch step {
+            case .made(let page): AccessibilityNotification.Announcement(page.lastPathComponent).post()
+            case .failed(let why): AccessibilityNotification.Announcement(L10n.tr("The page was not made. %@", why)).post()
+            case .making, nil: break
+            }
+        }
+    }
+}
+
+/// In place of a button, while what it started is going on.
+private struct AtWork: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            WritingSign()
+            LabelText(title)
+                .foregroundStyle(Bauspiel.Palette.ink)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

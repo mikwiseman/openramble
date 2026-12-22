@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Izbrišite jih ročno: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Izbriši ta narek";
 "Deleting model" = "Brisanje modela";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Narekovanje potrebuje dovoljenje za Dostopnost. Odprite Nastavitve → Priprava.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Narek je preklican. Njegov lokalni posnetek čaka na izbris.";
 "Dictation is in progress. Wait for it to finish." = "Narekovanje poteka. Počakajte, da se konča.";
 "Dictation is off: grant %@ in System Settings." = "Narekovanje je izklopljeno: v Nastavitvah sistema dodelite %@.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Hebrejščino prenesite v Nastavitvah v razdelku Priprava. Ko je tipkovnica Maca nastavljena na hebrejščino, OpenRamble samodejno posluša v hebrejščini in preklopi nazaj, ko zamenjate tipkovnico.";
 "Command-line tool and AI agents" = "Orodje za ukazno vrstico in agenti UI";
 "Install the openramble CLI" = "Namestite orodje openramble za ukazno vrstico";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "V Nastavitvah v razdelku Priprava namestite orodje za ukazno vrstico, s katerim zvočne datoteke prepišete v navadno besedilo, JSON s časovnimi oznakami besed ali podnapise SRT ali VTT, z --diarize pa dobite oznake govorcev.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Uporabite prepise z Antigravity, Claude Code in Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Pri katerem koli posnetku kliknite Kopiraj za agenta ali spodaj kliknite Nastavi samodejno – terminal ni potreben. Vtičnik OpenRamble iz vašega dela prilagodi slovar za Mac in iPhone ter lahko končane sestanke samodejno objavi v Codex Sites, ChatGPT Pages, artefaktih Claude ali Antigravity ali kot stran HTML brez povezave in vam pošlje povezavo.";
 "Verified local privacy" = "Preverjena lokalna zasebnost";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Urejevalniki kode in terminali dobijo eno preprosto vrstico. Aplikacije za pisanje dobijo odstavke in sezname.";
 "Command-line tool" = "Orodje ukazne vrstice";
 "Connect" = "Poveži";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Povezovanje doda vtičnik na ta Mac. Vaša AI-aplikacija se lahko nauči vaših imen in objavi izbrane posnetke. Sam Ramble še vedno ne pošilja ničesar.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopirano. %@ blokira lepljenje. Pritisnite ⌘V.";
 "Copy for agent" = "Kopiraj za agenta";
 "Copy prompt" = "Kopiraj poziv za prilagoditev";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Narek z iPhona je prejet.";
 "Didn’t paste while typing is protected." = "Ni prilepljeno, ker je tipkanje zaščiteno.";
 "Didn’t paste: %@ is blocking paste." = "Ni prilepljeno: %@ blokira lepljenje.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hebrejščino prenesite v Nastavitvah v razdelku Priprava. Ko je tipkovnica Maca nastavljena na hebrejščino, Ramble samodejno posluša v hebrejščini in preklopi nazaj, ko zamenjate tipkovnico.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Najprej prenesite govorni model. Brez njega Ramble ne razume govora.";
 "Downloading the speech model" = "Prenašanje modela";
 "Downloads once. After that it works without the internet." = "Prenese se enkrat. Nato deluje brez interneta.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Vklopite Ramble v nastavitvah mikrofona ali izklopite mikrofon.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Vklopite Ramble v razdelku „Snemanje zaslona in sistemskega zvoka“. Nato se vrnite sem in preverite znova.";
 "Fewer stray words when the room is loud." = "Čistejši premori s šumom";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Najprej dokončajte prenos Ramble Voice v Nastavitve → Priprava (14 MB za prepoznavanje govorcev).";
 "Finish setup…" = "Dokončaj pripravo …";
 "Follows your voice and leaves out everyone else." = "Osredotoči se na vaš glas. Izklopite ga, ko govorite skupaj z drugimi.";
 "Formatted" = "Proza";
@@ -1169,7 +1164,7 @@
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Če je dostop v Nastavitvah dovoljen, ponovni poskus pa še vedno ne uspe, enkrat končajte in znova odprite Ramble.";
 "If your Mac asks which apps, choose all apps." = "Če Mac vpraša za katere aplikacije, izberite vse aplikacije.";
 "Import audio or video…" = "Uvozi zvok ali video …";
-"Install" = "Namesti orodje za ukazno vrstico";
+"Install" = "Namesti";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Z enim klikom namesti vtičnik Ramble in orodje za ukazno vrstico, brez ukazov v terminalu.";
 "Its audio file was moved or deleted outside Ramble. The entry can be removed." = "Zvočna datoteka je bila premaknjena ali izbrisana zunaj aplikacije Ramble. Vnos lahko odstranite.";
 "Jump to latest" = "Skoči na najnovejše";
@@ -1238,7 +1233,7 @@
 "Recording details…" = "Podrobnosti posnetka …";
 "Recovery is off: show files…" = "Obnovitev je izklopljena: prikaži datoteke…";
 "Regenerate summary" = "Znova ustvari povzetek";
-"Reinstall" = "Znova namesti orodje za ukazno vrstico";
+"Reinstall" = "Znova namesti";
 "Relaunch Ramble" = "Znova zaženi Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Odstrani stari vnos Ramble v Dostopnosti in znova zažene aplikacijo.";
 "Removing the old entry and relaunching Ramble." = "Odstranjevanje starega vnosa in ponovni zagon Ramble.";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "Model za prepoznavanje se briše.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Model se pripravlja za ta Mac. To običajno traja 20–40 sekund in se zgodi le enkrat.";
 "The speech model is still being checked." = "Preneseni model se še preverja.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "Model za prepoznavanje še ni prenesen. Odprite Nastavitve → Priprava.";
-"The speech model needs repair. Open Settings → Setup." = "Model za prepoznavanje je treba popraviti. Odprite Nastavitve → Priprava.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "Ramble Voice na tem Macu skrbi za prepoznavanje govora in govorcev. Zvok ostane brez povezave in nikoli ne zapusti vašega računalnika.";
 "This Mac cannot run Voice Lock." = "Ta Mac ne more zagnati Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "Ta kopija Ramble ne vsebuje orodja za ukazno vrstico.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Zadnja sinhronizacija: %@";
 "Now answer on %@." = "Zdaj odgovorite na napravi %@.";
 "Allow Ramble to use your local network in Settings." = "V Nastavitvah dovolite Ramblu uporabo lokalnega omrežja.";
+"Make a page" = "Ustvari stran";
+"Me" = "Jaz";
+"Not recognized" = "Ni prepoznano";
+"The recording, moment by moment" = "Posnetek, trenutek za trenutkom";
+"Made with Ramble, without the internet." = "Narejeno z Ramble, brez interneta.";
+"Partial transcript" = "Delni prepis";
+"Speaker %@" = "Govorec %@";
+"Making the page…" = "Ustvarjam stran…";
+"One file with the words and the sound. It opens in any browser." = "Ena datoteka z besedami in zvokom. Odpre se v vsakem brskalniku.";
+"The page was not made. %@" = "Stran ni bila ustvarjena. %@";
+"This recording has no words yet." = "V tem posnetku še ni besed.";
+"The page could not be drawn." = "Strani ni bilo mogoče narisati.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "Na primer: »Ustvari stran iz mojega zadnjega posnetka in mi daj zasebno povezavo.«";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Narekovanje potrebuje dovoljenje za Dostopnost. Odprite Nastavitve → Zasebnost.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "Model za prepoznavanje še ni prenesen. Odprite Nastavitve → O aplikaciji.";
+"The speech model needs repair. Open Settings → About." = "Model za prepoznavanje je treba popraviti. Odprite Nastavitve → O aplikaciji.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Najprej dokončajte prenos Ramble Voice v Nastavitve → O aplikaciji (14 MB za prepoznavanje govorcev).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hebrejščino prenesite v Nastavitvah v razdelku O aplikaciji. Ko je tipkovnica Maca nastavljena na hebrejščino, Ramble samodejno posluša v hebrejščini in preklopi nazaj, ko zamenjate tipkovnico.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "V Nastavitvah v razdelku Integracije namestite orodje za ukazno vrstico, s katerim zvočne datoteke prepišete v navadno besedilo, JSON s časovnimi oznakami besed ali podnapise SRT ali VTT, z --diarize pa dobite oznake govorcev.";

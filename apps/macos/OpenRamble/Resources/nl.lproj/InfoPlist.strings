@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "Ramble gebruikt de camera alleen als je de camerabubbel aanzet voor een schermopname. De video blijft op deze Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble neemt het scherm op dat je kiest wanneer je een schermopname start. De video blijft op deze Mac.";
 "NSLocalNetworkUsageDescription" = "Ramble zoekt je eigen apparaten, zodat je woordenboek en je cijfers overal gelijk zijn. Er gaat niets over het internet.";
+"NSDownloadsFolderUsageDescription" = "Als je een pagina van een opname maakt, zet Ramble die in je map Downloads.";

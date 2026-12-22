@@ -103,7 +103,6 @@
 "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered" = "Delete them manually: ~/Library/Application Support/OpenRamble/Recovered";
 "Delete this dictation" = "Delete this dictation";
 "Deleting model" = "Deleting model";
-"Dictation needs Accessibility access. Open Settings → Setup." = "Dictation needs Accessibility access. Open Settings → Setup.";
 "Dictation cancelled. Its local recording is queued for deletion." = "Dictation cancelled. Its local recording is queued for deletion.";
 "Dictation is in progress. Wait for it to finish." = "Dictation is in progress. Wait for it to finish.";
 "Dictation is off: grant %@ in System Settings." = "Dictation is off: grant %@ in System Settings.";
@@ -901,7 +900,6 @@
 "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards.";
 "Command-line tool and AI agents" = "Command-line tool and AI agents";
 "Install the openramble CLI" = "Install the openramble CLI";
-"In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.";
 "Use transcripts with Antigravity, Claude Code, and Codex" = "Use transcripts with Antigravity, Claude Code, and Codex";
 "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link." = "Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link.";
 "Verified local privacy" = "Verified local privacy";
@@ -1126,7 +1124,6 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Code editors and terminals get one plain line. Writing apps get paragraphs and lists.";
 "Command-line tool" = "Command-line tool";
 "Connect" = "Connect";
-"Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copied. %@ is blocking paste. Press ⌘V to paste.";
 "Copy for agent" = "Copy for agent";
 "Copy prompt" = "Copy prompt";
@@ -1146,7 +1143,6 @@
 "Dictation received from iPhone." = "Dictation received from iPhone.";
 "Didn’t paste while typing is protected." = "Didn’t paste while typing is protected.";
 "Didn’t paste: %@ is blocking paste." = "Didn’t paste: %@ is blocking paste.";
-"Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.";
 "Download the speech model first. Without it Ramble cannot understand speech." = "Download the speech model first. Without it Ramble cannot understand speech.";
 "Downloading the speech model" = "Downloading the speech model";
 "Downloads once. After that it works without the internet." = "Downloads once. After that it works without the internet.";
@@ -1155,7 +1151,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Enable Ramble in Microphone settings, or turn off the microphone.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Enable Ramble in Screen & System Audio Recording. Return here to check again.";
 "Fewer stray words when the room is loud." = "Fewer stray words when the room is loud.";
-"Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Finish downloading the speech model in Settings → Setup first (14 MB speaker model).";
 "Finish setup…" = "Finish setup…";
 "Follows your voice and leaves out everyone else." = "Focus on your voice. Turn this off to talk together.";
 "Formatted" = "Formatted";
@@ -1293,8 +1288,6 @@
 "The speech model is being deleted." = "The speech model is being deleted.";
 "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once.";
 "The speech model is still being checked." = "The speech model is still being checked.";
-"The speech model isn’t downloaded yet. Open Settings → Setup." = "The speech model isn’t downloaded yet. Open Settings → Setup.";
-"The speech model needs repair. Open Settings → Setup." = "The speech model needs repair. Open Settings → Setup.";
 "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer." = "The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer.";
 "This Mac cannot run Voice Lock." = "This Mac cannot run Voice Lock.";
 "This copy of Ramble does not contain the command-line tool." = "This copy of Ramble does not contain the command-line tool.";
@@ -1487,3 +1480,22 @@
 "Last synced: %@" = "Last synced: %@";
 "Now answer on %@." = "Now answer on %@.";
 "Allow Ramble to use your local network in Settings." = "Allow Ramble to use your local network in Settings.";
+"Make a page" = "Make a page";
+"Me" = "Me";
+"Not recognized" = "Not recognized";
+"The recording, moment by moment" = "The recording, moment by moment";
+"Made with Ramble, without the internet." = "Made with Ramble, without the internet.";
+"Partial transcript" = "Partial transcript";
+"Speaker %@" = "Speaker %@";
+"Making the page…" = "Making the page…";
+"One file with the words and the sound. It opens in any browser." = "One file with the words and the sound. It opens in any browser.";
+"The page was not made. %@" = "The page was not made. %@";
+"This recording has no words yet." = "This recording has no words yet.";
+"The page could not be drawn." = "The page could not be drawn.";
+"For example: “Make a page from my latest recording and give me a private link.”" = "For example: “Make a page from my latest recording and give me a private link.”";
+"Dictation needs Accessibility access. Open Settings → Privacy." = "Dictation needs Accessibility access. Open Settings → Privacy.";
+"The speech model isn’t downloaded yet. Open Settings → About." = "The speech model isn’t downloaded yet. Open Settings → About.";
+"The speech model needs repair. Open Settings → About." = "The speech model needs repair. Open Settings → About.";
+"Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Finish downloading the speech model in Settings → About first (14 MB speaker model).";
+"Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.";
+"In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.";

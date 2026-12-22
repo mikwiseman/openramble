@@ -126,9 +126,16 @@ public enum MeetingTranscriptFormatter {
         speakerNames: [String: String] = [:]
     ) -> String {
         if let speakerID = utterance.speakerID {
-            return speakerNames[speakerID] ?? speakerID
+            return speakerNames[speakerID] ?? speakerLabel(speakerID)
         }
         return name(utterance.channel, channelNames)
+    }
+
+    /// "Speaker 2" in the person's language. The clustering calls its voices
+    /// "Speaker 1", "Speaker 2"; anything else is a name and stays as it is.
+    public static func speakerLabel(_ id: String) -> String {
+        guard id.hasPrefix("Speaker "), let number = Int(id.dropFirst("Speaker ".count)) else { return id }
+        return L10n.tr("Speaker %@", String(number))
     }
 
     /// `hh:mm:ss`, always three fields, so a column of them lines up.

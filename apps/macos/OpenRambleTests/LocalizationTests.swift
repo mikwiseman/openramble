@@ -144,6 +144,26 @@ final class LocalizationTests: XCTestCase {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
 
+        let (shared, macOnly) = try askedStrings(under: root)
+
+        for language in AppLanguage.allCases {
+            let folder = root.appending(path: "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj")
+            // Strings with a count keep their forms in a file of their own.
+            let known = try ["Localizable.strings", "Localizable.stringsdict"].flatMap { file in
+                let data = try Data(contentsOf: folder.appending(path: file))
+                return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]).keys
+            }
+            let catalog = Set(known)
+            // The Mac's own words are written in English in the source.
+            let glossary = try strings("Glossary", in: language)
+            let missing = shared.filter { !catalog.contains($0) }
+                + macOnly.filter { !catalog.contains($0) && glossary[$0] == nil && language != .english }
+            XCTAssertEqual(missing.sorted(), [], "\(language) has no words for these")
+        }
+    }
+
+    /// The strings the source asks for: the shared ones, and the Mac's own.
+    private func askedStrings(under root: URL) throws -> (shared: Set<String>, macOnly: Set<String>) {
         // A key that is a sign or a number, such as ⇥ or F5, is the same everywhere.
         let keyNames = KeyCombination.namedKeys.values.filter { $0.contains(where: \.isLowercase) }
         XCTAssertFalse(keyNames.isEmpty)
@@ -166,21 +186,34 @@ final class LocalizationTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(shared.count, 1_000, "the source was not read")
+        return (shared, macOnly)
+    }
 
-        for language in AppLanguage.allCases {
-            let folder = root.appending(path: "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj")
-            // Strings with a count keep their forms in a file of their own.
-            let known = try ["Localizable.strings", "Localizable.stringsdict"].flatMap { file in
-                let data = try Data(contentsOf: folder.appending(path: file))
-                return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]).keys
+    /// "Open Settings → Privacy" must name a page that is there, by the name
+    /// it has in the sidebar, in every language.
+    func testDirectionsToSettingsNameAPageThatIsThere() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+        let asked = try askedStrings(under: root)
+        let direction = try NSRegularExpression(pattern: #"(?<!System )Settings(?: →|,? under) (\p{Lu}[\p{L} ]*\p{L})"#)
+        let pages = SettingsView.Pane.allCases.map(\.title)
+        var checked = 0
+        for key in asked.shared.union(asked.macOnly) {
+            guard let match = direction.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)),
+                  let range = Range(match.range(at: 1), in: key) else { continue }
+            let named = String(key[range])
+            guard let page = pages.first(where: { named.hasPrefix($0) }) else {
+                XCTFail("Settings has no page called \(named): \(key)")
+                continue
             }
-            let catalog = Set(known)
-            // The Mac's own words are written in English in the source.
-            let glossary = try strings("Glossary", in: language)
-            let missing = shared.filter { !catalog.contains($0) }
-                + macOnly.filter { !catalog.contains($0) && glossary[$0] == nil && language != .english }
-            XCTAssertEqual(missing.sorted(), [], "\(language) has no words for these")
+            checked += 1
+            for language in AppLanguage.allCases where language != .english {
+                let words = asked.shared.contains(key) ? L10n.tr(key, language: language) : L10n.mac(key, language: language)
+                let title = L10n.tr(page, language: language)
+                XCTAssertTrue(words.contains(title), "\(language): “\(words)” does not say “\(title)”")
+            }
         }
+        XCTAssertGreaterThan(checked, 5)
     }
 
     private func swiftFiles(in folder: URL) throws -> [URL] {
