@@ -2,7 +2,7 @@
 // that draws. The page sends sound and gets words. Nothing here is stored
 // except the model.
 
-import { bring } from "./model.js";
+import { bring, forget } from "./model.js";
 
 const text = new TextDecoder();
 const bytes = new TextEncoder();
@@ -40,9 +40,12 @@ const said = (length) => text.decode(taken(length));
 
 const sums = { more: (part) => (give(part), desk.ramble_sum_more()), sum: () => said(desk.ramble_sum()) };
 
+/** Waits for a file of the page, but not for ever: a server may never answer. */
+const come = (file) => Promise.race([file, new Promise((_, gone) => setTimeout(gone, 60_000, new Error("a file of the page did not come")))]);
+
 /** The text and the sums: 2 MB that come when they are first needed. */
 function openDesk() {
-  opened ??= WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url))).then(
+  opened ??= come(WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url)))).then(
     ({ instance }) => { desk = instance.exports; },
     (error) => {
       opened = null;
@@ -57,12 +60,20 @@ const memory = () => Object.assign(new Error("out of memory"), { kind: "memory" 
 /** Starts the engine's program and its threads, once, and gives the place for the model in its memory. */
 async function room(size) {
   if (!engine) {
-    const program = new URL(RELAXED ? "./engine-relaxed.js" : "./engine.js", import.meta.url).href;
-    const { default: start } = await import(program);
-    // Its threads are held by the page's policy too: see `work` in app.js.
-    const thread = new Blob([`import ${JSON.stringify(program)};`], { type: "text/javascript" });
+    const program = RELAXED ? "engine-relaxed" : "engine";
+    // Its threads are held by the page's policy too: see `work` in app.js. They
+    // bring the program with them: the engine would wait for a thread whose
+    // file did not come.
+    const [{ default: start }, source] = await come(Promise.all([
+      import(new URL(`./${program}.js`, import.meta.url).href),
+      fetch(new URL(`./${program}.js`, import.meta.url)).then((answer) => {
+        if (!answer.ok) throw new Error(`the server answered ${answer.status}`);
+        return answer.arrayBuffer();
+      }),
+    ]));
+    const thread = new Blob([source], { type: "text/javascript" });
     // A browser without 640 MB to give says so in words of its own.
-    const made = await start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) }).catch((error) => {
+    const made = await come(start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) })).catch((error) => {
       throw error instanceof RangeError || /memory/i.test(error.message) ? memory() : error;
     });
     place = made._ramble_room(size);
@@ -73,12 +84,16 @@ async function room(size) {
 }
 
 /** Has the engine open the model, which is copied from `file` or lies in its place already. */
-async function openEngine(file, size) {
+async function openEngine(file, model) {
+  const { size } = model;
   const bytes = await room(size);
   for (let at = 0; file && at < size; at += PIECE) bytes.set(new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer()), at);
   if (engine._ramble_open(place, size, THREADS)) return;
   const problem = engine.UTF8ToString(engine._ramble_problem());
-  throw problem === "out of memory" ? memory() : new Error(problem);
+  if (problem === "out of memory") throw memory();
+  // It was whole when it came. The browser has lost a part of it since.
+  await forget(model);
+  throw Object.assign(new Error(problem), { kind: "damaged" });
 }
 
 /** The words in one channel of sound, a piece at a time. */
@@ -106,7 +121,7 @@ const jobs = {
   async bring({ model }) {
     await openDesk();
     const told = (received, waiting) => postMessage({ what: "received", received, waiting });
-    await openEngine(await bring(model, sums, told, () => room(model.size)), model.size);
+    await openEngine(await bring(model, sums, told, () => room(model.size)), model);
   },
   hear,
   async shape({ words, recipe }) {
@@ -116,7 +131,10 @@ const jobs = {
   },
 };
 
-/** Ends the threads and lets the engine's memory go: the page is being left, and waits for `left`. */
+/**
+ * Ends the threads and lets the engine's memory go: the page is being left. The
+ * desk does not close itself: Chromium then keeps an engine now and again.
+ */
 function leave({ left }) {
   engine?.PThread.terminateAllThreads();
   engine = null;
@@ -139,3 +157,5 @@ addEventListener("message", ({ data }) => {
   else if (data.job === "shape") work(data);
   else last = last.then(() => work(data));
 });
+// The page knows by this that the file is here.
+postMessage({ what: "here" });

@@ -165,6 +165,8 @@
     <string name="devices_waiting">Antwoord nu op %1$s.</string>
     <string name="devices_synced">Laatst gesynchroniseerd: %1$s</string>
     <string name="devices_forget">Vergeten</string>
+    <string name="devices_network_asks">Android vraagt of Ramble je andere apparaten op dit netwerk mag vinden.</string>
+    <string name="devices_network_denied">Ramble mag je andere apparaten niet vinden. Je kunt dat wijzigen in de instellingen.</string>
     <string name="devices_no_network">Ramble ziet je netwerk niet. Verbind beide apparaten met dezelfde wifi en probeer het opnieuw.</string>
     <string name="devices_differed">De getallen waren niet gelijk, dus er is niets gedeeld. Probeer het opnieuw.</string>
     <string name="devices_needs_update">Werk Ramble op beide apparaten bij en probeer het dan opnieuw.</string>

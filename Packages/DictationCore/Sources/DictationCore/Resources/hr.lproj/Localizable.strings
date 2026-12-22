@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Snimanje je zaustavljeno nakon duge tišine";
 "Start recording again" = "Ponovno pokreni snimanje";
 "Your voice wasn’t heard" = "Vaš glas se nije čuo";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Vaš glas se nije čuo. Snimka ostaje u Povijesti samo dok ne zatvorite Ramble.";
 "Always write it this way" = "Uvijek piši ovako";
 "The draft was empty and was removed." = "Skica je bila prazna i uklonjena je.";
 "The draft is back in History." = "Skica je opet u Povijesti.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Dotad diktati čekaju u izborniku pod „Oporavljene snimke”.";
 "Your voice couldn't be saved on this Mac." = "Vaš glas nije moguće spremiti na ovaj Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nije dostupan. Provjerite ga u Postavkama.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka povijesti bila je oštećena. Ramble je vratio što je mogao. Diktati bez teksta mogu se ponovno prepoznati.";

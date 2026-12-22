@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Opname gestopt na een lange stilte";
 "Start recording again" = "Neem opnieuw op";
 "Your voice wasn’t heard" = "Je stem was niet te horen";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Je stem was niet te horen. De opname blijft alleen in Geschiedenis tot je Ramble afsluit.";
 "Always write it this way" = "Schrijf het altijd zo";
 "The draft was empty and was removed." = "Het concept was leeg en is verwijderd.";
 "The draft is back in History." = "Het concept staat weer in Geschiedenis.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Tot die tijd wachten dictaten in het menu onder “Herstelde opnamen”.";
 "Your voice couldn't be saved on this Mac." = "Kan je stem niet op deze Mac bewaren.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock is niet beschikbaar. Controleer Voice Lock in Instellingen.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Het geschiedenisbestand was beschadigd. Ramble heeft teruggehaald wat kon. Dictaten zonder tekst kunnen opnieuw worden herkend.";

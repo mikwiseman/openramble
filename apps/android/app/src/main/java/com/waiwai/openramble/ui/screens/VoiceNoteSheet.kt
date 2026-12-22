@@ -4,20 +4,24 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,11 +49,15 @@ import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.system.AudioPlayer
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.lettersEndAtEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
@@ -84,6 +92,7 @@ fun VoiceNoteSheet(
 
     BackHandler { onDismiss(true) }
 
+    val shape = RoundedCornerShape(topStart = Bauspiel.Radius.large, topEnd = Bauspiel.Radius.large)
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier = Modifier
@@ -93,24 +102,26 @@ fun VoiceNoteSheet(
             .pointerInput(shownOnce == null) { detectTapGestures { if (shownOnce == null) onDismiss(true) } },
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
+                // Below the clock, and beside the buttons or the camera of a phone on its side.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .widthIn(max = PAGE_WIDTH)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .clip(shape)
                 .background(palette.page)
-                .border(1.dp, palette.divider, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .border(1.dp, palette.divider, shape)
                 // A touch on the words is not a touch beside them.
                 .pointerInput(Unit) { detectTapGestures {} }
                 .navigationBarsPadding()
-                .padding(20.dp),
+                .padding(PAGE_EDGE),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    WholeWords(
                         text = stringResource(R.string.voice_note_title),
                         style = Bauspiel.Typography.heading.textStyle(),
                         color = palette.ink,
@@ -135,6 +146,7 @@ fun VoiceNoteSheet(
                     iconRes = R.drawable.bs_il_close,
                     contentDesc = stringResource(R.string.action_close),
                     onClick = { onDismiss(true) },
+                    modifier = Modifier.endsAtEdge(),
                 )
             }
 
@@ -150,10 +162,10 @@ fun VoiceNoteSheet(
                     take == null || take.state == TakeState.WRITING -> {
                         val progress = take?.let { WritingLine.percent(ui.progressByTakeId[it.id]) }
                         val draft = take?.let { ui.draftsByTakeId[it.id] }
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 WritingDots(dotSize = 6.dp)
                                 Text(
@@ -198,7 +210,7 @@ fun VoiceNoteSheet(
 
             if (take != null && take.hasWords) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -235,6 +247,7 @@ fun VoiceNoteSheet(
                         QuietButton(
                             text = stringResource(R.string.action_discard),
                             onClick = { onDismiss(false) },
+                            modifier = Modifier.lettersEndAtEdge(),
                         )
                     }
                 }

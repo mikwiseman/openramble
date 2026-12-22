@@ -103,7 +103,7 @@
         appearance: none;
         border: 0;
         margin: 0;
-        padding: 8px 4px;
+        padding: 8px;
         background: transparent;
         color: var(--grey);
         border-radius: var(--r);
@@ -121,22 +121,14 @@
       .rail-btn[aria-selected="true"] .il-history { --icon: url(icons/ic-history.svg); }
       .rail-btn[aria-selected="true"] .il-settings { --icon: url(icons/ic-settings.svg); }
       .rail-btn:hover { background: var(--soft-2); color: var(--ink); }
+      .rail-btn:active { background: var(--soft-3); }
       .rail-btn[aria-selected="true"] {
         background: var(--page);
         color: var(--ink);
         box-shadow: inset 0 0 0 1px var(--divider);
       }
-      .rail-btn[aria-selected="true"]::before {
-        content: "";
-        position: absolute;
-        inset-inline-start: 0;
-        top: 12px;
-        bottom: 12px;
-        width: 3px;
-        border-radius: 999px;
-        background: var(--ink);
-      }
-      .rail-spacer { flex: 1; }
+      .rail-tabs { flex: 1; display: grid; align-content: start; gap: 4px; grid-template-rows: auto auto 1fr; }
+      #nav-settings { align-self: end; }
 
       .content-scroll {
         overflow-y: auto;
@@ -198,10 +190,10 @@
         color: var(--ink);
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         font: var(--t-label-s);
         cursor: pointer;
-        transition: background-color var(--quick);
+        transition: scale var(--release) var(--out), background-color var(--quick);
       }
       .vl-sign {
         width: 16px;
@@ -297,27 +289,35 @@
         padding-block: calc(4 * var(--grid));
       }
       .stage-center .lead { max-width: 44ch; }
-      #stage-headline .key.hero-key {
-        min-width: 0;
+      /* alone on the page the key is drawn large; over the last dictations it is as anywhere */
+      .stage-center:has(#recent[hidden]) .hero-key {
         height: 44px;
         padding: 0 16px 2px;
-        border-radius: 10px;
+        border-radius: var(--r);
         margin-inline: 6px;
-        vertical-align: 0.06em;
+        vertical-align: 0.12em;
+        font: var(--t-head);
       }
-      .stage-status {
+      /* what the person should know, on a block of its own: a sign, a sentence, and what to press */
+      .notice {
         display: flex;
         align-items: center;
         gap: calc(3 * var(--grid));
-        padding: 10px 14px;
+        padding: 10px 16px;
         border-radius: var(--r-l);
         background: var(--soft);
         box-shadow: inset 0 0 0 1px var(--divider);
-        max-width: 520px;
         text-align: start;
         font-variant-numeric: tabular-nums;
       }
-      .stage-status > .t-note { flex: 1 1 auto; color: var(--ink); }
+      #stage-status { max-width: 520px; }
+      .notice > .t-note { flex: 1 1 auto; color: var(--ink); }
+      .notice:has(button:not([hidden])) { padding-inline-end: 10px; }
+      /* on a soft block a soft button turns page */
+      :is(.notice, .wizard-dl.is-problem) :is(.btn.soft, .ibtn):not(:hover, :active) { background: var(--page); }
+      :is(.notice, .wizard-dl.is-problem, .acts, .recent-row) :is(.btn, .ibtn, select):not(:disabled, .is-asking):hover { background: var(--soft-3); }
+      :is(.notice, .wizard-dl.is-problem, .acts, .recent-row) :is(.btn, .ibtn, select):not(:disabled, .is-asking):active { background: var(--divider); }
+      .numbers .notice { margin-block: calc(4 * var(--grid)); }
       .stage-foot {
         display: flex;
         justify-content: center;
@@ -364,14 +364,14 @@
         min-height: 40px;
         padding-inline: 22px;
       }
-      .history-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-end: auto; }
+      .history-title { display: flex; align-items: center; gap: 8px; flex: none; margin-inline-end: auto; }
       .history-title #open-numbers { color: var(--secondary); }
       .search-wrap {
         position: relative;
         display: inline-flex;
         align-items: center;
         flex: 0 1 170px;
-        min-width: 130px;
+        min-width: 140px;
         transition: flex-basis var(--quick);
       }
       .search-wrap:has(input:is(:focus, :not(:placeholder-shown))) { flex-basis: 250px; }
@@ -412,6 +412,9 @@
       }
       /* ---------- type in place ---------- */
       .lead { font: var(--t-words-s); color: var(--secondary); max-width: 46ch; }
+      /* no line of one word */
+      .lead, .t-display, .record-line { text-wrap: balance; }
+      .t-note, .state { text-wrap: pretty; }
       .say { font: var(--t-words-s); max-width: 50ch; }
       h1 .key, .say .key { vertical-align: 0.1em; margin-inline: 2px; }
 
@@ -440,7 +443,7 @@
         border: 0;
         margin: 0;
         padding: 9px 12px;
-        border-radius: 10px;
+        border-radius: var(--r);
         background: transparent;
         color: var(--grey);
         font: var(--t-label);
@@ -449,6 +452,7 @@
         transition: background-color var(--quick), color var(--quick);
       }
       .settings-tab:hover { background: var(--soft); color: var(--ink); }
+      .settings-tab:active { background: var(--soft-2); }
       .settings-tab[aria-selected="true"] {
         background: var(--soft);
         color: var(--ink);
@@ -473,13 +477,13 @@
       }
       .settings-row > :first-child { flex: 1 1 11em; min-width: 0; } /* a control too wide to stand beside it goes under it */
       .settings-row:is(.is-switch, .is-link) { cursor: pointer; }
-      .settings-row.is-link { appearance: none; border: 0; width: 100%; background: none; color: var(--ink); text-align: start; }
+      .settings-row.is-link { appearance: none; border: 0; width: 100%; background: none; color: var(--ink); text-align: start; transition: background-color var(--quick); }
       .settings-row.is-link:hover { background: var(--soft); }
+      .settings-row.is-link:active { background: var(--soft-2); }
       .settings-row.is-link .ic { color: var(--grey); }
       .settings-row select { max-width: 100%; text-overflow: ellipsis; }
       .settings-row .pick { max-width: 100%; }
       .settings-card > :is(.settings-row, .settings-danger) + :is(.settings-row, .settings-danger) { border-top: 1px solid var(--divider); }
-      .settings-row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
       .settings-row-text { display: grid; gap: 2px; min-width: 0; }
       .settings-row-end { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
       .settings-card-body { display: grid; gap: calc(3 * var(--grid)); padding: 14px 18px; }
@@ -490,13 +494,14 @@
         transition: background-color var(--quick);
       }
       .settings-danger-btn:hover { background: var(--danger-tint); }
+      .settings-danger-btn:active { background: color-mix(in srgb, var(--danger-tint) 92%, var(--danger)); }
       .settings-card > .is-link:focus-visible, .settings-danger-btn:focus-visible { outline-offset: calc(-1 * var(--line-focus-ring)); border-radius: 12px; }
       .confirm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(2 * var(--grid)); padding: 12px 18px; }
       .confirm-bar .t-note { flex: 1 1 11em; }
       .settings-card .btn:not(.quiet) { border-radius: 6px; min-height: 32px; min-width: 0; padding: 5px 14px; } /* buttons in a card have one shape */
+      .settings-card .field { border-radius: 6px; } /* and so do the fields beside them */
       .about-head { display: flex; align-items: center; gap: 12px; }
       .about-mark { width: 32px; height: 32px; }
-      .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
       .terms-card { padding: 14px 18px 8px; }
       .terms-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); }
       .terms-head-row > .t-note { flex: 1 1 14em; }
@@ -510,14 +515,15 @@
       .line { display: flex; align-items: center; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
 
       /* a state: one sign and one sentence, the sign beside the first line */
-      .state { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); font: var(--t-words-s); }
-      .state .sg { margin-top: 4px; }
+      .state { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); font: var(--t-body); }
+      .state .sg { margin-top: 0.5px; }
 
       /* a switch with its label: the whole row is the target */
 
       /* a quiet button at the start or end of a line stands its word, not
          its slab, on the shared edge */
-      .line > .btn.quiet:first-child, #wizard-back { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      .line > .btn.quiet:first-child { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      .foot-end > .btn.quiet:last-child, #wizard-voice-skip { margin-inline-end: calc(0px - var(--size-quiet-padding)); }
 
       /* limits of this computer: facts, in ink, each with the info tool */
       .limits { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); }
@@ -533,8 +539,8 @@
       /* ---------- your terms ---------- */
       .terms { width: 100%; overflow-wrap: anywhere; border-collapse: collapse; }
       .terms th { text-align: start; padding: 0 var(--size-row-padding-horizontal) calc(2 * var(--grid)); }
-      .terms td { padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal); font: var(--t-body); border-top: 1px solid var(--divider); }
-      .terms td:last-child { width: 1%; padding-block: 2px; padding-inline-end: 0; text-align: end; }
+      .terms tbody td { padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal); font: var(--t-body); border-top: 1px solid var(--divider); }
+      .terms tbody td:last-child { width: 1%; padding-block: 2px; padding-inline-end: 0; text-align: end; }
       .terms :is(th, td):first-child { padding-inline-start: 0; }
       .terms tbody:empty { display: none; }
       .terms:has(tbody:empty) thead { display: none; }
@@ -544,7 +550,10 @@
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
       .days { display: grid; gap: calc(6 * var(--grid)); }
       .days, #history-similar-group > ul { margin-inline: calc(-1 * var(--size-row-padding-horizontal)); } /* its words stand under the title */
-      .days h2 { font: var(--t-label); color: var(--secondary); padding-inline: var(--size-row-padding-horizontal); margin-bottom: calc(1 * var(--grid)); }
+      .days h2, #history-similar-group > h2 { font: var(--t-label); color: var(--secondary); margin-bottom: calc(2 * var(--grid)); }
+      .days h2 { padding-inline: var(--size-row-padding-horizontal); }
+      #history-similar-group { gap: 0; }
+      #history-similar-group > h2 { padding: 0; border: 0; }
       .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
       .history > li {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
@@ -553,14 +562,14 @@
       .history > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
       .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active, .is-asking) { background: var(--page); }
-      .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
+      .history > li > .t-meta { min-height: var(--size-icon-block); display: flex; align-items: center; grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .is-wordless { color: var(--secondary); }
       .history .said.is-wordless { cursor: default; }
       .history .until { grid-column: 1 / -1; }
       .history > li:has(> .is-wordless) .acts { opacity: 1; pointer-events: auto; } /* it asks for a press */
       .history .acts {
-        grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
+        grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: var(--size-icon-block);
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
@@ -571,7 +580,7 @@
       :is(.btn, .ibtn).is-asking, :is(.btn, .ibtn).is-asking:hover { background: var(--danger-tint); color: var(--danger); }
       .is-shaped > span { display: block; position: relative; margin-top: calc(2 * var(--grid)); }
       .is-shaped > span:first-child { margin-top: 0; }
-      .is-shaped > .is-title { font-weight: 600; }
+      .is-shaped > .is-title { font-weight: 500; }
       .is-shaped > :is(.is-task, .is-point) { padding-inline-start: 24px; }
       .is-shaped > :is(.is-task, .is-point)::before {
         content: ""; position: absolute; inset-inline-start: 1px; top: .22em; box-sizing: border-box;
@@ -585,7 +594,11 @@
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
         grid-column: 1 / -1; grid-row: 1; text-align: start; display: grid; gap: 2px; min-width: 0;
       }
-      .meeting-meta { display: flex; align-items: center; gap: calc(1.5 * var(--grid)); min-height: 28px; padding-inline-end: 120px; } /* room for the tools */
+      .meeting-meta { display: flex; align-items: center; gap: calc(1.5 * var(--grid)); min-height: var(--size-icon-block); padding-inline-end: 120px; } /* room for the tools */
+      /* open, the tools have words: the line above ends where they begin */
+      .is-open > .meeting-head { grid-column: 1; }
+      .is-open > .meeting-head .meeting-meta { padding-inline-end: calc(3 * var(--grid)); }
+      .is-open > .meeting-head .meeting-meta .ic { flex: none; }
       .meeting-meta .ic { width: 16px; height: 16px; }
       .meeting-preview { font: var(--t-words-s); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
       .meeting-transcript {
@@ -655,7 +668,7 @@
       .teach-privacy { margin-top: calc(1 * var(--grid)); text-align: start; justify-self: start; }
 
       .cover-bars { display: grid; gap: 6px; padding-block: 4px; cursor: pointer; }
-      .cover-bars i { display: block; height: 10px; border-radius: 5px; background: var(--soft-3); }
+      .cover-bars i, .recent-take .concealed { display: block; height: 10px; border-radius: 999px; background: var(--soft-3); }
       .voice-lock-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: var(--soft); font: var(--t-meta); color: var(--grey); }
 
       /* Screen 3: Try it — key line, Change key, real trial card, footer links */
@@ -663,12 +676,12 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: calc(2 * var(--grid));
+        gap: calc(2 * var(--grid)) calc(3 * var(--grid));
       }
-      .try-sub .lead { margin: 0; }
+      .try-sub .lead { margin: 0; text-wrap: wrap; } /* the link stands right behind the last word */
       .try-sub .hands-free { flex-basis: 100%; }
       .try-key-link {
-        appearance: none; border: 0; margin: 0; padding: 2px 4px; background: transparent; border-radius: var(--r-s);
+        appearance: none; border: 0; margin: 0 -4px; padding: 2px 4px; background: transparent; border-radius: var(--r-s); /* its words stand on the shared edges */
         color: var(--ink); font: var(--t-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
       }
       /* The system's own list of keys opens on the link's words. */
@@ -724,12 +737,13 @@
       .foot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(3 * var(--grid)); min-height: 40px; }
       .foot-end { display: flex; justify-content: flex-end; align-items: center; gap: calc(2 * var(--grid)); }
       .foot-end > .btn { flex: none; }
-      .steps { display: flex; align-items: center; gap: 6px; }
+      .steps { display: flex; align-items: center; }
       .steps button {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer;
-        height: 24px; min-width: 14px; display: grid; place-items: center; border-radius: 999px;
+        height: 24px; min-width: 24px; display: grid; place-items: center; border-radius: 999px;
       }
       .steps button::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--soft-3); transition: width var(--quick), background-color var(--quick); }
+      .steps button.on { width: 38px; }
       .steps button.on::before { width: 20px; background: var(--ink); }
       .steps button:not(:disabled):hover::before { background: var(--grey); }
       .steps button.on:not(:disabled):hover::before { background: var(--ink-2); }
@@ -741,7 +755,7 @@
       .pane { display: grid; gap: calc(6 * var(--grid)); min-width: 0; }
       .pane > div { display: grid; gap: calc(6 * var(--grid)); }
       .item { display: grid; gap: calc(2 * var(--grid)); }
-      .item > h3 { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; font: var(--t-head); letter-spacing: var(--t-head-tracking); }
+      .item > h2 { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; font: var(--t-head); letter-spacing: var(--t-head-tracking); }
       .item > p { font: var(--t-body); color: var(--ink); max-width: 56ch; line-height: 1.5; }
       .item p .key { height: 20px; min-width: 20px; padding-inline: 5px; margin-block: -3px; vertical-align: 0; }
       .item code { font: 0.95em ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; background: var(--soft); padding: 1px 4px; border-radius: var(--r-s); }
@@ -752,7 +766,8 @@
       .example .quote { font: var(--t-words-s); }
       .example.is-raw .quote { color: var(--grey); }
 
-      @media (max-height: 560px) {
+      /* Where a step may be taller than the window, its foot moves with it and hides nothing. */
+      @media (max-height: 560px), (max-width: 620px) and (max-height: 700px) {
         body.is-onboarding .page { gap: calc(3 * var(--grid)); }
         .welcome-screen { gap: calc(3 * var(--grid)); padding-block: 0; }
         .welcome-cta { padding-top: 0; }
@@ -766,10 +781,10 @@
         .settings-nav { display: flex; flex-wrap: wrap; }
       }
       @media (max-width: 620px) {
-        body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
-        .content-scroll { padding-inline: calc(5 * var(--grid)); }
-        .stage-status { flex-wrap: wrap; }
-        .stage-status > .t-note { flex-basis: 14em; }
+        body.is-onboarding { padding-inline: 0; }
+        .content-scroll, body.is-onboarding .content-scroll { padding-inline: calc(5 * var(--grid)); }
+        #stage-status { flex-wrap: wrap; }
+        #stage-status > .t-note { flex-basis: 14em; }
         .history-bar { flex-wrap: wrap; }
         /* too narrow for both: the tools take the date's place while they are shown */
         .history-title { flex: 1 0 calc(100% - 44px); }
@@ -778,12 +793,10 @@
         .history-bar .search-wrap { flex: 1 1 100px; }
         .history > li > .acts { grid-column: 1 / -1; justify-self: end; }
         .history > li.is-open > .acts { grid-row: 2; justify-self: start; }
+        .is-open > .meeting-head { grid-column: 1 / -1; }
         .history > li:is(:hover, :focus-within) > .t-meta, .history > li:not(.is-open):is(:hover, :focus-within) .meeting-meta { opacity: 0; }
         .meeting-meta { padding-inline-end: 0; }
-        .history > li > .acts select { min-width: 112px; }
         .guide { grid-template-columns: 1fr; }
-        .foot-row { grid-template-columns: auto 1fr; }
-        .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
         .foot-end { flex-wrap: wrap; }
         .foot-end > .btn { flex: 0 1 auto; }
         .add-term { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
@@ -811,17 +824,21 @@
       }
       .stage-center:has(#recent:not([hidden])) { align-content: start; text-align: start; justify-items: stretch; }
       .stage-center:has(#recent:not([hidden])) #stage-headline { font: var(--t-note); color: var(--caption); }
-      .stage-center:has(#recent:not([hidden])) #stage-headline .key { height: 27px; font-size: 13px; padding: 0 8px; }
+      .stage-center:has(#recent:not([hidden])) #stage-headline .key { margin-inline: 2px; }
       .stage-center:has(#recent:not([hidden])) .lead { display:none; }
       .stage:has(#window-take:not([hidden])) .stage-center:has(#recent:not([hidden])) #stage-headline { display: none; }
       .recent-heading, .take-controls { display:flex; align-items:center; justify-content:space-between; gap:16px }
       .recent-take { color: var(--ink); background:none; border:none; text-align:start; padding:0; cursor:pointer }
-      .recent-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--divider) }
-      .recent-row:last-child { border:0 }
-      .recent-take { display:grid; flex:1; min-width:0; padding-block:16px; gap:4px; font:var(--t-words-s) }
+      /* a row as in History: a soft block under the pointer */
+      #recent-takes { display:grid; gap:2px; margin-inline:calc(-1 * var(--size-row-padding-horizontal)) }
+      .recent-row { display:flex; align-items:center; gap:12px; padding-inline:var(--size-row-padding-horizontal); border-radius:var(--r); transition:background-color var(--quick) }
+      .recent-row:is(:hover, :focus-within) { background:var(--soft) }
+      .recent-row:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background:var(--page) }
+      .recent-take { display:grid; flex:1; min-width:0; padding-block:12px; gap:4px; font:var(--t-words-s) }
+      .recent-take:focus-visible { outline-offset:0; border-radius:var(--r) }
       .recent-take small, #record-status { font:var(--t-meta); color:var(--caption); font-variant-numeric:tabular-nums }
       .recent-take span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
-      .recent-take .concealed { width:65%; height:9px; background:var(--soft-3); border-radius:6px; margin-block:6px }
+      .recent-take .concealed { width:65%; margin-block:7px }
       .rec-dot { background:var(--brand-dot); width:10px; height:10px; border-radius:50%; flex:none; }
       .rec-dot.is-stop { border-radius:3px; }
       .stage-foot { flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
@@ -836,6 +853,7 @@
         box-shadow:inset 0 2px 5px #ffffff45, 0 2px 7px #ff3b3029; }
       #take-record[data-phase="live"]::before { border-radius:23%; transform:scale(.52); }
       #take-record[data-phase="working"]::before { transform:scale(.28); opacity:.5 }
+      #take-record:hover:not(:disabled) { border-color:var(--edge) }
       #take-record:disabled { cursor:default; opacity:.55 }
       .record-line { max-width:48ch; text-align:center; min-height:2lh; font:var(--t-meta); overflow-wrap:anywhere } /* two lines, so that the button stays where it is */
       @media (max-width:480px) { .record-line { min-height:3lh } .teach-split { grid-template-columns:1fr } }
@@ -845,13 +863,16 @@
       #window-take-words { width:100%; max-height:26vh; overflow:auto; font:var(--t-words-s); white-space:pre-wrap; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text }
       .window-take-acts { display:flex; gap:8px }
       @media (prefers-reduced-motion: no-preference) {
-        #take-record, #take-record::before { transition: transform .24s cubic-bezier(.2,.9,.3,1.18), border-radius .2s, box-shadow .16s }
+        #take-record, #take-record::before { transition: transform var(--move) var(--spring), border-radius var(--move) var(--spring), border-color var(--quick) }
         #take-record:active { transform:scale(.94) }
-        #recent { animation:arrive .24s ease-out both }
-        @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
       }
       @media (max-height:730px) { .recent-row:nth-child(n+3) { display:none } .stage { gap:8px } }
-      @media (max-height:540px) { .recent-row:nth-child(n+2) { display:none } }
+      @media (max-height:540px) {
+        .recent-row:nth-child(n+2) { display:none }
+        /* a notice needs its lines more than the last dictation does */
+        .stage-center:has(#stage-status:not([hidden])) .recent-take { padding-block:8px }
+        .stage-center:has(#stage-status:not([hidden])) .recent-take span { -webkit-line-clamp:1 }
+      }
       /* Large text or a low window: one thing at a time. */
       @media (max-height:460px) { #recent { display:none } .history-top { position:static } .history-top::before { display:none } }
 
@@ -864,10 +885,11 @@
         font: var(--t-meta); font-variant-numeric: tabular-nums;
       }
       .history .state { grid-column: 1 / -1; margin: 6px 0 0; }
-      .history .acts .btn, .history .acts select { height: 28px; min-height: 28px; font: var(--t-label-s); }
-      .history .acts select { padding-block: 0; }
+      /* the tools of a row are one height and one shape, with words or without */
+      .history .acts :is(.btn, select) { height: var(--size-icon-block); min-height: 0; border-radius: 999px; box-shadow: none; font: var(--t-label-s); }
+      .history .acts select { padding-block: 0; padding-inline-start: 14px; min-width: 112px; }
       .history > li:is(:hover, :focus-within, .is-open) .acts :is(.btn, select):not(:hover, .is-asking) { background: var(--page); }
-      .history > li:is(:hover, :focus-within) .flag-chip { background: var(--page); }
+      .history > li:is(:hover, :focus-within, .is-open) .flag-chip { background: var(--page); }
 
       /* The page of numbers: a reed for each day */
       .numbers {
@@ -897,8 +919,9 @@
   <body>
     <div class="drag"></div>
     <div class="shell">
-      <nav class="app-rail" id="app-rail" role="tablist" aria-orientation="vertical" data-say-aria-label="views" hidden>
+      <nav class="app-rail" id="app-rail" hidden>
         <div class="rail-brand"><span class="ic mark" role="img" aria-label="Ramble"></span></div>
+        <div class="rail-tabs" id="rail-tabs" role="tablist" aria-orientation="vertical" data-say-aria-label="views">
         <button type="button" class="rail-btn" id="nav-stage" role="tab" aria-selected="true">
           <span class="ic il-microphone" aria-hidden="true"></span>
           <span data-label="nav.dictate"></span>
@@ -907,11 +930,11 @@
           <span class="ic il-history" aria-hidden="true"></span>
           <span data-label="history.title"></span>
         </button>
-        <span class="rail-spacer"></span>
         <button type="button" class="rail-btn" id="nav-settings" role="tab" aria-selected="false">
           <span class="ic il-settings" aria-hidden="true"></span>
           <span data-label="settings"></span>
         </button>
+        </div>
       </nav>
 
       <div class="content-scroll" id="content-scroll">
@@ -944,7 +967,7 @@
               </section>
               <h1 class="t-display" id="stage-headline"></h1>
               <p class="lead" id="stage-subline" data-say="stage.subline"></p>
-              <div class="stage-status" id="stage-status" hidden>
+              <div class="notice" id="stage-status" hidden>
                 <i class="sg need" id="stage-status-sign" aria-hidden="true"></i>
                 <span class="t-note" id="stage-status-text"></span>
                 <button type="button" class="btn soft" id="stage-status-action"></button>
@@ -991,6 +1014,7 @@
               </div>
               <p class="state" id="history-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </div>
+            <div class="notice" data-notice="notice.historyDamaged" data-after="meeting-toggle" role="status" hidden></div>
             <p class="t-note" id="history-note" data-say="history.coverNote" hidden></p>
             <div class="history-empty-box" id="history-empty" hidden>
               <b class="t-head" id="history-empty-title"></b>
@@ -1148,6 +1172,7 @@
       <!-- Settings: five named pages -->
       <div id="view-settings" class="settings-view" hidden>
         <h1 class="t-title" data-label="settings"></h1>
+        <div class="notice" data-notice="notice.settingsDamaged" data-after="nav-settings" role="status" hidden></div>
         <div class="settings-shell">
           <div class="settings-nav" id="settings-nav" role="tablist" aria-orientation="vertical" data-say-aria-label="settings">
             <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
@@ -1237,10 +1262,16 @@
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
                     <b class="t-label" data-sign-in></b>
-                    <span class="t-note" data-say="startup.note"></span>
+                    <span class="t-note" id="login-note" data-say="startup.note"></span>
                   </span>
                   <input type="checkbox" class="tog" id="start-at-login" />
                 </label>
+              </div>
+              <!-- Only where no tray icon is shown, as under GNOME: its menu holds Quit. -->
+              <div class="settings-card" id="quit-card" hidden>
+                <button type="button" class="settings-row is-link" id="quit">
+                  <span class="t-label" data-label="tray.quit"></span>
+                </button>
               </div>
               <p class="state" id="login-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
@@ -1249,12 +1280,9 @@
             <section class="settings-panel" id="settings-voiceLock" hidden>
               <div class="settings-card" id="voice-lock-section">
                 <label class="settings-row is-switch">
-                  <span class="settings-row-lead">
-                    <span class="ic ic-voice-lock vl-card-icon" aria-hidden="true"></span>
-                    <span class="settings-row-text">
-                      <b class="t-label" data-label="voiceLock.toggle"></b>
-                      <span class="t-note" data-say="voiceLock.note"></span>
-                    </span>
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="voiceLock.toggle"></b>
+                    <span class="t-note" data-say="voiceLock.note"></span>
                   </span>
                   <input type="checkbox" class="tog" id="voice-lock" />
                 </label>
@@ -1286,6 +1314,7 @@
 
             <!-- 3. Dictionary -->
             <section class="settings-panel" id="settings-dictionary" hidden>
+              <div class="notice" data-notice="notice.dictionaryDamaged" data-after="open-add-term" role="status" hidden></div>
               <div class="terms-head-row">
                 <p class="t-note" data-say="terms.note"></p>
                 <button type="button" class="btn content" id="open-add-term" data-label="terms.addWord"></button>
@@ -1301,10 +1330,11 @@
               <p class="state" id="terms-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
               <div class="settings-card terms-card" id="terms-card">
                 <table class="terms">
-                  <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><th></th></tr></thead>
+                  <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><td></td></tr></thead>
                   <tbody id="terms"></tbody>
                 </table>
               </div>
+              <div class="notice" data-notice="notice.devicesDamaged" data-after="add-device" role="status" hidden></div>
               <div class="settings-card" id="devices">
                 <div class="settings-row">
                   <span class="settings-row-text">
@@ -1403,6 +1433,13 @@
               </div>
 
               <div class="settings-card">
+                <button type="button" class="settings-row is-link" id="new-versions">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="about.newVersions"></b>
+                    <span class="t-note" dir="ltr">ramble.is</span>
+                  </span>
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
                 <button type="button" class="settings-row is-link" id="open-guide">
                   <span class="t-label" data-label="guide.open"></span>
                   <span class="ic ic-forward" aria-hidden="true"></span>
@@ -1412,6 +1449,8 @@
                   <span class="ic ic-forward" aria-hidden="true"></span>
                 </button>
               </div>
+
+              <p class="state" id="website-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
               <div class="settings-card settings-card-body" id="limits-section" hidden>
                 <b class="t-label" data-label="computer.title"></b>
@@ -1436,30 +1475,30 @@
         <div class="pane">
           <div id="topic-noisy">
             <div class="item">
-              <h3 data-label="guide.noisyVoiceLock"></h3>
+              <h2 data-label="guide.noisyVoiceLock"></h2>
               <p data-say="guide.noisyVoiceLockText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.noisyEveryMic"></h3>
+              <h2 data-label="guide.noisyEveryMic"></h2>
               <p data-say="guide.noisyEveryMicText"></p>
             </div>
           </div>
 
           <div id="topic-dictation" hidden>
             <div class="item">
-              <h3><span data-label="guide.hold"></span> <kbd class="key" data-key></kbd></h3>
+              <h2><span data-label="guide.hold"></span> <kbd class="key" data-key></kbd></h2>
               <p data-say="guide.holdText"></p>
             </div>
             <div class="item">
-              <h3 data-label="welcome.waiting"></h3>
+              <h2 data-label="welcome.waiting"></h2>
               <p id="guide-waiting"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.clipboard"></h3>
+              <h2 data-label="guide.clipboard"></h2>
               <p data-say="guide.clipboardText"></p>
             </div>
             <section class="signs">
-              <h3 class="t-head" data-label="guide.signs"></h3>
+              <h2 class="t-head" data-label="guide.signs"></h2>
               <ul class="legend">
                 <li><span class="face" aria-hidden="true"><span class="sky"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
                 <li><span class="face" aria-hidden="true"><span class="dots3"></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
@@ -1472,7 +1511,7 @@
           <div id="topic-cleanup" hidden>
             <div class="compare">
               <div class="item">
-                <h3 data-label="guide.rules"></h3>
+                <h2 data-label="guide.rules"></h2>
                 <p data-say="guide.rulesText"></p>
                 <p data-say="guide.rulesLanguages"></p>
               </div>
@@ -1483,56 +1522,56 @@
             </div>
             <div class="examples" id="example-grid"></div>
             <div class="item">
-              <h3 data-label="guide.scratch"></h3>
+              <h2 data-label="guide.scratch"></h2>
               <p id="guide-scratch"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.newLine"></h3>
+              <h2 data-label="guide.newLine"></h2>
               <p id="guide-new-line"></p>
             </div>
           </div>
 
           <div id="topic-terms" hidden>
             <div class="item">
-              <h3 data-label="guide.developer"></h3>
+              <h2 data-label="guide.developer"></h2>
               <p data-say="guide.developerText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.teach"></h3>
+              <h2 data-label="guide.teach"></h2>
               <p id="guide-teach"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.dictionary"></h3>
+              <h2 data-label="guide.dictionary"></h2>
               <p id="guide-dictionary"></p>
             </div>
           </div>
 
           <div id="topic-desktop" hidden>
             <div class="item">
-              <h3 data-label="guide.history"></h3>
+              <h2 data-label="guide.history"></h2>
               <p id="guide-history"></p>
             </div>
-            <div class="item">
-              <h3 data-label="guide.tray"></h3>
+            <div class="item" id="guide-tray-item">
+              <h2 data-label="guide.tray"></h2>
               <p id="guide-tray"></p>
             </div>
           </div>
 
           <div id="topic-privacy" hidden>
             <div class="item">
-              <h3 data-label="guide.languages"></h3>
+              <h2 data-label="guide.languages"></h2>
               <p data-say="guide.languagesText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.offline"></h3>
+              <h2 data-label="guide.offline"></h2>
               <p data-say="guide.offlineText"></p>
             </div>
             <div class="item" id="linux-clipboard-privacy" hidden>
-              <h3 data-label="guide.clipboardHistory"></h3>
+              <h2 data-label="guide.clipboardHistory"></h2>
               <p data-say="guide.clipboardHistoryText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.network"></h3>
+              <h2 data-label="guide.network"></h2>
               <p data-say="guide.networkText"></p>
             </div>
           </div>
@@ -1547,8 +1586,9 @@
       <div class="numbers-page">
         <header>
           <h2 class="t-head" id="numbers-title" data-part="title" aria-live="off"></h2>
-          <form method="dialog"><button class="ibtn" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
+          <form method="dialog"><button class="ibtn" id="numbers-close" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
         </header>
+        <div class="notice" data-notice="notice.numbersDamaged" data-after="numbers-close" role="status" hidden></div>
         <p class="numbers-count" data-part="count"></p>
         <div class="numbers-field" data-part="field" role="slider" tabindex="0" autofocus><canvas aria-hidden="true"></canvas></div>
         <p class="numbers-span"><span data-part="from"></span><span data-part="today"></span></p>
@@ -1572,7 +1612,7 @@
       import { devicesCard } from "./devices.js";
 
       const refreshGlassLenses = watchGlass(document);
-      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
+      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false, tray: true };
       let windowFocused = true;
       function syncSurfaceClasses() {
         const params = new URLSearchParams(location.search);
@@ -1593,6 +1633,10 @@
         root.toggle("solid", solid);
         show(el("solid-surfaces-row"), isWin && Boolean(platformSurface.win11));
         show(el("media-auto-pause-row"), Boolean(platformSurface.canPauseMedia));
+        // Without a tray, nothing waits there and Quit is in the window.
+        show(el("quit-card"), !platformSurface.tray);
+        show(el("login-note"), platformSurface.tray);
+        show(el("guide-tray-item"), platformSurface.tray);
         document.querySelectorAll(".glass").forEach(lens);
       }
 
@@ -1917,8 +1961,10 @@
           renderHistoryList();
           refreshHistory();
           refreshMeetings();
+          refreshNotices(); // a file can be found damaged long after the window opened
         } else if (mode === "settings") {
           refreshVoiceLock();
+          refreshNotices();
           paintPreferences();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
@@ -1931,7 +1977,7 @@
         land({ guide: "guide-back", teach: "teach-start", settings: from ?? "nav-settings" }[mode] ?? `nav-${mode}`);
         requestAnimationFrame(refreshGlassLenses);
       }
-      const markView = tabs(el("app-rail"), (tab) => el(tab.id.replace("nav-", "view-")), (tab) => showMode(tab.id.slice(4)));
+      const markView = tabs(el("rail-tabs"), (tab) => el(tab.id.replace("nav-", "view-")), (tab) => showMode(tab.id.slice(4)));
 
       /** History, at one dictation: the row has the focus, so its tools show. */
       function openInHistory(id) {
@@ -2214,6 +2260,9 @@
       markSettingsPage(el("settings-nav").firstElementChild);
 
       el("open-guide").addEventListener("click", () => showMode("guide"));
+      el("new-versions").addEventListener("click", () =>
+        invoke("open_new_versions").then(() => complain("website-problem", null), (problem) => complain("website-problem", problem)));
+      el("quit").addEventListener("click", () => invoke("quit"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
         if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.unreadable))) {
@@ -2282,6 +2331,7 @@
       function paintWindowTake() {
         const words = windowTake?.unkept || "";
         const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
+          : windowTake?.nothingRecognized ? "history.wordless"
           : windowTake?.voiceLocked ? "take.voiceLocked"
           : windowTake?.keptApart ? "history.keptApart" : "";
         const covered = preferences.coverHistory && !windowTakeShown;
@@ -2327,7 +2377,7 @@
             paintWindowTake();
           }
           if (action === "finish" || action === "discard") {
-            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.voiceLocked;
+            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.nothingRecognized && !taken.voiceLocked;
             elapsed = 0;
             recordPhase = "idle";
             continuing = null;
@@ -2655,16 +2705,23 @@
         }
         document.querySelectorAll("[data-stalled]").forEach((node) => show(node, stalled));
       }
-      setInterval(() => {
-        if (!say || !downloading) return;
+      // Runs only while something is downloaded: this page lives all day.
+      let stalledClock = null;
+      function watchDownload() {
+        if (!downloading) {
+          clearInterval(stalledClock);
+          stalledClock = null;
+          return;
+        }
         paintStalled();
         paintStageStatus();
         if (onboarding()) renderWizard();
-      }, 1000);
+      }
 
       async function startDownload() {
         if (downloading) return;
         downloading = true;
+        stalledClock ??= setInterval(watchDownload, 1000);
         modelReport = { ...modelReport, problem: false, detail: { id: "voice.downloading" } };
         lastBytesAt = performance.now();
         downloaded = null;
@@ -3053,6 +3110,11 @@
         }
       });
       listen("window-shown", () => {
+        // At sign-in the panel may come up after the app.
+        invoke("platform_surface").then((surface) => {
+          platformSurface = surface;
+          syncSurfaceClasses();
+        }, () => {});
         resetHistoryCover();
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
@@ -3107,7 +3169,7 @@
         button.setAttribute("aria-label", label);
         button.dataset.does = icon;
         const glyph = document.createElement("span");
-        glyph.className = `ic ic-${icon}`;
+        glyph.className = `ic il-${icon}`;
         glyph.setAttribute("aria-hidden", "true");
         button.appendChild(glyph);
         if (icon === "delete") {
@@ -3230,16 +3292,24 @@
       }
       const historySays = (problem) => complain("history-problem", problem);
 
-      setInterval(() => {
-        if (say && meetingStatus.state === "recording") paintMeetingControls();
-      }, 1000);
+      // The same: a second hand only for a recording that runs.
+      let meetingClock = null;
+      function watchMeeting() {
+        paintMeetingControls();
+        if (meetingStatus.state === "recording") {
+          meetingClock ??= setInterval(watchMeeting, 1000);
+        } else {
+          clearInterval(meetingClock);
+          meetingClock = null;
+        }
+      }
 
       async function refreshMeetingStatus() {
         try {
           meetingStatus = await invoke("meeting_status");
           meetingStartedAtMs =
             meetingStatus.state === "recording" ? performance.now() - (meetingStatus.elapsedSeconds || 0) * 1000 : 0;
-          paintMeetingControls();
+          watchMeeting();
         } catch {}
       }
 
@@ -3944,16 +4014,41 @@
         );
       }
       // The dictation key fell silent after the page had asked.
-      listen("notices-changed", async () => {
+      listen("notices-changed", refreshNotices);
+      async function refreshNotices() {
         notices = await invoke("session_notices");
         if (!say) return;
         paintNotices();
         paintStage();
         if (onboarding()) renderTry();
-      });
+      }
+      // What happened to a file is said where its things are, until the person puts it away.
+      const aboutFiles = [...document.querySelectorAll("[data-notice]")];
+      for (const block of aboutFiles) {
+        const sign = document.createElement("i");
+        sign.className = "sg need";
+        sign.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.className = "t-note";
+        const away = toolButton("close", "");
+        away.addEventListener("click", () => {
+          invoke("put_notice_away", { notice: block.dataset.notice });
+          notices = notices.filter((notice) => notice !== block.dataset.notice);
+          el(block.dataset.after).focus();
+          paintNotices();
+        });
+        block.append(sign, text, away);
+      }
       function paintNotices() {
-        fillLimits(el("limits"), notices);
-        el("limits-section").hidden = notices.length === 0;
+        for (const block of aboutFiles) {
+          block.querySelector(".t-note").textContent = say.say(block.dataset.notice);
+          block.lastElementChild.title = say.label("stats.close");
+          block.lastElementChild.setAttribute("aria-label", say.label("stats.close"));
+          show(block, notices.includes(block.dataset.notice));
+        }
+        const limits = notices.filter((notice) => !aboutFiles.some((block) => block.dataset.notice === notice));
+        fillLimits(el("limits"), limits);
+        show(el("limits-section"), limits.length > 0);
       }
 
       // ---------- every word, in the language in use ----------
@@ -4001,7 +4096,10 @@
         refreshTerms();
         refreshDevices();
         renderHistoryList();
-        if (!el("view-history").hidden) refreshMeetings();
+        if (!el("view-history").hidden) {
+          refreshMeetings();
+          paintNumbers().catch(() => {});
+        }
       }
 
       listen("language", ({ payload }) => paint(payload));

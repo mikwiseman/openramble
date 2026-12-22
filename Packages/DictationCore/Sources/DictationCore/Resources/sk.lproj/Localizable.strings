@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Nahrávanie sa zastavilo po dlhom tichu";
 "Start recording again" = "Nahrať znova";
 "Your voice wasn’t heard" = "Váš hlas nebolo počuť";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Váš hlas nebolo počuť. Nahrávka zostane v histórii len do ukončenia Ramble.";
 "Always write it this way" = "Vždy písať takto";
 "The draft was empty and was removed." = "Koncept bol prázdny a bol odstránený.";
 "The draft is back in History." = "Koncept je späť v histórii.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Dovtedy diktáty čakajú v menu pod „Obnovené nahrávky“.";
 "Your voice couldn't be saved on this Mac." = "Váš hlas sa na tomto Macu nepodarilo uložiť.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nie je dostupný. Skontrolujte ho v Nastaveniach.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Súbor histórie bol poškodený. Ramble obnovil, čo sa dalo. Diktáty bez textu možno rozpoznať znova.";

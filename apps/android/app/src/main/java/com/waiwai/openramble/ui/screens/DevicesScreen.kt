@@ -18,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -34,9 +33,12 @@ import com.waiwai.openramble.model.DevicesTrouble
 import com.waiwai.openramble.model.DevicesView
 import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.Beside
-import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
@@ -54,7 +56,10 @@ import com.waiwai.openramble.ui.theme.textStyle
 @Composable
 fun DevicesScreen(
     view: DevicesView,
+    access: NetworkAccess,
     tell: (DeviceEvent) -> Unit,
+    onAskForNetwork: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -69,26 +74,7 @@ fun DevicesScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = onBack,
-            )
-            Text(
-                text = labelResource(R.string.devices_title),
-                style = Bauspiel.Typography.title.textStyle(),
-                color = palette.ink,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp),
-            )
-        }
+        PageBar(onBack) { PageTitle(labelResource(R.string.devices_title)) }
 
         val add = stringResource(R.string.devices_add)
         Column(
@@ -96,7 +82,7 @@ fun DevicesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
         ) {
             val asking = view.asking
             if (asking != null) {
@@ -117,11 +103,25 @@ fun DevicesScreen(
                     under = { it.met?.let { met -> stringResource(R.string.devices_synced, Wording.moment(context, met)) } },
                 ) { tell(DeviceEvent.Forget(it.id)) }
             }
-            view.problem?.let { Problem(it) }
+            when (access) {
+                NetworkAccess.ALLOWED -> view.problem?.let { Problem(wordsFor(it)) }
+                NetworkAccess.NOT_ASKED -> Text(
+                    text = stringResource(R.string.devices_network_asks),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                )
+                NetworkAccess.DENIED -> {
+                    Problem(R.string.devices_network_denied)
+                    SoftButton(text = stringResource(R.string.action_allow), onClick = onOpenAppSettings)
+                }
+            }
             if (view.adding) {
                 SoftButton(text = stringResource(R.string.action_cancel), onClick = { tell(DeviceEvent.Adding(false)) })
             } else {
-                InkButton(text = add, onClick = { tell(DeviceEvent.Adding(true)) })
+                InkButton(
+                    text = add,
+                    onClick = { if (access == NetworkAccess.ALLOWED) tell(DeviceEvent.Adding(true)) else onAskForNetwork() },
+                )
             }
         }
     }
@@ -142,7 +142,7 @@ private fun Rows(
                 gap = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 12.dp),
                 words = {
                     Column {
                         Text(
@@ -175,9 +175,7 @@ private fun Question(asking: Asking, onAnswer: (Boolean) -> Unit) {
     val palette = BauspielPaletteCurrent
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .padding(top = 8.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
             text = stringResource(
@@ -195,7 +193,7 @@ private fun Question(asking: Asking, onAnswer: (Boolean) -> Unit) {
             modifier = Modifier.semantics { contentDescription = asking.digits.toList().joinToString(" ") },
         )
         if (!asking.waits) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InkButton(text = stringResource(R.string.devices_same), onClick = { onAnswer(true) })
                 SoftButton(text = stringResource(R.string.devices_different), onClick = { onAnswer(false) })
             }
@@ -203,22 +201,23 @@ private fun Question(asking: Asking, onAnswer: (Boolean) -> Unit) {
     }
 }
 
+@StringRes
+private fun wordsFor(trouble: DevicesTrouble): Int = when (trouble) {
+    DevicesTrouble.NO_NETWORK -> R.string.devices_no_network
+    DevicesTrouble.DIFFERED -> R.string.devices_differed
+    DevicesTrouble.NEEDS_UPDATE -> R.string.devices_needs_update
+    DevicesTrouble.LOST -> R.string.devices_lost
+}
+
 @Composable
-private fun Problem(trouble: DevicesTrouble) {
+private fun Problem(@StringRes words: Int) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        SignView(BauspielSign.NEEDS_YOU, size = 18.dp)
+        SignView(BauspielSign.NEEDS_YOU, size = Bauspiel.Size.icon)
         Text(
-            text = stringResource(
-                when (trouble) {
-                    DevicesTrouble.NO_NETWORK -> R.string.devices_no_network
-                    DevicesTrouble.DIFFERED -> R.string.devices_differed
-                    DevicesTrouble.NEEDS_UPDATE -> R.string.devices_needs_update
-                    DevicesTrouble.LOST -> R.string.devices_lost
-                },
-            ),
+            text = stringResource(words),
             style = Bauspiel.Typography.body.textStyle(),
             color = BauspielPaletteCurrent.ink,
         )

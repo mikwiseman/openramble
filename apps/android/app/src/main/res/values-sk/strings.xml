@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Diktáty nikdy nie sú súčasťou záloh v cloude.</string>
     <string name="settings_clear_all">Vymazať všetko</string>
     <string name="settings_clear_title">Vymazať všetky diktáty?</string>
-    <string name="settings_clear_body">Všetky uložené diktáty aj ich zvukové záznamy sa z tohto telefónu natrvalo vymažú.</string>
+    <string name="settings_clear_body">Všetky diktáty aj ich zvukové záznamy sa natrvalo vymažú.</string>
     <string name="settings_remove_model_title">Vymazať rečový model?</string>
     <string name="settings_remove_model_body">Uvoľní sa %1$d MB. Kedykoľvek ho môžete stiahnuť znova.</string>
     <string name="settings_section_language">Jazyk aplikácie</string>
@@ -123,7 +123,7 @@
     <string name="guide_keyboard_title">Hlasová klávesnica v každej aplikácii</string>
     <string name="guide_keyboard_body">Zapnite klávesnicu Ramble v nastaveniach Androidu. Prepnite na ňu vždy, keď chcete diktovať priamo do Telegramu, WhatsAppu, Slacku, Gmailu alebo poznámok.</string>
     <string name="guide_clean_title">Bez výplňových slov, s hlasovými príkazmi</string>
-    <string name="guide_clean_body">Výplňové slová a opakovania sa odstránia, vaše formulácie zostanú. Povedzte „scratch that“ a posledná veta zmizne, „new paragraph“ a začne sa nový odsek, alebo „bullet point“ a začne sa položka zoznamu. Po rusky povedzte „отмени последнее“, „новый абзац“ alebo „новый пункт“.</string>
+    <string name="guide_clean_body">Keď hovoríte po anglicky alebo po rusky, výplňové slová a opakovania sa odstránia a vaše formulácie zostanú. Povedzte „scratch that“ a posledná veta zmizne, „new paragraph“ a začne sa nový odsek, alebo „bullet point“ a začne sa položka zoznamu. Po rusky povedzte „отмени последнее“, „новый абзац“ alebo „новый пункт“. Dlhá pauza po vete začne nový odsek v každom jazyku.</string>
     <string name="guide_words_title">Klepnutím na slovo si ho vypočujete alebo opravíte</string>
     <string name="guide_words_body">Zvukový záznam diktátu zostáva v tomto telefóne tak dlho, ako si zvolíte v Nastaveniach.</string>
     <string name="guide_share_title">Zdieľajte hlasové správy</string>
@@ -169,6 +169,8 @@
     <string name="devices_waiting">Teraz odpovedzte na zariadení %1$s.</string>
     <string name="devices_synced">Naposledy synchronizované: %1$s</string>
     <string name="devices_forget">Zabudnúť</string>
+    <string name="devices_network_asks">Android sa opýta, či Ramble smie v tejto sieti nájsť vaše ďalšie zariadenia.</string>
+    <string name="devices_network_denied">Ramble nesmie hľadať vaše ďalšie zariadenia. Zmeniť to môžete v nastaveniach.</string>
     <string name="devices_no_network">Ramble nevidí vašu sieť. Pripojte obe zariadenia k rovnakej Wi-Fi a skúste to znova.</string>
     <string name="devices_differed">Čísla sa nezhodovali, preto sa nič nezdieľalo. Skúste to znova.</string>
     <string name="devices_needs_update">Aktualizujte Ramble na oboch zariadeniach a skúste to znova.</string>

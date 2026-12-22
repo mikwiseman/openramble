@@ -183,6 +183,26 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertTrue(store.takes.isEmpty)
     }
 
+    /// Deleting a dictation means its words in a damaged list as well.
+    func testDeletingADictationTakesItOutOfADamagedListToo() throws {
+        let store = TakeStore(root: root)
+        let first = Take(recordedAt: .now.addingTimeInterval(-60), duration: 1, text: "first words", state: .written)
+        let second = Take(duration: 1, text: "second words", state: .written)
+        let broken = Take(duration: 1, text: "third words", state: .written)
+        for take in [first, second, broken] { store.insert(take) }
+        let index = root.appending(path: "takes.json")
+        var list = try XCTUnwrap(JSONSerialization.jsonObject(with: LocalFile.read(index)) as? [[String: Any]])
+        let place = try XCTUnwrap(list.firstIndex { $0["text"] as? String == "third words" })
+        list[place]["duration"] = "one second"
+        try JSONSerialization.data(withJSONObject: list).write(to: index)
+
+        TakeStore(root: root).delete(first.id)
+        let name = try XCTUnwrap(FileManager.default.contentsOfDirectory(atPath: root.path).first { $0.hasPrefix("takes-unreadable-") })
+        let left = String(decoding: try LocalFile.read(root.appending(path: name)), as: UTF8.self)
+        XCTAssertFalse(left.contains("first words"))
+        XCTAssertTrue(left.contains("second words") && left.contains("third words"))
+    }
+
     /// A damaged list set aside holds words, and under "Never" none are kept.
     func testNeverTakesADamagedListWithIt() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

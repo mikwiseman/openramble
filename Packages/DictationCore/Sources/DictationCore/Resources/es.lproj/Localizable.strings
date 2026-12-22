@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Grabación detenida tras un largo silencio";
 "Start recording again" = "Grabar de nuevo";
 "Your voice wasn’t heard" = "No se oyó tu voz";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "No se oyó tu voz. El audio se queda en el historial solo hasta que salgas de Ramble.";
 "Always write it this way" = "Escribirlo siempre así";
 "The draft was empty and was removed." = "El borrador estaba vacío y se eliminó.";
 "The draft is back in History." = "El borrador vuelve a estar en el historial.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Hasta entonces, los dictados esperan en el menú, en «Grabaciones recuperadas».";
 "Your voice couldn't be saved on this Mac." = "No se pudo guardar tu voz en este Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock no está disponible. Revísalo en Ajustes.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "El archivo del historial estaba dañado. Ramble recuperó lo que pudo. Los dictados sin texto se pueden reconocer de nuevo.";

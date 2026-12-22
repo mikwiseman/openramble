@@ -63,8 +63,8 @@ grep -Fq 'Do not run Sparkle `generate_keys`' "$RELEASE_DOC" \
   || fail_test "release docs no longer prohibit replacement Sparkle key generation"
 grep -Fq './scripts/bootstrap-release-secrets.sh' "$RELEASE_DOC" \
   || fail_test "release docs do not point to permanent-key recovery"
-grep -Fq 'Do not describe it as free of network code' "$RELEASE_DOC" \
-  || fail_test "release docs conceal the downloader code linked into the command-line tool"
+grep -Fq 'Do not describe this binary as transport-free' "$RELEASE_DOC" \
+  || fail_test "release docs conceal the worker's linked downloader symbols"
 
 for exact_release_gate in \
   'EXPECTED_BUNDLE_ID="is.waiwai.dictation"' \

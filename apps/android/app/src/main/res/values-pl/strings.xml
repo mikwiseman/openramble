@@ -65,7 +65,7 @@
     <string name="setup_note">Model mowy jest pobierany jeden raz i zostaje na tym telefonie.</string>
     <string name="setup_download">Pobierz · %1$d MB</string>
     <string name="setup_progress">%1$d z %2$d MB</string>
-    <string name="setup_waiting_network">Czekam na sieć</string>
+    <string name="setup_waiting_network">Oczekiwanie na sieć</string>
     <string name="setup_less_than_minute">Została niecała minuta</string>
     <plurals name="setup_minutes_left">
         <item quantity="one">Zostało około %1$d min</item>
@@ -79,7 +79,7 @@
 
     <!-- ===== One take on its own page ===== -->
     <string name="take_deleted">Usunięto</string>
-    <string name="take_tap_word_hint">Stuknij słowo, aby je usłyszeć lub poprawić.</string>
+    <string name="take_tap_word_hint">Stuknij w słowo, aby je usłyszeć lub poprawić.</string>
     <string name="take_nothing_heard">Nic nie usłyszano.</string>
     <string name="take_write_again">Transkrybuj ponownie</string>
     <string name="take_share_audio">Udostępnij nagranie</string>
@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Dyktowania nigdy nie trafiają do kopii zapasowych w chmurze.</string>
     <string name="settings_clear_all">Usuń wszystko</string>
     <string name="settings_clear_title">Usunąć wszystkie dyktowania?</string>
-    <string name="settings_clear_body">Wszystkie zapisane dyktowania i nagrania zostaną trwale usunięte z tego telefonu.</string>
+    <string name="settings_clear_body">Wszystkie dyktowania i ich dźwięk zostaną usunięte na zawsze.</string>
     <string name="settings_remove_model_title">Usunąć model mowy?</string>
     <string name="settings_remove_model_body">Zwolni się %1$d MB. Możesz pobrać model ponownie w dowolnej chwili.</string>
     <string name="settings_section_language">Język aplikacji</string>
@@ -123,8 +123,8 @@
     <string name="guide_keyboard_title">Klawiatura głosowa w każdej aplikacji</string>
     <string name="guide_keyboard_body">Włącz klawiaturę Ramble w ustawieniach Androida. Przełączaj się na nią, gdy chcesz dyktować prosto w aplikacjach Telegram, WhatsApp, Slack, Gmail lub Notatki.</string>
     <string name="guide_clean_title">Bez wypełniaczy, z poleceniami</string>
-    <string name="guide_clean_body">Wypełniacze i powtórzenia znikają, a Twoje sformułowania zostają bez zmian. Powiedz „scratch that”, aby cofnąć ostatnie zdanie, „new paragraph”, aby zacząć nowy akapit, lub „bullet point”, aby dodać punkt listy. Po rosyjsku powiedz „отмени последнее”, „новый абзац” lub „новый пункт”.</string>
-    <string name="guide_words_title">Kliknij słowo, aby je usłyszeć lub poprawić</string>
+    <string name="guide_clean_body">Gdy mówisz po angielsku lub rosyjsku, wypełniacze i powtórzenia znikają, a Twoje sformułowania zostają bez zmian. Powiedz „scratch that”, aby cofnąć ostatnie zdanie, „new paragraph”, aby zacząć nowy akapit, lub „bullet point”, aby dodać punkt listy. Po rosyjsku powiedz „отмени последнее”, „новый абзац” lub „новый пункт”. Długa pauza po zdaniu zaczyna nowy akapit w każdym języku.</string>
+    <string name="guide_words_title">Stuknij w słowo, aby je usłyszeć lub poprawić</string>
     <string name="guide_words_body">Nagranie dyktowania zostaje na tym telefonie tak długo, jak wybierzesz w Ustawieniach.</string>
     <string name="guide_share_title">Udostępniaj wiadomości głosowe</string>
     <string name="guide_share_body">Udostępnij do Ramble wiadomość głosową lub wideo z aplikacji Telegram, WhatsApp lub Pliki, a słowa zostaną zapisane na tym telefonie, bez internetu.</string>
@@ -169,6 +169,8 @@
     <string name="devices_waiting">Teraz odpowiedz na urządzeniu %1$s.</string>
     <string name="devices_synced">Ostatnia synchronizacja: %1$s</string>
     <string name="devices_forget">Zapomnij</string>
+    <string name="devices_network_asks">Android zapyta, czy Ramble może znaleźć Twoje inne urządzenia w tej sieci.</string>
+    <string name="devices_network_denied">Ramble nie ma zgody na szukanie Twoich innych urządzeń. Możesz to zmienić w ustawieniach.</string>
     <string name="devices_no_network">Ramble nie widzi Twojej sieci. Połącz oba urządzenia z tą samą siecią Wi-Fi i spróbuj ponownie.</string>
     <string name="devices_differed">Liczby nie były takie same, więc nic nie udostępniono. Spróbuj ponownie.</string>
     <string name="devices_needs_update">Uaktualnij Ramble na obu urządzeniach i spróbuj ponownie.</string>
@@ -215,7 +217,7 @@
     <string name="stage_done_seconds">Gotowe · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock pominął inny głos.</string>
     <string name="history_title">Historia</string>
-    <string name="history_cover_note">Tekst jest zakryty. Stuknij dyktowanie, aby je przeczytać, lub oko, aby pokazać wszystkie.</string>
+    <string name="history_cover_note">Tekst jest zakryty. Stuknij w dyktowanie, aby je przeczytać, lub w oko, aby pokazać wszystkie.</string>
     <string name="history_show_text">Pokaż tekst</string>
     <string name="history_cover_text">Zakryj tekst</string>
     <string name="history_covered_label">Zakryte dyktowanie</string>
@@ -296,7 +298,7 @@
     <string name="stats_speed">Słowa na minutę</string>
     <string name="stats_time_saved">Zaoszczędzony czas</string>
     <string name="stats_days">Dni z rzędu</string>
-    <string name="stats_note">Tylko liczby, przechowywane na twoich urządzeniach.</string>
+    <string name="stats_note">Tylko liczby, przechowywane na Twoich urządzeniach.</string>
     <string name="stats_typing">Zaoszczędzony czas w porównaniu z pisaniem w tempie %1$s słów na minutę.</string>
     <string name="action_save">Zapisz</string>
     <string name="state_paused">Wstrzymano</string>

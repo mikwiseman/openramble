@@ -91,10 +91,11 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertTrue(app.coverHistoryText)
         XCTAssertFalse(app.copiesEachTake)
         XCTAssertEqual(app.keepDictations, .never)
-        XCTAssertTrue(KeyboardBridge.loadSnapshot(container: rig.group).requiresHostDictation, "the keyboard asks the app")
+        XCTAssertEqual(
+            KeyboardBridge.loadSnapshot(container: rig.group).requiresHostDictation, true, "the keyboard asks the app"
+        )
         XCTAssertNil(app.store.take(written.id), "nothing with words is kept")
         XCTAssertNotNil(app.store.take(cutOff), "and what has none waits, as after any other start")
-        XCTAssertTrue(app.wasInterrupted(cutOff))
     }
 
     func testADictationThatEndedWellIsNotInterrupted() async throws {

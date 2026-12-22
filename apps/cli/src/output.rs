@@ -32,14 +32,14 @@ pub struct Said {
 }
 
 /// Pieces (in samples, each with its span's index) and what the engine heard
-/// in them, as segments carrying their span's label. Pieces with no words are
-/// left out.
+/// in them, as segments carrying their span's label, in the order they were
+/// said: spans can overlap. Pieces with no words are left out.
 pub fn segments(
     pieces: &[(Range<u64>, usize)],
     labels: &[Option<String>],
     recognized: &[Recognized],
 ) -> Vec<Segment> {
-    pieces
+    let mut segments: Vec<_> = pieces
         .iter()
         .zip(recognized)
         .filter_map(|((range, span), heard)| {
@@ -61,7 +61,9 @@ pub fn segments(
                     .collect(),
             })
         })
-        .collect()
+        .collect();
+    segments.sort_by(|one, other| one.start.total_cmp(&other.start));
+    segments
 }
 
 /// The whole text: the segments joined by single spaces.
@@ -100,7 +102,8 @@ pub fn text(segments: &[Segment]) -> String {
 }
 
 /// Subtitles, cut from the words exactly as the Mac's command line cuts them
-/// (`TranscriptFormat.swift`). A subtitle never holds two labels.
+/// (`TranscriptFormat.swift`). A subtitle never holds two labels, and two of
+/// them are there at once where two people speak at once.
 pub fn srt(segments: &[Segment], duration: f64) -> String {
     let mut cues: Vec<(Option<&str>, Vec<Said>)> = Vec::new();
     let mut letters = 0;
@@ -133,13 +136,17 @@ pub fn srt(segments: &[Segment], duration: f64) -> String {
             letters += long;
         }
     }
+    cues.sort_by(|(_, one), (_, other)| one[0].start.total_cmp(&other[0].start));
     let mut out = String::new();
     for (index, (label, cue)) in cues.iter().enumerate() {
         let last = &cue[cue.len() - 1];
         let start = cue[0].start.min((duration - 0.001).max(0.0));
-        let next = cues
-            .get(index + 1)
-            .map_or(duration, |(_, cue)| cue[0].start);
+        // The next one ends it, but not before its last word has begun.
+        let next = cues[index + 1..]
+            .iter()
+            .map(|(_, cue)| cue[0].start)
+            .find(|next| *next > last.start)
+            .unwrap_or(duration);
         let end = last.end.max(last.start + 0.08).min(next);
         let end = end.max(start + 0.001).min(duration);
         out.push_str(&format!(
@@ -284,6 +291,52 @@ mod tests {
              2\n01:02:05,000 --> 01:02:10,500\nBye.\n\n"
         );
         assert_eq!(srt(&[], 5.0), "");
+    }
+
+    /// Anna speaks for eleven seconds, and Mark answers in the middle.
+    #[test]
+    fn two_people_who_speak_at_once_are_both_there_to_read() {
+        let turn = |label: &str, from: u32, to: u32| {
+            let words: Vec<Said> = (from..to)
+                .map(|second| said(second.into(), f64::from(second) + 0.9, label))
+                .collect();
+            Segment {
+                start: from.into(),
+                end: to.into(),
+                label: Some(label.into()),
+                text: vec![label; words.len()].join(" "),
+                words,
+            }
+        };
+        let both = [turn("Anna", 0, 11), turn("Mark", 3, 6)];
+        let times: Vec<String> = srt(&both, 11.0)
+            .lines()
+            .filter(|line| line.contains("-->"))
+            .map(str::to_string)
+            .collect();
+        assert_eq!(
+            times,
+            [
+                "00:00:00,000 --> 00:00:05,900",
+                "00:00:03,000 --> 00:00:05,900",
+                "00:00:06,000 --> 00:00:10,900",
+            ]
+        );
+
+        // Every format has them in the order they were said.
+        let heard = |text: &str| Recognized {
+            text: text.into(),
+            ..Default::default()
+        };
+        let pieces = [(0..96_000, 0), (96_000..176_000, 0), (48_000..96_000, 1)];
+        let labels = [Some("Anna".to_string()), Some("Mark".to_string())];
+        let built = super::segments(
+            &pieces,
+            &labels,
+            &[heard("One"), heard("three."), heard("Two,")],
+        );
+        assert_eq!(joined(&built), "One Two, three.");
+        assert_eq!(built[1].label.as_deref(), Some("Mark"));
     }
 
     #[test]

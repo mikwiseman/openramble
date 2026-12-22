@@ -415,7 +415,11 @@ fn report(outcome: &Outcome) {
         | Outcome::SilentInput
         | Outcome::TakenBack
         | Outcome::NothingToInsert
-        | Outcome::VoiceLocked => {}
+        | Outcome::NothingRecognized
+        | Outcome::NothingRecognizedHeld
+        | Outcome::OnlySilence
+        | Outcome::VoiceLocked
+        | Outcome::VoiceLockedHeld => {}
         Outcome::Truncated => {
             eprintln!("The recording reached the ten-minute limit and was cut short.")
         }
@@ -451,7 +455,7 @@ mod tests {
             copy,
             types_for_you: true,
         });
-        assert!(!dictation.land("Ship it Friday.".into(), kept_nowhere_else, None));
+        assert!(!dictation.land("Ship it Friday.".into(), |_| !kept_nowhere_else, None));
         dictation.delivery.paste = retry;
         let dictation = Arc::new(dictation);
 

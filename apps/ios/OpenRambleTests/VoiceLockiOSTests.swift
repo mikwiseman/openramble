@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 import OpenRambleKit
 import XCTest
 @testable import OpenRamble
@@ -780,16 +781,6 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual((try? finished.get())?.isReady, true)
         XCTAssertTrue(rig.dictation.voiceLockEnabled)
     }
-}
-
-private extension Dictation {
-    func learnSample(_ samples: [Float], deviceUID: String) async -> Result<VoiceLockProfile, Error> {
-        do {
-            return .success(try await learnVoice(
-                samples, deviceUID: deviceUID, previous: voiceLockProfile(forDeviceUID: deviceUID), replacing: false
-            ))
-        } catch { return .failure(error) }
-    }
 
     /// Without its model the lock cannot say whose words these are. The reason
     /// stays with the dictation, and so does its sound, under "Never" too.
@@ -798,7 +789,7 @@ private extension Dictation {
         defer { rig.clean() }
         let owner = Self.voicedSignal(durationSeconds: 4.2)
         for _ in 0..<3 {
-            _ = try await rig.dictation.learnSample(owner, deviceUID: rig.recorder.activeInputDeviceUID).get()
+            _ = try await rig.dictation.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get()
         }
         func open(modelReady: Bool) async -> Dictation {
             let app = Dictation(
@@ -836,7 +827,7 @@ private extension Dictation {
         defer { rig.clean() }
         let owner = Self.voicedSignal(durationSeconds: 4.2)
         for _ in 0..<3 {
-            _ = try await rig.dictation.learnSample(owner, deviceUID: rig.recorder.activeInputDeviceUID).get()
+            _ = try await rig.dictation.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get()
         }
         rig.recorder.recordedSamples = owner
         await rig.engine.say("The plan")
@@ -857,5 +848,15 @@ private extension Dictation {
         XCTAssertEqual(rig.store.takes.count, 1)
         // Choosing "Never" would delete it, so Settings asks first.
         XCTAssertTrue(app.deletesDictations(keeping: .never))
+    }
+}
+
+private extension Dictation {
+    func learnSample(_ samples: [Float], deviceUID: String) async -> Result<VoiceLockProfile, Error> {
+        do {
+            return .success(try await learnVoice(
+                samples, deviceUID: deviceUID, previous: voiceLockProfile(forDeviceUID: deviceUID), replacing: false
+            ))
+        } catch { return .failure(error) }
     }
 }

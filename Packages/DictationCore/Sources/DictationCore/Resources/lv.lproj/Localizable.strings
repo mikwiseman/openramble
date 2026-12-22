@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Ieraksts apturēts pēc ilga klusuma";
 "Start recording again" = "Atsākt ierakstīšanu";
 "Your voice wasn’t heard" = "Jūsu balsi nevarēja dzirdēt";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Jūsu balsi nevarēja dzirdēt. Ieraksts paliks vēsturē tikai līdz brīdim, kad iziesiet no Ramble.";
 "Always write it this way" = "Vienmēr rakstīt šādi";
 "The draft was empty and was removed." = "Melnraksts bija tukšs un tika noņemts.";
 "The draft is back in History." = "Melnraksts atkal ir vēsturē.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Līdz tam diktāti gaida izvēlnē pie „Atkoptie ieraksti”.";
 "Your voice couldn't be saved on this Mac." = "Neizdevās saglabāt jūsu balsi šajā Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nav pieejams. Pārbaudiet to iestatījumos.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Vēstures fails bija bojāts. Ramble atguva, ko varēja. Diktātus bez teksta var atpazīt vēlreiz.";

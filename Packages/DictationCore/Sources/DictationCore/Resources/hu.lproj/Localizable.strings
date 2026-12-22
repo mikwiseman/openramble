@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "A felvétel hosszú csend után leállt";
 "Start recording again" = "Új felvétel indítása";
 "Your voice wasn’t heard" = "A hangja nem hallatszott";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "A hangja nem hallatszott. A felvétel csak addig marad az Előzményekben, amíg ki nem lép a Ramble-ből.";
 "Always write it this way" = "Mindig így írja";
 "The draft was empty and was removed." = "A piszkozat üres volt, ezért törlődött.";
 "The draft is back in History." = "A piszkozat újra az Előzményekben van.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Addig a diktálások a menüben, a „Helyreállított felvételek” alatt várnak.";
 "Your voice couldn't be saved on this Mac." = "Nem sikerült menteni az Ön hangját ezen a Macen.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "A Voice Lock nem érhető el. Ellenőrizze a Beállításokban.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Az előzmények fájlja megsérült. A Ramble visszahozta, amit lehetett. A szöveg nélküli diktálások újra felismerhetők.";

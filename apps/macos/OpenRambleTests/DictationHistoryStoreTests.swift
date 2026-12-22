@@ -369,6 +369,61 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try aside(), [], "and goes when everything is deleted")
     }
 
+    /// Its words went with the damaged entry, its sound did not: listed again,
+    /// the dictation can be recognized again.
+    func testTheSoundOfADamagedEntryIsListedAgain() throws {
+        func sound(_ name: String) throws -> URL {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let writer = WAVWriter(url: directory.appending(path: name, directoryHint: .notDirectory))
+            try writer.open()
+            try writer.append([Float](repeating: 0.1, count: 16_000))
+            return try writer.close()
+        }
+        let elsewhere = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: elsewhere) }
+        try FileManager.default.moveItem(at: sound("a.wav"), to: elsewhere)
+        let entry = try XCTUnwrap(try store.record(text: "said once", audio: elsewhere, limit: 0).first)
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        try Data("not a list".utf8).write(to: index)
+        XCTAssertEqual(store.load(), [])
+
+        let launch = store.loadAtLaunch(), mended = launch.entries
+        XCTAssertTrue(launch.wasDamaged)
+        XCTAssertEqual(mended.map(\.audioFileName), [entry.audioFileName])
+        XCTAssertEqual(mended.map(\.text), [""])
+        XCTAssertEqual(try XCTUnwrap(mended.first?.durationSeconds), 1, accuracy: 0.01)
+        XCTAssertEqual(store.load(), mended, "and the list on the disk is whole again")
+        XCTAssertEqual(store.loadAtLaunch().entries, mended, "nothing is listed twice")
+        XCTAssertFalse(store.loadAtLaunch().wasDamaged, "and it is said once")
+    }
+
+    /// The copy of a damaged list holds words too. Deleting a dictation means
+    /// them, and the words of the others stay.
+    func testDeletingADictationTakesItOutOfADamagedListToo() throws {
+        for text in ["one", "two", "three"] { _ = try store.record(text: text, audio: nil, limit: 0) }
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        var list = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: index)) as? [[String: Any]])
+        list[1]["date"] = "yesterday"
+        try JSONSerialization.data(withJSONObject: list).write(to: index)
+        func aside() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: directory.path)
+                .filter { $0.hasPrefix("history-unreadable-") }
+                .map { String(decoding: try Data(contentsOf: directory.appending(path: $0)), as: UTF8.self) }
+        }
+
+        _ = try store.delete(try XCTUnwrap(store.loadAtLaunch().entries.first { $0.text == "three" }))
+        let left = try XCTUnwrap(aside().first)
+        XCTAssertFalse(left.contains("three"))
+        XCTAssertTrue(left.contains("one") && left.contains("two"))
+
+        // Half a list: no telling where the words of one dictation end.
+        let one = try XCTUnwrap(store.load().first)
+        let copy = try XCTUnwrap(FileManager.default.contentsOfDirectory(atPath: directory.path).first { $0.hasPrefix("history-unreadable-") })
+        try Data("[{\"id\":\"\(one.id.uuidString)\",\"text\":\"one".utf8).write(to: directory.appending(path: copy))
+        _ = try store.delete(one)
+        XCTAssertEqual(try aside(), [])
+    }
+
     func testWhatWasAddedTodayDoesNotGoWithTheAgeOfItsDictation() throws {
         func sound(_ name: String) throws -> URL {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

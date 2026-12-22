@@ -2184,8 +2184,15 @@ public final class AppState: ObservableObject {
                     .appending(path: "History", directoryHint: .isDirectory)
             )
             self.historyStore = historyStore
-            history = historyStore.load()
+            let found = historyStore.loadAtLaunch()
+            history = found.entries
             applyHistoryRetention()
+            if found.wasDamaged, historyRetention != .never {
+                notify(DictationNotice(
+                    kind: .warning,
+                    message: L10n.tr("The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again.")
+                ))
+            }
 
             let crashStore = CrashRecoveryDraftStore(
                 indexURL: try paths.support()
@@ -2541,13 +2548,31 @@ public final class AppState: ObservableObject {
                 defer { self.lockCouldNotCompareTake = false }
                 self.finishRambleSessionTracking()
 
-                // With History off, a take of another voice has nowhere to
-                // stay and nobody to be told about it: it goes, as asked.
-                // When the lock could not say whose take it was, the person was
-                // just told so: that one stays for recovery.
+                // The lock can miss its own person, and with History off
+                // nothing would show that it did. So they are told, and the
+                // sound stays until Ramble quits. When the lock could not say
+                // whose take it was, the person was just told so: that one
+                // stays for recovery.
                 if leftOutByLock, text.isEmpty, self.historyRetention == .never {
                     self.continuingHistoryEntryID = nil
-                    return !self.lockCouldNotCompareTake
+                    guard !self.lockCouldNotCompareTake,
+                          self.archive(
+                              text: "", audio: audio, appCategory: PromptModePolicy.category(for: target),
+                              voiceLockDeviceKey: microphone
+                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID)),
+                              untilQuit: true
+                          )
+                    else { return false }
+                    if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
+                        try? AppPaths.excludeFromBackup(sound)
+                    }
+                    let notice = DictationNotice(
+                        kind: .info,
+                        message: L10n.tr("Your voice wasn’t heard. The recording stays in History only until you quit Ramble."),
+                        wordsDidNotLand: true
+                    )
+                    if self.dictationState == .idle { self.notify(notice) } else { self.noticeAfterSession = notice }
+                    return true
                 }
 
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
@@ -2938,9 +2963,10 @@ public final class AppState: ObservableObject {
         appName: String? = nil,
         language: String? = nil,
         voiceLockDeviceKey: String? = nil,
-        words: [WordTimestamp]? = nil
+        words: [WordTimestamp]? = nil,
+        untilQuit: Bool = false
     ) -> Bool {
-        guard historyRetention != .never else { return false }
+        guard untilQuit || historyRetention != .never else { return false }
         guard let historyStore else { return false }
         do {
             history = try historyStore.record(
@@ -2953,7 +2979,7 @@ public final class AppState: ObservableObject {
                 voiceLockDeviceKey: voiceLockDeviceKey,
                 words: (words?.isEmpty == false) ? words : nil
             )
-            if let maxAge = historyRetention.maxAgeSeconds {
+            if !untilQuit, let maxAge = historyRetention.maxAgeSeconds {
                 history = (try? historyStore.prune(olderThan: maxAge)) ?? history
             }
             // This take's insertion set Copy Last a moment ago, so the entry
@@ -3010,6 +3036,16 @@ public final class AppState: ObservableObject {
             reason: said.insertionFailure != nil ? .storage : (said.reason ?? .storage),
             insertionFailure: said.insertionFailure
         )
+    }
+
+    /// With History off, what was kept for this run of the app goes with it.
+    /// A run that ends otherwise leaves it to the next launch.
+    func forgetWhatStaysUntilQuit() {
+        guard historyRetention == .never, !history.isEmpty else { return }
+        if spotlightIndexingEnabled {
+            SpotlightIndexer.remove(identifiers: history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) })
+        }
+        try? historyStore?.deleteAll()
     }
 
     /// The take's audio, if it is still on disk.

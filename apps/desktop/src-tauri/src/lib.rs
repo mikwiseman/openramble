@@ -10,6 +10,7 @@ pub mod devices;
 pub mod dictation;
 pub mod l10n;
 pub mod meetings;
+pub mod on_disk;
 pub mod preferences;
 pub mod roadmap;
 pub mod runner;
@@ -134,6 +135,9 @@ pub fn run() {
         eprintln!("OpenRamble could not find a place to keep its files.");
         return;
     };
+    if let Err(error) = on_disk::close_to_others(&root) {
+        eprintln!("Other accounts of this computer can open the app's folder: {error}");
+    }
     let dictation = Arc::new(dictation);
     // The language the app speaks: the person's choice, or the system's.
     let words = l10n::Words::open(&root);
@@ -211,6 +215,7 @@ pub fn run() {
             commands::dictation_hotkey,
             commands::set_dictation_hotkey,
             commands::session_notices,
+            commands::put_notice_away,
             commands::microphone,
             commands::microphone_name,
             commands::open_microphone_settings,
@@ -219,6 +224,8 @@ pub fn run() {
             commands::set_keep_dictations,
             commands::set_show_words_while_talking,
             commands::platform_surface,
+            commands::quit,
+            commands::open_new_versions,
             commands::set_solid_surfaces,
             commands::dictation_history,
             commands::copy_history_text,
@@ -336,7 +343,7 @@ pub fn run() {
                 let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
-                    let _ = for_block.emit_to("main", "history-changed", ());
+                    tell_open_window(&for_block);
                     if let Some(devices) = for_block.try_state::<Arc<devices::Devices>>() {
                         devices.touched();
                     }
@@ -368,7 +375,7 @@ pub fn run() {
             // Then every recording gets the words it still waits for.
             meetings_for_setup.recover_incomplete();
             meetings_for_setup.transcribe_waiting(commands::meetings_changed(&handle));
-            commands::retry_failed_dictations(&handle, &for_setup);
+            commands::go_on_with_dictations(&handle, &for_setup);
 
             let dictation = Arc::clone(&for_setup);
             let meetings_for_tray = Arc::clone(&meetings_for_setup);
@@ -588,6 +595,18 @@ fn present_settings(app: &tauri::AppHandle) {
     {
         eprintln!("The settings window could not be shown: {error}");
     }
+}
+
+/// One more dictation is in History. A page that is told reads all of it, so a
+/// window that nobody sees is not told: it reads History when it is shown.
+fn tell_open_window(app: &tauri::AppHandle) {
+    let main_app = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let window = main_app.get_webview_window("main");
+        if window.is_some_and(|window| window.is_visible().unwrap_or(true)) {
+            let _ = main_app.emit_to("main", "history-changed", ());
+        }
+    });
 }
 
 /// A menu cannot say why something failed, so the window does.

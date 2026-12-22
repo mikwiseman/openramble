@@ -305,12 +305,15 @@ final class CleanVerbatimTests: XCTestCase {
             ("I know wh what you want.", "I know what you want."),
             ("There is a qu question about that.", "There is a question about that."),
             ("And I th think it works.", "And I think it works."),
-            ("Take that from the s s small letters.", "Take that from the small letters."),
+            ("more than what was qu questioned and i really know that", "more than what was questioned and i really know that"),
+            ("They th think it's fine.", "They think it's fine."),
+            ("Okay th the next one is yours.", "Okay the next one is yours."),
+            ("We s s should go there.", "We should go there."),
+            ("Yeah th that's fine with you.", "Yeah that's fine with you."),
             ("Then you t t type the text.", "Then you type the text."),
             ("I think it pr pr probably works.", "I think it probably works."),
             ("Yeah I w w would ask them.", "Yeah I would ask them."),
             ("So yeah you c you can park there.", "So yeah you can park there."),
-            ("Send me the d the design.", "Send me the design."),
             ("The d the design is ready.", "The design is ready."),
             ("I think we c we could do that.", "I think we could do that."),
             ("But I d I don't know.", "But I don't know."),
@@ -324,11 +327,13 @@ final class CleanVerbatimTests: XCTestCase {
             ("Ask them if if if you see one.", "Ask them if you see one."),
             ("They sell that in in in in every town.", "They sell that in every town."),
             ("Mm, I think that works.", "I think that works."),
+            ("Mm, I see. Mm, okay, that works.", "I see. Okay, that works."),
             ("Mm so for example the design.", "So for example the design."),
             ("But, mm, the design is ready.", "But the design is ready."),
             ("Это п п потом сделаем.", "Это потом сделаем."),
             ("И п п потом позвоним.", "И потом позвоним."),
             ("Я пр пр просто спросил.", "Я просто спросил."),
+            ("Но п п почему?", "Но почему?"),
         ]
         for (input, expected) in cases {
             XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
@@ -348,6 +353,8 @@ final class CleanVerbatimTests: XCTestCase {
             "Bring the x x-ray with you.",
             "Then run t tests on that.",
             "What about a s curve?",
+            "Take that from the s s small letters.",
+            "Send me the d the design.",
             "Write the l like this.",
             "Press the b button there.",
             "They sell it as size s so buy that.",
@@ -399,10 +406,98 @@ final class CleanVerbatimTests: XCTestCase {
         }
     }
 
+    /// Spelling, units, code, keys and phonetics: "th", "wh" and "qu" before a
+    /// word they happen to begin are what the person means.
+    func testKeepsBeginningsThatAreMeant() {
+        for text in [
+            "It is spelled with th then an e, you know.",
+            "Set the unit to wh when you charge.",
+            "Convert joules to wh when you print the bill.",
+            "Energy is in wh which you know.",
+            "So wh which is energy, you know.",
+            "I know wh when I see it, you know.",
+            "Show the wh when the battery is full.",
+            "How many wh when it is full?",
+            "This one ends in th that is why it's odd.",
+            "The sound th that you hear in this is voiced.",
+            "You hear the th three times.",
+            "Words that begin with qu quite often come from Latin, you know.",
+            "The letters qu question you.",
+            "Teach them th this week.",
+            "Use a th there and a td here.",
+            "Every th that you add needs a scope.",
+            "Change td to th there.",
+            "Not td but th there, you know.",
+            "So th then, not f, you know.",
+            "Set the locale to th then reload, you know.",
+            "The parameter th that you pass is the threshold.",
+            "The function qu queries the table, you know.",
+            "Return wh when the unit is energy, you know.",
+            "Pick wh when you see the list.",
+            "Call it th that is short enough.",
+            "The code wh white means white, you know.",
+            "Is it th this time?",
+            "Wh when you ask is a question word.",
+            "Th that is how you spell it.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
+
+    /// Everything else said again on purpose: switches, gates, songs, names,
+    /// plates, and an abbreviation of one letter twice.
+    func testKeepsRepeatsThatAreMeant() {
+        for text in [
+            "The pattern is on on on off, you know.",
+            "Breathe in in in out, you know.",
+            "The gates are and and and or, you know.",
+            "There are three keywords for for for in that file.",
+            "No no no that is wrong.",
+            "It is very very good, you know.",
+            "This is very very very important.",
+            "All the faith he had had had had no effect.",
+            "The fact that that works is great.",
+            "The rhyme scheme is a a b b, you know.",
+            "The s s section is about safety, you know.",
+            "The t t team won, you know.",
+            "The h h hydrogen bond, you know.",
+            "I love m m milk chocolate ones, you know.",
+            "The f f flag means fast forward, you know.",
+            "In Spanish l l like in lluvia is y, you know.",
+            "That is t t for tango tango, you know.",
+            "Sh sh she is asleep, you know.",
+            "Ch ch changes is that song by Bowie.",
+            "Run ls ls lsof and see that.",
+            "The pr pr process is slow, you know.",
+            "Next to the d the design looks big, you know.",
+            "When you press the s the screen saves, you know.",
+            "Take the f the ferry is slow, you know.",
+            "The t the temperature in that formula, you know.",
+            "See what c what code does, you know.",
+            "Not a but b but bigger, you know.",
+            "So c so cool, you know.",
+            "V is done. W we skip, you know.",
+            "W what does it stand for, you know?",
+            "But w we write with two v, you know.",
+            "The baby says uh uh uh all day, you know.",
+            "What unit is that? Mm, I guess.",
+            "Is it mm? Mm I think.",
+            "Mm, then dd, then yyyy, you know.",
+            "Буква п п потом другая.",
+            "Пишется с двумя н н нужно проверить.",
+            "Удвоенная л л легко теряется.",
+            "Нажми ф ф файл откроется.",
+            "Пять л л литров.",
+            "Говорит п п пожалуйста, вот так.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text, text)
+        }
+    }
+
     /// A word the person's dictionary writes and a line break are never part
     /// of a broken word.
     func testABrokenWordNeverReachesADictionaryWordOrAnotherLine() {
-        let taught = "Open the d the design you made."
+        let taught = "The d the design you made is open."
         XCTAssertEqual(CleanVerbatim.clean(taught, protectedWords: ["d"]), taught)
         XCTAssertEqual(CleanVerbatim.clean(taught, protectedWords: ["design"]), taught)
         let lines = "This is what I wrote th\nthat was all."

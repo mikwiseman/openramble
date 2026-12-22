@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Ir-reġistrazzjoni waqfet wara skiet twil";
 "Start recording again" = "Erġa’ rreġistra";
 "Your voice wasn’t heard" = "Leħnek ma nstemax";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Leħnek ma nstemax. Ir-reġistrazzjoni tibqa’ fl-Istorja biss sakemm toħroġ minn Ramble.";
 "Always write it this way" = "Iktibha dejjem hekk";
 "The draft was empty and was removed." = "L-abbozz kien vojt u tneħħa.";
 "The draft is back in History." = "L-abbozz reġa' fl-Istorja.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Sa dakinhar id-dettaturi jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "Your voice couldn't be saved on this Mac." = "Leħnek ma setax jiġi ssejvjat fuq dan il-Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock mhux disponibbli. Iċċekkjah fl-Issettjar.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Il-fajl tal-istorja kellu l-ħsara. Ramble irkupra dak li seta’. Id-dettaturi mingħajr test jistgħu jingħarfu mill-ġdid.";

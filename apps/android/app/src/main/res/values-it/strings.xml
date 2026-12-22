@@ -164,7 +164,9 @@
     <string name="devices_different">No</string>
     <string name="devices_waiting">Ora rispondi su %1$s.</string>
     <string name="devices_synced">Ultima sincronizzazione: %1$s</string>
-    <string name="devices_forget">Dimentica</string>
+    <string name="devices_forget">Dissocia</string>
+    <string name="devices_network_asks">Android chiederà se Ramble può trovare gli altri tuoi dispositivi su questa rete.</string>
+    <string name="devices_network_denied">Ramble non ha il permesso di trovare gli altri tuoi dispositivi. Puoi cambiarlo nelle impostazioni.</string>
     <string name="devices_no_network">Ramble non vede la tua rete. Collega entrambi i dispositivi allo stesso Wi-Fi e riprova.</string>
     <string name="devices_differed">I numeri non erano uguali, quindi non è stato condiviso nulla. Riprova.</string>
     <string name="devices_needs_update">Aggiorna Ramble su entrambi i dispositivi, poi riprova.</string>

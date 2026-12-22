@@ -950,6 +950,7 @@
 "Recording stopped after a quiet stretch" = "Salvestamine peatus pärast pikka vaikust";
 "Start recording again" = "Alusta uuesti salvestamist";
 "Your voice wasn’t heard" = "Teie häält ei olnud kuulda";
+"Your voice wasn’t heard. The recording stays in History only until you quit Ramble." = "Teie häält ei olnud kuulda. Salvestis on ajaloos ainult seni, kuni sulgete Ramble’i.";
 "Always write it this way" = "Kirjuta alati nii";
 "The draft was empty and was removed." = "Mustand oli tühi ja eemaldati.";
 "The draft is back in History." = "Mustand on tagasi ajaloos.";
@@ -1093,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Seni ootavad dikteerimised menüüs „Taastatud salvestised“ all.";
 "Your voice couldn't be saved on this Mac." = "Teie häält ei õnnestunud sellesse Maci salvestada.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock pole saadaval. Kontrollige seda seadetes.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Ajaloo fail oli kahjustatud. Ramble taastas, mida sai. Tekstita dikteerimisi saab uuesti tuvastada.";

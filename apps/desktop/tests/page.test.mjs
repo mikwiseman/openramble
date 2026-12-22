@@ -228,6 +228,64 @@ test("the first page needs no scrolling in the smallest window, in any language"
   }
 });
 
+test("a damaged file is said where its things are, until it is put away", { skip }, async () => {
+  const places = [
+    ["history", "meeting-toggle", ["#nav-history"]],
+    ["numbers", "numbers-close", ["#nav-history", "#open-numbers"]],
+    ["settings", "nav-settings", ["#nav-settings"]],
+    ["dictionary", "open-add-term", ["#nav-settings", "#tab-settings-dictionary"]],
+    ["devices", "add-device", ["#nav-settings", "#tab-settings-dictionary"]],
+  ];
+  const page = await open("model=ready");
+  for (const [file, next, way] of places) {
+    const id = `notice.${file}Damaged`;
+    const block = page.locator(`[data-notice="${id}"]`);
+    // Found while the window is open, and said when the person comes by.
+    await page.evaluate((id) => window.__preview.notices.push(id), id);
+    for (const press of way) await page.click(press);
+    await block.waitFor();
+    await block.getByRole("button", { name: "Close" }).press("Enter");
+    await block.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement.id), next, `${file}: the keyboard goes on from here`);
+    await page.keyboard.press("Escape");
+    await page.click("#nav-stage");
+    for (const press of way) await page.click(press);
+    assert.ok(await block.isHidden(), `${file}: said once`);
+    await page.keyboard.press("Escape");
+  }
+  await page.context().close();
+});
+
+test("a button under the pointer stays readable", { skip }, async () => {
+  for (const platform of ["win11", "linux"]) {
+    for (const colorScheme of ["light", "dark"]) {
+      const page = await open(`first=1&model=ready&platform=${platform}`);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.click("#welcome-start");
+      for (const button of ["#wizard-back", "#teach-start"]) {
+        const look = () => page.$eval(button, (node) => {
+          const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+          const { color, background, backgroundColor } = getComputedStyle(node);
+          const light = [getComputedStyle(document.body).backgroundColor, backgroundColor, color].map((paint) => {
+            pen.fillStyle = paint;
+            pen.fillRect(0, 0, 1, 1);
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((part) => part / 255)
+              .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, part, i) => sum + part * [0.2126, 0.7152, 0.0722][i], 0);
+          }).slice(1);
+          return { background, contrast: (Math.max(...light) + 0.05) / (Math.min(...light) + 0.05) };
+        });
+        const still = await look();
+        await page.hover(button);
+        const under = await look();
+        assert.notEqual(under.background, still.background, `${button} answers on ${platform}, ${colorScheme}`);
+        assert.ok(under.contrast >= 4.5, `${button} on ${platform}, ${colorScheme}: ${under.contrast.toFixed(1)}`);
+      }
+      await page.context().close();
+    }
+  }
+});
+
 test("whatever Tab reaches has a name and shows that it is reached", { skip }, async () => {
   for (const view of [[], ["#nav-history"], ["#nav-settings"], ["#nav-settings", "#tab-settings-voiceLock"], ["#nav-settings", "#tab-settings-dictionary"], ["#nav-settings", "#tab-settings-history"], ["#nav-settings", "#tab-settings-about"]]) {
     const page = await open("model=ready&devices=known");
@@ -250,6 +308,48 @@ test("whatever Tab reaches has a name and shows that it is reached", { skip }, a
     assert.ok(seen.size >= 2, `${view.at(-1) ?? "first page"}: Tab reaches the page`);
     await page.context().close();
   }
+});
+
+// The window is hidden and not closed, so this page lives as long as Ramble.
+test("a page at rest has no clock and draws nothing", { skip }, async () => {
+  const context = await browser.newContext({ viewport: { width: 800, height: 590 } });
+  const page = await context.newPage();
+  // The preview's own clocks are faster than a second.
+  await page.addInitScript(() => {
+    window.clocks = new Set();
+    window.drawings = 0;
+    const { setInterval, clearInterval, requestAnimationFrame } = window;
+    window.setInterval = (work, wait) => {
+      const clock = setInterval(work, wait);
+      if (wait >= 1000) window.clocks.add(clock);
+      return clock;
+    };
+    window.clearInterval = (clock) => {
+      window.clocks.delete(clock);
+      clearInterval(clock);
+    };
+    window.requestAnimationFrame = (draw) => {
+      window.drawings += 1;
+      return requestAnimationFrame(draw);
+    };
+  });
+  await page.goto(`${home}?platform=win11&model=ready&voicelock=on`);
+  await says(page, "stage-voice-lock-label", "Only me");
+  const clocks = () => page.evaluate(() => window.clocks.size);
+  await page.click("#nav-history");
+  await page.waitForTimeout(500);
+  assert.equal(await clocks(), 0);
+  const drawn = await page.evaluate(() => window.drawings);
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.drawings), drawn);
+
+  await page.click("#meeting-toggle");
+  await page.waitForSelector("#meeting-toggle.is-recording");
+  assert.equal(await clocks(), 1, "a recording has its second hand");
+  await page.click("#meeting-toggle");
+  await page.waitForSelector("#meeting-toggle:not(.is-recording)");
+  await page.waitForFunction(() => window.clocks.size === 0);
+  await context.close();
 });
 
 test("nothing went wrong on the way", { skip }, () => {
@@ -324,6 +424,31 @@ test("a key that falls silent is said on the open page", { skip }, async () => {
   });
   await page.waitForFunction((says) => document.querySelector("#view-stage").innerText.includes(says), says);
   assert.equal(await page.$eval("#limits", (list) => list.textContent), says, "and it stands among the limits in Settings");
+  await page.context().close();
+});
+
+test("where there is no tray, Quit is in Settings", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-settings");
+  assert.equal(await page.isVisible("#quit"), false, "the tray has it");
+  await page.context().close();
+
+  const bare = await open("model=ready&notray=1");
+  await bare.click("#nav-settings");
+  assert.equal(await bare.isVisible("#login-note"), false, "nothing waits in a tray that is not there");
+  await bare.click("#quit");
+  assert.equal(await bare.evaluate(() => window.__preview.quit), true);
+  await bare.context().close();
+});
+
+test("About says which version runs and leads to new ones", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-settings");
+  await page.click("#tab-settings-about");
+  assert.match(await page.textContent("#settings-about .t-head"), /Ramble 0\.56\.1/);
+  await page.click("#new-versions");
+  await page.waitForSelector("#website-problem:not([hidden])");
+  assert.equal((await page.textContent("#website-problem")).trim(), "Couldn’t open ramble.is: no browser");
   await page.context().close();
 });
 

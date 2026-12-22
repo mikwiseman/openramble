@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.StateListDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +17,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -38,6 +40,7 @@ import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.KeyboardField
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.ReedField
@@ -51,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 
@@ -68,7 +72,6 @@ class OpenRambleImeService : InputMethodService() {
     private var lastInserted = ""
 
     private val editor = ImeEditorSession<InputConnection>()
-    private var recordingEditor: WeakReference<InputConnection>? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private var backspaceRepeater: Runnable? = null
@@ -151,8 +154,9 @@ class OpenRambleImeService : InputMethodService() {
             setPadding(dp(12f), dp(10f), dp(12f), dp(20f))
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            v.setPadding(dp(12f), dp(10f), dp(12f), maxOf(dp(20f), nav + dp(12f)))
+            // On a phone on its side the buttons or the camera are at the side.
+            val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(dp(12f) + bars.left, dp(10f), dp(12f) + bars.right, maxOf(dp(20f), bars.bottom + dp(12f)))
             insets
         }
         outer.addView(root)
@@ -171,7 +175,7 @@ class OpenRambleImeService : InputMethodService() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = labelFont
             fontFeatureSettings = "tnum"
-            setPaddingRelative(dp(4f), 0, dp(10f), 0)
+            setPaddingRelative(0, 0, dp(8f), 0)
             visibility = View.GONE
         }
         timerView = timer
@@ -185,6 +189,7 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.CENTER
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         statusView = status
         said.addView(status)
@@ -238,7 +243,13 @@ class OpenRambleImeService : InputMethodService() {
             clipChildren = false
             clipToPadding = false
             contentDescription = text(R.string.tile_label)
-            setOnClickListener { onRecordTapped() }
+            setOnClickListener {
+                // One light touch at the start and one at the end, as the app gives.
+                if (mic() == ImeMic.READY || mic() == ImeMic.LISTENING) {
+                    it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                }
+                onRecordTapped()
+            }
             // Keep accessibility clicks, but start capturing at touch down.
             // The keyboard commits a released phrase at the current cursor.
             var beganHere = false
@@ -265,7 +276,8 @@ class OpenRambleImeService : InputMethodService() {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(palette.page.toArgb())
-                setStroke(dp(1f), palette.glassEdge.toArgb())
+                // The edge the keys have. The one made for glass cannot be seen on the dark page.
+                setStroke(dp(1f), palette.divider.toArgb())
             }
             setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
             setImageDrawable(GradientDrawable().apply {
@@ -283,7 +295,7 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val discard = iconKey(R.drawable.bs_il_delete).apply {
+        val discard = iconKey(R.drawable.bs_ic_delete).apply {
             layoutParams = LinearLayout.LayoutParams(dp(KEY), dp(KEY))
             contentDescription = text(R.string.action_discard)
             visibility = View.INVISIBLE
@@ -335,6 +347,7 @@ class OpenRambleImeService : InputMethodService() {
 
         val space = makeSoftKey(this, label(R.string.ime_space), labelFont, 14f).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(KEY), 1f).apply { marginEnd = dp(6f) }
+            setPadding(dp(8f), 0, dp(8f), 0)
             val largest = sp(14f).toInt()
             val smallest = dp(10f)
             if (largest > smallest) {
@@ -361,7 +374,7 @@ class OpenRambleImeService : InputMethodService() {
         util.addView(ret)
 
         val del = iconKey(R.drawable.bs_ic_backspace).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(52f), dp(KEY))
+            layoutParams = LinearLayout.LayoutParams(dp(54f), dp(KEY))
             contentDescription = text(R.string.ime_backspace)
             // The touch listener below answers a finger; this answers TalkBack.
             setOnClickListener { deleteBack() }
@@ -463,22 +476,16 @@ class OpenRambleImeService : InputMethodService() {
         // Only the clearly labelled line beside the key may leave the host field.
         if (mic != ImeMic.READY && mic != ImeMic.LISTENING) return
         if (mic == ImeMic.LISTENING) {
-            var target = recordingEditor?.takeIf { it === editor.current(currentInputConnection) }
-            recordingEditor = null
-            val service = WeakReference(this)
-            val hostPkg = currentHostPackage
-            val style = c.settings.state.value.toneStyle
-            c.dictation.stopAndTranscribe(
-                toneStyle = style,
-                targetPackage = hostPkg,
-            ) { written ->
-                val once = target
-                target = null
-                once != null && written.isNotBlank() && service.get()?.insertText(written, once) == true
-            }
+            c.dictation.stopAndTranscribe()
         } else {
+            // A call or a full phone can end the recording too, and then the words are still for this field.
             val target = editor.current(currentInputConnection)
-            recordingEditor = if (c.dictation.startRecording(forIme = true)) target else null
+            val service = WeakReference(this)
+            c.dictation.startRecording(
+                KeyboardField(currentHostPackage) { words ->
+                    target != null && service.get()?.insertText(words, target) == true
+                },
+            )
         }
     }
 
@@ -509,7 +516,8 @@ class OpenRambleImeService : InputMethodService() {
         val c = container() ?: return
         stateJob = serviceScope.launch {
             launch {
-                c.dictation.ui.collect { ui ->
+                // The snippets can come a moment after the keys.
+                combine(c.dictation.ui, c.wordBook.snippets) { ui, _ -> ui }.collect { ui ->
                     val mic = mic() ?: return@collect
                     val rec = mic == ImeMic.LISTENING
                     val inApp = mic == ImeMic.APP_PAUSED || mic == ImeMic.APP_RECORDING
@@ -534,7 +542,10 @@ class OpenRambleImeService : InputMethodService() {
                             if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
                                 face.scaleX = if (rec) 1.08f else .92f
                                 face.scaleY = face.scaleX
-                                face.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
+                                face.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(Bauspiel.Motion.Ms.quick.toLong())
+                                    .setInterpolator(Bauspiel.Motion.Curves.out::transform)
+                                    .start()
                             }
                         }
                     }
@@ -572,6 +583,9 @@ class OpenRambleImeService : InputMethodService() {
                     timerView?.text = TimeFormatting.duration(ui.elapsedSec)
                     // The newest words are the ones to read, so a long line loses its beginning.
                     statusView?.isSingleLine = showsDraft
+                    // The states are read out. Words still being heard would talk over the person.
+                    statusView?.accessibilityLiveRegion =
+                        if (showsDraft) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE
                     statusView?.ellipsize = if (showsDraft) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
                     statusView?.textDirection =
                         if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
@@ -668,10 +682,16 @@ class OpenRambleImeService : InputMethodService() {
         background = keyBackground()
     }
 
-    private fun keyBackground() = GradientDrawable().apply {
+    private fun keyBackground() = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), keyFace(palette.soft3.toArgb()))
+        addState(intArrayOf(), keyFace(palette.card.toArgb()))
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) setExitFadeDuration(Bauspiel.Motion.Ms.release)
+    }
+
+    private fun keyFace(colour: Int) = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(22f).toFloat()
-        setColor(palette.card.toArgb())
+        cornerRadius = dp(KEY / 2).toFloat()
+        setColor(colour)
         setStroke(dp(1f), palette.divider.toArgb())
     }
 

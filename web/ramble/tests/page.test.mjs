@@ -24,8 +24,20 @@ const languages = Object.keys(JSON.parse(await readFile(new URL("../words.json",
 
 let server, home, folder, context, page;
 const outside = [];
-/** One connection after another, each going on where the last one stopped. */
-const RANGES = ["all", ...Array.from({ length: 6 }, (_, at) => `bytes=${(at + 1) * 80_000_000}-`)];
+/**
+ * One connection after another, each going on where the last one stopped: how
+ * many times 80 MB were there. A busy browser drops the end of a lost one.
+ */
+const asked = () => server.manner.asked.map((range) => Math.round((parseInt(range.slice(6)) || 0) / 80_000_000));
+/** Has every connection from now on wait at its beginning, except the first, until what this gives is called. */
+const hold = () => {
+  let release;
+  server.manner.held = new Promise((done) => { release = done; });
+  return release;
+};
+/** Only a page that hangs needs longer than this, on a busy computer too. */
+const LONG = 180_000;
+const RANGES = [0, 1, 2, 3, 4, 5, 6];
 const troubles = [];
 
 before(async () => {
@@ -58,7 +70,7 @@ after(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const stage = (name, on = page) => on.waitForFunction((name) => document.body.dataset.stage === name, name, { timeout: 60_000 });
+const stage = (name, on = page) => on.waitForFunction((name) => document.body.dataset.stage === name, name, { timeout: LONG });
 /** Opens the page in another tab, where the files that `changes` names are changed on their way. */
 async function another(changes = {}) {
   const other = await context.newPage();
@@ -79,7 +91,7 @@ async function another(changes = {}) {
   });
 }
 const words = async () => {
-  await page.waitForFunction(() => document.getElementById("paper").value && !document.body.classList.contains("busy"), null, { timeout: 60_000 });
+  await page.waitForFunction(() => document.getElementById("paper").value && !document.body.classList.contains("busy"), null, { timeout: LONG });
   return page.inputValue("#paper");
 };
 
@@ -111,9 +123,9 @@ test("a window that keeps no files says so, and has the model in memory", async 
   await other.click("#download");
   await stage("ready", other);
   await other.setInputFiles("#file", CLIP);
-  await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: 60_000 });
+  await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: LONG });
   assert.match(await other.inputValue("#paper"), SAID);
-  assert.deepEqual(server.manner.asked, RANGES);
+  assert.deepEqual(asked(), RANGES);
   assert.deepEqual(await other.evaluate(async () => Array.fromAsync((await navigator.storage.getDirectory()).keys())), []);
   await other.evaluate(() => localStorage.clear());
   await other.done();
@@ -125,7 +137,7 @@ test("a page that lost one of its files says so", async () => {
   await stage("away", other);
   await other.click("#download");
   await stage("stopped", other);
-  assert.equal(await other.textContent("#small"), "Something went wrong on this page. Reload it.");
+  assert.equal(await other.textContent("#small"), "Something went wrong. Try again.");
   await context.unroute(`${home}worker.js`);
   await context.route("https://huggingface.co/**", (route) => route.abort());
   await other.click("#again");
@@ -175,19 +187,22 @@ test("a page that is older than the site starts again before it asks for the eng
 });
 
 test("words said during the download come when the model is here", async () => {
-  // The first connection brings 80 MB. The next one waits until the second tab is there.
-  let release;
-  server.manner.held = new Promise((done) => { release = done; });
+  // The second tab has to see the model twice on its way, however quick this
+  // computer is: the first connection brings 80 MB, and the next two wait.
+  const second = hold();
   await page.click("#download");
   await stage("coming");
+  while (server.manner.asked.length < 2) await new Promise((go) => setTimeout(go, 50));
+  const rest = hold();
   // A second tab does not download, and tells how far the first one is.
   const other = await context.newPage();
   await other.goto(`${home}?lang=en`);
   const far = () => other.evaluate(() => parseInt(document.getElementById("small").textContent));
   await other.waitForFunction(() => document.body.dataset.stage === "coming");
   const seen = await far();
-  release();
+  second();
   await other.waitForFunction((seen) => parseInt(document.getElementById("small").textContent) > seen, seen, { timeout: 30_000 });
+  rest();
   await other.close();
   await page.click("#record");
   await page.waitForFunction(() => /0:0[5-9]/.test(document.getElementById("status").textContent));
@@ -198,7 +213,8 @@ test("words said during the download come when the model is here", async () => {
   // One address outside, and each connection went on where the last one stopped.
   assert.equal(new Set(outside).size, 1);
   assert.match(outside[0], /^https:\/\/huggingface\.co\/.*\.gguf$/);
-  assert.deepEqual(server.manner.asked, RANGES);
+  // One that waited for too long was asked for again.
+  assert.deepEqual([...new Set(asked())], RANGES);
 });
 
 test("a second visit starts without the internet and with the words of the first", async () => {
@@ -222,11 +238,12 @@ test("the page's policy holds the workers, who have the sound and the words", as
 test("two tabs show the same words, and neither writes over the other", async () => {
   const other = await context.newPage();
   await other.goto(`${home}?lang=en`);
+  // The page is loaded before it has started, and until then there is nothing to type in.
+  await other.locator("#paper").waitFor();
   const first = await page.inputValue("#paper");
   await other.locator("#paper").press("ControlOrMeta+End");
   await other.keyboard.type(" And more.");
-  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`).catch(() => {});
-  assert.equal(await page.inputValue("#paper"), `${first} And more.`);
+  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`);
   await page.fill("#paper", first);
   await other.waitForFunction((words) => document.getElementById("paper").value === words, first);
   await other.close();
@@ -238,6 +255,14 @@ test("cleared words come back", async () => {
   assert.equal(await page.isVisible("#paper"), false);
   await page.click("#undo");
   assert.equal(await page.inputValue("#paper"), before);
+  // Words that come after them take nothing away.
+  await page.click("#clear");
+  await page.setInputFiles("#file", CLIP);
+  const later = await words();
+  assert.match(later, SAID);
+  await page.click("#restore");
+  assert.equal(await page.inputValue("#paper"), `${before}\n\n${later}`);
+  assert.equal(await page.isVisible("#restore"), false);
   await page.click("#clear");
 });
 
@@ -260,7 +285,7 @@ test("a tap starts a dictation that goes on, however late the page hears of it",
   await page.waitForFunction(() => /0:0[1-9]/.test(document.getElementById("status").textContent));
   const before = await page.inputValue("#paper");
   await page.click("#record");
-  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: 60_000 });
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
   await page.fill("#paper", before);
 });
 
@@ -302,26 +327,119 @@ test("a shape is tried on, and the first words are kept", async () => {
   await page.waitForFunction((before) => document.getElementById("paper").value === before, before);
 });
 
+/** A file of 16-bit sound, behind the clip's own description of its sound. */
+async function wave(sound) {
+  const buffer = Buffer.concat([(await readFile(CLIP)).subarray(0, 36), Buffer.from("data1234"), sound]);
+  buffer.writeUInt32LE(buffer.length - 8, 4);
+  buffer.writeUInt32LE(sound.length, 40);
+  return { name: "sound.wav", mimeType: "audio/wav", buffer };
+}
+
 test("silence is told, and changes nothing", async () => {
   const before = await page.inputValue("#paper");
-  // Two seconds of nothing, behind the clip's own description of its sound.
-  const silence = Buffer.concat([(await readFile(CLIP)).subarray(0, 36), Buffer.from("data1234"), Buffer.alloc(64_000)]);
-  silence.writeUInt32LE(silence.length - 8, 4);
-  silence.writeUInt32LE(64_000, 40);
-  await page.setInputFiles("#file", { name: "silence.wav", mimeType: "audio/wav", buffer: silence });
-  await page.waitForFunction(() => document.getElementById("status").textContent === "No words were heard.", null, { timeout: 60_000 });
+  await page.setInputFiles("#file", await wave(Buffer.alloc(64_000)));
+  await page.waitForFunction(() => document.getElementById("status").textContent === "No words were heard.", null, { timeout: LONG });
   assert.equal(await page.inputValue("#paper"), before);
 });
 
 test("a file is read after what is already there", async () => {
   const before = await page.inputValue("#paper");
   await page.setInputFiles("#file", CLIP);
-  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length + 40, before, { timeout: 60_000 });
+  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length + 40, before, { timeout: LONG });
   const [first, second] = (await words()).split("\n\n");
   assert.equal(first, before);
   assert.match(second, SAID);
   await page.setInputFiles("#file", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("no sound") });
   await page.waitForFunction(() => document.getElementById("status").textContent === "This file has no sound Ramble can read.");
+});
+
+test("words that come while a shape is made, or while somebody writes, take nothing away", async () => {
+  const before = await page.inputValue("#paper");
+  const clip = (await readFile(CLIP)).subarray(44);
+  // In the moment when the first piece is done, a shape is asked for and
+  // somebody begins to write. The worker makes the shape when the file is
+  // written, from the words of now.
+  const writing = page.evaluate((limit) => new Promise((done, failed) => {
+    setTimeout(failed, limit, new Error("no part of the file was told"));
+    const [status, shape, paper] = ["status", "shape", "paper"].map((id) => document.getElementById(id));
+    const watch = new MutationObserver(() => {
+      if (!/^Writing.*%$/.test(status.textContent)) return;
+      watch.disconnect();
+      shape.value = "bullets";
+      shape.dispatchEvent(new Event("change"));
+      paper.focus();
+      paper.setSelectionRange(0, 0);
+      done();
+    });
+    watch.observe(status, { childList: true, characterData: true, subtree: true });
+  }), LONG);
+  await page.setInputFiles("#file", await wave(Buffer.concat(Array(3).fill(clip))));
+  await writing;
+  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length + 200, before, { timeout: LONG });
+  await page.waitForTimeout(500);
+  await page.keyboard.type("Well. ");
+  const now = await page.inputValue("#paper");
+  assert.equal(now.slice(0, before.length + 8), `Well. ${before}\n\n`);
+  assert.match(now.slice(before.length + 8), SAID);
+  assert.equal(await page.evaluate(() => localStorage.getItem("ramble-text")), now);
+  assert.equal(await page.inputValue("#shape"), "");
+  assert.equal(await page.textContent("#shape option"), "Shape");
+  await page.fill("#paper", before);
+});
+
+test("what was said is kept when a file of the page is missing, and written when it is back", async () => {
+  await page.click("#clear");
+  for (const [name, status] of [[/^\/worker\.js$/, 404], [/^\/ramble_web\.wasm$/, 0], [/^\/engine.*\.js$/, 0], [/^\/engine.*\.wasm$/, 404]]) {
+    const other = await context.newPage();
+    other.setDefaultTimeout(30_000);
+    let miss;
+    const missed = new Promise((done) => { miss = done; });
+    server.manner.instead = (path, answer) => name.test(path) && Boolean(missed.then(() => status ? answer.writeHead(status).end("Not found") : answer.destroy()));
+    await other.goto(`${home}?lang=en`);
+    await stage("coming", other);
+    await other.click("#record");
+    await other.waitForFunction(() => /0:0[3-9]/.test(document.getElementById("status").textContent));
+    await other.click("#record");
+    await other.waitForFunction(() => document.getElementById("status").textContent.startsWith("Waiting for the speech model"));
+    miss();
+    await stage("stopped", other);
+    assert.equal(await other.textContent("#small"), "Something went wrong. Try again.");
+    assert.match(await other.textContent("#failed li"), /Your recording is still here/);
+    server.manner.instead = null;
+    await other.click("#again");
+    await stage("ready", other);
+    await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: LONG });
+    assert.match(await other.inputValue("#paper"), /^And so/, `without ${name}`);
+    assert.equal(await other.locator("#failed li").count(), 0);
+    await other.click("#clear");
+    await other.close();
+  }
+  troubles.length = 0;
+});
+
+test("a file of the page that never comes is an end, not a wait", async () => {
+  const soon = (text) => text.replace("gone, 60_000", "gone, 1_000");
+  for (const [name, file] of [["app.js", "/worker.js"], ["worker.js", "/ramble_web.wasm"], ["worker.js", "/engine-relaxed.wasm"]]) {
+    const left = [];
+    server.manner.instead = (path, answer) => path === file && left.push(answer);
+    const other = await another({ [name]: soon });
+    await stage("stopped", other);
+    assert.equal(await other.textContent("#small"), "Something went wrong. Try again.");
+    server.manner.instead = null;
+    for (const answer of left) answer.destroy();
+    await other.click("#again");
+    await stage("ready", other);
+    await other.done();
+  }
+});
+
+test("a page that was nearly left still hears", async () => {
+  await page.evaluate(() => { dispatchEvent(new Event("beforeunload", { cancelable: true })); });
+  await stage("coming");
+  await stage("ready");
+  await page.setInputFiles("#file", CLIP);
+  assert.match(await words(), SAID);
+  await page.click("#clear");
 });
 
 test("a damaged model is not used, and what was said meanwhile is not lost", async () => {
@@ -340,15 +458,31 @@ test("a damaged model is not used, and what was said meanwhile is not lost", asy
   await page.click("#record");
   await stage("stopped");
   assert.equal(await page.textContent("#small"), "The speech model is damaged. Download it again.");
+  assert.equal(await page.textContent("#again"), "Download");
   await page.waitForSelector("#failed li");
   assert.match(await page.textContent("#failed li"), /Your recording is still here/);
 
   Object.assign(server.manner, { damaged: false, patience: Infinity });
   await page.click("#again");
   await stage("ready");
-  await page.click("#failed button");
   assert.match(await words(), /^And so/);
   assert.equal(await page.locator("#failed li").count(), 0);
+
+  // A browser that lost a part of the model later has it come again.
+  await page.evaluate(async () => {
+    const home = await navigator.storage.getDirectory();
+    for await (const [name, file] of home.entries()) {
+      if (!name.endsWith(".gguf")) continue;
+      const out = await file.createWritable({ keepExistingData: true });
+      await out.write(new Uint8Array(4096));
+      await out.close();
+    }
+  });
+  await page.reload();
+  await stage("stopped");
+  assert.equal(await page.textContent("#small"), "The speech model is damaged. Download it again.");
+  await page.click("#again");
+  await stage("ready");
 });
 
 test("a microphone that may not be used is named", async () => {

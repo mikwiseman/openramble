@@ -97,9 +97,10 @@ export function recordingPlayer({ id, seconds, say, clock, invoke, failed }) {
 
   async function playFrom(at) {
     heard = seconds ? Math.min(Math.max(0, at), seconds) : 0;
+    // Before it is asked: speakers that give up at once say so before the answer.
+    isPlaying = true;
     try {
       await invoke("play_recording", { id, from: heard });
-      isPlaying = true;
       failed(null);
     } catch (problem) {
       isPlaying = false;
@@ -154,9 +155,14 @@ export function recordingPlayer({ id, seconds, say, clock, invoke, failed }) {
     field.setAttribute("aria-valuemax", slices.length - 1);
     grow();
   }, () => {});
-  /** The reeds grow once, when there is ground under them. */
+  /**
+   * The reeds grow once, when there is ground under them. After that they are
+   * only drawn: WebKit on Linux loses the picture of a canvas that the list has
+   * put in its place again.
+   */
   function grow() {
-    if (reeds || !loudness || field.hidden || !canvas.clientWidth) return;
+    if (reeds) return paint();
+    if (!loudness || field.hidden || !canvas.clientWidth) return;
     reeds = growDays(canvas, loudness);
     paint();
   }

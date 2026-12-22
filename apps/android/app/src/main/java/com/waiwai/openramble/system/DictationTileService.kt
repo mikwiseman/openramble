@@ -20,7 +20,7 @@ class DictationTileService : TileService() {
         super.onClick()
         val dictation = (application as? OpenRambleApp)?.container?.dictation
         if (dictation != null && dictation.ui.value.isRecording) {
-            dictation.stopFromExternal()
+            dictation.stopAndTranscribe()
             updateTile()
             return
         }

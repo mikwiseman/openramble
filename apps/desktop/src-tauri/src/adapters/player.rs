@@ -18,6 +18,9 @@ use std::time::Duration;
 /// How often the page hears where the sound is.
 const TICK: Duration = Duration::from_millis(50);
 
+/// How long the speakers may take nothing before they count as gone.
+const PATIENCE: Duration = Duration::from_secs(3);
+
 /// Where the sound is, as the page draws it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -128,6 +131,39 @@ impl Shared {
     }
 }
 
+/// Whether an error means that the speakers are gone. Most pass by themselves:
+/// PulseAudio complains about a stream that is still opening, and a busy
+/// computer misses a moment now and then.
+fn is_final(error: cpal::ErrorKind) -> bool {
+    use cpal::ErrorKind::{
+        DeviceNotAvailable, HostUnavailable, PermissionDenied, StreamInvalidated,
+    };
+    matches!(
+        error,
+        DeviceNotAvailable | HostUnavailable | PermissionDenied | StreamInvalidated
+    )
+}
+
+/// Sees when the speakers take nothing any more, whatever they say about it.
+#[derive(Default)]
+struct Watch {
+    heard: usize,
+    idle: Duration,
+}
+
+impl Watch {
+    /// One tick later. `false` when the sound has stood still for too long.
+    fn goes_on(&mut self, heard: usize, is_waiting: bool) -> bool {
+        self.idle = if is_waiting && heard == self.heard {
+            self.idle + TICK
+        } else {
+            Duration::ZERO
+        };
+        self.heard = heard;
+        self.idle < PATIENCE
+    }
+}
+
 fn run(
     id: String,
     mut sound: Sound,
@@ -148,6 +184,7 @@ fn run(
     let from = sound.at();
     let mut stretch = Stretch::new(sound.rate, rate);
     let mut ended = false;
+    let mut watch = Watch::default();
     let say = |playing, ended| {
         let heard = shared.heard.load(Ordering::Relaxed) as f64 / f64::from(rate);
         tell(Playing {
@@ -173,6 +210,9 @@ fn run(
             if let Ok(mut waiting) = shared.waiting.lock() {
                 waiting.extend(more);
             }
+        }
+        if !watch.goes_on(shared.heard.load(Ordering::Relaxed), waiting > 0) {
+            break;
         }
         say(true, false);
         std::thread::sleep(TICK);
@@ -223,10 +263,12 @@ fn output<T: SizedSample + FromSample<f32>>(
         config,
         move |block: &mut [T], _| from.fill(block, channels),
         move |error| {
-            eprintln!("speaker error: {error}");
             // Headphones that were pulled out: what is left does not start to
             // sound from somewhere else.
-            broken.failed.store(true, Ordering::SeqCst);
+            if is_final(error.kind()) {
+                eprintln!("speaker error: {error}");
+                broken.failed.store(true, Ordering::SeqCst);
+            }
         },
         None,
     )
@@ -415,6 +457,35 @@ mod tests {
             Stretch::new(8, 8).push(&[0.1, 0.2, 0.3, 0.4])[..2],
             [0.1, 0.2]
         );
+    }
+
+    /// Recordings did not play at all where PulseAudio needs a moment to open.
+    #[test]
+    fn only_speakers_that_are_gone_stop_the_sound() {
+        use cpal::ErrorKind;
+        assert!(is_final(ErrorKind::DeviceNotAvailable));
+        assert!(is_final(ErrorKind::StreamInvalidated));
+        for passing in [
+            ErrorKind::BackendError,
+            ErrorKind::Xrun,
+            ErrorKind::DeviceChanged,
+            ErrorKind::RealtimeDenied,
+        ] {
+            assert!(!is_final(passing), "{passing:?}");
+        }
+    }
+
+    #[test]
+    fn speakers_that_take_nothing_for_three_seconds_are_gone_too() {
+        let ticks = |watch: &mut Watch, heard, is_waiting| {
+            (0..100)
+                .take_while(|_| watch.goes_on(heard, is_waiting))
+                .count()
+        };
+        assert_eq!(ticks(&mut Watch::default(), 0, true), 59);
+        assert_eq!(ticks(&mut Watch::default(), 0, false), 100, "a slow disk");
+        let mut watch = Watch::default();
+        assert!((1..200).all(|heard| watch.goes_on(heard, true)), "it plays");
     }
 
     /// What goes out is counted by what was heard, so silence while the disk

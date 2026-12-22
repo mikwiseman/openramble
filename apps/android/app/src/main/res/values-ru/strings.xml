@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Диктовки никогда не попадают в облачные резервные копии.</string>
     <string name="settings_clear_all">Удалить всё</string>
     <string name="settings_clear_title">Удалить все диктовки?</string>
-    <string name="settings_clear_body">Все сохранённые диктовки и аудио будут безвозвратно удалены с этого телефона.</string>
+    <string name="settings_clear_body">Все диктовки и их аудио будут удалены навсегда.</string>
     <string name="settings_remove_model_title">Удалить речевую модель?</string>
     <string name="settings_remove_model_body">Освободится %1$d МБ. Модель можно скачать снова в любой момент.</string>
     <string name="settings_section_language">Язык приложения</string>
@@ -123,7 +123,7 @@
     <string name="guide_keyboard_title">Голосовая клавиатура в любом приложении</string>
     <string name="guide_keyboard_body">Включите клавиатуру Ramble в настройках Android. Переключайтесь на неё, когда хотите диктовать прямо в Telegram, WhatsApp, Slack, Gmail или заметки.</string>
     <string name="guide_clean_title">Без слов-паразитов, с командами</string>
-    <string name="guide_clean_body">Слова-паразиты и повторы убираются, формулировки остаются вашими. Скажите «отмени последнее», чтобы убрать последнее предложение, «новый абзац» для нового абзаца или «новый пункт» для пункта списка. По-английски говорите «scratch that», «new paragraph» или «bullet point».</string>
+    <string name="guide_clean_body">Когда вы говорите по-русски или по-английски, слова-паразиты и повторы убираются, а формулировки остаются вашими. Скажите «отмени последнее», чтобы убрать последнее предложение, «новый абзац» для нового абзаца или «новый пункт» для пункта списка. По-английски говорите «scratch that», «new paragraph» или «bullet point». Длинная пауза после предложения начинает новый абзац на любом языке.</string>
     <string name="guide_words_title">Нажмите на слово, чтобы услышать или исправить его</string>
     <string name="guide_words_body">Аудио диктовки хранится на этом телефоне столько, сколько вы выберете в Настройках.</string>
     <string name="guide_share_title">Голосовые сообщения в текст</string>
@@ -172,6 +172,8 @@
     <string name="devices_waiting">Теперь ответьте на %1$s.</string>
     <string name="devices_synced">Последняя синхронизация: %1$s</string>
     <string name="devices_forget">Забыть</string>
+    <string name="devices_network_asks">Android спросит, можно ли Ramble искать ваши другие устройства в этой сети.</string>
+    <string name="devices_network_denied">У Ramble нет разрешения искать ваши другие устройства. Это можно изменить в настройках.</string>
     <string name="devices_no_network">Ramble не видит вашу сеть. Подключите оба устройства к одному Wi-Fi и попробуйте ещё раз.</string>
     <string name="devices_differed">Числа не совпали, поэтому ничего не передано. Попробуйте ещё раз.</string>
     <string name="devices_needs_update">Обновите Ramble на обоих устройствах и попробуйте ещё раз.</string>
@@ -299,7 +301,7 @@
     <string name="stats_speed">Слов в минуту</string>
     <string name="stats_time_saved">Сэкономлено времени</string>
     <string name="stats_days">Дней подряд</string>
-    <string name="stats_note">Только цифры, и только на ваших устройствах.</string>
+    <string name="stats_note">Только числа, и только на ваших устройствах.</string>
     <string name="stats_typing">Время сэкономлено по сравнению с набором со скоростью %1$s слова в минуту.</string>
     <string name="action_save">Сохранить</string>
     <string name="state_paused">Пауза</string>

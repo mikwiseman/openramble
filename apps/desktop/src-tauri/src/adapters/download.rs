@@ -89,6 +89,11 @@ const ATTEMPTS_PER_SOURCE: usize = 3;
 /// Progress, as a fraction and in bytes.
 pub type ProgressFn = dyn Fn(u64, u64) + Send + Sync;
 
+/// How often progress is told. A fast line brings thousands of pieces a second,
+/// and a page that draws each one is still drawing, and hears no click, long
+/// after the last has come.
+const TELL_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// How much of a file an attempt has to bring to count as going well.
 ///
 /// A line that drops every few minutes still gets there, because every attempt
@@ -390,7 +395,9 @@ impl Fetch<'_> {
             }
 
             let mut here = from;
-            (self.progress)(self.already_done + here, self.total);
+            let tell = |here| (self.progress)(self.already_done + here, self.total);
+            tell(here);
+            let mut told = std::time::Instant::now();
             let mut buffer = vec![0_u8; 1 << 20];
             loop {
                 if (self.cancelled)() {
@@ -403,8 +410,12 @@ impl Fetch<'_> {
                 }
                 sink.write_all(&buffer[..read]).map_err(unwritten)?;
                 here += read as u64;
-                (self.progress)(self.already_done + here, self.total);
+                if told.elapsed() >= TELL_EVERY {
+                    tell(here);
+                    told = std::time::Instant::now();
+                }
             }
+            tell(here);
 
             // The size is checked here so a truncated transfer goes on, at this
             // source or the next, rather than failing at the very end.
@@ -599,6 +610,14 @@ mod tests {
     }
 
     fn fetch(addresses: &[String], part: &Part) -> (Result<(), DownloadError>, Vec<u64>) {
+        fetch_file(addresses, &sample(), part)
+    }
+
+    fn fetch_file(
+        addresses: &[String],
+        file: &ManifestFile,
+        part: &Part,
+    ) -> (Result<(), DownloadError>, Vec<u64>) {
         let seen = std::sync::Mutex::new(Vec::new());
         // Borrowed for one call; the progress callback has to be `Send + Sync`.
         let progress = |received: u64, _: u64| seen.lock().unwrap().push(received);
@@ -606,11 +625,11 @@ mod tests {
             is_approved: |host| host == "127.0.0.1",
             pause: std::time::Duration::ZERO,
             already_done: 0,
-            total: BODY.len() as u64,
+            total: file.byte_count as u64,
             progress: &progress,
             cancelled: &|| false,
         }
-        .fetch_one(addresses, &sample(), part);
+        .fetch_one(addresses, file, part);
         let seen = seen.lock().unwrap().clone();
         (result, seen)
     }
@@ -635,6 +654,25 @@ mod tests {
             progress.is_sorted(),
             "it never runs backwards: {progress:?}"
         );
+    }
+
+    /// The page draws every word of progress, so a fast line must not flood it.
+    #[test]
+    fn a_fast_download_tells_its_progress_ten_times_a_second() {
+        let directory = Folder::new();
+        let part = part_in(directory.path());
+        let body = vec![7_u8; 32 << 20];
+        let file = ManifestFile {
+            byte_count: body.len() as i64,
+            ..sample()
+        };
+        let (address, _) = server(vec![answer("200 OK", "", &body, body.len())]);
+        let start = std::time::Instant::now();
+        let (result, progress) = fetch_file(&[address], &file, &part);
+        result.unwrap();
+        let most = 2 + start.elapsed().as_millis() / TELL_EVERY.as_millis();
+        assert!(progress.len() as u128 <= most, "{} times", progress.len());
+        assert_eq!(progress.last(), Some(&(body.len() as u64)));
     }
 
     /// The bytes outlive the app, and the mirror can finish what the first

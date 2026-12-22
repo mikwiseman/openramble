@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,13 +46,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -72,11 +73,14 @@ import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.DangerButton
-import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.Menu
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.isolated
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -135,32 +139,13 @@ fun SettingsScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = onBack,
-            )
-            Text(
-                text = labelResource(R.string.settings_title),
-                style = Bauspiel.Typography.title.textStyle(),
-                color = palette.ink,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp),
-            )
-        }
+        PageBar(onBack) { PageTitle(labelResource(R.string.settings_title)) }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = PAGE_EDGE),
         ) {
             val voiceLockStatus = when {
                 speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
@@ -174,32 +159,17 @@ fun SettingsScreen(
                 else -> stringResource(R.string.settings_voice_lock_once)
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             SettingsCard {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = state.voiceLockEnabled,
-                            role = Role.Switch,
-                            onValueChange = { settings.setVoiceLockEnabled(it) },
-                        )
-                        .padding(horizontal = ROW_EDGE, vertical = 12.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.bs_ic_voice_lock),
-                        contentDescription = null,
-                        tint = palette.ink,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    RowText(stringResource(R.string.settings_voice_lock), stringResource(R.string.settings_voice_lock_note))
-                    BauspielSwitch(checked = state.voiceLockEnabled)
-                }
+                ToggleRow(
+                    title = stringResource(R.string.settings_voice_lock),
+                    note = stringResource(R.string.settings_voice_lock_note),
+                    checked = state.voiceLockEnabled,
+                    onCheckedChange = { settings.setVoiceLockEnabled(it) },
+                )
                 Beside(
                     gap = 12.dp,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 12.dp),
                     words = {
                         Text(
                             text = voiceLockStatus,
@@ -270,7 +240,7 @@ fun SettingsScreen(
                         stringResource(R.string.settings_keyboard_name),
                         stringResource(if (imeEnabled) R.string.settings_keyboard_on else R.string.settings_keyboard_off),
                     )
-                    if (imeEnabled) SignView(BauspielSign.DONE, size = 18.dp) else Chevron()
+                    if (imeEnabled) SignView(BauspielSign.DONE, size = Bauspiel.Size.icon) else Chevron()
                 }
             }
 
@@ -537,7 +507,7 @@ private fun SettingsCard(rows: @Composable () -> Unit) {
 private fun RowScope.RowText(title: String, note: String) {
     val palette = BauspielPaletteCurrent
     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-        Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
+        WholeWords(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
         Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
     }
 }
@@ -602,8 +572,7 @@ private fun NavRow(
         Beside(
             modifier = Modifier.weight(1f).padding(end = 8.dp),
             words = {
-                // A word wider than the row gets a hyphen, such as the Russian one for privacy in large text.
-                Text(title, style = Bauspiel.Typography.body.textStyle().copy(hyphens = Hyphens.Auto), color = palette.ink)
+                WholeWords(title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
             },
         ) {
             if (trailing != null) {
@@ -659,27 +628,31 @@ private fun <T> ChoiceRow(
             }
             Chevron()
         }
-        Menu(expanded = expanded, onDismiss = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(label(option)),
-                            style = Bauspiel.Typography.body.textStyle(),
-                            color = palette.ink,
-                        )
-                    },
-                    trailingIcon = if (option == selected) {
-                        { Icon(painterResource(R.drawable.bs_ic_check), null, tint = palette.ink, modifier = Modifier.size(18.dp)) }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier.semantics { this.selected = option == selected },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
+        // It opens under the value it changes. Anchor and menu are equally wide, so both edges agree.
+        val width = 220.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = ROW_EDGE / 2).width(width)) {
+            Menu(expanded = expanded, onDismiss = { expanded = false }, modifier = Modifier.width(width)) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(label(option)),
+                                style = Bauspiel.Typography.body.textStyle(),
+                                color = palette.ink,
+                            )
+                        },
+                        trailingIcon = if (option == selected) {
+                            { Icon(painterResource(R.drawable.bs_il_check), null, tint = palette.ink, modifier = Modifier.size(Bauspiel.Size.icon)) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.semantics { this.selected = option == selected },
+                        onClick = {
+                            expanded = false
+                            onSelect(option)
+                        },
+                    )
+                }
             }
         }
     }

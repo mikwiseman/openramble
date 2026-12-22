@@ -17,7 +17,8 @@
 //             &microphone=off        ready (default), off (Windows' switch),
 //                                    missing; Open Settings turns it on
 //             &notices=notice.clipboardOnly,notice.slowProcessor,
-//                      notice.keyStopped
+//                      notice.keyStopped, notice.historyDamaged (and
+//                      settings-, dictionary-, devices-, numbersDamaged)
 //             &nokey=1               a session that cannot watch a key
 //                                    (Wayland: notice.noKey comes with it)
 //             &stall=1               a download that stops arriving halfway
@@ -42,12 +43,15 @@
 //             &many=2000             that many dictations more
 //             &broken=1              no clipboard, no speakers, and a disk
 //                                    nothing can be written to
+//             &notray=1              a desktop without a tray, as GNOME
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
 //   /take.html?block=recording       starting, recording, handsFree, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
-//                                    failed, failedHeld, nothingToInsert,
+//                                    voiceLockedHeld, failed, failedHeld,
+//                                    nothingToInsert, nothingRecognized,
+//                                    nothingRecognizedHeld, onlySilence,
 //                                    truncated, noMicrophone, microphonePermission,
 //                                    waiting, waitingCopied, waitingUnkept
 //
@@ -397,7 +401,10 @@ function standIn(languages, tables, manifestTotalBytes) {
       : "~/.local/share/OpenRamble/Recordings"),
     open_meetings_folder: () => {},
     app_version: () => "0.56.1",
+    quit: () => (window.__preview.quit = true),
+    open_new_versions: () => refused("error.website", "no browser"),
     session_notices: () => [...window.__preview.notices],
+    put_notice_away: ({ notice }) => void (window.__preview.notices = window.__preview.notices.filter((one) => one !== notice)),
     microphone: () => microphone,
     microphone_name: () => "USB-C Microphone",
     preferences: () => ({ ...prefs }),
@@ -423,6 +430,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         transparencyEnabled: forced === "win11" && asked.get("solid") !== "1",
         solidSurfaces: Boolean(prefs.solidSurfaces),
         canPauseMedia: os === "linux" && !asked.has("noplayerctl"),
+        tray: !asked.has("notray"),
       };
     },
     set_solid_surfaces: ({ enabled }) => {
@@ -497,6 +505,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         voiceLocked: action === "finish" && !nothingToInsert && asked.has("othervoice"),
         keptApart: action === "finish" && Boolean(id) && !longer,
         nothingToInsert,
+        nothingRecognized: false,
       };
     },
     library_level: voice,

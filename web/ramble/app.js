@@ -54,9 +54,15 @@ let count = 0;
 function work() {
   const script = new Blob([`import ${JSON.stringify(new URL("./worker.js", import.meta.url))};`], { type: "text/javascript" });
   const worker = new Worker(URL.createObjectURL(script), { type: "module" });
-  worker.onmessage = answered;
   // Its file did not come, or something in it went wrong for good.
-  worker.onerror = worker.onmessageerror = () => { if (worker === desk) lose(); };
+  const gone = () => { if (worker === desk) lose(); };
+  worker.onerror = worker.onmessageerror = gone;
+  // Its first word says that the file is here. A server may never answer.
+  const silence = setTimeout(gone, 60_000);
+  worker.onmessage = (news) => {
+    clearTimeout(silence);
+    answered(news);
+  };
   return worker;
 }
 
@@ -83,6 +89,8 @@ function ask(job, details = {}, piece) {
 function answered({ data }) {
   if (data.what === "received") return received(data);
   const waiting = asked.get(data.id);
+  // The last word of a desk that was let go.
+  if (!waiting) return;
   if (data.what === "piece") return waiting.piece?.(data.part);
   asked.delete(data.id);
   if (data.what === "done") waiting.done(data.answer);
@@ -94,9 +102,9 @@ function answered({ data }) {
 /** opening, away, coming, ready, stopped; or old and phone, where it never comes. */
 let stage = "opening";
 let waiting = false;
+/** What went wrong, when the page has stopped: the id of its words. */
 let trouble = "";
-/** The download gave up because nothing came. */
-let offline = false;
+const TROUBLES = { connection: "web.unreached", busy: "web.busy", damaged: "web.damaged", full: "web.full", memory: "web.memory" };
 
 const field = grow(el("field"), { size: "stage", seed: 7 });
 const meadow = grow(el("meadow"), { size: "stage", seed: 7, hears: false });
@@ -115,11 +123,12 @@ function received(news) {
 async function bring() {
   stage = "coming";
   trouble = "";
-  offline = false;
   paint();
   try {
     await ask("bring", { model });
     stage = "ready";
+    // What could not be written before is written now.
+    for (const again of el("failed").querySelectorAll("button")) again.click();
   } catch (error) {
     stop(error);
     // Any other trouble is the desk's own, and it would have it again.
@@ -131,14 +140,7 @@ async function bring() {
 /** Says why there is no model. Words that were already said wait on, and are asked for again. */
 function stop({ kind }) {
   stage = "stopped";
-  offline = kind === "connection";
-  trouble =
-    kind === "connection" ? say.say("web.unreached")
-    : kind === "busy" ? say.say("web.busy")
-    : kind === "damaged" ? say.say("web.damaged")
-    : kind === "full" ? say.say("web.full", { size: say.size(model.size) })
-    : kind === "memory" ? say.say("web.memory")
-    : say.say("web.broken");
+  trouble = TROUBLES[kind] ?? "web.broken";
   paint();
 }
 
@@ -148,11 +150,13 @@ function stop({ kind }) {
  * know a new engine: the page starts again, unless sound would be lost.
  */
 async function get() {
-  const now = await facts({ cache: "no-cache" }).catch(() => ({ build }));
-  if (now.build !== build && !takes.size && !el("failed").children.length) location.reload();
+  const now = await facts({ cache: "no-cache", signal: AbortSignal.timeout(5000) }).catch(() => ({ build }));
+  // A second press, or a recording that was tried again, was quicker.
+  if (stage !== "away" && stage !== "stopped") return;
+  if (now.build !== build && !unwritten()) location.reload();
   else bring();
 }
-addEventListener("online", () => { if (offline) bring(); });
+addEventListener("online", () => { if (trouble === TROUBLES.connection) bring(); });
 
 // ---- dictations -----------------------------------------------------------------
 
@@ -166,6 +170,8 @@ let wish = "";
 let asking = false;
 /** Sound whose words are still to come. */
 const takes = new Set();
+/** There is sound that would be lost with the page. */
+const unwritten = () => phase === "live" || phase === "stopping" || takes.size > 0 || el("failed").children.length > 0;
 
 async function begin() {
   if (phase !== "idle") return;
@@ -221,7 +227,11 @@ async function write(take) {
   paint();
   try {
     const { sound, rate, dictated } = take;
-    const text = await ask("hear", { sound, rate, dictated }, (part) => { take.part = part; paint(); });
+    const text = await ask("hear", { sound, rate, dictated }, (part) => {
+      // After the last piece the words are here in a moment.
+      if (part < 1) take.part = part;
+      paint();
+    });
     takes.delete(take);
     if (text) put(text);
     paint();
@@ -243,34 +253,47 @@ function keepForAnotherTry(take) {
   again.textContent = say.label("voice.retry");
   again.onclick = () => {
     row.remove();
-    if (stage === "stopped") bring();
     write(take);
   };
   row.append(text, again);
   el("failed").append(row);
 }
 
+/** Writes the words of one file after another. A long one takes seconds to read, and that is seen too. */
 async function open(files) {
+  // What was said of the last file is not for these.
+  note("");
   for (const file of files) {
+    const take = { dictated: false };
+    takes.add(take);
+    paint();
     try {
-      write({ ...(await read(file)), dictated: false });
+      Object.assign(take, await read(file));
     } catch {
+      takes.delete(take);
+      paint();
       note(say.say("web.unreadable"));
+      continue;
     }
+    await write(take);
   }
 }
 
 function meter() {
   if (phase !== "live") return;
-  field.level(ear.level());
+  const level = ear.level();
+  field.level(level);
   tell();
-  requestAnimationFrame(meter);
+  // While no voice is heard the reeds only breathe, and need no more than this.
+  if (level < 0.01) setTimeout(meter, 50);
+  else requestAnimationFrame(meter);
 }
 
 // ---- the sheet ------------------------------------------------------------------
 
 /** The words before they were given a shape, while nobody has changed them since. */
 let plain = null;
+/** What was cleared last. Words that come later do not take it away. */
 let cleared = "";
 
 function keep() {
@@ -282,18 +305,19 @@ function keep() {
   }
 }
 
+/** Adds words at the end. Whoever is writing in the middle stays there. */
 function put(text) {
-  const before = paper.value.trimEnd();
-  paper.value = before ? `${before}\n\n${text}` : text;
+  const typing = document.activeElement === paper;
+  const end = (typing ? paper.value : paper.value.trimEnd()).length;
+  paper.setRangeText(end ? `\n\n${text}` : text, end, paper.value.length, typing ? "preserve" : "end");
   changed();
   el("heard").textContent = text;
-  scrollTo(0, document.body.scrollHeight);
+  if (!typing) scrollTo(0, document.body.scrollHeight);
 }
 
 function changed() {
   plain = null;
   el("shape").value = "";
-  cleared = "";
   keep();
   paint();
 }
@@ -302,7 +326,7 @@ async function shape(recipe) {
   plain ??= paper.value;
   const from = plain;
   const shaped = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }).catch(() => null) : from;
-  // The words were changed by hand meanwhile.
+  // New words came meanwhile, or somebody changed these.
   if (plain !== from) return;
   paper.value = shaped ?? from;
   if (!recipe || shaped === null) plain = null;
@@ -318,10 +342,10 @@ async function shape(recipe) {
 addEventListener("storage", (event) => {
   // No key: everything of this site was cleared.
   if (event.key !== null && event.key !== KEEP) return;
+  if (event.key === null) cleared = "";
   paper.value = event.newValue ?? "";
   plain = null;
   el("shape").value = "";
-  cleared = "";
   paint();
 });
 
@@ -402,23 +426,25 @@ function paint() {
   el("lead").textContent = stage === "old" ? "" : say.say(stage === "phone" ? "web.phone" : "web.private");
   show(el("download"), stage === "away");
   show(el("again"), stage === "stopped");
+  el("again").textContent = say.label(trouble === TROUBLES.damaged ? "voice.download" : "voice.retry");
   show(el("the-app"), stage === "old");
   show(el("get-app"), stage !== "old" && stage !== "phone");
   show(el("app-store"), stage === "phone" && !/Android/.test(navigator.userAgent));
   show(el("google-play"), stage === "phone" && /Android/.test(navigator.userAgent));
   show(el("choose"), stage === "ready" && !cleared);
   show(el("undo"), !written && Boolean(cleared));
+  show(el("restore"), Boolean(cleared));
   el("small").textContent =
     stage === "away" ? say.say(lasting ? "web.model" : "web.storage", { size: say.size(model.size) })
     : stage === "coming" && come >= model.size ? say.label("try.almostReady")
     : stage === "coming" ? say.say(waiting ? "voice.stalledProgress" : "web.coming", { progress: say.progress(come, model.size) })
-    : stage === "stopped" ? trouble
+    : stage === "stopped" ? say.say(trouble, { size: say.size(model.size) })
     : "";
 
   // The field is the whole page while it writes. When that takes long, the
-  // words that are here already come back.
+  // words that are here already come back, and nobody who writes there loses them.
   const [first] = takes;
-  const writing = Boolean(first) && stage === "ready" && !(written && first.part && first.part < 1);
+  const writing = Boolean(first) && stage === "ready" && !(written && (first.part || document.activeElement === paper));
   document.body.classList.toggle("busy", phase !== "idle" || writing);
   document.body.classList.toggle("written", written);
   record.dataset.phase = phase === "live" || phase === "starting" ? "live" : "idle";
@@ -547,8 +573,9 @@ el("clear").onclick = () => {
   cleared = words;
   paint();
 };
-el("undo").onclick = () => {
-  paper.value = cleared;
+for (const undo of [el("undo"), el("restore")]) undo.onclick = () => {
+  paper.value = [cleared, paper.value].filter(Boolean).join("\n\n");
+  cleared = "";
   changed();
 };
 pick.append(new Option(say.label("shape.title"), "", true), ...RECIPES.map((recipe) => new Option(say.label(`shape.${recipe}`), recipe)));
@@ -560,18 +587,41 @@ pick.onchange = () => {
   if (clicked) pick.blur();
 };
 
-// Safari keeps the memory of a page whose engine still has its threads: 530 MB
-// for every reload. The desk ends them if it is given a moment, which it is not
-// once this handler returns. A page that comes back from its history starts again.
+// Safari can keep the engine's memory for every page that a tab has left, more
+// than 500 MB each time. So the desk goes while the page is still here, as soon
+// as it is being left, and ends the engine's threads first.
+function leave() {
+  const left = new Int32Array(new SharedArrayBuffer(4));
+  desk.postMessage({ job: "leave", left });
+  return left;
+}
+addEventListener("beforeunload", (event) => {
+  if (unwritten()) return event.preventDefault();
+  // A window that keeps no files has the model nowhere else.
+  if (!desk || stage !== "ready" || !lasting) return;
+  leave();
+  const old = desk;
+  desk = null;
+  // Whoever stops the browser on its way stays here.
+  setTimeout(() => {
+    old.terminate();
+    bring();
+  }, 3000);
+});
+// What was still busy has this moment, and none once this handler returns.
 addEventListener("pagehide", () => {
   if (!desk) return;
-  const left = new Int32Array(new SharedArrayBuffer(4));
+  const left = leave();
   const end = performance.now() + 100;
-  desk.postMessage({ job: "leave", left });
   while (!Atomics.load(left, 0) && performance.now() < end);
 });
-addEventListener("pageshow", ({ persisted }) => { if (persisted && desk) location.reload(); });
-addEventListener("beforeunload", (event) => { if (phase === "live" || takes.size || el("failed").children.length) event.preventDefault(); });
+// A page that comes back from its history starts again, but not without what was said.
+addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted) return;
+  if (!unwritten()) return location.reload();
+  lose();
+  bring();
+});
 
 // ---- the beginning ---------------------------------------------------------------
 
