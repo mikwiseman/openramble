@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Ebben a fájlban nincs hang.</string>
     <string name="failure_file_not_on_phone">Csak a telefonon tárolt fájlok nyithatók meg.</string>
     <string name="failure_file_unreadable">Ezt a fájlt nem sikerült megnyitni a Ramble-ben.</string>
+    <string name="failure_no_space">Nincs elég szabad hely a telefonon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">A mikrofon nincs engedélyezve</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Előbb töltse le a beszédmodellt, aztán nyissa meg a fájlt.</string>
     <string name="notice_model_not_opened">Nem sikerült megnyitni a beszédmodellt.</string>
     <string name="notice_microphone_failed">Nem sikerült elindítani a mikrofont.</string>
+    <string name="notice_microphone_stopped">A mikrofon leállt. A Ramble leírja, amit hallott.</string>
+    <string name="notice_words_in_ramble">A szavak a Ramble alkalmazásban várnak.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">A beszédmodellt csak egyszer kell letölteni, utána ezen a telefonon marad.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">A Voice Lock kikapcsol, amíg újra meg nem tanítja a hangját a Ramble-nek.</string>
     <string name="settings_block_screenshots">Képernyőképek tiltása</string>
     <string name="settings_block_screenshots_note">A legutóbbi alkalmazások előnézetéből is elrejti a Ramble-t.</string>
-    <string name="notice_discarded">Elvetve · Visszavonás</string>
+    <string name="notice_discarded">Elvetve</string>
     <string name="stage_headline">Koppintson és beszéljen.</string>
     <string name="stage_tap_to_finish">Koppintson a befejezéshez</string>
     <string name="stage_everyone">Mindenki itt</string>

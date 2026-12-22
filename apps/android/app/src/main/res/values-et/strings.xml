@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Selles failis pole heli.</string>
     <string name="failure_file_not_on_phone">Avada saab ainult selles telefonis olevaid faile.</string>
     <string name="failure_file_unreadable">Seda faili ei õnnestunud Ramble\'is avada.</string>
+    <string name="failure_no_space">Selles telefonis pole piisavalt vaba ruumi.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofon on välja lülitatud</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Laadige esmalt alla kõnemudel, seejärel avage fail.</string>
     <string name="notice_model_not_opened">Kõnemudelit ei õnnestunud avada.</string>
     <string name="notice_microphone_failed">Mikrofoni ei õnnestunud käivitada.</string>
+    <string name="notice_microphone_stopped">Mikrofon lõpetas töö. Ramble kirjutab kuuldu üles.</string>
+    <string name="notice_words_in_ramble">Sõnad ootavad rakenduses Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Kõnemudel laaditakse alla üks kord ja see jääb sellesse telefoni.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock lülitub välja, kuni õpetad Ramble’ile oma hääle uuesti selgeks.</string>
     <string name="settings_block_screenshots">Blokeeri ekraanipildid</string>
     <string name="settings_block_screenshots_note">Hoiab Ramble’i eemal ka hiljutiste rakenduste eelvaatest.</string>
-    <string name="notice_discarded">Kustutatud · Võta tagasi</string>
+    <string name="notice_discarded">Kustutatud</string>
     <string name="stage_headline">Puudutage ja rääkige.</string>
     <string name="stage_tap_to_finish">Lõpetamiseks puudutage</string>
     <string name="stage_everyone">Kõik siin</string>

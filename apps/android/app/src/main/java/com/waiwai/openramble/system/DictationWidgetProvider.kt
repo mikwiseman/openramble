@@ -27,7 +27,7 @@ class DictationWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        /** Redraws every placed widget, so its word is in the language the app is in now. */
+        /** Redraws every placed widget, so it says what the app does now, in the language the app is in now. */
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, DictationWidgetProvider::class.java))

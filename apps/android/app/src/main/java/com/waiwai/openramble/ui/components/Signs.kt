@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.Notice
@@ -154,82 +156,48 @@ fun NoticeCapsule(
     actionLabel: String? = null,
 ) {
     val palette = BauspielPaletteCurrent
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val sign = when (notice) {
+        Notice.Copied -> BauspielSign.DONE
+        Notice.MicrophoneDenied, is Notice.Error -> BauspielSign.NEEDS_YOU
+        Notice.DiscardUndo, is Notice.Message -> null
+    }
+    val text = when (notice) {
+        Notice.Copied -> labelResource(R.string.action_copied)
+        Notice.DiscardUndo -> labelResource(R.string.notice_discarded)
+        Notice.MicrophoneDenied -> labelResource(R.string.notice_microphone_off)
+        is Notice.Message -> notice.text
+        is Notice.Error -> notice.text
+    }
+    Beside(
+        gap = 12.dp,
         modifier = modifier
+            .widthIn(max = PAGE_WIDTH)
             .defaultMinSize(minHeight = Bauspiel.Size.target)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .clip(RoundedCornerShape(Bauspiel.Size.capsuleRadius))
             .background(palette.ink)
             .clickable(onClick = onDismiss)
             .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        when (notice) {
-            Notice.Copied -> {
-                SignView(BauspielSign.DONE, size = 16.dp, tint = palette.onInk)
+        words = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (sign != null) SignView(sign, size = 16.dp, tint = palette.onInk)
+                Text(text = text, style = Bauspiel.Typography.labelCompact.textStyle(), color = palette.onInk)
+            }
+        },
+        other = {
+            if (onAction != null && actionLabel != null) {
                 Text(
-                    text = labelResource(R.string.action_copied),
+                    text = labelCase(actionLabel),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
-                    color = palette.onInk,
+                    color = palette.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(palette.page)
+                        .clickable(role = Role.Button, onClick = onAction)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
-            Notice.DiscardUndo -> {
-                Text(
-                    text = labelResource(R.string.notice_discarded),
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = Bauspiel.Typography.labelCompact.textStyle(),
-                    color = palette.onInk,
-                )
-                if (onAction != null && actionLabel != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = labelCase(actionLabel),
-                        style = Bauspiel.Typography.labelCompact.textStyle(),
-                        color = palette.ink,
-                        modifier = Modifier
-                            .background(palette.page, CircleShape)
-                            .clickable(onClick = onAction)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    )
-                }
-            }
-            Notice.MicrophoneDenied -> {
-                SignView(BauspielSign.NEEDS_YOU, size = 16.dp, tint = palette.onInk)
-                Text(
-                    text = labelResource(R.string.notice_microphone_off),
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = Bauspiel.Typography.labelCompact.textStyle(),
-                    color = palette.onInk,
-                )
-                if (onAction != null && actionLabel != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = labelCase(actionLabel),
-                        style = Bauspiel.Typography.labelCompact.textStyle(),
-                        color = palette.ink,
-                        modifier = Modifier
-                            .background(palette.page, CircleShape)
-                            .clickable(onClick = onAction)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    )
-                }
-            }
-            is Notice.Message -> {
-                Text(
-                    text = notice.text,
-                    style = Bauspiel.Typography.labelCompact.textStyle(),
-                    color = palette.onInk,
-                )
-            }
-            is Notice.Error -> {
-                SignView(BauspielSign.NEEDS_YOU, size = 16.dp, tint = palette.onInk)
-                Text(
-                    text = notice.text,
-                    style = Bauspiel.Typography.labelCompact.textStyle(),
-                    color = palette.onInk,
-                )
-            }
-        }
-    }
+        },
+    )
 }

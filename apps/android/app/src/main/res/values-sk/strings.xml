@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">V tomto súbore nie je žiadny zvuk.</string>
     <string name="failure_file_not_on_phone">Otvoriť sa dajú len súbory uložené v tomto telefóne.</string>
     <string name="failure_file_unreadable">Tento súbor sa v Ramble nepodarilo otvoriť.</string>
+    <string name="failure_no_space">V tomto telefóne nie je dosť voľného miesta.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofón je vypnutý</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Najprv stiahnite rečový model a potom otvorte súbor.</string>
     <string name="notice_model_not_opened">Rečový model sa nepodarilo otvoriť.</string>
     <string name="notice_microphone_failed">Mikrofón sa nepodarilo zapnúť.</string>
+    <string name="notice_microphone_stopped">Mikrofón sa vypol. Ramble zapíše, čo počul.</string>
+    <string name="notice_words_in_ramble">Slová čakajú v Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Rečový model sa stiahne len raz a zostane v tomto telefóne.</string>
@@ -201,7 +204,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock sa vypne, kým Ramble znova nenaučíte svoj hlas.</string>
     <string name="settings_block_screenshots">Blokovať snímky obrazovky</string>
     <string name="settings_block_screenshots_note">Tiež skryje Ramble z náhľadu nedávnych aplikácií.</string>
-    <string name="notice_discarded">Zahodené · Späť</string>
+    <string name="notice_discarded">Zahodené</string>
     <string name="stage_headline">Ťuknite a hovorte.</string>
     <string name="stage_tap_to_finish">Klepnutím ukončíte</string>
     <string name="stage_everyone">Všetci tu</string>

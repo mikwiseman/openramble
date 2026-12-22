@@ -131,12 +131,15 @@ class RambleStatsStore(private val file: File) {
     fun recordTake(words: Long, speakingSeconds: Double, day: LocalDate = LocalDate.now()) {
         val next = _stats.value.with(words, speakingSeconds, day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth)
         _stats.value = next
-        file.parentFile?.mkdirs()
-        val fresh = File(file.parentFile, "${file.name}.tmp")
-        fresh.writeText(json.encodeToString(next))
-        if (!fresh.renameTo(file)) {
-            fresh.copyTo(file, overwrite = true)
-            fresh.delete()
+        // Numbers are not worth a lost dictation: with a full disk the next take writes them down.
+        runCatching {
+            file.parentFile?.mkdirs()
+            val fresh = File(file.parentFile, "${file.name}.tmp")
+            fresh.writeText(json.encodeToString(next))
+            if (!fresh.renameTo(file)) {
+                fresh.copyTo(file, overwrite = true)
+                fresh.delete()
+            }
         }
     }
 

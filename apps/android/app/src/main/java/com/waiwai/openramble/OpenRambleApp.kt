@@ -16,6 +16,7 @@ import com.waiwai.openramble.model.RambleStatsStore
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
+import com.waiwai.openramble.system.DictationWidgetProvider
 import com.waiwai.openramble.system.Nearby
 import com.waiwai.openramble.system.SystemBonjour
 import kotlinx.coroutines.CoroutineScope
@@ -25,16 +26,18 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.concurrent.Executors
 
 class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = AppSettings(app)
     val engine = SpeechEngine()
-    val takeStore = TakeStore(File(app.filesDir, "takes"))
+    val takeStore = TakeStore(File(app.filesDir, "takes"), Executors.newSingleThreadExecutor())
     val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
     lateinit var dictation: DictationController
         private set
@@ -94,7 +97,13 @@ class AppContainer(app: Application) {
             previousManifests = previousManifests,
         )
         startup = scope.launch { modelSetup.refresh() }
+        dictation.opening = startup
         scope.launch { statsStore.stats.drop(1).collect { devices.touched() } }
+        scope.launch {
+            combine(dictation.ui, settings.state, dictation.voiceLockProfile) { ui, chosen, voice ->
+                Triple(ui.isRecording, chosen.voiceLockEnabled, voice?.isReady)
+            }.distinctUntilChanged().collect { DictationWidgetProvider.refresh(app) }
+        }
     }
 
     fun importAudioUri(uri: Uri) {

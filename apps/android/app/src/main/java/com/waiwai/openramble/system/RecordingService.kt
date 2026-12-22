@@ -17,6 +17,34 @@ import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
 
 /**
+ * Android ends the app when a foreground service is stopped before it has shown its notification,
+ * as a quick second tap would do. Such a service shows it first and then stops itself.
+ */
+internal class ServiceState {
+    private var wanted = false
+    private var shown = false
+
+    @Synchronized
+    fun start() {
+        wanted = true
+    }
+
+    /** Whether the service can be stopped now. */
+    @Synchronized
+    fun stop(): Boolean {
+        wanted = false
+        return shown.also { shown = false }
+    }
+
+    /** The notification is there. Whether the service is still wanted. */
+    @Synchronized
+    fun shown(): Boolean {
+        shown = wanted
+        return wanted
+    }
+}
+
+/**
  * Holds a microphone foreground notification while OpenRamble is listening, so
  * recording continues reliably when switching apps or locking the phone.
  */
@@ -39,7 +67,9 @@ class RecordingService : Service() {
                 } else {
                     0
                 }
-                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+                // Without the notification the recording goes on for as long as Android lets it.
+                runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }
+                if (!state.shown()) stopSelf()
             }
         }
         return START_NOT_STICKY
@@ -102,11 +132,14 @@ class RecordingService : Service() {
 
         fun start(context: Context) {
             val intent = Intent(context, RecordingService::class.java).setAction(ACTION_START)
+            state.start()
             runCatching { context.startForegroundService(intent) }
         }
 
         fun stop(context: Context) {
-            runCatching { context.stopService(Intent(context, RecordingService::class.java)) }
+            if (state.stop()) runCatching { context.stopService(Intent(context, RecordingService::class.java)) }
         }
+
+        private val state = ServiceState()
     }
 }

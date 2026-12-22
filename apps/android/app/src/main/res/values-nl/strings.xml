@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Er zit geen geluid in dit bestand.</string>
     <string name="failure_file_not_on_phone">Alleen bestanden die op deze telefoon staan, kunnen worden geopend.</string>
     <string name="failure_file_unreadable">Dit bestand kon niet worden geopend in Ramble.</string>
+    <string name="failure_no_space">Er is niet genoeg vrije ruimte op deze telefoon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Microfoon staat uit</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Download eerst het spraakmodel en open daarna het bestand.</string>
     <string name="notice_model_not_opened">Het spraakmodel kon niet worden geopend.</string>
     <string name="notice_microphone_failed">De microfoon kon niet worden gestart.</string>
+    <string name="notice_microphone_stopped">De microfoon is gestopt. Ramble schrijft op wat het heeft gehoord.</string>
+    <string name="notice_words_in_ramble">De woorden staan klaar in Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Het spraakmodel wordt één keer gedownload en blijft op deze telefoon.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock gaat uit totdat je Ramble je stem opnieuw leert.</string>
     <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
     <string name="settings_block_screenshots_note">Houdt Ramble ook uit het overzicht met recente apps.</string>
-    <string name="notice_discarded">Verwijderd · Ongedaan maken</string>
+    <string name="notice_discarded">Verwijderd</string>
     <string name="stage_headline">Tik en spreek.</string>
     <string name="stage_tap_to_finish">Tik om te stoppen</string>
     <string name="stage_everyone">Iedereen hier</string>

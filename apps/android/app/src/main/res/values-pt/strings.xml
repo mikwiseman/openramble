@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Este arquivo não tem som.</string>
     <string name="failure_file_not_on_phone">Só é possível abrir arquivos salvos neste celular.</string>
     <string name="failure_file_unreadable">Não foi possível abrir este arquivo no Ramble.</string>
+    <string name="failure_no_space">Não há espaço livre suficiente neste celular.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Microfone desativado</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Primeiro baixe o modelo de fala e depois abra o arquivo.</string>
     <string name="notice_model_not_opened">Não foi possível abrir o modelo de fala.</string>
     <string name="notice_microphone_failed">Não foi possível ativar o microfone.</string>
+    <string name="notice_microphone_stopped">O microfone parou. O Ramble escreve o que ouviu.</string>
+    <string name="notice_words_in_ramble">As palavras estão no Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">O modelo de fala é baixado uma vez e fica neste celular.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">O Voice Lock desativa-se até voltar a ensinar a sua voz ao Ramble.</string>
     <string name="settings_block_screenshots">Bloquear capturas de tela</string>
     <string name="settings_block_screenshots_note">Também mantém o Ramble fora da pré-visualização de apps recentes.</string>
-    <string name="notice_discarded">Descartado · Anular</string>
+    <string name="notice_discarded">Descartado</string>
     <string name="stage_headline">Toque e fale.</string>
     <string name="stage_tap_to_finish">Toque para terminar</string>
     <string name="stage_everyone">Todos aqui</string>
