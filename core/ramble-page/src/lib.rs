@@ -383,7 +383,13 @@ fn script() -> String {
         .filter(|line| !line.starts_with("import "))
         .flat_map(|line| [line, "\n"])
         .collect();
-    format!("{REEDS}\n{field}\n{SCRIPT}")
+    unix(&format!("{REEDS}\n{field}\n{SCRIPT}"))
+}
+
+/// A browser reads every line ending as a line feed before it checks the hash
+/// of a block, and Git on Windows can write these files with two characters.
+fn unix(block: &str) -> String {
+    block.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 fn style() -> String {
@@ -393,7 +399,8 @@ fn style() -> String {
             STANDARD.encode(font)
         )
     };
-    format!("{}{}{STYLE}", face(400, REGULAR), face(500, MEDIUM))
+    let style = format!("{}{}{STYLE}", face(400, REGULAR), face(500, MEDIUM));
+    unix(&style)
 }
 
 /// How a content policy names one block it allows.

@@ -1,0 +1,19 @@
+# The same bytes on every system: files are built into the apps, and a page
+# names the hash of what is in it.
+* text=auto eol=lf
+
+# Recorded data, and a script that Windows reads only with its own line
+# endings: as they are, never converted.
+research/** -text
+*.bat -text
+
+*.bloom binary
+*.gz binary
+*.ico binary
+*.jar binary
+*.jpg binary
+*.png binary
+*.ramblepack binary
+*.ttf binary
+*.wav binary
+*.woff2 binary
