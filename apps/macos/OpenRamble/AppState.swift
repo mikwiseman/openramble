@@ -2447,7 +2447,7 @@ public final class AppState: ObservableObject {
                 // The panel shows a lock: the key is up and the microphone is
                 // still live, which is otherwise indistinguishable from holding.
                 (self?.overlay as? any HandsFreePresenting)?
-                    .setHandsFree(finishKey: active ? self?.hotkey.title : nil)
+                    .setHandsFree(finishKey: active ? self?.hotkey.titleInSentence : nil)
             }
             controller.onTranscriptionStall = { [weak self] in
                 // Recognition blew its deadline: the engine is presumed wedged

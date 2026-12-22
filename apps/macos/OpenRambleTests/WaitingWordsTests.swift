@@ -130,6 +130,10 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(copiedNoField.copiedDetail, "Нет поля ввода")
         XCTAssertEqual(copiedNoField.reason(key: "Правый ⌘"), "Скопировано. Здесь нет поля ввода. Нажмите ⌘V.")
         XCTAssertEqual(DictationHotkey.rightCommand.shortTitle, "Правый ⌘")
+        XCTAssertEqual(DictationHotkey.rightCommand.titleInSentence, "правый Command")
+        L10n.shared.language = .german
+        XCTAssertEqual(DictationHotkey.rightCommand.titleInSentence, "Command rechts", "the key keeps its capital")
+        L10n.shared.language = .russian
         XCTAssertEqual(
             TakeOutcome.kept(chord: "⌃⌘V").message,
             "Сохранено в Истории. ⌃⌘V вставит."

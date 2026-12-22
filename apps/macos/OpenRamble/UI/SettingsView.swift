@@ -242,7 +242,7 @@ private struct GeneralSettings: View {
                 attention(warning)
                     .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
             } else {
-                Text(L10n.tr("Press %@ twice for hands-free.", state.hotkey.title))
+                Text(L10n.tr("Press %@ twice for hands-free.", state.hotkey.titleInSentence))
                     .font(.detail)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)

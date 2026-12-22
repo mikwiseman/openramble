@@ -1028,7 +1028,6 @@ struct OverlayView: View {
                         Text(detail)
                             .bauspiel(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.secondary)
-                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

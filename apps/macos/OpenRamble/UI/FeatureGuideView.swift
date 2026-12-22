@@ -205,14 +205,14 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "hand.tap",
                     title: L10n.tr("Hold to talk"),
-                    detail: L10n.tr("Hold %@, speak, and let go. Your words land at the cursor in any app that accepts text.", state.hotkey.title),
+                    detail: L10n.tr("Hold %@, speak, and let go. Your words land at the cursor in any app that accepts text.", state.hotkey.titleInSentence),
                     badge: state.hotkey.shortTitle
                 )
                 BlockDivider(inset: BlockDivider.words)
                 GuideFeatureRow(
                     symbol: "lock.open",
                     title: L10n.tr("Hands-free mode"),
-                    detail: L10n.tr("Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause.", state.hotkey.title),
+                    detail: L10n.tr("Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause.", state.hotkey.titleInSentence),
                     badge: "\(state.hotkey.shortTitle) ×2"
                 )
                 BlockDivider(inset: BlockDivider.words)
