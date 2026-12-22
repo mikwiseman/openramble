@@ -398,6 +398,9 @@ struct RecordingsWindow: View {
             if !selection.isSubset(of: available) {
                 player.unload()
                 self.selection = selection.intersection(available)
+                // A search shows its first find beside the list, the closest
+                // one when nothing holds the exact words.
+                if selection.isEmpty, !isHistoryCovered, let first = listed.first { selection = [first] }
             }
         }
     }

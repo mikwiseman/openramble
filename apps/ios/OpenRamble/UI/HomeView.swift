@@ -313,7 +313,16 @@ struct HomeView: View {
                             .listRowSeparator(.hidden)
                     }
                     ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
+                        // The day is a row of its own: a pinned heading would
+                        // lie over the words that scroll under it.
                         Section {
+                            Text(TakeList.title(for: group.day))
+                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .accessibilityAddTraits(.isHeader)
+                                .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
@@ -321,12 +330,6 @@ struct HomeView: View {
                                     .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
                                     .listRowSeparator(.hidden)
                             }
-                        } header: {
-                            Text(TakeList.title(for: group.day))
-                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .textCase(nil)
-                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                 }
@@ -621,16 +624,29 @@ enum TakeList {
         takes.filter(\.hasFlags)
     }
 
-    /// Use the locale’s own capitalization for weekday and month names.
-    nonisolated static func title(for day: Date, calendar: Calendar = .current, now: Date = .now) -> String {
+    /// A heading starts with a capital, "Воскресенье, 20 декабря", also where
+    /// weekdays are written small inside a sentence.
+    nonisolated static func title(
+        for day: Date, calendar: Calendar = .current, now: Date = .now, locale: Locale = .current
+    ) -> String {
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
-        return day.formatted(sameYear
-            ? .dateTime.weekday(.wide).day().month(.wide)
-            : .dateTime.day().month(.wide).year())
+        return day.formatted((sameYear
+            ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+            : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
     }
 }
+
+extension Date.FormatStyle {
+    /// For a date that stands first, with nothing before it.
+    var startingALine: Self {
+        var style = self
+        style.capitalizationContext = .beginningOfSentence
+        return style
+    }
+}
+
 /// What a search found: each take around the first place the words are, the
 /// found words on an ink block. Every take that holds all of them, newest
 /// first; then those that come close. From the top, because the keyboard has
