@@ -117,6 +117,10 @@ impl Nearby {
             said: Mutex::default(),
         };
         this.answer(door);
+        #[cfg(test)]
+        if !wire::ON_AIR.load(Ordering::Relaxed) {
+            return Ok(this);
+        }
         this.look()?;
         Ok(this)
     }
@@ -160,13 +164,19 @@ impl Nearby {
                         if name == me {
                             continue;
                         }
-                        let near = found
+                        let near: Vec<_> = found
                             .addresses
                             .iter()
                             .map(|address| address.to_ip_addr())
                             .filter(|address| is_local(*address))
                             .map(|address| SocketAddr::new(address, found.port))
                             .collect();
+                        // Bonjour may name a device before it knows where that
+                        // one is, and once more when it does. Until then a call
+                        // would come to nothing, and the next one is a minute away.
+                        if near.is_empty() {
+                            continue;
+                        }
                         hold(&addresses).insert(name.clone(), near);
                         let text = found.txt_properties.iter();
                         let text = text
@@ -189,7 +199,12 @@ impl Nearby {
     /// Says `text` to everybody on the local network.
     pub fn announce(&self, text: &BTreeMap<String, String>) -> Result<(), String> {
         #[cfg(test)]
-        hold(&self.said).clone_from(text);
+        {
+            hold(&self.said).clone_from(text);
+            if !wire::ON_AIR.load(Ordering::Relaxed) {
+                return Ok(());
+            }
+        }
         let text: Vec<(&str, &str)> = text.iter().map(|(key, said)| (&**key, &**said)).collect();
         let host = format!("{}.local.", self.name);
         let info = ServiceInfo::new(&service(), &self.name, &host, "", self.port, &text[..])
@@ -366,6 +381,12 @@ fn is_local(address: IpAddr) -> bool {
 #[cfg(test)]
 pub mod wire {
     use super::*;
+
+    /// Whether devices find each other over Bonjour, as they do outside of the
+    /// tests. A test says itself who finds whom and where, and Bonjour would
+    /// put another address in that place, or bring in the devices of a test
+    /// that runs beside it.
+    pub static ON_AIR: AtomicBool = AtomicBool::new(false);
 
     fn reach(port: u16) -> TcpStream {
         let here = SocketAddr::from((Ipv4Addr::LOCALHOST, port));

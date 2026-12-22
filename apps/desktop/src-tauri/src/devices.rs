@@ -322,7 +322,7 @@ impl Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::adapters::nearby::wire::{between, crowd};
+    use crate::adapters::nearby::wire::{between, crowd, ON_AIR};
     use crate::dictation::tests::dictation_keeping_history_in;
     use ramble_sync::Trouble;
     use std::time::Instant;
@@ -387,6 +387,12 @@ mod tests {
 
         fn port(&self) -> u16 {
             hold(&self.devices.nearby).as_ref().unwrap().port()
+        }
+
+        /// Calls the other one now, and not once a change has settled.
+        fn meets_at(&self, other: &Computer, port: u16) {
+            self.finds_at(other, port);
+            self.devices.tell(Event::Changed);
         }
 
         fn is_open(&self) -> bool {
@@ -644,7 +650,7 @@ mod tests {
                     }
                     Some(frame)
                 });
-                lap.finds_at(&desk, port);
+                lap.meets_at(&desk, port);
                 let wait = Duration::from_secs(5);
                 while !told.recv_timeout(wait).expect("the frame comes by") {}
                 heard += 1;
@@ -653,7 +659,7 @@ mod tests {
                 for one in [&desk, &lap] {
                     assert!(one.dictionary().iter().all(|word| all.contains(word)));
                 }
-                lap.finds(&desk);
+                lap.meets_at(&desk, desk.port());
                 until("the next meeting makes up for it", || {
                     desk.dictionary() == all && lap.dictionary() == all
                 });
@@ -758,6 +764,7 @@ mod tests {
     #[test]
     #[ignore]
     fn two_computers_find_each_other_over_bonjour() {
+        ON_AIR.store(true, Ordering::Relaxed);
         let (desk, lap) = (Computer::new("desk-air"), Computer::new("lap-air"));
         desk.writes(&[("anna", "Anna")]);
         desk.is_adding();
