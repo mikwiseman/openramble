@@ -1449,11 +1449,9 @@
 "Email" = "Письмо";
 "Post" = "Пост";
 "Shorten" = "Короче";
-"Rewrite this dictation" = "Переписать эту диктовку";
 "Translation (%@)" = "Перевод (%@)";
 "Add to this dictation by speaking" = "Договорить эту диктовку голосом";
 "Translate" = "Перевести";
-"Translate on this Mac" = "Перевести на этом Mac";
 "Whisper" = "Шёпот";
 "Restore an unfinished dictation" = "Восстановить незавершённую диктовку";
 "Continue the last dictation" = "Продолжить последнюю диктовку";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Не удалось сохранить файл";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Подключите ИИ-приложение ниже. Затем попросите его найти то, что вы говорили, выучить ваши имена и названия или опубликовать запись страницей. Без вашей просьбы ничего не публикуется.";
 "Similar" = "Похожие";
+"Shape" = "Оформить";
+"Couldn’t shape this dictation. Your words are unchanged." = "Не удалось оформить эту диктовку. Ваши слова не изменились.";

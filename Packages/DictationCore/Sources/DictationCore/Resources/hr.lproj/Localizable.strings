@@ -1449,11 +1449,9 @@
 "Email" = "E-mail";
 "Post" = "Objava";
 "Shorten" = "Skrati";
-"Rewrite this dictation" = "Preoblikuj ovaj diktat";
 "Translation (%@)" = "Prijevod (%@)";
 "Add to this dictation by speaking" = "Dopuni ovaj diktat govorom";
 "Translate" = "Prevedi";
-"Translate on this Mac" = "Prevedi na ovom Macu";
 "Whisper" = "Šapat";
 "Restore an unfinished dictation" = "Vrati nedovršeni diktat";
 "Continue the last dictation" = "Nastavi posljednji diktat";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Datoteku nije bilo moguće spremiti";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Povežite AI aplikaciju u nastavku. Zatim je zamolite da pronađe nešto što ste rekli, nauči imena koja koristite ili objavi snimku kao stranicu. Ništa se ne objavljuje ako to ne zatražite.";
 "Similar" = "Slično";
+"Shape" = "Oblikuj";
+"Couldn’t shape this dictation. Your words are unchanged." = "Ovaj diktat nije bilo moguće oblikovati. Vaše riječi nisu promijenjene.";

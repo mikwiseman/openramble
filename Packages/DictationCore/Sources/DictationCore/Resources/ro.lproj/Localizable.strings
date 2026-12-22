@@ -1449,11 +1449,9 @@
 "Email" = "E-mail";
 "Post" = "Postare";
 "Shorten" = "Scurtați";
-"Rewrite this dictation" = "Reformulați această dictare";
 "Translation (%@)" = "Traducere (%@)";
 "Add to this dictation by speaking" = "Completați această dictare vorbind";
 "Translate" = "Traduceți";
-"Translate on this Mac" = "Traduceți pe acest Mac";
 "Whisper" = "Șoaptă";
 "Restore an unfinished dictation" = "Restaurați o dictare neterminată";
 "Continue the last dictation" = "Continuați ultima dictare";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Fișierul nu a putut fi salvat";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Conectați mai jos aplicația IA. Apoi cereți-i să găsească ceva ce ați spus, să învețe numele pe care le folosiți sau să publice o înregistrare ca pagină. Nimic nu se publică dacă nu cereți.";
 "Similar" = "Asemănătoare";
+"Shape" = "Transformă";
+"Couldn’t shape this dictation. Your words are unchanged." = "Această dictare nu a putut fi transformată. Cuvintele dvs. au rămas neschimbate.";

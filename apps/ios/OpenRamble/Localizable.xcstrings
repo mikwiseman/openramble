@@ -14319,6 +14319,160 @@
         }
       }
     },
+    "Couldn’t shape this dictation. Your words are unchanged.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диктовката не можа да бъде оформена. Думите ви са непроменени."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toto diktování se nepodařilo přetvořit. Vaše slova zůstala beze změny."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke omforme denne diktering. Dine ord er uændrede."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Diktat konnte nicht umgeformt werden. Deine Worte sind unverändert."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν ήταν δυνατή η μορφοποίηση αυτής της υπαγόρευσης. Τα λόγια σας δεν άλλαξαν."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo dar forma a este dictado. Tus palabras no han cambiado."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seda dikteeringut ei saanud ümber vormida. Teie sõnad jäid muutmata."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tätä sanelua ei voitu muotoilla. Sanasi ovat ennallaan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de mettre en forme cette dictée. Vos mots sont inchangés."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן היה לעצב את ההכתבה הזו. המילים שלך לא השתנו."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj diktat nije bilo moguće oblikovati. Vaše riječi nisu promijenjene."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ezt a diktálást nem sikerült átalakítani. A szavai változatlanok."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile dare forma a questa dettatura. Le tue parole sono invariate."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepavyko pertvarkyti šio diktavimo. Jūsų žodžiai nepakeisti."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neizdevās pārveidot šo diktējumu. Jūsu vārdi nav mainīti."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma stajniex nagħtu forma lil din id-dettatura. Kliemek ma nbidilx."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kon dit dictaat niet omvormen. Je woorden zijn ongewijzigd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przekształcić tego dyktowania. Twoje słowa pozostały bez zmian."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível dar forma a este ditado. Suas palavras não mudaram."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Această dictare nu a putut fi transformată. Cuvintele dvs. au rămas neschimbate."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось оформить эту диктовку. Ваши слова не изменились."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toto diktovanie sa nepodarilo pretvoriť. Vaše slová zostali nezmenené."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tega nareka ni bilo mogoče preoblikovati. Vaše besede so nespremenjene."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte omforma den här dikteringen. Dina ord är oförändrade."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося оформити цю диктовку. Ваші слова не змінилися."
+          }
+        }
+      }
+    },
     "Couldn’t write this dictation": {
       "localizations": {
         "bg": {
@@ -21453,160 +21607,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Експортувати всі диктовки"
-          }
-        }
-      }
-    },
-    "Export as Markdown": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Експортиране като Markdown"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportovat jako Markdown"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eksporter som Markdown"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Als Markdown exportieren"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Εξαγωγή ως Markdown"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportar como Markdown"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ekspordi Markdownina"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vie Markdownina"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exporter en Markdown"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ייצוא כ-Markdown"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Izvezi kao Markdown"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportálás Markdownként"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esporta come Markdown"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eksportuoti kaip „Markdown“"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eksportēt kā Markdown"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esporta bħala Markdown"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exporteren als Markdown"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eksportuj jako Markdown"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportar como Markdown"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportă ca Markdown"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Экспортировать в Markdown"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportovať ako Markdown"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Izvozi kot Markdown"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportera som Markdown"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Експортувати в Markdown"
           }
         }
       }
@@ -34335,160 +34335,6 @@
         }
       }
     },
-    "On iOS 26 with Apple Intelligence, open a dictation and choose Reword to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На iOS 26 с Apple Intelligence отворете диктовка и изберете „Пренаписване“, за да изчистите текста, да го превърнете в списък, да напишете кратък имейл, да го преведете или да го обобщите в решения и задачи."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V iOS 26 s Apple Intelligence otevřete diktování a zvolte „Přepsat“. Text tak vyčistíte, převedete na odrážky, napíšete z něj krátký e-mail, přeložíte ho nebo ho shrnete do rozhodnutí a úkolů."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "På iOS 26 med Apple Intelligence kan du åbne en diktering og vælge Omskriv for at rydde op, lave punkter, skrive udkast til en kort mail, oversætte eller opsummere i beslutninger og opgaver."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffne unter iOS 26 mit Apple Intelligence ein Diktat und wähle „Umschreiben“, um den Text zu bereinigen, eine Liste daraus zu machen, eine kurze E-Mail zu entwerfen, ihn zu übersetzen oder ihn zu Entscheidungen und Aufgaben zusammenzufassen."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Σε iOS 26 με Apple Intelligence, ανοίξτε μια υπαγόρευση και επιλέξτε «Επανασυγγραφή» για να την καθαρίσετε, να τη μετατρέψετε σε κουκκίδες, να γράψετε ένα σύντομο email, να τη μεταφράσετε ή να τη συνοψίσετε σε αποφάσεις και εργασίες."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En iOS 26 con Apple Intelligence, abre un dictado y elige «Reescribir» para pulirlo, convertirlo en una lista, redactar un correo breve, traducirlo o resumirlo en decisiones y tareas."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kui teil on iOS 26 ja Apple Intelligence, avage dikteerimine ja valige „Kirjuta ümber“, et tekst korrastada, teha sellest täpploend, koostada lühike e-kiri, tõlkida või võtta see kokku otsuste ja ülesannetena."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kun iOS 26:ssa on Apple Intelligence, avaa sanelu ja valitse Muotoile uudelleen. Voit siistiä tekstin, tehdä siitä luettelon, luonnostella lyhyen sähköpostin, kääntää sen tai koota siitä päätökset ja tehtävät."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur iOS 26 avec Apple Intelligence, ouvrez une dictée et choisissez Réécrire pour la mettre au propre, en faire une liste à puces, rédiger un court e-mail, la traduire ou la résumer en décisions et actions à mener."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ב-iOS 26 עם Apple Intelligence, פותחים הכתבה ובוחרים ״שכתוב״ כדי לנקות, להפוך לתבליטים, לנסח מייל קצר, לתרגם או לסכם להחלטות ולמשימות."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Na iOS-u 26 s Apple Intelligence otvorite diktat i odaberite „Prepravi” da biste ga počistili, pretvorili u natuknice ili kratki e-mail, preveli ili saželi u odluke i zadatke."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS 26 rendszeren, az Apple Intelligence funkcióval nyisson meg egy diktálást, és válassza az „Átfogalmazás” menüt: letisztázhatja a szöveget, felsorolássá alakíthatja, rövid e-mailt fogalmazhat belőle, lefordíthatja, vagy döntésekbe és teendőkbe foglalhatja össze."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Su iOS 26 con Apple Intelligence, apri una dettatura e scegli Riscrivi per ripulirla, trasformarla in un elenco puntato, preparare una breve email, tradurla o riassumerla in decisioni e cose da fare."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jei turite iOS 26 su Apple Intelligence, atidarykite diktavimą ir pasirinkite „Perrašyti“: galėsite sutvarkyti tekstą, paversti jį sąrašu, parengti trumpą laišką, išversti arba apibendrinti į sprendimus ir užduotis."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ierīcē ar iOS 26 un Apple Intelligence atveriet diktātu un izvēlieties „Pārrakstīt”, lai to sakārtotu, pārvērstu aizzīmju sarakstā, uzrakstītu īsu e-pastu, pārtulkotu vai apkopotu lēmumos un uzdevumos."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuq iOS 26 b'Apple Intelligence, iftaħ dettatura u agħżel “Ikteb mill-ġdid” biex tnaddaf it-test, tagħmlu f'punti, tikteb email qasir, tittraduċi, jew tagħmel sommarju b'deċiżjonijiet u kompiti."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open op iOS 26 met Apple Intelligence een dictaat en kies “Herschrijf” om de tekst op te schonen, er een opsomming van te maken, een korte e-mail op te stellen, hem te vertalen of hem samen te vatten in besluiten en actiepunten."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "W iOS 26 z Apple Intelligence otwórz dyktowanie i wybierz „Przeredaguj”, aby uporządkować tekst, zamienić go w punkty, napisać krótki e-mail, przetłumaczyć go albo podsumować jako decyzje i zadania."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No iOS 26 com Apple Intelligence, abra um ditado e escolha “Reescrever” para limpar o texto, transformá-lo em tópicos, rascunhar um e-mail curto, traduzir ou resumir em decisões e tarefas."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pe iOS 26 cu Apple Intelligence, deschideți o dictare și alegeți „Rescrieți” ca să curățați textul, să-l transformați într-o listă, să scrieți un e-mail scurt, să-l traduceți sau să-l rezumați în decizii și acțiuni de urmat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На iOS 26 с Apple Intelligence откройте запись и выберите «Переписать», чтобы очистить текст, сделать список, набросать короткое письмо, перевести или свести к решениям и задачам."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V iOS 26 s Apple Intelligence otvorte diktát a vyberte „Preformulovať“. Text tak vyčistíte, zmeníte na odrážky, pripravíte z neho krátky e-mail, preložíte ho alebo zhrniete do rozhodnutí a úloh."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V iOS 26 z Apple Intelligence odprite narek in izberite „Preoblikuj“, da ga očistite, spremenite v seznam, napišete osnutek kratkega e-sporočila, ga prevedete ali povzamete v odločitve in naloge."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Med Apple Intelligence i iOS 26 kan du öppna en diktering och välja ”Skriv om” för att snygga till texten, göra om den till en punktlista, skriva ett kort mejl, översätta eller sammanfatta den i beslut och saker att göra."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В iOS 26 з Apple Intelligence відкрийте диктування й виберіть «Переписати», щоб упорядкувати текст, перетворити його на список, написати чернетку короткого листа, перекласти чи підсумувати в рішення й завдання."
-          }
-        }
-      }
-    },
     "On. Following your voice on %@.": {
       "localizations": {
         "bg": {
@@ -43469,160 +43315,6 @@
         }
       }
     },
-    "Restore with one tap": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Връщане с едно докосване"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obnovení jedním klepnutím"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gendan med ét tryk"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit einem Tippen wiederherstellen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Επαναφορά με ένα πάτημα"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaura con un toque"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taastage ühe puudutusega"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palauta yhdellä napautuksella"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurer d’un simple toucher"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שחזור בהקשה אחת"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vratite jednim dodirom"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visszaállítás egy koppintással"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ripristina con un tocco"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atkurkite vienu palietimu"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atjaunošana ar vienu pieskārienu"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ġib lura b'għafsa waħda"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Met één tik terug"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przywróć jednym stuknięciem"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaure com um toque"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restabiliți cu o apăsare"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вернуть одним нажатием"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obnovenie jedným klepnutím"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obnovite z enim dotikom"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återställ med ett tryck"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Повернути одним натисканням"
-          }
-        }
-      }
-    },
     "Resume": {
       "localizations": {
         "bg": {
@@ -43777,160 +43469,6 @@
         }
       }
     },
-    "Reword": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Преформулирай"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přeformulovat"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omformuler"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umformulieren"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Αναδιατύπωση"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescribir"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sõnasta ümber"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muotoile uudelleen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformuler"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נסח מחדש"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikuj"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Átfogalmazás"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riformula"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Perfrazuoti"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pārformulēt"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erġa’ ikteb"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herformuleren"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przeredaguj"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescrever"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulează"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переформулировать"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preformulovať"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikuj"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omformulera"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переформулювати"
-          }
-        }
-      }
-    },
     "Reword a dictation": {
       "localizations": {
         "bg": {
@@ -44081,776 +43619,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Перепишіть диктування"
-          }
-        }
-      }
-    },
-    "Reword and Mac": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Редакция и Mac"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přepsání a Mac"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omskriv og Mac"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umschreiben/Mac"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ΤΝ και Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redactar y Mac"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ümbertöö ja Mac"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muotoilu ja Mac"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réécrire et Mac"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שכתוב ו-Mac"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prepravci i Mac"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MI és Mac"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riscrivi e Mac"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DI ir Mac"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pārrakstīt, Mac"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editjar u Mac"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bewerken en Mac"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redakcja i Mac"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescrita e Mac"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rescriere, Mac"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переписать и Mac"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Úpravy a Mac"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urejanje in Mac"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skriv om & Mac"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переписати, Mac"
-          }
-        }
-      }
-    },
-    "Reword or summarize any dictation": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пренапишете или обобщете всяка диктовка"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přepište nebo shrňte jakékoli diktování"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omskriv eller opsummer en diktering"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jedes Diktat umschreiben oder zusammenfassen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Επανασυγγραφή ή σύνοψη κάθε υπαγόρευσης"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescribe o resume cualquier dictado"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kirjutage ümber või võtke kokku mis tahes dikteerimine"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muotoile mikä tahansa sanelu uudelleen tai tee siitä yhteenveto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réécrire ou résumer une dictée"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שכתוב או סיכום של כל הכתבה"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prepravite ili sažmite bilo koji diktat"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bármely diktálás átfogalmazása vagy összefoglalása"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riscrivi o riassumi qualsiasi dettatura"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Perrašykite ar apibendrinkite bet kurį diktavimą"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pārrakstiet vai apkopojiet jebkuru diktātu"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ikteb mill-ġdid jew agħmel sommarju ta' kwalunkwe dettatura"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herschrijf of vat elk dictaat samen"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przeredaguj lub podsumuj dowolne dyktowanie"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescreva ou resuma qualquer ditado"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rescrieți sau rezumați orice dictare"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перепишите или кратко изложите любую запись"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preformulujte alebo zhrňte ktorýkoľvek diktát"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikujte ali povzemite kateri koli narek"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skriv om eller sammanfatta en diktering"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перепишіть чи підсумуйте диктування"
-          }
-        }
-      }
-    },
-    "Reworded": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Преформулирано"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přeformulováno"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omformuleret"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umformuliert"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Αναδιατυπωμένο"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulado"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ümber sõnastatud"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muotoiltu uudelleen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulé"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בניסוח אחר"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preformulirano"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Átfogalmazva"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riformulato"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Performuluota"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pārfrāzēts"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riformulat"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herschreven"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przeredagowane"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulado"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulat"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Другими словами"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preformulované"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikovano"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omformulerad"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Іншими словами"
-          }
-        }
-      }
-    },
-    "Reworded.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Преформулирано."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přeformulováno."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omformuleret."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umformuliert."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Αναδιατυπώθηκε."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescrito."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ümber sõnastatud."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uudelleenmuotoiltu."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulé."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נוסח מחדש."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikovano."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Átfogalmazva."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riformulato."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Perfrazuota."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pārformulēts."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Miktub mill-ġdid."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herformuleerd."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przeredagowano."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reescrito."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переформулировано."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preformulované."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikovano."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omformulerat."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переформульовано."
-          }
-        }
-      }
-    },
-    "Rewording runs strictly on this %@ with zero cloud requests, and you can restore your original spoken words with one tap.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пренаписването става само на този %@, без нито една заявка към облака, а изговорените ви думи могат да се върнат с едно докосване."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přepsání probíhá výhradně na tomto iPhonu bez jediného požadavku do cloudu a původní vyslovená slova vrátíte jedním klepnutím. (%@)"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omskrivninger sker udelukkende på denne %@ uden en eneste forespørgsel til skyen, og du kan gendanne dine oprindelige ord med ét tryk."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Umschreiben läuft ausschließlich auf diesem %@, ohne eine einzige Anfrage an die Cloud, und deine ursprünglichen Worte holst du mit einem Tippen zurück."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Η επανασυγγραφή γίνεται αποκλειστικά σε αυτό το %@, χωρίς κανένα αίτημα στο cloud, και μπορείτε να επαναφέρετε τα αρχικά σας λόγια με ένα πάτημα."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La reescritura se hace solo en este %@, sin ninguna petición a la nube, y puedes recuperar tus palabras originales con un toque."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ümberkirjutamine toimub ainult selles %@'is, ilma ühegi pilvepäringuta, ja algsed öeldud sõnad saab taastada ühe puudutusega."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uudelleenmuotoilu tapahtuu vain tällä %@lla ilman ainuttakaan pilvipyyntöä, ja alkuperäiset sanasi palautuvat yhdellä napautuksella."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les réécritures se font uniquement sur cet %@, sans aucune requête vers le cloud, et vous retrouvez vos paroles d’origine d’un simple toucher."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השכתוב נעשה רק ב-%@ זה, בלי אף בקשה לענן, ואפשר להחזיר את המילים המקוריות שאמרת בהקשה אחת."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prepravljanje radi isključivo na ovom %@, bez ijednog zahtjeva prema oblaku, a izvorne izgovorene riječi možete vratiti jednim dodirom."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Az átfogalmazás kizárólag ezen az %@ történik, egyetlen felhőkérés nélkül, és egy koppintással visszaállíthatja az eredetileg kimondott szavait."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le riscritture avvengono solo su questo %@, senza nessuna richiesta al cloud, e con un tocco puoi riavere le parole che hai detto."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Perrašoma tik šiame %@, be jokių užklausų į debesį, o pradinius pasakytus žodžius galite atkurti vienu palietimu."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pārrakstīšana notiek tikai šajā %@, bez neviena pieprasījuma mākonim, un sākotnējos teiktos vārdus var atjaunot ar vienu pieskārienu."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il-kitba mill-ġdid issir biss fuq dan l-%@, mingħajr l-ebda talba lill-cloud, u tista' ġġib lura l-kliem oriġinali li għidt b'għafsa waħda."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herschrijven gebeurt alleen op deze %@, zonder één verzoek naar de cloud, en met één tik krijg je je oorspronkelijke woorden terug."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redagowanie odbywa się wyłącznie na tym iPhonie, bez ani jednego zapytania do chmury, a oryginalne słowa przywrócisz jednym stuknięciem. (%@)"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A reescrita acontece só neste %@, sem nenhum acesso à nuvem, e você pode recuperar as palavras originais com um toque."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rescrierile rulează strict pe acest %@, fără nicio cerere către cloud, iar cuvintele rostite inițial pot fi restabilite cu o singură apăsare."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переписывание идёт только на этом %@ без единого запроса в облако, а исходные слова можно вернуть одним нажатием."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preformulovanie prebieha výhradne v tomto %@ bez jedinej požiadavky do cloudu a pôvodné vyslovené slová obnovíte jedným klepnutím."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preoblikovanje poteka samo na tem iPhonu, brez ene same zahteve v oblak, izvirne izgovorjene besede pa lahko obnovite z enim dotikom. (%@)"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omskrivningar sker bara på den här %@n, utan en enda förfrågan till molnet, och du får tillbaka dina ursprungliga ord med ett tryck."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переписування відбувається лише на цьому %@, без жодного запиту до хмари, а початкові сказані слова можна повернути одним натисканням."
           }
         }
       }
@@ -47943,6 +46711,314 @@
           "stringUnit": {
             "state": "translated",
             "value": "Параметри"
+          }
+        }
+      }
+    },
+    "Shape": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформи"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetvořit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omform"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umformen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μορφοποίηση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar forma"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vormi ümber"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muotoile"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre en forme"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עיצוב"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblikuj"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Átalakítás"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai forma"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pertvarkyti"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pārveidot"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agħti forma"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omvormen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przekształć"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar forma"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformă"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформить"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pretvoriť"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preoblikuj"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omforma"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформити"
+          }
+        }
+      }
+    },
+    "Shape any dictation": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформете всяка диктовка"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetvořte jakékoli diktování"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omform enhver diktering"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forme jedes Diktat um"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μορφοποιήστε οποιαδήποτε υπαγόρευση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da forma a cualquier dictado"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vormige ümber mis tahes dikteering"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muotoile mikä tahansa sanelu"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez en forme n’importe quelle dictée"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לעצב כל הכתבה"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblikujte bilo koji diktat"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alakítson át bármilyen diktálást"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai forma a qualsiasi dettatura"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pertvarkykite bet kurį diktavimą"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pārveidojiet jebkuru diktējumu"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agħti forma lil kull dettatura"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorm elk dictaat om"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przekształć dowolne dyktowanie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dê forma a qualquer ditado"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformați orice dictare"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформите любую диктовку"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pretvorte ľubovoľné diktovanie"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preoblikujte kateri koli narek"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omforma vilken diktering som helst"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформіть будь-яку диктовку"
           }
         }
       }
@@ -66102,6 +65178,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Спробуйте сказати"
+          }
+        }
+      }
+    },
+    "Turn a dictation into a list, tasks, an email or another language on this %@. Your own words are one tap away.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Превърнете диктовка в списък, задачи, имейл или превод на този %@. Първоначалните ви думи се връщат с едно докосване."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z diktování uděláte seznam, úkoly, e-mail nebo překlad přímo v tomto zařízení (%@). K původním slovům se vrátíte jedním klepnutím."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gør en diktering til en liste, opgaver, en mail eller en oversættelse på denne %@. Dine oprindelige ord er kun ét tryk væk."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mach aus einem Diktat eine Liste, Aufgaben, eine E-Mail oder eine Übersetzung, direkt auf diesem %@. Deine ursprünglichen Worte holst du mit einem Tippen zurück."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μετατρέψτε μια υπαγόρευση σε λίστα, εργασίες, email ή άλλη γλώσσα σε αυτό το %@. Τα αρχικά σας λόγια επιστρέφουν με ένα πάτημα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convierte un dictado en una lista, tareas, un correo o una traducción en este %@. Tus palabras originales vuelven con un toque."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tehke dikteerimisest selles %@'is loend, ülesanded, e-kiri või tõlge. Algsed sõnad saab taastada ühe puudutusega."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muuta sanelu tällä %@lla luetteloksi, tehtäviksi, sähköpostiksi tai toiselle kielelle. Alkuperäiset sanasi palautuvat yhdellä napautuksella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformez une dictée en liste, en tâches ou en e-mail, ou traduisez-la, sur cet %@. Vos mots d’origine reviennent d’un simple toucher."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להפוך הכתבה לרשימה, למשימות, למייל או לשפה אחרת ב-%@ זה. המילים המקוריות שלך חוזרות בהקשה אחת."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pretvorite diktat u popis, zadatke, e-mail ili prijevod na ovom %@. Izvorne riječi vraćate jednim dodirom."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A diktálásból lista, teendők, e-mail vagy más nyelvű szöveg lehet ezen az %@-on. Az eredeti szavait egy koppintással visszakapja."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trasforma una dettatura in un elenco, attività o un'email, oppure traducila, su questo %@. Le parole originali tornano con un tocco."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paverskite diktavimą sąrašu, užduotimis, laišku ar vertimu šiame %@. Pradinius žodžius atkursite vienu palietimu."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pārvērtiet diktātu sarakstā, uzdevumos vai e-pastā, vai pārtulkojiet to šajā %@. Sākotnējos vārdus var atjaunot ar vienu pieskārienu."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ibdel dettatura f'lista, f'kompiti, f'email jew f'lingwa oħra fuq dan l-%@. Il-kliem oriġinali tiegħek jerġa' lura b'għafsa waħda."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak van een dictaat een lijst, taken, een e-mail of een vertaling op deze %@. Met één tik heb je je oorspronkelijke woorden terug."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamień dyktowanie w listę, zadania, e-mail lub tekst w innym języku na tym urządzeniu (%@). Oryginalne słowa przywrócisz jednym stuknięciem."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transforme um ditado em lista, tarefas, e-mail ou tradução neste %@. Suas palavras originais voltam com um toque."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformați o dictare într-o listă, sarcini sau un e-mail ori traduceți-o pe acest %@. Cuvintele inițiale revin cu o singură apăsare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диктовка станет списком, задачами, письмом или переводом прямо на этом %@. Исходные слова вернутся одним нажатием."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z diktátu urobíte zoznam, úlohy, e-mail alebo preklad priamo v tomto zariadení (%@). K pôvodným slovám sa vrátite jedným klepnutím."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narek spremenite v seznam, opravila, e-sporočilo ali prevod kar v tej napravi (%@). Izvirne besede vrnete z enim dotikom."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör om en diktering till en lista, uppgifter, ett mejl eller en översättning på den här %@n. Dina ursprungliga ord är bara ett tryck bort."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетворіть диктування на список, завдання, лист чи переклад на цьому %@. Початкові слова можна повернути одним натисканням."
           }
         }
       }

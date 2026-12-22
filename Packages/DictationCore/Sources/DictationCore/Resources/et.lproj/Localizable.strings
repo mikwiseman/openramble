@@ -1449,11 +1449,9 @@
 "Email" = "E-kiri";
 "Post" = "Postitus";
 "Shorten" = "Lühenda";
-"Rewrite this dictation" = "Sõnasta see dikteerimine ümber";
 "Translation (%@)" = "Tõlge (%@)";
 "Add to this dictation by speaking" = "Täienda seda dikteerimist rääkides";
 "Translate" = "Tõlgi";
-"Translate on this Mac" = "Tõlgi selles Macis";
 "Whisper" = "Sosin";
 "Restore an unfinished dictation" = "Taasta lõpetamata dikteerimine";
 "Continue the last dictation" = "Jätka viimast dikteerimist";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Faili ei õnnestunud salvestada";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Ühenda allpool oma TI-rakendus. Seejärel palu tal leida midagi, mida ütlesid, õppida ära sinu kasutatavad nimed või avaldada salvestis lehena. Ilma sinu palveta ei avaldata midagi.";
 "Similar" = "Sarnased";
+"Shape" = "Vormi ümber";
+"Couldn’t shape this dictation. Your words are unchanged." = "Seda dikteeringut ei saanud ümber vormida. Teie sõnad jäid muutmata.";

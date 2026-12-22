@@ -1449,11 +1449,9 @@
 "Email" = "El. laiškas";
 "Post" = "Įrašas tinkle";
 "Shorten" = "Trumpinti";
-"Rewrite this dictation" = "Performuluoti šį diktavimą";
 "Translation (%@)" = "Vertimas (%@)";
 "Add to this dictation by speaking" = "Papildyti šį diktavimą kalbant";
 "Translate" = "Versti";
-"Translate on this Mac" = "Versti šiame Mac";
 "Whisper" = "Šnabždesys";
 "Restore an unfinished dictation" = "Atkurti nebaigtą diktavimą";
 "Continue the last dictation" = "Tęsti paskutinį diktavimą";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Nepavyko įrašyti failo";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Žemiau prijunkite savo DI programą. Tada paprašykite jos rasti, ką sakėte, išmokti jūsų vartojamus vardus arba paskelbti įrašą kaip puslapį. Be jūsų prašymo niekas neskelbiama.";
 "Similar" = "Panašūs";
+"Shape" = "Pertvarkyti";
+"Couldn’t shape this dictation. Your words are unchanged." = "Nepavyko pertvarkyti šio diktavimo. Jūsų žodžiai nepakeisti.";

@@ -1449,11 +1449,9 @@
 "Email" = "Sähköposti";
 "Post" = "Julkaisu";
 "Shorten" = "Lyhennä";
-"Rewrite this dictation" = "Muotoile tämä sanelu uudelleen";
 "Translation (%@)" = "Käännös (%@)";
 "Add to this dictation by speaking" = "Lisää tähän saneluun puhumalla";
 "Translate" = "Käännä";
-"Translate on this Mac" = "Käännä tällä Macilla";
 "Whisper" = "Kuiskaus";
 "Restore an unfinished dictation" = "Palauta keskeneräinen sanelu";
 "Continue the last dictation" = "Jatka viimeisintä sanelua";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Tiedostoa ei voitu tallentaa";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Yhdistä tekoälyappisi alla. Pyydä sitä sitten etsimään jotain sanomaasi, oppimaan käyttämäsi nimet tai julkaisemaan tallenne sivuna. Mitään ei julkaista, ellet pyydä.";
 "Similar" = "Samankaltaiset";
+"Shape" = "Muotoile";
+"Couldn’t shape this dictation. Your words are unchanged." = "Tätä sanelua ei voitu muotoilla. Sanasi ovat ennallaan.";

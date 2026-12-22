@@ -430,6 +430,7 @@ extension AppState {
 
     public func shapeHistoryEntryAsync(_ entry: HistoryEntry, recipe: ShapeRecipe?) async {
         let original = shapedRambles[entry.id]?.original ?? entry.text
+        shapeProblem = nil
         guard let recipe else {
             shapedRambles[entry.id] = ShapedRamble(original: original).revertingToOriginal()
             return
@@ -437,6 +438,15 @@ extension AppState {
         shapingEntryID = entry.id
         defer { if shapingEntryID == entry.id { shapingEntryID = nil } }
         let shaped = await RambleShaper.shape(original, recipe: recipe, intelligence: intelligence)
+        // Not every recipe works without a language model, and a model may
+        // fail. The page then keeps what it showed and says so.
+        guard let words = shaped.shaped, words != original else {
+            shapeProblem = ShapeProblem(
+                entryID: entry.id,
+                message: L10n.tr("Couldn’t shape this dictation. Your words are unchanged.")
+            )
+            return
+        }
         shapedRambles[entry.id] = shaped
     }
 
@@ -515,19 +525,18 @@ extension AppState {
         let language = targetLanguage ?? translateTargetLanguage
         let sourceText = activeText(for: entry)
         guard !sourceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        translationStatusMessage = nil
+        shapeProblem = nil
         do {
             let translated = try await offlineTranslator.translate(sourceText, targetLanguageCode: language)
             translatedTexts[entry.id] = translated
-            translationStatusMessage = nil
         } catch {
-            translationStatusMessage = error.localizedDescription
+            shapeProblem = ShapeProblem(entryID: entry.id, message: error.localizedDescription)
         }
     }
 
     public func recordTranslatedText(_ translated: String, for entryID: UUID) {
         translatedTexts[entryID] = translated
-        translationStatusMessage = nil
+        shapeProblem = nil
     }
 
     // MARK: - #20 Local Ramble Telemetry

@@ -1449,11 +1449,9 @@
 "Email" = "E-post";
 "Post" = "Inlägg";
 "Shorten" = "Korta";
-"Rewrite this dictation" = "Skriv om den här dikteringen";
 "Translation (%@)" = "Översättning (%@)";
 "Add to this dictation by speaking" = "Fyll på dikteringen genom att tala";
 "Translate" = "Översätt";
-"Translate on this Mac" = "Översätt på den här Macen";
 "Whisper" = "Viskning";
 "Restore an unfinished dictation" = "Återställ en ofullständig diktering";
 "Continue the last dictation" = "Fortsätt den senaste dikteringen";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Filen kunde inte sparas";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Anslut din AI-app nedan. Be den sedan hitta något du har sagt, lära sig namnen du använder eller publicera en inspelning som en sida. Inget publiceras om du inte ber om det.";
 "Similar" = "Liknande";
+"Shape" = "Omforma";
+"Couldn’t shape this dictation. Your words are unchanged." = "Kunde inte omforma den här dikteringen. Dina ord är oförändrade.";

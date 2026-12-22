@@ -35,9 +35,8 @@ struct TakeView: View {
     @State private var copied = false
     @State private var shareItem: TakeShareItem?
     @State private var workingIntelligence = false
-    @State private var shapingInFlight = false
-    @State private var previousBeforeRewrite: String?
-    @State private var lastTransformWasSpeakers = false
+    /// The words as they were before the speakers' names were put in.
+    @State private var beforeSpeakers: String?
     @State private var activeSummary: MeetingSummary?
     @State private var showsTranslation = false
     @State private var fixingWord: WordFixSheetItem?
@@ -112,11 +111,7 @@ struct TakeView: View {
                     .animation(reduceMotion ? nil : Bauspiel.Motion.capsuleIn, value: workingIntelligence)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if continuing {
-                    RecordingDock()
-                } else if take.state == .written, !editing, !writingContinuation, take.hasWords {
-                    shapeItBar(for: take)
-                }
+                if continuing { RecordingDock() }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
             .sheet(item: $shareItem) { item in
@@ -197,25 +192,6 @@ struct TakeView: View {
                 }
                 .buttonStyle(.quiet)
                 closeButton { confirmsDiscardContinuation = true }
-            }
-        } else if let original = previousBeforeRewrite, !lastTransformWasSpeakers {
-            bannerRow {
-                Text("Reworded.")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Spacer(minLength: 8)
-                Button("Show original") {
-                    text = original
-                    previousBeforeRewrite = nil
-                    lastTransformWasSpeakers = false
-                    save()
-                    align()
-                }
-                .buttonStyle(.quiet)
-                closeButton {
-                    previousBeforeRewrite = nil
-                    lastTransformWasSpeakers = false
-                }
             }
         } else if let err = intelligenceError {
             bannerRow {
@@ -339,6 +315,9 @@ struct TakeView: View {
                     }
                 }
             }
+            if take.state == .written, take.hasWords, take.pendingContinuation == nil {
+                shapeMenu(for: take)
+            }
             if take.hasWords || store.audioURL(for: take) != nil {
                 Button {
                     openShare(take)
@@ -356,16 +335,6 @@ struct TakeView: View {
                         }
                     }
                     if take.hasWords, OnDeviceIntelligence.isAvailable {
-                        Menu {
-                            ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
-                                Button(preset.title) {
-                                    Task { await runRewrite(preset) }
-                                }
-                            }
-                        } label: {
-                            Label { Text("Reword") } icon: { Image("il-edit") }
-                        }
-                        .disabled(workingIntelligence)
                         Button {
                             Task { await runSummarize() }
                         } label: {
@@ -379,23 +348,10 @@ struct TakeView: View {
                         }
                         .disabled(workingIntelligence)
                     }
-                    #if canImport(Translation)
-                    if take.hasWords {
-                        Button { showsTranslation = true } label: {
-                            Label("Translate", systemImage: "translate")
-                        }
-                    }
-                    #endif
-                    if take.hasWords {
-                        Button { exportMarkdown(take) } label: {
-                            Label("Export as Markdown", systemImage: "doc.text")
-                        }
-                    }
-                    if let original = previousBeforeRewrite {
+                    if let original = beforeSpeakers {
                         Button {
                             text = original
-                            previousBeforeRewrite = nil
-                            lastTransformWasSpeakers = false
+                            beforeSpeakers = nil
                             save()
                             align()
                         } label: {
@@ -471,7 +427,7 @@ struct TakeView: View {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 14) {
                                     HStack(spacing: 8) {
-                                        Text(shapeRecipeDisplayTitle(for: take.shapeRecipeID))
+                                        Text(take.shapedRamble.recipe?.title ?? String(localized: "Shape"))
                                             .typeset(Bauspiel.Typography.smallLabel)
                                             .foregroundStyle(Bauspiel.Palette.onInk)
                                             .padding(.horizontal, 10)
@@ -570,7 +526,7 @@ struct TakeView: View {
     private func startContinuing(_ take: Take) {
         player.stop()
         if editing { endEditing() }
-        previousBeforeRewrite = nil
+        beforeSpeakers = nil
         intelligenceError = nil
         Task { await dictation.continueRecording(take.id) }
     }
@@ -582,56 +538,27 @@ struct TakeView: View {
         return text
     }
 
-    private func shapeRecipeDisplayTitle(for recipeID: String?) -> String {
-        Self.shapes.first { $0.recipe?.recipeID == recipeID }?.title ?? String(localized: "Reworded")
-    }
-
-    private static let shapes: [(title: String, recipe: ShapeRecipe?)] = [
-        (String(localized: "Original"), nil),
-        (String(localized: "Bullets"), .bullets),
-        (String(localized: "Tasks"), .actionItems),
-        (String(localized: "Email"), .email),
-        (String(localized: "Shorten"), .shorten),
-        (String(localized: "Spec"), .spec),
-        (String(localized: "Post"), .post),
-    ]
-
-    /// Crisp Bauspiel bottom recipe pill bar (Two-Layer Ramble: Clean Verbatim always 1 tap away).
-    private func shapeItBar(for take: Take) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Array(Self.shapes.enumerated()), id: \.offset) { _, entry in
-                    let isSelected: Bool = if let recipe = entry.recipe {
-                        take.shapeRecipeID == recipe.recipeID && take.shapedText != nil
-                    } else {
-                        take.shapedText == nil
-                    }
-                    Button {
-                        if let recipe = entry.recipe {
-                            Task {
-                                shapingInFlight = true
-                                defer { shapingInFlight = false }
-                                _ = await dictation.shapeTake(take.id, recipe: recipe)
-                            }
-                        } else {
-                            dictation.revertShape(take.id)
-                        }
-                    } label: {
-                        Text(entry.title)
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(isSelected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 32)
-                            .background(isSelected ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(shapingInFlight)
+    /// Every way to change how a dictation reads. The words as they were said
+    /// stay underneath and are one tap away.
+    private func shapeMenu(for take: Take) -> some View {
+        Menu {
+            if take.shapedText != nil {
+                Button("Original") { dictation.revertShape(take.id) }
+            }
+            Section {
+                ForEach(ShapeRecipe.offered(withLanguageModel: OnDeviceIntelligence.isAvailable), id: \.recipeID) { recipe in
+                    Button(recipe.title) { Task { await shape(recipe) } }
                 }
             }
-            .padding(.horizontal, Self.margin)
-            .padding(.vertical, 8)
+            #if canImport(Translation)
+            Section {
+                Button("Translate") { showsTranslation = true }
+            }
+            #endif
+        } label: {
+            Label { Text("Shape") } icon: { Image("il-text") }
         }
-        .background(Bauspiel.Palette.page.opacity(0.95))
+        .disabled(workingIntelligence)
     }
 
     /// Waveform timeline strip with vermilion/red Moment Flag markers and tappable seek chips.
@@ -736,13 +663,6 @@ struct TakeView: View {
         }
     }
 
-    private func exportMarkdown(_ take: Take) {
-        let entry = take.markdownEntry
-        if let file = try? MarkdownShareFile.write(MarkdownExport.file([entry]), named: MarkdownExport.fileName(for: entry)) {
-            ShareSheetPresenter.present(items: [file])
-        }
-    }
-
     private func openShare(_ take: Take) {
         save()
         let audio = store.audioURL(for: take)
@@ -843,22 +763,14 @@ struct TakeView: View {
         align()
     }
 
-    private func runRewrite(_ preset: OnDeviceIntelligence.RewritePreset) async {
+    private func shape(_ recipe: ShapeRecipe) async {
         guard !workingIntelligence else { return }
-        let source = text
-        guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         workingIntelligence = true
         intelligenceError = nil
         defer { workingIntelligence = false }
-        do {
-            let revised = try await OnDeviceIntelligence().rewrite(text: source, instruction: preset.instruction)
-            previousBeforeRewrite = source
-            lastTransformWasSpeakers = false
-            text = revised
-            save()
-            align()
-        } catch {
-            intelligenceError = error.localizedDescription
+        guard let result = await dictation.shapeTake(id, recipe: recipe) else { return }
+        if result.shaped == nil {
+            intelligenceError = String(localized: "Couldn’t shape this dictation. Your words are unchanged.")
         }
     }
 
@@ -904,8 +816,7 @@ struct TakeView: View {
                     lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
                 }
                 if !lines.isEmpty {
-                    previousBeforeRewrite = text
-                    lastTransformWasSpeakers = true
+                    beforeSpeakers = text
                     text = lines.joined(separator: "\n\n")
                     current.text = text
                 }
@@ -1255,6 +1166,20 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
 private struct SummarySheetItem: Identifiable {
     let id = UUID()
     let summary: MeetingSummary
+}
+
+private extension ShapeRecipe {
+    var title: String {
+        switch self {
+        case .bullets: String(localized: "Bullets")
+        case .actionItems: String(localized: "Tasks")
+        case .spec: String(localized: "Spec")
+        case .email: String(localized: "Email")
+        case .post: String(localized: "Post")
+        case .shorten: String(localized: "Shorten")
+        case .custom: String(localized: "Shape")
+        }
+    }
 }
 
 private struct OfflineTranslationModifier: ViewModifier {

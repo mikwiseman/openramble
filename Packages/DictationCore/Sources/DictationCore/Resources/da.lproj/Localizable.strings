@@ -1449,11 +1449,9 @@
 "Email" = "E-mail";
 "Post" = "Opslag";
 "Shorten" = "Forkort";
-"Rewrite this dictation" = "Omskriv denne diktering";
 "Translation (%@)" = "Oversættelse (%@)";
 "Add to this dictation by speaking" = "Føj til denne diktering ved at tale";
 "Translate" = "Oversæt";
-"Translate on this Mac" = "Oversæt på denne Mac";
 "Whisper" = "Hvisken";
 "Restore an unfinished dictation" = "Gendan en ufærdig diktering";
 "Continue the last dictation" = "Fortsæt den seneste diktering";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Filen kunne ikke gemmes";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Forbind din AI-app nedenfor. Bed den så om at finde noget, du har sagt, lære de navne, du bruger, eller udgive en optagelse som en side. Intet udgives, medmindre du beder om det.";
 "Similar" = "Lignende";
+"Shape" = "Omform";
+"Couldn’t shape this dictation. Your words are unchanged." = "Kunne ikke omforme denne diktering. Dine ord er uændrede.";

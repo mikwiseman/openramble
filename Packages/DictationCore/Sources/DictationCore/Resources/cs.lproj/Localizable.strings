@@ -1449,11 +1449,9 @@
 "Email" = "E-mail";
 "Post" = "Příspěvek";
 "Shorten" = "Zkrátit";
-"Rewrite this dictation" = "Přepsat toto diktování";
 "Translation (%@)" = "Překlad (%@)";
 "Add to this dictation by speaking" = "Doplnit toto diktování hlasem";
 "Translate" = "Přeložit";
-"Translate on this Mac" = "Přeložit na tomto Macu";
 "Whisper" = "Šepot";
 "Restore an unfinished dictation" = "Obnovit nedokončené diktování";
 "Continue the last dictation" = "Pokračovat v posledním diktování";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Soubor se nepodařilo uložit";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Níže připojte svou AI aplikaci. Pak ji požádejte, aby našla něco, co jste řekli, naučila se jména, která používáte, nebo zveřejnila nahrávku jako stránku. Bez vaší žádosti se nic nezveřejní.";
 "Similar" = "Podobné";
+"Shape" = "Přetvořit";
+"Couldn’t shape this dictation. Your words are unchanged." = "Toto diktování se nepodařilo přetvořit. Vaše slova zůstala beze změny.";
