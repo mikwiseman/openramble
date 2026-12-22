@@ -105,9 +105,15 @@ pub struct KeyWatch {
 /// A processor too old for the recognizer's fast kernels is not refused: it
 /// recognizes, more slowly, and that sentence is listed here.
 ///
+/// A file of the person's that was damaged is said here too, until Ramble is
+/// started again.
+///
 /// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
-pub fn session_notices(key: State<'_, KeyWatch>) -> Vec<&'static str> {
+pub fn session_notices(
+    key: State<'_, KeyWatch>,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Vec<&'static str> {
     // Windows and macOS place no restrictions comparable to a Linux
     // session's on a tool that has been granted its permissions.
     #[cfg(target_os = "linux")]
@@ -122,6 +128,11 @@ pub fn session_notices(key: State<'_, KeyWatch>) -> Vec<&'static str> {
     if key.stopped.load(Ordering::SeqCst) {
         notices.push("notice.keyStopped");
     }
+    let mut damaged = crate::roadmap::damaged_files();
+    if dictation.history().was_damaged() && !damaged.contains(&"notice.historyDamaged") {
+        damaged.push("notice.historyDamaged");
+    }
+    notices.extend(damaged);
     notices
 }
 
@@ -1235,6 +1246,11 @@ mod tests {
             capture_line(&CaptureError::NoDevice),
             Line::new("notice.slowProcessor"),
             Line::new("notice.keyStopped"),
+            Line::new("notice.devicesDamaged"),
+            Line::new("notice.dictionaryDamaged"),
+            Line::new("notice.historyDamaged"),
+            Line::new("notice.numbersDamaged"),
+            Line::new("notice.settingsDamaged"),
         ];
         for line in lines {
             let with: Vec<(&str, &str)> = line

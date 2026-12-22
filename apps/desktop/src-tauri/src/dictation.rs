@@ -18,6 +18,7 @@ use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::flags::MomentFlag;
+use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
@@ -330,6 +331,7 @@ impl Dictation {
             held: HeldTakes::default(),
             retrying: Mutex::new(()),
         };
+        let _ = dictation.history.mend();
         let _ = dictation.apply_retention();
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
@@ -486,13 +488,19 @@ impl Dictation {
     pub fn read_personal_terms(
         &self,
     ) -> Option<Vec<ramble_text::dictionary::DictionaryReplacement>> {
-        let bytes = match std::fs::read(self.dictionary_path()) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
-            Err(_) => return None,
-        };
+        match kept::read(&self.dictionary_path(), Self::dictionary_in) {
+            Ok(entries) => Some(entries.unwrap_or_default()),
+            Err(Unread::Damaged(_)) => {
+                crate::roadmap::say_damaged("notice.dictionaryDamaged");
+                None
+            }
+            Err(Unread::Closed(_)) => None,
+        }
+    }
+
+    fn dictionary_in(bytes: &[u8]) -> Option<Vec<ramble_text::dictionary::DictionaryReplacement>> {
         if let Ok(entries) =
-            serde_json::from_slice::<Vec<ramble_text::dictionary::DictionaryReplacement>>(&bytes)
+            serde_json::from_slice::<Vec<ramble_text::dictionary::DictionaryReplacement>>(bytes)
         {
             return Some(entries);
         }
@@ -518,7 +526,7 @@ impl Dictation {
         fn default_portable_true() -> bool {
             true
         }
-        let envelope = serde_json::from_slice::<PortableEnvelope>(&bytes)
+        let envelope = serde_json::from_slice::<PortableEnvelope>(bytes)
             .ok()
             .filter(|envelope| envelope.open_ramble_dictionary <= 1)?;
         let entries = envelope
@@ -554,7 +562,16 @@ impl Dictation {
         &self,
         entries: &[ramble_text::dictionary::DictionaryReplacement],
     ) -> std::io::Result<()> {
-        crate::roadmap::write_private_json(&self.dictionary_path(), &entries)?;
+        let file = self.dictionary_path();
+        match kept::read(&file, Self::dictionary_in) {
+            Ok(_) => {}
+            // It stays in its place until the new one takes it: a dictionary
+            // that is missing would tell other devices to remove every word.
+            Err(Unread::Damaged(bytes)) => kept::set_aside_copy(&file, &bytes)?,
+            Err(Unread::Closed(error)) => return Err(error),
+        }
+        let json = serde_json::to_vec_pretty(entries).map_err(std::io::Error::other)?;
+        kept::write(&file, &json)?;
         self.reload_pipeline();
         Ok(())
     }
@@ -2249,6 +2266,43 @@ pub(crate) mod tests {
             "{}",
             root.display()
         );
+    }
+
+    /// The words a person typed in are never written over because the file they
+    /// are in could not be read.
+    #[test]
+    fn a_dictionary_that_cannot_be_read_is_never_written_over() {
+        let root = std::env::temp_dir().join(format!("openramble-unread-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("dictionary.json");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let word = |id: &str| {
+            [ramble_text::dictionary::DictionaryReplacement::new(
+                id, "vai", "Wai",
+            )]
+        };
+
+        // Locked for a moment. A folder in its place fails in the same way.
+        std::fs::create_dir(&file).unwrap();
+        assert!(dictation.set_personal_entries(&word("a")).is_err());
+        assert!(file.is_dir());
+        std::fs::remove_dir(&file).unwrap();
+
+        // Damaged: it stays where it is, and is kept beside the new one.
+        std::fs::write(&file, "[{\"id\":\"b").unwrap();
+        assert!(dictation.read_personal_terms().is_none());
+        assert_eq!(std::fs::read(&file).unwrap(), b"[{\"id\":\"b");
+        assert!(crate::roadmap::damaged_files().contains(&"notice.dictionaryDamaged"));
+        dictation.set_personal_entries(&word("c")).unwrap();
+        assert_eq!(dictation.read_personal_terms().unwrap()[0].id, "c");
+        let aside = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|file| file.unwrap().path())
+            .find(|path| path.to_string_lossy().contains("dictionary.damaged-"))
+            .expect("the damaged file is there");
+        assert_eq!(std::fs::read(aside).unwrap(), b"[{\"id\":\"b");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

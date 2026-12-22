@@ -13,7 +13,7 @@
 //!
 //! Strictly offline: no network, and nothing leaves this computer.
 
-use crate::roadmap::write_private_json;
+use crate::roadmap::{set_setting, settings};
 use ramble_core::voice_lock::{
     choose_reference, device_key, l2_normalize, TimedWord, VoiceEmbedder, VoiceLockAudioStats,
     VoiceLockDecision, VoiceLockEnrollmentRejection, VoiceLockGate, VoiceLockKeepReason,
@@ -22,6 +22,7 @@ use ramble_core::voice_lock::{
     MINIMUM_VOICE_EMBEDDING_SAMPLES, SAMPLE_RATE,
 };
 use ramble_engine::SpeakerEmbedder;
+use ramble_history::kept::write_json;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::io;
@@ -326,7 +327,7 @@ impl VoiceLockProfileStore {
             .iter()
             .max_by(|a, b| a.1.updated_at.cmp(&b.1.updated_at))
             .map(|(key, _)| key.clone());
-        write_private_json(
+        write_json(
             &self.path,
             &VoiceLockProfileArchive {
                 version: 2,
@@ -863,30 +864,15 @@ impl VoiceLockService {
     }
 }
 
-fn read_settings_map(path: &Path) -> serde_json::Map<String, serde_json::Value> {
-    std::fs::read(path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
-}
-
 fn read_enabled_setting(path: &Path) -> bool {
-    read_settings_map(path)
+    settings(path)
         .get("voiceLockEnabled")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false)
 }
 
 fn write_enabled_setting(path: &Path, enabled: bool) -> io::Result<()> {
-    let mut settings = read_settings_map(path);
-    settings.insert("voiceLockEnabled".into(), enabled.into());
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(
-        path,
-        serde_json::to_vec(&settings).map_err(io::Error::other)?,
-    )
+    set_setting(path, "voiceLockEnabled", enabled)
 }
 
 /// Formats the current UTC wall clock as RFC 3339 (`YYYY-MM-DDTHH:MM:SSZ`)
