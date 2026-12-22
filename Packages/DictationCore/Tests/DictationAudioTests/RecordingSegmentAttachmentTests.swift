@@ -228,6 +228,25 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         XCTAssertGreaterThan(events.events.map(trace).filter { $0.hasPrefix("look") }.count, 4)
     }
 
+    /// What was recognized at a pause may be the answer the take ends with, and
+    /// the engine is then asked about the sound behind single words of it. A
+    /// look in between would make it answer about other sound.
+    func testNothingIsLookedAtWhileThePauseMayBeTheEnd() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(looks: .init(breath: nil, steady: .seconds(1)))
+        attachment.setLiveSink { events.append($0) }
+        feed(attachment, 0.1, seconds: 5)
+        feed(attachment, 0.001, seconds: 0.5)
+        // A rustle: a sound to somebody who speaks softly, and no speech to
+        // the rule that cuts the take.
+        feed(attachment, 0.015, seconds: 4)
+        feed(attachment, 0.1, seconds: 2)
+        _ = attachment.drainConsumedSampleCount()
+
+        let kinds = events.events.map { trace($0).prefix(4) }
+        XCTAssertEqual(kinds.drop { $0 != "paus" }, ["paus", "spee", "look"])
+    }
+
     func testUnshownSpeechBurstAtFreezeCancelsActiveSpeculativeDecode() {
         let events = CollectedEvents()
         let attachment = RecordingSegmentAttachment()
