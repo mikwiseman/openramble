@@ -146,14 +146,14 @@ struct GlassCircle: View {
         .buttonStyle(.plain)
         .modifier(FloatingGlassCircleModifier(reduceTransparency: reduceTransparency, highContrast: contrast == .increased))
         .accessibilityLabel(label)
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .top) {
             if let caption {
                 Text(caption)
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Palette.secondary)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .fixedSize()
-                    .alignmentGuide(.bottom) { $0[.top] - 4 }
+                    .padding(.top, diameter + 3)
                     .accessibilityHidden(true)
             }
         }
