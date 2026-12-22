@@ -2184,8 +2184,15 @@ public final class AppState: ObservableObject {
                     .appending(path: "History", directoryHint: .isDirectory)
             )
             self.historyStore = historyStore
-            history = historyStore.loadAtLaunch()
+            let found = historyStore.loadAtLaunch()
+            history = found.entries
             applyHistoryRetention()
+            if found.wasDamaged, historyRetention != .never {
+                notify(DictationNotice(
+                    kind: .warning,
+                    message: L10n.tr("The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again.")
+                ))
+            }
 
             let crashStore = CrashRecoveryDraftStore(
                 indexURL: try paths.support()

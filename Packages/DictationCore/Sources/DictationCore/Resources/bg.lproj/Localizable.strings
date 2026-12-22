@@ -1094,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Дотогава диктовките чакат в менюто, в „Възстановени записи“.";
 "Your voice couldn't be saved on this Mac." = "Гласът ви не можа да се запази на този Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock не е достъпен. Проверете го в Настройки.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Файлът с историята беше повреден. Ramble върна каквото можа. Диктовките без текст могат да се разпознаят отново.";

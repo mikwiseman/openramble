@@ -148,6 +148,7 @@ final class TakeStore {
         let take = takes.remove(at: index)
         removeFiles(for: take)
         save()
+        ListSetAside.forget(id: id, audio: take.audioFileName, in: root, prefix: Self.asidePrefix)
     }
 
     /// Removes every take and its audio and timing files from this device.

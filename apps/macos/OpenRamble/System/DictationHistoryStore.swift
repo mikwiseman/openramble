@@ -197,10 +197,12 @@ public struct DictationHistoryStore: Sendable {
         return entries(in: data).entries
     }
 
-    /// The list at launch. One that is damaged is mended here and not at the
-    /// next take, so that nobody looks for a dictation that seems to be gone.
-    public func loadAtLaunch() -> [HistoryEntry] {
-        (try? loadToChange()) ?? load()
+    /// The list at launch, and whether it was damaged. It is mended here and
+    /// not at the next take, so that nobody looks for a dictation that seems
+    /// to be gone.
+    public func loadAtLaunch() -> (entries: [HistoryEntry], wasDamaged: Bool) {
+        let isDamaged = fileManager.contents(atPath: indexURL.path).map { !entries(in: $0).isWhole } ?? false
+        return ((try? loadToChange()) ?? load(), isDamaged)
     }
 
     /// One entry of a damaged list, if that one can be read.
@@ -535,6 +537,7 @@ public struct DictationHistoryStore: Sendable {
         // The list first: a take that could not be deleted keeps its sound.
         try write(remaining)
         removeAudio(of: entry)
+        ListSetAside.forget(id: entry.id, audio: entry.audioFileName, in: directory, prefix: Self.asidePrefix)
         return remaining
     }
 

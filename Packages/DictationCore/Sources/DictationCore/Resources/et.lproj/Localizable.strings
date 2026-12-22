@@ -1094,3 +1094,4 @@
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Seni ootavad dikteerimised menüüs „Taastatud salvestised“ all.";
 "Your voice couldn't be saved on this Mac." = "Teie häält ei õnnestunud sellesse Maci salvestada.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock pole saadaval. Kontrollige seda seadetes.";
+"The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Ajaloo fail oli kahjustatud. Ramble taastas, mida sai. Tekstita dikteerimisi saab uuesti tuvastada.";
