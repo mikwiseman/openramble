@@ -166,6 +166,8 @@ let ear = null;
 let began = 0;
 let press = 0;
 let wish = "";
+/** The next press came while the microphone was still closing. */
+let next = false;
 /** The browser is asking the person for the microphone. */
 let asking = false;
 /** Sound whose words are still to come. */
@@ -174,6 +176,7 @@ const takes = new Set();
 const unwritten = () => phase === "live" || phase === "stopping" || takes.size > 0 || el("failed").children.length > 0;
 
 async function begin() {
+  if (phase === "stopping") next = true;
   if (phase !== "idle") return;
   phase = "starting";
   wish = "";
@@ -204,6 +207,7 @@ async function begin() {
 /** Stops listening and has the words written. */
 async function finish() {
   if (phase === "starting") wish = "finish";
+  if (phase === "stopping") next = false;
   if (phase !== "live") return;
   phase = "stopping";
   paint();
@@ -212,12 +216,15 @@ async function finish() {
   phase = "idle";
   // A touch of the button is not a dictation. Nor is it one when the key is
   // let go to answer the browser, which asks for the microphone.
-  if (heard.sound.length < heard.rate * 0.3) {
+  if (heard.sound.length >= heard.rate * 0.3) {
+    write({ ...heard, dictated: true });
+  } else {
     paint();
     if (!asking) note(say.say("web.silence"));
-    return;
   }
-  write({ ...heard, dictated: true });
+  if (!next) return;
+  next = false;
+  begin();
 }
 
 /** Has the sound of `take` turned into words on the page. The sound stays until they are there. */
@@ -463,7 +470,7 @@ function paint() {
 // By the clock of the hand: the page may be busy when it hears of it.
 function down({ timeStamp }) {
   if (record.hidden) return;
-  if (phase === "idle") {
+  if (phase === "idle" || phase === "stopping") {
     press = timeStamp;
     begin();
   } else {

@@ -289,6 +289,31 @@ test("a tap starts a dictation that goes on, however late the page hears of it",
   await page.fill("#paper", before);
 });
 
+test("a press right after the release begins as soon as the microphone has closed", async () => {
+  const before = await page.inputValue("#paper");
+  await page.reload();
+  await stage("ready");
+  const listens = (clock) => page.waitForFunction((clock) =>
+    document.getElementById("record").dataset.phase === "live" && document.getElementById("far").textContent === clock, clock);
+  await page.keyboard.down("Space");
+  await listens("0:02");
+  await page.keyboard.up("Space");
+  await page.keyboard.down("Space");
+  await listens("0:01");
+  await page.keyboard.up("Space");
+  await page.waitForFunction((before) => document.getElementById("paper").value.length > before.length, before, { timeout: LONG });
+  // One that is over before the microphone has closed was a tap: it goes on until the next.
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+  await page.click("#record");
+  await listens("0:02");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await listens("0:01");
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+  await page.fill("#paper", before);
+});
+
 test("the reeds take the colours of the page when those change", async () => {
   const other = await another();
   await other.click("#clear");
