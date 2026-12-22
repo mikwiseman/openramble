@@ -108,20 +108,9 @@ struct OnboardingView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 12) {
-            Spacer(minLength: 0)
-            if step == .yourVoice || step == .tryIt {
-                Text(step.progressText)
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .accessibilityLabel(step.progressAccessibilityLabel)
-            }
-            Spacer(minLength: 0)
-        }
-        .overlay(alignment: .trailing) {
-            LanguageMenu()
-        }
-        .frame(minHeight: 28)
+        // The blocks at the foot say which step this is.
+        LanguageMenu()
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .trailing)
     }
 
     @ViewBuilder
@@ -307,11 +296,11 @@ struct OnboardingView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .fill(Bauspiel.Palette.card)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .strokeBorder(
                     SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased),
                     lineWidth: 1
@@ -323,9 +312,10 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             if !state.modelState.isReady {
                 VStack(alignment: .leading, spacing: 10) {
-                    LabelText(L10n.tr("Almost ready"), role: Bauspiel.Typography.heading)
+                    let card = modelCard
+                    LabelText(card.tone == .failure ? card.title : L10n.tr("Almost ready"), role: Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    if let line = modelCard.setupLine {
+                    if let line = card.tone == .failure ? card.detail : card.setupLine {
                         Text(line)
                             .bauspiel(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -334,6 +324,7 @@ struct OnboardingView: View {
                     if let fraction = modelCard.progress {
                         ProgressView(value: fraction)
                             .progressViewStyle(.linear)
+                            .accessibilityHidden(true)
                     }
                     HStack(spacing: 8) {
                         if isDownloadInMotion {
@@ -341,6 +332,8 @@ struct OnboardingView: View {
                                 state.cancelModelInstall()
                             }
                             .buttonStyle(QuietButtonStyle())
+                            // Its word under the words above, not its unseen edge.
+                            .padding(.leading, -Bauspiel.Size.quietPadding)
                         } else {
                             Button(L10n.tr("Try again")) {
                                 state.installModel()
@@ -368,6 +361,15 @@ struct OnboardingView: View {
                         WritingSign()
                         LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.ink)
+                    } else if state.microphoneRefused {
+                        SignView(sign: .need, size: 16)
+                        Text(L10n.tr("The microphone is off for Ramble."))
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(L10n.tr("Open System Settings")) { state.openMicrophoneSettings() }
+                            .buttonStyle(SoftButtonStyle())
+                            .fixedSize()
                     } else if !trialSucceeded {
                         LabelText(L10n.tr("Try saying"), role: Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -423,11 +425,11 @@ struct OnboardingView: View {
             }
         }
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .fill(Bauspiel.Palette.card)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .strokeBorder(
                     SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased),
                     lineWidth: 1
@@ -523,6 +525,8 @@ struct OnboardingView: View {
     }
 
     private var downloadBanner: (text: String, isProblem: Bool)? {
+        // "Try it" says this in its own card, where the words will be.
+        guard step != .tryIt else { return nil }
         switch state.modelState {
         case .downloading, .verifying:
             return (modelCard.setupLine ?? L10n.tr("Downloading the speech model"), false)

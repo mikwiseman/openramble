@@ -33,11 +33,8 @@ public enum TranscriptPolisher {
     }
 
     /// Collapse duplicate spaces while preserving newlines.
-    static func collapseWhitespace(in text: String) -> String {
-        collapseWhitespace(in: text, protecting: [])
-    }
-
-    /// The same, but the spaces inside the protected piece remain as is: in
+    ///
+    /// The spaces inside a protected piece remain as is: in
     /// the code lies in the backticks, and the alignment in it is significant.
     static func collapseWhitespace(in text: String, protecting spans: [ProtectedSpan]) -> String {
         guard !spans.isEmpty else {
@@ -99,10 +96,6 @@ public enum TranscriptPolisher {
     /// is a token. Removing the guards, since there are spans, is tempting
     /// error: numbers, domains and abbreviations do not become spans and protections
     /// will be deprived. Spans fix the only defect in the guard - `TextPipeline.Output`.
-    static func fixSpacingAroundPunctuation(in text: String) -> String {
-        fixSpacingAroundPunctuation(in: text, protecting: [])
-    }
-
     static func fixSpacingAroundPunctuation(
         in text: String,
         protecting spans: [ProtectedSpan]
@@ -170,10 +163,7 @@ public enum TranscriptPolisher {
     }
 
     /// Capitalize the first letter - recognition often gives a lowercase one.
-    static func capitalizeFirstLetter(of text: String) -> String {
-        capitalizeFirstLetter(of: text, protecting: [])
-    }
-
+    ///
     /// The identifier at the beginning of the dictation does not receive a capitalization: dictated
     /// the first word of `onTextInserted` is a name, not the beginning of a sentence, and
     /// `OnTextInserted` would just be a different name.

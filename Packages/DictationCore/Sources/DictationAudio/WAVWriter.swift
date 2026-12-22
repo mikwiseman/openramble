@@ -245,7 +245,7 @@ public final class WAVWriter: @unchecked Sendable {
         }
 
         data.append(contentsOf: Array("RIFF".utf8))
-        appendUInt32(UInt32(36 + dataBytes))
+        appendUInt32(UInt32(clamping: 36 + dataBytes))
         data.append(contentsOf: Array("WAVE".utf8))
 
         data.append(contentsOf: Array("fmt ".utf8))
@@ -258,7 +258,9 @@ public final class WAVWriter: @unchecked Sendable {
         appendUInt16(UInt16(bitsPerSample))
 
         data.append(contentsOf: Array("data".utf8))
-        appendUInt32(UInt32(dataBytes))
+        // Past 4 GB the header cannot say how much there is. It says as much as
+        // it can, and the sound after it is whole.
+        appendUInt32(UInt32(clamping: dataBytes))
         return data
     }
 }

@@ -411,6 +411,60 @@ final class RecordingImporterTests: XCTestCase {
         XCTAssertEqual(store.list().first?.transcriptionState, .failed)
     }
 
+    /// The way out of a transcript that did not finish: the sound is still
+    /// here, so the words can be read from it once more.
+    func testARecordingWhoseWordsNeverCameIsReadAgainFromItsSound() async throws {
+        var left = try await RecordingImporter.store(file: try twoPartFile(), language: .hebrew, in: store, now: Date())
+        left.transcriptionState = .failed
+        try store.write(left)
+        importer.resume(store.list())
+        XCTAssertTrue(importer.activity.isIdle, "a failure waits for the person")
+
+        importer.again(left)
+        importer.again(left)
+        try await wait("the transcript") { self.finished.count == 1 }
+
+        XCTAssertEqual(store.metadata(for: left.id)?.transcriptionState, .complete)
+        XCTAssertEqual(store.transcript(for: left.id)?.utterances.map(\.text), ["Piece 1.", "Piece 2."])
+        let prepared = await engine.prepared
+        XCTAssertEqual(prepared, [hebrewModel])
+        try await wait("rest") { self.importer.activity.isIdle }
+        XCTAssertEqual(finished, [left.id], "asked twice, read once")
+    }
+
+    /// The words that are there, and what a person corrected in them, stay
+    /// until every new one is: a second reading that breaks off costs nothing.
+    func testReadingAgainNeverCostsTheWordsThatAreThere() async throws {
+        var left = try await RecordingImporter.store(file: try twoPartFile(), language: .automatic, in: store, now: Date())
+        left.transcriptionState = .partial
+        try store.write(left)
+        let old = MeetingTranscript(
+            utterances: [MeetingUtterance(channel: .microphone, start: 0, end: 5, text: "Corrected by hand.")],
+            decodedFrames: [.microphone: 80_000]
+        )
+        try store.write(old, for: left.id)
+
+        await engine.holdDecode(2)
+        importer.again(left)
+        importer.again(left)
+        try await wait("the second piece") { await self.engine.isDecodeWaiting }
+        XCTAssertEqual(store.transcript(for: left.id), old, "one piece is read, and nothing is changed yet")
+        XCTAssertNil(transcripts[left.id], "the window goes on showing the old words")
+        await engine.failEveryDecode()
+        await engine.releaseDecode()
+        try await wait("the end") { self.finished.count == 1 }
+        XCTAssertEqual(store.transcript(for: left.id), old, "a piece failed")
+        XCTAssertEqual(store.metadata(for: left.id)?.transcriptionState, .partial, "and it can be asked for again")
+
+        engine = ScriptedImportRecognizer()
+        importer = makeImporter()
+        importer.again(left)
+        try await wait("the second reading") { self.finished.count == 2 }
+        XCTAssertEqual(store.transcript(for: left.id)?.utterances.map(\.text), ["Piece 1.", "Piece 2."])
+        XCTAssertEqual(store.metadata(for: left.id)?.transcriptionState, .complete)
+        XCTAssertEqual(transcripts[left.id]?.map(\.text), ["Piece 1.", "Piece 2."])
+    }
+
     // MARK: A quit
 
     func testAnImportAQuitInterruptedIsTakenUpAgain() async throws {
@@ -516,6 +570,15 @@ final class RecordingImporterTests: XCTestCase {
 
         let noModel = RecordingImporter.Activity(waiting: [b], needsModel: true)
         XCTAssertEqual(RecordingsPlaceholder.importing(b, activity: noModel), .waitingForModel)
+    }
+
+    func testWordsThatStopBeforeTheSoundDoesSaySo() {
+        for state in [MeetingTranscriptionState.partial, .failed] {
+            XCTAssertEqual(RecordingsPlaceholder.unfinishedNote(for: state), RecordingsPlaceholder.transcriptionDidNotFinish.detail)
+        }
+        for state in [MeetingTranscriptionState.none, .live, .complete, .waitingForModel] {
+            XCTAssertNil(RecordingsPlaceholder.unfinishedNote(for: state))
+        }
     }
 
     func testAnImportIsCalledAnImportedFile() {

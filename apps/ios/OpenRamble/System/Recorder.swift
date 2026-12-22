@@ -17,6 +17,8 @@ protocol VoiceRecording: AnyObject {
     func decibels() -> Float
     /// Called when the system takes the microphone away (a call, Siri).
     var onInterruption: (() -> Void)? { get set }
+    /// Why the file took no more sound, when that is what ended the take.
+    var writeFailure: (any Error)? { get }
     /// Whether recording can start without asking the person first, which
     /// an intent running in the background cannot do.
     var isAllowed: Bool { get }
@@ -34,6 +36,10 @@ protocol VoiceRecording: AnyObject {
     var duckBackgroundAudio: Bool { get set }
 }
 
+extension VoiceRecording {
+    var writeFailure: (any Error)? { nil }
+}
+
 /// The iPhone's microphone.
 ///
 /// One path for the audio: the microphone's buffers are brought to the rate
@@ -44,13 +50,25 @@ protocol VoiceRecording: AnyObject {
 @MainActor
 final class MicrophoneRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    private(set) var writeFailure: (any Error)?
     var preferBuiltInMicOverAirPods: Bool = false
     var duckBackgroundAudio: Bool = true
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
+    /// The system's audio was started afresh. What was made before stays silent.
+    private var needsNewEngine = false
     private var sink: AudioSink?
     private var url: URL?
     private var observers: [any NSObjectProtocol] = []
     private var mediaPolicy = MediaAutoPausePolicy()
+
+    init() {
+        // Heard for as long as the app runs, also while nothing is recorded.
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.needsNewEngine = true }
+        }
+    }
 
     var isAllowed: Bool {
         AVAudioApplication.shared.recordPermission == .granted
@@ -71,6 +89,10 @@ final class MicrophoneRecorder: VoiceRecording {
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
         guard await AVAudioApplication.requestRecordPermission() else {
             throw RecordingError.microphoneDenied
+        }
+        if needsNewEngine {
+            engine = AVAudioEngine()
+            needsNewEngine = false
         }
         let session = AVAudioSession.sharedInstance()
         let availableInputs = (session.availableInputs ?? []).map {
@@ -115,6 +137,13 @@ final class MicrophoneRecorder: VoiceRecording {
         let sink: AudioSink
         do {
             sink = try AudioSink(url: url, continuation: continuation)
+            sink.onFull = { [weak self, weak sink] error in
+                Task { @MainActor [weak self, weak sink] in
+                    guard let self, let sink, self.sink === sink else { return }
+                    self.writeFailure = error
+                    self.onInterruption?()
+                }
+            }
             try listen(with: sink)
         } catch {
             continuation.finish()
@@ -126,6 +155,7 @@ final class MicrophoneRecorder: VoiceRecording {
         }
         self.sink = sink
         self.url = url
+        writeFailure = nil
         observe(session)
         return stream
     }
@@ -185,6 +215,12 @@ final class MicrophoneRecorder: VoiceRecording {
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 .flatMap(AVAudioSession.InterruptionType.init) == .began
             guard began else { return }
+            MainActor.assumeIsolated { self?.onInterruption?() }
+        })
+        // The system's audio was started afresh: no more sound arrives here.
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated { self?.onInterruption?() }
         })
         // Headphones were plugged in or taken out: the microphone changed

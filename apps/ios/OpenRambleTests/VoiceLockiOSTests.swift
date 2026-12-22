@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 import OpenRambleKit
 import XCTest
 @testable import OpenRamble
@@ -348,6 +349,7 @@ final class VoiceLockiOSTests: XCTestCase {
         await app.start()
         await app.finish()
         XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(app.notice, .message(String(localized: "Your voice wasn’t heard")), "it is kept nowhere, so it is said")
     }
 
     func testKeyboardRejectsAnUnmatchedVoiceAndNeverOffersIt() async throws {
@@ -374,6 +376,27 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertNil(KeyboardBridge.consumePendingInsertion(container: rig.group))
         XCTAssertTrue(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.isEmpty)
         XCTAssertEqual(app.wordsArrived, 0)
+    }
+
+    /// Headphones put on in the middle of a take used to end it.
+    func testTheTakeGoesOnWhenTheMicrophoneChanges() async throws {
+        let owner = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 150)
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.voiceLockEnabled = true
+        for _ in 0..<3 {
+            _ = try await app.learnSample(owner, deviceUID: try XCTUnwrap(rig.recorder.activeInputDeviceUID)).get()
+        }
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = owner
+        await rig.engine.say("Both microphones hear one voice.")
+        await app.start()
+        rig.recorder.activeInputDeviceUID = "AirPods"
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(app.isRecording)
+        await app.finish()
+        XCTAssertEqual(rig.store.takes.last?.text, "Both microphones hear one voice.")
     }
 
     func testVoiceLockDefaultsOffEnrollsTwelveSecondsGatesStrangerAndResets() async {
@@ -757,6 +780,74 @@ final class VoiceLockiOSTests: XCTestCase {
         let finished = await rig.dictation.learnSample(owner, deviceUID: "iPhoneMic")
         XCTAssertEqual((try? finished.get())?.isReady, true)
         XCTAssertTrue(rig.dictation.voiceLockEnabled)
+    }
+
+    /// Without its model the lock cannot say whose words these are. The reason
+    /// stays with the dictation, and so does its sound, under "Never" too.
+    func testWhatTheLockCouldNotCompareSaysWhyAndCanBeTriedAgain() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
+        defer { rig.clean() }
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            _ = try await rig.dictation.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get()
+        }
+        func open(modelReady: Bool) async -> Dictation {
+            let app = Dictation(
+                store: rig.store, writer: Writer(transcriber: LocalTranscriber(engine: rig.engine)), recorder: rig.recorder,
+                liveActivity: nil, defaults: rig.defaults, keyboardContainer: rig.group,
+                voiceLockBackend: Self.pitchBackend(modelReady: modelReady), spotlight: rig.spotlight.shelf,
+                oldVault: rig.oldVault, autoCopy: { _ in }
+            )
+            await app.modelBecameReady(at: rig.root)
+            return app
+        }
+        rig.recorder.recordedSamples = owner
+        await rig.engine.say("Mine")
+        let reason = String(localized: "Voice Lock is unavailable. Check Voice Lock in Settings.")
+        for keeping in [Dictation.KeepDictations.forever, .never] {
+            let without = await open(modelReady: false)
+            without.keepDictations = keeping
+            await without.start()
+            await without.finish()
+            let held = try XCTUnwrap(rig.store.takes.last)
+            XCTAssertEqual(held.state, .failed(reason))
+            XCTAssertEqual(held.text, "")
+            XCTAssertFalse(held.leftOutByLock, "nobody said that it was another voice")
+
+            let with = await open(modelReady: true)
+            XCTAssertNotNil(rig.store.audioURL(for: held))
+            await with.write(held.id)
+            XCTAssertEqual(with.lastWritten, held.id)
+        }
+    }
+
+    /// The same for something added to a dictation: it waits beside it.
+    func testAnAdditionTheLockCouldNotCompareWaits() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
+        defer { rig.clean() }
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            _ = try await rig.dictation.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get()
+        }
+        rig.recorder.recordedSamples = owner
+        await rig.engine.say("The plan")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+        let app = Dictation(
+            store: rig.store, writer: Writer(transcriber: LocalTranscriber(engine: rig.engine)), recorder: rig.recorder,
+            liveActivity: nil, defaults: rig.defaults, keyboardContainer: rig.group,
+            voiceLockBackend: Self.pitchBackend(modelReady: false), autoCopy: { _ in }
+        )
+        await app.modelBecameReady(at: rig.root)
+        await app.continueRecording(take.id)
+        await app.finish()
+        let after = try XCTUnwrap(rig.store.take(take.id))
+        XCTAssertEqual(after.text, take.text)
+        XCTAssertNotNil(rig.store.pendingAudioURL(for: after))
+        XCTAssertEqual(rig.store.takes.count, 1)
+        // Choosing "Never" would delete it, so Settings asks first.
+        XCTAssertTrue(app.deletesDictations(keeping: .never))
     }
 }
 

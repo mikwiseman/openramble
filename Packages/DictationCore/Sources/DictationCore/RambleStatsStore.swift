@@ -14,29 +14,16 @@ public struct DailyRambleCounts: Codable, Sendable, Equatable {
         self.wordCount = max(0, wordCount)
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case dayKey, takeCount, wordCount
-        case audioSeconds, noisyRescues
-    }
+    private enum Written: String, CodingKey { case dayKey, takeCount, wordCount, audioSeconds, noisyRescues }
 
-    public init(from decoder: any Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(
-            dayKey: try values.decode(String.self, forKey: .dayKey),
-            takeCount: try values.decode(Int.self, forKey: .takeCount),
-            wordCount: try values.decode(Int.self, forKey: .wordCount)
-        )
-    }
-
-    /// 0.65 and older ask for two more numbers in every day, and start from
-    /// nothing when one is missing. So a way back keeps the totals, both are
-    /// written, and nothing reads them here.
+    /// Versions up to 0.65 refuse a list without the last two and then start
+    /// counting from nothing. Whoever goes back to one keeps the numbers.
     public func encode(to encoder: any Encoder) throws {
-        var values = encoder.container(keyedBy: CodingKeys.self)
+        var values = encoder.container(keyedBy: Written.self)
         try values.encode(dayKey, forKey: .dayKey)
         try values.encode(takeCount, forKey: .takeCount)
         try values.encode(wordCount, forKey: .wordCount)
-        try values.encode(0, forKey: .audioSeconds)
+        try values.encode(0.0, forKey: .audioSeconds)
         try values.encode(0, forKey: .noisyRescues)
     }
 }
@@ -134,8 +121,13 @@ struct RambleDay {
     }
 
     init?(key: String) {
-        let parts = key.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, parts[0] >= 1970, (1...12).contains(parts[1]), (1...31).contains(parts[2]),
+        var parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        // Versions up to iPhone 1.10 and Mac 0.65 wrote the year of the
+        // person's own calendar: 2569 is Buddhist, 8 is Reiwa. Those days
+        // count too.
+        if parts[0] > 2400 { parts[0] -= 543 } else if parts[0] < 100 { parts[0] += 2018 }
+        guard parts[0] >= 1970, (1...12).contains(parts[1]), (1...31).contains(parts[2]),
               let date = Self.utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
         else { return nil }
         serial = Int(date.timeIntervalSince1970 / 86_400)

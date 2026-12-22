@@ -9,6 +9,7 @@ import LocalASR
 @MainActor
 final class FakeRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    var writeFailure: (any Error)?
     var isAllowed = true
     var activeInputDeviceUID: String? = "iPhoneBuiltInMic"
     var preferBuiltInMicOverAirPods = false
@@ -106,8 +107,19 @@ actor FakeEngine: ASREngineAdapting {
     private(set) var cpuThreadLimits: [Int] = []
     private(set) var trimCount = 0
 
+    private var holds = false
+    private var waiting: CheckedContinuation<Void, Never>?
+    var isHeld: Bool { waiting != nil }
+
     func say(_ text: String) { heard = text }
     func fail(_ error: ASREngineError?) { failure = error }
+    /// The next take is read only when `letGo` says so.
+    func hold() { holds = true }
+    func letGo() {
+        holds = false
+        waiting?.resume()
+        waiting = nil
+    }
 
     func loadModels(from directory: URL) async throws {}
     func unload() async {}
@@ -122,6 +134,7 @@ actor FakeEngine: ASREngineAdapting {
             return ASRResult(text: "", audioDuration: 1, processingDuration: 0)
         }
         runs += 1
+        if holds { await withCheckedContinuation { waiting = $0 } }
         if let failure { throw failure }
         return ASRResult(text: heard, audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
     }

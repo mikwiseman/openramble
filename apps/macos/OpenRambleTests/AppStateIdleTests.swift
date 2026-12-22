@@ -74,6 +74,69 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertFalse(state.isPollingPermissions)
     }
 
+    /// With the displays asleep nobody sees the icon, so nothing is asked.
+    /// What changed in the dark is there the moment they light up.
+    func testNoPollingWhileTheDisplaysSleep() async throws {
+        harness.permissionPollInterval = 1
+        let state = harness.makeState()
+        XCTAssertTrue(state.isPollingPermissions)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await waitFor("polling rests") { !state.isPollingPermissions }
+
+        harness.permissions.accessibilityGranted = false
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
+        try await waitFor("polling goes on") { state.isPollingPermissions }
+
+        XCTAssertFalse(state.accessibilityGranted, "the change made in the dark was not noticed at once")
+        XCTAssertEqual(state.permissionPollingInterval, 1)
+    }
+
+    /// At rest the app looks at its permissions and for unfinished recordings.
+    /// While both stay the same, nothing on the screen is drawn again.
+    func testNothingIsPublishedAtRest() async throws {
+        harness.permissionPollInterval = 0.02
+        harness.recordingRecoveryIdleScanInterval = 0.02
+        let state = try await makeReadyState()
+        // What a start publishes comes first.
+        try await Task.sleep(for: .milliseconds(500))
+
+        var published = 0
+        let watching = state.objectWillChange.sink { published += 1 }
+        try await Task.sleep(for: .milliseconds(500))
+        watching.cancel()
+
+        XCTAssertEqual(published, 0)
+    }
+
+    /// Woken by a person, whether or not the displays say so.
+    func testWakingTheMacBringsPollingBack() async throws {
+        harness.permissionPollInterval = 1
+        let state = harness.makeState()
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await waitFor("polling rests") { !state.isPollingPermissions }
+
+        harness.workspaceNotifications.post(name: NSWorkspace.didWakeNotification, object: nil)
+        try await waitFor("polling goes on") { state.isPollingPermissions }
+    }
+
+    /// A take without a held key goes on when the displays go dark, and must
+    /// still end when the microphone is taken away.
+    func testATakeKeepsPollingWithTheDisplaysOff() async throws {
+        harness.permissionPollInterval = 0.05
+        let state = try await makeReadyState()
+        monitor.onDoubleTap?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(state.isPollingPermissions)
+
+        monitor.onEscape?()
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        try await waitFor("polling rests") { !state.isPollingPermissions }
+    }
+
     // MARK: - Timers at rest
 
     /// Recording runs without a single repeating timer.
@@ -374,6 +437,11 @@ final class AppStateIdleTests: XCTestCase {
             return
         }
         XCTAssertTrue(detail.contains("404"), "the reason must reach the user: \(detail)")
+
+        // Settings → About looks at the disk when it opens, and so does every
+        // switch of keyboards. Neither may take the reason away.
+        await state.refreshModelState()
+        XCTAssertEqual(state.modelState, .failed(.download(detail)))
     }
 
     // MARK: - Many cycles in a row
@@ -463,6 +531,33 @@ final class AppStateIdleTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(spy.wakeCount, wakesAtIdle, "idle app must never fire GPU wakeups")
         XCTAssertEqual(spy.prewarmCount, 1)
+    }
+
+    /// A paused ramble has nothing to decode, however long the pause is.
+    func testAPausedRambleLetsTheGPUSleep() async throws {
+        let spy = SpyGPURecognizer()
+        harness.recognizer = spy
+        try harness.installModelMarker()
+        await capture.setDuration(1.0)
+        let state = harness.makeState()
+        state.gpuKeepAwakeInterval = .milliseconds(25)
+        await state.refreshModelState()
+        try await waitFor("engine ready") { state.isDictationReady }
+
+        monitor.onDoubleTap?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+        try await waitFor("wake pulses while listening") { spy.wakeCount >= 2 }
+
+        state.handleHandsFreeSpacebar()
+        XCTAssertTrue(state.isRamblePaused)
+        let wakesAtPause = spy.wakeCount
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(spy.wakeCount, wakesAtPause, "a paused ramble must not keep the GPU awake")
+
+        state.handleHandsFreeSpacebar()
+        try await waitFor("wake pulses go on") { spy.wakeCount > wakesAtPause }
+        monitor.onEscape?()
+        try await waitFor("dictation cancelled") { state.dictationState == .idle }
     }
 
     /// Cancelling a take with Escape stops the listening GPU keep-awake

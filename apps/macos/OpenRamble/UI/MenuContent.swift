@@ -35,9 +35,9 @@ struct MenuContent: View {
                     state: state.dictationState,
                     isDictationReady: state.isDictationReady,
                     isHandsFreeActive: state.isHandsFreeActive,
-                    hotkeyTitle: state.hotkey.title,
-                    waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle),
-                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone
+                    hotkeyTitle: state.hotkey.titleInSentence,
+                    waitingLine: state.waitingWords?.menuLine(key: state.hotkey.shortTitle),
+                    voiceLockActive: state.isVoiceLockActive
                 )
             )
 
@@ -55,7 +55,7 @@ struct MenuContent: View {
             Button {
                 state.cancelCurrentDictation()
             } label: {
-                Self.label(L10n.tr("Cancel dictation"), asset: "ic-close-16")
+                MenuLabel(L10n.tr("Cancel dictation"), symbol: "xmark")
             }
 
         case .setupHints:
@@ -86,11 +86,13 @@ struct MenuContent: View {
                         state.pasteTake(at: index)
                     }
                 } label: {
-                    Text(L10n.tr("Paste last dictation"))
+                    MenuLabel(L10n.tr("Paste last dictation"), symbol: "doc.on.clipboard")
                 }
                 .shortcutColumn(index == 0 ? state.lastTakeShortcut : nil)
                 .optionAlternate {
-                    Button(L10n.tr("Copy last dictation")) { state.copyTake(at: index) }
+                    Button { state.copyTake(at: index) } label: {
+                        MenuLabel(L10n.tr("Copy last dictation"), symbol: "doc.on.doc")
+                    }
                 }
                 .disabled(state.dictationState != .idle)
                 .accessibilityLabel(L10n.tr("Paste last dictation"))
@@ -102,12 +104,13 @@ struct MenuContent: View {
             }
 
         case .revealRecoveredRecordings:
-            Button(
-                state.recordingRecoveryStorageFaulted
-                    ? L10n.tr("Recovery is off: show files…")
-                    : L10n.tr("Recovered Recordings (%@)…", String(describing: state.recoveredRecordingCount))
-            ) {
-                state.revealRecoveredRecordings()
+            Button { state.revealRecoveredRecordings() } label: {
+                MenuLabel(
+                    state.recordingRecoveryStorageFaulted
+                        ? L10n.tr("Recovery is off: show files…")
+                        : L10n.tr("Recovered Recordings (%@)…", String(describing: state.recoveredRecordingCount)),
+                    symbol: "folder"
+                )
             }
 
         case .recordingLine:
@@ -163,7 +166,7 @@ struct MenuContent: View {
 
         case .onlyMyVoice:
             Toggle(isOn: writesOnlyMe) {
-                Self.label(L10n.mac("Only my voice"), asset: "il-voice-lock-16")
+                Self.label(L10n.tr("Voice Lock"), asset: "il-voice-lock-16")
             }
 
         case .recoverDrafts:
@@ -174,7 +177,7 @@ struct MenuContent: View {
             } label: {
                 MenuLabel(
                     L10n.tr("Restore an unfinished dictation"),
-                    symbol: "arrow.uturn.backward.circle"
+                    symbol: "arrow.uturn.backward"
                 )
             }
 
@@ -224,11 +227,11 @@ struct MenuContent: View {
         }
     }
 
-    /// The tick is there only when it is true for the microphone in use. Ticked
+    /// The tick is there only when it is true. Ticked
     /// before Ramble knows the voice, it opens the page that teaches it.
     private var writesOnlyMe: Binding<Bool> {
         Binding {
-            state.isVoiceLockActiveForCurrentMicrophone
+            state.isVoiceLockActive
         } set: { onlyMe in
             guard state.writeOnlyMe(onlyMe) else { return }
             state.showsHistoryVoiceTeaching = true
@@ -247,24 +250,18 @@ struct MenuContent: View {
         }
     }
 
-    /// The take's first words on one line, short enough for a menu.
-    static func firstWords(of text: String) -> String {
-        let singleLine = text
-            .split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
-        guard singleLine.count > 44 else { return singleLine }
-        return String(singleLine.prefix(43)) + "…"
-    }
-
-
     @ViewBuilder
     private var setupHints: some View {
         if !state.accessibilityGranted {
             switch state.accessibilityState {
             case .denied:
-                Button(L10n.tr("Allow typing…")) { state.requestAccessibility() }
+                Button { state.requestAccessibility() } label: {
+                    MenuLabel(L10n.tr("Allow typing…"), symbol: "accessibility")
+                }
             case .waitingForSettings:
-                Button(L10n.tr("Open Accessibility settings")) { state.openAccessibilitySettings() }
+                Button { state.openAccessibilitySettings() } label: {
+                    MenuLabel(L10n.tr("Open Accessibility settings"), symbol: "accessibility")
+                }
             case .failed:
                 Text(L10n.tr("Accessibility access needs repair"))
             case .repairing:
@@ -274,7 +271,9 @@ struct MenuContent: View {
             }
         }
         if !state.microphoneGranted {
-            Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
+            Button { state.requestMicrophone() } label: {
+                MenuLabel(L10n.tr("Allow microphone…"), symbol: "mic")
+            }
         }
         // Via the same type as both screens. Previously, the menu knew one
         // boolean about the model and suggested "Download" even mid-download —
@@ -299,14 +298,24 @@ struct MenuContent: View {
             Text(line)
 
             ForEach(model.actions.filter { $0 != .delete }, id: \.self) { action in
-                Button(model.title(for: action)) {
+                Button {
                     switch action {
                     case .install, .upgrade, .retry, .repair: state.installModel()
                     case .cancel: state.cancelModelInstall()
                     case .delete, .keyboardSettings: break
                     }
+                } label: {
+                    MenuLabel(model.title(for: action), symbol: Self.symbol(for: action))
                 }
             }
+        }
+    }
+
+    private static func symbol(for action: ModelStatus.Action) -> String {
+        switch action {
+        case .retry, .repair: return "arrow.clockwise"
+        case .cancel: return "xmark"
+        case .install, .upgrade, .delete, .keyboardSettings: return "arrow.down.circle"
         }
     }
 

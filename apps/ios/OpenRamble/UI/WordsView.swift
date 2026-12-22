@@ -81,6 +81,7 @@ struct WordsView: View {
             .padding(.bottom, 32)
         }
         .background { NeutralSurface() }
+        .announces(message ?? book.failure)
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -103,8 +104,10 @@ struct WordsView: View {
             }
         }
         .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.json]) { result in
-            guard case let .success(url) = result else { return }
-            read(url)
+            switch result {
+            case let .success(url): read(url)
+            case let .failure(error): message = error.localizedDescription
+            }
         }
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.entries)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.snippets)

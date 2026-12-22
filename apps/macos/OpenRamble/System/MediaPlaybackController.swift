@@ -208,10 +208,6 @@ public final class MediaPlaybackController {
         hasFallenSilent && driver.isMediaActivelyPlaying()
     }
 
-    public func handleExternalMediaStateChanged(isNowPlaying: Bool) {
-        policy.onExternalMediaStateChanged(isNowPlaying: isNowPlaying)
-    }
-
     public func handleDictationEnded() {
         pendingResumeTask?.cancel()
         pendingResumeTask = nil

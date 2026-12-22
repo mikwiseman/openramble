@@ -39,6 +39,19 @@ public enum ModelDownloadError: Error, Sendable, Equatable {
     case cancelled
 }
 
+/// What a person reads on the card: the reason, not Swift's name for it.
+extension ModelDownloadError: CustomStringConvertible {
+    public var description: String {
+        switch self {
+        case let .network(reason), let .localWriteFailed(reason), let .corruptContent(reason): reason
+        case let .httpStatus(code): "HTTP \(code)"
+        case let .unapprovedURL(address): "unapproved address: \(address)"
+        case let .unexpectedSize(expected, actual): "\(actual) bytes instead of \(expected)"
+        case .cancelled: "cancelled"
+        }
+    }
+}
+
 /// A dropped transfer plus whatever the system saved of it.
 ///
 /// Internal on purpose: callers see a plain `ModelDownloadError`. Resume data

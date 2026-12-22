@@ -36,7 +36,8 @@ struct IOSOnboardingFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
+            // One line, like the system's own bar, so it stops growing with it.
+            topBar.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 
             Group {
                 switch step {
@@ -132,19 +133,25 @@ struct IOSOnboardingFlowView: View {
                 Spacer(minLength: 12)
 
                 if step == .welcome {
-                    GlassCircle(tool: "il-globe", diameter: 44, label: "App language") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
+                    // The globe and the language it stands for now.
+                    Button { SettingsView.openSettings() } label: {
+                        Label { Text(verbatim: SettingsView.languageName) } icon: { ToolImage(name: "il-globe") }
+                            .typeset(Bauspiel.Typography.label)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                     }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel("App language")
+                    .accessibilityValue(Text(verbatim: SettingsView.languageName))
                 } else if step == .yourVoice {
-                    Button("Not now") {
+                    Button {
                         dictation.resetVoiceLockTeachingUI()
                         forward()
+                    } label: {
+                        Text("Not now")
+                            .typeset(Bauspiel.Typography.label)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                     }
-                    .typeset(Bauspiel.Typography.label)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.glass)
                 }
             }
         }
@@ -221,8 +228,6 @@ struct IOSOnboardingFlowView: View {
                 if !setup.isReady {
                     if !step.showsDownloadRecovery(model: modelProgress) {
                         VStack(spacing: 12) {
-                            ProgressView()
-                                .tint(Bauspiel.Palette.ink)
                             Text("Almost ready")
                                 .typeset(Bauspiel.Typography.heading)
                                 .foregroundStyle(Bauspiel.Palette.ink)
@@ -230,6 +235,8 @@ struct IOSOnboardingFlowView: View {
                                 ProgressView(value: Double(received), total: Double(total))
                                     .tint(Bauspiel.Palette.ink)
                                     .frame(maxWidth: 260)
+                            } else {
+                                ProgressView().tint(Bauspiel.Palette.ink)
                             }
                         }
                         .padding(.vertical, 28)
@@ -273,18 +280,16 @@ struct IOSOnboardingFlowView: View {
                             )
                         }
 
+                        // Also here: that the microphone is off, or that
+                        // nothing was heard.
+                        NoticeView()
                         RecordButton()
                     }
                     .padding(.vertical, 12)
                 }
 
-                Button("See everything Ramble can do") {
-                    showsGuide = true
-                }
-                .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .buttonStyle(.plain)
-                .padding(.top, 4)
+                Button("See everything Ramble can do") { showsGuide = true }
+                    .buttonStyle(.quiet)
             }
             .padding(.horizontal, Page.margin)
             .frame(maxWidth: .infinity)
@@ -350,17 +355,6 @@ struct IOSOnboardingFlowView: View {
                 .frame(maxWidth: 520)
             }
 
-            if step != .welcome {
-                HStack(spacing: 6) {
-                    ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
-                        Capsule()
-                            .fill(candidate == step ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
-                            .frame(width: candidate == step ? 20 : 6, height: 6)
-                    }
-                }
-                .accessibilityHidden(true)
-                .padding(.top, 2)
-            }
         }
         .padding(.horizontal, Page.margin)
         .padding(.top, 8)
@@ -463,7 +457,7 @@ struct IOSFeatureGuideSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                    Button { dismiss() } label: { Label("Done", image: "il-check") }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -603,6 +597,7 @@ struct IOSFeatureGuideContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .inItsOwnDirection(words)
         }
+        .accessibilityElement(children: .combine)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
@@ -624,7 +619,7 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "Playback") {
                 IOSGuideRow(
                     title: "Tap any word to hear it",
-                    detail: "Every dictation keeps its audio. Open a dictation and tap any word to jump playback straight to that moment."
+                    detail: "Every dictation keeps its audio. Tap any word to hear that moment."
                 )
                 IOSGuideRow(
                     title: "Search History and Spotlight",
@@ -635,7 +630,7 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "Voice messages") {
                 IOSGuideRow(
                     title: "Share from Telegram, WhatsApp, or Files",
-                    detail: "Share any audio or video message to Ramble from another app’s Share sheet, or press more and choose Add audio or video."
+                    detail: "Share any audio or video message to Ramble from another app’s Share sheet."
                 )
                 IOSGuideRow(
                     title: "Identify speakers",
@@ -667,7 +662,7 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Continue a dictation on your Mac",
-                    detail: "When you view a dictation on this \(DeviceName.current), local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage."
+                    detail: "Leave a dictation open here, and Ramble appears in the Dock of your Mac. Click it, and the words are there. Handoff has to be on."
                 )
             }
         }
@@ -745,6 +740,7 @@ struct IOSKeyboardSetupCard: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

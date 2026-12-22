@@ -162,9 +162,9 @@ public final class MeetingWriter: @unchecked Sendable {
             let total = Int(try handle.seekToEnd())
             let dataBytes = max(0, total - headerBytes) / bytesPerFrame * bytesPerFrame
             try handle.seek(toOffset: 4)
-            try handle.write(contentsOf: UInt32(36 + dataBytes).littleEndianData)
+            try handle.write(contentsOf: UInt32(clamping: 36 + dataBytes).littleEndianData)
             try handle.seek(toOffset: 40)
-            try handle.write(contentsOf: UInt32(dataBytes).littleEndianData)
+            try handle.write(contentsOf: UInt32(clamping: dataBytes).littleEndianData)
             try handle.synchronize()
             return dataBytes / bytesPerFrame
         } catch let failure as Failure {

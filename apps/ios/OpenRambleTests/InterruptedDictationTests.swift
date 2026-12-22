@@ -66,6 +66,38 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertFalse(app.wasInterrupted(id))
     }
 
+    /// iOS started the app before the iPhone was first unlocked: neither the
+    /// list, nor the voice, nor a setting could be read.
+    func testAfterTheFirstUnlockTheAppIsAsThePersonLeftIt() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let written = Take(recordedAt: .now.addingTimeInterval(-60), duration: 2, text: "Yesterday", state: .written)
+        rig.store.insert(written)
+        let cutOff = try leave(rig, minutesAgo: 1)
+        let index = rig.root.appending(path: "takes.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: index.path)
+        let app = relaunch(rig)
+        XCTAssertFalse(app.voiceLockEnabled)
+        XCTAssertTrue(app.store.takes.isEmpty)
+
+        rig.defaults.set(true, forKey: Dictation.voiceLockKey)
+        rig.defaults.set(true, forKey: Dictation.coverHistoryKey)
+        rig.defaults.set(false, forKey: Dictation.copiesKey)
+        rig.defaults.set(Dictation.KeepDictations.never.rawValue, forKey: Dictation.keepDictationsKey)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: index.path)
+        app.handleApplicationState(active: true)
+
+        XCTAssertTrue(app.voiceLockEnabled)
+        XCTAssertTrue(app.coverHistoryText)
+        XCTAssertFalse(app.copiesEachTake)
+        XCTAssertEqual(app.keepDictations, .never)
+        XCTAssertEqual(
+            KeyboardBridge.loadSnapshot(container: rig.group).requiresHostDictation, true, "the keyboard asks the app"
+        )
+        XCTAssertNil(app.store.take(written.id), "nothing with words is kept")
+        XCTAssertNotNil(app.store.take(cutOff), "and what has none waits, as after any other start")
+    }
+
     func testADictationThatEndedWellIsNotInterrupted() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
@@ -132,6 +164,20 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertEqual(mended.count, 44 + samples * 2)
     }
 
+    /// Under "Never" nothing is noted while it records, but the sound is there.
+    func testTheLastSecondIsNotLostWithoutANoteEither() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let id = try leave(rig)
+        rig.dictation.keepDictations = .never
+        XCTAssert(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
+        let url = rig.store.audioFolder.appending(path: "\(id.uuidString).wav")
+        try (WaveFileWriter.header(frames: 23_000) + Data(count: 64_000)).write(to: url)
+
+        _ = relaunch(rig)
+        XCTAssertEqual(FileManager.default.contents(atPath: url.path)?.prefix(44), WaveFileWriter.header(frames: 32_000))
+    }
+
     func testANoteWithNothingBehindItGoes() async throws {
         let rig = await Rig(modelReady: false, autoCopy: { _ in })
         defer { rig.clean() }
@@ -195,5 +241,34 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertFalse(running.contains(left))
         XCTAssert(running.contains(own))
         ours.cancel()
+    }
+
+    /// Whatever needs the app is believed only as long as the app says so: a
+    /// paused recording ends with the app like one that listens.
+    func testEveryCardThatNeedsTheAppGoesOutOfDate() async throws {
+        try XCTSkipUnless(ActivityAuthorizationInfo().areActivitiesEnabled, "Live Activities are off on this Simulator")
+        typealias Card = Activity<DictationActivityAttributes>
+        let card = LiveActivityController()
+        func stale(_ stage: DictationActivityAttributes.ContentState.Stage) async throws -> Date? {
+            let id = try XCTUnwrap(card.activityID)
+            for _ in 0..<100 {
+                if let content = Card.activities.first(where: { $0.id == id })?.content, content.state.stage == stage {
+                    return content.staleDate
+                }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            XCTFail("the card never said \(stage)")
+            return nil
+        }
+        card.listening(since: .now)
+        let listening = try await stale(.listening)
+        XCTAssertNotNil(listening)
+        card.paused(duration: 3)
+        let paused = try await stale(.paused)
+        XCTAssertNotNil(paused)
+        card.writing(duration: 3)
+        let writing = try await stale(.writing)
+        XCTAssertNotNil(writing)
+        card.cancel()
     }
 }

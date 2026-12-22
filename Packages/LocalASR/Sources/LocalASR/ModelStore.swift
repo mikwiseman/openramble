@@ -187,6 +187,13 @@ public actor ModelStore {
         inspectInstalledState(maintenance: false)
     }
 
+    /// The model is marked as ready, and the mark cannot be opened. On an
+    /// iPhone that has not been unlocked since it started this is no damage.
+    public var isLocked: Bool {
+        fileManager.fileExists(atPath: layout.readyMarker.path)
+            && fileManager.contents(atPath: layout.readyMarker.path) == nil
+    }
+
     private func inspectInstalledState(maintenance: Bool) -> ModelState {
 
         guard fileManager.fileExists(atPath: layout.readyMarker.path) else {
@@ -606,7 +613,7 @@ public actor ModelStore {
         alreadyDone: Int64,
         total: Int64
     ) async throws {
-        var failures: [String] = []
+        var failures: [(host: String, reason: String)] = []
         // Corruption is a different verdict from "could not download". If every
         // source hands us bad bytes, the honest word for that is a failed
         // check, not a failed transfer — and the UI tells the two apart.
@@ -686,7 +693,7 @@ public actor ModelStore {
             }
 
             if let lastError {
-                failures.append("\(url.host() ?? url.absoluteString): \(lastError)")
+                failures.append((url.host() ?? url.absoluteString, "\(lastError)"))
                 if case let .corruptContent(detail) = lastError { corruptions.append(detail) }
             }
             if index == sources.count - 1 {
@@ -697,14 +704,28 @@ public actor ModelStore {
                 // The full list still travels with it, so no detail is lost.
                 if !corruptions.isEmpty {
                     throw ModelStoreError.verification(
-                        "\(file.path): \(failures.joined(separator: "; "))"
+                        "\(file.path): \(Self.reasons(failures))"
                     )
                 }
-                throw ModelStoreError.download("\(file.path): \(failures.joined(separator: "; "))")
+                throw ModelStoreError.download(Self.reasons(failures))
             }
         }
 
         throw ModelStoreError.download("\(file.path): no sources left")
+    }
+
+    /// Each reason once, first, with the addresses that gave it: a Mac that is
+    /// offline gets the same answer from both of them.
+    private static func reasons(_ failures: [(host: String, reason: String)]) -> String {
+        var said: [(reason: String, hosts: [String])] = []
+        for failure in failures {
+            if let known = said.firstIndex(where: { $0.reason == failure.reason }) {
+                said[known].hosts.append(failure.host)
+            } else {
+                said.append((failure.reason, [failure.host]))
+            }
+        }
+        return said.map { "\($0.reason) (\($0.hosts.joined(separator: ", ")))" }.joined(separator: "; ")
     }
 
     /// Backoff that grows, so a source under load is not hit at a fixed beat.

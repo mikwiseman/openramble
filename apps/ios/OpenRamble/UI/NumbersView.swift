@@ -33,10 +33,10 @@ struct NumbersView: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { share(numbers) } label: { Label("Share", image: "ic-share") }
+                    Button { share(numbers) } label: { Label("Share", image: "il-share") }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                    Button { dismiss() } label: { Label("Done", image: "il-check") }
                 }
             }
         }

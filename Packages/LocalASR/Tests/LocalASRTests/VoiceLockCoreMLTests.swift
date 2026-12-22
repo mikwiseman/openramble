@@ -51,9 +51,6 @@ final class VoiceLockCoreMLTests: XCTestCase {
         XCTAssertNil(fddt, "corrupt weight.bin must fail open on FDDT extraction")
 
         let protos = [voiceprint, voiceprint]
-        let multiScan = await engine.voiceScan(samples: samples, againstPrototypes: protos, modelDirectory: dir)
-        XCTAssertNil(multiScan, "corrupt weight.bin must fail open on multi-prototype scan")
-
         let multiFDDT = await engine.buildFDDT(samples: samples, againstPrototypes: protos, modelDirectory: dir)
         XCTAssertNil(multiFDDT, "corrupt weight.bin must fail open on multi-prototype FDDT")
 
@@ -86,10 +83,9 @@ final class VoiceLockCoreMLTests: XCTestCase {
                 ),
             ]
         )
-        let cond = await OreAdapter.makeSpeakerConditioning(
+        let cond = await engine.buildConditioning(
             samples: samples,
             profile: profile,
-            speakerEngine: engine,
             modelDirectory: dir
         )
         XCTAssertNil(cond, "corrupt weight.bin must fail open on profile conditioning")

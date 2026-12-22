@@ -323,6 +323,30 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertNoThrow(try store.clear())
     }
 
+    /// What is learned by the way is never written over a voice that cannot be
+    /// read. Teaching replaces it.
+    func testAVoiceThatCannotBeReadIsNotNoVoice() throws {
+        let dir = URL.temporaryDirectory.appending(path: "voicelock-damaged-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileURL = dir.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
+        let store = VoiceLockProfileStore(fileURL: fileURL)
+        XCTAssertFalse(store.isUnreadable, "there is none")
+        let heard = VoiceLockProfile(
+            embedding: unitVector(dominant: 1), enrolledSeconds: 4, sampleCount: 1,
+            enrolledDeviceUID: "BuiltInMic", updatedAt: Date(timeIntervalSince1970: 1_700_001_000)
+        )
+        for damaged in ["", "{\"version\": 2, \"profiles\": {\"mic\": {\"embed"] {
+            try Data(damaged.utf8).write(to: fileURL)
+            XCTAssertTrue(store.isUnreadable)
+            XCTAssertThrowsError(try store.save(heard))
+            XCTAssertEqual(try Data(contentsOf: fileURL), Data(damaged.utf8))
+        }
+        try store.replaceAll(with: heard)
+        XCTAssertFalse(store.isUnreadable)
+        XCTAssertEqual(store.load(), heard)
+    }
+
     func testProfileStoreKeepsOneProfilePerMicrophone() throws {
         let dir = URL.temporaryDirectory.appending(path: "voicelock-per-mic-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: dir) }

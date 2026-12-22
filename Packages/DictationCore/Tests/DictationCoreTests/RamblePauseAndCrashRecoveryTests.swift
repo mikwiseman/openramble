@@ -40,17 +40,17 @@ final class RamblePauseAndCrashRecoveryTests: XCTestCase {
         XCTAssertEqual(state.spacebarDecision(isHandsFreeMode: true, interceptSpacebar: false), .passThrough)
         XCTAssertEqual(state.spacebarDecision(isHandsFreeMode: true), .pauseRecording)
 
-        state.togglePause(at: t0.addingTimeInterval(5))
+        state.pause(at: t0.addingTimeInterval(5))
         XCTAssertEqual(state.phase, .paused)
         XCTAssertEqual(state.spacebarDecision(isHandsFreeMode: true), .resumeRecording)
 
-        state.togglePause(at: t0.addingTimeInterval(8))
+        state.resume(at: t0.addingTimeInterval(8))
         XCTAssertEqual(state.phase, .recording)
     }
 
-    func testEscCancelRetainsRecoverableDraftAndBoundsRetention() {
+    func testEscCancelGivesBackARecoverableDraft() {
         let t0 = Date(timeIntervalSince1970: 3_000)
-        var state = RamblePauseState(canceledDraftRetentionLimit: 2)
+        var state = RamblePauseState()
 
         let id1 = UUID()
         state.start(sessionID: id1, at: t0)
@@ -63,21 +63,8 @@ final class RamblePauseAndCrashRecoveryTests: XCTestCase {
         XCTAssertNotNil(draft1)
         XCTAssertEqual(draft1?.id, id1)
         XCTAssertEqual(draft1?.activeSpeechDuration ?? 0, 14, accuracy: 0.001)
-        XCTAssertEqual(state.lastCanceledDraft?.id, id1)
-
-        let id2 = UUID()
-        state.start(sessionID: id2, at: t0.addingTimeInterval(20))
-        _ = state.cancel(at: t0.addingTimeInterval(30), partialTranscript: "second draft")
-
-        let id3 = UUID()
-        state.start(sessionID: id3, at: t0.addingTimeInterval(40))
-        _ = state.cancel(at: t0.addingTimeInterval(50), partialTranscript: "third draft")
-
-        XCTAssertEqual(state.canceledDrafts.map(\.id), [id3, id2])
-
-        let restored = state.restoreCanceledDraft(id: id2)
-        XCTAssertEqual(restored?.partialTranscript, "second draft")
-        XCTAssertEqual(state.canceledDrafts.map(\.id), [id3])
+        XCTAssertEqual(draft1?.partialTranscript, "first draft words")
+        XCTAssertNil(state.cancel(at: t0.addingTimeInterval(15)), "a cancelled take has nothing left to give")
     }
 
     // MARK: - CrashRecoveryDraftStore

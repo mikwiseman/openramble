@@ -33,7 +33,9 @@ final class ScreenRecordingHUD {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: ScreenRecordingHUDView(state: state!).followingInterfaceLanguage())
+        let host = NSHostingView(rootView: ScreenRecordingHUDView(state: state!).followingInterfaceLanguage())
+        panel.contentView = host
+        panel.setContentSize(host.fittingSize)
         return panel
     }
 
@@ -69,21 +71,18 @@ struct ScreenRecordingHUDView: View {
         HStack(spacing: 12) {
             StateGlyphView(glyph: isPaused ? .silent : .listening, size: 20)
 
-            LabelText(
-                LabelCase.text(isPaused ? L10n.tr("Paused") : L10n.tr("Recording screen")),
-                role: Bauspiel.Typography.heading
-            )
-            .foregroundStyle(Bauspiel.Palette.ink)
-            .lineLimit(1)
-            .fixedSize()
+            // The capsule is measured once, when it opens: the longer of both
+            // words and a clock with hours have their place from the start.
+            ZStack(alignment: .leading) {
+                word(L10n.tr("Paused")).opacity(isPaused ? 1 : 0).accessibilityHidden(!isPaused)
+                word(L10n.tr("Recording screen")).opacity(isPaused ? 0 : 1).accessibilityHidden(isPaused)
+            }
 
-            Text(RecordingTime.clock(state.liveDuration))
-                .bauspiel(Bauspiel.Typography.heading)
-                .monospacedDigit()
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(1)
-                .fixedSize()
-                .contentTransition(reduceMotion ? .identity : .numericText())
+            ZStack(alignment: .leading) {
+                clock(36_000).hidden()
+                clock(state.liveDuration)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+            }
 
             Spacer(minLength: 4)
 
@@ -116,9 +115,25 @@ struct ScreenRecordingHUDView: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
-        .frame(width: Self.width, height: Bauspiel.Size.capsuleHeight)
+        .frame(minWidth: Self.width)
+        .frame(height: Bauspiel.Size.capsuleHeight)
+        .fixedSize()
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
+    }
+
+    private func word(_ text: String) -> some View {
+        LabelText(LabelCase.text(text), role: Bauspiel.Typography.heading)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .fixedSize()
+    }
+
+    private func clock(_ seconds: TimeInterval) -> some View {
+        Text(RecordingTime.clock(seconds))
+            .bauspiel(Bauspiel.Typography.heading)
+            .monospacedDigit()
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .fixedSize()
     }
 
     private func control(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {

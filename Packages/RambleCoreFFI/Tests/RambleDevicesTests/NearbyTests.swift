@@ -30,7 +30,11 @@ final class NearbyTests: XCTestCase {
         var answerer: Nearby?
         let sizes = [0, 5, 300_000]
         let door = try Nearby { event in
-            if case let .heard(call, frame) = event { answerer?.send(call, frame: Data(frame.reversed())) }
+            switch event {
+            case let .called(call): answerer?.wait(call, seconds: 10, longest: 300_000)
+            case let .heard(call, frame): answerer?.send(call, frame: Data(frame.reversed()))
+            default: break
+            }
             events.append(event)
         }
         answerer = door
@@ -52,11 +56,36 @@ final class NearbyTests: XCTestCase {
         try await until { door.isOpen }
         visitor.find(door, saying: ["i": "there"])
         visitor.call(-1, name: "there")
+        visitor.wait(-1, seconds: 10, longest: 300_000)
         for size in sizes { visitor.send(-1, frame: Data((0..<size).map { UInt8(truncatingIfNeeded: $0) })) }
         try await until { heard.last == "closed" }
         XCTAssertEqual(heard, ["0 0", "5 4", "300000 \(299_999 & 0xff)", "closed"])
         try await until { events.contains(.closed(1)) }
         XCTAssertTrue(events.contains(.called(1)))
+    }
+
+    /// A device that nobody has allowed a longer frame gets no more than its
+    /// length read.
+    func testAFrameLongerThanAllowedEndsTheCall() async throws {
+        var events: [DeviceEvent] = []
+        var answerer: Nearby?
+        let door = try Nearby { event in
+            if case let .called(call) = event { answerer?.wait(call, seconds: 10, longest: 4) }
+            events.append(event)
+        }
+        answerer = door
+        let visitor = try Nearby { _ in }
+        defer {
+            door.close()
+            visitor.close()
+        }
+        try await until { door.isOpen }
+        visitor.find(door, saying: ["i": "there"])
+        visitor.call(-1, name: "there")
+        visitor.send(-1, frame: Data([1, 2, 3, 4]))
+        visitor.send(-1, frame: Data([1, 2, 3, 4, 5]))
+        try await until { events.contains(.closed(1)) }
+        XCTAssertEqual(events.filter { if case .heard = $0 { true } else { false } }, [.heard(1, frame: Data([1, 2, 3, 4]))])
     }
 
     func testAnUnknownNameIsACallThatEnds() async throws {

@@ -22,6 +22,7 @@ struct RecordingDetail: View {
     @FocusState private var titleIsFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,13 +33,24 @@ struct RecordingDetail: View {
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             RecordingTransport(player: player, flags: state.momentFlags(for: recording.id)) {
                 _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
             }
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
                 .padding(.bottom, 6)
+                // The words fade out behind it, and none shows below it.
+                .background {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Bauspiel.Palette.page.opacity(0), location: 0),
+                            .init(color: Bauspiel.Palette.page, location: 0.5),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
         }
         .onAppear(perform: load)
         .onChange(of: recording.id) { left, _ in
@@ -46,6 +58,13 @@ struct RecordingDetail: View {
             load()
         }
         .onDisappear { state.forgetPage(of: recording.id) }
+        .onChange(of: state.pageStep(for: recording.id)) { _, step in
+            switch step {
+            case .made(let page): AccessibilityNotification.Announcement(page.lastPathComponent).post()
+            case .failed(let why): AccessibilityNotification.Announcement(L10n.tr("The page was not made. %@", why)).post()
+            case .making, nil: break
+            }
+        }
         .onKeyPress(.space) {
             guard !isRenaming, !titleIsFocused else { return .ignored }
             player.toggle()
@@ -81,7 +100,7 @@ struct RecordingDetail: View {
                         .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
                     }
                     Button { state.copyForAgent(recording.id) } label: {
-                        MenuLabel(L10n.tr("Copy for agent"), symbol: "terminal")
+                        MenuLabel(L10n.tr("Copy for AI agent"), symbol: "terminal")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
                     if let text = state.transcriptMarkdown(recording.id), !text.isEmpty {
@@ -161,6 +180,7 @@ struct RecordingDetail: View {
                         .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
                     if isTitleHovered {
                         ToolIcon(symbol: "pencil")
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -180,13 +200,16 @@ struct RecordingDetail: View {
                 HStack(spacing: 8) {
                     facts.fixedSize()
                     Spacer(minLength: 16)
-                    tools.fixedSize()
+                    HStack(spacing: 8) { tools }.fixedSize()
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     facts
-                    tools
+                    // Two lines rather than names without their ends.
+                    WordFlowLayout(horizontalSpacing: 8, verticalSpacing: 8) { tools }
                 }
             }
+
+            PageOutcome(state: state, id: recording.id)
         }
         .frame(maxWidth: 748, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,25 +231,21 @@ struct RecordingDetail: View {
         }
     }
 
+    @ViewBuilder
     private var tools: some View {
-        HStack(spacing: 8) {
+        Group {
             let flags = state.momentFlags(for: recording.id)
             if !flags.isEmpty {
                 Button {
                     showFlaggedOnly.toggle()
                 } label: {
-                    Text(L10n.tr("Flags (%@)", String(describing: flags.count)))
-                        .bauspiel(Bauspiel.Typography.meta, weight: showFlaggedOnly ? .semibold : .medium)
-                        .foregroundStyle(showFlaggedOnly ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            showFlaggedOnly ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
-                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                        )
+                    ToolLabel(
+                        L10n.tr("Flags (%@)", String(describing: flags.count)), symbol: "flag", done: showFlaggedOnly
+                    )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SoftButtonStyle())
                 .help(L10n.tr("Show only what was said near the flags"))
+                .accessibilityAddTraits(showFlaggedOnly ? .isSelected : [])
                 .contextMenu {
                     ForEach(flags) { flag in
                         Button(role: .destructive) {
@@ -240,13 +259,14 @@ struct RecordingDetail: View {
 
             if !state.meetingNotes(for: recording.id).isEmpty {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                         showsNotesPane.toggle()
                     }
                 } label: {
-                    ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
+                    ToolLabel(L10n.tr("Notes"), symbol: "doc.text", done: showsNotesPane)
                 }
                 .buttonStyle(SoftButtonStyle())
+                .accessibilityAddTraits(showsNotesPane ? .isSelected : [])
             }
 
             if state.diarizationModelState.isReady,
@@ -285,13 +305,15 @@ struct RecordingDetail: View {
         }
     }
 
+    /// Above the words and scrolled away with them: a long summary must not
+    /// leave them no room.
     @ViewBuilder
     private var summaryCard: some View {
         if let summary = recording.summary {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                             isSummaryExpanded.toggle()
                         }
                     } label: {
@@ -305,12 +327,14 @@ struct RecordingDetail: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(isSummaryExpanded ? L10n.tr("On") : L10n.tr("Off"))
 
                     Spacer(minLength: 8)
 
                     Button {
-                        state.copySummary(recording.id)
+                        guard state.copySummary(recording.id) else { return }
                         copiedSummary = true
+                        AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
                         Task {
                             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copiedSummary = false
@@ -350,10 +374,9 @@ struct RecordingDetail: View {
                     summaryList(title: L10n.tr("Open questions"), items: summary.openQuestions, symbol: "questionmark.circle")
                 }
             }
-            .frame(maxWidth: 748, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .groupedCardSurface(cornerRadius: 14)
-            .padding(.horizontal, 36)
+            .groupedCardSurface()
         }
     }
 
@@ -390,7 +413,7 @@ struct RecordingDetail: View {
             parts.append(L10n.tr("other side via %@", String(describing: transport)))
         }
         if let bytes = state.recordingBytes(recording.id) {
-            parts.append(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+            parts.append(bytes.formatted(.byteCount(style: .file).locale(L10n.shared.language.locale)))
         }
         return parts.joined(separator: " · ")
     }
@@ -450,38 +473,48 @@ struct RecordingDetail: View {
                     Text(L10n.tr("Preparing the audio"))
                         .font(.detail.weight(.medium))
                         .foregroundStyle(Bauspiel.Palette.grey)
-                        .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
                     Spacer(minLength: (3 * Bauspiel.grid))
                     Button(L10n.tr("Cancel")) { state.cancelAudioExport() }
                         .buttonStyle(SoftButtonStyle())
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .groupedCardSurface(cornerRadius: 12)
+                .groupedCardSurface(cornerRadius: Bauspiel.Radius.block)
                 .padding(.horizontal, 36)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(L10n.tr("Preparing the audio"))
                 .accessibilityValue(L10n.tr("%@ percent", String(describing: Int(progress * 100))))
             }
 
-            if let note = RecordingsPlaceholder.endNote(for: recording.endReason)
-                ?? RecordingsPlaceholder.degradedNote(for: recording) {
+            let utterances = state.transcript(for: recording.id)
+            let again: (() -> Void)? = state.canTranscribeAgain(recording) ? { state.transcribeAgain(recording.id) } : nil
+            let unfinished = utterances.isEmpty || isBeingTranscribed
+                ? nil : RecordingsPlaceholder.unfinishedNote(for: recording.transcriptionState)
+
+            let notes = [
+                RecordingsPlaceholder.endNote(for: recording.endReason) ?? RecordingsPlaceholder.degradedNote(for: recording),
+                unfinished,
+            ].compactMap { $0 }
+            if !notes.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     StateGlyphView(glyph: .attention, size: 16)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                    Text(note)
+                    Text(notes.joined(separator: " "))
                         .font(.detail)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    if unfinished != nil, let again {
+                        Spacer(minLength: 8)
+                        Button(L10n.tr("Transcribe again"), action: again)
+                            .buttonStyle(SoftButtonStyle())
+                            .fixedSize()
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentBlock(padding: 14)
                 .padding(.horizontal, 36)
             }
 
-            summaryCard
-
-            let utterances = state.transcript(for: recording.id)
             let flags = state.momentFlags(for: recording.id)
             let displayedUtterances: [MeetingUtterance] = {
                 guard showFlaggedOnly, !flags.isEmpty else { return utterances }
@@ -533,7 +566,8 @@ struct RecordingDetail: View {
                                 state.fixWordInRecording(
                                     recordingID: recording.id, utteranceID: utterance.id, correction
                                 )
-                            }
+                            },
+                            lead: recording.summary == nil ? nil : AnyView(summaryCard)
                         )
                     } else if showFlaggedOnly && !utterances.isEmpty {
                         VStack(spacing: 8) {
@@ -551,7 +585,8 @@ struct RecordingDetail: View {
                             placeholder: RecordingsPlaceholder.importing(recording.id, activity: state.importActivity)
                                 ?? (state.transcribingRecordingID == recording.id
                                     ? .stillTranscribing
-                                    : .transcript(for: recording.transcriptionState))
+                                    : .transcript(for: recording.transcriptionState)),
+                            again: again
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -612,6 +647,11 @@ struct RecordingDetail: View {
             .padding(16)
         }
         .background(Bauspiel.Palette.card.opacity(0.45))
+    }
+
+    private var isBeingTranscribed: Bool {
+        state.transcribingRecordingID == recording.id
+            || RecordingsPlaceholder.importing(recording.id, activity: state.importActivity) != nil
     }
 
     private func load() {
@@ -679,9 +719,29 @@ private struct PageTool: View {
                     ToolLabel(L10n.tr("Make a page"), symbol: "square.and.arrow.up")
                 }
                 .buttonStyle(SoftButtonStyle())
+                // One page at a time: a press while another is made did nothing.
+                .disabled(state.recordingPage?.step == .making)
                 .help(L10n.tr("One file with the words and the sound. It opens in any browser."))
             case .making:
                 AtWork(L10n.tr("Making the page…"))
+            case .made, .failed:
+                EmptyView()
+            }
+        }
+    }
+}
+
+/// Where the page is, or why there is none: a line of its own, so the name of
+/// a file and a reason have room.
+private struct PageOutcome: View {
+    @ObservedObject var state: AppState
+    let id: UUID
+
+    var body: some View {
+        Group {
+            switch state.pageStep(for: id) {
+            case nil, .making:
+                EmptyView()
             case .made(let page):
                 HStack(spacing: 8) {
                     SignView(sign: .done)
@@ -709,13 +769,6 @@ private struct PageTool: View {
                 }
             }
         }
-        .onChange(of: state.pageStep(for: id)) { _, step in
-            switch step {
-            case .made(let page): AccessibilityNotification.Announcement(page.lastPathComponent).post()
-            case .failed(let why): AccessibilityNotification.Announcement(L10n.tr("The page was not made. %@", why)).post()
-            case .making, nil: break
-            }
-        }
     }
 }
 
@@ -731,6 +784,9 @@ private struct AtWork: View {
             LabelText(title)
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
+        // In one line with the buttons beside it.
+        .padding(.horizontal, Bauspiel.Size.quietPadding)
+        .frame(minHeight: Bauspiel.Size.control)
         .accessibilityElement(children: .combine)
     }
 }
@@ -760,22 +816,19 @@ struct LiveRecordingDetail: View {
     private func page(height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let live = state.liveRecording {
-                HStack(spacing: 8) {
-                    Text(RecordingTime.clock(state.liveDuration))
-                        .bauspiel(Bauspiel.Typography.timer)
-                        .foregroundStyle(Bauspiel.Palette.secondary)
-                    Spacer()
-                    Button {
-                        _ = state.dropMomentFlag(at: state.liveDuration, itemID: live.id)
-                    } label: {
-                        ToolLabel(
-                            L10n.tr("Flag (%@)", String(describing: state.momentFlags(for: live.id).count)),
-                            symbol: "flag"
-                        )
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                    .keyboardShortcut("m", modifiers: .command)
+                let flags = state.momentFlags(for: live.id).count
+                // The clock is in the bar below, beside pause and stop.
+                Button {
+                    _ = state.dropMomentFlag(at: state.liveDuration, itemID: live.id)
+                } label: {
+                    ToolLabel(
+                        flags == 0 ? L10n.tr("Flag") : L10n.tr("Flag (%@)", String(describing: flags)),
+                        symbol: "flag"
+                    )
                 }
+                .buttonStyle(SoftButtonStyle())
+                .keyboardShortcut("m", modifiers: .command)
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.horizontal, 24)
                 .padding(.top, 14)
                 .padding(.bottom, 8)

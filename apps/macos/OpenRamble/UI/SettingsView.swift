@@ -126,40 +126,35 @@ private struct GeneralSettings: View {
                 toggleRow(
                     L10n.tr("Show words while I talk"),
                     symbol: "text.bubble",
-                    hint: L10n.tr("This dictation’s words, as you say them."),
-                    isOn: $state.showsLivePreview,
-                    default: SettingsDefaults.showsLivePreview
+                    hint: (state.showsLivePreview ? state.livePreviewCover?.line : nil)
+                        ?? L10n.tr("This dictation’s words, as you say them."),
+                    isOn: $state.showsLivePreview
                 )
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 toggleRow(
                     L10n.tr("Add a space after each dictation"),
                     symbol: "space",
                     hint: L10n.tr("Keeps the next dictation from running into the last word."),
-                    isOn: $state.appendsTrailingSpace,
-                    default: SettingsDefaults.appendsTrailingSpace
+                    isOn: $state.appendsTrailingSpace
                 )
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 toggleRow(
                     L10n.tr("Finish hands-free dictation on silence"),
                     symbol: "waveform.badge.mic",
                     hint: L10n.tr("Only in hands-free mode. While you hold the key, a pause is never treated as the end."),
-                    isOn: $state.stopsOnSilence,
-                    default: SettingsDefaults.stopsOnSilence
+                    isOn: $state.stopsOnSilence
                 )
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 toggleRow(
                     L10n.tr("Play a sound when something needs you"),
                     symbol: "speaker.wave.2",
                     hint: L10n.tr("A quiet tone when the text didn't reach the field or nothing was recognized. A dictation that works stays silent."),
-                    isOn: $state.soundsEnabled,
-                    default: SettingsDefaults.soundsEnabled
+                    isOn: $state.soundsEnabled
                 )
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Dictation panel"),
-                    symbol: "macwindow",
-                    isChanged: state.overlayPlacement != SettingsDefaults.overlayPlacement,
-                    revert: { state.overlayPlacement = SettingsDefaults.overlayPlacement }
+                    symbol: "text.viewfinder"
                 ) {
                     Picker("", selection: $state.overlayPlacement) {
                         ForEach(DictationOverlayPlacement.allCases) { placement in
@@ -170,25 +165,23 @@ private struct GeneralSettings: View {
                     .accessibilityLabel(L10n.tr("Dictation panel"))
                     .accessibilityHint(L10n.tr("Places dictation feedback at the top, under the notch, or at the bottom of the active screen"))
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 toggleRow(
                     L10n.tr("Pause music while dictating"),
-                    symbol: "playpause",
+                    symbol: "pause",
                     hint: L10n.tr("Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing."),
-                    isOn: $state.autoPauseMedia,
-                    default: SettingsDefaults.autoPauseMedia
+                    isOn: $state.autoPauseMedia
                 )
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 toggleRow(
                     L10n.tr("Stay with the first app"),
-                    symbol: "lock.rectangle",
+                    symbol: "app",
                     hint: L10n.tr("Your words go to the app you started in, even if you click another window to read."),
-                    isOn: $state.targetAppLockEnabled,
-                    default: SettingsDefaults.targetAppLockEnabled
+                    isOn: $state.targetAppLockEnabled
                 )
             }
 
-            BlockSection("Ramble", footer: PrivacySentence.text) {
+            BlockSection("Ramble") {
                 BlockRow(title: L10n.mac("Appearance"), symbol: "circle.lefthalf.filled") {
                     Picker(L10n.mac("Appearance"), selection: $appearance) {
                         Text(L10n.mac("System")).tag(RambleAppearance.system)
@@ -200,19 +193,17 @@ private struct GeneralSettings: View {
                     .fixedSize()
                     .onChange(of: appearance) { _, choice in choice.apply() }
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("App language"),
                     symbol: "globe"
                 ) {
                     LanguagePicker().labelsHidden()
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Show Ramble in"),
-                    symbol: "dock.rectangle",
-                    isChanged: state.presence != SettingsDefaults.presence,
-                    revert: { state.presence = SettingsDefaults.presence }
+                    symbol: "dock.rectangle"
                 ) {
                     Picker("", selection: $state.presence) {
                         ForEach(AppPresence.allCases) { option in
@@ -223,13 +214,11 @@ private struct GeneralSettings: View {
                     .accessibilityLabel(L10n.tr("Show Ramble in"))
                     .accessibilityHint(L10n.tr("Ramble always stays visible in at least one place."))
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 toggleRow(
                     L10n.tr("Start Ramble at login"),
                     symbol: "power",
-                    hint: L10n.tr("Starts Ramble automatically when you sign in"),
-                    isOn: $state.launchAtLogin,
-                    default: SettingsDefaults.launchAtLogin
+                    isOn: $state.launchAtLogin
                 )
             }
         }
@@ -244,14 +233,7 @@ private struct GeneralSettings: View {
 
     private var keyBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                BlockLabel(L10n.tr("Dictation key"), symbol: "keyboard")
-                Spacer()
-                RevertToDefault(
-                    isChanged: state.hotkey != SettingsDefaults.hotkey,
-                    revert: { state.hotkey = SettingsDefaults.hotkey }
-                )
-            }
+            BlockLabel(L10n.tr("Dictation key"), symbol: "keyboard")
             Spacer(minLength: 16)
             DictationKeyMenu(hotkey: $state.hotkey, isPressed: isKeyHeld)
                 .frame(maxWidth: .infinity)
@@ -260,7 +242,7 @@ private struct GeneralSettings: View {
                 attention(warning)
                     .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
             } else {
-                Text(L10n.tr("Press %@ twice for hands-free.", state.hotkey.title))
+                Text(L10n.tr("Press %@ twice for hands-free.", state.hotkey.titleInSentence))
                     .font(.detail)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
@@ -272,14 +254,7 @@ private struct GeneralSettings: View {
 
     private var microphoneBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                BlockLabel(L10n.tr("Microphone"), symbol: "mic")
-                Spacer()
-                RevertToDefault(
-                    isChanged: state.inputDeviceUID != nil,
-                    revert: { state.inputDeviceUID = nil }
-                )
-            }
+            BlockLabel(L10n.tr("Microphone"), symbol: "mic")
             Spacer(minLength: 16)
             Menu {
                 Picker(L10n.tr("Microphone"), selection: $state.inputDeviceUID) {
@@ -360,17 +335,10 @@ private struct GeneralSettings: View {
     private func toggleRow(
         _ title: String,
         symbol: String,
-        hint: String,
-        isOn: Binding<Bool>,
-        default defaultValue: Bool
+        hint: String? = nil,
+        isOn: Binding<Bool>
     ) -> some View {
-        BlockRow(
-            title: title,
-            detail: hint,
-            symbol: symbol,
-            isChanged: isOn.wrappedValue != defaultValue,
-            revert: { isOn.wrappedValue = defaultValue }
-        ) {
+        BlockRow(title: title, detail: hint, symbol: symbol) {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(BlockSwitchStyle())
@@ -393,19 +361,15 @@ private struct VoiceLockSettings: View {
                 BlockRow(
                     title: L10n.tr("Voice Lock"),
                     detail: status ?? L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."),
-                    symbol: "voice-lock",
-                    isChanged: state.voiceLockEnabled != SettingsDefaults.voiceLockEnabled,
-                    revert: { state.voiceLockEnabled = SettingsDefaults.voiceLockEnabled }
+                    symbol: "voice-lock"
                 ) {
                     Toggle("", isOn: Binding(
                         get: { state.voiceLockEnabled },
                         set: { enabled in
-                            // Another microphone is learned while the person
-                            // dictates. Only a voice nobody has taught yet
-                            // needs the page.
-                            if !enabled || state.knowsVoice {
-                                state.voiceLockEnabled = enabled
-                            } else {
+                            // A voice taught once counts on every microphone.
+                            // One nobody has taught yet needs the page, and so
+                            // does the small model that compares voices.
+                            if state.writeOnlyMe(enabled) {
                                 teachingFresh = false
                                 showsTeaching = true
                             }
@@ -421,10 +385,12 @@ private struct VoiceLockSettings: View {
                     for: state.diarizationModelState,
                     megabytes: max(1, state.diarizationModelMegabytes)
                 ) {
-                    BlockDivider(inset: 54)
+                    BlockDivider(inset: BlockDivider.words)
                     BlockRow(
                         title: speaker.title,
-                        detail: speaker.progressLabel ?? L10n.tr("Dictation keeps working without it."),
+                        detail: speaker.progressLabel ?? (state.knowsVoice
+                            ? whereDictationsWait
+                            : L10n.tr("Dictation keeps working without it.")),
                         symbol: "arrow.down.circle"
                     ) {
                         if let title = speaker.actionTitle, let action = speaker.actionRole {
@@ -434,19 +400,16 @@ private struct VoiceLockSettings: View {
                                     .buttonStyle(SoftButtonStyle())
                             case .cancel:
                                 Button(title) { state.cancelDiarizationModelInstall() }
-                                    .buttonStyle(QuietButtonStyle())
+                                    .buttonStyle(SoftButtonStyle())
                             }
                         } else {
-                            ProgressView(value: speaker.progress)
-                                .controlSize(.small)
-                                .frame(maxWidth: 96)
-                                .accessibilityLabel(speaker.title)
+                            BlockProgress(fraction: speaker.progress ?? 0)
                         }
                     }
                 }
 
-                if hasVoiceProfile {
-                    BlockDivider(inset: 54)
+                if hasVoiceProfile || isWaitingForVoice {
+                    BlockDivider(inset: BlockDivider.words)
                     BlockRow(
                         title: state.knowsVoice ? L10n.tr("Knows your voice") : learning,
                         symbol: state.knowsVoice ? "checkmark.circle" : "waveform"
@@ -458,9 +421,11 @@ private struct VoiceLockSettings: View {
                             }
                             .buttonStyle(SoftButtonStyle())
                             .disabled(!state.isDiarizationModelAvailable || !state.diarizationModelState.isReady)
-                            Button(L10n.tr("Delete"), role: .destructive) { confirmsDelete = true }
-                                .buttonStyle(QuietButtonStyle())
-                                .accessibilityLabel(L10n.tr("Delete voice profile"))
+                            if hasVoiceProfile {
+                                Button(L10n.tr("Delete"), role: .destructive) { confirmsDelete = true }
+                                    .buttonStyle(QuietButtonStyle())
+                                    .accessibilityLabel(L10n.tr("Delete voice profile"))
+                            }
                         }
                     }
                 }
@@ -492,6 +457,14 @@ private struct VoiceLockSettings: View {
         L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded.")
     }
 
+    /// With nothing kept in History, a dictation the lock could not check
+    /// stays with the unfinished ones.
+    private var whereDictationsWait: String {
+        state.historyRetention == .never
+            ? L10n.tr("Until it is here, dictations wait under Recovered Recordings in the menu.")
+            : L10n.tr("Until it is here, dictations wait in History.")
+    }
+
     /// Something of the voice is saved, on any microphone, so it can be deleted.
     private var hasVoiceProfile: Bool {
         state.voiceLockProfile != nil || !state.voiceLockProfiles.isEmpty
@@ -500,15 +473,23 @@ private struct VoiceLockSettings: View {
     /// What stands in the way of the switch doing what its line says.
     private var status: String? {
         guard state.isDiarizationModelAvailable else { return L10n.tr("This Mac cannot run Voice Lock.") }
-        if case .downloading = state.diarizationModelState { return L10n.tr("Getting Voice Lock ready…") }
-        guard state.voiceLockEnabled, state.diarizationModelState.isReady, !hasVoiceProfile else { return nil }
-        return learning
+        // Switched on, the download has a line of its own.
+        if !state.voiceLockEnabled, case .downloading = state.diarizationModelState { return L10n.tr("Getting Voice Lock ready…") }
+        return nil
+    }
+
+    /// Switched on, and nothing of the voice is known yet: the line that says
+    /// so also offers to teach it.
+    private var isWaitingForVoice: Bool {
+        state.voiceLockEnabled && state.isDiarizationModelAvailable && state.diarizationModelState.isReady
     }
 
     /// How much of the voice is known, until all of it is.
     private var learning: String {
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, state.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0)
+        // Ramble learns while the person reads aloud, never by itself.
+        guard learned >= 1 else { return L10n.tr("Teach Ramble your voice.") }
         return L10n.mac("Learning your voice: %@ of %@ seconds.", String(Int(learned)), String(Int(required)))
     }
 }
@@ -524,71 +505,56 @@ private struct ShortcutsSettings: View {
                 L10n.tr("Shortcuts"),
                 footer: L10n.tr("These work from any app. The same shortcut stops a recording.")
             ) {
-                BlockRow(
+                ShortcutRow(
                     title: L10n.tr("Paste last dictation"),
                     symbol: "doc.on.clipboard",
-                    isChanged: state.lastTakeShortcut != SettingsDefaults.lastTakeShortcut,
-                    revert: { state.lastTakeShortcut = SettingsDefaults.lastTakeShortcut }
-                ) {
-                    ShortcutRecorder(
-                        shortcut: $state.lastTakeShortcut,
-                        reserved: reservedShortcuts(except: \.lastTakeShortcut)
-                    )
-                }
+                    shortcut: $state.lastTakeShortcut,
+                    standard: SettingsDefaults.lastTakeShortcut,
+                    reserved: reservedShortcuts(except: \.lastTakeShortcut),
+                    isListening: $state.isRecordingShortcut
+                )
                 .accessibilityHint(L10n.tr("Press this shortcut to paste the last dictation into the app in front"))
-                BlockDivider(inset: 54)
-                BlockRow(
+                BlockDivider(inset: BlockDivider.words)
+                ShortcutRow(
                     title: L10n.tr("Edit selected text"),
-                    detail: L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device"),
+                    detail: L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device."),
                     symbol: "wand.and.stars",
-                    isChanged: state.editSelectionShortcut != SettingsDefaults.editSelectionShortcut,
-                    revert: { state.editSelectionShortcut = SettingsDefaults.editSelectionShortcut }
-                ) {
-                    ShortcutRecorder(
-                        shortcut: $state.editSelectionShortcut,
-                        reserved: reservedShortcuts(except: \.editSelectionShortcut)
-                    )
-                }
-                BlockDivider(inset: 54)
-                BlockRow(
+                    shortcut: $state.editSelectionShortcut,
+                    standard: SettingsDefaults.editSelectionShortcut,
+                    reserved: reservedShortcuts(except: \.editSelectionShortcut),
+                    isListening: $state.isRecordingShortcut
+                )
+                BlockDivider(inset: BlockDivider.words)
+                ShortcutRow(
                     title: L10n.tr("Record"),
                     symbol: "record.circle",
-                    isChanged: state.recordingShortcut != SettingsDefaults.recordingShortcut,
-                    revert: { state.recordingShortcut = SettingsDefaults.recordingShortcut }
-                ) {
-                    ShortcutRecorder(
-                        shortcut: $state.recordingShortcut,
-                        reserved: reservedShortcuts(except: \.recordingShortcut)
-                    )
-                }
+                    shortcut: $state.recordingShortcut,
+                    standard: SettingsDefaults.recordingShortcut,
+                    reserved: reservedShortcuts(except: \.recordingShortcut),
+                    isListening: $state.isRecordingShortcut
+                )
                 .accessibilityHint(L10n.tr("Press this shortcut to start or stop a recording"))
-                BlockDivider(inset: 54)
-                BlockRow(
+                BlockDivider(inset: BlockDivider.words)
+                ShortcutRow(
                     title: L10n.tr("Record screen"),
                     symbol: "rectangle.inset.filled",
-                    isChanged: state.screenRecordingShortcut != SettingsDefaults.screenRecordingShortcut,
-                    revert: { state.screenRecordingShortcut = SettingsDefaults.screenRecordingShortcut }
-                ) {
-                    ShortcutRecorder(
-                        shortcut: $state.screenRecordingShortcut,
-                        reserved: reservedShortcuts(except: \.screenRecordingShortcut)
-                    )
-                }
+                    shortcut: $state.screenRecordingShortcut,
+                    standard: SettingsDefaults.screenRecordingShortcut,
+                    reserved: reservedShortcuts(except: \.screenRecordingShortcut),
+                    isListening: $state.isRecordingShortcut
+                )
                 .accessibilityHint(L10n.tr("Press this shortcut to open the screen recording choices, or to stop a recording"))
-                BlockDivider(inset: 54)
-                BlockRow(
+                BlockDivider(inset: BlockDivider.words)
+                ShortcutRow(
                     title: L10n.tr("Flag this moment"),
-                    detail: L10n.tr("Marks this moment in a dictation or a recording"),
+                    detail: L10n.tr("Marks this moment in a dictation or a recording."),
                     symbol: "flag",
-                    isChanged: state.momentFlagShortcut != SettingsDefaults.momentFlagShortcut,
-                    revert: { state.momentFlagShortcut = SettingsDefaults.momentFlagShortcut }
-                ) {
-                    ShortcutRecorder(
-                        shortcut: $state.momentFlagShortcut,
-                        reserved: reservedShortcuts(except: \.momentFlagShortcut)
-                    )
-                }
-                BlockDivider(inset: 54)
+                    shortcut: $state.momentFlagShortcut,
+                    standard: SettingsDefaults.momentFlagShortcut,
+                    reserved: reservedShortcuts(except: \.momentFlagShortcut),
+                    isListening: $state.isRecordingShortcut
+                )
+                BlockDivider(inset: BlockDivider.words)
                 HardwareTriggersRow(controller: state.hardwareTriggers)
             }
         }
@@ -626,9 +592,7 @@ private struct IntegrationsSettings: View {
                 BlockRow(
                     title: L10n.tr("Notify when a call starts"),
                     detail: L10n.tr("Offers a quiet floating Record button when a calling app is using the microphone."),
-                    symbol: "phone.badge.waveform",
-                    isChanged: state.detectCalls != SettingsDefaults.detectCalls,
-                    revert: { state.detectCalls = SettingsDefaults.detectCalls }
+                    symbol: "phone.badge.waveform"
                 ) {
                     Toggle("", isOn: $state.detectCalls)
                         .labelsHidden()
@@ -643,17 +607,19 @@ private struct IntegrationsSettings: View {
                     footer: L10n.tr("Recognized voices stored on this Mac for meeting and audio transcripts.")
                 ) {
                     ForEach(Array(state.voiceprints.enumerated()), id: \.element.id) { index, vp in
-                        if index > 0 { BlockDivider(inset: 54) }
+                        if index > 0 { BlockDivider(inset: BlockDivider.words) }
                         BlockRow(title: vp.name, symbol: "person.2") {
                             Button(role: .destructive) {
                                 state.deleteVoiceprint(vp.id)
                             } label: {
                                 ToolIcon(symbol: "trash", size: 12)
+                                    .contentShape(Rectangle().inset(by: -8))
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(Bauspiel.Palette.grey)
-                            .help(L10n.tr("Remove saved Voiceprint"))
-                            .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
+                            .help(L10n.tr("Remove saved voice"))
+                            .accessibilityLabel(L10n.tr("Remove saved voice"))
+                            .accessibilityValue(vp.name)
                         }
                     }
                 }
@@ -727,7 +693,7 @@ private struct SendItSettingsSection: View {
     }
 
     var body: some View {
-        BlockSection {
+        BlockSection(L10n.tr("Spoken commands")) {
             BlockRow(
                 title: L10n.tr("“Send it” in other apps"),
                 detail: L10n.tr("Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text."),
@@ -878,21 +844,17 @@ private struct PrivacySettings: View {
                 BlockRow(
                     title: L10n.tr("Cover text in History"),
                     detail: L10n.tr("Text stays covered until you ask for it."),
-                    symbol: "eye.slash",
-                    isChanged: state.coverHistoryText != SettingsDefaults.coverHistoryText,
-                    revert: { state.coverHistoryText = SettingsDefaults.coverHistoryText }
+                    symbol: "eye.slash"
                 ) {
                     Toggle("", isOn: $state.coverHistoryText)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Cover text in History"))
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Keep dictations"),
-                    symbol: "clock.arrow.circlepath",
-                    isChanged: state.historyRetention != SettingsDefaults.historyRetention,
-                    revert: { state.historyRetention = SettingsDefaults.historyRetention }
+                    symbol: "clock.arrow.circlepath"
                 ) {
                     Picker(L10n.tr("Keep dictations"), selection: $state.historyRetention) {
                         ForEach(HistoryRetention.allCases) { retention in
@@ -905,7 +867,7 @@ private struct PrivacySettings: View {
                 // A number set in an earlier version still counts, and can
                 // be lifted. Nobody is asked for one any more.
                 if state.historyLimit != DictationHistoryStore.keepAll {
-                    BlockDivider(inset: 54)
+                    BlockDivider(inset: BlockDivider.words)
                     BlockRow(
                         title: L10n.tr("History keeps"),
                         symbol: "tray.full"
@@ -918,34 +880,32 @@ private struct PrivacySettings: View {
                         .accessibilityLabel(L10n.tr("History keeps"))
                     }
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Index transcripts in Spotlight"),
                     detail: L10n.tr("Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately."),
-                    symbol: "magnifyingglass",
-                    isChanged: state.spotlightIndexingEnabled != SettingsDefaults.spotlightIndexingEnabled,
-                    revert: { state.spotlightIndexingEnabled = SettingsDefaults.spotlightIndexingEnabled }
+                    symbol: "magnifyingglass"
                 ) {
                     Toggle("", isOn: $state.spotlightIndexingEnabled)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Index transcripts in Spotlight"))
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Dictations and their audio"),
                     symbol: "folder"
                 ) {
-                    HStack(spacing: 8) {
+                    WordFlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
                         Button { state.revealHistoryAudio() } label: { LabelText(L10n.tr("Show in Finder")) }
                             .buttonStyle(SoftButtonStyle())
                             .disabled(state.history.isEmpty)
-                        Button(L10n.tr("Export…"), action: exportDictations)
+                        Button(action: exportDictations) { LabelText(L10n.tr("Export…")) }
                             .buttonStyle(SoftButtonStyle())
                             .disabled(!state.history.contains { !$0.text.isEmpty })
                             .help(L10n.tr("Export all dictations"))
                             .accessibilityLabel(L10n.tr("Export all dictations"))
-                        Button(L10n.tr("Delete all…"), role: .destructive) { showClearConfirmation = true }
+                        Button(role: .destructive) { showClearConfirmation = true } label: { LabelText(L10n.tr("Delete all…")) }
                             .buttonStyle(QuietButtonStyle())
                             .disabled(state.history.isEmpty)
                     }
@@ -975,7 +935,7 @@ private struct PrivacySettings: View {
                     action: performAccessibilityAction
                 ) {
                     if needsAccessibilityRepair {
-                        HStack(spacing: 8) {
+                        WordFlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
                             Button {
                                 state.revealApplicationForAccessibility()
                             } label: {
@@ -1001,7 +961,7 @@ private struct PrivacySettings: View {
                         .padding(.top, 4)
                     }
                 }
-                BlockDivider(inset: 56)
+                BlockDivider(inset: BlockDivider.words)
                 PermissionRow(
                     status: PermissionStatus(
                         title: L10n.tr("Microphone"),
@@ -1011,7 +971,7 @@ private struct PrivacySettings: View {
                     symbol: "mic.fill",
                     action: state.requestMicrophone
                 )
-                BlockDivider(inset: 56)
+                BlockDivider(inset: BlockDivider.words)
                 PermissionRow(
                     status: PermissionStatus.systemAudio(mode: state.systemAudioPermission),
                     symbol: "speaker.wave.2.fill",
@@ -1032,13 +992,11 @@ private struct PrivacySettings: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Keep local diagnostics"),
                     detail: L10n.tr("Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal."),
-                    symbol: "doc.text.magnifyingglass",
-                    isChanged: state.detailedLogging != SettingsDefaults.detailedLogging,
-                    revert: { state.detailedLogging = SettingsDefaults.detailedLogging }
+                    symbol: "doc.text.magnifyingglass"
                 ) {
                     Toggle("", isOn: $state.detailedLogging)
                         .labelsHidden()
@@ -1047,9 +1005,9 @@ private struct PrivacySettings: View {
                 }
                 BlockDivider(inset: 16)
                 BlockCell {
-                    HStack(spacing: 10) {
+                    WordFlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
                         Button(action: saveErrorReport) {
-                            MenuLabel(
+                            ToolLabel(
                                 isSavingReport ? L10n.tr("Saving report") : L10n.tr("Save error report…"),
                                 symbol: "doc.zipper"
                             )
@@ -1058,10 +1016,9 @@ private struct PrivacySettings: View {
                         .disabled(isSavingReport)
 
                         Button(action: state.revealSupportFolder) {
-                            MenuLabel(L10n.tr("Show support folder"), symbol: "folder")
+                            ToolLabel(L10n.tr("Show support folder"), symbol: "folder")
                         }
                         .buttonStyle(SoftButtonStyle())
-                        .accessibilityLabel(L10n.tr("Show support folder"))
                     }
                 }
             }
@@ -1119,16 +1076,23 @@ struct AccessibilityRepairLinkButton: View {
 
     var body: some View {
         let enabled = AccessibilityRepairLink.isEnabled(modelState: modelState)
-        Button(L10n.tr("Already on? Repair"), action: action)
-            .buttonStyle(.link)
-            .font(.detail)
-            .disabled(!enabled)
-            .help(enabled ? "" : L10n.tr("Available once the model has downloaded."))
-            .accessibilityHint(
-                enabled
-                    ? L10n.tr("Removes Ramble’s old Accessibility entry and relaunches the app.")
-                    : L10n.tr("Available once the model has downloaded.")
-            )
+        VStack(alignment: .leading, spacing: 2) {
+            Button(L10n.tr("Already on? Repair"), action: action)
+                .buttonStyle(QuietButtonStyle())
+                .disabled(!enabled)
+                .accessibilityHint(
+                    enabled
+                        ? L10n.tr("Removes Ramble’s old Accessibility entry and relaunches the app.")
+                        : L10n.tr("Available once the model has downloaded.")
+                )
+            if !enabled {
+                Text(L10n.tr("Available once the model has downloaded."))
+                    .font(.detail)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -1296,7 +1260,7 @@ private struct DictionarySettings: View {
                         .labelsHidden()
                         .accessibilityLabel(L10n.tr("Write as"))
                         .onSubmit(addWord)
-                    TextField(L10n.tr("Heard as"), text: $spoken, prompt: Text(L10n.tr("Heard as (optional)")))
+                    TextField(L10n.tr("Heard as"), text: $spoken, prompt: Text(L10n.tr("Heard as")))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
                         .accessibilityLabel(L10n.tr("Heard as"))
@@ -1381,7 +1345,7 @@ private struct DictionarySettings: View {
                 }
                 BlockDivider(inset: 0)
                 HStack(spacing: 8) {
-                    TextField(L10n.tr("When I say"), text: $snippetTrigger, prompt: Text(L10n.tr("Trigger phrase")))
+                    TextField(L10n.tr("When I say"), text: $snippetTrigger, prompt: Text(L10n.tr("When I say")))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
                         .frame(maxWidth: 180)
@@ -1390,7 +1354,7 @@ private struct DictionarySettings: View {
                     ToolIcon(symbol: "arrow.right", size: 14)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .accessibilityHidden(true)
-                    TextField(L10n.tr("Insert text"), text: $snippetExpansion, prompt: Text(L10n.tr("Exact text, link, or template")))
+                    TextField(L10n.tr("Insert text"), text: $snippetExpansion, prompt: Text(L10n.tr("Insert text")))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
                         .accessibilityLabel(L10n.tr("Insert text"))
@@ -1410,7 +1374,7 @@ private struct DictionarySettings: View {
             ) {
                 BlockRow(
                     title: L10n.tr("Learn from your edits"),
-                    detail: L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"),
+                    detail: L10n.tr("Reads back the field it pasted into, to learn words you fix by hand."),
                     symbol: "pencil.and.outline"
                 ) {
                     Toggle("", isOn: $state.learnFromEdits)
@@ -1418,9 +1382,10 @@ private struct DictionarySettings: View {
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Learn from your edits"))
                 }
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
                     title: L10n.tr("Use the text already in the field"),
-                    detail: L10n.tr("Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation"),
+                    detail: L10n.tr("Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation."),
                     symbol: "text.viewfinder"
                 ) {
                     Toggle("", isOn: $state.useFieldContext)
@@ -1568,7 +1533,7 @@ private struct VoiceSnippetRow: View {
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .accessibilityHidden(true)
             Text(snippet.expansion)
-                .font(.system(size: 13).monospaced())
+                .font(.system(size: 13))
                 .lineLimit(2)
                 .truncationMode(.tail)
             Spacer(minLength: 8)
@@ -1633,7 +1598,7 @@ private struct DictionaryWordRow: View {
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
                         .padding(.top, 4)
-                    DictionaryChipFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                    WordFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                         ForEach(variants) { variant in
                             DictionaryVariantChip(
                                 spoken: variant.spoken,
@@ -1678,13 +1643,14 @@ private struct DictionaryVariantChip: View {
             Text(spoken)
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             if canRemove {
                 Button(action: onRemove) {
                     ToolIcon(symbol: "xmark", size: 11)
                         .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey.opacity(0.75))
                         .frame(width: 14, height: 14)
-                        .contentShape(Rectangle())
+                        // The sign is small, the place to press is not.
+                        .contentShape(Rectangle().inset(by: -5))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.tr("Remove variant “%@”", spoken))
@@ -1698,67 +1664,6 @@ private struct DictionaryVariantChip: View {
             in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
         )
         .onHover { isHovered = $0 }
-    }
-}
-
-private struct DictionaryChipFlowLayout: Layout {
-    var horizontalSpacing: CGFloat = 6
-    var verticalSpacing: CGFloat = 6
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGSize {
-        let maxWidth = proposal.width ?? .infinity
-        let childProposal = ProposedViewSize(width: maxWidth.isFinite ? maxWidth : nil, height: nil)
-        var x: CGFloat = 0
-        var y: CGFloat = 0
-        var rowHeight: CGFloat = 0
-        var usedWidth: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(childProposal)
-            if x > 0 && x + size.width > maxWidth {
-                x = 0
-                y += rowHeight + verticalSpacing
-                rowHeight = 0
-            }
-            usedWidth = max(usedWidth, x + size.width)
-            x += size.width + horizontalSpacing
-            rowHeight = max(rowHeight, size.height)
-        }
-        return CGSize(
-            width: maxWidth.isFinite ? maxWidth : usedWidth,
-            height: y + rowHeight
-        )
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) {
-        let childProposal = ProposedViewSize(width: bounds.width, height: nil)
-        var x = bounds.minX
-        var y = bounds.minY
-        var rowHeight: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(childProposal)
-            if x > bounds.minX && x + size.width > bounds.maxX {
-                x = bounds.minX
-                y += rowHeight + verticalSpacing
-                rowHeight = 0
-            }
-            subview.place(
-                at: CGPoint(x: x, y: y),
-                proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height)
-            )
-            x += size.width + horizontalSpacing
-            rowHeight = max(rowHeight, size.height)
-        }
     }
 }
 
@@ -1831,7 +1736,7 @@ private struct AboutView: View {
                     Text(L10n.tr("Hears you, not the room."))
                         .bauspiel(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.grey)
-                    HStack(spacing: 12) {
+                    WordFlowLayout(horizontalSpacing: 12, verticalSpacing: 8) {
                         Button(action: copyVersion) {
                             HStack(spacing: 6) {
                                 if versionCopied {
@@ -1853,6 +1758,7 @@ private struct AboutView: View {
                                 .bauspiel(Bauspiel.Typography.note)
                         }
                         .foregroundStyle(Bauspiel.Palette.ink)
+                        .frame(minHeight: Bauspiel.Size.control)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L10n.tr("All on this Mac"))
                     }
@@ -1886,7 +1792,7 @@ private struct AboutView: View {
                     delete: { showDeleteConfirmation = true }
                 )
                 if let upgrade = state.upgradeState {
-                    BlockDivider(inset: 56)
+                    BlockDivider(inset: BlockDivider.words)
                     ModelStatusView(
                         status: ModelStatus.upgrade(
                             state: upgrade,
@@ -1905,7 +1811,7 @@ private struct AboutView: View {
                 isPresented: $showDeleteConfirmation,
                 titleVisibility: .visible
             ) {
-                Button(L10n.tr("Delete speech model…"), role: .destructive) { state.deleteModel() }
+                Button(L10n.tr("Delete"), role: .destructive) { state.deleteModel() }
                 Button(L10n.tr("Cancel"), role: .cancel) {}
             } message: {
                 Text(L10n.tr("Dictation and speaker identification stop working until you download the %@ MB model again.", String(describing: state.fullModelDownloadMegabytes)))
@@ -1954,9 +1860,9 @@ private struct AboutView: View {
                     }
                     .buttonStyle(SoftButtonStyle())
                 }
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockRow(
-                    title: L10n.tr("Show Welcome again…"),
+                    title: LabelCase.text(L10n.tr("Show Welcome again…")),
                     detail: L10n.tr("Revisit setup, try dictation, and see how meetings and shortcuts work."),
                     symbol: "questionmark.circle"
                 ) {
@@ -1986,12 +1892,11 @@ private struct AboutView: View {
                             .labelsHidden()
                             .toggleStyle(BlockSwitchStyle())
                             .accessibilityLabel(L10n.tr("Check for updates automatically"))
-                            .accessibilityHint(L10n.tr("The only switch that changes the app's network behavior"))
                             .disabled(updater.startupFailure != nil)
                     }
                 }
                 if let failure = updater.startupFailure {
-                    BlockDivider(inset: 54)
+                    BlockDivider(inset: BlockDivider.words)
                     SetupRow(
                         glyph: .attention,
                         title: L10n.tr("Updates are not working"),
@@ -2017,7 +1922,7 @@ private struct AboutView: View {
                         .lineSpacing(2)
                         .padding(.top, 8)
                     }
-                    .bauspiel(Bauspiel.Typography.label)
+                    .font(.system(size: 13, weight: .medium))
                 }
                 BlockDivider(inset: 16)
                 BlockRow(

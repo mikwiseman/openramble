@@ -180,7 +180,89 @@ final class AppStateTranscriptTests: XCTestCase {
         XCTAssertEqual(state.recordings.first?.transcriptionState, .complete)
     }
 
-    func testCopyTranscriptPutsThePlainTextOnTheHostOnlyClipboard() async throws {
+    /// A voice note with Voice Lock on, of a person whose voice is known.
+    private func lockedNote(_ harness: AppHarness, _ recognizer: ReadinessControlledRecognizer) async throws -> AppState {
+        harness.recognizer = recognizer
+        let state = harness.makeState()
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        state.voiceLockEnabled = true
+        try await waitUntil { state.isEngineReady }
+        state.startRecording(includingSystemAudio: false, solo: true)
+        try await waitUntil { state.meetingState == .recording }
+        return state
+    }
+
+    /// Without its small model the lock cannot say whose words these are. The
+    /// note says so and keeps its sound, instead of "no speech was heard".
+    func testANoteTheLockCouldNotCompareKeepsItsSound() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("A thought to keep.")
+        let state = try await lockedNote(harness, recognizer)
+        let writer = try writeSpeech(into: harness)
+        harness.meetingCapture.emitSegment(MeetingSegmentRef(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { !state.liveTranscript.isEmpty }
+        XCTAssertEqual(state.liveTranscript.map(\.isFailed), [true])
+        XCTAssertEqual(state.liveTranscript.map(\.text), [""], "nobody knows whose words they are")
+        try writer.finish()
+        state.stopRecording()
+        try await waitUntil { state.transcribingRecordingID == nil }
+        let filed = try XCTUnwrap(state.recordings.first)
+        XCTAssertEqual(filed.transcriptionState, .partial)
+        XCTAssertFalse(state.canTranscribeAgain(filed))
+        XCTAssertFalse(state.writeOnlyMe(false))
+        XCTAssertTrue(state.canTranscribeAgain(filed), "its whole sound is still there")
+    }
+
+    /// "Everyone here" in the middle of a note: from there on everyone is
+    /// written, the person too.
+    func testANoteGoesOnWhenTheLockIsSwitchedOff() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Now both of us.")
+        let state = try await lockedNote(harness, recognizer)
+        XCTAssertFalse(state.writeOnlyMe(false))
+        let writer = try writeSpeech(into: harness)
+        harness.meetingCapture.emitSegment(MeetingSegmentRef(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try await waitUntil { !state.liveTranscript.isEmpty }
+        XCTAssertEqual(state.liveTranscript.map(\.text), ["Now both of us."])
+        try writer.finish()
+        state.stopRecording()
+        try await waitUntil { state.transcribingRecordingID == nil }
+        XCTAssertEqual(state.recordings.first?.transcriptionState, .complete)
+    }
+
+    /// In the Trash its words have nowhere to go, and nobody is told that a
+    /// recording continues.
+    func testANoteInTheTrashStopsBeingTranscribed() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesError(ASREngineError.modelsNotLoaded)
+        harness.recognizer = recognizer
+        let state = harness.makeState()
+        try await waitUntil { state.isEngineReady }
+        state.startRecording()
+        try await waitUntil { state.meetingState == .recording }
+        let writer = try writeSpeech(into: harness)
+        harness.meetingCapture.emitSegment(MeetingSegmentRef(channel: .microphone, startFrame: 0, frameCount: 32_000))
+        try writer.finish()
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
+        let id = try XCTUnwrap(state.recordings.first?.id)
+        state.trashRecording(id)
+        XCTAssertNil(state.transcribingRecordingID)
+        XCTAssertTrue(state.recordings.isEmpty)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertNil(state.lastNotice)
+    }
+
+    func testCopyTranscriptPutsThePlainTextOnTheClipboard() async throws {
         let harness = try makeHarness()
         defer { harness.tearDown() }
         let recognizer = ReadinessControlledRecognizer()
@@ -198,7 +280,7 @@ final class AppStateTranscriptTests: XCTestCase {
         try await waitUntil { state.transcribingRecordingID == nil }
         let filed = try XCTUnwrap(state.recordings.first)
         state.copyTranscript(filed.id)
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "You · 00:00:00\nCopied.")
+        XCTAssertEqual(harness.copied.last, "You · 00:00:00\nCopied.")
     }
 
     func testCopyDuringRecordingIncludesBothSourcesAndThePendingParagraphWithoutStopping() async throws {
@@ -222,7 +304,7 @@ final class AppStateTranscriptTests: XCTestCase {
 
         state.copyTranscript(id)
         let firstCopy = "You · 00:00:00\nFirst paragraph.\n\nOthers · 00:00:02\nThe other side."
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), firstCopy)
+        XCTAssertEqual(harness.copied.last, firstCopy)
         XCTAssertEqual(state.meetingState, .recording)
         XCTAssertEqual(harness.meetingCapture.stopCount, 0)
         XCTAssertEqual(harness.meetingCapture.pauseCount, 0)
@@ -230,13 +312,12 @@ final class AppStateTranscriptTests: XCTestCase {
         await recognizer.setSamplesText("Latest words.")
         harness.meetingCapture.emitSegment(.init(channel: .microphone, startFrame: 64_000, frameCount: 32_000))
         try await waitUntil { state.liveTranscript.count == 3 }
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), firstCopy, "incoming text must not replace the copied snapshot")
+        XCTAssertEqual(harness.copied.last, firstCopy, "incoming text must not replace the copied snapshot")
         state.pauseRecording()
         try await waitUntil { state.meetingState == .paused }
         state.copyTranscript(id)
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), firstCopy + "\n\nYou · 00:00:04\nLatest words.")
+        XCTAssertEqual(harness.copied.last, firstCopy + "\n\nYou · 00:00:04\nLatest words.")
         XCTAssertEqual(state.meetingState, .paused)
-        XCTAssertTrue(NSPasteboard.general.types?.contains(HostOnlyPasteboard.concealedType) == true)
         try writer.finish()
         state.stopRecording()
         try await waitUntil { state.transcribingRecordingID == nil }

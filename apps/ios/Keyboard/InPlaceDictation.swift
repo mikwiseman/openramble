@@ -41,8 +41,6 @@ final class InPlaceDictation {
 
     private(set) var phase = Phase.idle
     private(set) var startProblem: String?
-    /// True while the engine weights are mapped and warmed up for instant follow-up takes.
-    private(set) var isSessionWarm = false
     @ObservationIgnored private var windowSeconds: Int?
     /// The words of the take being spoken.
     private(set) var live: LiveWriting?
@@ -149,7 +147,17 @@ final class InPlaceDictation {
         let id = UUID()
         let audio = KeyboardTakes.audioURL(for: id, in: folder)
         let (heard, continuation) = AsyncStream<[Float]>.makeStream()
-        guard let sink = try? AudioSink(url: audio, continuation: continuation) else { return false }
+        guard let sink = try? AudioSink(url: audio, continuation: continuation) else {
+            // The file could not be made, and a full disk is why.
+            startProblem = String(localized: "There isn’t enough free space on this \(DeviceName.current).")
+            return false
+        }
+        sink.onFull = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.take?.id == id else { return }
+                self.onLost?()
+            }
+        }
         phase = .starting
         letGo = false
         let ready = open(models)
@@ -227,7 +235,6 @@ final class InPlaceDictation {
             guard let self else { return }
             if headroom > 0 && KeyboardMemory.maxSeconds(headroom: headroom) == nil {
                 self.opening = nil
-                self.isSessionWarm = false
                 await self.writer.unload()
             } else {
                 await self.writer.trimMemory()
@@ -284,7 +291,6 @@ final class InPlaceDictation {
             // The recording is in its file, and the app writes it when it
             // next opens. The engine is opened afresh for the next take.
             opening = nil
-            isSessionWarm = false
             await writer.unload()
             return .nothing(String(localized: "Couldn’t write here. The dictation is saved in Ramble."))
         }
@@ -339,12 +345,7 @@ final class InPlaceDictation {
             await writer.setActiveCPUThreads(Self.threads)
             await writer.know(terms)
             await writer.warmUp()
-            if let self, !self.isAway {
-                self.isSessionWarm = true
-                if self.phase == .idle {
-                    self.scheduleIdleSessionLifecycle()
-                }
-            }
+            if let self, !self.isAway, self.phase == .idle { self.scheduleIdleSessionLifecycle() }
         }
         opening = task
         return task
@@ -377,7 +378,6 @@ final class InPlaceDictation {
             )
             if decision2 == .sleepEngine {
                 self.opening = nil
-                self.isSessionWarm = false
                 await self.writer.unload()
             }
         }
@@ -389,7 +389,6 @@ final class InPlaceDictation {
         idleMonitor = nil
         guard isAway, phase == .idle, opening != nil else { return }
         opening = nil
-        isSessionWarm = false
         await writer.unload()
     }
 }

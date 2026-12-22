@@ -114,6 +114,7 @@ struct TakeView: View {
                 if continuing { RecordingDock() }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
+            .announces(intelligenceError)
             .sheet(item: $shareItem) { item in
                 TakeShareSheet(item: item)
             }
@@ -240,7 +241,7 @@ struct TakeView: View {
         ToolbarItem(placement: .principal) {
             let facts = continuing ? [String(localized: "Continuing")] : details(take)
             VStack(spacing: 0) {
-                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute().startingALine))
+                Text(take.moment())
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 // Where the line is too long for the bar, as in Greek or
@@ -291,15 +292,6 @@ struct TakeView: View {
                         }
                     }
                 }
-            }
-            ToolbarSpacer(.fixed, placement: .bottomBar)
-        }
-        if dictation.canContinue(take), !workingIntelligence {
-            ToolbarItem(placement: .bottomBar) {
-                Button { startContinuing(take) } label: {
-                    Label("Continue", systemImage: "waveform.badge.plus")
-                }
-                .accessibilityHint("Records more audio onto the end of this dictation.")
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }
@@ -368,15 +360,10 @@ struct TakeView: View {
                 Label { Text("More") } icon: { Image("il-more") }
             }
             // Asked where the question was asked: at the button, by the thumb.
-            .confirmationDialog("Delete this dictation?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    player.stop()
-                    dictation.delete(id)
-                    dismiss()
-                }
-            } message: {
-                Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
-                Text("The text and its audio are deleted from this \(DeviceName.current).")
+            .asksToDelete(take, isPresented: $confirmsDelete) {
+                player.stop()
+                dictation.delete(id)
+                dismiss()
             }
             .confirmationDialog("Transcribe this dictation again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
                 Button("Transcribe again") {
@@ -433,15 +420,18 @@ struct TakeView: View {
                                             .padding(.horizontal, 10)
                                             .padding(.vertical, 4)
                                             .background(Bauspiel.Palette.ink, in: Capsule())
-                                        Button("Show original") {
-                                            dictation.revertShape(take.id)
+                                        Button { dictation.revertShape(take.id) } label: {
+                                            Text("Show original")
+                                                .typeset(Bauspiel.Typography.smallLabel)
+                                                .foregroundStyle(Bauspiel.Palette.ink)
+                                                .frame(minHeight: Bauspiel.Size.target)
+                                                .contentShape(.rect)
                                         }
-                                        .typeset(Bauspiel.Typography.smallLabel)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                        .buttonStyle(.plain)
                                         Spacer(minLength: 0)
                                     }
                                     ShapedText(text: shaped, role: WordsSize.for(shaped).role)
-                                    notesSection(for: take)
+                                    foot(of: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
                                 .padding(.horizontal, Self.margin)
@@ -457,7 +447,7 @@ struct TakeView: View {
                                 spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                                 tappable: timeline != nil && store.audioURL(for: take) != nil,
                                 opensAt: foundWord,
-                                footer: { notesSection(for: take) }
+                                footer: { foot(of: take) }
                             ) { word in
                                 openWordFix(word, for: take)
                             }
@@ -498,6 +488,7 @@ struct TakeView: View {
                     Text("No words were heard in this recording.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                    continueButton(for: take)
                 }
             case let .failed(reason):
                 status {
@@ -516,6 +507,24 @@ struct TakeView: View {
                         .padding(.top, 8)
                 }
             }
+        }
+    }
+
+    /// What stands after the last word: the notes, and the way to say more.
+    private func foot(of take: Take) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            notesSection(for: take)
+            continueButton(for: take)
+        }
+    }
+
+    /// Where the new part will stand, and in words.
+    @ViewBuilder private func continueButton(for take: Take) -> some View {
+        if dictation.canContinue(take), !workingIntelligence {
+            Button("Continue recording") { startContinuing(take) }
+                .buttonStyle(.soft)
+                .accessibilityHint("Records more audio onto the end of this dictation.")
+                .padding(.top, 12)
         }
     }
 
@@ -552,7 +561,8 @@ struct TakeView: View {
             }
             #endif
         } label: {
-            Label { Text("Shape") } icon: { Image("il-text") }
+            // A word: no sign says this one.
+            Text("Shape").typeset(Bauspiel.Typography.labelCompact)
         }
         .disabled(workingIntelligence)
     }
@@ -576,9 +586,9 @@ struct TakeView: View {
                     ForEach(flags) { flag in
                         let frac = CGFloat(flag.normalizedPosition(totalDuration: total))
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(Bauspiel.Brand.dot)
+                            .fill(Bauspiel.Palette.ink)
                             .frame(width: 4, height: 18)
-                            .offset(x: max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
+                            .padding(.leading, max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -588,46 +598,43 @@ struct TakeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     if let pos = player.position {
-                        Button {
+                        flagChip([String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted, leads: true) {
                             _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
-                        } label: {
-                            Label {
-                                Text(verbatim: [String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted)
-                            } icon: {
-                                Image(systemName: "flag.fill")
-                            }
-                                .typeset(Bauspiel.Typography.meta)
-                                .foregroundStyle(Bauspiel.Palette.onInk)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Bauspiel.Brand.dot, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .accessibilityLabel("Mark this moment")
+                        .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
                     }
                     ForEach(flags) { flag in
-                        Button {
+                        let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
+                        flagChip(time, leads: false) {
                             if let audio {
                                 player.play(audio, from: flag.offsetSeconds)
                             }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Circle().fill(Bauspiel.Brand.dot).frame(width: 6, height: 6)
-                                Text(flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp)
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: [String(localized: "Flag"), time].dotted))
+                        .accessibilityHint("Play")
                     }
                 }
             }
         }
         .padding(.horizontal, Self.margin)
-        .padding(.vertical, 10)
+        .padding(.top, 10)
         .frame(maxWidth: 680)
+    }
+
+    /// `leads` sets the flag that is planted now apart from those that are there.
+    private func flagChip(_ title: String, leads: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label { Text(verbatim: title) } icon: { Image(systemName: "flag.fill") }
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .frame(minHeight: Bauspiel.Size.target)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Notes written by hand in an earlier version. They are read here, and
@@ -639,6 +646,7 @@ struct TakeView: View {
                 Text("Notes")
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(notes) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         if let offset = note.offsetSeconds {
@@ -686,10 +694,13 @@ struct TakeView: View {
     static let margin: CGFloat = 20
 
     private func status(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) { content() }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, Self.margin)
-            .padding(.top, 18)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Self.margin)
+                .padding(.top, 18)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func beginEditing() {
@@ -767,6 +778,8 @@ struct TakeView: View {
         guard let result = await dictation.shapeTake(id, recipe: recipe) else { return }
         if result.shaped == nil {
             intelligenceError = String(localized: "Couldn’t shape this dictation. Your words are unchanged.")
+        } else {
+            dictation.say(String(localized: "Done"))
         }
     }
 
@@ -793,29 +806,12 @@ struct TakeView: View {
             let result = try await diarization.diarize(fileURL: audio)
             guard var current = store.take(id) else { return }
             current.speakerSegments = result.segments
-            let timedWords = store.times(for: id)
-            if !timedWords.isEmpty, !result.segments.isEmpty {
-                var lines: [String] = []
-                var activeSpeaker: String?
-                var buffer: [String] = []
-                for word in timedWords {
-                    let label = SpeakerClustering.speaker(for: word.start..<max(word.start, word.end), in: result.segments)
-                        ?? activeSpeaker ?? "Speaker 1"
-                    if let prev = activeSpeaker, prev != label, !buffer.isEmpty {
-                        lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
-                        buffer = []
-                    }
-                    activeSpeaker = label
-                    buffer.append(word.text)
-                }
-                if let prev = activeSpeaker, !buffer.isEmpty {
-                    lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
-                }
-                if !lines.isEmpty {
-                    beforeSpeakers = text
-                    text = lines.joined(separator: "\n\n")
-                    current.text = text
-                }
+            if let labelled = SpeakerText.labelled(
+                text, heard: store.times(for: id), segments: result.segments, name: Self.speakerName
+            ) {
+                beforeSpeakers = beforeSpeakers ?? text
+                text = labelled
+                current.text = labelled
             }
             store.update(current)
             align()
@@ -849,6 +845,18 @@ struct TakeView: View {
             parts.append(String(localized: "written in \(took)"))
         }
         return parts
+    }
+}
+
+extension View {
+    /// The question before a dictation goes, the same on its page and in the list.
+    func asksToDelete(_ take: Take, isPresented: Binding<Bool>, delete: @escaping () -> Void) -> some View {
+        confirmationDialog("Delete this dictation?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: delete)
+        } message: {
+            Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
+            Text("The text and its audio are deleted from this \(DeviceName.current).")
+        }
     }
 }
 
@@ -1211,6 +1219,7 @@ private struct WordFixSheet: View {
     @State private var written: String
     @State private var replaceAll: Bool
     @State private var always: Bool
+    @State private var height: CGFloat = 276
     @FocusState private var isFocused: Bool
 
     init(
@@ -1230,6 +1239,19 @@ private struct WordFixSheet: View {
     }
 
     var body: some View {
+        // As high as what stands in it, in every language and text size.
+        ScrollView {
+            fields.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background { NeutralSurface() }
+        .tint(Bauspiel.Palette.ink)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .onAppear { isFocused = true }
+    }
+
+    private var fields: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1282,12 +1304,7 @@ private struct WordFixSheet: View {
             }
         }
         .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background { NeutralSurface() }
-        .tint(Bauspiel.Palette.ink)
-        .presentationDetents([.height(item.occurrenceCount > 1 ? 324 : 276), .medium])
-        .presentationDragIndicator(.visible)
-        .onAppear { isFocused = true }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func commit() {
@@ -1337,6 +1354,7 @@ private struct TakeSummarySheet: View {
                     Button {
                         Clipboard.copy(summary.markdown)
                         copied = true
+                        AccessibilityNotification.Announcement(String(localized: "Copied")).post()
                         Task {
                             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copied = false
