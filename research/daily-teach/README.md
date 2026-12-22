@@ -75,6 +75,16 @@ off 45 minutes after every start (`"minutes"` in `config.json`; a shorter time m
 its memory, caches only on its own disk. The provider cannot attach a shared disk for reading only, so `run.sh` mounts it that way and stops if
 any place on it could be written to. The model's server listens to that machine alone.
 
+Measured on 23 December 2026 with 36 public minutes (71 takes, 179 pieces) on one L40S at $0.75 an hour, texts against what people wrote:
+
+| teacher | machine on | cost | English, wrong of 100 | Russian, wrong of 100 |
+|---|---|---|---|---|
+| Nemotron 3.5 Transcribe | 10.3 min, 7 of them starting | $0.13 | 5.2 | 6.8 |
+| Cohere Transcribe 2.0 and GigaAM v4 | 4.5 min | $0.06 | 5.8 | 5.6 |
+
+42 English takes (1,799 words) and 27 Russian ones (2,057 words): enough to see that nothing is wired wrongly, not enough to rank teachers.
+GigaAM writes no clean text, so its lessons hold the spoken text alone.
+
 **Private things** live in `~/.openramble/teach`, never here: `config.json` (project, subnet, disk, key, places of the weights), `people.json`,
 `state.json`, `voices/`, `lessons/`, `money.json`, `log.txt`. The tool prints counts, never words or names of files.
 
