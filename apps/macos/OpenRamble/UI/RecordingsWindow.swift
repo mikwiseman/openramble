@@ -321,6 +321,8 @@ struct RecordingsWindow: View {
         .onDisappear {
             selection = []
             search.query = ""
+            // The window is gone, and with it the `onChange` that says so.
+            state.forgetHistorySearch()
             // SwiftUI keeps the state of a closed window, and with it the open
             // recording, its film and the still picture of it.
             player.unload()
