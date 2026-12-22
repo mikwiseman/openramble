@@ -3,7 +3,7 @@
 
 "No microphone" = "Mikrofoni pole";
 "Writing" = "Kirjutan";
-"Hold, speak, let go" = "Hoia, räägi, lase lahti";
+"Hold, speak, let go" = "Hoidke, rääkige, laske lahti";
 "Ready. Hold %@ and speak." = "Valmis. Hoidke all %@ ja rääkige.";
 "Listening. Press %@ to finish." = "Kuulan. Lõpetamiseks vajutage %@.";
 "only your microphone" = "ainult teie mikrofon";
@@ -39,15 +39,15 @@
 /* Paper onboarding, History and Voice Lock. */
 "Dictate into any text field on your Mac." = "Dikteeri oma Maci mis tahes tekstiväljale.";
 "OpenRamble uses the microphone while you dictate or record." = "OpenRamble kasutab mikrofoni dikteerimise või salvestamise ajal.";
-"Click in a text field. Hold %@, speak, then let go." = "Klõpsa tekstiväljal. Hoia klahvi %@ all, räägi ja vabasta klahv.";
-"Choose a topic to see how it works." = "Vali teema, et näha, kuidas see toimib.";
+"Click in a text field. Hold %@, speak, then let go." = "Klõpsake tekstiväljal. Hoidke klahvi %@ all, rääkige ja vabastage klahv.";
+"Choose a topic to see how it works." = "Valige teema, et näha, kuidas see toimib.";
 "Set a shortcut in %@." = "Määra kiirklahv jaotises %@.";
-"Learning your voice · %@ / %@ s" = "Sinu hääle õppimine · %@ / %@ s";
-"Your voice profile" = "Sinu hääleprofiil";
+"Learning your voice · %@ / %@ s" = "Teie hääle õppimine · %@ / %@ s";
+"Your voice profile" = "Teie hääleprofiil";
 "Saved only on this Mac." = "Salvestatud ainult sellesse Maci.";
 "Audio unavailable" = "Heli pole saadaval";
 "Your text and audio are saved on this Mac." = "Tekst ja heli salvestatakse sellesse Maci.";
-"Try another search or filter." = "Proovi teist otsingut või filtrit.";
+"Try another search or filter." = "Proovige teist otsingut või filtrit.";
 "Allow “%@” to access your microphone?" = "Kas lubada rakendusel „%@“ mikrofoni kasutada?";
 "Allow" = "Luba";
 "Don’t Allow" = "Ära luba";

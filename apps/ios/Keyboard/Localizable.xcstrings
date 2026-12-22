@@ -576,7 +576,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível escrever aqui. O ditado ficou guardado no Ramble."
+            "value": "Não foi possível escrever aqui. O ditado ficou salvo no Ramble."
           }
         },
         "ro": {
@@ -2210,7 +2210,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon pole saadaval. Kontrolli ligipääsu ja proovi uuesti."
+            "value": "Mikrofon pole saadaval. Kontrollige ligipääsu ja proovige uuesti."
           }
         },
         "fi": {
@@ -2240,7 +2240,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A mikrofon nem érhető el. Ellenőrizd az engedélyt, és próbáld újra."
+            "value": "A mikrofon nem érhető el. Ellenőrizze az engedélyt, és próbálja újra."
           }
         },
         "it": {
@@ -2678,7 +2678,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mälu napib. Sule teised rakendused ja proovi uuesti."
+            "value": "Mälu napib. Sulgege teised rakendused ja proovige uuesti."
           }
         },
         "fi": {
@@ -2708,7 +2708,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kevés a memória. Zárj be más appokat, és próbáld újra."
+            "value": "Kevés a memória. Zárjon be más alkalmazásokat, és próbálja újra."
           }
         },
         "it": {
@@ -2832,7 +2832,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ava Ramble korra, et kõnemudel alla laadida."
+            "value": "Avage Ramble korra, et kõnemudel alla laadida."
           }
         },
         "fi": {
@@ -2862,7 +2862,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyisd meg egyszer a Ramble-t a beszédmodell letöltéséhez."
+            "value": "Nyissa meg egyszer a Ramble-t a beszédmodell letöltéséhez."
           }
         },
         "it": {
@@ -2904,7 +2904,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra o Ramble uma vez para transferir o modelo de fala."
+            "value": "Abra o Ramble uma vez para baixar o modelo de fala."
           }
         },
         "ro": {
@@ -4526,7 +4526,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta ja räägi"
+            "value": "Puudutage ja rääkige"
           }
         },
         "fi": {
@@ -4556,7 +4556,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppints és beszélj"
+            "value": "Koppintson és beszéljen"
           }
         },
         "it": {
@@ -4834,7 +4834,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lülita Ramble’i jaoks sisse Luba täielik juurdepääs iOS-i seadetes jaotises Klaviatuurid."
+            "value": "Lülitage Ramble’i jaoks sisse „Luba täielik juurdepääs“ iOS-i seadetes jaotises Klaviatuurid."
           }
         },
         "fi": {
@@ -4864,7 +4864,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kapcsold be a Teljes hozzáférés engedélyezését a Ramble számára az iOS Beállítások Billentyűzetek részében."
+            "value": "Kapcsolja be a Teljes hozzáférés engedélyezését a Ramble számára az iOS Beállítások Billentyűzetek részében."
           }
         },
         "it": {
@@ -4906,7 +4906,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ative Permitir acesso total para o Ramble nas Definições do iOS, em Teclados."
+            "value": "Ative Permitir Acesso Total para o Ramble nos Ajustes do iOS, em Teclados."
           }
         },
         "ro": {
@@ -5610,7 +5610,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu tekstikatked ilmuvad siia."
+            "value": "Teie tekstikatked ilmuvad siia."
           }
         },
         "fi": {

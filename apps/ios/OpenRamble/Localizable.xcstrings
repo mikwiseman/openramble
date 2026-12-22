@@ -5760,7 +5760,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um pequeno modelo, transferido com o modelo de fala, distingue vozes em gravações com várias pessoas."
+            "value": "Um pequeno modelo, baixado com o modelo de fala, distingue as vozes em gravações com várias pessoas."
           }
         },
         "ro": {
@@ -7388,7 +7388,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lisa Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutad."
+            "value": "Lisage Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutate."
           }
         },
         "fi": {
@@ -7418,7 +7418,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add hozzá a Ramble billentyűzetet, hogy bárhol diktálhass."
+            "value": "Adja hozzá a Ramble billentyűzetet, hogy bárhol diktálhasson."
           }
         },
         "it": {
@@ -9480,7 +9480,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Idioma da app"
+            "value": "Idioma do app"
           }
         },
         "ro": {
@@ -9948,7 +9948,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Áudio guardado, ainda não escrito."
+            "value": "Áudio salvo, ainda não escrito."
           }
         },
         "ro": {
@@ -10806,7 +10806,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vali nimede kirjapilt ja fraasid, mis asendatakse teksti või linkidega."
+            "value": "Valige nimede kirjapilt ja fraasid, mis asendatakse teksti või linkidega."
           }
         },
         "fi": {
@@ -13508,7 +13508,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia-o assim que estiver pronto. A área de transferência fica neste %@."
+            "value": "Copia assim que fica pronto. A área de transferência fica neste %@."
           }
         },
         "ro": {
@@ -14390,7 +14390,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem sikerült menteni a hangprofilodat."
+            "value": "Nem sikerült menteni a hangprofilját."
           }
         },
         "it": {
@@ -14432,7 +14432,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível guardar o perfil de voz."
+            "value": "Não foi possível salvar o perfil de voz."
           }
         },
         "ro": {
@@ -16476,7 +16476,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar modelo de fala…"
+            "value": "Remover modelo de fala…"
           }
         },
         "ro": {
@@ -16630,7 +16630,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar o modelo de fala?"
+            "value": "Remover o modelo de fala?"
           }
         },
         "ro": {
@@ -16938,7 +16938,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar perfil de voz"
+            "value": "Apagar perfil de voz"
           }
         },
         "ro": {
@@ -17050,7 +17050,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Törlöd a hangprofilodat?"
+            "value": "Törli a hangprofilját?"
           }
         },
         "it": {
@@ -17092,7 +17092,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar o seu perfil de voz?"
+            "value": "Apagar seu perfil de voz?"
           }
         },
         "ro": {
@@ -19366,7 +19366,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kész. Térj vissza az alkalmazásba; a szöveg a billentyűzeten vár."
+            "value": "Kész. Térjen vissza az alkalmazásba; a szöveg a billentyűzeten vár."
           }
         },
         "it": {
@@ -19408,7 +19408,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Concluído. Volte à sua app; o texto está no teclado."
+            "value": "Pronto. Volte ao seu app; o texto está no teclado."
           }
         },
         "ro": {
@@ -19716,7 +19716,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transferir"
+            "value": "Baixar"
           }
         },
         "ro": {
@@ -21108,7 +21108,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada ditado guarda a sua gravação. Abra um ditado e toque em qualquer palavra para ouvir direto a partir daquele momento."
+            "value": "Cada ditado mantém a sua gravação. Abra um ditado e toque em qualquer palavra para ouvir a partir daquele momento."
           }
         },
         "ro": {
@@ -21262,7 +21262,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada ditado guarda a sua gravação. Toque em qualquer palavra para ouvir aquele momento."
+            "value": "Cada ditado mantém a sua gravação. Toque em qualquer palavra para ouvir aquele momento."
           }
         },
         "ro": {
@@ -24822,7 +24822,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O acesso total permite que o teclado aceda ao modelo de fala neste %@. Nada é enviado para lado nenhum."
+            "value": "O acesso total permite que o teclado use o modelo de fala neste %@. Nada é enviado para lugar nenhum."
           }
         },
         "ro": {
@@ -25290,7 +25290,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A preparar o Voice Lock…"
+            "value": "Preparando o Voice Lock…"
           }
         },
         "ro": {
@@ -27694,7 +27694,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta ja hoia igas rakenduses maakera klahvi ning vali Ramble."
+            "value": "Puudutage ja hoidke igas rakenduses maakera klahvi ning valige Ramble."
           }
         },
         "fi": {
@@ -27724,7 +27724,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bármely alkalmazásban tartsd lenyomva a földgömb gombot, és válaszd a Ramble-t."
+            "value": "Bármely alkalmazásban tartsa lenyomva a földgömb gombot, és válassza a Ramble-t."
           }
         },
         "it": {
@@ -27766,7 +27766,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Em qualquer app, toque e mantenha premida a tecla do globo e escolha Ramble."
+            "value": "Em qualquer app, toque e segure a tecla do globo e escolha Ramble."
           }
         },
         "ro": {
@@ -27848,7 +27848,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta iOS-i seadetes Klaviatuurid, lülita sisse Ramble ja seejärel Luba täielik juurdepääs."
+            "value": "Puudutage iOS-i seadetes Klaviatuurid, lülitage sisse Ramble ja seejärel „Luba täielik juurdepääs“."
           }
         },
         "fi": {
@@ -27878,7 +27878,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az iOS Beállításokban koppints a Billentyűzetek elemre, kapcsold be a Ramble-t, majd a Teljes hozzáférés engedélyezését."
+            "value": "Az iOS Beállításokban koppintson a Billentyűzetek elemre, kapcsolja be a Ramble-t, majd a Teljes hozzáférés engedélyezését."
           }
         },
         "it": {
@@ -27920,7 +27920,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nas Definições do iOS, toque em Teclados, ative o Ramble e depois Permitir acesso total."
+            "value": "Nos Ajustes do iOS, toque em Teclados, ative o Ramble e depois Permitir Acesso Total."
           }
         },
         "ro": {
@@ -28316,7 +28316,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siin on lärmakas. Proovi uuesti või tee seda vaiksemas kohas."
+            "value": "Siin on lärmakas. Proovige uuesti või tehke seda vaiksemas kohas."
           }
         },
         "fi": {
@@ -28346,7 +28346,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Túl hangos itt. Próbáld újra, vagy menj csendesebb helyre."
+            "value": "Túl hangos itt. Próbálja újra, vagy menjen csendesebb helyre."
           }
         },
         "it": {
@@ -28388,7 +28388,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Está barulhento aqui. Tenta outra vez ou faz isto num sítio mais calmo."
+            "value": "Está barulhento aqui. Tente de novo ou vá para um lugar mais silencioso."
           }
         },
         "ro": {
@@ -28856,7 +28856,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar ditados"
+            "value": "Manter ditados"
           }
         },
         "ro": {
@@ -29744,7 +29744,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A hangod tanulása: %lld / 12 másodperc."
+            "value": "A hangja tanulása: %lld / 12 másodperc."
           }
         },
         "it": {
@@ -29786,7 +29786,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A aprender a sua voz: %lld de 12 segundos."
+            "value": "Aprendendo a sua voz: %lld de 12 segundos."
           }
         },
         "ro": {
@@ -31722,7 +31722,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon vahetus. Kontrolli Voice Locki."
+            "value": "Mikrofon vahetus. Kontrollige Voice Locki."
           }
         },
         "fi": {
@@ -31752,7 +31752,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megváltozott a mikrofon. Ellenőrizd a Voice Lockot."
+            "value": "Megváltozott a mikrofon. Ellenőrizze a Voice Lockot."
           }
         },
         "it": {
@@ -32570,7 +32570,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nova parte guardada, ainda não escrita."
+            "value": "Nova parte salva, ainda não escrita."
           }
         },
         "ro": {
@@ -34992,7 +34992,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sees. Järgib sinu häält mikrofoniga %@."
+            "value": "Sees. Järgib teie häält mikrofoniga %@."
           }
         },
         "fi": {
@@ -35022,7 +35022,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Be. Követi a hangod ezen: %@."
+            "value": "Be. Az Ön hangját követi ezen: %@."
           }
         },
         "it": {
@@ -35064,7 +35064,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ativo. A seguir a tua voz em %@."
+            "value": "Ativado. Seguindo a sua voz em %@."
           }
         },
         "ro": {
@@ -35146,7 +35146,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sees. Sinu hääleprofiil jääb sellesse seadmesse (%@) ega lähe iCloudi varukoopiasse."
+            "value": "Sees. Teie hääleprofiil jääb sellesse seadmesse (%@) ega lähe iCloudi varukoopiasse."
           }
         },
         "fi": {
@@ -35176,7 +35176,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bekapcsolva. A hangprofilod ezen a(z) %@ eszközön marad, és nem kerül az iCloud-mentésbe."
+            "value": "Bekapcsolva. A hangprofilja ezen a(z) %@ eszközön marad, és nem kerül az iCloud-mentésbe."
           }
         },
         "it": {
@@ -35218,7 +35218,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ativo. O seu perfil de voz fica neste %@ e fora da cópia de segurança do iCloud."
+            "value": "Ativado. Seu perfil de voz fica neste %@ e fora do backup do iCloud."
           }
         },
         "ro": {
@@ -35922,7 +35922,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siin hoitakse ainult numbreid, mitte kunagi sinu sõnu. Säästetud aeg on hinnang, kui trükkida 53 sõna minutis."
+            "value": "Siin hoitakse ainult numbreid, mitte kunagi teie sõnu. Säästetud aeg on hinnang, kui trükkida 53 sõna minutis."
           }
         },
         "fi": {
@@ -35952,7 +35952,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Itt csak számok maradnak meg, a szavaid soha. A megtakarított idő becslés, percenként 53 begépelt szóval számolva."
+            "value": "Itt csak számok maradnak meg, a szavai soha. A megtakarított idő becslés, percenként 53 begépelt szóval számolva."
           }
         },
         "it": {
@@ -36538,7 +36538,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ava Ramble korra, et kõnemudel alla laadida."
+            "value": "Avage Ramble korra, et kõnemudel alla laadida."
           }
         },
         "fi": {
@@ -36568,7 +36568,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyisd meg egyszer a Ramble-t a beszédmodell letöltéséhez."
+            "value": "Nyissa meg egyszer a Ramble-t a beszédmodell letöltéséhez."
           }
         },
         "it": {
@@ -36610,7 +36610,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra o Ramble uma vez para transferir o modelo de fala."
+            "value": "Abra o Ramble uma vez para baixar o modelo de fala."
           }
         },
         "ro": {
@@ -38232,7 +38232,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausil · puuduta Jätka või Peata"
+            "value": "Pausil · puudutage Jätka või Peata"
           }
         },
         "fi": {
@@ -38262,7 +38262,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szünetel · koppints: Folytatás vagy Leállítás"
+            "value": "Szünetel · koppintson: Folytatás vagy Leállítás"
           }
         },
         "it": {
@@ -39382,7 +39382,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A preparar o modelo de fala para este %@. Isto acontece apenas uma vez."
+            "value": "Preparando o modelo de fala para este %@. Isso acontece só uma vez."
           }
         },
         "ro": {
@@ -40554,7 +40554,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ei kuule sind. Kontrolli mikrofoni."
+            "value": "Ramble ei kuule teid. Kontrollige mikrofoni."
           }
         },
         "fi": {
@@ -40584,7 +40584,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble nem hall téged. Ellenőrizd a mikrofont."
+            "value": "A Ramble nem hallja Önt. Ellenőrizze a mikrofont."
           }
         },
         "it": {
@@ -40626,7 +40626,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble não te consegue ouvir. Verifica o microfone."
+            "value": "O Ramble não consegue ouvir você. Verifique o microfone."
           }
         },
         "ro": {
@@ -41176,7 +41176,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble kuulis veel kedagi. Loe rida üksi."
+            "value": "Ramble kuulis veel kedagi. Lugege rida üksi."
           }
         },
         "fi": {
@@ -41206,7 +41206,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble mást is hallott. Olvasd fel egyedül a sort."
+            "value": "A Ramble mást is hallott. Olvassa fel egyedül a sort."
           }
         },
         "it": {
@@ -41248,7 +41248,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble também ouviu outra pessoa. Lê a linha sozinho."
+            "value": "O Ramble também ouviu outra pessoa. Leia a frase sem mais ninguém falando."
           }
         },
         "ro": {
@@ -41402,7 +41402,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble continua a ouvir quando bloqueia o ecrã ou muda de app."
+            "value": "O Ramble continua ouvindo quando você bloqueia a tela ou troca de app."
           }
         },
         "ro": {
@@ -42272,7 +42272,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loe see valjusti"
+            "value": "Lugege see valjusti"
           }
         },
         "fi": {
@@ -42302,7 +42302,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olvasd fel hangosan"
+            "value": "Olvassa fel hangosan"
           }
         },
         "it": {
@@ -42344,7 +42344,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lê isto em voz alta"
+            "value": "Leia isto em voz alta"
           }
         },
         "ro": {
@@ -44890,7 +44890,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvesta nimed ja terminid nii, nagu soovid neid kirjutada, või puuduta dikteerimises sõna, et seda kuulata ja parandada."
+            "value": "Salvestage nimed ja terminid nii, nagu soovite neid kirjutada, või puudutage dikteerimises sõna, et seda kuulata ja parandada."
           }
         },
         "fi": {
@@ -44920,7 +44920,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mentsd el a neveket és kifejezéseket úgy, ahogy írni szeretnéd, vagy koppints egy szóra a diktálásban, hogy meghallgasd és kijavítsd."
+            "value": "Mentse el a neveket és kifejezéseket úgy, ahogy írni szeretné, vagy koppintson egy szóra a diktálásban, hogy meghallgassa és kijavítsa."
           }
         },
         "it": {
@@ -46466,7 +46466,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nézd meg, mire képes a Ramble"
+            "value": "Nézze meg, mire képes a Ramble"
           }
         },
         "it": {
@@ -47858,7 +47858,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oszd meg a hangüzenetet vagy videót a Ramble-lel, és szövegként kapod meg. A beszélők felismerése ezután megjelöli, ki mit mondott."
+            "value": "Ossza meg a hangüzenetet vagy videót a Ramble-lel, és szövegként kapja meg. A beszélők felismerése ezután megjelöli, ki mit mondott."
           }
         },
         "it": {
@@ -47900,7 +47900,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partilhe uma mensagem de voz ou um vídeo com o Ramble para obter o texto. Identificar oradores assinala depois quem disse o quê."
+            "value": "Compartilhe uma mensagem de voz ou um vídeo com o Ramble para receber o texto. Depois, a identificação de falantes marca quem disse o quê."
           }
         },
         "ro": {
@@ -55585,7 +55585,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta ja räägi."
+            "value": "Puudutage ja rääkige."
           }
         },
         "fi": {
@@ -55615,7 +55615,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppints és beszélj."
+            "value": "Koppintson és beszéljen."
           }
         },
         "it": {
@@ -55893,7 +55893,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvestamiseks puuduta või hoia all"
+            "value": "Salvestamiseks puudutage või hoidke all"
           }
         },
         "fi": {
@@ -55923,7 +55923,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Felvételhez koppints vagy tartsd lenyomva"
+            "value": "Felvételhez koppintson vagy tartsa lenyomva"
           }
         },
         "it": {
@@ -56047,7 +56047,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta täppi ja räägi. Puuduta seda uuesti, kui oled lõpetanud."
+            "value": "Puudutage täppi ja rääkige. Puudutage seda uuesti, kui olete lõpetanud."
           }
         },
         "fi": {
@@ -56077,7 +56077,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppints a pontra és beszélj. Koppints rá újra, ha végeztél."
+            "value": "Koppintson a pontra és beszéljen. Ha végzett, koppintson rá újra."
           }
         },
         "it": {
@@ -56207,7 +56207,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta täppi ja räägi. Tekst ja heli jäävad sellesse seadmesse (%@)."
+            "value": "Puudutage täppi ja rääkige. Tekst ja heli jäävad sellesse seadmesse (%@)."
           }
         },
         "fi": {
@@ -56367,7 +56367,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lõpetamiseks puuduta"
+            "value": "Lõpetamiseks puudutage"
           }
         },
         "fi": {
@@ -57149,7 +57149,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpeta Ramble’ile oma hääl."
+            "value": "Õpetage Ramble’ile oma hääl."
           }
         },
         "fi": {
@@ -57179,7 +57179,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tanítsd meg a hangodat a Ramble-nek."
+            "value": "Tanítsa meg a hangját a Ramble-nek."
           }
         },
         "it": {
@@ -57221,7 +57221,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensina a tua voz ao Ramble."
+            "value": "Ensine sua voz ao Ramble."
           }
         },
         "ro": {
@@ -57303,7 +57303,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpeta Voice Lockile see mikrofon enne dikteerimist."
+            "value": "Õpetage Voice Lockile see mikrofon enne dikteerimist."
           }
         },
         "fi": {
@@ -57333,7 +57333,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktálás előtt tanítsd be a Voice Lockot ezen a mikrofonon."
+            "value": "Diktálás előtt tanítsa be a Voice Lockot ezen a mikrofonon."
           }
         },
         "it": {
@@ -57623,7 +57623,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpeta igat mikrofoni, mida kasutad. Ramble annab teada, kui ta pole sind veel mõnel kuulnud."
+            "value": "Õpetage igat mikrofoni, mida kasutate. Ramble annab teada, kui ta pole teid veel mõnel kuulnud."
           }
         },
         "fi": {
@@ -57653,7 +57653,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taníts be minden használt mikrofont. A Ramble szól, ha egyiken még nem hallott téged."
+            "value": "Tanítson be minden használt mikrofont. A Ramble szól, ha valamelyiken még nem hallotta Önt."
           }
         },
         "it": {
@@ -57967,7 +57967,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szólj, ha egy hang ki lett hagyva"
+            "value": "Szóljon, ha egy hang kimaradt"
           }
         },
         "it": {
@@ -58559,7 +58559,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst on kaetud. Lugemiseks puuduta dikteerimist või kõigi näitamiseks silma."
+            "value": "Tekst on kaetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma."
           }
         },
         "fi": {
@@ -60793,7 +60793,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler a lista de ditados, e ela foi guardada à parte."
+            "value": "Não foi possível ler a lista de ditados, e ela foi separada."
           }
         },
         "ro": {
@@ -62031,7 +62031,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os números não eram iguais, por isso nada foi partilhado. Tente novamente."
+            "value": "Os números não eram iguais, por isso nada foi compartilhado. Tente novamente."
           }
         },
         "ro": {
@@ -64513,7 +64513,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "As palavras deste ditado à medida que as dizes."
+            "value": "As palavras deste ditado à medida que você fala."
           }
         },
         "ro": {
@@ -66141,7 +66141,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proovi."
+            "value": "Proovige."
           }
         },
         "fi": {
@@ -66171,7 +66171,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Próbáld ki."
+            "value": "Próbálja ki."
           }
         },
         "it": {
@@ -67693,7 +67693,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kasuta Ramble’it igas rakenduses"
+            "value": "Kasutage Ramble’it igas rakenduses"
           }
         },
         "fi": {
@@ -67723,7 +67723,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Használd a Ramble-t minden alkalmazásban"
+            "value": "Használja a Ramble-t minden alkalmazásban"
           }
         },
         "it": {
@@ -68315,7 +68315,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock pole saadaval. Kontrolli seda seadetes."
+            "value": "Voice Lock pole saadaval. Kontrollige seda seadetes."
           }
         },
         "fi": {
@@ -68345,7 +68345,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Voice Lock nem érhető el. Ellenőrizd a Beállításokban."
+            "value": "A Voice Lock nem érhető el. Ellenőrizze a Beállításokban."
           }
         },
         "it": {
@@ -68819,7 +68819,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Voice Lock kikapcsol, amíg újra meg nem tanítod a hangod a Ramble-nek."
+            "value": "A Voice Lock kikapcsol, amíg újra meg nem tanítja a hangját a Ramble-nek."
           }
         },
         "it": {
@@ -69015,7 +69015,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock funciona na app. O teclado escreve todas as vozes que ouve."
+            "value": "O Voice Lock funciona no app. O teclado escreve todas as vozes que ouve."
           }
         },
         "ro": {
@@ -70293,7 +70293,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когато друг глас бъде пропуснат, кратка бележка ви казва това. Ако Ramble сгреши, «Покажи все пак» връща думите."
+            "value": "Когато друг глас бъде пропуснат, кратка бележка ви казва това. Ако Ramble сгреши, «Покажи въпреки това» връща думите."
           }
         },
         "cs": {
@@ -70335,7 +70335,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kui mõni hääl jäetakse välja, näitab seda lühike teade. Kui Ramble eksib, toob «Näita ikkagi» sõnad tagasi."
+            "value": "Kui mõni hääl jäetakse välja, näitab seda lühike teade. Kui Ramble eksib, toob „Näita siiski“ sõnad tagasi."
           }
         },
         "fi": {
@@ -70359,13 +70359,13 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kad je drugi glas izostavljen, kratka poruka to javlja. Ako Ramble pogriješi, «Ipak prikaži» vraća riječi."
+            "value": "Kad je drugi glas izostavljen, kratka poruka to javlja. Ako Ramble pogriješi, „Prikaži svejedno” vraća riječi."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ha egy hang kimarad, rövid üzenet jelzi. Ha a Ramble téved, a «Mutasd mégis» visszahozza a szavakat."
+            "value": "Ha egy hang kimarad, rövid üzenet jelzi. Ha a Ramble téved, a „Megjelenítés mégis” visszahozza a szavakat."
           }
         },
         "it": {
@@ -70383,13 +70383,13 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kad cita balss tiek izlaista, par to brīdina īsa piezīme. Ja Ramble kļūdās, «Rādīt tik un tā» atgriež vārdus."
+            "value": "Kad cita balss tiek izlaista, par to brīdina īsa piezīme. Ja Ramble kļūdās, “Tomēr rādīt” atgriež vārdus."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meta leħen ieħor jitħalla barra, tidher nota qasira. Jekk Ramble jiżbalja, «Uri xorta waħda» iġib lura l-kliem."
+            "value": "Meta leħen ieħor jitħalla barra, tidher nota qasira. Jekk Ramble jiżbalja, “Uriha xorta waħda” iġib lura l-kliem."
           }
         },
         "nl": {
@@ -70407,13 +70407,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando outra voz é deixada de fora, surge uma nota curta. Se o Ramble errar, «Mostrar mesmo assim» traz as palavras de volta."
+            "value": "Quando outra voz é deixada de fora, aparece uma nota curta. Se o Ramble errar, “Mostrar mesmo assim” traz as palavras de volta."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Când o altă voce este omisă, apare o notă scurtă. Dacă Ramble greșește, «Afișează oricum» aduce cuvintele înapoi."
+            "value": "Când o altă voce este omisă, apare o notă scurtă. Dacă Ramble greșește, „Arată oricum” aduce cuvintele înapoi."
           }
         },
         "ru": {
@@ -73119,7 +73119,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sind teavitatakse"
+            "value": "Teid teavitatakse"
           }
         },
         "fi": {
@@ -74511,7 +74511,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu varasemad dikteerimised on ajaloos."
+            "value": "Teie varasemad dikteerimised on ajaloos."
           }
         },
         "fi": {
@@ -74665,7 +74665,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu numbrid"
+            "value": "Teie numbrid"
           }
         },
         "fi": {
@@ -74695,7 +74695,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A számaid"
+            "value": "A számai"
           }
         },
         "it": {
@@ -74973,7 +74973,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu hääl ei lahku kunagi sellest seadmest (%@)."
+            "value": "Teie hääl ei lahku kunagi sellest seadmest (%@)."
           }
         },
         "fi": {
@@ -75003,7 +75003,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A hangod sosem hagyja el ezt a(z) %@ eszközt."
+            "value": "A hangja sosem hagyja el ezt a(z) %@ eszközt."
           }
         },
         "it": {
@@ -75133,7 +75133,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu hääleprofiil on umbes 1 KB. See jääb sellesse %@ ja saad selle Seadetes kustutada."
+            "value": "Teie hääleprofiil on umbes 1 KB. See jääb sellesse %@ ja saate selle Seadetes kustutada."
           }
         },
         "fi": {
@@ -75163,7 +75163,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A hangprofilod körülbelül 1 KB. Ezen a %@ marad, és a Beállításokban törölheted."
+            "value": "A hangprofilja körülbelül 1 KB. Ezen a %@ marad, és a Beállításokban törölheti."
           }
         },
         "it": {
@@ -75205,7 +75205,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O teu perfil de voz tem cerca de 1 KB. Fica neste %@ e podes apagá-lo nas Definições."
+            "value": "Seu perfil de voz tem cerca de 1 KB. Ele fica neste %@, e você pode apagá-lo nos Ajustes."
           }
         },
         "ro": {
@@ -75287,7 +75287,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu häält ei olnud kuulda"
+            "value": "Teie häält ei olnud kuulda"
           }
         },
         "fi": {
@@ -75317,7 +75317,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A hangod nem hallatszott"
+            "value": "A hangja nem hallatszott"
           }
         },
         "it": {
@@ -75667,7 +75667,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler suas palavras, e elas foram guardadas à parte."
+            "value": "Não foi possível ler suas palavras, e elas foram separadas."
           }
         },
         "ro": {

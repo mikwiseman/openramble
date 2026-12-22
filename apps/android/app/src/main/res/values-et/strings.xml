@@ -23,7 +23,7 @@
     <string name="record_stop">Lõpeta</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Puuduta ja räägi.</string>
+    <string name="home_empty_title">Puudutage ja rääkige.</string>
     <string name="home_search_placeholder">Otsi dikteerimistest</string>
     <string name="home_close_search">Sulge otsing</string>
     <string name="home_no_matches">Sobivaid dikteerimisi pole.</string>
@@ -123,7 +123,7 @@
     <string name="guide_words_body">Iga dikteerimise heli jääb sellesse telefoni, kuni selle kustutate. Avage dikteerimine ja puudutage mis tahes sõna, et kuulata heli sellest kohast.</string>
     <string name="guide_share_title">Jagage häälsõnumeid</string>
     <string name="guide_share_body">Jagage häälsõnumit või videot Telegramist, WhatsAppist või rakendusest Failid Ramble\'iga ja selle sõnad kirjutatakse selles telefonis üles, ilma internetita.</string>
-    <string name="guide_dictionary_body">Lisa nimed, terminid ja tekstilõigud jaotises Seaded, Sõnastiku all.</string>
+    <string name="guide_dictionary_body">Lisage nimed, terminid ja tekstilõigud jaotises Seaded, Sõnastiku all.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Jätka</string>
@@ -134,7 +134,7 @@
     <string name="first_run_get_started">Alusta</string>
     <string name="first_run_download_note">Üks %1$d MB allalaadimine. Kontota.</string>
     <string name="first_run_reason_busy">Lõpetage või tühistage esmalt praegune dikteerimine.</string>
-    <string name="first_run_try_title">Proovi.</string>
+    <string name="first_run_try_title">Proovige.</string>
     <string name="first_run_try_gesture">Hoidke punast nuppu all ja rääkige. Pausiks laske lahti, peatamiseks puudutage.</string>
     <string name="first_run_sign_listening">Kuulan</string>
 
@@ -153,10 +153,10 @@
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Eemalda %1$s</string>
 
-    <string name="devices_title">Sinu seadmed</string>
-    <string name="devices_note">Sõnastik ja sinu arvud on kõigis ühesugused, sinu enda võrgu kaudu ja ilma internetita.</string>
+    <string name="devices_title">Teie seadmed</string>
+    <string name="devices_note">Sõnastik ja teie arvud on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita.</string>
     <string name="devices_add">Lisa seade</string>
-    <string name="devices_looking">Ava teises seadmes Ramble ja vali ka seal seadetes „%1$s“. Mõlemad peavad olema samas võrgus.</string>
+    <string name="devices_looking">Avage teises seadmes Ramble ja valige ka seal seadetes „%1$s“. Mõlemad peavad olema samas võrgus.</string>
     <string name="devices_connect">Ühenda</string>
     <string name="devices_compare">Kas %1$s näitab sama arvu?</string>
     <string name="devices_same">Jah, sama</string>
@@ -164,13 +164,13 @@
     <string name="devices_waiting">Nüüd vasta seadmes %1$s.</string>
     <string name="devices_synced">Viimati sünkroonitud: %1$s</string>
     <string name="devices_forget">Unusta</string>
-    <string name="devices_no_network">Ramble ei näe sinu võrku. Ühenda mõlemad seadmed samasse WiFi-võrku ja proovi uuesti.</string>
-    <string name="devices_differed">Arvud ei olnud samad, seega ei jagatud midagi. Proovi uuesti.</string>
-    <string name="devices_needs_update">Uuenda Ramble mõlemas seadmes ja proovi uuesti.</string>
-    <string name="devices_lost">Ühendus katkes. Proovi uuesti.</string>
+    <string name="devices_no_network">Ramble ei näe teie võrku. Ühendage mõlemad seadmed samasse WiFi-võrku ja proovige uuesti.</string>
+    <string name="devices_differed">Arvud ei olnud samad, seega ei jagatud midagi. Proovige uuesti.</string>
+    <string name="devices_needs_update">Uuendage Ramble mõlemas seadmes ja proovige uuesti.</string>
+    <string name="devices_lost">Ühendus katkes. Proovige uuesti.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_tap_to_speak">Puuduta ja räägi</string>
+    <string name="ime_tap_to_speak">Puudutage ja rääkige</string>
     <string name="ime_tap_download">Puudutage, et kõnemudel saada</string>
     <string name="ime_tap_allow_mic">Puudutage, et mikrofon lubada</string>
     <string name="ime_next_keyboard">Järgmine klaviatuur</string>
@@ -198,8 +198,8 @@
     <string name="settings_block_screenshots">Blokeeri ekraanipildid</string>
     <string name="settings_block_screenshots_note">Hoiab Ramble’i eemal ka hiljutiste rakenduste eelvaatest.</string>
     <string name="notice_discarded">Kustutatud · Võta tagasi</string>
-    <string name="stage_headline">Puuduta ja räägi.</string>
-    <string name="stage_tap_to_finish">Lõpetamiseks puuduta</string>
+    <string name="stage_headline">Puudutage ja rääkige.</string>
+    <string name="stage_tap_to_finish">Lõpetamiseks puudutage</string>
     <string name="stage_everyone">Kõik siin</string>
     <string name="stage_only_me">Ainult mina</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
@@ -207,7 +207,7 @@
     <string name="stage_done_seconds">Valmis · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock jättis teise hääle välja.</string>
     <string name="history_title">Ajalugu</string>
-    <string name="history_cover_note">Tekst on kaetud. Lugemiseks puuduta dikteerimist või kõigi näitamiseks silma.</string>
+    <string name="history_cover_note">Tekst on kaetud. Lugemiseks puudutage dikteerimist või kõigi näitamiseks silma.</string>
     <string name="history_show_text">Kuva tekst</string>
     <string name="history_cover_text">Peida tekst</string>
     <string name="history_covered_label">Kaetud dikteerimine</string>
@@ -224,10 +224,10 @@
     <string name="keep_never">Mitte kunagi</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Õpeta Ramble’ile oma hääl.</string>
+    <string name="teach_title">Õpetage Ramble’ile oma hääl.</string>
     <string name="teach_body">Lugege vaikses kohas valjusti, kuni olete salvestanud 12 sekundit kõnet.</string>
     <string name="teach_start">Alusta</string>
-    <string name="teach_read_aloud">Loe see valjusti</string>
+    <string name="teach_read_aloud">Lugege see valjusti</string>
     <string name="teach_skip">Hiljem</string>
     <string name="teach_done">Voice Lock on sees.</string>
     <string name="teach_line_1">Kohvimasinad, avatud kontorid ja rongid sobivad mulle hästi.</string>
@@ -235,26 +235,26 @@
     <string name="teach_line_3">See on minu hääl tavalisel päeval, tavalises tempos.</string>
     <string name="teach_line_4">Kui keegi teine räägib, jäta tema sõnad kõrvale.</string>
     <string name="teach_too_quiet">Natuke valjemini või mikrofonile lähemal.</string>
-    <string name="teach_too_noisy">Siin on lärmakas. Proovi uuesti või tee seda vaiksemas kohas.</string>
-    <string name="teach_another_voice">Ramble kuulis veel kedagi. Loe rida üksi.</string>
-    <string name="teach_silence">Ramble ei kuule sind. Kontrolli mikrofoni.</string>
+    <string name="teach_too_noisy">Siin on lärmakas. Proovige uuesti või tehke seda vaiksemas kohas.</string>
+    <string name="teach_another_voice">Ramble kuulis veel kedagi. Lugege rida üksi.</string>
+    <string name="teach_silence">Ramble ei kuule teid. Kontrollige mikrofoni.</string>
     <string name="teach_mic_denied">Mikrofon on Ramble’i jaoks välja lülitatud.</string>
     <string name="teach_mic_missing">Ramble ei leia mikrofoni.</string>
     <string name="settings_voice_lock_teach">Õpeta</string>
     <string name="settings_voice_lock_teach_again">Õpeta uuesti</string>
     <string name="settings_voice_lock_getting_ready">Voice Locki ettevalmistamine…</string>
     <string name="teach_counter">%1$d / 12 s</string>
-    <string name="settings_voice_lock_active_mic">Sees. Järgib sinu häält mikrofoniga %1$s.</string>
+    <string name="settings_voice_lock_active_mic">Sees. Järgib teie häält mikrofoniga %1$s.</string>
     <string name="teach_phone_mic">Telefoni mikrofon</string>
-    <string name="teach_privacy">Sinu hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja saad selle Seadetes kustutada.</string>
+    <string name="teach_privacy">Teie hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja saate selle Seadetes kustutada.</string>
     <string name="action_download">Laadi alla</string>
     <string name="first_run_almost_ready">Peaaegu valmis</string>
     <string name="first_run_see_all">Vaata kõike, mida Ramble suudab</string>
     <string name="first_run_downloading_pct">Kõnemudeli allalaadimine · %1$d%%</string>
     <string name="first_run_checking_download">Allalaadimise kontrollimine</string>
     <string name="first_run_model_ready">Kõnemudel on valmis</string>
-    <string name="keyboard_card_title">Kasuta Ramble’it igas rakenduses</string>
-    <string name="keyboard_card_body">Lisa Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutad.</string>
+    <string name="keyboard_card_title">Kasutage Ramble’it igas rakenduses</string>
+    <string name="keyboard_card_body">Lisage Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutate.</string>
     <string name="keyboard_card_action">Seadista</string>
     <string name="appearance_title">Välimus</string>
     <string name="appearance_system">Süsteem</string>
