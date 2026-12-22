@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Du kannst weiterarbeiten. Der Download wird nicht unterbrochen.";
 "Your last dictation was not pasted." = "Dein letztes Diktat wurde nicht eingefügt.";
 "Your last dictation, one shortcut away" = "Dein letztes Diktat mit einem Kurzbefehl";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS nennt das Bedienungshilfen. Ramble setzt Text am Cursor ein und liest sonst nichts.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS nennt das Bedienungshilfen. Ramble setzt Text am Cursor ein.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "In macOS ist das Mikrofon für Ramble ausgeschaltet. Schalte es in den Systemeinstellungen ein und komm dann zurück.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS entfernt nur die Einträge von Ramble in den Bedienungshilfen. Nach dem Neustart musst du den Zugriff erneut erlauben.";
 "Nothing is on show." = "Nichts ist zu sehen.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "%@ gedrückt halten und sprechen. Loslassen, und Ihre Wörter werden getippt.";
 "Change key" = "Taste ändern";
 "Ramble can type for you" = "Ramble kann für Sie tippen";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Bedienungshilfen sind aktiviert. Ramble setzt Text an den Cursor und liest nichts anderes.";
+"Accessibility is on. Ramble puts text at your cursor." = "Bedienungshilfen sind aktiviert. Ramble setzt Text an den Cursor.";
 "Not in the list?" = "Nicht in der Liste?";
 "See everything Ramble can do" = "Alles ansehen, was Ramble kann";
 "you" = "Sie";

@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Voit jatkaa töitä. Lataus ei keskeydy.";
 "Your last dictation was not pasted." = "Viimeisintä sanelua ei liitetty.";
 "Your last dictation, one shortcut away" = "Viimeisin sanelusi yhden pikanäppäimen päässä";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS kutsuu tätä Käyttöavuksi. Ramble lisää tekstin kohdistimeen eikä lue muuta.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS kutsuu tätä Käyttöavuksi. Ramble lisää tekstin kohdistimeen.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "macOS:ssä mikrofoni on Ramblelta pois päältä. Laita se päälle Järjestelmäasetuksissa ja palaa sitten tänne.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS poistaa vain Ramblen Käyttöapu-merkinnät. Kun appi on avattu uudelleen, anna lupa uudestaan.";
 "Nothing is on show." = "Mitään ei ole näkyvillä.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Pidä %@ pohjassa ja puhu. Päästä irti, niin sanasi kirjoitetaan.";
 "Change key" = "Vaihda näppäintä";
 "Ramble can type for you" = "Ramble voi kirjoittaa puolestasi";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Käyttöapu on päällä. Ramble lisää tekstin kohdistimeen eikä lue muuta.";
+"Accessibility is on. Ramble puts text at your cursor." = "Käyttöapu on päällä. Ramble lisää tekstin kohdistimeen.";
 "Not in the list?" = "Ei listalla?";
 "See everything Ramble can do" = "Katso kaikki, mitä Ramble osaa";
 "you" = "sinä";

@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Možete nastaviti raditi. Preuzimanje se neće prekinuti.";
 "Your last dictation was not pasted." = "Vaš zadnji diktat nije zalijepljen.";
 "Your last dictation, one shortcut away" = "Vaš zadnji diktat na jedan prečac";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to zove Pristupačnost. Ramble stavlja tekst na kursor i ne čita ništa drugo.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to zove Pristupačnost. Ramble stavlja tekst na kursor.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "U macOS-u je mikrofon za Ramble isključen. Uključite ga u Postavkama sustava, pa se vratite.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS će ukloniti samo unose aplikacije Ramble u Pristupačnosti. Nakon ponovnog pokretanja morat ćete ponovno dati dozvolu.";
 "Nothing is on show." = "Ništa nije prikazano.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Držite %@ i govorite. Pustite i vaše se riječi upisuju.";
 "Change key" = "Promijeni tipku";
 "Ramble can type for you" = "Ramble može pisati umjesto vas";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Pristupačnost je uključena. Ramble upisuje tekst na mjestu kursora i ne čita ništa drugo.";
+"Accessibility is on. Ramble puts text at your cursor." = "Pristupačnost je uključena. Ramble upisuje tekst na mjestu kursora.";
 "Not in the list?" = "Nije na popisu?";
 "See everything Ramble can do" = "Pogledajte sve što Ramble može";
 "you" = "vi";

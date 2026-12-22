@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Можно продолжать работу. Загрузка не прервётся.";
 "Your last dictation was not pasted." = "Последняя диктовка не вставилась.";
 "Your last dictation, one shortcut away" = "Последняя диктовка по одному сочетанию";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "В macOS это называется «Универсальный доступ». Ramble вставляет текст в позицию курсора и больше ничего не читает.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "В macOS это называется «Универсальный доступ». Ramble вставляет текст в позицию курсора.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "В macOS микрофон для Ramble выключен. Включите его в Системных настройках и вернитесь.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS удалит только разрешения Универсального доступа для Ramble. После перезапуска их нужно будет выдать заново.";
 "Nothing is on show." = "Ничего не показано.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Зажмите %@ и говорите. Отпустите — и текст появится.";
 "Change key" = "Сменить клавишу";
 "Ramble can type for you" = "Ramble может печатать за вас";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Универсальный доступ включён. Ramble вставляет текст в поле курсора и больше ничего не читает.";
+"Accessibility is on. Ramble puts text at your cursor." = "Универсальный доступ включён. Ramble вставляет текст в поле курсора.";
 "Not in the list?" = "Нет в списке?";
 "See everything Ramble can do" = "Посмотреть всё, что умеет Ramble";
 "you" = "вы";

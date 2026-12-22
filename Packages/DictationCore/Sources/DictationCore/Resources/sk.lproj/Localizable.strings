@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Môžete pokračovať v práci. Sťahovanie sa nepreruší.";
 "Your last dictation was not pasted." = "Posledné diktovanie nebolo vložené.";
 "Your last dictation, one shortcut away" = "Posledné diktovanie jednou skratkou";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to nazýva Prístupnosť. Ramble vkladá text ku kurzoru a nič iné nečíta.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to nazýva Prístupnosť. Ramble vkladá text ku kurzoru.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "macOS má mikrofón pre Ramble vypnutý. Zapnite ho v Systémových nastaveniach a potom sa sem vráťte.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS odstráni len položky Ramble v Prístupnosti. Po opätovnom spustení bude treba prístup povoliť znova.";
 "Nothing is on show." = "Nič nie je zobrazené.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Podržte %@ a hovorte. Pustite a slová sa napíšu.";
 "Change key" = "Zmeniť kláves";
 "Ramble can type for you" = "Ramble za vás môže písať";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Prístupnosť je zapnutá. Ramble vkladá text na pozíciu kurzora a nič iné nečíta.";
+"Accessibility is on. Ramble puts text at your cursor." = "Prístupnosť je zapnutá. Ramble vkladá text na pozíciu kurzora.";
 "Not in the list?" = "Nie je v zozname?";
 "See everything Ramble can do" = "Zobraziť všetko, čo Ramble dokáže";
 "you" = "vy";

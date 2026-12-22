@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Du kan fortsätta arbeta. Hämtningen avbryts inte.";
 "Your last dictation was not pasted." = "Din senaste diktering klistrades inte in.";
 "Your last dictation, one shortcut away" = "Din senaste diktering ett kortkommando bort";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS kallar detta Hjälpmedel. Ramble skriver vid markören och läser inget annat.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS kallar detta Hjälpmedel. Ramble skriver vid markören.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "I macOS är mikrofonen avstängd för Ramble. Slå på den i Systeminställningar och kom sedan tillbaka.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS tar bara bort Rambles poster i Hjälpmedel. Efter omstarten måste du ge åtkomst igen.";
 "Nothing is on show." = "Inget visas.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Håll ned %@ och prata. Släpp så skrivs dina ord.";
 "Change key" = "Byt tangent";
 "Ramble can type for you" = "Ramble kan skriva åt dig";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Hjälpmedel är på. Ramble skriver vid markören och läser inget annat.";
+"Accessibility is on. Ramble puts text at your cursor." = "Hjälpmedel är på. Ramble skriver vid markören.";
 "Not in the list?" = "Inte i listan?";
 "See everything Ramble can do" = "Se allt som Ramble kan göra";
 "you" = "du";

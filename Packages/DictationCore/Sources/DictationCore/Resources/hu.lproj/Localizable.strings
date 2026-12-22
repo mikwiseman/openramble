@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Nyugodtan dolgozhat tovább. A letöltés nem szakad meg.";
 "Your last dictation was not pasted." = "Az utolsó diktálás nem lett beillesztve.";
 "Your last dictation, one shortcut away" = "Az utolsó diktálása egy billentyűkombinációra";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "A macOS ezt Kisegítő lehetőségeknek nevezi. A Ramble a kurzorhoz ír, mást nem olvas.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "A macOS ezt Kisegítő lehetőségeknek nevezi. A Ramble a kurzorhoz ír.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "A macOS rendszerben a mikrofon ki van kapcsolva a Ramble számára. Kapcsolja be a Rendszerbeállításokban, majd térjen vissza.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "A macOS csak a Ramble bejegyzéseit távolítja el a Kisegítő lehetőségekből. Az újraindítás után újra meg kell adnia a hozzáférést.";
 "Nothing is on show." = "Semmi sincs megjelenítve.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Tartsa lenyomva a(z) %@ billentyűt és beszéljen. Engedje el, és a szavai megjelennek.";
 "Change key" = "Billentyű módosítása";
 "Ramble can type for you" = "A Ramble tud helyetted írni";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "A kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír, és semmi mást nem olvas.";
+"Accessibility is on. Ramble puts text at your cursor." = "A kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír.";
 "Not in the list?" = "Nincs a listán?";
 "See everything Ramble can do" = "Nézze meg, mire képes a Ramble";
 "you" = "Ön";

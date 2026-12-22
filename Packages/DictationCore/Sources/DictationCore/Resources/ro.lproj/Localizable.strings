@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Puteți lucra în continuare. Descărcarea nu va fi întreruptă.";
 "Your last dictation was not pasted." = "Ultima dictare nu a fost lipită.";
 "Your last dictation, one shortcut away" = "Ultima dictare, la o scurtătură distanță";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS numește asta Accesibilitate. Ramble pune textul la cursor și nu citește nimic altceva.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS numește asta Accesibilitate. Ramble pune textul la cursor.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "În macOS, microfonul este dezactivat pentru Ramble. Activați-l în Configurări sistem, apoi reveniți.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS va elimina doar intrările Ramble din Accesibilitate. După repornire, va trebui să acordați din nou accesul.";
 "Nothing is on show." = "Nimic nu este afișat.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Ține apăsat %@ și vorbește. Eliberează, iar cuvintele tale sunt scrise.";
 "Change key" = "Schimbă tasta";
 "Ramble can type for you" = "Ramble poate tasta pentru tine";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Accesibilitatea este activată. Ramble scrie la cursor și nu citește nimic altceva.";
+"Accessibility is on. Ramble puts text at your cursor." = "Accesibilitatea este activată. Ramble scrie la cursor.";
 "Not in the list?" = "Nu este în listă?";
 "See everything Ramble can do" = "Vezi tot ce poate face Ramble";
 "you" = "tu";

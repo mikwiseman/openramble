@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Μπορείτε να συνεχίσετε τη δουλειά σας. Η λήψη δεν θα διακοπεί.";
 "Your last dictation was not pasted." = "Η τελευταία υπαγόρευση δεν επικολλήθηκε.";
 "Your last dictation, one shortcut away" = "Η τελευταία σας υπαγόρευση με μία συντόμευση";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "Το macOS το ονομάζει Προσβασιμότητα. Το Ramble τοποθετεί κείμενο στον δρομέα και δεν διαβάζει τίποτα άλλο.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "Το macOS το ονομάζει Προσβασιμότητα. Το Ramble τοποθετεί κείμενο στον δρομέα.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "Το macOS έχει το μικρόφωνο απενεργοποιημένο για το Ramble. Ενεργοποιήστε το στις Ρυθμίσεις συστήματος και επιστρέψτε.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "Το macOS θα αφαιρέσει μόνο τις καταχωρίσεις Προσβασιμότητας του Ramble. Μετά την επανεκκίνηση θα χρειαστεί να δώσετε ξανά πρόσβαση.";
 "Nothing is on show." = "Τίποτα δεν εμφανίζεται.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Κρατήστε πατημένο το %@ και μιλήστε. Αφήστε το και οι λέξεις σας πληκτρολογούνται.";
 "Change key" = "Αλλαγή πλήκτρου";
 "Ramble can type for you" = "Το Ramble μπορεί να πληκτρολογεί για εσάς";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Η Προσβασιμότητα είναι ενεργή. Το Ramble εισάγει κείμενο στον δρομέα και δεν διαβάζει τίποτα άλλο.";
+"Accessibility is on. Ramble puts text at your cursor." = "Η Προσβασιμότητα είναι ενεργή. Το Ramble εισάγει κείμενο στον δρομέα.";
 "Not in the list?" = "Δεν είναι στη λίστα;";
 "See everything Ramble can do" = "Δείτε όλα όσα μπορεί να κάνει το Ramble";
 "you" = "εσείς";

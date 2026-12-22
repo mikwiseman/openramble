@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Можете да продължите работа. Изтеглянето няма да прекъсне.";
 "Your last dictation was not pasted." = "Последната диктовка не бе поставена.";
 "Your last dictation, one shortcut away" = "Последната ви диктовка на една клавишна комбинация";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS нарича това Достъпност. Ramble поставя текст при курсора и не чете нищо друго.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS нарича това Accessibility. Ramble поставя текст при курсора.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "В macOS микрофонът е изключен за Ramble. Включете го в System Settings и се върнете тук.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS ще премахне само разрешенията на Ramble в Accessibility. След рестартирането ще трябва да дадете достъп отново.";
 "Nothing is on show." = "Нищо не се показва.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Задръжте %@ и говорете. Пуснете и думите ви се изписват.";
 "Change key" = "Смени клавиша";
 "Ramble can type for you" = "Ramble може да пише вместо вас";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Достъпността е включена. Ramble поставя текст при курсора и не чете нищо друго.";
+"Accessibility is on. Ramble puts text at your cursor." = "Достъпът до Accessibility е разрешен. Ramble поставя текст при курсора.";
 "Not in the list?" = "Няма го в списъка?";
 "See everything Ramble can do" = "Вижте всичко, което Ramble може";
 "you" = "вие";

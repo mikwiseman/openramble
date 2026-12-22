@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "אפשר להמשיך לעבוד. ההורדה לא תיפסק.";
 "Your last dictation was not pasted." = "ההכתבה האחרונה לא הודבקה.";
 "Your last dictation, one shortcut away" = "ההכתבה האחרונה שלך בקיצור דרך אחד";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS קורא לזה נגישות. Ramble מניח טקסט בסמן ולא קורא שום דבר אחר.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS קורא לזה נגישות. Ramble מניח טקסט בסמן.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "ב-macOS המיקרופון כבוי עבור Ramble. מפעילים אותו ב״הגדרות המערכת״ וחוזרים לכאן.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS תסיר רק את הרשומות של Ramble ב״נגישות״. אחרי ההפעלה מחדש יהיה צורך לאשר את הגישה שוב.";
 "Nothing is on show." = "‏שום דבר לא מוצג.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "החזיקו %@ ודברו. שחררו, והמילים שלכם יוקלדו.";
 "Change key" = "החלפת מקש";
 "Ramble can type for you" = "Ramble יכול להקליד עבורכם";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "נגישות מופעלת. Ramble מכניס טקסט בסמן ואינו קורא שום דבר אחר.";
+"Accessibility is on. Ramble puts text at your cursor." = "נגישות מופעלת. Ramble מכניס טקסט בסמן.";
 "Not in the list?" = "לא ברשימה?";
 "See everything Ramble can do" = "לראות כל מה ש-Ramble יודע לעשות";
 "you" = "אתם";

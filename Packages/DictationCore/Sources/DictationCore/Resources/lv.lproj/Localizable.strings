@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Varat turpināt darbu. Lejupielāde netiks pārtraukta.";
 "Your last dictation was not pasted." = "Pēdējais diktējums netika ielīmēts.";
 "Your last dictation, one shortcut away" = "Pēdējais diktējums ar vienu īsinājumtaustiņu";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to sauc par Pieejamību. Ramble ievieto tekstu pie kursora un neko citu nelasa.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS to sauc par „Accessibility”. Ramble ievieto tekstu pie kursora.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "Sistēmā macOS mikrofons lietotnei Ramble ir izslēgts. Ieslēdziet to Sistēmas iestatījumos un atgriezieties.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS noņems tikai Ramble pieejamības vienumus. Pēc restartēšanas piekļuve būs jāatļauj vēlreiz.";
 "Nothing is on show." = "Nekas netiek rādīts.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Turiet %@ un runājiet. Atlaidiet, un jūsu vārdi tiks ierakstīti.";
 "Change key" = "Mainīt taustiņu";
 "Ramble can type for you" = "Ramble var rakstīt jūsu vietā";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Pieejamība ir ieslēgta. Ramble ievieto tekstu pie kursora un neko citu nelasa.";
+"Accessibility is on. Ramble puts text at your cursor." = "Pieejamība ir ieslēgta. Ramble ievieto tekstu pie kursora.";
 "Not in the list?" = "Nav sarakstā?";
 "See everything Ramble can do" = "Skatīt visu, ko prot Ramble";
 "you" = "jūs";

@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Tista' tkompli taħdem. It-tniżżil mhux se jieqaf.";
 "Your last dictation was not pasted." = "L-aħħar dettat tiegħek ma twaħħalx.";
 "Your last dictation, one shortcut away" = "L-aħħar dettat tiegħek b’shortcut waħda";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS isejjaħ dan Aċċessibbiltà. Ramble jpoġġi t-test fil-cursor u ma jaqra xejn aktar.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS isejjaħ dan Accessibility. Ramble jpoġġi t-test fil-cursor.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "F'macOS, il-mikrofonu mitfi għal Ramble. Ixegħlu f'System Settings, imbagħad erġa' lura.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS se jneħħi biss l-entrati ta' Ramble f'Accessibility. Wara li terġa' tiftaħ l-app, ikollok terġa' tagħti l-aċċess.";
 "Nothing is on show." = "Xejn mhu qed jintwera.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Żomm %@ u tkellem. Erħi, u kliemek jinkiteb.";
 "Change key" = "Biddel iċ-ċavetta";
 "Ramble can type for you" = "Ramble jista’ jikteb għalik";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "L-aċċessibbiltà hija mixgħula. Ramble jikteb fejn hemm il-cursor u ma jaqra xejn ieħor.";
+"Accessibility is on. Ramble puts text at your cursor." = "L-aċċess għal Accessibility huwa mixgħul. Ramble jikteb fejn hemm il-cursor.";
 "Not in the list?" = "Mhux fil-lista?";
 "See everything Ramble can do" = "Ara dak kollu li jista’ jagħmel Ramble";
 "you" = "int";

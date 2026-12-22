@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Võite edasi töötada. Allalaadimine ei katke.";
 "Your last dictation was not pasted." = "Teie viimast dikteerimist ei kleebitud.";
 "Your last dictation, one shortcut away" = "Teie viimane dikteerimine ühe otsetee kaugusel";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS nimetab seda Hõlbustuseks. Ramble paneb teksti kursorile ega loe midagi muud.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS-is on selle nimi Accessibility. Ramble paneb teksti kursorile.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "macOS-is on mikrofon Ramble'i jaoks välja lülitatud. Lülitage see rakenduses System Settings sisse ja tulge siis tagasi.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS eemaldab ainult Ramble'i Accessibility-kirjed. Pärast taaskäivitamist tuleb luba uuesti anda.";
 "Nothing is on show." = "Midagi pole nähtaval.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Hoidke %@ all ja rääkige. Laske lahti ja sõnad trükitakse.";
 "Change key" = "Muuda klahvi";
 "Ramble can type for you" = "Ramble saab teie eest kirjutada";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Hõlbustus on sisse lülitatud. Ramble paneb teksti kursorisse ega loe midagi muud.";
+"Accessibility is on. Ramble puts text at your cursor." = "Accessibility-luba on antud. Ramble paneb teksti kursorisse.";
 "Not in the list?" = "Pole loendis?";
 "See everything Ramble can do" = "Vaata kõike, mida Ramble suudab";
 "you" = "teie";

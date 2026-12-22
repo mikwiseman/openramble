@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "You can keep working. The download won’t be interrupted.";
 "Your last dictation was not pasted." = "Your last dictation was not pasted.";
 "Your last dictation, one shortcut away" = "Your last dictation, one shortcut away";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS calls this Accessibility. Ramble puts text at your cursor.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again.";
 "Nothing is on show." = "Nothing is on show.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Hold %@ and talk. Let go, and your words are typed.";
 "Change key" = "Change key";
 "Ramble can type for you" = "Ramble can type for you";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Accessibility is on. Ramble puts text at your cursor and reads nothing else.";
+"Accessibility is on. Ramble puts text at your cursor." = "Accessibility is on. Ramble puts text at your cursor.";
 "Not in the list?" = "Not in the list?";
 "See everything Ramble can do" = "See everything Ramble can do";
 "you" = "you";

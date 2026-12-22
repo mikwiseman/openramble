@@ -1309,7 +1309,7 @@
 "You can keep working. The download won’t be interrupted." = "Можна працювати далі. Викачування не перерветься.";
 "Your last dictation was not pasted." = "Останню диктовку не вставлено.";
 "Your last dictation, one shortcut away" = "Остання диктовка за одним скороченням";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "У macOS це називається «Спеціальні можливості». Ramble вставляє текст у позицію курсора й більше нічого не читає.";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "У macOS це називається «Спеціальні можливості». Ramble вставляє текст у позицію курсора.";
 "macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back." = "У macOS мікрофон для Ramble вимкнено. Увімкніть його в Системних параметрах і поверніться.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS вилучить лише дозволи «Доступність» для Ramble. Після перезапуску доступ потрібно буде надати знову.";
 "Nothing is on show." = "Нічого не показано.";
@@ -1365,7 +1365,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Утримуйте %@ і говоріть. Відпустіть — і слова з’являться.";
 "Change key" = "Змінити клавішу";
 "Ramble can type for you" = "Ramble може друкувати за вас";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Доступність увімкнено. Ramble вставляє текст у місці курсора і більше нічого не читає.";
+"Accessibility is on. Ramble puts text at your cursor." = "Доступність увімкнено. Ramble вставляє текст у місці курсора.";
 "Not in the list?" = "Немає у списку?";
 "See everything Ramble can do" = "Побачити все, що вміє Ramble";
 "you" = "ви";
