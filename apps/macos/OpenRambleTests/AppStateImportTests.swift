@@ -90,6 +90,34 @@ final class AppStateImportTests: XCTestCase {
         }
     }
 
+    /// A transcript that did not finish has a way out, and only where the
+    /// sound can be read the way it was recorded.
+    func testATranscriptThatDidNotFinishCanBeAskedForAgain() async throws {
+        try harness.installModelMarker()
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        var failed = try await RecordingImporter.store(file: try speech("Lecture.wav"), language: .automatic, in: store, now: Date())
+        failed.transcriptionState = .failed
+        try store.write(failed)
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let recording = try XCTUnwrap(state.recordings.first)
+        XCTAssertTrue(state.canTranscribeAgain(recording))
+
+        var call = recording
+        call.systemAudio = SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true)
+        call.importLanguage = nil
+        XCTAssertFalse(state.canTranscribeAgain(call), "the other side would be lost")
+        var whole = recording
+        whole.transcriptionState = .complete
+        XCTAssertFalse(state.canTranscribeAgain(whole))
+
+        state.transcribeAgain(recording.id)
+        try await wait("the transcript") {
+            state.importActivity.isIdle && state.recordings.first?.transcriptionState == .complete
+        }
+        XCTAssertEqual(state.transcript(for: recording.id).map(\.text), ["Piece 1."])
+    }
+
     /// Of several files, the window shows the first: its words are the
     /// ones arriving. The last one brought in is only waiting.
     func testOfSeveralFilesTheFirstIsTheOneShown() async throws {

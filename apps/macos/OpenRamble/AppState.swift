@@ -5159,6 +5159,28 @@ public final class AppState: ObservableObject {
         importer.resume(recordings)
     }
 
+    /// Whether a transcript that did not finish can be read from the sound once
+    /// more: one voice stream, with its sound still whole. The two sides of a
+    /// call are told apart only while it is recorded, and so are other
+    /// people's words when Voice Lock leaves them out of a voice note.
+    public func canTranscribeAgain(_ recording: MeetingRecordingMetadata) -> Bool {
+        switch recording.transcriptionState {
+        case .none, .partial, .failed: break
+        case .live, .complete, .waitingForModel: return false
+        }
+        guard importer != nil, !recording.isMeeting,
+              recording.isImported || !requiresSpeakerMatch,
+              transcribingRecordingID != recording.id,
+              RecordingsPlaceholder.importing(recording.id, activity: importActivity) == nil
+        else { return false }
+        return meetingStore?.rawAudioURL(for: recording.id) != nil
+    }
+
+    public func transcribeAgain(_ id: UUID) {
+        guard let recording = recordings.first(where: { $0.id == id }), canTranscribeAgain(recording) else { return }
+        importer?.again(recording)
+    }
+
     public func recordingAudioURL(_ id: UUID) -> URL? {
         meetingStore?.audioURL(for: id)
     }

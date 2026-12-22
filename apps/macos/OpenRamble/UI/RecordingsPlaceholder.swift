@@ -101,6 +101,14 @@ struct RecordingsPlaceholder: Equatable {
         }
     }
 
+    /// Said above words that stop before the sound does.
+    static func unfinishedNote(for state: MeetingTranscriptionState) -> String? {
+        switch state {
+        case .partial, .failed: return transcriptionDidNotFinish.detail
+        case .none, .live, .complete, .waitingForModel: return nil
+        }
+    }
+
     /// The line a recording carries forever when a requested side never arrived.
     static func degradedNote(for recording: MeetingRecordingMetadata) -> String? {
         let microphoneMissing = recording.microphoneEverDeliveredAudio == false
