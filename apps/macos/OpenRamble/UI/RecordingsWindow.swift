@@ -84,6 +84,7 @@ struct RecordingsWindow: View {
                 HStack {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
                         .help(L10n.tr("Import audio or video…"))
+                        .accessibilityLabel(L10n.tr("Import audio or video…"))
                     Spacer()
                     LibraryRecorder(state: state)
                     Spacer()
@@ -92,6 +93,7 @@ struct RecordingsWindow: View {
                         openWindow(id: "settings")
                     } label: { ToolIcon(symbol: "gearshape") }
                         .help(L10n.tr("Settings"))
+                        .accessibilityLabel(L10n.tr("Settings"))
                 }
                 .buttonStyle(IconBlockButtonStyle())
                 .padding(.horizontal, 24)
@@ -456,12 +458,14 @@ struct RecordingsWindow: View {
         .help(L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."))
         .accessibilityLabel(L10n.tr("Voice Lock"))
         .accessibilityValue(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
+        .accessibilityInputLabels([onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"), L10n.tr("Voice Lock")])
         .accessibilityIdentifier("voice-lock")
         .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
     }
 
     private func flashCopyConfirmation() {
         copiedToolbarItem = true
+        AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
             copiedToolbarItem = false
@@ -786,6 +790,14 @@ private struct LibraryRecorder: View {
                 if !held && down { down = false; state.releaseRecorder(cancelled: true) }
             }
             .onDisappear { if down { down = false; state.releaseRecorder(cancelled: true) } }
+            .contentShape(.focusEffect, Circle())
+            .focusable(interactions: .activate)
+            .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                let now = ContinuousClock.now
+                state.pressRecorder(at: now)
+                state.releaseRecorder(at: now)
+                return .handled
+            }
             .disabled(state.meetingState == .stopping)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)

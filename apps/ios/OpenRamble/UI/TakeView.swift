@@ -114,6 +114,7 @@ struct TakeView: View {
                 if continuing { RecordingDock() }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
+            .announces(intelligenceError)
             .sheet(item: $shareItem) { item in
                 TakeShareSheet(item: item)
             }
@@ -601,6 +602,7 @@ struct TakeView: View {
                             _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
                         }
                         .accessibilityLabel("Mark this moment")
+                        .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
                     }
                     ForEach(flags) { flag in
                         let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
@@ -644,6 +646,7 @@ struct TakeView: View {
                 Text("Notes")
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(notes) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         if let offset = note.offsetSeconds {
@@ -691,10 +694,13 @@ struct TakeView: View {
     static let margin: CGFloat = 20
 
     private func status(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) { content() }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, Self.margin)
-            .padding(.top, 18)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Self.margin)
+                .padding(.top, 18)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func beginEditing() {
@@ -772,6 +778,8 @@ struct TakeView: View {
         guard let result = await dictation.shapeTake(id, recipe: recipe) else { return }
         if result.shaped == nil {
             intelligenceError = String(localized: "Couldn’t shape this dictation. Your words are unchanged.")
+        } else {
+            AccessibilityNotification.Announcement(String(localized: "Done")).post()
         }
     }
 
@@ -1346,6 +1354,7 @@ private struct TakeSummarySheet: View {
                     Button {
                         Clipboard.copy(summary.markdown)
                         copied = true
+                        AccessibilityNotification.Announcement(String(localized: "Copied")).post()
                         Task {
                             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copied = false

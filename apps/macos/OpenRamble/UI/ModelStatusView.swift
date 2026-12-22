@@ -26,7 +26,6 @@ struct ModelStatusView: View {
                     // The leading sign already says done: the pill is a word.
                     if let badge = status.badge, status.actions.isEmpty || status.actions.first == .delete {
                         StatusPill(title: badge.title)
-                            .accessibilityHidden(true)
                     }
                     if let first = status.actions.first {
                         button(for: first)

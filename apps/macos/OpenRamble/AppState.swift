@@ -895,6 +895,8 @@ public final class AppState: ObservableObject {
             case .paused: diagnostics.record(.recordingPaused)
             case .stopping: diagnostics.record(.recordingStopping)
             }
+            if meetingState == .recording { announcer.playCue() }
+            if meetingState == .paused { announcer.announce(L10n.tr("Recording paused"), urgent: false) }
             // A model switch that waited for the recording happens now.
             if meetingState == .recording {
                 resumePending = false
@@ -4919,6 +4921,7 @@ public final class AppState: ObservableObject {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
+                    self.announcer.announce(L10n.tr("Saved to History."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
@@ -4990,6 +4993,7 @@ public final class AppState: ObservableObject {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
+                    self.announcer.announce(L10n.tr("Saved to History."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,

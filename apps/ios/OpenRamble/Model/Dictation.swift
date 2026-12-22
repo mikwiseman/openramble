@@ -1,3 +1,4 @@
+import Accessibility
 import AVFoundation
 import DictationCore
 import Foundation
@@ -35,6 +36,20 @@ final class Dictation {
         case stillRecording
         /// A take that stopped itself after a silence; Continue goes on.
         case quietStop(Take.ID)
+
+        /// What VoiceOver says when it comes. The question is not said: the
+        /// microphone is open, would hear it as a voice, and the question would
+        /// take itself back.
+        var spoken: String? {
+            switch self {
+            case .copied: String(localized: "Copied")
+            case .microphoneDenied: String(localized: "The microphone is off for Ramble.")
+            case .discardUndo: String(localized: "Discarded")
+            case let .message(words): words
+            case .quietStop: String(localized: "Recording stopped after a quiet stretch")
+            case .stillRecording: nil
+            }
+        }
     }
 
     private(set) var phase: Phase = .idle
@@ -1757,6 +1772,7 @@ final class Dictation {
             }
             if current.hasWords {
                 wordsArrived += 1
+                if !copied, !forKeyboard { say(String(localized: "Done")) }
                 lastWritten = current.id
                 if keepDictations == .never, current.fromWatch != true { stageResult = current }
                 lastDictationSummary = (current.recordedAt, current.text)
@@ -2195,6 +2211,7 @@ final class Dictation {
                 show(.copied)
             }
             wordsArrived += 1
+            if !copied { say(String(localized: "Done")) }
             if latest.hasWords && latest.voiceLockSuppressed != true {
                 lastWritten = latest.id
                 lastDictationSummary = (latest.recordedAt, latest.text)
@@ -2587,6 +2604,7 @@ final class Dictation {
 
     private func show(_ notice: Notice, for seconds: Double? = 1.8) {
         self.notice = notice
+        if let words = notice.spoken { say(words) }
         noticeToken += 1
         guard let seconds else { return }
         let token = noticeToken
@@ -2599,6 +2617,22 @@ final class Dictation {
 
     func dismissNotice() {
         notice = nil
+    }
+
+    /// Says how something ended to whoever uses VoiceOver: after the button that
+    /// was pressed has said its own name, and never into an open microphone.
+    private func say(_ words: String) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let self else { return }
+            switch self.phase {
+            case .starting, .recording: return
+            case .idle, .paused: break
+            }
+            var speech = AttributedString(words)
+            speech.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(speech).post()
+        }
     }
 
     static func wordCount(_ text: String) -> Int {

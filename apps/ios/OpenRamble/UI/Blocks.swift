@@ -146,6 +146,7 @@ struct GlassCircle: View {
         .buttonStyle(.plain)
         .modifier(FloatingGlassCircleModifier(reduceTransparency: reduceTransparency, highContrast: contrast == .increased))
         .accessibilityLabel(label)
+        .accessibilityInputLabels(caption.map { [Text($0), Text(label)] } ?? [Text(label)])
         .overlay(alignment: .top) {
             if let caption {
                 Text(caption)
@@ -310,6 +311,8 @@ struct Switcher<Value: Hashable>: View {
                         .typeset(Bauspiel.Typography.labelCompact)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        // As large as the segment holds, and never without its end.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, Size.segmentPadding)
                         .frame(maxWidth: .infinity, minHeight: Size.segment)
@@ -377,5 +380,12 @@ extension View {
     func inItsOwnDirection(_ words: String) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, words.runsRightToLeft ? .rightToLeft : .leftToRight)
+    }
+
+    /// Says a message aloud when it comes, for whoever does not see it appear.
+    func announces(_ message: String?) -> some View {
+        onChange(of: message) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
     }
 }

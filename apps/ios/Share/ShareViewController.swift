@@ -383,21 +383,29 @@ private struct ShareStatusView: View {
                         .tint(Bauspiel.Palette.ink)
                         .frame(maxWidth: 220)
                 }
-                Button("Open in Ramble", action: onOpenApp)
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                Button(action: onOpenApp) {
+                    Text("Open in Ramble")
+                        .typeset(Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .frame(minHeight: Bauspiel.Size.target)
+                        .contentShape(.rect)
+                }
 
             case let .transcript(text, isEmptySpeech):
                 HStack {
                     Text("Voice note")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("Done", action: onDone)
-                        .typeset(Bauspiel.Typography.labelCompact)
-                        .foregroundStyle(Bauspiel.Palette.ink)
+                    Button(action: onDone) {
+                        Text("Done")
+                            .typeset(Bauspiel.Typography.labelCompact)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .frame(minWidth: Bauspiel.Size.target, minHeight: Bauspiel.Size.target, alignment: .trailing)
+                            .contentShape(.rect)
+                    }
                 }
-                .padding(.top, 12)
 
                 ScrollView {
                     Text(text)
@@ -453,5 +461,18 @@ private struct ShareStatusView: View {
         .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 12 : 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { NeutralSurface() }
+        .onChange(of: status.phase) { _, phase in
+            switch phase {
+            case .opening, .transcribing: break
+            case .transcript: AccessibilityNotification.ScreenChanged().post()
+            case let .failed(failure): AccessibilityNotification.Announcement(failure).post()
+            }
+        }
+        .onChange(of: status.copied) { _, copied in
+            if copied { AccessibilityNotification.Announcement(String(localized: "Copied")).post() }
+        }
+        .onChange(of: status.saved) { _, saved in
+            if saved { AccessibilityNotification.Announcement(String(localized: "Saved")).post() }
+        }
     }
 }

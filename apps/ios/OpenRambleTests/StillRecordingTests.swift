@@ -79,6 +79,16 @@ final class StillRecordingTests: XCTestCase {
         await app.finish()
     }
 
+    /// VoiceOver's voice would reach the open microphone and count as sound,
+    /// which takes the question back. Everything else there is to say is said.
+    func testVoiceOverSaysEveryNoticeExceptTheQuestion() {
+        XCTAssertNil(Dictation.Notice.stillRecording.spoken)
+        let others: [Dictation.Notice] = [.copied, .microphoneDenied, .discardUndo, .message("Nothing new heard."), .quietStop(UUID())]
+        for notice in others {
+            XCTAssertNotEqual(notice.spoken ?? "", "", "\(notice)")
+        }
+    }
+
     func testSoundTakesTheQuestionBack() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }

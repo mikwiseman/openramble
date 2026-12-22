@@ -454,6 +454,15 @@ private struct KeyboardBarView: View {
                 }
             }
             .frame(height: Bauspiel.Size.target)
+            // The strip cannot grow, so its words stop growing where they
+            // would lose their end.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .onChange(of: news) { _, news in
+                guard let news else { return }
+                var speech = AttributedString(news)
+                speech.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(speech).post()
+            }
             .padding(.bottom, Self.gap)
 
             GeometryReader { bounds in
@@ -487,6 +496,16 @@ private struct KeyboardBarView: View {
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
         // The words go into the field as they are heard.
         .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
+    }
+
+    /// What VoiceOver says when it comes over the block, or into the field:
+    /// never while the microphone is open.
+    private var news: String? {
+        guard dictation.phase == .idle else { return nil }
+        if let banner = state.statusBanner { return banner }
+        if state.confirmWithoutLock { return String(localized: "Dictate once without Voice Lock") }
+        if state.offer != nil { return String(localized: "Insert dictation") }
+        return state.inserted == nil ? nil : String(localized: "Inserted.")
     }
 
     /// Keep the same button through the press so lifting a held key still

@@ -137,7 +137,7 @@ struct ShortcutRecorder: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isRecording)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
         .accessibilityLabel(name)
-        .accessibilityValue(shortcut?.displayString ?? L10n.tr("None"))
+        .accessibilityValue(label)
         .accessibilityHint(
             isRecording
                 ? Self.howToAnswer
@@ -150,6 +150,9 @@ struct ShortcutRecorder: View {
                 KeyCatcher.shared.stop(for: owner)
             }
             isListening = KeyCatcher.shared.isListening
+        }
+        .onChange(of: problem) { _, problem in
+            if let problem { AccessibilityNotification.Announcement(problem).post() }
         }
         // Another window or app has the keyboard: this field waits no longer.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in

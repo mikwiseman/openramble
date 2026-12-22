@@ -80,6 +80,7 @@ struct RecordingsList: View {
             .textCase(nil)
             .padding(.top, 8)
             .padding(.bottom, 2)
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
