@@ -225,7 +225,7 @@ mod tests {
         );
         assert_eq!(manifest.files.len(), 1);
         assert_eq!(manifest.total_byte_count(), 894238180);
-        assert_eq!(manifest.license, "CC-BY-4.0");
+        assert_eq!(manifest.license, "CC-BY-SA-4.0");
         assert!(manifest.mirror.is_some());
     }
 

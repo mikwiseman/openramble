@@ -42,4 +42,4 @@ Run the [speech engine](engine/README.md) with the [open model](https://huggingf
 
 [Build from source](docs/guide.md#build-from-source) · [Engine benchmarks](research/ore-bench-2026-12/BOARD.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-[MIT code](LICENSE) · [CC BY 4.0 weights and credits](THIRD_PARTY_LICENSES.md) · [Engine credits](engine/NOTICE.md) · [Trademarks](NOTICE)
+[MIT code](LICENSE) · [CC BY-SA 4.0 weights and credits](THIRD_PARTY_LICENSES.md) · [Engine credits](engine/NOTICE.md) · [Trademarks](NOTICE)
