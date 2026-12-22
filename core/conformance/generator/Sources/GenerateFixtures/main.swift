@@ -335,6 +335,51 @@ if FileManager.default.fileExists(atPath: policyCorpusURL.path) {
     FileHandle.standardError.write(Data("wrote \(policyLines.count) voice-lock policy fixtures\n".utf8))
 }
 
+/// Which known voice a take on a microphone is compared with.
+struct VoiceLockReferenceCase: Codable {
+    let name: String
+    let profiles: [Profile]
+    let activeDeviceUID: String?
+
+    struct Profile: Codable {
+        let enrolledDeviceUID: String?
+        let enrolledSeconds: Double
+        let updatedAt: String
+    }
+}
+
+let referenceCorpus = URL(fileURLWithPath: arguments[1])
+    .deletingLastPathComponent()
+    .appendingPathComponent("corpus-voice-lock-reference.json")
+let referenceOutput = URL(fileURLWithPath: arguments[2])
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appendingPathComponent("voice-lock-reference.jsonl")
+let referenceCases = try JSONDecoder().decode([VoiceLockReferenceCase].self, from: Data(contentsOf: referenceCorpus))
+let referenceLines: [String] = referenceCases.map { tc in
+    var embedding = [Float](repeating: 0, count: VoiceLockGate.embeddingDimension)
+    embedding[0] = 1
+    let known = Dictionary(uniqueKeysWithValues: tc.profiles.map { known in
+        (VoiceLockProfileStore.deviceKey(for: known.enrolledDeviceUID), VoiceLockProfile(
+            embedding: embedding, enrolledSeconds: known.enrolledSeconds, sampleCount: 3,
+            enrolledDeviceUID: known.enrolledDeviceUID,
+            updatedAt: ISO8601DateFormatter().date(from: known.updatedAt)!
+        ))
+    })
+    let chosen = VoiceLockReference.choose(from: known, key: VoiceLockProfileStore.deviceKey(for: tc.activeDeviceUID))
+    let profiles = tc.profiles.map {
+        "{\"enrolledDeviceUID\":\(jsonOptString($0.enrolledDeviceUID))," +
+            "\"enrolledSeconds\":\(jsonNumber($0.enrolledSeconds))," +
+            "\"updatedAt\":\(jsonString($0.updatedAt))}"
+    }
+    return "{\"name\":\(jsonString(tc.name))," +
+        "\"profiles\":[\(profiles.joined(separator: ","))]," +
+        "\"activeDeviceUID\":\(jsonOptString(tc.activeDeviceUID))," +
+        "\"expectedKey\":\(jsonOptString(chosen.map { VoiceLockProfileStore.deviceKey(for: $0.enrolledDeviceUID) }))}"
+}
+try Data((referenceLines.joined(separator: "\n") + "\n").utf8).write(to: referenceOutput)
+FileHandle.standardError.write(Data("wrote \(referenceLines.count) voice-lock reference fixtures\n".utf8))
+
 // The Shape recipes that need no language model, over their own texts, beside
 // the pipeline's fixtures.
 struct ShapeCase: Codable { let input: String }
