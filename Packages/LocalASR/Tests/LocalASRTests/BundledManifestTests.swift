@@ -26,7 +26,7 @@ final class BundledManifestTests: XCTestCase {
         // OpenRamble Voice v5 is fine-tuned from Moondream's Parakeet Ultra
         // (based on NVIDIA's Parakeet TDT 0.6B v3), and attribution is a licence
         // condition rather than a courtesy.
-        XCTAssertEqual(manifest.license, "CC-BY-4.0")
+        XCTAssertEqual(manifest.license, "CC-BY-SA-4.0")
 
         // Voice v5 ships directly from its pinned Hugging Face commit with no
         // earlier packaging to alias.
@@ -48,7 +48,7 @@ final class BundledManifestTests: XCTestCase {
         XCTAssertEqual(manifest.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
         XCTAssertEqual(manifest.runtimeVersion, "ore 1.0")
         XCTAssertEqual(manifest.quantization, "Q4_plus_heads")
-        XCTAssertEqual(manifest.license, "CC-BY-4.0")
+        XCTAssertEqual(manifest.license, "CC-BY-SA-4.0")
         XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
         let megabytes = Double(manifest.totalByteCount) / 1_000_000
         XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_plus_heads: \(megabytes) MB")

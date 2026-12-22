@@ -733,6 +733,73 @@ static void test_greek_final_sigma(void) {
     }
 }
 
+// A piece the alphabet lacks is written as the letter its word shows, or left out.
+static void test_letters_the_alphabet_lacks(void) {
+    // "?" is the unknown piece, "|" parts two pieces, "_" is the word marker.
+    struct {
+        const char * in;
+        const char * want;
+    } cases[] = {
+        { "_τη|?|_φ|ίλη|?|.", " της φίλης." },
+        { "_Ζή|τω|_ό|σ|?", " Ζήτω όσ" },             // a final σ is turned into ς later
+        { "_τον|?|_πω|?|τα", " τον πωτα" },            // no ς after a consonant or inside a word
+        { "_вс|?|_е|щ|?|,|_сво|?|_бель|?", " всё ещё, своё бельё" },
+        { "_ч|?|рный|_самол|?|т", " чёрный самолёт" },
+        { "_В|с|?|-|таки", " Всё-таки" },
+        { "_|?|лк|а|_|?|Москва|?", " ёлка Москва" },   // quote marks stay out
+        { "_п|?|ять|_об|?|єкт", " п'ять об'єкт" },
+        { "_l|?|h|ôtel|_qu|?|une|_C|?|est", " l'hôtel qu'une C'est" },
+        { "_dell|?|acqua|_don|?|t|_it|?|s", " dell'acqua don't it's" },
+        { "_word|?|hand|_|?|Beth|?|_and", " wordhand Beth and" },
+        { "_L|?|Or|éal|_R|?|D|_S|?|P|_AT|?|T", " L'Oréal RD SP ATT" },
+        { "_день|?|_|?|_night|?", " день  night" },
+        { "?", "" },
+        { "?|?|_вс|?|?", " всё" },
+    };
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+        char          buf[256], bytes[512], out[1024];
+        const char *  piece[64];
+        uint32_t      len[64];
+        uint8_t       type[64];
+        ore_raw_token raw[64];
+        int           n = 0;
+        size_t        b = 0, w = 0;
+        memset(raw, 0, sizeof(raw));
+        snprintf(buf, sizeof(buf), "%s", cases[c].in);
+        for (char * p = strtok(buf, "|"); p && n < 64; p = strtok(NULL, "|"), ++n) {
+            const size_t from = b;
+            type[n]           = strcmp(p, "?") == 0 ? 2 : 1;
+            if (type[n] == 2) {
+                memcpy(bytes + b, "<unk>", 5);
+                b += 5;
+            } else {
+                for (; *p; ++p) {
+                    if (*p == '_') {
+                        memcpy(bytes + b, "\xE2\x96\x81", 3);
+                        b += 3;
+                    } else {
+                        bytes[b++] = *p;
+                    }
+                }
+            }
+            piece[n]  = bytes + from;
+            len[n]    = (uint32_t) (b - from);
+            raw[n].id = n;
+        }
+        struct ore_model * m = (struct ore_model *) calloc(1, sizeof(*m));
+        if (!m) return;
+        m->vocab.n_tokens  = n;
+        m->vocab.piece     = piece;
+        m->vocab.piece_len = len;
+        m->vocab.type      = type;
+        m->vocab.unk_id    = -1;
+        for (int i = 0; i < n; ++i) w += ore_raw_text(m, raw, n, i, out + w);
+        out[w] = 0;
+        CHECK(strcmp(out, cases[c].want) == 0, "missing letter case %zu: got '%s', want '%s'", c, out, cases[c].want);
+        free(m);
+    }
+}
+
 static void test_decoder_lstm_and_prewarm(void) {
     // NULL wake/prewarm must be safe no-ops.
     ore_session_wake_gpu(NULL);
@@ -3732,6 +3799,7 @@ int main(int argc, char ** argv) {
     test_half();
     test_exp();
     test_greek_final_sigma();
+    test_letters_the_alphabet_lacks();
     test_clip_acoustics();
     test_pure_tone_and_vad_islands();
     test_blank_recovery_policy();
