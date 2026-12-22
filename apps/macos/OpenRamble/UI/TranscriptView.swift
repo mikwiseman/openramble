@@ -17,6 +17,8 @@ struct TranscriptView: View {
     var onPlayWordSlice: ((_ utterance: MeetingUtterance, _ wordIndex: Int) -> Void)?
     var wordLanguages: () -> [String] = { [] }
     var onFixWord: ((_ utterance: MeetingUtterance, _ correction: WordCorrection) -> Void)?
+    /// What stands before the words and scrolls with them.
+    var lead: AnyView?
 
     @State private var follow = TranscriptFollowState()
     @State private var contentHeight: CGFloat = 0
@@ -28,6 +30,9 @@ struct TranscriptView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2, pinnedViews: [.sectionHeaders]) {
+                    if let lead {
+                        lead.padding(.horizontal, 10).padding(.bottom, 6)
+                    }
                     ForEach(TranscriptSection.make(utterances)) { section in
                         Section {
                             ForEach(section.utterances) { utterance in
@@ -64,7 +69,9 @@ struct TranscriptView: View {
                     }
                     Color.clear.frame(height: 12).id(bottomID)
                 }
-                .frame(maxWidth: 748, alignment: .leading)
+                // The words keep the header's column: a turn is 10 wider on
+                // both sides, for the block behind the one that plays.
+                .frame(maxWidth: 768, alignment: .leading)
                 .padding(.horizontal, 26)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,7 +101,12 @@ struct TranscriptView: View {
                 }
             }
             .onAppear {
-                if followsLive { proxy.scrollTo(bottomID, anchor: .bottom) }
+                if followsLive {
+                    proxy.scrollTo(bottomID, anchor: .bottom)
+                } else if let current = utterances.first(where: isCurrent) {
+                    // A search opened the recording at these words.
+                    proxy.scrollTo(current.id, anchor: .center)
+                }
             }
             .onChange(of: utterances) { _, _ in
                 if followsLive && follow.followsLatest {
@@ -177,11 +189,11 @@ private struct SpeakerSectionHeader: View {
             }
             Spacer()
         }
-        .padding(.vertical, 7)
+        // The name belongs to the words under it, not to the turn above.
+        .padding(.top, 14)
         .padding(.horizontal, 12)
         .background(Bauspiel.Palette.page)
         .padding(.top, 6)
-        .padding(.bottom, 2)
     }
 
     private func pillLabel(interactive: Bool) -> some View {
@@ -224,7 +236,6 @@ struct TranscriptTurnView: View {
     var onFixWord: ((WordCorrection) -> Void)?
 
     @State private var isTimeHovered = false
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var speaker: String {
@@ -277,23 +288,7 @@ struct TranscriptTurnView: View {
         }
         .padding(.vertical, 9)
         .padding(.horizontal, 12)
-        .background(
-            isCurrent ? Bauspiel.Palette.soft : .clear,
-            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-        )
-        .overlay(alignment: .leading) {
-            if isCurrent {
-                Rectangle()
-                    .fill(Bauspiel.Palette.ink)
-                    .frame(width: Bauspiel.Line.selectionBar)
-            }
-        }
-        .overlay {
-            if isCurrent, contrast == .increased {
-                RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                    .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-            }
-        }
+        .background { if isCurrent { SelectionBlock() } }
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isCurrent)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
