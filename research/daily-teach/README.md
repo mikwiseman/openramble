@@ -69,8 +69,11 @@ minutes of each language they had 5.9 (GigaAM, Russian), 5.6 (Apple, English) an
 - A model is never scored against its own teacher alone: without an independent text there is no number. `status` shows how Ramble's own text
   of the day compares with the judge's.
 
-**The machine** (`machine.py`, `server/`). Spot first, regular if there is no room. Its own timer switches it off 45 minutes after every
-start. Sound and texts are only in its memory, the shared disk is read-only, and the model's server listens to that machine alone.
+**The machine** (`machine.py`, `server/`). Spot first, then at once regular if there is no room, but only where the worst case stays under the
+limit of a run. The provider can have neither; then nothing is sent and the takes wait for the next night. The machine's own timer switches it
+off 45 minutes after every start (`"minutes"` in `config.json`; a shorter time makes a dearer card fit the limit). Sound and texts are only in
+its memory, caches only on its own disk. The provider cannot attach a shared disk for reading only, so `run.sh` mounts it that way and stops if
+any place on it could be written to. The model's server listens to that machine alone.
 
 **Private things** live in `~/.openramble/teach`, never here: `config.json` (project, subnet, disk, key, places of the weights), `people.json`,
 `state.json`, `voices/`, `lessons/`, `money.json`, `log.txt`. The tool prints counts, never words or names of files.
