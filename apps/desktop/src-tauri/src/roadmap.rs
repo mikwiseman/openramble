@@ -830,7 +830,11 @@ mod tests {
             .continue_dictation(&history, &folder, "first", said)
             .unwrap();
         let passing = std::fs::read_dir(root.join("Unfinished")).unwrap();
-        assert_eq!(passing.count(), 0, "both parts passed here, and nowhere else");
+        assert_eq!(
+            passing.count(),
+            0,
+            "both parts passed here, and nowhere else"
+        );
 
         let rows = history.load();
         assert_eq!(rows.len(), 1);

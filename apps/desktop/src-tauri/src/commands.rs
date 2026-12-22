@@ -313,7 +313,10 @@ pub fn dictation_history(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
 ) -> Vec<HistoryRow> {
-    let _ = dictation.apply_retention();
+    let kept = looking(&app, || {
+        let _ = dictation.apply_retention();
+        dictation.listed()
+    });
     let unix = |date: ramble_history::ReferenceDate| {
         date.to_system_time()
             .duration_since(std::time::UNIX_EPOCH)
@@ -323,8 +326,7 @@ pub fn dictation_history(
     let held = dictation.held().list();
     let mut rows: Vec<(ramble_history::HistoryEntry, bool)> =
         held.into_iter().map(|entry| (entry, true)).collect();
-    let kept = looking(&app, || dictation.listed()).into_iter();
-    rows.extend(kept.map(|entry| (entry, false)));
+    rows.extend(kept.into_iter().map(|entry| (entry, false)));
     // Newest first, as History itself is. The sort keeps equal dates in place.
     if rows.iter().any(|(_, held)| *held) {
         rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));

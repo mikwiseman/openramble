@@ -85,7 +85,10 @@ impl TakeFolder {
             }
         }
         for name in notes {
-            if !takes.iter().any(|take| take.note() == self.path.join(&name)) {
+            if !takes
+                .iter()
+                .any(|take| take.note() == self.path.join(&name))
+            {
                 let _ = kept::remove(&self.path.join(name));
             }
         }

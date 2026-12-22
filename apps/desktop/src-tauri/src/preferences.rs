@@ -249,7 +249,8 @@ mod tests {
     /// in the same way.
     #[test]
     fn a_file_that_cannot_be_read_now_is_no_answer_and_is_not_written_over() {
-        let dir = std::env::temp_dir().join(format!("openramble-prefs-held-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("openramble-prefs-held-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("preferences.json");
         std::fs::create_dir_all(&file).unwrap();
@@ -270,7 +271,8 @@ mod tests {
     /// not set to it, and one that has none may have been.
     #[test]
     fn a_damaged_file_does_not_turn_never_into_forever() {
-        let dir = std::env::temp_dir().join(format!("openramble-prefs-broken-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("openramble-prefs-broken-{}", std::process::id()));
         for (history_is_empty, kept) in [(true, Retention::Never), (false, Retention::Forever)] {
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();

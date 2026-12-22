@@ -297,7 +297,10 @@ mod tests {
 
         std::fs::write(folder.path().join("words.damaged-1.json"), "").unwrap();
         Kept::<Vec<u32>>::open(path).forget_damaged().unwrap();
-        assert_eq!(self::names(folder.path()), ["numbers.json", "words.damaged-1.json"]);
+        assert_eq!(
+            self::names(folder.path()),
+            ["numbers.json", "words.damaged-1.json"]
+        );
     }
 
     /// Locked, or not allowed. A folder in its place fails in the same way.

@@ -386,7 +386,7 @@ impl Dictation {
     pub fn settle(&self) {
         let _ = self.store.recover_interrupted_promotion();
         let _ = self.speaker_store.recover_interrupted_promotion();
-        let is_empty = self.listed().is_empty() && self.history.entries().is_ok();
+        let is_empty = self.history.entries().is_ok_and(|rows| rows.is_empty());
         let _ = self.preferences.mend(is_empty);
         let _ = self.history.mend();
         let _ = self.apply_retention();
@@ -1586,9 +1586,11 @@ impl Dictation {
         if !self.model_is_ready() {
             return;
         }
-        let rows = self.history.load();
-        let ids: Vec<String> = rows.iter().map(|row| row.id.clone()).collect();
-        self.folder.unmark_all_but(&ids);
+        let rows = self.history.entries();
+        if let Ok(rows) = &rows {
+            self.folder.unmark_all_but(&ids(rows));
+        }
+        let rows = rows.unwrap_or_default();
         let held = self.held.list().into_iter();
         let held = held.filter(|row| every || !self.held.is_tried(&row.id));
         let kept = rows.into_iter().filter(|row| {
@@ -2249,7 +2251,15 @@ pub(crate) mod tests {
         let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
 
         let window = dictation
-            .keep_window_take(Stamp::now(), "", "Ship it Friday.".into(), &samples, false, &[], None)
+            .keep_window_take(
+                Stamp::now(),
+                "",
+                "Ship it Friday.".into(),
+                &samples,
+                false,
+                &[],
+                None,
+            )
             .unwrap();
         assert_eq!(window.unkept, None, "History has it");
 
@@ -2693,9 +2703,15 @@ pub(crate) mod tests {
         });
         assert!(failed.is_err() && !first.held().is_tried(&id));
         assert!(first.held().delete(&id));
-        assert_eq!(std::fs::read_dir(root.join("Unfinished")).unwrap().count(), 1);
+        assert_eq!(
+            std::fs::read_dir(root.join("Unfinished")).unwrap().count(),
+            1
+        );
         first.folder.unmark_all_but(&[]);
-        assert_eq!(std::fs::read_dir(root.join("Unfinished")).unwrap().count(), 0);
+        assert_eq!(
+            std::fs::read_dir(root.join("Unfinished")).unwrap().count(),
+            0
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -2812,7 +2828,15 @@ pub(crate) mod tests {
 
         // Nothing was heard: nothing is kept, and that is said.
         let silent = dictation
-            .keep_window_take(Stamp::now(), " ", String::new(), &samples, false, &flags, None)
+            .keep_window_take(
+                Stamp::now(),
+                " ",
+                String::new(),
+                &samples,
+                false,
+                &flags,
+                None,
+            )
             .unwrap();
         assert!(silent.nothing_to_insert && silent.unkept.is_none());
         assert!(dictation.history().load().is_empty());
@@ -2846,7 +2870,15 @@ pub(crate) mod tests {
         let heard = "Ship it Friday. Scratch that.";
         let finish = || {
             dictation
-                .keep_window_take(Stamp::now(), heard, String::new(), &samples, false, &[], None)
+                .keep_window_take(
+                    Stamp::now(),
+                    heard,
+                    String::new(),
+                    &samples,
+                    false,
+                    &[],
+                    None,
+                )
                 .unwrap()
         };
         assert!(finish().nothing_to_insert);
