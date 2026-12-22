@@ -208,12 +208,12 @@ test("every string a page names is in the table", () => {
   assert.deepEqual(holes, []);
 });
 
-test("a page has no words of its own, only the app's name", () => {
+test("a page has no words of its own, only the app's name and address", () => {
   const markup = pages.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "");
   const texts = [...markup.matchAll(/>([^<]*)</g)].map(([, text]) => text.trim());
   const heard = [...markup.matchAll(/\s(?:alt|title|placeholder|aria-label)="([^"]*)"/g)].map(([, text]) => text);
   assert.ok(texts.length > 100, "the scan no longer reads the pages");
-  assert.deepEqual([...new Set([...texts, ...heard])].filter((text) => /\p{L}{2}/u.test(text)), ["Ramble"]);
+  assert.deepEqual([...new Set([...texts, ...heard])].filter((text) => /\p{L}{2}/u.test(text)), ["Ramble", "ramble.is"]);
   // An error arrives as a sentence's id, and `line` says it.
   assert.doesNotMatch(pages, /String\(error\)|error\.message/);
 });

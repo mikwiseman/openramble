@@ -327,6 +327,31 @@ test("a key that falls silent is said on the open page", { skip }, async () => {
   await page.context().close();
 });
 
+test("where there is no tray, Quit is in Settings", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-settings");
+  assert.equal(await page.isVisible("#quit"), false, "the tray has it");
+  await page.context().close();
+
+  const bare = await open("model=ready&notray=1");
+  await bare.click("#nav-settings");
+  assert.equal(await bare.isVisible("#login-note"), false, "nothing waits in a tray that is not there");
+  await bare.click("#quit");
+  assert.equal(await bare.evaluate(() => window.__preview.quit), true);
+  await bare.context().close();
+});
+
+test("About says which version runs and leads to new ones", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-settings");
+  await page.click("#tab-settings-about");
+  assert.match(await page.textContent("#settings-about .t-head"), /Ramble 0\.56\.1/);
+  await page.click("#new-versions");
+  await page.waitForSelector("#website-problem:not([hidden])");
+  assert.equal((await page.textContent("#website-problem")).trim(), "Couldn’t open ramble.is: no browser");
+  await page.context().close();
+});
+
 test("a copy from the tray that failed is said in the window", { skip }, async () => {
   const page = await open("model=ready");
   await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));

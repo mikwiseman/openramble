@@ -18,6 +18,7 @@ use crate::dictation::{Continuing, Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
+use crate::on_disk::TakeFiles;
 use crate::preferences::{Preferences, ToneProfileChoice};
 use crate::runner::Runner;
 use crate::take::Block;
@@ -201,10 +202,15 @@ pub struct PlatformSurface {
     pub solid_surfaces: bool,
     /// Whether this computer lets the app pause what is playing.
     pub can_pause_media: bool,
+    /// Whether the desktop shows the app's tray icon. GNOME has no tray.
+    pub tray: bool,
 }
 
 #[tauri::command]
-pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface {
+pub fn platform_surface(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> PlatformSurface {
     let prefs = dictation.preferences().get();
     PlatformSurface {
         os: if cfg!(target_os = "windows") {
@@ -218,7 +224,30 @@ pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface
         transparency_enabled: crate::windows_transparency_enabled(),
         solid_surfaces: prefs.solid_surfaces,
         can_pause_media: crate::adapters::media::can_pause(),
+        tray: app.tray_by_id(crate::tray::ID).is_some() && tray_is_shown(),
     }
+}
+
+/// Whether the desktop has a place for tray icons.
+fn tray_is_shown() -> bool {
+    #[cfg(target_os = "linux")]
+    return crate::adapters::linux_tray::is_there();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// Quit from the window, for a desktop without a tray.
+#[tauri::command]
+pub fn quit(app: tauri::AppHandle) {
+    crate::keep_and_quit(&app);
+}
+
+/// Open the page with new versions in the person's browser. The app itself
+/// asks nobody whether there is one.
+#[tauri::command]
+pub fn open_new_versions() -> Result<(), Line> {
+    tauri_plugin_opener::open_url("https://ramble.is", None::<&str>)
+        .map_err(|error| action_error("error.website", &error))
 }
 
 #[tauri::command]
@@ -325,13 +354,20 @@ pub fn retry_dictation(
     }
 }
 
-/// Recognize the dictations that failed once more, on a thread of their own.
-pub fn retry_failed_dictations(app: &tauri::AppHandle, dictation: &Arc<Dictation>) {
+/// The app opens: bring back what a crash cut off, and recognize what has not
+/// been yet, on a thread of its own.
+pub fn go_on_with_dictations(app: &tauri::AppHandle, dictation: &Arc<Dictation>) {
     let (app, dictation) = (app.clone(), Arc::clone(dictation));
+    // Now, while no dictation of this run is there.
+    let left = dictation.left_behind();
     std::thread::spawn(move || {
-        dictation.retry_all_failed(|| {
+        let changed = || {
             let _ = app.emit("history-changed", ());
-        });
+        };
+        if dictation.bring_back(left) {
+            changed();
+        }
+        dictation.retry_all_failed(false, changed);
     });
 }
 
@@ -946,7 +982,13 @@ pub fn install_model(
                 dictation.retire_previous_model();
                 app.state::<Arc<MeetingService>>()
                     .transcribe_waiting(meetings_changed(&app));
-                retry_failed_dictations(&app, &dictation);
+                // Another ear: everything without words gets one more try.
+                let (changed, dictation) = (app.clone(), Arc::clone(&dictation));
+                std::thread::spawn(move || {
+                    dictation.retry_all_failed(true, || {
+                        let _ = changed.emit("history-changed", ());
+                    });
+                });
                 None
             }
             Err(error) => failure(error),
@@ -1313,15 +1355,20 @@ pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
 
 impl LibraryRecorder {
     /// The app leaves: what was recorded in the window goes into History.
+    /// Where History keeps nothing, words written now would reach nobody, so
+    /// the sound stays on the disk for the next start.
     pub fn keep(&self, dictation: &Dictation) {
         let mut take = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if take.finish(dictation).is_err() {
-            eprintln!("The recording in the window could not be turned into text.");
-            // Its sound stays in History, and is recognized when Ramble next opens.
-            if !take.samples.is_empty() {
-                dictation.keep_failed(&take.samples, ramble_audio::ENGINE_SAMPLE_RATE);
-            }
+        let never = dictation.preferences().get().keep_dictations.is_never();
+        if !never && take.finish(dictation).is_ok() {
+            return;
         }
+        let _ = take.pause();
+        if take.samples.is_empty() {
+            return take.discard();
+        }
+        let LibraryTake { samples, files, .. } = std::mem::take(&mut *take);
+        dictation.keep_for_next_start(&samples, ramble_audio::ENGINE_SAMPLE_RATE, files);
     }
 }
 
@@ -1342,6 +1389,8 @@ struct LibraryTake {
     flags: Vec<MomentFlag>,
     /// The dictation it goes on with.
     continuing: Option<Continuing>,
+    /// The same sound on the disk, until there are words.
+    files: Option<TakeFiles>,
 }
 
 impl LibraryTake {
@@ -1380,11 +1429,19 @@ impl LibraryTake {
                     self.device.as_deref(),
                     &self.flags,
                     self.continuing.as_ref(),
+                    &mut self.files,
                 )
                 .map_err(|_| Line::new("record.failed"))?
         };
-        *self = LibraryTake::default();
+        self.discard();
         Ok(saved)
+    }
+
+    /// The words are written, or the person threw the recording away.
+    fn discard(&mut self) {
+        if let Some(files) = std::mem::take(self).files {
+            files.remove();
+        }
     }
 }
 
@@ -1413,7 +1470,8 @@ pub async fn library_record(
                 return Err(Line::new("voice.missing"));
             }
             if take.capture.is_none() {
-                let capture = Capture::start().map_err(|error| capture_line(&error))?;
+                let files = take.files.get_or_insert_with(|| dictation.begin_files());
+                let capture = Capture::start_kept(files).map_err(|error| capture_line(&error))?;
                 if take.samples.is_empty() {
                     take.continuing = continuing.map(|entry_id| Continuing {
                         entry_id,
@@ -1425,7 +1483,7 @@ pub async fn library_record(
             }
         }
         "pause" => take.pause()?,
-        "discard" => *take = LibraryTake::default(),
+        "discard" => take.discard(),
         "finish" => return take.finish(&dictation),
         _ => {}
     }
