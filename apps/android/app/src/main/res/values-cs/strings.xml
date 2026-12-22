@@ -232,14 +232,11 @@
     <string name="settings_block_screenshots">Blokovat snímky obrazovky</string>
     <string name="settings_block_screenshots_note">Také skryje Ramble z náhledu nedávných aplikací.</string>
     <string name="notice_discarded">Zahozeno · Zpět</string>
-    <string name="nav_dictate">Diktovat</string>
-    <string name="nav_history">Historie</string>
     <string name="stage_headline">Klepněte a mluvte.</string>
     <string name="stage_tap_to_finish">Klepnutím dokončete</string>
     <string name="stage_everyone">Všichni tady</string>
     <string name="stage_only_me">Jen já</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Vaše dřívější diktáty jsou v Historii.</string>
     <string name="stage_copied_seconds">Zkopírováno · %1$d s</string>
     <string name="stage_done_seconds">Hotovo · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock vynechal jiný hlas.</string>
@@ -247,8 +244,6 @@
     <string name="history_cover_note">Text je zakrytý. Klepnutím na diktát ho přečtete, nebo na oko pro zobrazení všech.</string>
     <string name="history_show_text">Zobrazit text</string>
     <string name="history_cover_text">Skrýt text</string>
-    <string name="history_empty_title">Zatím žádné diktáty</string>
-    <string name="history_empty_body">Klepněte na tečku a mluvte. Text a zvuk zůstávají v tomto zařízení telefonu.</string>
     <string name="history_covered_label">Zakrytý diktát</string>
     <string name="history_another_voice">Jiný hlas</string>
     <string name="settings_show_words">Zobrazovat slova při mluvení</string>

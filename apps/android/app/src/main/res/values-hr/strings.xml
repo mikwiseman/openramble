@@ -228,14 +228,11 @@
     <string name="settings_block_screenshots">Blokiraj snimke zaslona</string>
     <string name="settings_block_screenshots_note">Također skriva Ramble iz pregleda nedavnih aplikacija.</string>
     <string name="notice_discarded">Odbačeno · Poništi</string>
-    <string name="nav_dictate">Diktiraj</string>
-    <string name="nav_history">Povijest</string>
     <string name="stage_headline">Dodirnite i govorite.</string>
     <string name="stage_tap_to_finish">Dodirnite za kraj</string>
     <string name="stage_everyone">Svi ovdje</string>
     <string name="stage_only_me">Samo ja</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Vaši raniji diktati nalaze se u Povijesti.</string>
     <string name="stage_copied_seconds">Kopirano · %1$d s</string>
     <string name="stage_done_seconds">Gotovo · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock je izostavio drugi glas.</string>
@@ -243,8 +240,6 @@
     <string name="history_cover_note">Tekst je skriven. Dodirnite diktat za čitanje ili oko za prikaz svih.</string>
     <string name="history_show_text">Prikaži tekst</string>
     <string name="history_cover_text">Sakrij tekst</string>
-    <string name="history_empty_title">Još nema diktata</string>
-    <string name="history_empty_body">Dodirnite točku i govorite. Tekst i zvuk ostaju na ovom uređaju (telefon).</string>
     <string name="history_covered_label">Skriveni diktat</string>
     <string name="history_another_voice">Drugi glas</string>
     <string name="settings_show_words">Prikaži riječi dok govorim</string>

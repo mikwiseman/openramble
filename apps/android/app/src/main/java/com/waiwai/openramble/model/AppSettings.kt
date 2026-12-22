@@ -33,7 +33,6 @@ data class SettingsState(
     val coverHistoryText: Boolean = false,
     val showWordsWhileTalking: Boolean = true,
     val keepDictations: KeepDictations = KeepDictations.FOREVER,
-    val historyMigrationNoteDismissed: Boolean = false,
     val historyCoverNoteDismissed: Boolean = false,
     val keyboardCardDismissed: Boolean = false,
     val blockScreenshots: Boolean = false,
@@ -62,7 +61,6 @@ class AppSettings(context: Context) {
         coverHistoryText = prefs.getBoolean(KEY_COVER_HISTORY, false),
         showWordsWhileTalking = prefs.getBoolean(KEY_SHOW_WORDS, true),
         keepDictations = KeepDictations.fromKey(prefs.getString(KEY_KEEP_DICTATIONS, null)),
-        historyMigrationNoteDismissed = prefs.getBoolean(KEY_MIGRATION_NOTE_DISMISSED, false),
         historyCoverNoteDismissed = prefs.getBoolean(KEY_COVER_NOTE_DISMISSED, false),
         keyboardCardDismissed = prefs.getBoolean(KEY_KEYBOARD_CARD_DISMISSED, false),
         blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
@@ -133,11 +131,6 @@ class AppSettings(context: Context) {
         it.copy(keepDictations = retention)
     }
 
-    fun dismissHistoryMigrationNote() = update {
-        prefs.edit().putBoolean(KEY_MIGRATION_NOTE_DISMISSED, true).apply()
-        it.copy(historyMigrationNoteDismissed = true)
-    }
-
     fun dismissHistoryCoverNote() = update {
         prefs.edit().putBoolean(KEY_COVER_NOTE_DISMISSED, true).apply()
         it.copy(historyCoverNoteDismissed = true)
@@ -185,7 +178,6 @@ class AppSettings(context: Context) {
         private const val KEY_SHOW_WORDS = "show_words_while_talking"
         private const val KEY_APPEARANCE = "appearance"
         private const val KEY_KEEP_DICTATIONS = "keep_dictations"
-        private const val KEY_MIGRATION_NOTE_DISMISSED = "history_migration_note_dismissed"
         private const val KEY_COVER_NOTE_DISMISSED = "history_cover_note_dismissed"
         private const val KEY_KEYBOARD_CARD_DISMISSED = "keyboard_card_dismissed"
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"

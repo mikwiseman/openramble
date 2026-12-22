@@ -228,14 +228,11 @@
     <string name="settings_block_screenshots">Blochează capturile de ecran</string>
     <string name="settings_block_screenshots_note">De asemenea, ascunde Ramble din previzualizarea aplicațiilor recente.</string>
     <string name="notice_discarded">Eliminat · Anulează</string>
-    <string name="nav_dictate">Dictează</string>
-    <string name="nav_history">Istoric</string>
     <string name="stage_headline">Atinge și vorbește.</string>
     <string name="stage_tap_to_finish">Atinge pentru a termina</string>
     <string name="stage_everyone">Toți cei de aici</string>
     <string name="stage_only_me">Doar eu</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Dictările tale anterioare sunt în Istoric.</string>
     <string name="stage_copied_seconds">Copiat · %1$d s</string>
     <string name="stage_done_seconds">Gata · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock a omis o altă voce.</string>
@@ -243,8 +240,6 @@
     <string name="history_cover_note">Textul este acoperit. Atinge o dictare pentru a o citi sau ochiul pentru toate.</string>
     <string name="history_show_text">Arată textul</string>
     <string name="history_cover_text">Acoperă textul</string>
-    <string name="history_empty_title">Încă nu există dictări</string>
-    <string name="history_empty_body">Atinge punctul și vorbește. Textul și audio rămân pe acest telefon.</string>
     <string name="history_covered_label">Dictare acoperită</string>
     <string name="history_another_voice">Altă voce</string>
     <string name="settings_show_words">Arată cuvintele în timp ce vorbesc</string>

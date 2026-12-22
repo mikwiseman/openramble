@@ -305,6 +305,27 @@ class VoiceLockTest {
     }
 
     @Test
+    fun aLearnedVoiceIsKnownAfterARestartOfTheAppAndOfThePhone() {
+        val tempDir = Files.createTempDirectory("voicelock-restart-android").toFile()
+        try {
+            val file = File(tempDir, "voice-lock-profile.json")
+            val owner = voicedSpeechSignal(4.2, fundamentalHz = 150.0)
+            val words = listOf(VoiceLockTimedWord(0.2, 1.0), VoiceLockTimedWord(1.2, 2.0))
+            val first = VoiceLockController(VoiceLockProfileStore(file), PitchEmbedder())
+            assertFalse(first.knowsVoice(null))
+            repeat(3) { first.filterWordsAndMaybeEnroll(true, owner, words, "15:3:bottom") }
+
+            val again = VoiceLockController(VoiceLockProfileStore(file), PitchEmbedder())
+            assertTrue("which microphone it will be is not known before the first recording", again.knowsVoice(null))
+            assertTrue(again.knowsVoice("15:3:bottom"))
+            assertTrue("Android numbers the same microphone anew", again.knowsVoice("15:21:bottom"))
+            assertFalse("a headset hears the voice differently", again.knowsVoice("7:21:AA:BB"))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun controllerFilterWordsKeepsOwnerAndDropsBystanderInterruption() {
         val tempDir = Files.createTempDirectory("voicelock-viterbi-android").toFile()
         try {

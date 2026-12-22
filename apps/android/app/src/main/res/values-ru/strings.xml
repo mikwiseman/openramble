@@ -238,14 +238,11 @@
     <string name="settings_block_screenshots">Запретить скриншоты</string>
     <string name="settings_block_screenshots_note">Также скрывает Ramble из предпросмотра недавних приложений.</string>
     <string name="notice_discarded">Удалено · Вернуть</string>
-    <string name="nav_dictate">Диктовать</string>
-    <string name="nav_history">История</string>
     <string name="stage_headline">Нажмите и говорите.</string>
     <string name="stage_tap_to_finish">Нажмите, чтобы закончить</string>
     <string name="stage_everyone">Все рядом</string>
     <string name="stage_only_me">Только я</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Предыдущие диктовки находятся в Истории.</string>
     <string name="stage_copied_seconds">Скопировано · %1$d с</string>
     <string name="stage_done_seconds">Готово · %1$d с</string>
     <string name="stage_voice_lock_partial">Voice Lock отсеял чужой голос.</string>
@@ -253,8 +250,6 @@
     <string name="history_cover_note">Текст скрыт. Нажмите на диктовку, чтобы прочитать её, или на глаз, чтобы показать все.</string>
     <string name="history_show_text">Показать текст</string>
     <string name="history_cover_text">Скрыть текст</string>
-    <string name="history_empty_title">Диктовок пока нет</string>
-    <string name="history_empty_body">Нажмите на точку и говорите. Текст и аудио остаются на этом телефоне.</string>
     <string name="history_covered_label">Скрытая диктовка</string>
     <string name="history_another_voice">Другой голос</string>
     <string name="settings_show_words">Показывать слова, пока я говорю</string>

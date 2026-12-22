@@ -851,8 +851,6 @@ class VoiceLockProfileStore(val file: File) {
         ignoreUnknownKeys = true
     }
 
-    private fun deviceKey(deviceUID: String?): String = deviceUID?.takeIf { it.isNotBlank() } ?: DEFAULT_DEVICE_KEY
-
     private fun isValid(profile: VoiceLockProfile): Boolean =
         profile.embedding.size == VoiceLockGate.EMBEDDING_DIMENSION &&
             profile.embedding.all { it.isFinite() } &&
@@ -863,7 +861,9 @@ class VoiceLockProfileStore(val file: File) {
         val raw = runCatching { file.readText() }.getOrNull() ?: return emptyMap()
         val archive = runCatching { json.decodeFromString<VoiceLockProfileArchive>(raw) }.getOrNull()
         if (archive != null && archive.profiles.isNotEmpty()) {
-            return archive.profiles.filterValues(::isValid)
+            return archive.profiles.filterValues(::isValid).entries
+                .sortedBy { it.value.updatedAt }
+                .associate { deviceKey(it.key) to it.value }
         }
         val legacy = runCatching { json.decodeFromString<VoiceLockProfile>(raw) }.getOrNull()
             ?: return emptyMap()
@@ -924,6 +924,17 @@ class VoiceLockProfileStore(val file: File) {
 
     companion object {
         const val DEFAULT_DEVICE_KEY = "__default__"
+
+        private val NUMBERED_ROUTE = Regex("""(\d+):\d+:(.*)""")
+
+        /**
+         * One microphone's name. Android numbers its devices anew when the phone starts, so
+         * "15:3:bottom" and "15:21:bottom" are the same one.
+         */
+        fun deviceKey(deviceUID: String?): String {
+            val uid = deviceUID?.takeIf { it.isNotBlank() } ?: return DEFAULT_DEVICE_KEY
+            return NUMBERED_ROUTE.matchEntire(uid)?.let { "${it.groupValues[1]}:${it.groupValues[2]}" } ?: uid
+        }
     }
 }
 
@@ -954,12 +965,19 @@ class VoiceLockController(
         get() = _profile.value?.isReady(gate.requiredEnrolledSeconds) == true
 
     fun profileForDevice(deviceUID: String?): VoiceLockProfile? {
-        val key = deviceUID?.takeIf { it.isNotBlank() } ?: VoiceLockProfileStore.DEFAULT_DEVICE_KEY
+        val key = VoiceLockProfileStore.deviceKey(deviceUID)
         return synchronized(lock) { _profiles.value[key] }
     }
 
     fun isProfileReady(activeDeviceUID: String?): Boolean =
         profileForDevice(activeDeviceUID)?.isReady(gate.requiredEnrolledSeconds) == true
+
+    /** The voice the next dictation goes by. Until a microphone has been open, the one learned last. */
+    fun expectedProfile(activeDeviceUID: String?): VoiceLockProfile? =
+        if (activeDeviceUID == null) _profile.value else profileForDevice(activeDeviceUID)
+
+    fun knowsVoice(activeDeviceUID: String?): Boolean =
+        isModelReady && expectedProfile(activeDeviceUID)?.isReady(gate.requiredEnrolledSeconds) == true
 
     fun reset() {
         synchronized(lock) {
@@ -1002,7 +1020,7 @@ class VoiceLockController(
         }
         val embedding = embedder.embed(samples16k)
             ?: return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
-        val key = activeDeviceUID?.takeIf { it.isNotBlank() } ?: VoiceLockProfileStore.DEFAULT_DEVICE_KEY
+        val key = VoiceLockProfileStore.deviceKey(activeDeviceUID)
         return synchronized(lock) {
             val existing = _profiles.value[key]
             val result = gate.enrollChecked(existing, embedding, stats, activeDeviceUID)
@@ -1040,7 +1058,7 @@ class VoiceLockController(
             return PrecheckOutcome.FailOpen(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
         }
 
-        val key = activeDeviceUID?.takeIf { it.isNotBlank() } ?: VoiceLockProfileStore.DEFAULT_DEVICE_KEY
+        val key = VoiceLockProfileStore.deviceKey(activeDeviceUID)
         val (currentProfile, hadOtherDeviceProfile, generation) = synchronized(lock) {
             val map = _profiles.value
             Triple(map[key], map.isNotEmpty() && !map.containsKey(key), resetGeneration)

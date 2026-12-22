@@ -202,15 +202,18 @@ class TakeSafetyTest {
     @Test
     fun theStageShowsWhatIsHappeningBeforeHistory() {
         val take = Take(state = TakeState.WRITTEN, text = "written")
-        fun content(ui: DictationUiState, history: Boolean = true, covers: Boolean = false) =
-            StageContent.of(ui, showsHistory = history, coversText = covers)
+        fun content(ui: DictationUiState, keeps: Boolean = true, takes: Boolean = true, covers: Boolean = false) =
+            StageContent.of(ui, keeps = keeps, hasTakes = takes, coversText = covers)
 
         assertEquals(StageContent.LISTENING, content(DictationUiState(stageResult = take, isRecording = true)))
         assertEquals(StageContent.PAUSED, content(DictationUiState(isRecording = true, paused = true)))
         assertEquals(StageContent.HISTORY, content(DictationUiState(stageResult = take, isTranscribing = true)))
-        assertEquals(StageContent.RESULT, content(DictationUiState(stageResult = take), history = false))
-        assertEquals(StageContent.EMPTY, content(DictationUiState(stageResult = take), history = false, covers = true))
-        assertEquals(StageContent.WRITING, content(DictationUiState(isTranscribing = true), history = false))
+        assertEquals(StageContent.EMPTY, content(DictationUiState(), takes = false))
+        // With "Never" the words stand on the page, and a take that failed can still be reached.
+        assertEquals(StageContent.RESULT, content(DictationUiState(stageResult = take), keeps = false))
+        assertEquals(StageContent.WRITING, content(DictationUiState(isTranscribing = true), keeps = false))
+        assertEquals(StageContent.HISTORY, content(DictationUiState(), keeps = false))
+        assertEquals(StageContent.EMPTY, content(DictationUiState(stageResult = take), keeps = false, takes = false, covers = true))
     }
 
     @Test

@@ -236,14 +236,11 @@
     <string name="settings_block_screenshots">Imblokka l-iscreenshots</string>
     <string name="settings_block_screenshots_note">Iżomm lil Ramble barra wkoll mill-previżjoni tal-apps riċenti.</string>
     <string name="notice_discarded">Imwarrab · Ħassar l-azzjoni</string>
-    <string name="nav_dictate">Iddetta</string>
-    <string name="nav_history">Storja</string>
     <string name="stage_headline">Agħfas u tkellem.</string>
     <string name="stage_tap_to_finish">Agħfas biex tispiċċa</string>
     <string name="stage_everyone">Kulħadd hawn</string>
     <string name="stage_only_me">Jien biss</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Id-dittaturi ta’ qabel jinsabu fl-Istorja.</string>
     <string name="stage_copied_seconds">Ikkupjat · %1$d s</string>
     <string name="stage_done_seconds">Lest · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock ħalla barra leħen ieħor.</string>
@@ -251,8 +248,6 @@
     <string name="history_cover_note">It-test hu mgħotti. Agħfas dittatura biex taqraha, jew l-għajn biex turi kollox.</string>
     <string name="history_show_text">Uri t-test</string>
     <string name="history_cover_text">Aħbi t-test</string>
-    <string name="history_empty_title">Għad m’hemmx dittaturi</string>
-    <string name="history_empty_body">Agħfas it-tikka u tkellem. It-test u l-awdjo jibqgħu fuq dan telefon.</string>
     <string name="history_covered_label">Dittatura mgħottija</string>
     <string name="history_another_voice">Leħen ieħor</string>
     <string name="settings_show_words">Uri l-kliem waqt li nitkellem</string>

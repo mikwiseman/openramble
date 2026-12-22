@@ -232,14 +232,11 @@
     <string name="settings_block_screenshots">Blokiraj posnetke zaslona</string>
     <string name="settings_block_screenshots_note">Prav tako skrije Ramble v predogledu nedavnih aplikacij.</string>
     <string name="notice_discarded">Zavrženo · Razveljavi</string>
-    <string name="nav_dictate">Narekuj</string>
-    <string name="nav_history">Zgodovina</string>
     <string name="stage_headline">Tapnite in govorite.</string>
     <string name="stage_tap_to_finish">Tapnite za zaključek</string>
     <string name="stage_everyone">Vsi tukaj</string>
     <string name="stage_only_me">Samo jaz</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Vaši prejšnji nareki so v Zgodovini.</string>
     <string name="stage_copied_seconds">Kopirano · %1$d s</string>
     <string name="stage_done_seconds">Končano · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock je izpustil drug glas.</string>
@@ -247,8 +244,6 @@
     <string name="history_cover_note">Besedilo je skrito. Tapnite narek za branje ali oko za prikaz vseh.</string>
     <string name="history_show_text">Prikaži besedilo</string>
     <string name="history_cover_text">Prekrij besedilo</string>
-    <string name="history_empty_title">Še ni narekov</string>
-    <string name="history_empty_body">Tapnite piko in govorite. Besedilo in zvok ostaneta v tej napravi (telefon).</string>
     <string name="history_covered_label">Skrit narek</string>
     <string name="history_another_voice">Drug glas</string>
     <string name="settings_show_words">Prikaži besede med govorjenjem</string>

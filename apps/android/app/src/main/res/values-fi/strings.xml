@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Estä kuvakaappaukset</string>
     <string name="settings_block_screenshots_note">Pitää Ramblen poissa myös viimeisimpien sovellusten esikatselusta.</string>
     <string name="notice_discarded">Hylätty · Kumoa</string>
-    <string name="nav_dictate">Sanele</string>
-    <string name="nav_history">Historia</string>
     <string name="stage_headline">Napauta ja puhu.</string>
     <string name="stage_tap_to_finish">Lopeta napauttamalla</string>
     <string name="stage_everyone">Kaikki täällä</string>
     <string name="stage_only_me">Vain minä</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Aiemmat sanelusi ovat Historiassa.</string>
     <string name="stage_copied_seconds">Kopioitu · %1$d s</string>
     <string name="stage_done_seconds">Valmis · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock jätti pois toisen äänen.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Teksti on peitetty. Lue sanelu napauttamalla sitä tai näytä kaikki silmästä.</string>
     <string name="history_show_text">Näytä teksti</string>
     <string name="history_cover_text">Peitä teksti</string>
-    <string name="history_empty_title">Ei vielä saneluja</string>
-    <string name="history_empty_body">Napauta pistettä ja puhu. Teksti ja ääni pysyvät tässä laitteessa (puhelin).</string>
     <string name="history_covered_label">Peitetty sanelu</string>
     <string name="history_another_voice">Toinen ääni</string>
     <string name="settings_show_words">Näytä sanat puhuessani</string>

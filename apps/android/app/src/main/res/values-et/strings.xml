@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Blokeeri ekraanipildid</string>
     <string name="settings_block_screenshots_note">Hoiab Ramble’i eemal ka hiljutiste rakenduste eelvaatest.</string>
     <string name="notice_discarded">Kustutatud · Võta tagasi</string>
-    <string name="nav_dictate">Dikteeri</string>
-    <string name="nav_history">Ajalugu</string>
     <string name="stage_headline">Puuduta ja räägi.</string>
     <string name="stage_tap_to_finish">Lõpetamiseks puuduta</string>
     <string name="stage_everyone">Kõik siin</string>
     <string name="stage_only_me">Ainult mina</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Sinu varasemad dikteerimised on ajaloos.</string>
     <string name="stage_copied_seconds">Kopeeritud · %1$d s</string>
     <string name="stage_done_seconds">Valmis · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock jättis teise hääle välja.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Tekst on kaetud. Lugemiseks puuduta dikteerimist või kõigi näitamiseks silma.</string>
     <string name="history_show_text">Kuva tekst</string>
     <string name="history_cover_text">Peida tekst</string>
-    <string name="history_empty_title">Dikteerimisi pole veel</string>
-    <string name="history_empty_body">Puuduta täppi ja räägi. Tekst ja heli jäävad sellesse seadmesse (telefon).</string>
     <string name="history_covered_label">Kaetud dikteerimine</string>
     <string name="history_another_voice">Teine hääl</string>
     <string name="settings_show_words">Näita sõnu rääkimise ajal</string>

@@ -122,6 +122,7 @@ tasks.withType<Test>().configureEach {
     inputs.files(
         "../../../core/ramble-text/src/clean.rs",
         "../../../core/ramble-text/src/lists.rs",
+        "../../../core/ramble-text/src/shape.rs",
     )
 }
 

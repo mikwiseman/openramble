@@ -228,14 +228,11 @@
     <string name="settings_block_screenshots">חסימת צילומי מסך</string>
     <string name="settings_block_screenshots_note">גם מסתיר את Ramble מתצוגת האפליקציות האחרונות.</string>
     <string name="notice_discarded">נמחק · בטל</string>
-    <string name="nav_dictate">הכתבה</string>
-    <string name="nav_history">היסטוריה</string>
     <string name="stage_headline">הקישו ודברו.</string>
     <string name="stage_tap_to_finish">הקישו לסיום</string>
     <string name="stage_everyone">כל מי שכאן</string>
     <string name="stage_only_me">רק אני</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">ההכתבות הקודמות שלך נמצאות בהיסטוריה.</string>
     <string name="stage_copied_seconds">הועתק · %1$d שנ׳</string>
     <string name="stage_done_seconds">בוצע · %1$d שנ׳</string>
     <string name="stage_voice_lock_partial">Voice Lock השמיט קול אחר.</string>
@@ -243,8 +240,6 @@
     <string name="history_cover_note">הטקסט מכוסה. הקישו על הכתבה כדי לקרוא אותה, או על העין כדי להציג הכול.</string>
     <string name="history_show_text">הצג טקסט</string>
     <string name="history_cover_text">הסתר טקסט</string>
-    <string name="history_empty_title">אין עדיין הכתבות</string>
-    <string name="history_empty_body">הקישו על הנקודה ודברו. הטקסט והשמע נשארים ב-טלפון הזה.</string>
     <string name="history_covered_label">הכתבה מכוסה</string>
     <string name="history_another_voice">קול אחר</string>
     <string name="settings_show_words">הצגת מילים בזמן הדיבור</string>

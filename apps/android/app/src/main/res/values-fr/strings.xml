@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Bloquer les captures d’écran</string>
     <string name="settings_block_screenshots_note">Masque aussi Ramble dans l’aperçu des apps récentes.</string>
     <string name="notice_discarded">Supprimé · Annuler</string>
-    <string name="nav_dictate">Dicter</string>
-    <string name="nav_history">Historique</string>
     <string name="stage_headline">Touchez et parlez.</string>
     <string name="stage_tap_to_finish">Touchez pour terminer</string>
     <string name="stage_everyone">Tout le monde ici</string>
     <string name="stage_only_me">Moi seulement</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Vos dictées précédentes sont dans l’Historique.</string>
     <string name="stage_copied_seconds">Copié · %1$d s</string>
     <string name="stage_done_seconds">Terminé · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock a ignoré une autre voix.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Le texte est masqué. Touchez une dictée pour la lire ou l’œil pour tout afficher.</string>
     <string name="history_show_text">Afficher le texte</string>
     <string name="history_cover_text">Masquer le texte</string>
-    <string name="history_empty_title">Aucune dictée pour le moment</string>
-    <string name="history_empty_body">Touchez le point et parlez. Le texte et l’audio restent sur cet téléphone.</string>
     <string name="history_covered_label">Dictée masquée</string>
     <string name="history_another_voice">Autre voix</string>
     <string name="settings_show_words">Afficher les mots pendant que je parle</string>

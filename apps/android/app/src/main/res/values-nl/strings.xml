@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
     <string name="settings_block_screenshots_note">Houdt Ramble ook uit het overzicht met recente apps.</string>
     <string name="notice_discarded">Verwijderd · Ongedaan maken</string>
-    <string name="nav_dictate">Dicteren</string>
-    <string name="nav_history">Geschiedenis</string>
     <string name="stage_headline">Tik en spreek.</string>
     <string name="stage_tap_to_finish">Tik om te stoppen</string>
     <string name="stage_everyone">Iedereen hier</string>
     <string name="stage_only_me">Alleen ik</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Je eerdere dictees staan in Geschiedenis.</string>
     <string name="stage_copied_seconds">Gekopieerd · %1$d s</string>
     <string name="stage_done_seconds">Klaar · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock liet een andere stem weg.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Tekst is afgedekt. Tik op een dictee om het te lezen of op het oog om alles te tonen.</string>
     <string name="history_show_text">Tekst tonen</string>
     <string name="history_cover_text">Tekst bedekken</string>
-    <string name="history_empty_title">Nog geen dictees</string>
-    <string name="history_empty_body">Tik op de stip en spreek. Tekst en audio blijven op deze telefoon.</string>
     <string name="history_covered_label">Afgedekt dictee</string>
     <string name="history_another_voice">Andere stem</string>
     <string name="settings_show_words">Woorden tonen terwijl ik spreek</string>

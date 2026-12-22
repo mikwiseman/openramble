@@ -382,8 +382,6 @@
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_note">Also keeps Ramble out of the recent-apps preview.</string>
     <string name="notice_discarded">Discarded · Undo</string>
-    <string name="nav_dictate">Dictate</string>
-    <string name="nav_history">History</string>
     <string name="stage_headline">Tap and talk.</string>
     <string name="stage_tap_to_finish">Tap to finish</string>
     <!-- Voice Lock is off: whoever speaks is written down. -->
@@ -391,7 +389,6 @@
     <!-- Voice Lock is on: only the person's own words are written. -->
     <string name="stage_only_me">Only me</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Your earlier dictations are in History.</string>
     <string name="stage_copied_seconds">Copied · %1$d s</string>
     <string name="stage_done_seconds">Done · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock left out another voice.</string>
@@ -399,8 +396,6 @@
     <string name="history_cover_note">Text is covered. Tap a dictation to read it, or the eye to show all.</string>
     <string name="history_show_text">Show text</string>
     <string name="history_cover_text">Cover text</string>
-    <string name="history_empty_title">No dictations yet</string>
-    <string name="history_empty_body">Tap the dot and talk. Text and audio stay on this phone.</string>
     <string name="history_covered_label">Covered dictation</string>
     <string name="history_another_voice">Another voice</string>
     <string name="settings_show_words">Show words while I talk</string>

@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Screenshots blockieren</string>
     <string name="settings_block_screenshots_note">Blendet Ramble auch in der Übersicht zuletzt geöffneter Apps aus.</string>
     <string name="notice_discarded">Verworfen · Rückgängig</string>
-    <string name="nav_dictate">Diktieren</string>
-    <string name="nav_history">Verlauf</string>
     <string name="stage_headline">Tippen und sprechen.</string>
     <string name="stage_tap_to_finish">Zum Beenden tippen</string>
     <string name="stage_everyone">Alle hier</string>
     <string name="stage_only_me">Nur ich</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Deine früheren Diktate sind im Verlauf.</string>
     <string name="stage_copied_seconds">Kopiert · %1$d s</string>
     <string name="stage_done_seconds">Fertig · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock hat eine andere Stimme ausgelassen.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Text ist verdeckt. Tippe auf ein Diktat zum Lesen oder auf das Auge für alle.</string>
     <string name="history_show_text">Text anzeigen</string>
     <string name="history_cover_text">Text verdecken</string>
-    <string name="history_empty_title">Noch keine Diktate</string>
-    <string name="history_empty_body">Tippe auf den Punkt und sprich. Text und Audio bleiben auf diesem Telefon.</string>
     <string name="history_covered_label">Verdecktes Diktat</string>
     <string name="history_another_voice">Andere Stimme</string>
     <string name="settings_show_words">Worte beim Sprechen zeigen</string>

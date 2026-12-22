@@ -232,14 +232,11 @@
     <string name="settings_block_screenshots">Блокувати знімки екрана</string>
     <string name="settings_block_screenshots_note">Також приховує Ramble з попереднього перегляду недавніх застосунків.</string>
     <string name="notice_discarded">Видалено · Повернути</string>
-    <string name="nav_dictate">Диктувати</string>
-    <string name="nav_history">Історія</string>
     <string name="stage_headline">Натисніть і говоріть.</string>
     <string name="stage_tap_to_finish">Торкніться, щоб завершити</string>
     <string name="stage_everyone">Усі поруч</string>
     <string name="stage_only_me">Тільки я</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Попередні диктовки зберігаються в Історії.</string>
     <string name="stage_copied_seconds">Скопійовано · %1$d с</string>
     <string name="stage_done_seconds">Готово · %1$d с</string>
     <string name="stage_voice_lock_partial">Voice Lock прибрав чужий голос.</string>
@@ -247,8 +244,6 @@
     <string name="history_cover_note">Текст приховано. Торкніться диктовки, щоб прочитати, або ока, щоб показати всі.</string>
     <string name="history_show_text">Показати текст</string>
     <string name="history_cover_text">Приховати текст</string>
-    <string name="history_empty_title">Диктовок ще немає</string>
-    <string name="history_empty_body">Торкніться крапки й говоріть. Текст і аудіо залишаються на цьому телефоні.</string>
     <string name="history_covered_label">Прихована диктовка</string>
     <string name="history_another_voice">Інший голос</string>
     <string name="settings_show_words">Показувати слова під час мовлення</string>

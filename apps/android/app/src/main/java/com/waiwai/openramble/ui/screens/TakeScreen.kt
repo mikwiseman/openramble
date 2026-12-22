@@ -763,7 +763,12 @@ private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
             ),
             onClick = { open = true },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = palette.card) {
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(Bauspiel.Radius.pane),
+            containerColor = palette.card,
+        ) {
             ShapeRecipe.entries.forEach { recipe ->
                 DropdownMenuItem(
                     text = {

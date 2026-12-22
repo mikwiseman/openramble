@@ -232,14 +232,11 @@
     <string name="settings_block_screenshots">Blokuj zrzuty ekranu</string>
     <string name="settings_block_screenshots_note">Ukrywa też Ramble w podglądzie ostatnio używanych aplikacji.</string>
     <string name="notice_discarded">Odrzucono · Cofnij</string>
-    <string name="nav_dictate">Dyktuj</string>
-    <string name="nav_history">Historia</string>
     <string name="stage_headline">Dotknij i mów.</string>
     <string name="stage_tap_to_finish">Stuknij, aby zakończyć</string>
     <string name="stage_everyone">Wszyscy tutaj</string>
     <string name="stage_only_me">Tylko ja</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Wcześniejsze dyktowania znajdują się w Historii.</string>
     <string name="stage_copied_seconds">Skopiowano · %1$d s</string>
     <string name="stage_done_seconds">Gotowe · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock pominął inny głos.</string>
@@ -247,8 +244,6 @@
     <string name="history_cover_note">Tekst jest zakryty. Stuknij dyktowanie, aby je przeczytać, lub oko, aby pokazać wszystkie.</string>
     <string name="history_show_text">Pokaż tekst</string>
     <string name="history_cover_text">Zasłoń tekst</string>
-    <string name="history_empty_title">Brak dyktowań</string>
-    <string name="history_empty_body">Stuknij kropkę i mów. Tekst i dźwięk zostają na tym urządzeniu (telefon).</string>
     <string name="history_covered_label">Zakryte dyktowanie</string>
     <string name="history_another_voice">Inny głos</string>
     <string name="settings_show_words">Pokazuj słowa podczas mówienia</string>

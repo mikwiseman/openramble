@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Bloquear capturas de pantalla</string>
     <string name="settings_block_screenshots_note">También oculta Ramble en la vista previa de apps recientes.</string>
     <string name="notice_discarded">Descartado · Deshacer</string>
-    <string name="nav_dictate">Dictar</string>
-    <string name="nav_history">Historial</string>
     <string name="stage_headline">Toca y habla.</string>
     <string name="stage_tap_to_finish">Toca para terminar</string>
     <string name="stage_everyone">Todos aquí</string>
     <string name="stage_only_me">Solo yo</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Tus dictados anteriores están en Historial.</string>
     <string name="stage_copied_seconds">Copiado · %1$d s</string>
     <string name="stage_done_seconds">Listo · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock omitió otra voz.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">El texto está oculto. Toca un dictado para leerlo o el ojo para mostrar todos.</string>
     <string name="history_show_text">Mostrar texto</string>
     <string name="history_cover_text">Ocultar texto</string>
-    <string name="history_empty_title">Aún no hay dictados</string>
-    <string name="history_empty_body">Toca el punto y habla. El texto y el audio permanecen en este teléfono.</string>
     <string name="history_covered_label">Dictado oculto</string>
     <string name="history_another_voice">Otra voz</string>
     <string name="settings_show_words">Mostrar palabras mientras hablo</string>

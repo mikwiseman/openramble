@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Képernyőképek tiltása</string>
     <string name="settings_block_screenshots_note">A legutóbbi alkalmazások előnézetéből is elrejti a Ramble-t.</string>
     <string name="notice_discarded">Elvetve · Visszavonás</string>
-    <string name="nav_dictate">Diktálás</string>
-    <string name="nav_history">Előzmények</string>
     <string name="stage_headline">Koppints és beszélj.</string>
     <string name="stage_tap_to_finish">Koppintson a befejezéshez</string>
     <string name="stage_everyone">Mindenki itt</string>
     <string name="stage_only_me">Csak én</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">A korábbi diktálásai az Előzményekben találhatók.</string>
     <string name="stage_copied_seconds">Másolva · %1$d mp</string>
     <string name="stage_done_seconds">Kész · %1$d mp</string>
     <string name="stage_voice_lock_partial">A Voice Lock kihagyott egy másik hangot.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">A szöveg el van takarva. Koppintson egy diktálásra az olvasáshoz, vagy a szemre az összeshez.</string>
     <string name="history_show_text">Szöveg megjelenítése</string>
     <string name="history_cover_text">Szöveg elrejtése</string>
-    <string name="history_empty_title">Még nincsenek diktálások</string>
-    <string name="history_empty_body">Koppintson a pontra és beszéljen. A szöveg és a hang ezen a készüléken (telefon) marad.</string>
     <string name="history_covered_label">Eltakart diktálás</string>
     <string name="history_another_voice">Másik hang</string>
     <string name="settings_show_words">Szavak megjelenítése beszéd közben</string>

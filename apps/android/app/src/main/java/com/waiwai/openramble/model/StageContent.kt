@@ -1,6 +1,6 @@
 package com.waiwai.openramble.model
 
-/** The one thing the Dictate page shows above the record button. */
+/** The one thing the page shows above the record button. */
 enum class StageContent {
     PAUSED,
     LISTENING,
@@ -10,12 +10,14 @@ enum class StageContent {
     EMPTY;
 
     companion object {
-        fun of(ui: DictationUiState, showsHistory: Boolean, coversText: Boolean): StageContent = when {
+        /** With "Never" ([keeps] is off) the words stand on the page itself, and the list holds only what still needs the person. */
+        fun of(ui: DictationUiState, keeps: Boolean, hasTakes: Boolean, coversText: Boolean): StageContent = when {
             ui.paused -> PAUSED
             ui.isRecording -> LISTENING
-            showsHistory -> HISTORY
+            keeps && hasTakes -> HISTORY
             ui.stageResult != null && !coversText -> RESULT
             ui.isTranscribing -> WRITING
+            hasTakes -> HISTORY
             else -> EMPTY
         }
     }

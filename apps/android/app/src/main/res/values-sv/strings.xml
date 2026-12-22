@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Blockera skärmdumpar</string>
     <string name="settings_block_screenshots_note">Håller också Ramble borta från förhandsvisningen av senaste appar.</string>
     <string name="notice_discarded">Kasserat · Ångra</string>
-    <string name="nav_dictate">Diktera</string>
-    <string name="nav_history">Historik</string>
     <string name="stage_headline">Tryck och prata.</string>
     <string name="stage_tap_to_finish">Tryck för att avsluta</string>
     <string name="stage_everyone">Alla här</string>
     <string name="stage_only_me">Bara jag</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Dina tidigare dikteringar finns i Historik.</string>
     <string name="stage_copied_seconds">Kopierad · %1$d s</string>
     <string name="stage_done_seconds">Klar · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock lämnade ute en annan röst.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Texten är täckt. Tryck på en diktering för att läsa den, eller på ögat för att visa alla.</string>
     <string name="history_show_text">Visa text</string>
     <string name="history_cover_text">Dölj text</string>
-    <string name="history_empty_title">Inga dikteringar än</string>
-    <string name="history_empty_body">Tryck på pricken och tala. Text och ljud stannar på den här enheten (telefon).</string>
     <string name="history_covered_label">Täckt diktering</string>
     <string name="history_another_voice">En annan röst</string>
     <string name="settings_show_words">Visa ord medan jag talar</string>

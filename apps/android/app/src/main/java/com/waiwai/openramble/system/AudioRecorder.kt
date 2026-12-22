@@ -322,6 +322,7 @@ class AudioRecorder {
     private fun formatRoutedDevice(record: AudioRecord): String? {
         val device = runCatching { record.routedDevice }.getOrNull() ?: return null
         val address = runCatching { device.address }.getOrNull().orEmpty()
+            .ifBlank { formatRoutedDeviceName(record).orEmpty() }
         return "${device.type}:${device.id}:$address"
     }
 

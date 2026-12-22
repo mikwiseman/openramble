@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Bloker skærmbilleder</string>
     <string name="settings_block_screenshots_note">Skjuler også Ramble fra oversigten over seneste apps.</string>
     <string name="notice_discarded">Kasseret · Fortryd</string>
-    <string name="nav_dictate">Dikter</string>
-    <string name="nav_history">Historik</string>
     <string name="stage_headline">Tryk og tal.</string>
     <string name="stage_tap_to_finish">Tryk for at afslutte</string>
     <string name="stage_everyone">Alle her</string>
     <string name="stage_only_me">Kun mig</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Dine tidligere dikteringer ligger i Historik.</string>
     <string name="stage_copied_seconds">Kopieret · %1$d s</string>
     <string name="stage_done_seconds">Færdig · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock udelod en anden stemme.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Teksten er skjult. Tryk på en diktering for at læse den, eller på øjet for at vise alle.</string>
     <string name="history_show_text">Vis tekst</string>
     <string name="history_cover_text">Skjul tekst</string>
-    <string name="history_empty_title">Ingen dikteringer endnu</string>
-    <string name="history_empty_body">Tryk på prikken og tal. Tekst og lyd bliver på denne telefon.</string>
     <string name="history_covered_label">Skjult diktering</string>
     <string name="history_another_voice">En anden stemme</string>
     <string name="settings_show_words">Vis ord, mens jeg taler</string>

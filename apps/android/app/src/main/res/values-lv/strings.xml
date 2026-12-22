@@ -228,14 +228,11 @@
     <string name="settings_block_screenshots">Bloķēt ekrānuzņēmumus</string>
     <string name="settings_block_screenshots_note">Arī paslēpj Ramble neseno lietotņu priekšskatījumā.</string>
     <string name="notice_discarded">Atmests · Atsaukt</string>
-    <string name="nav_dictate">Diktēt</string>
-    <string name="nav_history">Vēsture</string>
     <string name="stage_headline">Pieskarieties un runājiet.</string>
     <string name="stage_tap_to_finish">Pieskarieties, lai pabeigtu</string>
     <string name="stage_everyone">Visi šeit</string>
     <string name="stage_only_me">Tikai es</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Jūsu iepriekšējie diktāti atrodas Vēsturē.</string>
     <string name="stage_copied_seconds">Nokopēts · %1$d s</string>
     <string name="stage_done_seconds">Gatavs · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock izlaida citu balsi.</string>
@@ -243,8 +240,6 @@
     <string name="history_cover_note">Teksts ir aizsegts. Pieskarieties diktātam, lai to lasītu, vai acij, lai rādītu visus.</string>
     <string name="history_show_text">Rādīt tekstu</string>
     <string name="history_cover_text">Paslēpt tekstu</string>
-    <string name="history_empty_title">Vēl nav diktātu</string>
-    <string name="history_empty_body">Pieskarieties punktam un runājiet. Teksts un audio paliek šajā tālrunī.</string>
     <string name="history_covered_label">Aizsegts diktāts</string>
     <string name="history_another_voice">Cita balss</string>
     <string name="settings_show_words">Rādīt vārdus runāšanas laikā</string>

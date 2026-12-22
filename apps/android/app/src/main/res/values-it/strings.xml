@@ -224,14 +224,11 @@
     <string name="settings_block_screenshots">Blocca screenshot</string>
     <string name="settings_block_screenshots_note">Esclude Ramble anche dall’anteprima delle app recenti.</string>
     <string name="notice_discarded">Eliminato · Annulla</string>
-    <string name="nav_dictate">Detta</string>
-    <string name="nav_history">Cronologia</string>
     <string name="stage_headline">Tocca e parla.</string>
     <string name="stage_tap_to_finish">Tocca per terminare</string>
     <string name="stage_everyone">Tutti qui</string>
     <string name="stage_only_me">Solo io</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_migration_note">Le tue dettature precedenti sono nella Cronologia.</string>
     <string name="stage_copied_seconds">Copiato · %1$d s</string>
     <string name="stage_done_seconds">Fatto · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock ha escluso un’altra voce.</string>
@@ -239,8 +236,6 @@
     <string name="history_cover_note">Il testo è coperto. Tocca una dettatura per leggerla o l’occhio per mostrarle tutte.</string>
     <string name="history_show_text">Mostra testo</string>
     <string name="history_cover_text">Copri testo</string>
-    <string name="history_empty_title">Nessuna dettatura ancora</string>
-    <string name="history_empty_body">Tocca il punto e parla. Testo e audio restano su questo telefono.</string>
     <string name="history_covered_label">Dettatura coperta</string>
     <string name="history_another_voice">Altra voce</string>
     <string name="settings_show_words">Mostra le parole mentre parlo</string>

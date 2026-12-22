@@ -156,7 +156,7 @@ fun SettingsScreen(
                 .padding(horizontal = 20.dp),
         ) {
             // Top card: Voice Lock (first, opaque tonal card matching mockup)
-            val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid)
+            val activeMicProfile = dictation.voiceLock.expectedProfile(dictation.activeInputDeviceUid)
             val activeMicReady = activeMicProfile?.isReady == true
             val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
             val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)

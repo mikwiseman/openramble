@@ -125,7 +125,6 @@ fun RootScreen(
     val palette = BauspielPaletteCurrent
 
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
-    var activeTab by rememberSaveable { mutableStateOf(HomeTab.DICTATE) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
     val modelMegabytes = DownloadPace.megabytes(activeManifest.totalBytes + container.modelSetup.speakerByteCount)
@@ -142,10 +141,7 @@ fun RootScreen(
     LaunchedEffect(pendingRoute, firstRun, modelReady) {
         when (pendingRoute) {
             MainActivity.ROUTE_HISTORY -> {
-                if (!firstRun) {
-                    screen = Screen.Home
-                    activeTab = HomeTab.HISTORY
-                }
+                if (!firstRun) screen = Screen.Home
                 onConsumeRoute()
             }
             MainActivity.ROUTE_MIC -> {
@@ -237,17 +233,13 @@ fun RootScreen(
                     )
                     Screen.Home -> HomeScreen(
                         dictation = container.dictation,
-                        activeTab = activeTab,
-                        onSelectTab = { activeTab = it },
                         onToggleRecord = onRequestRecordToggle,
                         onOpenTake = { id -> screen = Screen.TakeDetail(id) },
                         onOpenAudioFile = onPickAudioFile,
-                        onOpenGuide = { screen = Screen.Guide(returnToSettings = false) },
                         onOpenSettings = { screen = Screen.Settings },
                         onOpenVoiceLockTeaching = {
                             screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
                         },
-                        onOpenMicPermission = onOpenMicSettings,
                         onOpenWalkMode = {
                             // Only this tap starts the recording: the page itself can come back on its own.
                             if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
@@ -260,7 +252,6 @@ fun RootScreen(
                         dictation = container.dictation,
                         onContinueTake = { id ->
                             onRequestContinueTake(id)
-                            activeTab = HomeTab.DICTATE
                             screen = Screen.Home
                         },
                         onBack = { screen = Screen.Home },
