@@ -141,6 +141,8 @@ struct DictationLiveActivity: Widget {
                     StageSign(stage: state.stage, size: 20)
                         .foregroundStyle(.white)
                         .environment(\.colorScheme, .dark)
+                        // The word itself stands beside it.
+                        .accessibilityHidden(true)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.leading, 8)
                 }
@@ -266,6 +268,7 @@ private struct LockScreenTake: View {
         HStack(spacing: 12) {
             StageSign(stage: state.stage, size: 20)
                 .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(DictationLiveActivity.headline(state))
                     .font(.headline)
