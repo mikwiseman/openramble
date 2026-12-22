@@ -246,24 +246,11 @@ public actor LocalTranscriber {
 
     /// Recognize the recorded file and say when each word was spoken. A file
     /// longer than 30 seconds always comes back with its word times; this asks
-    /// for them at every length.
+    /// for them at every length. `speakerConditioning` is the optional native
+    /// `TS-FastConformer` conditioning on one voice.
     public func transcribeTimed(
         fileURL: URL,
-        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
-    ) async throws -> ASRResult {
-        try await transcribe(
-            fileURL: fileURL,
-            timed: true,
-            speakerConditioning: nil,
-            onProgress: onProgress
-        )
-    }
-
-    /// Recognize the recorded file with word timings and optional native
-    /// `TS-FastConformer` speaker conditioning.
-    public func transcribeTimed(
-        fileURL: URL,
-        speakerConditioning: SpeakerConditioning?,
+        speakerConditioning: SpeakerConditioning? = nil,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> ASRResult {
         try await transcribe(
@@ -328,7 +315,7 @@ public actor LocalTranscriber {
                     engineDispatchDuration: result.engineDispatchDuration,
                     queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
                         - result.processingDuration - result.engineDispatchDuration),
-                    decodingDuration: decoded, phaseTimings: result.phaseTimings,
+                    decodingDuration: decoded,
                     melDuration: result.melDuration,
                     encodeDuration: result.encodeDuration,
                     decodeDuration: result.decodeDuration,
@@ -434,7 +421,6 @@ public actor LocalTranscriber {
             engineDispatchDuration: result.engineDispatchDuration,
             queueingDuration: Double(queued.components.seconds)
                 + Double(queued.components.attoseconds) / 1e18,
-            phaseTimings: result.phaseTimings,
             melDuration: result.melDuration,
             encodeDuration: result.encodeDuration,
             decodeDuration: result.decodeDuration,
@@ -472,7 +458,6 @@ public actor LocalTranscriber {
             engineDispatchDuration: heard.engineDispatchDuration,
             queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
                 - heard.processingDuration - heard.engineDispatchDuration),
-            phaseTimings: heard.phaseTimings,
             melDuration: heard.melDuration,
             encodeDuration: heard.encodeDuration,
             decodeDuration: heard.decodeDuration
@@ -525,7 +510,6 @@ public actor LocalTranscriber {
             engineDispatchDuration: heard.engineDispatchDuration,
             queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
                 - heard.processingDuration - heard.engineDispatchDuration),
-            phaseTimings: heard.phaseTimings,
             melDuration: heard.melDuration,
             encodeDuration: heard.encodeDuration,
             decodeDuration: heard.decodeDuration,
@@ -633,13 +617,6 @@ public actor LocalTranscriber {
     public func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? {
         guard loadedDirectory != nil else { return nil }
         return try await engine.hasSpeechAfter(cutSample: cutSample, in: samples)
-    }
-
-    /// Forced-aligns `text` against the encoder frames of the last
-    /// single-segment recognition covering `[startMs, endMs]`.
-    public func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float? {
-        guard loadedDirectory != nil else { return nil }
-        return await engine.scoreSpan(text, startMs: startMs, endMs: endMs)
     }
 
     /// Synchronous acoustic span scoring for off-main text pipeline callbacks.

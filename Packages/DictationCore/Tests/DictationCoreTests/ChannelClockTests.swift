@@ -45,13 +45,6 @@ final class ChannelClockTests: XCTestCase {
         XCTAssertEqual(clock.place(hostFrame: -500, sampleCount: 1024), .contiguous(startFrame: 0))
     }
 
-    func testResetForgetsTheRunSoAPauseCanReanchor() {
-        var clock = ChannelClock()
-        _ = clock.place(hostFrame: 0, sampleCount: 1024)
-        clock.reset()
-        XCTAssertEqual(clock.place(hostFrame: 5000, sampleCount: 1024), .contiguous(startFrame: 5000))
-    }
-
     /// Ninety minutes on a device whose clock runs 100 ppm fast — an ordinary
     /// consumer figure — and then again at ten times that. The placed position
     /// never wanders more than one threshold from the host clock, and the

@@ -2326,10 +2326,6 @@ func recordingAdmissionDecision(
 
 /// Capture actors only detach ownership. Filesystem unlink and descriptor
 /// closure happen elsewhere so a wedged volume cannot hold microphone state.
-private func scheduleRecordingDisposal(url: URL, writer: WAVWriter) {
-    abandonRecordingWriter(writer, managedWriter: nil, deleteURL: url)
-}
-
 private func abandonRecordingWriter(
     _ writer: WAVWriter,
     managedWriter: ManagedRecordingWriter?,

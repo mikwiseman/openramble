@@ -132,19 +132,6 @@ public actor CoreMLSpeakerDiarizer {
         )
     }
 
-    /// Multi-prototype dense scan (`max_k` across `1...K` normalized prototypes).
-    public func voiceScan(
-        samples: [Float],
-        againstPrototypes prototypes: [[Float]],
-        modelDirectory: URL
-    ) async -> VoiceLockSpeakerScan? {
-        await oreSpeaker.voiceScan(
-            samples: samples,
-            againstPrototypes: prototypes,
-            modelDirectory: modelDirectory
-        )
-    }
-
     /// Runs ONE variable-length `ore_speaker.c` pass and returns row-major
     /// `[T * 4]` 80 ms FDDT features for native `TS-FastConformer` conditioning.
     public func voiceFDDT(
@@ -155,20 +142,6 @@ public actor CoreMLSpeakerDiarizer {
         await oreSpeaker.buildFDDT(
             samples: samples,
             against: voiceprint,
-            modelDirectory: modelDirectory
-        )
-    }
-
-    /// Multi-prototype 80 ms FDDT (`ore_speaker_build_fddt_multi` when `K > 1`,
-    /// bit-identical `K = 1` fallback).
-    public func voiceFDDT(
-        samples: [Float],
-        againstPrototypes prototypes: [[Float]],
-        modelDirectory: URL
-    ) async -> [Float]? {
-        await oreSpeaker.buildFDDT(
-            samples: samples,
-            againstPrototypes: prototypes,
             modelDirectory: modelDirectory
         )
     }

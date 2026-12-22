@@ -70,10 +70,4 @@ public struct ChannelClock: Sendable, Equatable {
         expectedNext = placement.startFrame + sampleCount
         return placement
     }
-
-    /// Forget the running position — after a pause, the next block starts a
-    /// new run against a re-anchored clock.
-    public mutating func reset() {
-        expectedNext = nil
-    }
 }

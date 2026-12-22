@@ -1,47 +1,5 @@
 import Foundation
 
-/// Opt-in phase timings for one recognition result.
-///
-/// These values deliberately travel with the result instead of living in mutable
-/// engine state: a cancelled or overlapping request can never attach its timings
-/// to another transcript. Phase durations may overlap when the reference CTC
-/// scheduler runs alongside the primary recognizer.
-public struct ASRPhaseTimings: Sendable, Equatable {
-    public enum VocabularyOutcome: String, Sendable, Equatable {
-        case notConfigured = "not_configured"
-        case noCandidate = "no_candidate"
-        case candidateNoUsableEvidence = "candidate_no_usable_evidence"
-        case rescoredUnmodified = "rescored_unmodified"
-        case rescoredModified = "rescored_modified"
-    }
-
-    public let primaryTDTInferenceDecodeNanoseconds: UInt64
-    public let lexicalCandidateGateNanoseconds: UInt64?
-    public let ctcModelInferenceNanoseconds: UInt64?
-    public let ctcRescoringFusionNanoseconds: UInt64?
-    public let ctcInferenceInvocations: Int
-    public let vocabularyOutcome: VocabularyOutcome
-    public let phasesMayOverlap: Bool
-
-    public init(
-        primaryTDTInferenceDecodeNanoseconds: UInt64,
-        lexicalCandidateGateNanoseconds: UInt64?,
-        ctcModelInferenceNanoseconds: UInt64?,
-        ctcRescoringFusionNanoseconds: UInt64?,
-        ctcInferenceInvocations: Int,
-        vocabularyOutcome: VocabularyOutcome,
-        phasesMayOverlap: Bool
-    ) {
-        self.primaryTDTInferenceDecodeNanoseconds = primaryTDTInferenceDecodeNanoseconds
-        self.lexicalCandidateGateNanoseconds = lexicalCandidateGateNanoseconds
-        self.ctcModelInferenceNanoseconds = ctcModelInferenceNanoseconds
-        self.ctcRescoringFusionNanoseconds = ctcRescoringFusionNanoseconds
-        self.ctcInferenceInvocations = ctcInferenceInvocations
-        self.vocabularyOutcome = vocabularyOutcome
-        self.phasesMayOverlap = phasesMayOverlap
-    }
-}
-
 /// The result of recognizing one fragment of speech.
 ///
 /// The type is declared here, and not in LocalASR, intentionally: pure logic should be able to
@@ -86,8 +44,6 @@ public struct ASRResult: Sendable, Equatable {
     /// matter, and because a lump that says "something before the engine" is
     /// what let this hide for months.
     public let decodingDuration: TimeInterval
-    /// Benchmark-only phase measurements. Production engines leave this `nil`.
-    public let phaseTimings: ASRPhaseTimings?
     /// Engine-internal stage times reported by ORE (`ore_last_timings`): mel
     /// spectrogram, conformer encoder (Metal or CPU), and TDT decoder (CPU).
     public let melDuration: TimeInterval?
@@ -106,7 +62,6 @@ public struct ASRResult: Sendable, Equatable {
         engineDispatchDuration: TimeInterval = 0,
         queueingDuration: TimeInterval = 0,
         decodingDuration: TimeInterval = 0,
-        phaseTimings: ASRPhaseTimings? = nil,
         melDuration: TimeInterval? = nil,
         encodeDuration: TimeInterval? = nil,
         decodeDuration: TimeInterval? = nil,
@@ -119,7 +74,6 @@ public struct ASRResult: Sendable, Equatable {
         self.engineDispatchDuration = engineDispatchDuration
         self.queueingDuration = queueingDuration
         self.decodingDuration = decodingDuration
-        self.phaseTimings = phaseTimings
         self.melDuration = melDuration
         self.encodeDuration = encodeDuration
         self.decodeDuration = decodeDuration
@@ -188,10 +142,8 @@ public protocol ASREngineAdapting: Sendable {
     /// Forced-aligns `text` against the encoder frames of the last
     /// single-segment run covering `[startMs, endMs]`, returning average
     /// acoustic log-likelihood per encoder frame (`<= 0`, higher is better),
-    /// or `nil` when unavailable.
-    func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float?
-
-    /// Synchronous variant for off-main-actor post-decode name verification.
+    /// or `nil` when unavailable. Synchronous, for checking names off the main
+    /// actor right after a decode.
     nonisolated func scoreSpanSynchronously(_ text: String, startMs: Int64, endMs: Int64) -> Float?
 }
 
@@ -201,6 +153,5 @@ extension ASREngineAdapting {
     public func setActiveCPUThreads(_ count: Int) async {}
     public func trimMemory() async {}
     public func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? { nil }
-    public func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float? { nil }
     public nonisolated func scoreSpanSynchronously(_ text: String, startMs: Int64, endMs: Int64) -> Float? { nil }
 }

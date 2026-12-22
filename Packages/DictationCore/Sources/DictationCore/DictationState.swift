@@ -19,12 +19,6 @@ public enum DictationState: Sendable, Equatable {
 
     /// Is the session busy? You cannot start a new one at this time.
     public var isBusy: Bool { self != .idle }
-
-    /// Is the microphone listening right now.
-    ///
-    /// The integrity of the “light goes off when we don’t listen” promise depends on this:
-    /// The sound engine must be turned off in all other states.
-    public var isCapturing: Bool { self == .listening }
 }
 
 /// What to do with a key release that came before the session had time to start.

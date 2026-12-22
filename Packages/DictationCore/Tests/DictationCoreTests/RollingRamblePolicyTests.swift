@@ -2,7 +2,7 @@ import XCTest
 @testable import DictationCore
 
 final class RollingRamblePolicyTests: XCTestCase {
-    func testAppendingSegmentsKeepsImmutableClipsAndComputesOffsetsAndDuration() {
+    func testAppendingSegmentsKeepsImmutableClips() {
         let t0 = Date(timeIntervalSince1970: 10_000)
         let seg1ID = UUID()
         let seg2ID = UUID()
@@ -31,17 +31,8 @@ final class RollingRamblePolicyTests: XCTestCase {
         XCTAssertEqual(chain2.segments.count, 2)
         XCTAssertEqual(chain3.segments.count, 3)
         XCTAssertEqual(chain3.rambleID, chain1.rambleID)
-        XCTAssertEqual(chain3.combinedDuration, 36.0, accuracy: 0.001)
         XCTAssertEqual(chain3.combinedTranscript, "First thought. Second thought. Third thought.")
-
-        XCTAssertEqual(chain3.segmentStartOffset(at: 0), 0, accuracy: 0.001)
-        XCTAssertEqual(chain3.segmentStartOffset(at: 1), 12.5, accuracy: 0.001)
-        XCTAssertEqual(chain3.segmentStartOffset(at: 2), 20.5, accuracy: 0.001)
-        XCTAssertEqual(chain3.segmentStartOffset(for: seg3ID) ?? -1, 20.5, accuracy: 0.001)
-
-        let lookup = chain3.segment(atCombinedOffset: 22.0)
-        XCTAssertEqual(lookup?.segment.id, seg3ID)
-        XCTAssertEqual(lookup?.localOffset ?? -1, 1.5, accuracy: 0.001)
+        XCTAssertEqual(chain3.segments.map(\.id), [seg1ID, seg2ID, seg3ID])
     }
 
     func test45MinuteContinuationWindowEligibilityAndFallbackToNewChain() {
@@ -61,7 +52,6 @@ final class RollingRamblePolicyTests: XCTestCase {
         // 44 minutes after lastUpdatedAt (t0 + 10) -> eligible!
         let withinWindow = t0.addingTimeInterval(10 + 44 * 60)
         XCTAssertTrue(policy.canContinue(first.chain, at: withinWindow))
-        XCTAssertEqual(policy.remainingContinuationWindow(for: first.chain, at: withinWindow), 60, accuracy: 0.001)
 
         let continued = policy.continueOrStart(
             existing: first.chain,
@@ -121,6 +111,6 @@ final class RollingRamblePolicyTests: XCTestCase {
         XCTAssertEqual(corrected.combinedTranscript, "Call John. Then lunch.")
         XCTAssertEqual(corrected.rambleID, chain.rambleID)
         XCTAssertEqual(corrected.lastUpdatedAt, chain.lastUpdatedAt, "it can be continued for as long as before")
-        XCTAssertEqual(corrected.combinedDuration, chain.combinedDuration)
+        XCTAssertEqual(corrected.segments.map(\.duration), chain.segments.map(\.duration))
     }
 }

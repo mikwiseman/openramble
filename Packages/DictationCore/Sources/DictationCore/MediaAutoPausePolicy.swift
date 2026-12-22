@@ -62,20 +62,17 @@ public struct MediaAutoPausePolicy: Sendable, Equatable {
     public var rules: MediaAutoPauseRules
     public private(set) var didPauseMediaForCurrentSession: Bool
     public private(set) var pausedAtRoute: MediaOutputRoute?
-    public private(set) var userManuallyChangedMediaDuringSession: Bool
 
     public init(rules: MediaAutoPauseRules = MediaAutoPauseRules()) {
         self.rules = rules
         self.didPauseMediaForCurrentSession = false
         self.pausedAtRoute = nil
-        self.userManuallyChangedMediaDuringSession = false
     }
 
     public mutating func onDictationStarted(
         isMediaActivelyPlaying: Bool,
         outputRoute: MediaOutputRoute
     ) -> MediaPlaybackAction {
-        userManuallyChangedMediaDuringSession = false
         guard isMediaActivelyPlaying, rules.shouldPause(for: outputRoute) else {
             didPauseMediaForCurrentSession = false
             pausedAtRoute = nil
@@ -86,19 +83,9 @@ public struct MediaAutoPausePolicy: Sendable, Equatable {
         return .pauseMedia
     }
 
-    /// Records external playback state changes during an active dictation. If the
-    /// user manually unpauses media mid-ramble, we avoid toggling it on finish.
-    public mutating func onExternalMediaStateChanged(isNowPlaying: Bool) {
-        guard didPauseMediaForCurrentSession else { return }
-        if isNowPlaying {
-            userManuallyChangedMediaDuringSession = true
-        }
-    }
-
     public mutating func onDictationEnded(isMediaCurrentlyPlaying: Bool = false) -> MediaPlaybackAction {
         let shouldResume = didPauseMediaForCurrentSession
             && rules.resumeAfterDictation
-            && !userManuallyChangedMediaDuringSession
             && !isMediaCurrentlyPlaying
         reset()
         return shouldResume ? .resumeMedia : .none
@@ -107,6 +94,5 @@ public struct MediaAutoPausePolicy: Sendable, Equatable {
     public mutating func reset() {
         didPauseMediaForCurrentSession = false
         pausedAtRoute = nil
-        userManuallyChangedMediaDuringSession = false
     }
 }

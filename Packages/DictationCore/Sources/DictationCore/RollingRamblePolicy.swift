@@ -59,43 +59,8 @@ public struct RollingRambleChain: Codable, Sendable, Equatable, Identifiable {
         return last.createdAt.addingTimeInterval(last.duration)
     }
 
-    public var combinedDuration: TimeInterval {
-        segments.reduce(0) { $0 + $1.duration }
-    }
-
     public var combinedTranscript: String {
         RollingRamblePolicy(joinStyle: joinStyle).joinTranscripts(segments.map(\.transcript))
-    }
-
-    /// Cumulative timeline offset in seconds at the start of `segments[index]`.
-    public func segmentStartOffset(at index: Int) -> TimeInterval {
-        guard index > 0 else { return 0 }
-        let bounded = min(index, segments.count)
-        return segments.prefix(bounded).reduce(0) { $0 + $1.duration }
-    }
-
-    /// Cumulative timeline offset in seconds for a specific segment ID.
-    public func segmentStartOffset(for segmentID: UUID) -> TimeInterval? {
-        guard let index = segments.firstIndex(where: { $0.id == segmentID }) else { return nil }
-        return segmentStartOffset(at: index)
-    }
-
-    /// Resolves a combined chain timestamp back to its owning immutable clip
-    /// and local offset inside that clip.
-    public func segment(atCombinedOffset offset: TimeInterval) -> (segment: RambleSegment, localOffset: TimeInterval)? {
-        guard !segments.isEmpty else { return nil }
-        let clamped = max(0, offset)
-        var elapsed: TimeInterval = 0
-        for (idx, segment) in segments.enumerated() {
-            let segmentEnd = elapsed + segment.duration
-            let isLast = idx == segments.count - 1
-            if clamped < segmentEnd || isLast {
-                let local = min(segment.duration, max(0, clamped - elapsed))
-                return (segment, local)
-            }
-            elapsed = segmentEnd
-        }
-        return nil
     }
 
     /// This chain with `text` as its words, when the saved take has been
@@ -164,12 +129,6 @@ public struct RollingRamblePolicy: Sendable, Equatable {
         guard !chain.segments.isEmpty else { return false }
         let delta = now.timeIntervalSince(chain.lastUpdatedAt)
         return now >= chain.createdAt && delta <= continuationWindow
-    }
-
-    public func remainingContinuationWindow(for chain: RollingRambleChain, at now: Date) -> TimeInterval {
-        guard !chain.segments.isEmpty else { return 0 }
-        let elapsed = max(0, now.timeIntervalSince(chain.lastUpdatedAt))
-        return max(0, continuationWindow - elapsed)
     }
 
     public func joinTranscripts(_ parts: [String]) -> String {
