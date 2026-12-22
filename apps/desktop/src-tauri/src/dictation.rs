@@ -1144,9 +1144,21 @@ impl Dictation {
         // other application fails or Voice Lock suppresses another speaker, the
         // words stay in History so nothing is silently lost. With History off
         // `kept` is false, so the waiting panel never promises it holds them.
-        let kept = self
+        let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        let written = self
             .remember_marked(&output.text, samples, suppressed_all, &[])
-            .unwrap_or(false);
+            .or_else(|_| {
+                // On a full disk it is often the raw sound of this very take
+                // that is in the way, and with its words here it has done its
+                // work.
+                if let Some(files) = files.take() {
+                    files.remove();
+                }
+                let now = Stamp::now();
+                self.store_take(now, &output.text, samples, rate, suppressed_all, &[])
+            });
+        let refused = written.is_err();
+        let kept = written.unwrap_or(false);
         if suppressed_all {
             self.advance(Event::Inserted);
             if kept {
@@ -1154,11 +1166,14 @@ impl Dictation {
             }
             // The lock can be wrong about its own person. Nothing was typed and
             // History has nothing, so this is the only place the words are.
-            let rate = ramble_audio::ENGINE_SAMPLE_RATE;
             self.hold(Stamp::now(), &output.text, true, (samples, rate), files);
             return Outcome::VoiceLockedHeld;
         }
 
+        if refused {
+            // In the list until Ramble quits, which says so beside it.
+            self.hold(Stamp::now(), &output.text, false, (samples, rate), files);
+        }
         if !self.land(output.text, !kept, target) {
             self.advance(Event::InsertionFailed);
             return Outcome::WordsWait;
@@ -2261,6 +2276,36 @@ pub(crate) mod tests {
         let refused = dictation_keeping_history_in(blocked, &root);
         assert!(!refused.keep_wordless(Stamp::now(), &[0.25; 1_600], 16_000, &mut None));
         assert_eq!(refused.held().list().len(), 1);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The words were typed, and still the list has to show them: a person
+    /// looks for them there, and an empty place would look like a loss.
+    #[test]
+    fn words_that_a_full_disk_refuses_are_in_the_list_until_ramble_quits() {
+        let root = fresh_root("refused");
+        std::fs::create_dir_all(&root).unwrap();
+        let blocked = root.join("Blocked");
+        std::fs::write(&blocked, b"not a folder").unwrap();
+        let dictation = dictation_keeping_history_in(blocked, &root);
+        let mut files = Some(on_disk(&dictation, &[0.25; 16_000]));
+
+        dictation.process_and_deliver_recognized(
+            "Ship it Friday.".into(),
+            vec![],
+            true,
+            VoiceRoute::Conditioned,
+            &[0.25; 16_000],
+            None,
+            false,
+            None,
+            &mut files,
+        );
+
+        assert!(files.is_none(), "the raw sound makes room");
+        let list = dictation.held().list();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].text, "Ship it Friday.");
         let _ = std::fs::remove_dir_all(&root);
     }
 
