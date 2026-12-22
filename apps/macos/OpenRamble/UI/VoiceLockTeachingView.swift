@@ -174,6 +174,7 @@ struct VoiceLockTeachingView: View {
                     .bauspiel(Bauspiel.Typography.title)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(
                     L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
@@ -183,6 +184,7 @@ struct VoiceLockTeachingView: View {
                 .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
             }
 
@@ -223,6 +225,7 @@ struct VoiceLockTeachingView: View {
                 .bauspiel(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
 
             HStack(spacing: 12) {
