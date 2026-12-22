@@ -190,8 +190,8 @@ internal fun HistoryList(
                         maxLines = 1,
                         modifier = Modifier.weight(1f).align(Alignment.CenterVertically).padding(end = 8.dp),
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
+                        itemVerticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (totalWords > 0) {
@@ -233,11 +233,11 @@ internal fun HistoryList(
                         )
                         Icon(
                             painter = painterResource(R.drawable.bs_ic_close_16),
-                            contentDescription = stringResource(R.string.action_cancel),
+                            contentDescription = stringResource(R.string.action_close),
                             tint = palette.grey,
                             modifier = Modifier
-                                .size(18.dp)
-                                .clickable { dictation.settings.dismissHistoryCoverNote() },
+                                .size(20.dp)
+                                .clickable(role = Role.Button) { dictation.settings.dismissHistoryCoverNote() },
                         )
                     }
                 }
@@ -310,9 +310,9 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
             )
             Icon(
                 painter = painterResource(R.drawable.bs_ic_close_16),
-                contentDescription = stringResource(R.string.action_cancel),
+                contentDescription = stringResource(R.string.action_close),
                 tint = palette.grey,
-                modifier = Modifier.size(20.dp).clickable(onClick = onDismiss),
+                modifier = Modifier.size(20.dp).clickable(role = Role.Button, onClick = onDismiss),
             )
         }
         Text(

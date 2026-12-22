@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
-import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeepDictations
@@ -78,12 +77,14 @@ import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.ui.components.CircleActionButton
 import com.waiwai.openramble.ui.components.FieldBlock
+import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.floatingGlass
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.components.rememberGlassAccessibility
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -415,7 +416,7 @@ private fun StagePill(text: String, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
     ) {
-        Text(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = palette.ink, maxLines = 1)
+        FittingText(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = palette.ink)
     }
 }
 
@@ -662,6 +663,7 @@ private fun Dock(
             modifier = Modifier.padding(top = 10.dp),
             style = Bauspiel.Typography.note.textStyle(),
             color = palette.secondary,
+            textAlign = TextAlign.Center,
         )
     }
 }
