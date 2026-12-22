@@ -2,7 +2,10 @@
 #
 # Builds Ramble for the browser into web/ramble/dist: a folder of plain files.
 #
-#   ./scripts/build-web.sh
+#   ./scripts/build-web.sh [HOME]
+#
+# HOME is the path of the files on their server, when the page has an address
+# of its own: ramble.is gives it out at /talk, and its files at /ramble/talk/.
 #
 # Needs Emscripten (emcc) for the engine, Rust with wasm32-unknown-unknown for
 # the text, and Node. The server that gives the folder out has to send two
@@ -52,5 +55,5 @@ wait "$relaxed"
 cargo build --quiet --release --locked --manifest-path "$ROOT/Cargo.toml" -p ramble-web --target wasm32-unknown-unknown
 cp "$ROOT/target/wasm32-unknown-unknown/release/ramble_web.wasm" "$OUT/"
 
-node "$ROOT/web/ramble/lay.mjs" "$OUT"
+node "$ROOT/web/ramble/lay.mjs" "$OUT" "${1:-}"
 du -sh "$OUT" | cut -f1 | sed 's/$/ in web\/ramble\/dist/'

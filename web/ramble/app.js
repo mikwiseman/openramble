@@ -19,13 +19,15 @@ const say = words(await language());
 document.documentElement.lang = say.language;
 document.documentElement.dir = say.direction;
 say.paint(document);
+// The site has a page in each of these languages, and the English one at its root.
+if (say.language !== "en") el("get-app").href += say.language;
 
 async function language() {
-  const { languages, right } = await (await fetch("./words/languages.json")).json();
+  const { languages, right } = await (await fetch(new URL("./words/languages.json", import.meta.url))).json();
   const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages].filter(Boolean);
   // Hebrew has an old name too, and some browsers still give it.
   const found = wanted.map((tag) => tag.toLowerCase().split("-")[0].replace(/^iw$/, "he")).find((tag) => languages.includes(tag)) ?? "en";
-  const strings = await (await fetch(`./words/${found}.json`)).json();
+  const strings = await (await fetch(new URL(`./words/${found}.json`, import.meta.url))).json();
   const locale = navigator.languages.find((tag) => tag.toLowerCase().startsWith(found)) ?? found;
   return { strings, language: found, locale, direction: right.includes(found) ? "rtl" : "ltr", languages };
 }

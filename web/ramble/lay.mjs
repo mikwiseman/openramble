@@ -1,5 +1,7 @@
-// lay.mjs OUT - lays out everything of the page but the engines: its own files,
-// the look it shares with the desktop app, and one table of words per language.
+// lay.mjs OUT [HOME] - lays out everything of the page but the engines: its own
+// files, the look it shares with the desktop app, and one table of words per
+// language. HOME is the path of the folder on its server, for a server that
+// gives the page out at another address than its files.
 //
 // The page's words are words.json, and every other string it names comes from
 // the desktop app's tables, so the same button has the same word in both.
@@ -10,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const desktop = join(here, "../../apps/desktop");
-const OWN = ["index.html", "mark.svg", "page.css", "app.js", "worker.js", "model.js", "microphone.js", "ear.js"];
+const OWN = ["mark.svg", "page.css", "app.js", "worker.js", "model.js", "microphone.js", "ear.js"];
 const SHARED = ["tokens.css", "blocks.css", "appearance.js", "field.js", "reeds.js", "l10n.mjs"];
 const FONTS = /^Onest-(Regular|Medium|OFL)\./;
 const RIGHT = ["he"];
@@ -39,10 +41,12 @@ export async function tables() {
   return all;
 }
 
-async function lay(out) {
+async function lay(out, home = "") {
   await mkdir(join(out, "words"), { recursive: true });
   await mkdir(join(out, "fonts"), { recursive: true });
   for (const name of OWN) await cp(join(here, name), join(out, name));
+  const page = await readFile(join(here, "index.html"), "utf8");
+  await writeFile(join(out, "index.html"), page.replace(/ (href|src)="(?!https:)/g, ` $1="${home}`));
   for (const name of SHARED) await cp(join(desktop, "ui", name), join(out, name));
   for (const name of await readdir(join(desktop, "ui/fonts"))) {
     if (FONTS.test(name)) await cp(join(desktop, "ui/fonts", name), join(out, "fonts", name));
@@ -52,4 +56,4 @@ async function lay(out) {
   await writeFile(join(out, "words/languages.json"), JSON.stringify({ languages: Object.keys(all), right: RIGHT }));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await lay(process.argv[2]);
+if (process.argv[1] === fileURLToPath(import.meta.url)) await lay(...process.argv.slice(2));
