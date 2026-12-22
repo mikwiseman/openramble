@@ -32,6 +32,7 @@ typedef struct {
 struct ore_gguf {
     const uint8_t * base;
     size_t          size;
+    int             borrowed;  // the bytes are the caller's, not a mapping
 #if defined(_WIN32)
     HANDLE file;
     HANDLE mapping;
@@ -187,11 +188,11 @@ void ore_gguf_close(ore_gguf * g) {
         for (uint64_t i = 0; i < g->n_kv; ++i) free((void *) g->kv[i].str_items);
     }
 #if defined(_WIN32)
-    if (g->base) UnmapViewOfFile(g->base);
+    if (g->base && !g->borrowed) UnmapViewOfFile(g->base);
     if (g->mapping) CloseHandle(g->mapping);
     if (g->file && g->file != INVALID_HANDLE_VALUE) CloseHandle(g->file);
 #else
-    if (g->base) munmap((void *) g->base, g->size);
+    if (g->base && !g->borrowed) munmap((void *) g->base, g->size);
 #endif
     free(g->kv);
     free(g->tensors);
@@ -199,15 +200,10 @@ void ore_gguf_close(ore_gguf * g) {
     free(g);
 }
 
-ore_gguf * ore_gguf_open(const char * path, const char ** err) {
-    const char * e = "out of memory";
-    ore_gguf *   g = (ore_gguf *) calloc(1, sizeof(*g));
-    if (!g) goto fail;
-    e = "cannot open or map the file";
-    if (!map_file(g, path)) goto fail;
-
-    cur_t c = { g->base, g->base + g->size, 0 };
-    e       = "not a GGUF v3 file";
+// Reads the tables of a file whose bytes `g` already has. Closes `g` on failure.
+static ore_gguf * read_tables(ore_gguf * g, const char ** err) {
+    cur_t        c = { g->base, g->base + g->size, 0 };
+    const char * e = "not a GGUF v3 file";
     const uint8_t * magic = rd_bytes(&c, 4);
     if (!magic || memcmp(magic, "GGUF", 4) != 0) goto fail;
     uint32_t version = rd_u32(&c);
@@ -293,6 +289,26 @@ fail:
     if (err) *err = e;
     ore_gguf_close(g);
     return NULL;
+}
+
+ore_gguf * ore_gguf_open(const char * path, const char ** err) {
+    ore_gguf * g = (ore_gguf *) calloc(1, sizeof(*g));
+    if (g && map_file(g, path)) return read_tables(g, err);
+    if (err) *err = g ? "cannot open or map the file" : "out of memory";
+    ore_gguf_close(g);
+    return NULL;
+}
+
+ore_gguf * ore_gguf_open_memory(const void * bytes, size_t size, const char ** err) {
+    ore_gguf * g = (ore_gguf *) calloc(1, sizeof(*g));
+    if (!g) {
+        if (err) *err = "out of memory";
+        return NULL;
+    }
+    g->base     = (const uint8_t *) bytes;
+    g->size     = size;
+    g->borrowed = 1;
+    return read_tables(g, err);
 }
 
 int ore_gguf_tensor(const ore_gguf * g, const char * name, ore_tensor * out) {

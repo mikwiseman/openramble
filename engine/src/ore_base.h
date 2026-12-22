@@ -42,6 +42,13 @@
 #define ORE_ARM64 0
 #endif
 
+// A browser: WebAssembly with its 128-bit vectors.
+#if defined(__wasm_simd128__)
+#define ORE_WASM 1
+#else
+#define ORE_WASM 0
+#endif
+
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #define ORE_IOS (TARGET_OS_IPHONE != 0)
