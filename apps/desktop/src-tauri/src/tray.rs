@@ -568,7 +568,7 @@ mod tests {
         );
         assert_eq!(
             tip("ru", TrayState::Listening, true, false),
-            "Ramble: слушаю"
+            "Ramble: слушает"
         );
         assert_eq!(
             tip("ru", TrayState::NeedsYou, false, false),
