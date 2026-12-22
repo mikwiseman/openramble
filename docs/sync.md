@@ -10,7 +10,7 @@ Your dictations, recordings and their sound are never part of it.
 2. Choose the other device in the list.
 3. Both screens show six digits. If they are the same, choose **Yes, the same** on both.
 
-After that nothing needs to be pressed. When both devices are on the same network and Ramble is running, a change on one appears on the other a few seconds later. If the two were apart, they catch up the next time they meet. When the same word was changed on both, the later change stays.
+After that nothing needs to be pressed. When both devices are on the same network and Ramble is running (on a phone: on the screen), a change on one appears on the other a few seconds later. If the two were apart, they catch up the next time they meet. When the same word was changed on both, the later change stays.
 
 **Forget** removes the device. The words it brought stay in your dictionary, and what you said on it stays counted. The other device still shows this one until you choose Forget there too, but the two no longer talk.
 
@@ -26,7 +26,7 @@ Ramble calls and answers only addresses of the local network (`10.x`, `172.16–
 
 The shared part is `core/ramble-sync`. It has no network access, no clock and no source of randomness of its own, so all of it is tested without two devices.
 
-**Finding.** Bonjour (mDNS), service `_ramble-sync._tcp`. The TXT record has `p`, the codes of the known devices, and, only while a device is being added, `n`, its name, and `k`, its kind. A code is the first 4 bytes of HMAC-SHA256 with the key of the pair over `ramble here` and the announced name.
+**Finding.** Bonjour (mDNS), service `_ramble-sync._tcp`. The TXT record has `v`, the version, `i`, the random name of this start, `p`, the codes of the known devices, and, only while a device is being added, `n`, its name, and `k`, its kind. A code is the first 4 bytes of HMAC-SHA256 with the key of the pair over `ramble here` and `i`.
 
 **Frames.** TCP. Each frame is its length, 4 bytes, most significant first, and then its content. Before the other device is known a frame has at most 2 KB, later at most 8 MB. Open frames are JSON with `t` for the kind and binary values in Base64. The transcript is SHA-256 over every open frame, each with its length in front.
 

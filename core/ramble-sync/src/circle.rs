@@ -29,6 +29,8 @@ const COMPARE_WITHIN: u64 = 180;
 pub enum Event {
     /// The app is running.
     Start,
+    /// The app is about to stop. A phone says so when the app leaves the screen.
+    Stop,
     /// The person starts adding a device, or stops.
     Adding {
         adding: bool,
@@ -158,9 +160,18 @@ pub enum Trouble {
 }
 
 struct Found {
+    /// What it goes by until it closes.
+    id: String,
+    /// Tells the devices it knows that it is here.
     hints: String,
     /// What it is called, while a person adds a device there.
     adding: Option<(String, String)>,
+}
+
+impl Found {
+    fn pair<'a>(&self, book: &'a Book) -> Option<&'a Pair> {
+        Pair::find(&book.pairs, &self.id, &self.hints)
+    }
 }
 
 struct Call {
@@ -215,7 +226,7 @@ impl Circle {
             .found
             .iter()
             .filter(|_| self.adding)
-            .filter(|(name, other)| Pair::find(&self.book.pairs, name, &other.hints).is_none())
+            .filter(|(_, other)| other.pair(&self.book).is_none())
             .filter_map(|(id, other)| {
                 let (name, kind) = other.adding.clone()?;
                 let id = id.clone();
@@ -251,6 +262,11 @@ impl Circle {
                 if !self.book.pairs.is_empty() {
                     self.look(random, to);
                 }
+            }
+            Event::Stop => {
+                self.adding = false;
+                self.problem = None;
+                self.close(to);
             }
             Event::Adding { adding } => {
                 self.adding = adding;
@@ -313,15 +329,18 @@ impl Circle {
                 to.push(Effect::Show);
             }
             Event::Found { name, text } => {
-                if self.open.as_ref().is_none_or(|mine| *mine == name) {
+                // Bonjour may give a service another name than it asked for,
+                // so what it goes by is in the text.
+                let id = text.get("i").cloned().unwrap_or_default();
+                if self.open.as_ref().is_none_or(|mine| *mine == id) {
                     return;
                 }
                 let hints = text.get("p").cloned().unwrap_or_default();
                 let kind = text.get("k").cloned().unwrap_or_default();
                 let adding = text.get("n").map(|called| (called.clone(), kind));
                 let known = self.found.get(&name);
-                let is_new = known.is_none_or(|known| known.hints != hints);
-                self.found.insert(name.clone(), Found { hints, adding });
+                let is_new = known.is_none_or(|known| (&known.id, &known.hints) != (&id, &hints));
+                self.found.insert(name.clone(), Found { id, hints, adding });
                 if is_new {
                     self.greet(&name, here, random, to);
                 }
@@ -408,7 +427,11 @@ impl Circle {
         let Some(name) = &self.open else { return };
         let pairs = &self.book.pairs;
         let hints = Pair::hints(&pairs[..pairs.len().min(MOST_PAIRS)], name);
-        let mut text = BTreeMap::from([("v".to_string(), "1".to_string()), ("p".into(), hints)]);
+        let mut text = BTreeMap::from([
+            ("v".to_string(), "1".to_string()),
+            ("i".into(), name.clone()),
+            ("p".into(), hints),
+        ]);
         if self.adding {
             text.insert("n".into(), self.named.0.clone());
             text.insert("k".into(), self.named.1.clone());
@@ -420,11 +443,18 @@ impl Circle {
     fn stay_or_close(&mut self, to: &mut Vec<Effect>) {
         if self.adding || !self.book.pairs.is_empty() {
             self.announce(to);
-        } else if self.open.take().is_some() {
+        } else {
+            self.close(to);
+        }
+    }
+
+    fn close(&mut self, to: &mut Vec<Effect>) {
+        if self.open.take().is_some() {
             self.found.clear();
             self.calls.clear();
             self.asking = None;
             to.push(Effect::Close);
+            to.push(Effect::Show);
         }
     }
 
@@ -433,7 +463,7 @@ impl Circle {
         let Some(other) = self.found.get(name) else {
             return;
         };
-        let Some(pair) = Pair::find(&self.book.pairs, name, &other.hints).cloned() else {
+        let Some(pair) = other.pair(&self.book).cloned() else {
             return;
         };
         let me = self.me(random, to);
@@ -852,6 +882,17 @@ mod tests {
         home.tell(1, Event::Changed);
         assert_eq!(home.apps[0].written(), ["Anya", "WaiWai"]);
 
+        // A phone that leaves the screen is not here, and comes back by itself.
+        home.tell(0, Event::Stop);
+        assert!(home.apps[0].said.is_none());
+        home.apps[1].here.words.push(word("bo", "Bo"));
+        home.tell(1, Event::Changed);
+        assert_eq!(home.apps[0].written(), ["Anya", "WaiWai"]);
+        home.tell(0, Event::Start);
+        assert_eq!(home.apps[0].written(), ["Anya", "Bo", "WaiWai"]);
+        home.apps[1].here.words.pop();
+        home.tell(1, Event::Changed);
+
         // Off and on again, with what was saved. Meanwhile the other one changed.
         let saved = home.apps[0].saved.clone();
         home.apps[0].circle = Circle::new(saved, "desk", "linux");
@@ -905,7 +946,9 @@ mod tests {
         assert!(home.tell(0, Event::Closed { call: 78 }).problem.is_none());
         // The one a person waits for is another matter.
         home.tell(0, Event::Adding { adding: true });
-        let text = BTreeMap::from([("n".to_string(), "Phone".to_string())]);
+        let text = [("i", "gone"), ("n", "Phone")]
+            .map(|(key, said)| (key.to_string(), said.to_string()))
+            .into();
         let name = "gone".to_string();
         let id = name.clone();
         home.tell(0, Event::Found { name, text });
