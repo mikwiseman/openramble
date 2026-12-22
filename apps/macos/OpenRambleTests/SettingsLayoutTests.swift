@@ -95,6 +95,20 @@ final class SettingsLayoutTests: XCTestCase {
         XCTAssertGreaterThan(height(404), 60)
     }
 
+    /// A line that fitted by a hair was measured as two and drawn as one, which
+    /// left a gap under it.
+    func testALineThatJustFitsTakesNoRoomForASecond() {
+        let row = RowLayout {
+            Text(verbatim: "While you hold the key, a pause is never treated as the end.").fixedSize(horizontal: false, vertical: true)
+            Color.clear.frame(width: 54, height: 10)
+        }
+        let own = NSHostingView(rootView: row).fittingSize
+        for less in [0, 0.1, 0.2, 0.3, 0.4] {
+            let size = NSHostingController(rootView: row).sizeThatFits(in: NSSize(width: own.width - less, height: 1_000))
+            XCTAssertEqual(size.height, own.height, accuracy: 1, "\(less) narrower")
+        }
+    }
+
     /// "⌘ rechts" and "Leertaste" once hung over both edges of a cap that had
     /// given up its own width.
     func testAKeyCapKeepsRoomForItsName() {

@@ -1077,20 +1077,26 @@ struct RowLayout: Layout {
         let places = arrange(words, control, in: bounds.width)
         for (part, frame) in [(words, places.words), (control, places.control)] {
             guard let part else { continue }
-            // Two buttons told their exact width together share it in halves,
-            // and the longer one loses its end. Told nothing, each takes its own.
-            let fits = part.sizeThatFits(.unspecified).width <= frame.width + 0.5
             part.place(
                 at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                proposal: fits ? .unspecified : ProposedViewSize(frame.size)
+                proposal: Self.offer(part, frame.width)
             )
         }
+    }
+
+    /// The width a part is told, the same when it is measured and when it is
+    /// placed: a line that just fits must not leave room for a second one.
+    ///
+    /// Two buttons told their exact width together share it in halves, and the
+    /// longer one loses its end. Told nothing, each takes its own.
+    private static func offer(_ part: LayoutSubview, _ width: CGFloat) -> ProposedViewSize {
+        part.sizeThatFits(.unspecified).width <= width + 0.5 ? .unspecified : ProposedViewSize(width: width, height: nil)
     }
 
     private func arrange(
         _ words: LayoutSubview, _ control: LayoutSubview?, in width: CGFloat
     ) -> (words: CGRect, control: CGRect, height: CGFloat) {
-        func height(_ width: CGFloat) -> CGFloat { words.sizeThatFits(.init(width: width, height: nil)).height }
+        func height(_ width: CGFloat) -> CGFloat { words.sizeThatFits(Self.offer(words, width)).height }
         guard let control else {
             let tall = height(width)
             return (CGRect(x: 0, y: 0, width: width, height: tall), .zero, tall)
@@ -1108,7 +1114,7 @@ struct RowLayout: Layout {
             )
         }
         let lines = height(width)
-        let under = control.sizeThatFits(.init(width: width, height: nil))
+        let under = control.sizeThatFits(Self.offer(control, width))
         return (
             CGRect(x: 0, y: 0, width: width, height: lines),
             CGRect(x: 0, y: lines + Self.stackedSpacing, width: min(under.width, width), height: under.height),
