@@ -339,7 +339,7 @@ pub fn run() {
                 let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
-                    let _ = for_block.emit_to("main", "history-changed", ());
+                    tell_open_window(&for_block);
                     if let Some(devices) = for_block.try_state::<Arc<devices::Devices>>() {
                         devices.touched();
                     }
@@ -591,6 +591,18 @@ fn present_settings(app: &tauri::AppHandle) {
     {
         eprintln!("The settings window could not be shown: {error}");
     }
+}
+
+/// One more dictation is in History. A page that is told reads all of it, so a
+/// window that nobody sees is not told: it reads History when it is shown.
+fn tell_open_window(app: &tauri::AppHandle) {
+    let main_app = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let window = main_app.get_webview_window("main");
+        if window.is_some_and(|window| window.is_visible().unwrap_or(true)) {
+            let _ = main_app.emit_to("main", "history-changed", ());
+        }
+    });
 }
 
 /// A menu cannot say why something failed, so the window does.
