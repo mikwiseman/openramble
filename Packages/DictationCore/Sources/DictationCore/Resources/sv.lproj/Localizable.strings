@@ -546,7 +546,7 @@
 "Summary" = "Sammanfattning";
 "Decisions" = "Beslut";
 "Couldn't identify speakers: %@" = "Kunde inte identifiera talare: %@";
-"Remove saved Voiceprint" = "Ta bort sparat röstavtryck";
+"Remove saved voice" = "Ta bort den sparade rösten";
 "Name this speaker" = "Namnge talaren";
 "Remember this voice locally" = "Kom ihåg rösten lokalt";
 "Identifying speakers" = "Identifierar talare";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Visar en diskret flytande inspelningsknapp när en samtalsapp använder mikrofonen.";
 "Index transcripts in Spotlight" = "Indexera transkriptioner i Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Låter dig hitta inspelningar och dikteringar med Spotlight, bara på den här Macen. Om du stänger av detta rensas Spotlight direkt.";
-"Couldn't copy for agent." = "Kunde inte kopiera för agent.";
+"Couldn't copy for AI agent." = "Kunde inte kopiera för AI-agent.";
 
 "Active" = "Aktiv";
 "Previous" = "Tidigare";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Verifierar %@";
 "%@ update failed" = "Uppdateringen till %@ misslyckades";
 "Update to %@…" = "Uppdatera till %@…";
-"Updating Voice · %@" = "Uppdaterar talmodellen · %@";
-"Finishing Voice update" = "Slutför uppdateringen av talmodellen";
+"Updating speech model · %@" = "Uppdaterar talmodellen · %@";
+"Finishing speech model update" = "Slutför uppdateringen av talmodellen";
 "Retry %@ update" = "Försök uppdatera till %@ igen";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Hämtar %@ MB i bakgrunden medan den nuvarande modellen fortsätter att fungera. Byter automatiskt när den är verifierad och tar sedan bort den gamla kopian.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Hämtar cirka %@ MB i bakgrunden. Dikteringen fungerar under tiden.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Kommandoradsverktyg";
 "Connect" = "Anslut";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopierad. %@ blockerar inklistring. Klistra in med ⌘V.";
-"Copy for agent" = "Kopiera för agent";
+"Copy for AI agent" = "Kopiera för AI-agent";
 "Copy prompt" = "Kopiera prompt";
 "Copy summary" = "Kopiera sammanfattning";
 "Copy transcript" = "Kopiera transkription";

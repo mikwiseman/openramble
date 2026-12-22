@@ -546,7 +546,7 @@
 "Summary" = "Kokkuvõte";
 "Decisions" = "Otsused";
 "Couldn't identify speakers: %@" = "Kõnelejaid ei õnnestunud tuvastada: %@";
-"Remove saved Voiceprint" = "Eemalda salvestatud hääljälg";
+"Remove saved voice" = "Eemalda salvestatud hääl";
 "Name this speaker" = "Kõneleja nimi";
 "Remember this voice locally" = "Jäta see hääl seadmesse meelde";
 "Identifying speakers" = "Tuvastan kõnelejaid";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Pakub vaikset hõljuvat salvestusnuppu, kui kõnerakendus kasutab mikrofoni.";
 "Index transcripts in Spotlight" = "Indekseeri ärakirjad Spotlightis";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Võimaldab leida salvestisi ja dikteerimisi macOS-i Spotlighti kaudu, ainult selles Macis. Väljalülitamine tühjendab Spotlighti kohe.";
-"Couldn't copy for agent." = "Agendile kopeerimine nurjus.";
+"Couldn't copy for AI agent." = "TI-agendile kopeerimine nurjus.";
 
 "Active" = "Aktiivne";
 "Previous" = "Eelmine";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Kontrollin: %@";
 "%@ update failed" = "Värskendamine nurjus: %@";
 "Update to %@…" = "Värskenda: %@…";
-"Updating Voice · %@" = "Kõnemudeli värskendamine · %@";
-"Finishing Voice update" = "Kõnemudeli värskendamise lõpetamine";
+"Updating speech model · %@" = "Kõnemudeli värskendamine · %@";
+"Finishing speech model update" = "Kõnemudeli värskendamise lõpetamine";
 "Retry %@ update" = "Proovi uuesti värskendada: %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Laadib taustal alla %@ MB, praegune mudel töötab samal ajal edasi. Pärast kontrolli lülitub automaatselt ümber ja eemaldab vana koopia.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Laadib taustal alla umbes %@ MB. Dikteerimine töötab samal ajal edasi.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Käsurea tööriist";
 "Connect" = "Ühenda";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopeeritud. %@ blokeerib kleepimist. Kleepimiseks vajutage ⌘V.";
-"Copy for agent" = "Kopeeri agendile";
+"Copy for AI agent" = "Kopeeri TI-agendile";
 "Copy prompt" = "Kopeeri päring";
 "Copy summary" = "Kopeeri kokkuvõte";
 "Copy transcript" = "Kopeeri ärakiri";

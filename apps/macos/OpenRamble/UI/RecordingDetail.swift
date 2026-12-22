@@ -100,7 +100,7 @@ struct RecordingDetail: View {
                         .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
                     }
                     Button { state.copyForAgent(recording.id) } label: {
-                        MenuLabel(L10n.tr("Copy for agent"), symbol: "terminal")
+                        MenuLabel(L10n.tr("Copy for AI agent"), symbol: "terminal")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
                     if let text = state.transcriptMarkdown(recording.id), !text.isEmpty {

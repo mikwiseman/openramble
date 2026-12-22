@@ -546,7 +546,7 @@
 "Summary" = "Sažetak";
 "Decisions" = "Odluke";
 "Couldn't identify speakers: %@" = "Nije moguće prepoznati govornike: %@";
-"Remove saved Voiceprint" = "Ukloni spremljeni otisak glasa";
+"Remove saved voice" = "Ukloni spremljeni glas";
 "Name this speaker" = "Imenujte ovog govornika";
 "Remember this voice locally" = "Zapamti ovaj glas lokalno";
 "Identifying speakers" = "Prepoznavanje govornika";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Prikazuje diskretan plutajući gumb „Snimi” kad aplikacija za pozive koristi mikrofon.";
 "Index transcripts in Spotlight" = "Indeksiraj transkripte u Spotlightu";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Omogućuje pretraživanje snimaka i diktata u Spotlightu, samo na ovom Macu. Isključivanjem se podaci odmah uklanjaju iz Spotlighta.";
-"Couldn't copy for agent." = "Nije moguće kopirati za agenta.";
+"Couldn't copy for AI agent." = "Nije moguće kopirati za AI agenta.";
 
 "Active" = "Aktivan";
 "Previous" = "Prethodni";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Provjera: %@";
 "%@ update failed" = "Ažuriranje na %@ nije uspjelo";
 "Update to %@…" = "Ažuriraj na %@…";
-"Updating Voice · %@" = "Ažuriranje govornog modela · %@";
-"Finishing Voice update" = "Dovršavanje ažuriranja govornog modela";
+"Updating speech model · %@" = "Ažuriranje govornog modela · %@";
+"Finishing speech model update" = "Dovršavanje ažuriranja govornog modela";
 "Retry %@ update" = "Ponovi ažuriranje na %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Preuzima %@ MB u pozadini dok trenutačni model i dalje radi. Nakon provjere automatski se prebacuje i uklanja staru kopiju.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Preuzima oko %@ MB u pozadini. Diktat u međuvremenu radi.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Alat za naredbeni redak";
 "Connect" = "Poveži";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopirano. %@ blokira lijepljenje. Pritisnite ⌘V.";
-"Copy for agent" = "Kopiraj za agenta";
+"Copy for AI agent" = "Kopiraj za AI agenta";
 "Copy prompt" = "Kopiraj upit";
 "Copy summary" = "Kopiraj sažetak";
 "Copy transcript" = "Kopiraj transkript";

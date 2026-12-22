@@ -546,7 +546,7 @@
 "Summary" = "Kopsavilkums";
 "Decisions" = "Lēmumi";
 "Couldn't identify speakers: %@" = "Neizdevās noteikt runātājus: %@";
-"Remove saved Voiceprint" = "Noņemt saglabāto balss nospiedumu";
+"Remove saved voice" = "Noņemt saglabāto balsi";
 "Name this speaker" = "Runātāja vārds";
 "Remember this voice locally" = "Atcerēties šo balsi lokāli";
 "Identifying speakers" = "Nosaku runātājus";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Kad zvanu lietotne izmanto mikrofonu, piedāvā neuzkrītošu peldošu pogu „Ierakstīt”.";
 "Index transcripts in Spotlight" = "Indeksēt atšifrējumus Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Ļauj atrast ierakstus un diktātus ar macOS Spotlight tikai šajā Mac. Ja to izslēdz, Spotlight indekss uzreiz tiek notīrīts.";
-"Couldn't copy for agent." = "Neizdevās nokopēt aģentam.";
+"Couldn't copy for AI agent." = "Neizdevās nokopēt MI aģentam.";
 
 "Active" = "Aktīvais";
 "Previous" = "Iepriekšējais";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Pārbauda %@";
 "%@ update failed" = "Neizdevās atjaunināt uz %@";
 "Update to %@…" = "Atjaunināt uz %@…";
-"Updating Voice · %@" = "Atjaunina runas modeli · %@";
-"Finishing Voice update" = "Pabeidz runas modeļa atjaunināšanu";
+"Updating speech model · %@" = "Atjaunina runas modeli · %@";
+"Finishing speech model update" = "Pabeidz runas modeļa atjaunināšanu";
 "Retry %@ update" = "Atkārtot atjaunināšanu uz %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Fonā lejupielādē %@ MB, kamēr pašreizējais modelis turpina darboties. Pēc pārbaudes pārslēdzas automātiski un izdzēš veco kopiju.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Fonā lejupielādē aptuveni %@ MB. Diktēšana pa to laiku darbojas.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Komandrindas rīks";
 "Connect" = "Savienot";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nokopēts. %@ bloķē ielīmēšanu. Nospiediet ⌘V.";
-"Copy for agent" = "Kopēt aģentam";
+"Copy for AI agent" = "Kopēt MI aģentam";
 "Copy prompt" = "Kopēt uzvedni";
 "Copy summary" = "Kopēt kopsavilkumu";
 "Copy transcript" = "Kopēt atšifrējumu";

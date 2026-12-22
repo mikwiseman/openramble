@@ -546,7 +546,7 @@
 "Summary" = "Santrauka";
 "Decisions" = "Sprendimai";
 "Couldn't identify speakers: %@" = "Nepavyko atpažinti kalbėtojų: %@";
-"Remove saved Voiceprint" = "Pašalinti išsaugotą balso atspaudą";
+"Remove saved voice" = "Pašalinti išsaugotą balsą";
 "Name this speaker" = "Kalbėtojo vardas";
 "Remember this voice locally" = "Įsiminti šį balsą šiame įrenginyje";
 "Identifying speakers" = "Atpažįstami kalbėtojai";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Kai skambučių programa naudoja mikrofoną, pasiūlo neįkyrų plaukiojantį mygtuką „Įrašyti“.";
 "Index transcripts in Spotlight" = "Indeksuoti transkripcijas Spotlight paieškoje";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Leidžia rasti įrašus ir diktavimus per macOS Spotlight, tik šiame Mac kompiuteryje. Išjungus Spotlight indeksas iškart išvalomas.";
-"Couldn't copy for agent." = "Nepavyko nukopijuoti agentui.";
+"Couldn't copy for AI agent." = "Nepavyko nukopijuoti DI agentui.";
 
 "Active" = "Aktyvus";
 "Previous" = "Ankstesnis";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Tikrinama: %@";
 "%@ update failed" = "Nepavyko atnaujinti į %@";
 "Update to %@…" = "Atnaujinti į %@…";
-"Updating Voice · %@" = "Atnaujinamas kalbos modelis · %@";
-"Finishing Voice update" = "Baigiamas kalbos modelio atnaujinimas";
+"Updating speech model · %@" = "Atnaujinamas kalbos modelis · %@";
+"Finishing speech model update" = "Baigiamas kalbos modelio atnaujinimas";
 "Retry %@ update" = "Kartoti atnaujinimą į %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Fone atsisiunčia %@ MB, kol dabartinis modelis toliau veikia. Patikrinus persijungia automatiškai ir pašalina seną kopiją.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Fone atsisiunčia apie %@ MB. Diktavimas tuo metu veikia.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Komandų eilutės įrankis";
 "Connect" = "Prijungti";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nukopijuota. %@ blokuoja įklijavimą. Spauskite ⌘V.";
-"Copy for agent" = "Kopijuoti agentui";
+"Copy for AI agent" = "Kopijuoti DI agentui";
 "Copy prompt" = "Kopijuoti užklausą";
 "Copy summary" = "Kopijuoti santrauką";
 "Copy transcript" = "Kopijuoti transkripciją";

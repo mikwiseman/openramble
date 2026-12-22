@@ -546,7 +546,7 @@
 "Summary" = "Сводка";
 "Decisions" = "Решения";
 "Couldn't identify speakers: %@" = "Не удалось различить голоса: %@";
-"Remove saved Voiceprint" = "Удалить сохранённый голос";
+"Remove saved voice" = "Удалить сохранённый голос";
 "Name this speaker" = "Имя собеседника";
 "Remember this voice locally" = "Запомнить голос локально";
 "Identifying speakers" = "Различаю голоса";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Показывает аккуратную кнопку записи, когда приложение для звонков использует микрофон.";
 "Index transcripts in Spotlight" = "Индексировать расшифровки в Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Позволяет искать записи и диктовки через Spotlight только на этом Mac. Отключение сразу очищает индекс.";
-"Couldn't copy for agent." = "Не удалось скопировать для агента.";
+"Couldn't copy for AI agent." = "Не удалось скопировать для ИИ-агента.";
 
 "Active" = "Активна";
 "Previous" = "Прежняя";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Проверка %@";
 "%@ update failed" = "Не удалось обновить %@";
 "Update to %@…" = "Обновить до %@…";
-"Updating Voice · %@" = "Обновление речевой модели · %@";
-"Finishing Voice update" = "Завершение обновления речевой модели";
+"Updating speech model · %@" = "Обновление речевой модели · %@";
+"Finishing speech model update" = "Завершение обновления речевой модели";
 "Retry %@ update" = "Повторить обновление %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Загрузится в фоне (%@ МБ), пока текущая модель продолжает работать. После проверки переключится сама и удалит прежнюю копию.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Загрузит около %@ МБ в фоне. Диктовка продолжит работать.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Инструмент командной строки";
 "Connect" = "Подключить";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Скопировано. %@ блокирует вставку. Нажмите ⌘V.";
-"Copy for agent" = "Скопировать для агента";
+"Copy for AI agent" = "Скопировать для ИИ-агента";
 "Copy prompt" = "Скопировать запрос";
 "Copy summary" = "Скопировать сводку";
 "Copy transcript" = "Копировать расшифровку";

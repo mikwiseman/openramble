@@ -546,7 +546,7 @@
 "Summary" = "סיכום";
 "Decisions" = "החלטות";
 "Couldn't identify speakers: %@" = "לא ניתן היה לזהות דוברים: %@";
-"Remove saved Voiceprint" = "הסרת טביעת הקול השמורה";
+"Remove saved voice" = "הסרת הקול השמור";
 "Name this speaker" = "שם הדובר";
 "Remember this voice locally" = "לזכור את הקול הזה מקומית";
 "Identifying speakers" = "מזהה דוברים";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "מציג כפתור הקלטה צף ולא מפריע כשיישום שיחות משתמש במיקרופון.";
 "Index transcripts in Spotlight" = "הוספת תמלילים לאינדקס של Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "מאפשר למצוא הקלטות והכתבות דרך Spotlight, רק ב-Mac זה. כיבוי האפשרות מנקה מיד את Spotlight.";
-"Couldn't copy for agent." = "לא ניתן היה להעתיק לסוכן AI.";
+"Couldn't copy for AI agent." = "לא ניתן היה להעתיק לסוכן AI.";
 
 "Active" = "פעיל";
 "Previous" = "קודם";
@@ -574,8 +574,8 @@
 "Verifying %@" = "בודק את %@";
 "%@ update failed" = "העדכון ל-%@ נכשל";
 "Update to %@…" = "עדכון ל-%@…";
-"Updating Voice · %@" = "מעדכן את מודל הדיבור · %@";
-"Finishing Voice update" = "מסיים את עדכון מודל הדיבור";
+"Updating speech model · %@" = "מעדכן את מודל הדיבור · %@";
+"Finishing speech model update" = "מסיים את עדכון מודל הדיבור";
 "Retry %@ update" = "ניסיון חוזר: עדכון ל-%@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "מוריד %@ מ״ב ברקע, והמודל הנוכחי ממשיך לעבוד. אחרי הבדיקה עובר אליו אוטומטית ומסיר את העותק הישן.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "מוריד כ-%@ מ״ב ברקע. בינתיים ההכתבה ממשיכה לעבוד.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "כלי שורת פקודה";
 "Connect" = "חיבור";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "הועתק. %@ חוסם הדבקה. להדבקה יש ללחוץ על ‎⌘V.";
-"Copy for agent" = "העתקה לסוכן AI";
+"Copy for AI agent" = "העתקה לסוכן AI";
 "Copy prompt" = "העתקת ההנחיה";
 "Copy summary" = "העתקת הסיכום";
 "Copy transcript" = "העתקת התמליל";

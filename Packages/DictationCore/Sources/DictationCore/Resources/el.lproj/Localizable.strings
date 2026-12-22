@@ -546,7 +546,7 @@
 "Summary" = "Σύνοψη";
 "Decisions" = "Αποφάσεις";
 "Couldn't identify speakers: %@" = "Δεν ήταν δυνατή η αναγνώριση ομιλητών: %@";
-"Remove saved Voiceprint" = "Αφαίρεση αποθηκευμένου φωνητικού αποτυπώματος";
+"Remove saved voice" = "Αφαίρεση αποθηκευμένης φωνής";
 "Name this speaker" = "Όνομα ομιλητή";
 "Remember this voice locally" = "Απομνημόνευση αυτής της φωνής τοπικά";
 "Identifying speakers" = "Αναγνωρίζω τους ομιλητές";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Εμφανίζει ένα διακριτικό αιωρούμενο κουμπί Εγγραφής όταν μια εφαρμογή κλήσεων χρησιμοποιεί το μικρόφωνο.";
 "Index transcripts in Spotlight" = "Ευρετηρίαση απομαγνητοφωνήσεων στο Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Σας επιτρέπει να βρίσκετε εγγραφές και υπαγορεύσεις από το Spotlight του macOS, μόνο σε αυτό το Mac. Η απενεργοποίηση τις αφαιρεί αμέσως από το Spotlight.";
-"Couldn't copy for agent." = "Δεν ήταν δυνατή η αντιγραφή για πράκτορα ΤΝ.";
+"Couldn't copy for AI agent." = "Δεν ήταν δυνατή η αντιγραφή για πράκτορα ΤΝ.";
 
 "Active" = "Ενεργό";
 "Previous" = "Προηγούμενο";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Επαλήθευση του %@";
 "%@ update failed" = "Η ενημέρωση του %@ απέτυχε";
 "Update to %@…" = "Ενημέρωση σε %@…";
-"Updating Voice · %@" = "Ενημέρωση μοντέλου ομιλίας · %@";
-"Finishing Voice update" = "Ολοκλήρωση ενημέρωσης του μοντέλου ομιλίας";
+"Updating speech model · %@" = "Ενημέρωση μοντέλου ομιλίας · %@";
+"Finishing speech model update" = "Ολοκλήρωση ενημέρωσης του μοντέλου ομιλίας";
 "Retry %@ update" = "Νέα δοκιμή ενημέρωσης: %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Λήψη %@ MB στο παρασκήνιο, ενώ το τρέχον μοντέλο συνεχίζει να λειτουργεί. Μετά την επαλήθευση γίνεται αυτόματα η αλλαγή και αφαιρείται το παλιό αντίγραφο.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Λήψη περίπου %@ MB στο παρασκήνιο. Η υπαγόρευση συνεχίζει να λειτουργεί στο μεταξύ.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Εργαλείο γραμμής εντολών";
 "Connect" = "Σύνδεση";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Αντιγράφηκε. Το %@ αποκλείει την επικόλληση. Πατήστε ⌘V για επικόλληση.";
-"Copy for agent" = "Αντιγραφή για πράκτορα ΤΝ";
+"Copy for AI agent" = "Αντιγραφή για πράκτορα ΤΝ";
 "Copy prompt" = "Αντιγραφή οδηγίας";
 "Copy summary" = "Αντιγραφή σύνοψης";
 "Copy transcript" = "Αντιγραφή απομαγνητοφώνησης";

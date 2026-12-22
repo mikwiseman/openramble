@@ -546,7 +546,7 @@
 "Summary" = "Összefoglaló";
 "Decisions" = "Döntések";
 "Couldn't identify speakers: %@" = "Nem sikerült azonosítani a beszélőket: %@";
-"Remove saved Voiceprint" = "Mentett hanglenyomat eltávolítása";
+"Remove saved voice" = "Mentett hang eltávolítása";
 "Name this speaker" = "Beszélő elnevezése";
 "Remember this voice locally" = "Hang megjegyzése ezen a Macen";
 "Identifying speakers" = "Beszélők azonosítása";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Egy diszkrét, lebegő Felvétel gombot kínál fel, amikor egy hívásalkalmazás használja a mikrofont.";
 "Index transcripts in Spotlight" = "Átiratok indexelése a Spotlightban";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "A felvételek és diktálások a Spotlightban is kereshetők, csak ezen a Macen. Kikapcsoláskor azonnal törlődnek a Spotlightból.";
-"Couldn't copy for agent." = "Nem sikerült másolni az MI-ügynöknek.";
+"Couldn't copy for AI agent." = "Nem sikerült másolni az MI-ügynöknek.";
 
 "Active" = "Aktív";
 "Previous" = "Előző";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Ellenőrzés: %@";
 "%@ update failed" = "Sikertelen frissítés: %@";
 "Update to %@…" = "Frissítés erre: %@…";
-"Updating Voice · %@" = "Beszédmodell frissítése · %@";
-"Finishing Voice update" = "Beszédmodell frissítésének befejezése";
+"Updating speech model · %@" = "Beszédmodell frissítése · %@";
+"Finishing speech model update" = "Beszédmodell frissítésének befejezése";
 "Retry %@ update" = "Frissítés újra: %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "%@ MB-ot tölt le a háttérben, miközben a jelenlegi modell tovább működik. Ellenőrzés után automatikusan átvált, majd törli a régi példányt.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le a háttérben. A diktálás közben is működik.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Parancssori eszköz";
 "Connect" = "Csatlakoztatás";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kimásolva. %@ blokkolja a beillesztést. Beillesztés: ⌘V.";
-"Copy for agent" = "Másolás MI-ügynöknek";
+"Copy for AI agent" = "Másolás MI-ügynöknek";
 "Copy prompt" = "Utasítás másolása";
 "Copy summary" = "Összefoglaló másolása";
 "Copy transcript" = "Átirat másolása";

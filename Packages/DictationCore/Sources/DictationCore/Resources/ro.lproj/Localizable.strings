@@ -546,7 +546,7 @@
 "Summary" = "Rezumat";
 "Decisions" = "Decizii";
 "Couldn't identify speakers: %@" = "Vorbitorii nu au putut fi identificați: %@";
-"Remove saved Voiceprint" = "Eliminați amprenta vocală salvată";
+"Remove saved voice" = "Eliminați vocea salvată";
 "Name this speaker" = "Denumiți acest vorbitor";
 "Remember this voice locally" = "Memorați această voce local";
 "Identifying speakers" = "Se identifică vorbitorii";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Afișează un buton plutitor discret „Înregistrați” când o aplicație de apeluri folosește microfonul.";
 "Index transcripts in Spotlight" = "Indexați transcrierile în Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Vă permite să găsiți înregistrări și dictări cu Spotlight din macOS, doar pe acest Mac. Dezactivarea golește imediat indexul Spotlight.";
-"Couldn't copy for agent." = "Nu s-a putut copia pentru agent.";
+"Couldn't copy for AI agent." = "Nu s-a putut copia pentru agentul IA.";
 
 "Active" = "Activ";
 "Previous" = "Anterior";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Se verifică %@";
 "%@ update failed" = "Actualizarea la %@ a eșuat";
 "Update to %@…" = "Actualizați la %@…";
-"Updating Voice · %@" = "Se actualizează modelul de vorbire · %@";
-"Finishing Voice update" = "Se finalizează actualizarea modelului de vorbire";
+"Updating speech model · %@" = "Se actualizează modelul de vorbire · %@";
+"Finishing speech model update" = "Se finalizează actualizarea modelului de vorbire";
 "Retry %@ update" = "Reîncercați actualizarea la %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Descarcă %@ MB în fundal, în timp ce modelul curent continuă să funcționeze. După verificare, trece automat la noul model și elimină copia veche.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Descarcă aproximativ %@ MB în fundal. Între timp, dictarea funcționează în continuare.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Instrument din linia de comandă";
 "Connect" = "Conectați";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiat. %@ blochează lipirea. Apăsați ⌘V pentru a lipi.";
-"Copy for agent" = "Copiați pentru agent";
+"Copy for AI agent" = "Copiați pentru un agent IA";
 "Copy prompt" = "Copiați promptul";
 "Copy summary" = "Copiați rezumatul";
 "Copy transcript" = "Copiați transcrierea";

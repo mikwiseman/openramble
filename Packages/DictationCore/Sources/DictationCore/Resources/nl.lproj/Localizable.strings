@@ -546,7 +546,7 @@
 "Summary" = "Samenvatting";
 "Decisions" = "Besluiten";
 "Couldn't identify speakers: %@" = "Kan sprekers niet herkennen: %@";
-"Remove saved Voiceprint" = "Verwijder bewaard stemprofiel";
+"Remove saved voice" = "Verwijder bewaarde stem";
 "Name this speaker" = "Geef deze spreker een naam";
 "Remember this voice locally" = "Onthoud deze stem lokaal";
 "Identifying speakers" = "Sprekers herkennen";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Toont een rustige zwevende opnameknop als een bel-app de microfoon gebruikt.";
 "Index transcripts in Spotlight" = "Indexeer transcripties in Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Hiermee vind je opnamen en dictaten via Spotlight, alleen op deze Mac. Als je dit uitzet, worden ze meteen uit Spotlight verwijderd.";
-"Couldn't copy for agent." = "Kan niet kopiëren voor AI-agent.";
+"Couldn't copy for AI agent." = "Kan niet kopiëren voor AI-agent.";
 
 "Active" = "Actief";
 "Previous" = "Vorige";
@@ -574,8 +574,8 @@
 "Verifying %@" = "%@ controleren";
 "%@ update failed" = "Update naar %@ mislukt";
 "Update to %@…" = "Werk bij naar %@…";
-"Updating Voice · %@" = "Spraakmodel bijwerken · %@";
-"Finishing Voice update" = "Update van spraakmodel afronden";
+"Updating speech model · %@" = "Spraakmodel bijwerken · %@";
+"Finishing speech model update" = "Update van spraakmodel afronden";
 "Retry %@ update" = "Probeer update naar %@ opnieuw";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Downloadt %@ MB op de achtergrond terwijl je huidige model blijft werken. Schakelt na controle vanzelf over en verwijdert dan de oude kopie.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Downloadt ongeveer %@ MB op de achtergrond. Dicteren blijft intussen werken.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Opdrachtregeltool";
 "Connect" = "Koppel";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Gekopieerd. %@ blokkeert plakken. Druk op ⌘V om te plakken.";
-"Copy for agent" = "Kopieer voor AI-agent";
+"Copy for AI agent" = "Kopieer voor AI-agent";
 "Copy prompt" = "Kopieer prompt";
 "Copy summary" = "Kopieer samenvatting";
 "Copy transcript" = "Kopieer transcriptie";

@@ -546,7 +546,7 @@
 "Summary" = "Yhteenveto";
 "Decisions" = "Päätökset";
 "Couldn't identify speakers: %@" = "Puhujia ei voitu tunnistaa: %@";
-"Remove saved Voiceprint" = "Poista tallennettu äänitunniste";
+"Remove saved voice" = "Poista tallennettu ääni";
 "Name this speaker" = "Nimeä puhuja";
 "Remember this voice locally" = "Muista tämä ääni tällä Macilla";
 "Identifying speakers" = "Tunnistetaan puhujia";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Näyttää huomaamattoman kelluvan Tallenna-painikkeen, kun puheluappi käyttää mikrofonia.";
 "Index transcripts in Spotlight" = "Näytä tekstimuunnokset Spotlightissa";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Voit etsiä tallenteita ja saneluja macOS:n Spotlightilla, vain tällä Macilla. Kun tämä laitetaan pois päältä, Spotlight tyhjennetään heti.";
-"Couldn't copy for agent." = "Agentille kopioiminen epäonnistui.";
+"Couldn't copy for AI agent." = "Tekoälyagentille kopioiminen epäonnistui.";
 
 "Active" = "Käytössä";
 "Previous" = "Edellinen";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Tarkistetaan: %@";
 "%@ update failed" = "Päivitys epäonnistui: %@";
 "Update to %@…" = "Päivitä: %@…";
-"Updating Voice · %@" = "Puhemallin päivitys · %@";
-"Finishing Voice update" = "Viimeistellään puhemallin päivitystä";
+"Updating speech model · %@" = "Puhemallin päivitys · %@";
+"Finishing speech model update" = "Viimeistellään puhemallin päivitystä";
 "Retry %@ update" = "Yritä päivitystä uudelleen: %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Lataa taustalla %@ Mt, kun nykyinen malli toimii edelleen. Vaihtuu automaattisesti tarkistuksen jälkeen ja poistaa vanhan kopion.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Lataa taustalla noin %@ Mt. Sanelu toimii sillä välin.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Komentorivityökalu";
 "Connect" = "Yhdistä";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopioitu. %@ estää sijoittamisen. Sijoita painamalla ⌘V.";
-"Copy for agent" = "Kopioi agentille";
+"Copy for AI agent" = "Kopioi tekoälyagentille";
 "Copy prompt" = "Kopioi kehote";
 "Copy summary" = "Kopioi yhteenveto";
 "Copy transcript" = "Kopioi tekstimuunnos";

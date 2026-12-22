@@ -546,7 +546,7 @@
 "Summary" = "Zusammenfassung";
 "Decisions" = "Entscheidungen";
 "Couldn't identify speakers: %@" = "Sprecher konnten nicht erkannt werden: %@";
-"Remove saved Voiceprint" = "Gesichertes Stimmprofil entfernen";
+"Remove saved voice" = "Gesicherte Stimme entfernen";
 "Name this speaker" = "Sprecher benennen";
 "Remember this voice locally" = "Diese Stimme lokal merken";
 "Identifying speakers" = "Sprecher werden erkannt";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Zeigt eine dezente schwebende Aufnahmetaste, wenn eine Anruf-App das Mikrofon nutzt.";
 "Index transcripts in Spotlight" = "Transkripte in Spotlight indexieren";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Damit findest du Aufnahmen und Diktate über Spotlight, nur auf diesem Mac. Beim Ausschalten wird der Spotlight-Index sofort geleert.";
-"Couldn't copy for agent." = "Kopieren für den KI-Agenten fehlgeschlagen.";
+"Couldn't copy for AI agent." = "Kopieren für den KI-Agenten fehlgeschlagen.";
 
 "Active" = "Aktiv";
 "Previous" = "Vorherige";
@@ -574,8 +574,8 @@
 "Verifying %@" = "%@ wird geprüft";
 "%@ update failed" = "Update auf %@ fehlgeschlagen";
 "Update to %@…" = "Auf %@ aktualisieren …";
-"Updating Voice · %@" = "Sprachmodell wird aktualisiert · %@";
-"Finishing Voice update" = "Update des Sprachmodells wird abgeschlossen";
+"Updating speech model · %@" = "Sprachmodell wird aktualisiert · %@";
+"Finishing speech model update" = "Update des Sprachmodells wird abgeschlossen";
 "Retry %@ update" = "Update auf %@ erneut versuchen";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Lädt %@ MB im Hintergrund herunter, während dein aktuelles Modell weiterarbeitet. Wechselt nach der Prüfung automatisch und entfernt dann die alte Kopie.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Lädt etwa %@ MB im Hintergrund herunter. Diktieren funktioniert währenddessen weiter.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Befehlszeilentool";
 "Connect" = "Verbinden";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopiert. %@ blockiert das Einsetzen. Drücke ⌘V zum Einsetzen.";
-"Copy for agent" = "Für KI-Agent kopieren";
+"Copy for AI agent" = "Für KI-Agent kopieren";
 "Copy prompt" = "Prompt kopieren";
 "Copy summary" = "Zusammenfassung kopieren";
 "Copy transcript" = "Transkript kopieren";

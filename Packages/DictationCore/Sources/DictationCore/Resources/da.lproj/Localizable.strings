@@ -546,7 +546,7 @@
 "Summary" = "Resumé";
 "Decisions" = "Beslutninger";
 "Couldn't identify speakers: %@" = "Talerne kunne ikke identificeres: %@";
-"Remove saved Voiceprint" = "Fjern gemt stemmeaftryk";
+"Remove saved voice" = "Fjern den gemte stemme";
 "Name this speaker" = "Navngiv taleren";
 "Remember this voice locally" = "Husk stemmen lokalt";
 "Identifying speakers" = "Identificerer talere";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Viser en diskret, svævende Optag-knap, når en opkaldsapp bruger mikrofonen.";
 "Index transcripts in Spotlight" = "Indekser transskriptioner i Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Lader dig finde optagelser og dikteringer med Spotlight, men kun på denne Mac. Slår du det fra, ryddes Spotlight med det samme.";
-"Couldn't copy for agent." = "Kunne ikke kopiere til agent.";
+"Couldn't copy for AI agent." = "Kunne ikke kopiere til AI-agent.";
 
 "Active" = "Aktiv";
 "Previous" = "Tidligere";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Kontrollerer %@";
 "%@ update failed" = "Opdatering til %@ mislykkedes";
 "Update to %@…" = "Opdater til %@…";
-"Updating Voice · %@" = "Opdaterer talemodellen · %@";
-"Finishing Voice update" = "Afslutter opdateringen af talemodellen";
+"Updating speech model · %@" = "Opdaterer talemodellen · %@";
+"Finishing speech model update" = "Afslutter opdateringen af talemodellen";
 "Retry %@ update" = "Prøv opdatering til %@ igen";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Henter %@ MB i baggrunden, mens din nuværende model fortsat virker. Skifter automatisk, når den er kontrolleret, og fjerner derefter den gamle kopi.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Henter ca. %@ MB i baggrunden. Diktering virker imens.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Kommandolinjeværktøj";
 "Connect" = "Forbind";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V.";
-"Copy for agent" = "Kopier til agent";
+"Copy for AI agent" = "Kopier til AI-agent";
 "Copy prompt" = "Kopier prompt";
 "Copy summary" = "Kopier resumé";
 "Copy transcript" = "Kopier transskription";

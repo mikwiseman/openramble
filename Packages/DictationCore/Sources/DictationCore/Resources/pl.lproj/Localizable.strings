@@ -546,7 +546,7 @@
 "Summary" = "Podsumowanie";
 "Decisions" = "Decyzje";
 "Couldn't identify speakers: %@" = "Nie udało się rozróżnić mówców: %@";
-"Remove saved Voiceprint" = "Usuń zapisany odcisk głosu";
+"Remove saved voice" = "Usuń zapisany głos";
 "Name this speaker" = "Nazwij tego mówcę";
 "Remember this voice locally" = "Zapamiętaj ten głos lokalnie";
 "Identifying speakers" = "Rozróżnianie mówców";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Pokazuje dyskretny, pływający przycisk Nagraj, gdy aplikacja do rozmów używa mikrofonu.";
 "Index transcripts in Spotlight" = "Indeksuj transkrypcje w Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Pozwala znajdować nagrania i dyktowania w Spotlight – tylko na tym Macu. Wyłączenie od razu usuwa je ze Spotlight.";
-"Couldn't copy for agent." = "Nie udało się skopiować dla agenta.";
+"Couldn't copy for AI agent." = "Nie udało się skopiować dla agenta AI.";
 
 "Active" = "Aktywny";
 "Previous" = "Poprzedni";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Weryfikowanie: %@";
 "%@ update failed" = "Uaktualnienie do %@ nie powiodło się";
 "Update to %@…" = "Uaktualnij do %@…";
-"Updating Voice · %@" = "Uaktualnianie modelu mowy · %@";
-"Finishing Voice update" = "Kończenie uaktualniania modelu mowy";
+"Updating speech model · %@" = "Uaktualnianie modelu mowy · %@";
+"Finishing speech model update" = "Kończenie uaktualniania modelu mowy";
 "Retry %@ update" = "Ponów uaktualnienie do %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Pobiera %@ MB w tle, a obecny model nadal działa. Po weryfikacji przełącza się automatycznie i usuwa starą kopię.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Pobiera około %@ MB w tle. W tym czasie dyktowanie nadal działa.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Narzędzie wiersza poleceń";
 "Connect" = "Połącz";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Skopiowano. %@ blokuje wklejanie. Naciśnij ⌘V.";
-"Copy for agent" = "Kopiuj dla agenta";
+"Copy for AI agent" = "Kopiuj dla agenta AI";
 "Copy prompt" = "Kopiuj prompt";
 "Copy summary" = "Kopiuj podsumowanie";
 "Copy transcript" = "Kopiuj transkrypcję";

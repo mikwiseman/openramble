@@ -546,7 +546,7 @@
 "Summary" = "Shrnutí";
 "Decisions" = "Rozhodnutí";
 "Couldn't identify speakers: %@" = "Mluvčí se nepodařilo rozlišit: %@";
-"Remove saved Voiceprint" = "Odstranit uložený hlasový otisk";
+"Remove saved voice" = "Odstranit uložený hlas";
 "Name this speaker" = "Pojmenovat mluvčího";
 "Remember this voice locally" = "Zapamatovat si tento hlas na tomto Macu";
 "Identifying speakers" = "Rozlišuji mluvčí";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Když aplikace pro hovory používá mikrofon, nabídne nenápadné plovoucí tlačítko Nahrát.";
 "Index transcripts in Spotlight" = "Indexovat přepisy ve Spotlightu";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Umožní najít nahrávky a diktování přes Spotlight, jen na tomto Macu. Po vypnutí se ze Spotlightu hned vymažou.";
-"Couldn't copy for agent." = "Pro agenta se nepodařilo zkopírovat.";
+"Couldn't copy for AI agent." = "Pro AI agenta se nepodařilo zkopírovat.";
 
 "Active" = "Aktivní";
 "Previous" = "Předchozí";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Ověřování: %@";
 "%@ update failed" = "Aktualizace na %@ se nezdařila";
 "Update to %@…" = "Aktualizovat na %@…";
-"Updating Voice · %@" = "Aktualizace řečového modelu · %@";
-"Finishing Voice update" = "Dokončování aktualizace řečového modelu";
+"Updating speech model · %@" = "Aktualizace řečového modelu · %@";
+"Finishing speech model update" = "Dokončování aktualizace řečového modelu";
 "Retry %@ update" = "Zopakovat aktualizaci na %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Na pozadí stáhne %@ MB, zatímco současný model dál funguje. Po ověření se automaticky přepne a starou kopii odstraní.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Na pozadí stáhne asi %@ MB. Diktování mezitím dál funguje.";
@@ -737,7 +737,7 @@
 "Command-line tool" = "Nástroj příkazového řádku";
 "Connect" = "Propojit";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Zkopírováno. %@ blokuje vkládání. Stiskněte ⌘V.";
-"Copy for agent" = "Zkopírovat pro agenta";
+"Copy for AI agent" = "Zkopírovat pro AI agenta";
 "Copy prompt" = "Zkopírovat zadání";
 "Copy summary" = "Zkopírovat shrnutí";
 "Copy transcript" = "Zkopírovat přepis";
