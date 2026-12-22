@@ -55,8 +55,9 @@ body[data-stage="stopped"] #failed button { display: none; }
 
 /* While the microphone is open and while it writes, the field is the whole page. */
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; scale: var(--toward) 1; pointer-events: none; color: CanvasText; }
-/* In a low window the reeds are lower too, so that none grows behind the words. */
-#meadow { top: auto; height: min(42vh, 420px, max(96px, 100vh - 340px)); transition: opacity 0.5s; }
+/* In a low window the reeds are lower too, so that the words have room above them. */
+body { --reeds: min(42vh, 420px, max(96px, 100vh - 430px)); }
+#meadow { top: auto; height: var(--reeds); transition: opacity 0.5s; }
 body.busy #meadow, body.written #meadow { opacity: 0; }
 body.busy main { visibility: hidden; }
 /* The words come back at once, and the last reeds do not lie down across them. */
@@ -64,10 +65,14 @@ body:not(.busy) #field { opacity: 0; transition: opacity 0.12s; }
 header, main, footer { position: relative; }
 
 footer { --fade: 28px; position: sticky; bottom: 0; min-height: 172px; display: grid; justify-items: center; align-content: end; gap: 12px; padding: 24px 28px 28px; pointer-events: none; }
+/* The words of an empty page stand over the reeds, in every language: the
+   highest one takes four fifths of its canvas. */
+body:not(.written) footer { min-height: max(172px, var(--reeds) * 0.84); }
 /* Words that run under the button are gone before they reach it. */
 body.written:not(.busy) footer { background: linear-gradient(transparent, var(--page) var(--fade)); }
 /* Without the button it is a line of its own, under the words of an earlier visit. */
-footer:has(#record[hidden]) { position: static; min-height: 0; background: none !important; }
+footer:has(#record[hidden]) { position: static; background: none !important; }
+body.written footer:has(#record[hidden]) { min-height: 0; }
 footer > * { pointer-events: auto; }
 #record {
   width: 80px; height: 80px; display: grid; place-items: center; border-radius: 50%; padding: 0; cursor: pointer;
@@ -111,4 +116,5 @@ body.over::after {
 @media (max-height: 600px) {
   main { align-content: start; padding-block: 8px 0; }
   footer { --fade: 12px; min-height: 0; padding-block: 12px; }
+  body:not(.written) footer { min-height: calc(var(--reeds) * 0.84); }
 }

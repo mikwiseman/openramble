@@ -40,9 +40,12 @@ const said = (length) => text.decode(taken(length));
 
 const sums = { more: (part) => (give(part), desk.ramble_sum_more()), sum: () => said(desk.ramble_sum()) };
 
+/** Waits for a file of the page, but not for ever: a server may never answer. */
+const come = (file) => Promise.race([file, new Promise((_, gone) => setTimeout(gone, 60_000, new Error("a file of the page did not come")))]);
+
 /** The text and the sums: 2 MB that come when they are first needed. */
 function openDesk() {
-  opened ??= WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url))).then(
+  opened ??= come(WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url)))).then(
     ({ instance }) => { desk = instance.exports; },
     (error) => {
       opened = null;
@@ -61,14 +64,16 @@ async function room(size) {
     // Its threads are held by the page's policy too: see `work` in app.js. They
     // bring the program with them: the engine would wait for a thread whose
     // file did not come.
-    const [{ default: start }, source] = await Promise.all([
+    const [{ default: start }, source] = await come(Promise.all([
       import(new URL(`./${program}.js`, import.meta.url).href),
-      fetch(new URL(`./${program}.js`, import.meta.url)),
-    ]);
-    if (!source.ok) throw new Error(`the server answered ${source.status}`);
-    const thread = new Blob([await source.arrayBuffer()], { type: "text/javascript" });
+      fetch(new URL(`./${program}.js`, import.meta.url)).then((answer) => {
+        if (!answer.ok) throw new Error(`the server answered ${answer.status}`);
+        return answer.arrayBuffer();
+      }),
+    ]));
+    const thread = new Blob([source], { type: "text/javascript" });
     // A browser without 640 MB to give says so in words of its own.
-    const made = await start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) }).catch((error) => {
+    const made = await come(start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) })).catch((error) => {
       throw error instanceof RangeError || /memory/i.test(error.message) ? memory() : error;
     });
     place = made._ramble_room(size);
@@ -126,7 +131,10 @@ const jobs = {
   },
 };
 
-/** Ends the threads and lets the engine's memory go: the page is being left, and waits for `left`. */
+/**
+ * Ends the threads and lets the engine's memory go: the page is being left. The
+ * desk does not close itself: Chromium then keeps an engine now and again.
+ */
 function leave({ left }) {
   engine?.PThread.terminateAllThreads();
   engine = null;
@@ -149,3 +157,5 @@ addEventListener("message", ({ data }) => {
   else if (data.job === "shape") work(data);
   else last = last.then(() => work(data));
 });
+// The page knows by this that the file is here.
+postMessage({ what: "here" });
