@@ -57,11 +57,14 @@ const memory = () => Object.assign(new Error("out of memory"), { kind: "memory" 
 /** Starts the engine's program and its threads, once, and gives the place for the model in its memory. */
 async function room(size) {
   if (!engine) {
-    const program = new URL(RELAXED ? "./engine-relaxed.js" : "./engine.js", import.meta.url).href;
+    const program = RELAXED ? "engine-relaxed" : "engine";
     // Its threads are held by the page's policy too: see `work` in app.js. They
     // bring the program with them: the engine would wait for a thread whose
     // file did not come.
-    const [{ default: start }, source] = await Promise.all([import(program), fetch(program)]);
+    const [{ default: start }, source] = await Promise.all([
+      import(new URL(`./${program}.js`, import.meta.url).href),
+      fetch(new URL(`./${program}.js`, import.meta.url)),
+    ]);
     if (!source.ok) throw new Error(`the server answered ${source.status}`);
     const thread = new Blob([await source.arrayBuffer()], { type: "text/javascript" });
     // A browser without 640 MB to give says so in words of its own.
