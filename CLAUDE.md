@@ -116,7 +116,8 @@ the public privacy description in `README.md` if this boundary ever changes.
   which `lay.mjs` puts beside the page's. The model is the iPhone's, kept in
   the browser's private storage. `./scripts/build-web.sh` builds
   `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
-  Chromium with the real model. A server has to send COOP and COEP headers.
+  Chromium with the real model; `tests/any-browser.html` does it in whatever
+  browser opens it. A server has to send COOP and COEP headers.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   Recordings window), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and

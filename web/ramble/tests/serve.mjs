@@ -1,4 +1,5 @@
-// serve.mjs [PORT] - gives out web/ramble/dist the way a real server has to.
+// serve.mjs [PORT] - gives out web/ramble/dist the way a real server has to, and
+// any-browser.html, which prints here what it finds.
 
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -7,6 +8,7 @@ import { Transform } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
+const TESTS = fileURLToPath(new URL("./", import.meta.url));
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript",
   ".json": "application/json", ".svg": "image/svg+xml", ".wasm": "application/wasm", ".woff2": "font/woff2",
@@ -42,7 +44,12 @@ export function serve(port = 0, { voice, patience = Infinity } = {}) {
       manner.asked.push(request.headers.range ?? "all");
       return parts(voice, manner, request, answer);
     }
-    const file = join(DIST, path.endsWith("/") ? `${path}index.html` : path);
+    if (path === "/report" && request.method === "POST") {
+      request.pipe(process.stdout, { end: false });
+      return request.on("end", () => answer.writeHead(204).end(() => console.log()));
+    }
+    const own = path === "/any-browser.html" || path === "/inaugural.wav";
+    const file = join(own ? TESTS : DIST, path.endsWith("/") ? `${path}index.html` : path);
     const found = statSync(file, { throwIfNoEntry: false });
     if (!found?.isFile()) return answer.writeHead(404).end();
     answer.writeHead(200, {
