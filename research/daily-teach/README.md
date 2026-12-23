@@ -279,6 +279,11 @@ GigaAM teaches Russian, Whisper's texts are the judge there (42 takes) and since
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
 put before the command (a queue for heavy work). The file `<engine>.commit` beside the tool names what it was built from. With `"public only": true` nobody's own takes are read.
 
+**`blind.py`** lets the person judge themself, without knowing which version is which: `blind.py make FOLDER 2026-12-23 OTHER.gguf` reads their dictations from that day on that were neither
+lessons nor tests, once with the app's model and once with the other, and keeps the first 20 places where words differ, at most two from one dictation. `blind.py open FOLDER` shows them one by
+one on a page that only this Mac can open (127.0.0.1, with a secret in the address), with the sound of the place; `blind.py count FOLDER` says how often each version was chosen. Judges that are
+models can like a version because it writes as they do; the person cannot. With 20 places only a clear lead means anything: 15 of 20, when none is the same.
+
 **`cafe.py`** makes the large cafe test on the Mac from public sound: 1,029 clips of the FLEURS test (CC BY 4.0) with four other people behind the
 speaker, each once in the cafeteria and once in the restaurant of DEMAND (zenodo.org/records/1227121; its data field says CC BY 4.0, its text
 CC BY-SA 3.0). Our training scripts refuse DEMAND, and FLEURS' test part is a test for all our models. For testing only: no sound of it is shared.

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Which one did you say?</title>
+<style>
+:root { color-scheme: light dark; --ink: #111; --soft: #6b6b6b; --line: #d9d9d9; --paper: #fff; --over: #f4f4f4 }
+@media (prefers-color-scheme: dark) { :root { --ink: #f2f2f2; --soft: #a0a0a0; --line: #3a3a3a; --paper: #141414; --over: #1f1f1f } }
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 300 20px/1.45 Geologica, system-ui, sans-serif }
+main { width: min(880px, 100vw - 48px); padding: 40px 0 }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 24px }
+h1 { margin: 0; font-size: 40px; font-weight: 300; letter-spacing: -.02em }
+#where, footer { color: var(--soft); font-size: 17px }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 18px; cursor: pointer }
+button:hover { background: var(--over) }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+#play { margin: 36px 0 28px; padding: 14px 28px; border-radius: 99px; background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.text { display: grid; grid-template-columns: 40px 1fr; width: 100%; text-align: start; padding: 22px 24px; margin-bottom: 14px; font-size: 24px; color: var(--soft) }
+.text b { font-weight: 500; color: var(--ink) }
+.text kbd { font: inherit; font-size: 17px; line-height: 35px }
+.said { border-color: var(--ink) }
+.row { display: flex; gap: 12px; margin-top: 10px }
+.row button { padding: 12px 24px; border-radius: 99px }
+.row .plain { border-color: transparent; color: var(--soft) }
+footer { margin-top: 40px }
+.big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 48px 0 32px }
+.big span { display: block; font-size: 88px; line-height: 1; letter-spacing: -.03em; margin-bottom: 10px }
+</style>
+<main id="main" aria-live="polite"></main>
+<audio id="sound" preload="auto"></audio>
+<script>
+"use strict";
+const main = document.getElementById("main"), sound = document.getElementById("sound");
+let places, answers, at;
+const make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e };
+const play = () => { sound.currentTime = 0; sound.play().catch(() => {}) };
+const next = () => { for (let i = 1; i <= places.length; i++) { const k = (at + i) % places.length; if (!(k in answers)) return k } return -1 };
+
+async function say(what) {
+  const r = await fetch("answer", { method: "POST", body: JSON.stringify({ place: at, say: what }) }).catch(() => null);
+  if (!r || !r.ok) return alert("Your answer wasn’t saved. Open the comparison again, it goes on where you stopped.");
+  answers[at] = what;
+  show(next(), true);
+}
+
+function text(kind, number, [before, place, after]) {
+  const words = make("span", {}, before + " ", make("b", { textContent: place || "" }), (place ? " " : "") + after);
+  return make("button", { className: "text" + (answers[at] === kind ? " said" : ""), onclick: () => say(kind) }, make("kbd", { textContent: number }), words);
+}
+
+async function done() {
+  at = -1;
+  const n = await (await fetch("count")).json();
+  const big = (value, name) => make("div", {}, make("span", { textContent: value }), name);
+  const better = n.other > n.standard ? "Your version was right more often" : n.other < n.standard ? "The standard one was right more often" : "A draw";
+  main.replaceChildren(make("h1", { textContent: better }),
+    make("div", { className: "big" }, big(n.other, "Your version"), big(n.standard, "Standard"), big(n.same, "The same")),
+    make("p", { textContent: n.chance < 0.05 ? "That’s clear, even with so few places." : "With so few places this could still be chance." }),
+    make("footer", { textContent: "You can close this page." }));
+}
+
+function show(i, start) {
+  if (i < 0) return done();
+  at = i;
+  sound.src = "sound/" + i;
+  main.replaceChildren(
+    make("header", {}, make("h1", { textContent: "Which one did you say?" }), make("span", { id: "where", textContent: `${i + 1} of ${places.length}` })),
+    make("button", { id: "play", textContent: "Play", onclick: play }),
+    text("first", "1", places[i][0]), text("second", "2", places[i][1]),
+    make("div", { className: "row" }, make("button", { textContent: "Equally good or bad", onclick: () => say("same") }),
+      make("button", { className: "plain", textContent: "Back", disabled: i === 0, hidden: i === 0, onclick: () => show(i - 1, true) })),
+    make("footer", { textContent: "Keys: space plays, 1 and 2 choose, 3 for equal. Nothing leaves this Mac." }));
+  if (start) play();
+}
+
+addEventListener("keydown", (e) => {
+  if (at < 0 || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const act = { " ": play, 1: () => say("first"), 2: () => say("second"), 3: () => say("same") }[e.key];
+  if (act) { e.preventDefault(); act() }
+});
+
+(async () => {
+  ({ places, answers } = await (await fetch("places")).json());
+  at = -1;
+  show(next(), false);
+})();
+</script>
+</html>
