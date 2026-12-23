@@ -109,7 +109,8 @@ final class WordBook {
 
     /// The book (words and snippets) as a file the Mac's Settings can import.
     func exported() throws -> Data {
-        try DictionaryTransfer.export(entries, snippets: snippets)
+        Drawn.count("dictionary file")
+        return try DictionaryTransfer.export(entries, snippets: snippets)
     }
 
     private func commit(_ replacements: [DictionaryReplacement], snippets updatedSnippets: [VoiceSnippet]) {

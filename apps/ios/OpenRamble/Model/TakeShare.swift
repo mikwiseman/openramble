@@ -162,19 +162,27 @@ enum TakeShare {
         .union(.controlCharacters)
     private static let trailingPunctuation = CharacterSet(charactersIn: ".,;:!?-–—…'\"()[]")
 
-    private static func stem(from text: String) -> String? {
+    /// The first line's words, without what a file name cannot hold.
+    private static func openingWords(of text: Substring) -> [String] {
         guard let firstLine = text
             .split(whereSeparator: \.isNewline)
+            .lazy
             .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
             .first(where: { !$0.isEmpty }) else {
-            return nil
+            return []
         }
 
         let cleaned = String(firstLine.unicodeScalars.map { scalar in
             forbiddenFileNameChars.contains(scalar) ? Character(" ") : Character(scalar)
         })
+        return cleaned.split(whereSeparator: \.isWhitespace).map(String.init)
+    }
 
-        let words = cleaned.split(whereSeparator: \.isWhitespace).map(String.init)
+    private static func stem(from text: String) -> String? {
+        // Seven words name the file. When an eighth has begun, they are whole,
+        // and the rest of an hour's text need not be looked at.
+        var words = openingWords(of: text.prefix(1_000))
+        if words.count < 8 { words = openingWords(of: text[...]) }
         guard !words.isEmpty else { return nil }
 
         var chosen: [String] = []

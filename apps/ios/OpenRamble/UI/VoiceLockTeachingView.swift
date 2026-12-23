@@ -9,7 +9,6 @@ struct VoiceLockTeachingView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(ModelSetup.self) private var setup
     @Environment(DiarizationSetup.self) private var diarization
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let fresh: Bool
     var embeddedInOnboarding: Bool = false
     let onSkip: () -> Void
@@ -22,11 +21,13 @@ struct VoiceLockTeachingView: View {
         "When someone else speaks, leave their words where they are.",
     ]
 
+    private var state: Dictation.VoiceLockTeachingState { dictation.voiceLockTeachingState }
+
     private var enrolledSeconds: Double {
-        if case let .listening(enrolled, _, _, _, _) = dictation.voiceLockTeachingState {
+        if case let .listening(enrolled, _, _, _, _) = state {
             return enrolled
         }
-        if case .completed = dictation.voiceLockTeachingState {
+        if case .completed = state {
             return VoiceLockGate.defaultRequiredEnrolledSeconds
         }
         return fresh ? 0 : (dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0)
@@ -40,37 +41,30 @@ struct VoiceLockTeachingView: View {
         min(1, max(0, requiredSeconds > 0 ? enrolledSeconds / requiredSeconds : 0))
     }
 
-    private var level: Float {
-        if case let .listening(_, _, level, _, _) = dictation.voiceLockTeachingState {
-            return level
-        }
-        return 0
-    }
-
     private var promptIndex: Int {
-        if case let .listening(_, _, _, idx, _) = dictation.voiceLockTeachingState {
+        if case let .listening(_, _, _, idx, _) = state {
             return idx
         }
         return 0
     }
 
     private var isListening: Bool {
-        if case .listening = dictation.voiceLockTeachingState { return true }
+        if case .listening = state { return true }
         return false
     }
 
     private var isCompleted: Bool {
-        if case .completed = dictation.voiceLockTeachingState { return true }
+        if case .completed = state { return true }
         return false
     }
 
     private var isMicrophoneDenied: Bool {
-        if case .microphoneDenied = dictation.voiceLockTeachingState { return true }
+        if case .microphoneDenied = state { return true }
         return false
     }
 
     private var feedbackKey: LocalizedStringResource? {
-        switch dictation.voiceLockTeachingState {
+        switch state {
         case .microphoneDenied:
             return "The microphone is off for Ramble."
         case let .listening(_, _, _, _, feedback):
@@ -106,6 +100,7 @@ struct VoiceLockTeachingView: View {
     }
 
     var body: some View {
+        let _ = Drawn.count("lesson")
         Group {
             if embeddedInOnboarding {
                 teachingContent
@@ -153,7 +148,7 @@ struct VoiceLockTeachingView: View {
                         .typeset(Bauspiel.Typography.label)
                 } else {
                     if isListening {
-                        levelBars
+                        LevelBars()
                     } else if feedbackKey == nil {
                         Text("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
                             .typeset(Bauspiel.Typography.body)
@@ -185,8 +180,10 @@ struct VoiceLockTeachingView: View {
                     }
                     if !isListening { startControl }
                 }
-                if !dictation.activeMicrophoneDisplayName.isEmpty {
-                    Text(verbatim: dictation.activeMicrophoneDisplayName)
+                // Asked for once: the answer comes from the audio system.
+                let microphone = dictation.activeMicrophoneDisplayName
+                if !microphone.isEmpty {
+                    Text(verbatim: microphone)
                         .typeset(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }
@@ -211,7 +208,7 @@ struct VoiceLockTeachingView: View {
                 }
             }
             .buttonStyle(.ink)
-        } else if case .starting = dictation.voiceLockTeachingState {
+        } else if case .starting = state {
             ProgressView()
         } else {
             switch diarization.phase {
@@ -222,7 +219,7 @@ struct VoiceLockTeachingView: View {
                     if feedbackKey != nil { Text("Try again") } else { Text("Start") }
                 }
                 .buttonStyle(.ink)
-                if case .failed(.anotherVoice) = dictation.voiceLockTeachingState, !fresh {
+                if case .failed(.anotherVoice) = state, !fresh {
                     Button("Teach again") { dictation.startVoiceLockTeaching(fresh: true) }
                         .buttonStyle(.soft)
                 }
@@ -244,14 +241,23 @@ struct VoiceLockTeachingView: View {
             }
         }
     }
+}
 
-    private var levelBars: some View {
+/// Seven bars as high as the voice is loud. Only they are drawn with every
+/// sound, a dozen times a second.
+private struct LevelBars: View {
+    @Environment(Dictation.self) private var dictation
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let _ = Drawn.count("level bars")
+        let level = dictation.teachingLoudness
         let weights: [CGFloat] = [0.45, 0.72, 0.92, 1.0, 0.92, 0.72, 0.45]
-        return HStack(spacing: 5) {
+        HStack(spacing: 5) {
             ForEach(0..<weights.count, id: \.self) { index in
-                let height = isListening ? max(6, 6 + CGFloat(level) * 20 * weights[index]) : 6
+                let height = max(6, 6 + CGFloat(level) * 20 * weights[index])
                 Capsule()
-                    .fill(isListening ? Bauspiel.Palette.live : Bauspiel.Palette.soft3)
+                    .fill(Bauspiel.Palette.live)
                     .frame(width: 4, height: height)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: level)
             }

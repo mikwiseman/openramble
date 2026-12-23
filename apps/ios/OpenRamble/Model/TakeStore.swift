@@ -1,6 +1,7 @@
 import DictationCore
 import Foundation
 import Observation
+import os
 
 /// Every take, on this iPhone only.
 ///
@@ -12,7 +13,8 @@ import Observation
 @MainActor
 @Observable
 final class TakeStore {
-    private(set) var takes: [Take] = []
+    var takes: [Take] { list.takes }
+    private var list = SavedTakes()
     /// Told after every change to `takes`, whoever made it.
     @ObservationIgnored var onChange: (() -> Void)?
     /// The last failure to save, shown to the person rather than swallowed.
@@ -53,7 +55,7 @@ final class TakeStore {
     // MARK: - Reading
 
     func take(_ id: Take.ID) -> Take? {
-        takes.first { $0.id == id }
+        list.take(id)
     }
 
     func audioURL(for take: Take) -> URL? {
@@ -103,16 +105,29 @@ final class TakeStore {
 
     // MARK: - Writing
 
-    func insert(_ take: Take) {
-        takes.append(take)
-        takes.sort { $0.recordedAt < $1.recordedAt }
+    func insert(_ take: Take) { insert([take]) }
+
+    /// Several at once are one save, here and below.
+    func insert(_ more: [Take]) {
+        guard !more.isEmpty else { return }
+        list.insert(more)
         save()
     }
 
-    func update(_ take: Take) {
-        guard let index = takes.firstIndex(where: { $0.id == take.id }) else { return }
-        takes[index] = Self.withoutOldShape(take, was: takes[index])
-        save()
+    func update(_ take: Take) { update([take]) }
+
+    func update(_ changed: [Take]) {
+        // After a failure the same take again is a reason to save.
+        let isSaved = saveFailure == nil && !isUnread
+        var isChanged = false
+        for take in changed {
+            guard let before = list.take(take.id) else { continue }
+            let take = Self.withoutOldShape(take, was: before)
+            if isSaved, list.holds(take) { continue }
+            list.replace(take)
+            isChanged = true
+        }
+        if isChanged { save() }
     }
 
     /// A shape is made of the words as they were then. When the words change
@@ -132,24 +147,27 @@ final class TakeStore {
     /// in one save, so the addition's sound always belongs to one of them.
     func commitContinuation(_ take: Take, separating part: Take? = nil) throws {
         if isUnread { load() }
-        guard let index = takes.firstIndex(where: { $0.id == take.id }) else { throw CocoaError(.fileNoSuchFile) }
-        var updated = takes
-        updated[index] = Self.withoutOldShape(take, was: takes[index])
-        if let part {
-            updated.append(part)
-            updated.sort { $0.recordedAt < $1.recordedAt }
-        }
+        guard let before = list.take(take.id) else { throw CocoaError(.fileNoSuchFile) }
+        var updated = list
+        updated.replace(Self.withoutOldShape(take, was: before))
+        if let part { updated.insert([part]) }
         try persist(updated)
-        takes = updated
+        list = updated
         onChange?()
     }
 
-    func delete(_ id: Take.ID) {
-        guard let index = takes.firstIndex(where: { $0.id == id }) else { return }
-        let take = takes.remove(at: index)
-        removeFiles(for: take)
+    func delete(_ id: Take.ID) { delete([id]) }
+
+    func delete(_ ids: Set<Take.ID>) {
+        let gone = ids.compactMap { list.take($0) }
+        guard !gone.isEmpty else { return }
+        for take in gone { removeFiles(for: take) }
+        list.remove(ids)
         save()
-        ListSetAside.forget(id: id, audio: take.audioFileName, in: root, prefix: Self.asidePrefix)
+        guard names(in: root).contains(where: { $0.hasPrefix(Self.asidePrefix) }) else { return }
+        for take in gone {
+            ListSetAside.forget(id: take.id, audio: take.audioFileName, in: root, prefix: Self.asidePrefix)
+        }
     }
 
     /// Nothing a person said is here, not even what no list names.
@@ -166,7 +184,7 @@ final class TakeStore {
             for name in names(in: folder) { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
         }
         removeAside()
-        takes = []
+        list = SavedTakes()
         save()
     }
 
@@ -193,7 +211,7 @@ final class TakeStore {
         guard !expired.isEmpty else { return [] }
         let expiredIDs = Set(expired.map(\.id))
         for take in expired { removeFiles(for: take) }
-        takes.removeAll { expiredIDs.contains($0.id) }
+        list.removeEvery(expiredIDs)
         save()
         return expiredIDs
     }
@@ -247,8 +265,9 @@ final class TakeStore {
         isUnread = FileManager.default.fileExists(atPath: indexURL.path)
         guard isUnread, let data = FileManager.default.contents(atPath: indexURL.path) else { return }
         isUnread = false
+        if let read = SavedTakes.read(data) { return list.join(read.takes, json: read.json) }
         do {
-            join(try JSONDecoder.takes.decode([Take].self, from: data))
+            list.join(try JSONDecoder.takes.decode([Take].self, from: data))
         } catch {
             // A copy of an index that cannot be read is set aside before
             // anything is written over it.
@@ -257,19 +276,14 @@ final class TakeStore {
             let aside = root.appending(path: "\(Self.asidePrefix)\(Int(Date.now.timeIntervalSince1970)).json")
             isUnread = (try? FileManager.default.copyItem(at: indexURL, to: aside)) == nil
             if !isUnread {
-                join((try? JSONDecoder.takes.decode([Readable].self, from: data))?.compactMap(\.take) ?? [])
+                list.join((try? JSONDecoder.takes.decode([Readable].self, from: data))?.compactMap(\.take) ?? [])
                 let sounds = unnamedSounds()
                 found.formUnion(sounds.map(\.id))
-                join(sounds)
-                try? persist(takes)
+                list.join(sounds)
+                try? persist(list)
             }
             saveFailure = String(localized: "The list of dictations could not be read and was set aside.")
         }
-    }
-
-    private func join(_ listed: [Take]) {
-        let here = Set(takes.map(\.id))
-        takes = (takes + listed.filter { !here.contains($0.id) }).sorted { $0.recordedAt < $1.recordedAt }
     }
 
     /// One take of a damaged list, if that one can be read.
@@ -294,10 +308,10 @@ final class TakeStore {
         }
     }
 
-    private func persist(_ updated: [Take]) throws {
+    private func persist(_ updated: SavedTakes) throws {
         // A list that could not be read is not an empty one: never write over it.
         guard !isUnread else { throw CocoaError(.fileReadNoPermission) }
-        let data = try JSONEncoder.takes.encode(updated)
+        let data = try updated.file()
         try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         saveFailure = nil
     }
@@ -305,11 +319,182 @@ final class TakeStore {
     private func save() {
         if isUnread { load() }
         do {
-            try persist(takes)
+            try persist(list)
         } catch {
             saveFailure = String(localized: "Your dictations could not be saved: \(error.localizedDescription)")
         }
         onChange?()
+    }
+}
+
+/// The takes in memory, and each one's JSON as it is in the file.
+///
+/// Only a take that changed is encoded again. The others go back letter for
+/// letter, with whatever a newer version wrote there. The takes, their JSON
+/// and their places change together, and nothing outside can change one alone.
+@MainActor
+private struct SavedTakes {
+    private(set) var takes: [Take] = []
+    /// `nil` for a take that cannot be encoded.
+    private var json: [Data?] = []
+    /// Where each id is. A file can name one twice, and then the first counts.
+    private var places: [Take.ID: Int] = [:]
+
+    func take(_ id: Take.ID) -> Take? {
+        places[id].map { takes[$0] }
+    }
+
+    /// Whether this take is here already, letter for letter: Swift calls texts
+    /// equal that are written with different letters.
+    func holds(_ take: Take) -> Bool {
+        guard let place = places[take.id], takes[place] == take else { return false }
+        return json[place] == Self.encode(take)
+    }
+
+    mutating func replace(_ take: Take) {
+        guard let place = places[take.id] else { return }
+        takes[place] = take
+        json[place] = Self.encode(take)
+    }
+
+    mutating func insert(_ more: [Take]) {
+        add(more, json: more.map { Self.encode($0) })
+    }
+
+    /// What was in the file joins what is here, which is newer.
+    mutating func join(_ listed: [Take], json: [Data]? = nil) {
+        let new = listed.indices.filter { places[listed[$0].id] == nil }
+        add(new.map { listed[$0] }, json: new.map { json?[$0] ?? Self.encode(listed[$0]) })
+    }
+
+    /// The first take with each of these ids.
+    mutating func remove(_ ids: Set<Take.ID>) {
+        let gone = Set(ids.compactMap { places[$0] })
+        keep(takes.indices.filter { !gone.contains($0) })
+    }
+
+    mutating func removeEvery(_ ids: Set<Take.ID>) {
+        keep(takes.indices.filter { !ids.contains(takes[$0].id) })
+    }
+
+    /// Oldest first, and those of the same moment as they came.
+    private mutating func add(_ more: [Take], json new: [Data?]) {
+        let before = takes.count
+        takes += more
+        json += new
+        if takes.indices.dropFirst().contains(where: { takes[$0].recordedAt < takes[$0 - 1].recordedAt }) {
+            keep(takes.indices.sorted { takes[$0].recordedAt < takes[$1].recordedAt })
+        } else {
+            for place in before..<takes.count where places[takes[place].id] == nil { places[takes[place].id] = place }
+        }
+    }
+
+    /// What was at these places, in this order, and nothing else.
+    private mutating func keep(_ order: [Int]) {
+        takes = order.map { takes[$0] }
+        json = order.map { json[$0] }
+        places = Dictionary(zip(takes.map(\.id), takes.indices), uniquingKeysWith: { first, _ in first })
+    }
+
+    // MARK: The file
+
+    /// Byte for byte what encoding the whole array gives.
+    func file() throws -> Data {
+        var file = Data(capacity: json.reduce(2) { $0 + ($1?.count ?? 0) + 1 })
+        file.append(UInt8(ascii: "["))
+        for place in json.indices {
+            if place > 0 { file.append(UInt8(ascii: ",")) }
+            // One that could not be encoded is tried again, to say why.
+            file.append(try json[place] ?? JSONEncoder.takes.encode(takes[place]))
+        }
+        file.append(UInt8(ascii: "]"))
+        return file
+    }
+
+    private static func encode(_ take: Take) -> Data? {
+        Drawn.count("take encoded")
+        return try? JSONEncoder.takes.encode(take)
+    }
+
+    /// The takes of a file, read on several cores at once, and the JSON of
+    /// each. `nil` if anything at all is not as expected: then the file is
+    /// read as one, which also knows what to do with a damaged one.
+    nonisolated static func read(_ file: Data) -> (takes: [Take], json: [Data])? {
+        guard let parts = parts(of: file) else { return nil }
+        let size = 64
+        let count = (parts.count + size - 1) / size
+        let read = OSAllocatedUnfairLock(initialState: [[Take]](repeating: [], count: count))
+        DispatchQueue.concurrentPerform(iterations: count) { index in
+            let mine = parts[index * size..<min((index + 1) * size, parts.count)]
+            guard let first = mine.first, let last = mine.last else { return }
+            let list = Data("[".utf8) + file[first.lowerBound..<last.upperBound] + Data("]".utf8)
+            guard let takes = try? JSONDecoder.takes.decode([Take].self, from: list) else { return }
+            read.withLock { $0[index] = takes }
+        }
+        let takes = read.withLock { $0 }.flatMap { $0 }
+        return takes.count == parts.count ? (takes, parts.map { file[$0] }) : nil
+    }
+
+    /// Where each object of a JSON array begins and ends, or `nil` if it is
+    /// not a plain array of objects. Whether they are good JSON is for the
+    /// decoder to say.
+    nonisolated private static func parts(of file: Data) -> [Range<Data.Index>]? {
+        file.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) -> [Range<Data.Index>]? in
+            var parts: [Range<Data.Index>] = []
+            var at = 0
+            func next() -> UInt8? {
+                while at < bytes.count {
+                    let byte = bytes[at]
+                    at += 1
+                    switch byte {
+                    case 0x20, 0x09, 0x0A, 0x0D: continue
+                    default: return byte
+                    }
+                }
+                return nil
+            }
+            guard next() == UInt8(ascii: "[") else { return nil }
+            var byte = next()
+            if byte == UInt8(ascii: "]") { return next() == nil ? [] : nil }
+            while byte == UInt8(ascii: "{") {
+                let start = at - 1
+                var depth = 1
+                while depth > 0 {
+                    guard at < bytes.count, depth < 100 else { return nil }
+                    let byte = bytes[at]
+                    at += 1
+                    switch byte {
+                    case UInt8(ascii: "\""):
+                        guard let end = endOfText(in: bytes, from: at) else { return nil }
+                        at = end
+                    case UInt8(ascii: "{"), UInt8(ascii: "["): depth += 1
+                    case UInt8(ascii: "}"), UInt8(ascii: "]"): depth -= 1
+                    default: break
+                    }
+                }
+                parts.append(file.startIndex + start..<file.startIndex + at)
+                byte = next()
+                if byte == UInt8(ascii: "]") { return next() == nil ? parts : nil }
+                guard byte == UInt8(ascii: ",") else { return nil }
+                byte = next()
+            }
+            return nil
+        }
+    }
+
+    /// The place after the quote that ends a text: one that no backslash, or
+    /// an even number of them, stands before.
+    nonisolated private static func endOfText(in bytes: UnsafeRawBufferPointer, from start: Int) -> Int? {
+        guard let base = bytes.baseAddress else { return nil }
+        var at = start
+        while at < bytes.count, let quote = memchr(base + at, 0x22, bytes.count - at) {
+            let place = UnsafeRawPointer(quote) - base
+            var before = place
+            while before > start, bytes[before - 1] == UInt8(ascii: "\\") { before -= 1 }
+            if (place - before) % 2 == 0 { return place + 1 }
+            at = place + 1
+        }
+        return nil
     }
 }
 
