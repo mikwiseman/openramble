@@ -474,7 +474,8 @@ struct HomeView: View {
 
     private var empty: some View {
         ScrollView {
-            Text("Tap and talk.")
+            // Not while the microphone is off: the notice says what to do.
+            Text(dictation.notice == .microphoneDenied ? "" : "Tap and talk.")
                 .typeset(Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)

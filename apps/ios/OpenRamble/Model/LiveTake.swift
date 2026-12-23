@@ -10,11 +10,9 @@ import Foundation
 /// A running take is written in two ways, both only at a pause, because a cut
 /// through speech loses words (see `SpeechSegmenter`, whose rule this builds on).
 ///
-/// - **A look.** At a breath, a third of a second of quiet after speech, the
-///   audio waiting to be written is recognized so the person can read what
-///   they said. Someone who talks on without a breath is looked at every four
-///   seconds instead. A look decides nothing: the same audio is recognized
-///   again, with whatever follows it, at the next look.
+/// - **A look** (`LiveLooks`). At a breath the audio waiting to be written is
+///   recognized so the person can read what they said. A look decides nothing:
+///   the same audio is recognized again, with whatever follows it, at the next.
 /// - **A piece.** Once enough audio waits and the pause is long enough for the
 ///   Mac's own rule (`SpeechSegmenter`: 15 seconds and 0.7 of a second), the
 ///   audio up to the middle of the pause is finished. It is recognized once
@@ -26,17 +24,8 @@ import Foundation
 /// exactly as a take was before this type existed.
 struct LiveTake: Sendable, Equatable {
     struct Parameters: Sendable, Equatable {
-        /// Quiet this long after speech is a breath: time for a look.
-        var breath: Duration = .milliseconds(300)
-        /// Speech this long without a breath is looked at anyway. Such a look
-        /// may end inside a word, which the next look puts right.
-        var steady: Duration = .seconds(4)
-        /// Less audio than this is not looked at. Below about two seconds the
-        /// engine's answer is not to be trusted (`SpeechSegmenter.minimumSubmission`).
-        var shortestLook: Duration = .seconds(2)
-        /// More waiting audio than this is not looked at; it waits for the
-        /// pause that makes it a piece.
-        var longestLook: Duration = .seconds(30)
+        /// When to look: the shared rule.
+        var looks = LiveLooks.Parameters()
         /// A take with this much audio waiting and no pause to cut at stops
         /// being written as it goes.
         var longestWait: Duration = .seconds(60)
@@ -60,12 +49,7 @@ struct LiveTake: Sendable, Equatable {
     /// What counts as speech in this take: a whisper too, and a voice in the
     /// keyboard, which arrives about 25 dB quieter than in the app.
     private var voice: QuietVoice
-    /// The length of the quiet now running, in samples.
-    private var quiet = 0
-    /// Whether anything was said since the last look, or the last piece.
-    private var saidSinceLook = false
-    /// Samples heard since speech resumed after the last look, or the last piece.
-    private var sinceLook = 0
+    private var looking: LiveLooks
     private var gaveUp = false
 
     init(parameters: Parameters = Parameters(), sampleRate: Int = 16_000) {
@@ -73,6 +57,7 @@ struct LiveTake: Sendable, Equatable {
         self.sampleRate = sampleRate
         segmenter = SpeechSegmenter(parameters: parameters.pieces, sampleRate: sampleRate)
         voice = QuietVoice(ordinary: parameters.pieces.speechPeak, faintest: parameters.pieces.speechPeak / 10)
+        looking = LiveLooks(parameters: parameters.looks, sampleRate: sampleRate)
     }
 
     /// How much audio is waiting to be written.
@@ -90,7 +75,7 @@ struct LiveTake: Sendable, Equatable {
         let limit = voice.limit(hearing: peak, for: Double(count) / Double(sampleRate))
         let peak = peak * parameters.pieces.speechPeak / limit
         if let cut = segmenter.observe(peak: peak, count: count) {
-            saidSinceLook = false
+            looking.spent()
             return .keep(samples: cut)
         }
         let waiting = segmenter.pendingSampleCount
@@ -98,22 +83,9 @@ struct LiveTake: Sendable, Equatable {
             gaveUp = true
             return .giveUp
         }
-        if peak >= parameters.pieces.speechPeak {
-            // The four seconds count from the first word after a look, so a
-            // long silence does not make that word a look of its own.
-            if !saidSinceLook { sinceLook = 0 }
-            saidSinceLook = true
-            quiet = 0
-        } else {
-            quiet += count
-        }
-        sinceLook += count
-        guard looks, saidSinceLook,
-              quiet >= samples(parameters.breath) || sinceLook >= samples(parameters.steady),
-              waiting >= samples(parameters.shortestLook),
-              waiting <= samples(parameters.longestLook)
-        else { return nil }
-        saidSinceLook = false
+        guard looking.hear(
+            speech: peak >= parameters.pieces.speechPeak, count: count, waiting: waiting, allowed: looks
+        ) else { return nil }
         return .look(samples: waiting)
     }
 

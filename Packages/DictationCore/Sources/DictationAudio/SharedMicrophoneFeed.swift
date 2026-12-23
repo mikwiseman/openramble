@@ -1,4 +1,5 @@
-import AVFoundation
+// Xcode 16 does not know yet that AVAudioFormat and AVAudioConverter are Sendable.
+@preconcurrency import AVFoundation
 import CoreAudio
 import DictationCore
 import Foundation

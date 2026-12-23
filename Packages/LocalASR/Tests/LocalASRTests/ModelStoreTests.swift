@@ -144,6 +144,24 @@ final class ModelStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: encoder), fileA)
     }
 
+    func testAModelLargerThanTheDiskIsRefusedBeforeDownloading() async throws {
+        let small = makeManifest()
+        let manifest = ModelManifest(
+            modelID: small.modelID, repository: small.repository, revision: small.revision,
+            runtimeVersion: small.runtimeVersion, quantization: small.quantization, license: small.license,
+            files: [.init(path: "vocab.json", byteCount: 1 << 55, sha256: sha256(fileB))]
+        )
+        let (store, _) = makeStore(manifest: manifest, downloader: FakeDownloader(contents: ["vocab.json": fileB]))
+
+        await store.install()
+
+        guard case let .failed(.notEnoughDiskSpace(required, available)) = await store.currentState() else {
+            return XCTFail("a model that cannot fit was not refused")
+        }
+        XCTAssertGreaterThan(required, available)
+        XCTAssertGreaterThan(available, 0, "this disk has room, only not that much")
+    }
+
     func testInspectionDoesNotTouchAnotherProcessesInstallation() async throws {
         let manifest = makeManifest()
         let (gui, layout) = makeStore(manifest: manifest, downloader: FakeDownloader(

@@ -2035,7 +2035,7 @@ final class Dictation {
         do {
             stagedName = try await Self.stageImportedFile(from: file, id: takeID, into: audioFolder)
         } catch {
-            show(.message(String(localized: "That file could not be opened. \(Self.describe(error))")), for: 3.5)
+            show(.message(Self.couldNotOpen(error)), for: 3.5)
             return nil
         }
         let take = Take(id: takeID, duration: 0, state: .writing, audioFileName: stagedName, source: .file)
@@ -2147,7 +2147,7 @@ final class Dictation {
     }
 
     func reportFilePickerFailure(_ error: any Error) {
-        show(.message(String(localized: "That file could not be opened. \(Self.describe(error))")), for: 3.5)
+        show(.message(Self.couldNotOpen(error)), for: 3.5)
     }
 
     func copy(_ take: Take) {
@@ -2462,17 +2462,21 @@ final class Dictation {
     /// What writes the words of one take while it is spoken.
     private func listener(on deviceUID: String?) -> LiveWriting {
         let quiet = QuietTake()
+        // The marks the engine adds afterwards would come and go in a look.
+        let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
+            [weak self, writer] marks, samples, shouldYield in
+            // Voice Lock knows the voice as the microphone hears it.
+            var speaker: SpeakerConditioning?
+            if writer.hasSpeakerConditioning, let self {
+                speaker = await self.prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
+            }
+            return try await writer.hear(
+                quiet.raised(samples), speakerConditioning: speaker, marks: marks, shouldYield: shouldYield
+            )
+        }
         let live = LiveWriting(
-            listen: { [weak self, writer] samples, shouldYield in
-                // Voice Lock knows the voice as the microphone hears it.
-                var speaker: SpeakerConditioning?
-                if writer.hasSpeakerConditioning, let self {
-                    speaker = await self.prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
-                }
-                return try await writer.hear(
-                    quiet.raised(samples), speakerConditioning: speaker, shouldYield: shouldYield
-                )
-            },
+            listen: { try await hear(true, $0, $1) },
+            look: { try await hear(false, $0, $1) },
             polish: polish
         )
         checkLiveSpeaker(live, deviceUID: deviceUID)
@@ -2796,6 +2800,15 @@ final class Dictation {
 
     static func seconds(_ duration: Duration) -> Double {
         Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+    }
+
+    /// Why a file did not open. The system's own sentence about a file begins
+    /// with the same words as ours, so it stands alone.
+    static func couldNotOpen(_ error: any Error) -> String {
+        let why = describe(error)
+        let ns = error as NSError
+        return ns.domain == NSCocoaErrorDomain && why == ns.localizedDescription
+            ? why : String(localized: "That file could not be opened. \(why)")
     }
 
     static func describe(_ error: any Error) -> String {

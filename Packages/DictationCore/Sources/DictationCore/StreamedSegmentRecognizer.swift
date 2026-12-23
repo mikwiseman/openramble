@@ -54,6 +54,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
 
     private let transcribe: @Sendable ([Float]) async throws -> ASRResult
     private let onPartialText: (@Sendable (String) -> Void)?
+    /// Every stretch recognized while the take runs, pauses included.
+    private let onHeard: (@Sendable (_ result: ASRResult, _ samples: [Float], _ baseOffset: Int) -> Void)?
     private let lock = NSLock()
     /// The end of the chain. Each submission waits for the previous one, which
     /// is what keeps both the order and the one-at-a-time rule without a queue
@@ -81,10 +83,12 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
 
     public init(
         transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult,
-        onPartialText: (@Sendable (String) -> Void)? = nil
+        onPartialText: (@Sendable (String) -> Void)? = nil,
+        onHeard: (@Sendable (_ result: ASRResult, _ samples: [Float], _ baseOffset: Int) -> Void)? = nil
     ) {
         self.transcribe = transcribe
         self.onPartialText = onPartialText
+        self.onHeard = onHeard
     }
 
     /// Dispatch a live segmenter event (permanent commit, speculative start,
@@ -97,6 +101,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             submitSpeculative(samples, baseOffset: baseOffset)
         case .cancelSpeculative:
             cancelSpeculative()
+        case .look:
+            break  // for whoever shows the words, never for the take
         }
     }
 
@@ -145,6 +151,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                         processing: result.processingDuration,
                         usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
+                    self.onHeard?(result, samples, totalCommitted)
                 } catch {
                     self.recordFailure(error)
                 }
@@ -174,6 +181,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                 do {
                     let result = try await transcribe(samples)
                     guard !Task.isCancelled, !self.isAbandoned else { return nil }
+                    self.onHeard?(result, samples, baseOffset)
                     return result
                 } catch {
                     // Speculative aborts/failures fall back cleanly to key-up decode
