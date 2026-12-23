@@ -6,8 +6,10 @@ import DictationCore
 import SwiftUI
 import XCTest
 
-/// Keeps the size it is given, also on a screen that is smaller: AppKit would
-/// push it together there, and a click at a place on the page would miss.
+/// Stays where it is put, in the size it is given. AppKit brings a titled window
+/// onto the screen even when it is ordered to the back, and cuts it to the
+/// height of the screen. There it would lie behind the windows of whoever runs
+/// the tests, and a slow Mac would draw it again and again.
 private class SizedWindow: NSWindow {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
@@ -257,12 +259,19 @@ final class HistoryCommandTests: XCTestCase {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             NSApp.postEvent(try mouse(type, at: place, in: window), atStart: false)
         }
-        // The first click of a program is in the queue a moment later.
-        while let event = NSApp.nextEvent(
-            matching: .any, until: Date(timeIntervalSinceNow: 0.3), inMode: .default, dequeue: true
-        ) {
+        // Waits for the end of the click and not for a pause: a slow Mac draws
+        // the page for longer than any pause, and the click stayed in the queue.
+        let end = try XCTUnwrap(NSEvent.otherEvent(
+            with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, subtype: 0, data1: 0x636C_6963, data2: 0
+        ))
+        NSApp.postEvent(end, atStart: false)
+        let limit = Date(timeIntervalSinceNow: 20)
+        while let event = NSApp.nextEvent(matching: .any, until: limit, inMode: .default, dequeue: true) {
+            if event.type == end.type, event.data1 == end.data1 { return }
             NSApp.sendEvent(event)
         }
+        XCTFail("the click was not read in 20 seconds")
     }
 
     private func mouse(_ type: NSEvent.EventType, at place: NSPoint, in window: NSWindow) throws -> NSEvent {
