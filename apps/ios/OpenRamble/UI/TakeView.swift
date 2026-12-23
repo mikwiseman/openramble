@@ -29,7 +29,7 @@ struct TakeView: View {
     /// A test hands in its own, to play without a finger.
     @State var player = AudioPlayer()
     @State private var lines: [Reading.Line] = []
-    @State private var timeline: WordTimeline?
+    @State private var aligning: Task<Void, Never>?
     @State private var confirmsDelete = false
     @State private var confirmsWritingAgain = false
     @State private var confirmsDiscardContinuation = false
@@ -64,7 +64,9 @@ struct TakeView: View {
     private func page(_ take: Take) -> some View {
         let continuing = dictation.isRecordingContinuation(of: take.id)
         let writingContinuation = dictation.isWritingContinuation(of: take.id)
-        return content(take, continuing: continuing, writingContinuation: writingContinuation)
+        // Asked of the disk once, not by every button.
+        let audio = store.audioURL(for: take)
+        return content(take, audio: audio, continuing: continuing, writingContinuation: writingContinuation)
             .privacySensitive()
             .background { NeutralSurface() }
             .navigationBarTitleDisplayMode(.inline)
@@ -101,7 +103,7 @@ struct TakeView: View {
                 player.stop()
                 if editing { save() }
             }
-            .toolbar { toolbar(take, continuing: continuing) }
+            .toolbar { toolbar(take, audio: audio, continuing: continuing) }
             .toolbar(editing || continuing || writingContinuation ? .hidden : .visible, for: .bottomBar)
             .overlay(alignment: .bottom) {
                 if !continuing {
@@ -239,27 +241,9 @@ struct TakeView: View {
         confirmsWritingAgain = false
     }
 
-    @ToolbarContentBuilder private func toolbar(_ take: Take, continuing: Bool) -> some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ take: Take, audio: URL?, continuing: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            let facts = continuing ? [String(localized: "Continuing")] : details(take)
-            VStack(spacing: 0) {
-                Text(take.moment())
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                // Where the line is too long for the bar, as in Greek or
-                // German, the last facts give way whole rather than end in
-                // "…": the writing time first. VoiceOver still reads them all.
-                ViewThatFits(in: .horizontal) {
-                    ForEach((1...max(facts.count, 1)).reversed(), id: \.self) { count in
-                        Text(Array(facts.prefix(count)).dotted)
-                    }
-                }
-                .typeset(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .accessibilityLabel(facts.dotted)
-            }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
+            TakeFacts(take: take, continuing: continuing).equatable()
         }
         if take.state == .written, !continuing, take.pendingContinuation == nil {
             ToolbarItem(placement: .topBarTrailing) {
@@ -298,7 +282,7 @@ struct TakeView: View {
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }
         ToolbarItemGroup(placement: .bottomBar) {
-            if let audio = store.audioURL(for: take) {
+            if let audio {
                 Button {
                     player.toggle(audio)
                 } label: {
@@ -312,7 +296,7 @@ struct TakeView: View {
             if take.state == .written, take.hasWords, take.pendingContinuation == nil {
                 shapeMenu(for: take)
             }
-            if take.hasWords || store.audioURL(for: take) != nil {
+            if take.hasWords || audio != nil {
                 Button {
                     openShare(take)
                 } label: {
@@ -321,7 +305,7 @@ struct TakeView: View {
             }
             Menu {
                 Section {
-                    if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
+                    if audio != nil, take.state != .writing, take.pendingContinuation == nil {
                         Button {
                             confirmsWritingAgain = true
                         } label: {
@@ -336,7 +320,7 @@ struct TakeView: View {
                         }
                         .disabled(workingIntelligence)
                     }
-                    if let audio = store.audioURL(for: take), diarization.isReady, take.state == .written {
+                    if let audio, diarization.isReady, take.state == .written {
                         Button { Task { await runDiarization(audio: audio) } } label: {
                             Label { Text("Identify speakers") } icon: { Image("il-meeting") }
                         }
@@ -380,10 +364,11 @@ struct TakeView: View {
 
     @ViewBuilder private func content(
         _ take: Take,
+        audio: URL?,
         continuing: Bool,
         writingContinuation: Bool
     ) -> some View {
-        let role = WordsSize.for(text).role
+        let role = Reading.size(of: text).role
         if continuing {
             ListeningPage()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -410,7 +395,7 @@ struct TakeView: View {
                 } else {
                     VStack(spacing: 0) {
                         if take.hasFlags {
-                            momentFlagsBar(for: take)
+                            momentFlagsBar(for: take, audio: audio)
                         }
                         if let shaped = take.shapedText, !shaped.isEmpty {
                             ScrollView {
@@ -432,7 +417,7 @@ struct TakeView: View {
                                         .buttonStyle(.plain)
                                         Spacer(minLength: 0)
                                     }
-                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
+                                    ShapedText(text: shaped, role: Reading.size(of: shaped).role)
                                     foot(of: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
@@ -445,9 +430,8 @@ struct TakeView: View {
                             Reader(
                                 lines: lines,
                                 role: role,
-                                // Before the take is played every word is in full ink.
-                                spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
-                                tappable: timeline != nil && store.audioURL(for: take) != nil,
+                                player: player,
+                                hasSound: audio != nil,
                                 opensAt: foundWord,
                                 footer: { foot(of: take) }
                             ) { word in
@@ -464,7 +448,7 @@ struct TakeView: View {
                         WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
                         if let draft = dictation.drafts[take.id], !draft.isEmpty {
                             Text(draft)
-                                .typeset(WordsSize.for(draft).role)
+                                .typeset(Reading.size(of: draft).role)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
@@ -576,21 +560,16 @@ struct TakeView: View {
     }
 
     /// The flags set in Walk Mode, on the length of the take.
-    private func momentFlagsBar(for take: Take) -> some View {
+    private func momentFlagsBar(for take: Take, audio: URL?) -> some View {
         let flags = (take.momentFlags ?? []).sorted { $0.offsetSeconds < $1.offsetSeconds }
         let total = max(1, take.duration)
-        let audio = store.audioURL(for: take)
         return VStack(alignment: .leading, spacing: 8) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(Bauspiel.Palette.soft2)
                         .frame(height: 6)
-                    if let pos = player.position {
-                        Capsule()
-                            .fill(Bauspiel.Palette.ink)
-                            .frame(width: max(4, geo.size.width * CGFloat(min(1, max(0, pos / total)))), height: 6)
-                    }
+                    PlayedPart(player: player, total: total, width: geo.size.width)
                     ForEach(flags) { flag in
                         let frac = CGFloat(flag.normalizedPosition(totalDuration: total))
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -605,16 +584,10 @@ struct TakeView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    if let pos = player.position {
-                        flagChip([String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted, leads: true) {
-                            _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
-                        }
-                        .accessibilityLabel("Mark this moment")
-                        .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
-                    }
+                    FlagThisMoment(player: player) { _ = dictation.addMomentFlag(to: take.id, at: $0, label: nil) }
                     ForEach(flags) { flag in
                         let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
-                        flagChip(time, leads: false) {
+                        FlagChip(title: time, leads: false) {
                             if let audio {
                                 player.play(audio, from: flag.offsetSeconds)
                             }
@@ -628,21 +601,6 @@ struct TakeView: View {
         .padding(.horizontal, Self.margin)
         .padding(.top, 10)
         .frame(maxWidth: 680)
-    }
-
-    /// `leads` sets the flag that is planted now apart from those that are there.
-    private func flagChip(_ title: String, leads: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label { Text(verbatim: title) } icon: { Image(systemName: "flag.fill") }
-                .typeset(Bauspiel.Typography.meta)
-                .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
-                .frame(minHeight: Bauspiel.Size.target)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 
     /// Notes written by hand in an earlier version. They are read here, and
@@ -731,20 +689,29 @@ struct TakeView: View {
         store.update(edited)
     }
 
-    /// Finds when each word on the page was spoken.
+    /// Finds when each word on the page was spoken, beside the main thread:
+    /// an hour has nine thousand of them. Until that is known every word is in
+    /// ink and none can be tapped.
     private func align() {
-        lines = Reading.lines(text)
-        timeline = WordTimeline(shown: Reading.words(text), heard: store.times(for: id))
+        let shown = text
+        lines = Reading.lines(shown)
+        player.timeline = nil
+        aligning?.cancel()
+        aligning = Task { [id, folder = store.timesFolder] in
+            let found = await WordTimeline.of(shown, heardIn: folder, take: id)
+            // Changed words have a search of their own.
+            guard !Task.isCancelled, text == shown else { return }
+            player.timeline = found
+        }
     }
 
     private func openWordFix(_ wordIndex: Int, for take: Take) {
-        let tokens = WordFix.tokens(in: text)
-        guard tokens.indices.contains(wordIndex) else { return }
-        let split = WordFix.stripPunctuation(tokens[wordIndex].text)
-        let spoken = split.core.isEmpty ? tokens[wordIndex].text : split.core
+        guard let word = Reading.word(wordIndex, in: lines) else { return }
+        let split = WordFix.stripPunctuation(word)
+        let spoken = split.core.isEmpty ? word : split.core
         let duration = take.duration > 0 ? take.duration : nil
         let slice: Range<TimeInterval>
-        if let timeline {
+        if let timeline = player.timeline {
             slice = timeline.slice(of: wordIndex, duration: duration)
         } else {
             let raw = WordAudioSlice.estimateWordRange(
@@ -761,7 +728,7 @@ struct TakeView: View {
         fixingWord = WordFixSheetItem(
             wordIndex: wordIndex,
             spoken: spoken,
-            occurrenceCount: WordFix.occurrenceCount(of: spoken, in: text),
+            occurrenceCount: Reading.count(of: spoken, in: lines),
             isOrdinary: OrdinaryWords.contains(spoken, in: text),
             slice: slice
         )
@@ -834,6 +801,37 @@ struct TakeView: View {
         guard id.hasPrefix("Speaker "), let number = Int(id.dropFirst("Speaker ".count)) else { return id }
         return String(localized: "Speaker \(number)")
     }
+}
+
+/// The time of a take and the facts under it. They count its words, so they
+/// are worked out when the take changes and not with the page: a letter typed
+/// in an hour's text does not count nine thousand words.
+private struct TakeFacts: View, Equatable {
+    let take: Take
+    let continuing: Bool
+
+    var body: some View {
+        let _ = Drawn.count("facts")
+        let facts = continuing ? [String(localized: "Continuing")] : details(take)
+        VStack(spacing: 0) {
+            Text(take.moment())
+                .typeset(Bauspiel.Typography.labelCompact)
+                .foregroundStyle(Bauspiel.Palette.ink)
+            // Where the line is too long for the bar, as in Greek or
+            // German, the last facts give way whole rather than end in
+            // "…": the writing time first. VoiceOver still reads them all.
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...max(facts.count, 1)).reversed(), id: \.self) { count in
+                    Text(Array(facts.prefix(count)).dotted)
+                }
+            }
+            .typeset(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .accessibilityLabel(facts.dotted)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
 
     /// The facts under a take's time, the most telling first.
     private func details(_ take: Take) -> [String] {
@@ -853,6 +851,59 @@ struct TakeView: View {
             parts.append(String(localized: "written in \(took)"))
         }
         return parts
+    }
+}
+
+/// How far the playback is on the flags' line. A view of its own, because it
+/// is drawn twenty times a second.
+private struct PlayedPart: View {
+    let player: AudioPlayer
+    let total: TimeInterval
+    let width: CGFloat
+
+    var body: some View {
+        if let pos = player.position {
+            Capsule()
+                .fill(Bauspiel.Palette.ink)
+                .frame(width: max(4, width * CGFloat(min(1, max(0, pos / total)))), height: 6)
+        }
+    }
+}
+
+/// The flag that can be planted where the playback is, for the same reason.
+private struct FlagThisMoment: View {
+    let player: AudioPlayer
+    let plant: (TimeInterval) -> Void
+
+    var body: some View {
+        if let pos = player.position {
+            FlagChip(title: [String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted, leads: true) {
+                plant(pos)
+            }
+            .accessibilityLabel("Mark this moment")
+            .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
+        }
+    }
+}
+
+private struct FlagChip: View {
+    let title: String
+    /// Sets the flag that is planted now apart from those that are there.
+    let leads: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label { Text(verbatim: title) } icon: { Image(systemName: "flag.fill") }
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .frame(minHeight: Bauspiel.Size.target)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -876,7 +927,7 @@ private struct ContinuationWritingReader: View {
     let draft: String?
 
     var body: some View {
-        let role = WordsSize.for(TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
+        let role = Reading.size(of: TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
         let hasExisting = !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
         ScrollView {
@@ -908,54 +959,54 @@ private struct ContinuationWritingReader: View {
 
 /// A take's words, set to be read and to be heard.
 ///
-/// `spoken` is how many words the playback has reached; those are in full ink
-/// and the rest are lighter. Without playback every word is in full ink.
-private struct Reader<Footer: View>: View {
+/// The words the playback has reached are in full ink and the rest are
+/// lighter; without playback every word is in full ink. Each paragraph asks
+/// the player itself, so the page is not worked out for a spoken word.
+struct Reader<Footer: View>: View {
     let lines: [Reading.Line]
     let role: Bauspiel.Typography.Role
-    let spoken: Int?
-    let tappable: Bool
+    let player: AudioPlayer
+    let hasSound: Bool
     /// The word the page opens at, counted from zero.
     let opensAt: Int?
     @ViewBuilder let footer: () -> Footer
     let hear: (Int) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(lines) { line in
-                        if line.words.isEmpty {
-                            // The air between two paragraphs.
-                            Color.clear.frame(height: role.lineHeight * 0.75)
-                        } else {
-                            ReaderLine(line: line, inked: inked(line), tappable: tappable)
+        // A long paragraph has to know how wide its lines are.
+        GeometryReader { page in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(lines) { line in
+                            if line.words.isEmpty {
+                                // The air between two paragraphs.
+                                Color.clear.frame(height: role.lineHeight * 0.75)
+                            } else {
+                                Paragraph(
+                                    line: line, width: page.size.width - 2 * TakeView.margin,
+                                    player: player, hasSound: hasSound
+                                )
                                 .equatable()
                                 .id(line.id)
+                            }
                         }
+                        footer()
+                            .padding(.top, 16)
                     }
-                    footer()
-                        .padding(.top, 16)
+                    .typeset(role)
+                    .inItsOwnDirection(Reading.opening(of: lines))
+                    .padding(.horizontal, TakeView.margin)
+                    .padding(.top, 16)
+                    .padding(.bottom, 32)
                 }
-                .typeset(role)
-                .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
-                .padding(.horizontal, TakeView.margin)
-                .padding(.top, 16)
-                .padding(.bottom, 32)
-            }
-            .environment(\.openURL, OpenURLAction { url in
-                guard let word = ReaderLine.word(in: url) else { return .systemAction }
-                hear(word)
-                return .handled
-            })
-            .task(id: lines.isEmpty) { open(with: proxy) }
-            .onChange(of: line(holding: spoken, in: lines)) { _, current in
-                // The page follows the voice.
-                guard let current else { return }
-                withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
-                    proxy.scrollTo(current, anchor: .center)
-                }
+                .environment(\.openURL, OpenURLAction { url in
+                    guard let word = ReaderLine.word(in: url) else { return .systemAction }
+                    hear(word)
+                    return .handled
+                })
+                .task(id: lines.isEmpty) { open(with: proxy) }
+                .modifier(FollowsTheVoice(player: player, lines: lines, page: proxy))
             }
         }
     }
@@ -968,53 +1019,27 @@ private struct Reader<Footer: View>: View {
         let share = Double(opensAt - line.first) / Double(line.words.count)
         proxy.scrollTo(line.id, anchor: UnitPoint(x: 0, y: min(1, share)))
     }
-
-    /// How many of this line's words are in full ink: all of them without
-    /// playback, otherwise the ones already spoken.
-    private func inked(_ line: Reading.Line) -> Int {
-        guard let spoken else { return line.words.count }
-        return min(max(spoken - line.first, 0), line.words.count)
-    }
-
-    private func line(holding spoken: Int?, in lines: [Reading.Line]) -> Int? {
-        guard let spoken, spoken > 0 else { return nil }
-        return lines.last { !$0.words.isEmpty && $0.first < spoken }?.id
-    }
 }
 
-/// One line of a take. It draws again only when its own ink changes, so a
-/// long take costs one line a word, not the whole page.
-private struct ReaderLine: View, Equatable {
-    let line: Reading.Line
-    let inked: Int
-    let tappable: Bool
+/// The page follows the voice from line to line.
+private struct FollowsTheVoice: ViewModifier {
+    let player: AudioPlayer
+    let lines: [Reading.Line]
+    let page: ScrollViewProxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let scheme = "openramble-word"
-
-    var body: some View {
-        let _ = Drawn.count("line")
-        Text(attributed)
-            .fixedSize(horizontal: false, vertical: true)
-            // VoiceOver reads the line as a sentence, not as a list of links.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(line.words.joined(separator: " "))
-    }
-
-    private var attributed: AttributedString {
-        var result = AttributedString()
-        for (offset, word) in line.words.enumerated() {
-            var run = AttributedString(offset + 1 < line.words.count ? word + " " : word)
-            run.foregroundColor = offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.grey
-            if tappable { run.link = URL(string: "\(Self.scheme):\(line.first + offset)") }
-            result.append(run)
+    func body(content: Content) -> some View {
+        content.onChange(of: line(holding: player.spoken)) { _, current in
+            guard let current else { return }
+            withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
+                page.scrollTo(current, anchor: .center)
+            }
         }
-        return result
     }
 
-    /// The number of the word a tapped link stands for.
-    static func word(in url: URL) -> Int? {
-        guard url.scheme == scheme else { return nil }
-        return Int(url.absoluteString.dropFirst(scheme.count + 1))
+    private func line(holding spoken: Int?) -> Int? {
+        guard let spoken, spoken > 0 else { return nil }
+        return lines.last { !$0.words.isEmpty && $0.first < spoken }?.id
     }
 }
 
@@ -1028,8 +1053,14 @@ private struct ReaderLine: View, Equatable {
 final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var isPlaying = false
     /// Seconds into the recording, while it plays or is paused part-way;
-    /// `nil` before it is played and after it ends.
-    private(set) var position: TimeInterval?
+    /// `nil` before it is played and after it ends. It changes twenty times a
+    /// second: only a small view of its own may read it.
+    private(set) var position: TimeInterval? { didSet { countWords() } }
+    /// When the words on the page were spoken, once that is known.
+    var timeline: WordTimeline? { didSet { countWords() } }
+    /// How many words of the page the playback has reached: a page that shows
+    /// them is told once a word. `nil` without playback or without times.
+    private(set) var spoken: Int?
     @ObservationIgnored private var activeURL: URL?
     @ObservationIgnored private var audioPlayer: AVAudioPlayer?
     @ObservationIgnored private var mediaPlayer: AVPlayer?
@@ -1169,6 +1200,11 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
+    }
+
+    private func countWords() {
+        let now = position.flatMap { position in timeline?.spoken(by: position) }
+        if now != spoken { spoken = now }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {

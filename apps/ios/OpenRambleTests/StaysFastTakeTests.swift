@@ -1,0 +1,482 @@
+import DictationCore
+@testable import OpenRamble
+import SwiftUI
+import UIKit
+import XCTest
+
+/// What must never become slow again on the page of a dictation. An hour of
+/// speech is nine thousand words, and the page is told where the playback is
+/// twenty times a second.
+///
+/// Each test counts what is drawn or how long the main thread is held, and
+/// compares what the person sees with the simple way it was drawn before.
+@MainActor
+final class StaysFastTakeTests: XCTestCase {
+    // MARK: The clock
+
+    func testThePageIsNotWorkedOutByTheClock() throws {
+        let open = try Opened(\.hourInParagraphs) { rig, id in
+            // The bar of flags shows where the playback is.
+            _ = rig.dictation.addMomentFlag(to: id, at: 300, label: nil)
+        }
+        defer { open.close() }
+        try open.play(from: 600)
+        Drawn.startOver()
+        Stage.run(2)
+        XCTAssertLessThanOrEqual(Drawn.counts["take", default: 0], 2, "the page, in two seconds of playing")
+        // Five words are spoken in two seconds, and each draws its paragraph.
+        XCTAssertGreaterThanOrEqual(Drawn.counts["line", default: 0], 3, "the words still light up")
+        XCTAssertLessThanOrEqual(Drawn.counts["line", default: 0], 10)
+    }
+
+    /// An hour without a pause is one paragraph. It held the main thread for a
+    /// second to open and for every second it played.
+    func testALongParagraphIsNotDrawnWhole() throws {
+        let open = try Opened(\.hour)
+        defer { open.close() }
+        XCTAssertLessThan(open.firstPicture, 0.5, "seconds to the first picture")
+        try open.play(from: 600)
+        Stage.run(1)
+        let start = Stage.cpu()
+        Stage.run(2)
+        XCTAssertLessThan(Stage.cpu() - start, 0.4, "seconds, in two of playing")
+    }
+
+    func testTheWordsLightWhenTheyAreSpoken() throws {
+        let open = try Opened(\.hourInParagraphs)
+        defer { open.close() }
+        let take = try XCTUnwrap(open.rig.store.take(open.id))
+        let simple = try XCTUnwrap(WordTimeline(shown: Reading.words(take.text), heard: open.rig.store.times(for: open.id)))
+        XCTAssertNil(open.player.spoken, "every word is in ink before it is played")
+        for place in [0, 0.4, 600.1, 1_799.9, 3_599] {
+            try open.play(from: place)
+            Stage.run(0.3)
+            open.player.pause()
+            let position = try XCTUnwrap(open.player.position)
+            XCTAssertEqual(position, place, accuracy: 1)
+            XCTAssertEqual(open.player.spoken, simple.spoken(by: position))
+        }
+        open.player.stop()
+        XCTAssertNil(open.player.spoken)
+    }
+
+    // MARK: The times of the words
+
+    func testTheTimesComeLaterAndAreTheSame() throws {
+        let open = try Opened(\.hour, waits: false)
+        defer { open.close() }
+        XCTAssertNil(open.player.timeline, "the first picture does not wait for nine thousand times")
+        // Playing begins before they are there.
+        try open.play(from: 600)
+        open.waitForTimes()
+        let take = try XCTUnwrap(open.rig.store.take(open.id))
+        XCTAssertEqual(open.player.timeline, WordTimeline(
+            shown: Reading.words(take.text), heard: open.rig.store.times(for: open.id)
+        ))
+        XCTAssertEqual(try XCTUnwrap(open.player.spoken), 1_501, accuracy: 10)
+    }
+
+    /// The words are written again while the times of the old ones are still
+    /// being matched, and once more when they are there.
+    func testNewWordsNeverGetTheTimesOfOldOnes() throws {
+        let open = try Opened(\.hour, waits: false)
+        defer { open.close() }
+        for (round, count) in [7_000, 40].enumerated() {
+            var take = try XCTUnwrap(open.rig.store.take(open.id))
+            take.text = (0..<count).map { "new\(round)x\($0)" }.joined(separator: " ")
+            let heard = (0..<count).map { TimedWord(text: "new\(round)x\($0)", start: Double($0), end: Double($0) + 0.5) }
+            let expected = WordTimeline(shown: Reading.words(take.text), heard: heard)
+            open.rig.store.update(take)
+            open.rig.store.setTimes(heard, for: open.id)
+            Stage.run(until: { open.player.timeline == expected })
+            // Long enough for a search for the old words to end too.
+            Stage.run(0.5)
+            XCTAssertEqual(open.player.timeline, expected)
+        }
+    }
+
+    // MARK: Work on the whole text
+
+    func testAPressDoesNotCountTheWords() throws {
+        let open = try Opened(\.hour)
+        defer { open.close() }
+        try open.play(from: 0)
+        Drawn.startOver()
+        open.player.pause()
+        open.page.draw()
+        Stage.run(0.2)
+        XCTAssertGreaterThan(Drawn.counts["take", default: 0], 0, "the button changes")
+        XCTAssertNil(Drawn.counts["facts"], "and the nine thousand words are not counted for it")
+    }
+
+    func testTheSizeOfTheWordsIsTheSame() {
+        for piece in ["a", "ё", "e\u{301}", "👩‍👩‍👧", "🇫🇷", "ש", " ", "\r\n"] {
+            for count in [0, 1, 139, 140, 141, 599, 600, 601, 602, 5_000] {
+                let text = String(repeating: piece, count: count)
+                XCTAssertEqual(Reading.size(of: text), WordsSize.for(text), "\(piece) \(count)")
+            }
+        }
+    }
+
+    func testATappedWordAndHowOftenItIsSaid() {
+        let text = """
+        «Привет», the 7:30 train… Привет привет, ПРИВЕТ-привет! don’t Don’t (don’t) İstanbul istanbul ΟΔΟΣ οδός Οδοσ\r\n\
+        שלום, "שלום" — — ... 12 12. №12 ß SS straße STRASSE\u{2028}e\u{301}cole École école ﬁn fin 👍 👍🏽 a\u{A0}b
+
+
+          i I ı 3.5% 3.5
+        """
+        let lines = Reading.lines(text)
+        let tokens = WordFix.tokens(in: text)
+        for token in tokens {
+            XCTAssertEqual(Reading.word(token.index, in: lines), token.text)
+            let core = WordFix.stripPunctuation(token.text).core
+            for spoken in [token.text, core, core.uppercased(), " \(core) "] {
+                XCTAssertEqual(Reading.count(of: spoken, in: lines), WordFix.occurrenceCount(of: spoken, in: text), spoken)
+            }
+        }
+        XCTAssertNil(Reading.word(tokens.count, in: lines))
+        XCTAssertNil(Reading.word(-1, in: lines))
+        XCTAssertNil(Reading.word(0, in: Reading.lines(" \n ")))
+    }
+
+    func testTheNameOfASharedFileIsTheSame() {
+        let long = (0..<9_000).map { "слово\($0)" }.joined(separator: " ")
+        for text in [
+            long, "\n\n  \r\n" + long, String(repeating: "\n", count: 1_200) + "First words after much air " + long,
+            String(repeating: "x", count: 3_000) + " " + long, "one two three\n" + long, "one two three four five six seven" + String(repeating: " ", count: 2_000) + "eight",
+            String(repeating: "/ ", count: 700) + long, "...a:b*c?d \u{7}" + long, "", "   ", "שלום לכולם " + long,
+            (0..<6).map { _ in String(repeating: "w", count: 140) }.joined(separator: " ") + " " + String(repeating: "v", count: 400),
+        ] {
+            XCTAssertEqual(TakeShare.fileBaseName(text: text, recordedAt: .distantPast), Self.simpleFileName(text) ?? TakeShare.fileBaseName(text: "", recordedAt: .distantPast))
+        }
+    }
+
+    /// The name as it was made before, from the whole text.
+    private static func simpleFileName(_ text: String) -> String? {
+        let forbidden = CharacterSet(charactersIn: "/\\:*?\"<>|\r\n\t").union(.controlCharacters)
+        let marks = CharacterSet(charactersIn: ".,;:!?-–—…'\"()[]")
+        guard let line = text.split(whereSeparator: \.isNewline)
+            .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).first(where: { !$0.isEmpty }) else { return nil }
+        let cleaned = String(line.unicodeScalars.map { forbidden.contains($0) ? Character(" ") : Character($0) })
+        var chosen: [String] = []
+        var length = 0
+        for word in cleaned.split(whereSeparator: \.isWhitespace).map(String.init).prefix(7) {
+            let extra = chosen.isEmpty ? word.count : word.count + 1
+            if !chosen.isEmpty && length + extra > 48 { break }
+            chosen.append(word)
+            length += extra
+        }
+        var stem = String(chosen.joined(separator: " ").prefix(48))
+            .trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: marks)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        while stem.hasPrefix(".") { stem.removeFirst() }
+        stem = stem.trimmingCharacters(in: .whitespacesAndNewlines)
+        let solid = stem.unicodeScalars.filter { CharacterSet.letters.contains($0) || CharacterSet.decimalDigits.contains($0) }
+        return solid.count >= 2 ? stem : nil
+    }
+
+    // MARK: The look
+
+    /// Every paragraph beside the one `Text` it was, half of it spoken.
+    func testAParagraphLooksAsBefore() throws {
+        let library = try Library(count: 1, withTheHour: true)
+        defer { library.clean() }
+        for (language, words) in Self.texts {
+            let line = Reading.Line(id: 0, first: 20, words: words)
+            for (width, scale) in [(353, 3), (300, 2)] as [(CGFloat, CGFloat)] {
+                for size in [DynamicTypeSize.large, .accessibility1] {
+                    for inked in [nil, words.count / 2] {
+                        let player = AudioPlayer()
+                        if let inked { try pause(player, after: line.first + inked, in: library) }
+                        // The page runs as its first paragraph does, and this may be another.
+                        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                            let old = OldLine(line: line, inked: inked ?? words.count, tappable: inked != nil)
+                            let new = Paragraph(line: line, width: width, player: player, hasSound: true)
+                            let pictures = try [AnyView(old), AnyView(new)].map { view in
+                                let renderer = ImageRenderer(content: view
+                                    .typeset(Bauspiel.Typography.wordsSmall)
+                                    .frame(width: width, alignment: .leading)
+                                    .environment(\.layoutDirection, direction)
+                                    .environment(\.dynamicTypeSize, size))
+                                renderer.scale = scale
+                                return try XCTUnwrap(renderer.cgImage)
+                            }
+                            XCTAssertNil(
+                                Self.difference(pictures[0], pictures[1]), "\(language) \(width) \(size) \(direction) \(inked ?? -1)"
+                            )
+                        }
+                        player.stop()
+                    }
+                }
+            }
+        }
+    }
+
+    /// A player that has come so many words far and rests there.
+    private func pause(_ player: AudioPlayer, after count: Int, in library: Library) throws {
+        player.play(library.root.appending(path: "audio/\(library.hour.uuidString).wav"), from: 60)
+        player.pause()
+        XCTAssertEqual(try XCTUnwrap(player.position), 60, accuracy: 1)
+        reach(count, player)
+    }
+
+    private func reach(_ count: Int, _ player: AudioPlayer) {
+        let heard = (0..<10_000).map { TimedWord(text: "w", start: $0 < count ? 0 : 3_000, end: 3_000) }
+        player.timeline = WordTimeline(shown: heard.map(\.text), heard: heard)
+        XCTAssertEqual(player.spoken, count)
+    }
+
+    static let texts: [(String, [String])] = [
+        ("English", made("the a we it is about river forest morning because however together somewhere meeting", 260)),
+        ("Russian", made("тишина утро дорога окно письмо вопрос и в не что потому сегодня разговаривать", 260)),
+        ("Hebrew", made("שלום בית אני היום מים ספר לקרוא ערב בוקר תשובה את של על", 260)),
+        ("Greek", made("καλημέρα το σπίτι και η θάλασσα γράμμα είναι απάντηση με", 260)),
+        ("mixed", made("the Год тишина river 7:30 письмо $400 об open к and окно", 260)),
+        ("short", made("the a we it is about river forest", 90)),
+    ]
+
+    /// The same words in every run, with a full stop now and then.
+    static func made(_ vocabulary: String, _ count: Int) -> [String] {
+        var luck = Library.Luck(seed: UInt64(count))
+        let words = vocabulary.split(separator: " ").map(String.init)
+        return (0..<count).map { index in
+            words[Int(luck.next() % UInt64(words.count))] + (index % 11 == 10 ? "." : "")
+        }
+    }
+
+    static func difference(_ one: CGImage, _ other: CGImage) -> String? {
+        guard one.width == other.width, one.height == other.height else {
+            return "\(one.width)x\(one.height) and \(other.width)x\(other.height)"
+        }
+        let pixels = [one, other].map { image -> [UInt8] in
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+            bytes.withUnsafeMutableBytes { room in
+                CGContext(
+                    data: room.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                    bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            }
+            return bytes
+        }
+        guard pixels[0] != pixels[1] else { return nil }
+        let wrong = pixels[0].indices.filter { pixels[0][$0] != pixels[1][$0] }
+        let most = wrong.map { abs(Int(pixels[0][$0]) - Int(pixels[1][$0])) }.max() ?? 0
+        return "\(wrong.count) values differ, by \(most) at most, from row \((wrong.first ?? 0) / 4 / one.width) of \(one.height)"
+    }
+
+    /// The whole reader beside the one it was: opened, opened at a word a
+    /// search found, and following the voice.
+    func testTheReaderShowsTheSamePlace() throws {
+        let library = try Library(count: 1, withTheHour: true)
+        defer { library.clean() }
+        let english = Self.made("we listen and write it down before the meeting", 1_300), short = Self.texts[5].1
+        let hebrew = Self.texts[2].1 + Self.texts[2].1
+        for (name, paragraphs) in [("English", [english, short, english, short]), ("Hebrew", [hebrew, hebrew])] {
+            let lines = Reading.lines(paragraphs.map { $0.joined(separator: " ") }.joined(separator: "\n\n"))
+            let count = paragraphs.reduce(0) { $0 + $1.count }
+            for opensAt in [nil, count / 7, count / 2, count - 3] {
+                let player = AudioPlayer(), voice = Voice()
+                let old = Stage(), new = Stage()
+                func compare(_ what: String) throws {
+                    var pictures: [CGImage] = []
+                    for page in [old, new] {
+                        page.bringForward()
+                        Stage.run(1)
+                        pictures.append(try XCTUnwrap(page.picture()))
+                    }
+                    XCTAssertNil(Self.difference(pictures[0], pictures[1]), "\(name), \(what), opened at \(opensAt ?? 0)")
+                }
+                old.show(OldReader(lines: lines, voice: voice, opensAt: opensAt).scrollIndicators(.hidden))
+                new.show(
+                    Reader(
+                        lines: lines, role: Bauspiel.Typography.wordsSmall, player: player, hasSound: true, opensAt: opensAt,
+                        footer: { Text("The end") }, hear: { _ in }
+                    )
+                    .scrollIndicators(.hidden)
+                )
+                try compare("opened")
+                // The voice is far away, and the page goes to it.
+                for word in [count / 3, count - 40] {
+                    voice.spoken = word
+                    if player.position == nil { try pause(player, after: word, in: library) } else { reach(word, player) }
+                    try compare("the voice at \(word)")
+                }
+                player.stop()
+                old.close()
+                new.close()
+            }
+        }
+    }
+
+    func testAWrongWidthLeavesTheParagraphWhole() throws {
+        let words = Self.texts[0].1, line = Reading.Line(id: 0, first: 0, words: words)
+        for width in [340, 353, 370, 700] as [CGFloat] {
+            let page = Stage(), old = Stage()
+            old.show(ScrollView { OldLine(line: line, inked: words.count, tappable: false).frame(width: 353).typeset(Bauspiel.Typography.wordsSmall) }.scrollIndicators(.hidden))
+            Stage.run(0.3)
+            let before = try XCTUnwrap(old.picture())
+            page.show(ScrollView {
+                Paragraph(line: line, width: width, player: AudioPlayer(), hasSound: false).frame(width: 353).typeset(Bauspiel.Typography.wordsSmall)
+            }.scrollIndicators(.hidden))
+            Stage.run(0.3)
+            XCTAssertNil(Self.difference(before, try XCTUnwrap(page.picture())), "worked out for \(width)")
+            old.close()
+            page.close()
+        }
+    }
+
+    func testThePiecesHoldEveryWordOnce() {
+        for (language, words) in Self.texts {
+            for width in [100, 250, 353, 900] as [CGFloat] {
+                for size in [14, 17, 28, 53] as [CGFloat] {
+                    let line = Reading.Line(id: 3, first: 1_000, words: words)
+                    let set = CTFontCreateWithName("Onest-Regular" as CFString, size, nil)
+                    let pieces = Piece.cut(line, font: set, lineSpacing: 4.75, width: width, direction: .leftToRight)
+                    XCTAssertEqual(pieces.flatMap(\.words.words), words, "\(language) \(width) \(size)")
+                    var next = 1_000
+                    for piece in pieces {
+                        XCTAssertEqual(piece.words.first, next)
+                        next += piece.words.words.count
+                    }
+                    XCTAssertEqual(Set(pieces.map(\.id)).count, pieces.count)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - A page and what it was before
+
+/// A made-up hour on its own page, as in the app.
+@MainActor
+private struct Opened {
+    let library: Library
+    let rig: SpeedRig
+    let page = Stage()
+    let player = AudioPlayer()
+    let id: UUID
+    /// Seconds of the main thread.
+    let firstPicture: TimeInterval
+
+    init(_ which: KeyPath<Library, UUID>, waits: Bool = true, before: (SpeedRig, UUID) -> Void = { _, _ in }) throws {
+        library = try Library(count: 2, withTheHour: true)
+        rig = SpeedRig(store: TakeStore(root: library.root))
+        id = library[keyPath: which]
+        before(rig, id)
+        let start = Stage.cpu()
+        page.show(rig.dress(NavigationStack { TakeView(id: id, player: player) }))
+        firstPicture = Stage.cpu() - start
+        if waits { Stage.run(1) }
+    }
+
+    func waitForTimes() { Stage.run(until: { player.timeline != nil }) }
+
+    func play(from start: TimeInterval) throws {
+        player.play(try XCTUnwrap(rig.store.take(id).flatMap(rig.store.audioURL)), from: start)
+        Stage.run(until: { player.position != nil }, 5)
+        Stage.run(0.5)
+    }
+
+    func close() {
+        player.stop()
+        page.close()
+        library.clean()
+    }
+}
+
+private extension Stage {
+    func bringForward() { find(UIScrollView.self)?.window?.makeKeyAndVisible() }
+
+    /// What the window shows.
+    func picture() -> CGImage? {
+        guard let window = find(UIScrollView.self)?.window else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.opaque = true
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }.cgImage
+    }
+}
+
+@MainActor
+@Observable
+private final class Voice {
+    var spoken: Int?
+}
+
+/// The reader as it was: worked out whole for every spoken word.
+private struct OldReader: View {
+    let lines: [Reading.Line]
+    let voice: Voice
+    let opensAt: Int?
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(lines) { line in
+                        if line.words.isEmpty {
+                            Color.clear.frame(height: Bauspiel.Typography.wordsSmall.lineHeight * 0.75)
+                        } else {
+                            OldLine(line: line, inked: inked(line), tappable: true).equatable().id(line.id)
+                        }
+                    }
+                    Text("The end").padding(.top, 16)
+                }
+                .typeset(Bauspiel.Typography.wordsSmall)
+                .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
+                .padding(.horizontal, TakeView.margin)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
+            }
+            .task(id: lines.isEmpty) {
+                guard let opensAt, opensAt > 0,
+                      let line = lines.last(where: { !$0.words.isEmpty && $0.first <= opensAt }) else { return }
+                let share = Double(opensAt - line.first) / Double(line.words.count)
+                proxy.scrollTo(line.id, anchor: UnitPoint(x: 0, y: min(1, share)))
+            }
+            .onChange(of: holding) { _, current in
+                guard let current else { return }
+                withAnimation(Bauspiel.Motion.move) { proxy.scrollTo(current, anchor: .center) }
+            }
+        }
+    }
+
+    private func inked(_ line: Reading.Line) -> Int {
+        guard let spoken = voice.spoken else { return line.words.count }
+        return min(max(spoken - line.first, 0), line.words.count)
+    }
+
+    private var holding: Int? {
+        guard let spoken = voice.spoken, spoken > 0 else { return nil }
+        return lines.last { !$0.words.isEmpty && $0.first < spoken }?.id
+    }
+}
+
+/// A paragraph as it was drawn before: one `Text`, a run and a link a word.
+private struct OldLine: View, Equatable {
+    let line: Reading.Line
+    let inked: Int
+    let tappable: Bool
+
+    var body: some View {
+        Text(attributed)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line.words.joined(separator: " "))
+    }
+
+    private var attributed: AttributedString {
+        var result = AttributedString()
+        for (offset, word) in line.words.enumerated() {
+            var run = AttributedString(offset + 1 < line.words.count ? word + " " : word)
+            run.foregroundColor = offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.grey
+            if tappable { run.link = URL(string: "openramble-word:\(line.first + offset)") }
+            result.append(run)
+        }
+        return result
+    }
+}
