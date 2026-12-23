@@ -254,9 +254,26 @@ class SpeedTest : Instrumentation() {
     }
 
     private fun take() {
+        // What the graphics chip meets for the first time is slower than what it knows.
+        for (name in listOf("take-open", "take-open-again")) openTake(name)
+        if (asked("play")) {
+            measure("take-play") {
+                tap(string(R.string.action_play))
+                Thread.sleep(6_000)
+            }
+            measure("take-play-scroll") {
+                repeat(4) { fling(up = true) }
+                repeat(4) { fling(up = false) }
+            }
+        }
+        back()
+    }
+
+    private fun openTake(name: String) {
+        if (name != "take-open") back()
         backToTheTop()
         var ms = 0.0
-        measure("take-open", { "first_words_ms=${ms.short()}" }) {
+        measure(name, { "first_words_ms=${ms.short()}" }) {
             val shown = CountDownLatch(1)
             val began = System.nanoTime()
             tapNode("the long take", ::isLongTake)
@@ -274,17 +291,6 @@ class SpeedTest : Instrumentation() {
             check(shown.await(60, TimeUnit.SECONDS)) { "the long take did not open" }
             Thread.sleep(1_500)
         }
-        if (asked("play")) {
-            measure("take-play") {
-                tap(string(R.string.action_play))
-                Thread.sleep(6_000)
-            }
-            measure("take-play-scroll") {
-                repeat(4) { fling(up = true) }
-                repeat(4) { fling(up = false) }
-            }
-        }
-        back()
     }
 
     /** A long dictation is read as a list, the phone is turned, and the page stands where it stood. */
@@ -504,6 +510,7 @@ class SpeedTest : Instrumentation() {
         private val thread = HandlerThread("speed").apply { start() }
         private val whole = ArrayList<Double>()
         private val ours = ArrayList<Double>()
+        private var slowest = emptyList<Double>()
         private var missed = 0
         private var began = 0L
         private var longest = 0L
@@ -511,7 +518,9 @@ class SpeedTest : Instrumentation() {
         fun follow(window: Window) = window.addOnFrameMetricsAvailableListener(this, Handler(thread.looper))
 
         override fun onFrameMetricsAvailable(window: Window, metrics: FrameMetrics, dropped: Int) = synchronized(this) {
-            whole += metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1e6
+            val ms = metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1e6
+            if (ms > (whole.maxOrNull() ?: 0.0)) slowest = PARTS.map { metrics.getMetric(it) / 1e6 }
+            whole += ms
             // What the app itself did for the picture, without the graphics chip, which an emulator does not have.
             ours += OURS.sumOf { metrics.getMetric(it) } / 1e6
             missed += dropped
@@ -525,6 +534,7 @@ class SpeedTest : Instrumentation() {
         fun begin() = synchronized(this) {
             whole.clear()
             ours.clear()
+            slowest = emptyList()
             missed = 0
             longest = 0L
         }
@@ -532,7 +542,8 @@ class SpeedTest : Instrumentation() {
         fun summary(): String = synchronized(this) {
             "frames=${whole.size} median_ms=${whole.at(0.5)} p90_ms=${whole.at(0.9)} p99_ms=${whole.at(0.99)} " +
                 "over16=${whole.count { it > 16.67 }} app_median_ms=${ours.at(0.5)} app_p90_ms=${ours.at(0.9)} " +
-                "app_p99_ms=${ours.at(0.99)} app_over16=${ours.count { it > 16.67 }} missed=$missed longest_main_ms=${(longest / 1e6).short()}"
+                "app_p99_ms=${ours.at(0.99)} app_over16=${ours.count { it > 16.67 }} missed=$missed longest_main_ms=${(longest / 1e6).short()} " +
+                "slowest=${slowest.joinToString("/") { it.short() }}"
         }
 
         private fun List<Double>.at(part: Double): String = if (isEmpty()) "-" else sorted()[((size - 1) * part).toInt()].short()
@@ -544,6 +555,10 @@ class SpeedTest : Instrumentation() {
                 FrameMetrics.LAYOUT_MEASURE_DURATION,
                 FrameMetrics.DRAW_DURATION,
             )
+
+            /** Where the slowest picture was slow: waiting, the four of [OURS], and the thread of the graphics chip. */
+            val PARTS = intArrayOf(FrameMetrics.UNKNOWN_DELAY_DURATION) + OURS +
+                intArrayOf(FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION, FrameMetrics.SWAP_BUFFERS_DURATION)
         }
     }
 
