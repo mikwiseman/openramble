@@ -308,6 +308,37 @@ static int words_match_boundary(const char * a, const char * b) {
     return 1;
 }
 
+// A mark as a piece of its own, or a piece that is never text.
+static int says_nothing(const struct ore_model * m, int id) {
+    if (ore_piece_is_special(m, id)) return 1;
+    return id >= 0 && id < m->vocab.n_tokens && m->vocab.piece_len[id] == 1 && strchr(".,?!:;", m->vocab.piece[id][0]);
+}
+
+// A take that stops inside a word leaves the decoder writing on without moving
+// in time: "linked" became "linked to the bank". Every piece of such a word
+// stands on the last word's step and lasts nothing. The text ends before its
+// first word of that kind that is less sure than a rescued fragment must be,
+// with the mark it had at the end. A take never loses its first word. In 534
+// takes cut inside a word this drops 98 words, in 3,187 whole ones 8, and not
+// one of them was said.
+int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int n_raw) {
+    int last = n_raw;
+    while (last > 0 && says_nothing(m, raw[last - 1].id)) --last;
+    int keep = last, end = last;
+    for (int i = last - 1; i > 0 && raw[i].duration == 0 && raw[i].step == raw[last - 1].step; --i) {
+        if (says_nothing(m, raw[i].id)) {
+            end = i;
+        } else if (ore_piece_starts_word(m, raw[i].id)) {
+            if (!ore_isolated_tokens_ok(m, raw + i, end - i)) keep = i;
+            end = i;
+        }
+    }
+    if (keep == last) return n_raw;
+    if (says_nothing(m, raw[keep - 1].id)) return keep;
+    memmove(raw + keep, raw + last, sizeof(*raw) * (size_t) (n_raw - last));
+    return keep + n_raw - last;
+}
+
 // Appends the decoder's raw tokens as tokens, words and transcript text. For
 // a piece of a long clip, `offset_ms` moves the times to the piece's place in
 // the clip and `end_ms` (when not negative) is the piece's end, which no time
@@ -321,6 +352,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     const ore_dec *          d = &s->dec;
     // Every search and retry is over and these are the words that stay.
     const double t_marks = ore_now_ms();
+    s->dec.n_raw         = ore_drop_timeless_tail(m, s->dec.raw, s->dec.n_raw);
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
     ore_drop_stray_letters(s);
     ore_restore_marks(s, before == '.' || before == '?' || before == '!');

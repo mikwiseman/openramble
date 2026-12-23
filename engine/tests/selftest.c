@@ -1172,6 +1172,40 @@ static void test_boost_beam_and_span_score(void) {
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 167 + i, .duration = 0 };
     CHECK(!ore_has_tail_burst(&m, burst, 7, 174), "repeated words at different times are speech");
 
+    // "apple badw apple.": the last two words stand on one step and last nothing.
+    enum { MARK = 2 };
+    const ore_raw_token cut_off[5] = {
+        { .id = 4, .step = 160, .duration = 3, .p = 0.99f },    { .id = 5, .step = 169, .duration = 0, .p = 0.4f },
+        { .id = 1, .step = 169, .duration = 0, .p = 0.9f },     { .id = 4, .step = 169, .duration = 0, .p = 0.5f },
+        { .id = MARK, .step = 170, .duration = 0, .p = 0.4f },
+    };
+    ore_raw_token tail[5];
+    pieces[MARK] = ".";
+    plen[MARK]   = 1;
+    memcpy(tail, cut_off, sizeof tail);
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 2 && tail[0].id == 4 && tail[1].id == MARK,
+          "unsure words that last no time are not speech, and the mark stays");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[1].p = tail[2].p = 1.0f;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 4 && tail[2].id == 1 && tail[3].id == MARK, "a sure word before them stays");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[1].p = tail[2].p = tail[3].p = 1.0f;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 5, "sure words stay, whatever the mark behind them weighs");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[0].id = MARK;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 1, "a text never ends in two marks");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[2].duration = 1;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 4 && tail[2].id == 1, "a word that takes time stays");
+    memcpy(tail, cut_off, sizeof tail);
+    tail[1].step = tail[2].step = 168;
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 4 && tail[2].id == 1, "a word on an earlier step stays");
+    for (int i = 0; i < 5; ++i) tail[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0, .p = 0.4f };
+    CHECK(ore_drop_timeless_tail(&m, tail, 5) == 1, "a take never loses its first word to this");
+    CHECK(ore_drop_timeless_tail(&m, tail, 1) == 1 && ore_drop_timeless_tail(&m, tail, 0) == 0, "one word or none stays");
+    pieces[MARK] = "en";
+    plen[MARK]   = 2;
+
     float * zero_embed = (float *) calloc((size_t) NT * H, sizeof(float));
     float * zero_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
     float * zero_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));

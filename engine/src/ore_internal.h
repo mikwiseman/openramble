@@ -351,6 +351,7 @@ int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int
 // and strong per-token confidence (geometric mean >= 0.8).
 int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames);
 int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw);
+int ore_drop_timeless_tail(const struct ore_model * m, ore_raw_token * raw, int n_raw);
 
 // Builds the prefix-trie automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
