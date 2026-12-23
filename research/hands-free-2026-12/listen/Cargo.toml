@@ -1,0 +1,16 @@
+# Reads takes for the hands-free tests. A tool of the research folder, not a
+# part of the app, so it is a workspace of its own.
+[package]
+name = "listen"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+ramble-engine = { path = "../../../core/ramble-engine" }
+ramble-audio = { path = "../../../core/ramble-audio" }
+
+[profile.release]
+opt-level = 3
