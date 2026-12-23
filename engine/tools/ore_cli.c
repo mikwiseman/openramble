@@ -6,17 +6,42 @@
 //                                                  one WAV path per line (or CLIP.wav<TAB>OWNER.wav);
 //                                                  prints name, text, tokens, confidences
 //
-// Environment, for testing: ORE_KERNELS names a kernel table ("generic");
+// Environment, for testing: ORE_KERNELS names a kernel table ("generic") or a
+// graphics path ("metal", "vulkan");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
 // receives every intermediate tensor of a run as raw little-endian floats;
 // ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
 #include "ore.h"
 #include "tools.h"
 
+#if defined(ORE_VULKAN) && !defined(_WIN32)
+#include <dlfcn.h>
+#endif
+
 // Declared by the library for its tools.
 ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
 typedef void (*ore_dump_fn)(void * user, const char * name, const float * data, int rows, int cols);
 void          ore_session_set_dump(ore_session * s, ore_dump_fn fn, void * user);
+
+// Opens the system's Vulkan library and hands it to the engine, as a program
+// that wants the graphics card does. Drivers that run on the processor count
+// only with ORE_GRAPHICS_SOFTWARE=1.
+static void attach_graphics(void) {
+    void * entry = NULL;
+#if defined(ORE_VULKAN) && defined(_WIN32)
+    HMODULE lib = LoadLibraryA("vulkan-1.dll");
+    if (lib) entry = (void *) GetProcAddress(lib, "vkGetInstanceProcAddr");
+#elif defined(ORE_VULKAN)
+    static const char * const names[] = { "libvulkan.so.1", "libvulkan.1.dylib", "libMoltenVK.dylib" };
+    for (size_t i = 0; i < sizeof names / sizeof *names && !entry; ++i) {
+        void * lib = dlopen(names[i], RTLD_NOW | RTLD_LOCAL);
+        if (lib) entry = dlsym(lib, "vkGetInstanceProcAddr");
+    }
+#endif
+    const char * soft = getenv("ORE_GRAPHICS_SOFTWARE");
+    if (ore_graphics_attach(entry, soft && *soft == '1')) fprintf(stderr, "graphics: %s\n", ore_graphics_name());
+    else fprintf(stderr, "graphics: no usable card\n");
+}
 
 static void dump_tensor(void * user, const char * name, const float * data, int rows, int cols) {
     char path[4096];
@@ -147,8 +172,9 @@ int main(int argc, char ** argv) {
         free(pos);
         return 1;
     }
-    const char *  kn = getenv("ORE_KERNELS");
-    ore_session * s  = ore_session_open_kernels(m, threads, (kn && *kn) ? kn : NULL);
+    const char * kn = getenv("ORE_KERNELS");
+    if (kn && strcmp(kn, "vulkan") == 0) attach_graphics();
+    ore_session * s = ore_session_open_kernels(m, threads, (kn && *kn) ? kn : NULL);
     if (!s) {
         fprintf(stderr, "cannot open a session\n");
         ore_model_close(m);

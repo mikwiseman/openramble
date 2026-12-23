@@ -1,0 +1,20 @@
+// depth.comp - depthwise convolution over time, folded batch norm, silu.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer G { vec4 g[]; };
+layout(std430, binding = 1) readonly buffer W { vec4 w[]; };      // [tap][channel]
+layout(std430, binding = 2) readonly buffer Scale { vec4 scale[]; };
+layout(std430, binding = 3) readonly buffer Bias { vec4 bias[]; };
+layout(std430, binding = 4) writeonly buffer C { vec4 o[]; };
+layout(push_constant) uniform P { uint T, d, taps; } p;
+void main() {
+    const uint c = gl_GlobalInvocationID.x, t = gl_GlobalInvocationID.y, n = p.d >> 2;
+    if (c >= n) return;
+    vec4 s = vec4(0);
+    for (uint j = 0; j < p.taps; ++j) {
+        const int tt = int(t + j) - int((p.taps - 1u) / 2u);
+        if (tt >= 0 && tt < int(p.T)) s += w[j * n + c] * g[uint(tt) * n + c];
+    }
+    s = s * scale[c] + bias[c];
+    o[t * n + c] = s / (1.0 + exp(-s));
+}

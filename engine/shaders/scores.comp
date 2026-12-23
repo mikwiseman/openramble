@@ -1,0 +1,64 @@
+// scores.comp - attention scores of one head, 32 by 32 frames a workgroup:
+// s[h][q][k] = ((Q[q] + u) . K[k] + (Q[q] + v) . P[k - q + T - 1]) / sqrt(hd).
+// The positions are kept as pairs of half floats, unpacked without asking the
+// card for 16-bit types.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Q { vec4 q[]; };
+layout(std430, binding = 1) readonly buffer K { vec4 k[]; };
+layout(std430, binding = 2) readonly buffer Pos { uvec2 pos[]; };
+layout(std430, binding = 3) readonly buffer U { vec4 u[]; };
+layout(std430, binding = 4) readonly buffer V { vec4 v[]; };
+layout(std430, binding = 5) writeonly buffer S { float s[]; };
+layout(push_constant) uniform P { uint T, d, hd, stride, first; int band; } p;  // first: row of offset T - 1
+
+shared vec4 qu[32][4];
+shared vec4 qv[32][4];
+shared vec4 ks[32][4];
+shared vec4 ps[64][4];
+
+void main() {
+    const uint id = gl_LocalInvocationIndex, h = gl_WorkGroupID.z;
+    const uint q0 = gl_WorkGroupID.y * 32u, k0 = gl_WorkGroupID.x * 32u;
+    const uint dv = p.d >> 2, hv = p.hd >> 2, row = id >> 1, two = (id & 1u) * 2u;
+    const uint qb = (id >> 3) * 4u, kb = (id & 7u) * 4u;
+    mat4 acc = mat4(0);
+    for (uint c = 0; c < hv; c += 4u) {
+        for (uint i = 0; i < 2u; ++i) {
+            const uint at = h * hv + c + two + i;
+            const vec4 qq = q0 + row < p.T ? q[(q0 + row) * dv + at] : vec4(0);
+            qu[row][two + i] = qq + u[at];
+            qv[row][two + i] = qq + v[at];
+            ks[row][two + i] = k0 + row < p.T ? k[(k0 + row) * dv + at] : vec4(0);
+        }
+        // Row r of ps is offset (k0 - q0 - 31 + r): 63 rows serve the tile.
+        const int off = int(k0) - int(q0) - 31 + int(id) + int(p.T) - 1;
+        const bool in_p = id < 63u && off >= 0 && off < int(2u * p.T - 1u);
+        for (uint i = 0; i < 4u; ++i) {
+            const uvec2 e = in_p ? pos[(p.first + uint(off)) * dv + h * hv + c + i] : uvec2(0);
+            ps[id][i] = vec4(unpackHalf2x16(e.x), unpackHalf2x16(e.y));
+        }
+        barrier();
+        for (uint i = 0; i < 4u; ++i) {
+            const uint qi = qb + i;
+            for (uint j = 0; j < 4u; ++j) {
+                const uint kj = kb + j, r = 31u + kj - qi;
+                float a = 0.0;
+                for (uint e = 0; e < 4u; ++e) a += dot(qu[qi][e], ks[kj][e]) + dot(qv[qi][e], ps[r][e]);
+                acc[i][j] += a;
+            }
+        }
+        barrier();
+    }
+    const float scale = inversesqrt(float(p.hd));
+    for (uint i = 0; i < 4u; ++i) {
+        const uint qi = q0 + qb + i;
+        if (qi >= p.T) break;
+        for (uint j = 0; j < 4u; ++j) {
+            const uint kj = k0 + kb + j;
+            if (kj >= p.stride) break;
+            const bool out_of_reach = kj >= p.T || (p.band > 0 && abs(int(kj) - int(qi)) > p.band);
+            s[(h * p.T + qi) * p.stride + kj] = out_of_reach ? -1e30 : acc[i][j] * scale;
+        }
+    }
+}

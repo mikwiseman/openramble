@@ -1,0 +1,19 @@
+// first.comp - the first convolution of the front: 3x3, stride 2, one input channel, relu.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Mel { float mel[]; };  // [F][T]
+layout(std430, binding = 1) readonly buffer W { float w[]; };      // [channel][9]
+layout(std430, binding = 2) readonly buffer B { float b[]; };
+layout(std430, binding = 3) writeonly buffer O { float o[]; };     // [row][f][channel]
+layout(push_constant) uniform P { uint T, F, rows, f_out, valid, C; } p;
+void main() {
+    const uint c = gl_GlobalInvocationID.x, f = gl_GlobalInvocationID.y, r = gl_GlobalInvocationID.z;
+    if (c >= p.C) return;
+    float s = b[c];
+    for (uint kh = 0; kh < 3u; ++kh)
+        for (uint kw = 0; kw < 3u; ++kw) {
+            const int t = int(2u * r + kh) - 1, ff = int(2u * f + kw) - 1;
+            if (t >= 0 && t < int(p.T) && ff >= 0 && ff < int(p.F)) s += mel[uint(ff) * p.T + uint(t)] * w[c * 9u + kh * 3u + kw];
+        }
+    o[(r * p.f_out + f) * p.C + c] = r < p.valid ? max(s, 0.0) : 0.0;
+}

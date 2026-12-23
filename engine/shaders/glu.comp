@@ -1,0 +1,11 @@
+// glu.comp - gated linear unit: g[t][c] = h[t][c] * sigmoid(h[t][d + c]).
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer H { vec4 h[]; };
+layout(std430, binding = 1) writeonly buffer G { vec4 g[]; };
+layout(push_constant) uniform P { uint T, d; } p;
+void main() {
+    const uint c = gl_GlobalInvocationID.x, t = gl_GlobalInvocationID.y, n = p.d >> 2;
+    if (c >= n) return;
+    g[t * n + c] = h[2u * t * n + c] / (1.0 + exp(-h[(2u * t + 1u) * n + c]));
+}

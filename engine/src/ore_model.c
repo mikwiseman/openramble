@@ -242,6 +242,9 @@ void ore_model_close_internal(struct ore_model * m) {
 #if ORE_HAS_METAL
     ore_metal_model_destroy(m->metal);
 #endif
+#if ORE_HAS_VULKAN
+    ore_vk_model_destroy(m->vk);
+#endif
     if (m->blocks) {
         for (int i = 0; i < m->n_layers; ++i) {
             ore_block * b = &m->blocks[i];

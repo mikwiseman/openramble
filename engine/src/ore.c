@@ -522,13 +522,20 @@ void ore_model_close(ore_model * model) { ore_model_close_internal(model); }
 // For the tools and tests: a session on a named kernel table.
 ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels) {
     if (!model) return NULL;
+    // A graphics chip is asked for by name, or used when nothing is named. The
+    // processor's own kernels stand ready beside it either way.
+    int must_gpu = 0;
 #if ORE_HAS_METAL
-    const int want_metal = (kernels == NULL) || (strcmp(kernels, "metal") == 0);
-    const int must_metal = (kernels != NULL && strcmp(kernels, "metal") == 0);
-    const ore_kernels * k = must_metal ? ore_kernels_pick() : (kernels ? ore_kernels_named(kernels) : ore_kernels_pick());
-#else
-    const ore_kernels * k = kernels ? ore_kernels_named(kernels) : ore_kernels_pick();
+    const int must_metal = kernels != NULL && strcmp(kernels, "metal") == 0;
+    const int want_metal = kernels == NULL || must_metal;
+    must_gpu |= must_metal;
 #endif
+#if ORE_HAS_VULKAN
+    const int must_vk = kernels != NULL && strcmp(kernels, "vulkan") == 0;
+    const int want_vk = kernels == NULL || must_vk;
+    must_gpu |= must_vk;
+#endif
+    const ore_kernels * k = kernels && !must_gpu ? ore_kernels_named(kernels) : ore_kernels_pick();
     if (!k) return NULL;
     ore_session * s = (ore_session *) calloc(1, sizeof(*s));
     if (!s) return NULL;
@@ -551,6 +558,17 @@ ore_session * ore_session_open_kernels(const ore_model * model, int threads, con
         ore_metal_model * mm = ore_metal_model_get(model);
         if (mm) s->metal = ore_metal_session_create(model, mm);
         if (must_metal && !s->metal) {
+            ore_session_close(s);
+            return NULL;
+        }
+    }
+#endif
+#if ORE_HAS_VULKAN
+    s->vk_only = must_vk;
+    if (want_vk) ore_atomic_store_i32(&s->gpu_enabled, 1);
+    if (want_vk && ore_gpu_is_free(s)) {
+        s->vk = ore_vk_session_create(model, ore_vk_model_get(model));
+        if (must_vk && !s->vk) {
             ore_session_close(s);
             return NULL;
         }
@@ -621,6 +639,9 @@ void ore_session_trim(ore_session * s) {
 #if ORE_HAS_METAL
     if (s->metal) ore_metal_session_trim(s->metal, 1);
 #endif
+#if ORE_HAS_VULKAN
+    if (s->vk) ore_vk_session_trim(s->vk);
+#endif
     free_session_scratch(s);
 }
 
@@ -628,6 +649,9 @@ void ore_session_close(ore_session * s) {
     if (!s) return;
 #if ORE_HAS_METAL
     ore_metal_session_destroy(s->metal);
+#endif
+#if ORE_HAS_VULKAN
+    ore_vk_session_destroy(s->vk);
 #endif
     ore_pool_free(s->pool);
     free_session_scratch(s);
@@ -1963,7 +1987,10 @@ void ore_last_timings(const ore_session * s, ore_timings * out) {
 const char * ore_session_kernels(const ore_session * s) {
     if (!s) return "";
 #if ORE_HAS_METAL
-    if (ore_session_gpu_allowed(s) && (s->metal || (!s->m->metal_failed && ore_metal_available()))) return "metal";
+    if (ore_session_gpu_allowed(s) && !ore_vulkan_only(s) && (s->metal || (!s->m->metal_failed && ore_metal_available()))) return "metal";
+#endif
+#if ORE_HAS_VULKAN
+    if (ore_session_gpu_allowed(s) && s->vk && ore_vk_available()) return "vulkan";
 #endif
     return s->k->name;
 }

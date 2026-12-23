@@ -1,0 +1,39 @@
+// norm.comp - layer norm of one frame a workgroup: y = (x - mean) / sqrt(var + eps) * w + b.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer X { vec4 x[]; };
+layout(std430, binding = 1) writeonly buffer Y { vec4 y[]; };
+layout(std430, binding = 2) readonly buffer W { vec4 w[]; };
+layout(std430, binding = 3) readonly buffer B { vec4 b[]; };
+layout(push_constant) uniform P { uint T, d; } p;
+shared float part[64];
+shared float all;
+
+void gather() {  // the parts of all 64 become one sum in `all`
+    barrier();
+    if (gl_LocalInvocationIndex == 0u) {
+        float s = 0.0;
+        for (uint i = 0; i < 64u; ++i) s += part[i];
+        all = s;
+    }
+    barrier();
+}
+
+void main() {
+    const uint t = gl_WorkGroupID.x, id = gl_LocalInvocationIndex, n = p.d >> 2, at = t * n;
+    float s = 0.0;
+    for (uint i = id; i < n; i += 64u) s += dot(x[at + i], vec4(1));
+    part[id] = s;
+    gather();
+    const float mean = all / float(p.d);
+    s = 0.0;
+    for (uint i = id; i < n; i += 64u) {
+        const vec4 v = x[at + i] - mean;
+        s += dot(v, v);
+    }
+    barrier();
+    part[id] = s;
+    gather();
+    const float scale = inversesqrt(all / float(p.d) + 1e-5);
+    for (uint i = id; i < n; i += 64u) y[at + i] = (x[at + i] - mean) * scale * w[i] + b[i];
+}
