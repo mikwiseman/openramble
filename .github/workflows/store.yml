@@ -1,0 +1,88 @@
+name: Probe, Ramble as a Store package
+# Not to be merged: packs the app as the Microsoft Store would, installs it and lives its first minute.
+on:
+  push:
+    branches: [claude/project-thread-fdu20i]
+    paths: [.github/workflows/store.yml, probe/**]
+permissions:
+  contents: read
+concurrency:
+  group: store
+  cancel-in-progress: true
+jobs:
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: built
+        with:
+          path: target/release/openramble-desktop.exe
+          key: look-windows-${{ hashFiles('Cargo.lock', 'apps/desktop/**', 'core/**', 'engine/**', 'design/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: target/release/openramble-desktop.exe
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1.0.6
+      - name: Pack
+        shell: powershell
+        run: |
+          mkdir pack/Assets | Out-Null; Copy-Item target/release/openramble-desktop.exe pack/
+          Add-Type -AssemblyName System.Drawing
+          $icon = [Drawing.Image]::FromFile((Resolve-Path apps/desktop/src-tauri/icons/icon.png))
+          foreach ($side in 44, 50, 150) { $small = [Drawing.Bitmap]::new($side, $side); $pen = [Drawing.Graphics]::FromImage($small); $pen.InterpolationMode = 'HighQualityBicubic'; $pen.DrawImage($icon, 0, 0, $side, $side); $small.Save("$PWD/pack/Assets/$side.png") }
+          @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+            <Identity Name="Probe.OpenRamble" Publisher="CN=Probe" Version="0.67.0.0" ProcessorArchitecture="x64"/>
+            <Properties><DisplayName>OpenRamble</DisplayName><PublisherDisplayName>Probe</PublisherDisplayName><Logo>Assets\50.png</Logo></Properties>
+            <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+            <Resources><Resource Language="en-us"/></Resources>
+            <Applications><Application Id="Ramble" Executable="openramble-desktop.exe" EntryPoint="Windows.FullTrustApplication">
+              <uap:VisualElements DisplayName="OpenRamble" Description="Dictation for noisy rooms" BackgroundColor="transparent" Square150x150Logo="Assets\150.png" Square44x44Logo="Assets\44.png"/>
+            </Application></Applications>
+            <Capabilities><rescap:Capability Name="runFullTrust"/><DeviceCapability Name="microphone"/></Capabilities>
+          </Package>
+          '@ | Set-Content -Encoding utf8 pack/AppxManifest.xml
+          $kit = (Get-ChildItem 'C:/Program Files (x86)/Windows Kits/10/bin/*/x64/makeappx.exe' | Sort-Object FullName | Select-Object -Last 1).DirectoryName
+          & "$kit/makeappx.exe" pack /d pack /p ramble.msix /o | Select-Object -Last 3
+          $own = New-SelfSignedCertificate -Type Custom -Subject 'CN=Probe' -KeyUsage DigitalSignature -CertStoreLocation Cert:/CurrentUser/My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
+          Export-Certificate $own -FilePath own.cer | Out-Null; Import-Certificate own.cer -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
+          & "$kit/signtool.exe" sign /fd SHA256 /sha1 $own.Thumbprint ramble.msix
+          Get-Item ramble.msix | Format-List Name, Length
+          $clock = [Diagnostics.Stopwatch]::StartNew(); Add-AppxPackage ramble.msix; "installed in $($clock.Elapsed.TotalSeconds) s"
+          Get-AppxPackage Probe.OpenRamble | Format-List PackageFamilyName, InstallLocation, SignatureKind
+          $speaker = New-Object -ComObject SAPI.SpVoice; $speaker.GetVoices() | ForEach-Object { $_.GetDescription() }
+          $n = 0
+          foreach ($line in 'Coffee machines, open offices and trains are all fine by me.', 'I talk, Ramble types, and the room stays out of it.', 'This is my voice on an ordinary day, at an ordinary pace.', 'When someone else speaks, leave their words where they are.') {
+            $n++; $file = New-Object -ComObject SAPI.SpFileStream; $file.Format.Type = 22; $file.Open("$PWD/line$n.wav", 3); $speaker.AudioOutputStream = $file; [void]$speaker.Speak($line); $file.Close()
+          }
+          Get-ChildItem line*.wav | Format-Table Name, Length
+      - name: The first minute
+        shell: powershell
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          npm install --silent --no-save --prefix probe playwright-core@1.56.1
+          New-Item -Force 'HKLM:/Software/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments' | New-ItemProperty -Name '*' -Value '--remote-debugging-port=9222' | Out-Null
+          $family = (Get-AppxPackage Probe.OpenRamble).PackageFamilyName
+          node probe/first.mjs "$family!Ramble" web/ramble/tests/inaugural.wav look line1.wav line2.wav line3.wav line4.wav line1.wav line2.wav
+      - name: Where it keeps what it needs, and what is left of it
+        if: always()
+        shell: powershell
+        run: |
+          function Kept { foreach ($root in "$env:LOCALAPPDATA/OpenRamble", "$env:LOCALAPPDATA/is.waiwai.dictation.desktop") + @(Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object FullName) { if (Test-Path $root) { $files = Get-ChildItem $root -Recurse -File -Force -ErrorAction Ignore; "{0}: {1} files, {2:n0} MB" -f $root, @($files).Count, (($files | Measure-Object Length -Sum).Sum / 1MB) } } }
+          Kept; Get-ChildItem "$env:LOCALAPPDATA/Packages" -Filter 'Probe.*' | ForEach-Object { Get-ChildItem "$_/LocalCache" -Recurse -Depth 3 -Directory | ForEach-Object FullName }
+          Get-Process openramble-desktop -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 2
+          Get-AppxPackage Probe.OpenRamble | Remove-AppxPackage; 'after it was removed:'; Kept
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: store
+          path: look
