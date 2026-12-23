@@ -4,7 +4,7 @@
 # tests never start the app itself, and an app that dies at its start cannot
 # even be opened to report it.
 #
-#     (cd apps/android && ./gradlew assembleDebug assembleDebugAndroidTest)
+#     (cd apps/android && ./gradlew -PopenramblePhoneTest=PlacedWidget assembleDebug assembleDebugAndroidTest)
 #     ./scripts/test-android-start.sh
 set -euo pipefail
 
