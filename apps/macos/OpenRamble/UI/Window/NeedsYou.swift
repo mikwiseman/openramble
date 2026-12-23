@@ -351,7 +351,11 @@ private struct KeptAudioNeed: View {
                 : L10n.tr("Unfinished dictations: %@", String(describing: state.recoveredRecordingCount)),
             note: isOff
                 ? L10n.tr("The app could not record what is safe to delete, so it stops rather than guess about your voice data.")
-                : L10n.tr("Their audio was kept so nothing was lost. It is deleted within seven days.")
+                : state.historyRetention == .never
+                    ? L10n.tr("Their audio was kept so nothing was lost. It is deleted within seven days.")
+                    // They could not be put into the list. They wait here
+                    // until that works, and nothing deletes them.
+                    : nil
         ) {
             Button(L10n.tr("Show in Finder")) { state.revealRecoveredRecordings() }
                 .buttonStyle(.pill(.ink))

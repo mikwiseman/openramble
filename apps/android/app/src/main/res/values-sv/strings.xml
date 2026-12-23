@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Radera alla</string>
     <string name="settings_clear_title">Radera alla dikteringar?</string>
     <string name="settings_clear_body">Alla dikteringar och deras ljud raderas för alltid.</string>
+    <string name="settings_clear_older_title">Radera äldre dikteringar?</string>
+    <string name="settings_clear_older_body">Detta kan inte ångras.</string>
     <string name="settings_remove_model_title">Radera talmodellen?</string>
     <string name="settings_remove_model_body">Frigör %1$d MB. Du kan hämta den igen när som helst.</string>
     <string name="settings_section_language">Appens språk</string>

@@ -6,6 +6,7 @@
 //! - Every setting has a default, and a setting that is no longer read is ignored,
 //!   so a file from an older version always loads.
 
+use crate::adapters::microphone::Choice;
 use crate::roadmap::{open_kept, say_closed};
 use ramble_history::kept::Kept;
 use serde::{Deserialize, Serialize};
@@ -88,6 +89,10 @@ pub struct Preferences {
     /// non-toggling playback query).
     #[serde(default)]
     pub media_auto_pause: bool,
+    /// The microphone that hears, and nothing for the system's own. Its name
+    /// is kept too: one that is unplugged cannot be asked for it.
+    #[serde(default)]
+    pub microphone: Option<Choice>,
 }
 
 impl Default for Preferences {
@@ -100,6 +105,7 @@ impl Default for Preferences {
             tone_app_overrides: BTreeMap::new(),
             moment_flag_hotkey: None,
             media_auto_pause: false,
+            microphone: None,
         }
     }
 }
@@ -180,6 +186,7 @@ mod tests {
         assert!(prefs.tone_app_overrides.is_empty());
         assert!(prefs.moment_flag_hotkey.is_none());
         assert!(!prefs.media_auto_pause);
+        assert!(prefs.microphone.is_none());
     }
 
     #[test]
@@ -198,6 +205,7 @@ mod tests {
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.media_auto_pause);
+        assert!(parsed.microphone.is_none());
     }
 
     #[test]
@@ -209,6 +217,10 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
+        let yeti = Choice {
+            id: "pulseaudio:alsa_input.usb-Yeti".into(),
+            name: "Blue Yeti".into(),
+        };
         let store = PreferencesStore::open(&dir);
         assert_eq!(store.get(), Preferences::default());
         store
@@ -220,6 +232,7 @@ mod tests {
                     .insert("alacritty".into(), ToneProfileChoice::Code);
                 p.moment_flag_hotkey = Some("Ctrl+Shift+M".into());
                 p.media_auto_pause = true;
+                p.microphone = Some(yeti.clone());
             })
             .unwrap();
         let reloaded = PreferencesStore::open(&dir);
@@ -233,6 +246,7 @@ mod tests {
         );
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
+        assert_eq!(got.microphone, Some(yeti));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

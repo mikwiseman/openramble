@@ -880,6 +880,48 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertTrue(remaining.isEmpty, "an expired recording must not outlive launch")
     }
 
+    /// Who keeps their dictations keeps the unfinished ones too: neither age
+    /// nor number nor size deletes one, whether something new comes or not.
+    func testNothingExpiresWhileItMayNotForget() async throws {
+        let store = RecordingRecoveryStore(
+            directory: recovered, maximumCount: 1, maximumAge: 0.02, maximumBytes: 1,
+            mayForget: { false }, maintenanceRetryDelay: 0.01, idleScanInterval: 0.02
+        )
+        for index in 0..<3 {
+            _ = try await store.preserve(try take("take-\(index).wav"))
+        }
+        for saved in try await store.recordings() {
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date().addingTimeInterval(-400 * 24 * 3600)], ofItemAtPath: saved.path
+            )
+        }
+
+        _ = try await store.importAbandoned(from: takes)
+        try await Task.sleep(for: .milliseconds(150))
+
+        let kept = try await store.recordings()
+        XCTAssertEqual(kept.count, 3)
+    }
+
+    /// It is asked each time, because the setting can change while Ramble runs.
+    func testItForgetsAgainOnceItMay() async throws {
+        let mayForget = UncheckedBox(false)
+        let store = RecordingRecoveryStore(
+            directory: recovered, maximumCount: 1, mayForget: { mayForget.value }
+        )
+        for index in 0..<3 {
+            _ = try await store.preserve(try take("take-\(index).wav"))
+        }
+        let before = try await store.recordings()
+        XCTAssertEqual(before.count, 3)
+
+        mayForget.value = true
+        _ = try await store.importAbandoned(from: takes)
+
+        let after = try await store.recordings()
+        XCTAssertEqual(after.count, 1)
+    }
+
     func testRetentionExpiresWhileAppStaysOpenAndQuiet() async throws {
         let store = RecordingRecoveryStore(
             directory: recovered,

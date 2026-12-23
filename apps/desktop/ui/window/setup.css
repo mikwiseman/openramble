@@ -1,0 +1,134 @@
+/* The first run, the lesson of the own voice, and the dictionary: see
+ * welcome.js, voice.js and dictionary.js. */
+
+/* ---------- a page with reeds at its foot ---------- */
+.page:is(.lesson, .welcome) { display: flex; flex-direction: column; overflow: hidden; }
+.scroller { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--well-hi) transparent; }
+.reed-foot { position: relative; flex: none; }
+.reeds { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity var(--move); }
+.reeds.is-away { opacity: 0; }
+/* What was said first stands where reading begins. */
+[dir="rtl"] .reeds { scale: -1 1; }
+
+/* A sentence that changes in its place has room for the longest that can stand there. */
+.steady { display: grid; }
+.steady > * { grid-area: 1 / 1; }
+.steady-room { visibility: hidden; }
+.steady-room::before { content: attr(data-words); }
+
+/* ---------- the lesson ---------- */
+.lesson .scroller { flex: 1; }
+/* It gives way in a low window, so the line and its buttons have room. */
+.lesson .reed-foot { height: clamp(140px, calc(100vh - 380px), 380px); }
+.is-narrow .lesson .reed-foot { height: clamp(120px, calc(100vh - 420px), 380px); }
+.lesson .column { padding-bottom: 16px; }
+.lesson-lead, .steady:has(.lesson-lead) { margin: 0; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
+/* Where it needs less room than others it stands close to the line. */
+.lesson-lead { align-self: end; }
+.lesson-lead.is-advice { color: var(--ink); }
+.lesson-line, .steady:has(.lesson-line) { margin: 0; font: var(--w-sentence); letter-spacing: -.02em; text-wrap: pretty; overflow-wrap: anywhere; }
+.steady:has(.lesson-line) { margin-top: 20px; }
+.is-narrow .lesson :is(.lesson-line, .steady:has(.lesson-line)) { font-size: 1.875rem; }
+.lesson-line span { transition: color var(--quick); }
+.is-unread { color: var(--caption); }
+.lesson-model { display: flex; flex-direction: column; gap: 4px; font: var(--w-small); color: var(--secondary); }
+.lesson-model:not(:empty) { margin-top: 24px; }
+.lesson-model strong { font: var(--w-text); font-weight: 500; color: var(--ink); }
+.lesson-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+.lesson-model:not(:empty) + .lesson-buttons { margin-top: 16px; }
+.lesson-buttons .change { font: var(--w-small); border-bottom-width: 1.5px; margin-inline-start: 8px; }
+.lesson-count { font: var(--w-small); font-variant-numeric: tabular-nums; color: var(--secondary); margin-inline-start: 8px; }
+.lesson .note { margin-top: 16px; }
+.lesson-privacy { margin: 16px 0 0; font: var(--w-small); color: var(--caption); text-wrap: pretty; }
+
+/* ---------- the first run ---------- */
+.page-host { position: absolute; inset: 0; }
+.welcome .scroller { position: relative; flex: 0 1 auto; mask-image: linear-gradient(to top, transparent, #000 20px); }
+/* The reeds take what the words leave, and give way first. Their tips reach over the foot. */
+.welcome .reed-foot { flex: 0 1000 220px; min-height: 48px; margin-top: auto; }
+.welcome .reeds { bottom: 0; }
+.welcome-words { max-width: 700px; margin: 0 auto; padding: clamp(56px, calc(100vh - 700px), 104px) 32px 20px; animation: come 260ms var(--out); }
+.welcome-language { position: absolute; z-index: 1; top: 20px; inset-inline-end: 28px; display: flex; align-items: center; gap: 6px; color: var(--secondary); }
+.welcome-language .ic { width: 16px; height: 16px; }
+.welcome-language .change { font: var(--w-small); border-bottom-width: 1.5px; }
+.welcome h1 { margin: 0; font: 400 2.75rem/1.228 var(--text); letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.welcome-lead { margin: 14px 0 22px; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
+.steps-list { list-style: none; margin: 0; padding: 0; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; min-height: 60px; margin-top: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+.step-name { display: block; font: 400 1.0625rem/1.41 var(--text); }
+.step-hint { font: var(--w-small); color: var(--caption); font-variant-numeric: tabular-nums; text-wrap: pretty; overflow-wrap: anywhere; }
+.step-hint .change { font: inherit; color: var(--secondary); border-bottom-width: 1.5px; }
+.step-hint .change:hover { color: var(--ink); }
+.step-hint .sg, .live-dot { margin-inline-end: 6px; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-dot); }
+.step-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: 36px; }
+.step-done { display: grid; place-items: center; width: 36px; height: 36px; color: var(--ink); }
+.step-done .ic { width: 22px; height: 22px; animation: come var(--move) var(--out); }
+.step-more { grid-column: 1 / -1; font: var(--w-small); color: var(--secondary); }
+.step-more p { margin: 6px 0 0; text-wrap: pretty; }
+.step-more ol { margin: 8px 0 6px; padding-inline-start: 20px; display: grid; gap: 4px; }
+.welcome .step-field { grid-column: 1 / -1; margin: 8px 0 6px; height: 3rem; font: var(--w-lead); }
+.welcome-notes:not(:empty) { display: grid; gap: 8px; margin-top: 16px; }
+.way-out { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.way-out .pill { font-size: 0.9375rem; }
+@media (max-width: 620px) { .welcome h1 { font-size: 2.25rem; } }
+@media (forced-colors: active) { .live-dot { forced-color-adjust: none; } }
+
+/* ---------- the dictionary ---------- */
+.dictionary { scroll-padding-block: 24px 96px; }
+.words-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 24px; }
+.word-notices { margin-bottom: 16px; }
+/* The line that adds a word, the words and the commands have the same columns. */
+.word-columns { display: grid; grid-template-columns: minmax(0, calc((100% - 56px) / var(--share, 2.4))) 20px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.word-arrow { display: grid; place-items: center; color: var(--caption); }
+.window .word-row .word-arrow .ic { width: 16px; height: 16px; }
+.word-row .word-arrow { color: var(--edge); }
+/* Its line is always there, so that what it says moves nothing. */
+.word-hint { grid-column: 1 / -1; margin: 8px 0 0; min-height: 1.125rem; font: var(--w-small); color: var(--secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+.dictionary input[type="search"]::-webkit-search-cancel-button { display: none; }
+.word-form { margin-bottom: 14px; }
+/* In a narrow window the second field, with the button beside it, has the smaller room: it gets more. Large text leaves both none beside the button. */
+.dictionary > .column { container-type: inline-size; }
+@container (max-width: 36rem) { .word-columns { --share: 2.8; } }
+@container (max-width: 26rem) {
+  .word-columns { --share: 2.2; }
+  .word-form > .pill { grid-column: 1 / -1; justify-self: start; margin-top: 12px; }
+}
+.dictionary .well[type="search"] { margin-bottom: 12px; }
+.word-row { min-height: 48px; padding-block: 6px; border-bottom: 1px solid var(--hairline); font: var(--w-text); }
+.word-row > :is(.word-said, .word-does) { padding-inline-start: 14px; min-width: 0; overflow-wrap: anywhere; }
+.word-said { color: var(--secondary); }
+/* Words of every language begin at the same edge here. */
+.word-row bdi { text-align: left; }
+[dir="rtl"] .word-row bdi { text-align: right; }
+:is(.word-said, .word-written) bdi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.word-written {
+  appearance: none; border: 0; margin: 0; padding: 4px 0 4px 14px; justify-self: start; min-width: 0; max-width: 100%; cursor: pointer; background: none; color: var(--ink);
+  font: var(--w-text); font-weight: 500; text-align: start; overflow-wrap: anywhere; border-radius: 6px;
+  text-decoration: underline 1.5px transparent; text-underline-offset: 4px; transition: text-decoration-color var(--quick);
+}
+[dir="rtl"] .word-written { padding: 4px 14px 4px 0; }
+.word-written:is(:hover, [aria-expanded="true"]) { text-decoration-color: var(--edge); }
+.word-away { color: var(--caption); }
+.word-away:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--ink); }
+.window .word-away .ic { width: 16px; height: 16px; }
+.word-row.is-found { animation: found 1.6s var(--out); }
+.words-empty p, .words-nothing { margin: 0; font: var(--w-lead); color: var(--secondary); text-wrap: pretty; }
+.words-nothing:empty { display: none; }
+.is-example { margin-top: 12px; }
+.is-example .word-row { border-bottom: 0; color: var(--caption); }
+.is-example .word-said { color: inherit; }
+.spoken-commands { margin-top: 36px; }
+.spoken-commands h2 { margin: 0; font: var(--w-text); font-weight: 500; }
+.spoken-commands p { margin: 6px 0 8px; font: var(--w-small); color: var(--secondary); text-wrap: pretty; }
+/* What was removed is said over the page, so that no row moves under the pointer. */
+.word-back {
+  position: sticky; bottom: 24px; z-index: 3; display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; min-height: 48px; margin-top: 24px; padding: 6px 6px 6px 18px;
+  border-radius: 24px; background: var(--raised); font: var(--w-small); color: var(--secondary); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out);
+}
+[dir="rtl"] .word-back { padding: 6px 18px 6px 6px; }
+.word-removed { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+/* Record stands in the other corner then. */
+.window:not(.has-list) .word-back { max-width: calc(100% - 200px); }
+@media (forced-colors: active) { .word-back { border: 1px solid CanvasText; } }
+@media (prefers-contrast: more) { .word-row .word-arrow { color: var(--caption); } }

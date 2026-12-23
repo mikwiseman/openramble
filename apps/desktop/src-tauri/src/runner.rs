@@ -279,6 +279,27 @@ impl Runner {
         self.dictation.keep_running_take();
     }
 
+    /// End the take when its microphone is unplugged, as if the key came up:
+    /// what was heard is typed. Nobody would hear the rest of it.
+    fn watch_the_microphone(self: &Arc<Self>, since: Instant) {
+        let this = Arc::downgrade(self);
+        self.dictation.when_microphone_is_lost(move || {
+            let Some(this) = this.upgrade() else { return };
+            let _take = this.take();
+            {
+                let mut key = this.key();
+                if key.recording_since != Some(since) {
+                    return;
+                }
+                // Nobody holds the key: the words go where the person is now.
+                if key.hands_free {
+                    key.target = inject::target();
+                }
+            }
+            this.finish_take();
+        });
+    }
+
     /// The take is over: turn it into words. Called with the take held.
     fn finish_take(&self) {
         let (was_tap, pressed_at, recorded, target) = {
@@ -300,17 +321,19 @@ impl Runner {
             // The clock stops where the microphone did.
             self.block.show(Block::take(Mark::Closed, recorded));
         }
+        let is_lost = self.dictation.microphone_is_lost();
         let held = pressed_at.map(|at| at.elapsed()).unwrap_or_default();
         let outcome = heard(self.dictation.finish(held, target), recorded);
         report(&outcome);
         // A release with no press of its own, such as the second tap of a
         // double tap, ends nothing, so it leaves the block as it is.
         if pressed_at.is_some() {
-            self.block.show(Block::after(
-                &outcome,
-                self.dictation.waiting(),
-                self.hotkey(),
-            ));
+            let block = Block::after(&outcome, self.dictation.waiting(), self.hotkey());
+            self.block.show(if is_lost {
+                block.without_its_microphone()
+            } else {
+                block
+            });
         }
     }
 
@@ -361,7 +384,7 @@ impl Runner {
 
     /// A new take over words that wait. They leave the block first; if they
     /// cannot, because nothing else holds them, the take does not start.
-    fn begin_over_waiting_words(&self, pressed_at: Instant) {
+    fn begin_over_waiting_words(self: &Arc<Self>, pressed_at: Instant) {
         if self.dictation.release_waiting().is_some() {
             self.begin(pressed_at);
         } else {
@@ -369,7 +392,7 @@ impl Runner {
         }
     }
 
-    fn begin(&self, pressed_at: Instant) {
+    fn begin(self: &Arc<Self>, pressed_at: Instant) {
         {
             let mut key = self.key();
             key.pressed_at = Some(pressed_at);
@@ -381,7 +404,9 @@ impl Runner {
             .begin(|| block.show(Block::take(Mark::Starting, Duration::ZERO)));
         match started {
             Ok(()) => {
-                self.key().recording_since = Some(Instant::now());
+                let since = Instant::now();
+                self.key().recording_since = Some(since);
+                self.watch_the_microphone(since);
                 self.block
                     .show(Block::take(Mark::Recording, Duration::ZERO));
             }
@@ -471,6 +496,7 @@ fn report(outcome: &Outcome) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::adapters::capture::Capture;
     use crate::adapters::inject::InjectError;
     use crate::dictation::Delivery;
     use crate::take::Ending;
@@ -679,6 +705,40 @@ mod tests {
         assert!(!runner.is_hands_free());
         assert_eq!(runner.block(), Block::Hidden);
         assert!(runner.key().recording_since.is_none());
+    }
+
+    /// Unplugged while the key is held or hands-free: the take ends there, says
+    /// so, and the release that comes later changes nothing.
+    #[test]
+    fn a_take_ends_when_its_microphone_is_unplugged() {
+        for hands_free in [false, true] {
+            let (runner, _) = runner_with_a_take();
+            let since = runner.key().recording_since.unwrap();
+            runner.key().hands_free = hands_free;
+            let capture = Capture::that_heard(&[0.1; 160]);
+            capture.lose();
+            runner.dictation.record_with(capture);
+            runner.watch_the_microphone(since);
+            let lost = Block::Ending {
+                ending: Ending::NoMicrophone,
+            };
+            until("the take to end", || runner.block() == lost);
+            assert!(!runner.is_hands_free() && runner.key().recording_since.is_none());
+            runner.key_up(Duration::ZERO);
+            assert_eq!(runner.block(), lost);
+        }
+    }
+
+    /// The take that was watched is over, and another one records.
+    #[test]
+    fn the_next_take_does_not_end_with_the_microphone_of_the_last() {
+        let (runner, _) = runner_with_a_take();
+        let capture = Capture::that_heard(&[0.1; 160]);
+        capture.lose();
+        runner.dictation.record_with(capture);
+        runner.watch_the_microphone(Instant::now() - Duration::from_secs(9));
+        std::thread::sleep(Duration::from_secs(1));
+        assert!(runner.key().recording_since.is_some());
     }
 
     /// One tap says nothing, as before, only a moment later.

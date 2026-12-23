@@ -1,0 +1,177 @@
+/* One family of controls for the whole window: see controls.js.
+ * Sizes are in pixels where a finger or a pointer has to hit, and in rem where
+ * there are words, so that text follows the system's text size. */
+
+/* ---------- the type ---------- */
+:root {
+  --w-sentence: 400 2.375rem/1.368 var(--text);
+  --w-title: 400 1.75rem/1.286 var(--text);
+  --w-words: 400 1.75rem/1.464 var(--text);
+  --w-long: 400 1.25rem/1.55 var(--text);
+  --w-lead: 400 1rem/1.5625 var(--text);
+  --w-text: 400 0.9375rem/1.4 var(--text);
+  --w-row: 400 0.875rem/1.357 var(--text);
+  --w-button: 500 0.875rem/1.357 var(--text);
+  --w-small: 400 0.8125rem/1.385 var(--text);
+  --w-tiny: 400 0.75rem/1.333 var(--text);
+}
+
+/* ---------- the signs that blocks.css does not have ---------- */
+.ic-flag { --icon: url(../icons/ic-flag.svg); }
+.ic-play { --icon: url(../icons/ic-play.svg); }
+.ic-pause { --icon: url(../icons/ic-pause.svg); }
+.il-arrow { --icon: url(../icons/il-arrow.svg); }
+.il-check { --icon: url(../icons/il-check.svg); }
+.il-chevron { --icon: url(../icons/il-chevron.svg); }
+.il-flag { --icon: url(../icons/il-flag.svg); }
+.il-home { --icon: url(../icons/il-home.svg); }
+.il-more { --icon: url(../icons/il-more.svg); }
+.il-side { --icon: url(../icons/il-side.svg); }
+.window .ic, .menu .ic { width: 18px; height: 18px; }
+:root[dir="rtl"] :is(.il-arrow, .il-side) { scale: -1 1; }
+
+/* ---------- a pill is pressed ---------- */
+.pill {
+  appearance: none; border: 0; margin: 0; cursor: pointer; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 36px; min-width: 36px; padding: 6px 16px; border-radius: 22px;
+  background: var(--well); color: var(--ink); font: var(--w-button); white-space: nowrap;
+  -webkit-user-select: none; user-select: none;
+  transition: background-color var(--quick), opacity var(--quick), translate var(--release) var(--out);
+}
+.pill:hover { background: var(--well-hi); }
+.pill:active { translate: 0 1px; transition: translate var(--press) var(--press-in); }
+.pill.is-quiet { background: transparent; }
+.pill.is-quiet:hover { background: var(--well); }
+.pill.is-ink { background: var(--ink); color: var(--on-ink); }
+.pill.is-ink:hover { background: var(--ink-2); }
+.pill.is-danger { color: var(--danger); }
+.pill.is-danger.is-ink { background: var(--danger); color: var(--sheet); }
+.pill.is-large { min-height: 44px; padding-inline: 20px; }
+.pill.is-round { width: 36px; padding: 0; }
+.pill.is-round.is-large { width: 44px; }
+.pill:disabled, .pill:disabled:hover { background: var(--well); color: var(--caption); cursor: default; translate: none; }
+.pill.is-quiet:disabled, .pill.is-quiet:disabled:hover { background: transparent; }
+
+/* ---------- an underlined word is changed ---------- */
+.change {
+  appearance: none; border: 0; margin: 0; padding: 0 0 .06em; cursor: pointer; background: none; color: var(--ink);
+  font: inherit; letter-spacing: inherit; text-align: start; text-wrap: pretty; max-width: 100%; overflow-wrap: anywhere;
+  border-bottom: 2px solid var(--edge); border-radius: 2px 2px 0 0; transition: border-color var(--quick);
+}
+.change:hover, .change[aria-expanded="true"] { border-color: var(--ink); }
+.change:disabled { color: var(--caption); border-color: transparent; cursor: default; }
+.setting .change { font: var(--w-text); font-weight: 500; border-bottom-width: 1.5px; text-align: end; }
+
+/* ---------- a text tab shows the same thing another way ---------- */
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font: var(--w-text); }
+.tab {
+  appearance: none; border: 0; margin: 0; padding: 6px 0; cursor: pointer; background: none; color: var(--caption);
+  font: inherit; font-weight: 500; white-space: nowrap; border-bottom: 2px solid transparent; transition: color var(--quick);
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-pressed="true"], .tab[aria-current] { color: var(--ink); border-color: var(--ink); cursor: default; }
+.tabs.is-small { font: var(--w-small); gap: 2px 18px; }
+
+/* ---------- a switch is on or off ---------- */
+.switch {
+  appearance: none; border: 0; margin: 0; cursor: pointer; flex: none; position: relative;
+  width: 42px; height: 26px; border-radius: 13px; background: var(--well-hi); box-shadow: inset 0 0 0 1px var(--edge);
+  transition: background-color var(--quick);
+}
+.switch::after {
+  content: ""; position: absolute; top: 4px; inset-inline-start: 4px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--secondary); transition: translate var(--quick) var(--out), background-color var(--quick);
+}
+.switch:checked { background: var(--ink); box-shadow: none; }
+.switch:checked::after { background: var(--on-ink); translate: calc(var(--toward) * 16px) 0; }
+.switch:disabled { opacity: .5; cursor: default; }
+
+/* ---------- a row of Settings ---------- */
+.setting {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 32px; min-height: 52px; padding: 8px 0;
+  border-bottom: 1px solid var(--hairline); font: var(--w-text);
+}
+.setting:focus { outline: none; }
+.setting-name { min-width: 0; text-wrap: pretty; overflow-wrap: break-word; }
+.setting-name small { display: block; margin-top: 2px; font: var(--w-small); color: var(--secondary); max-width: 34rem; text-wrap: pretty; }
+/* What is chosen keeps its line, and the words beside it take the next one. */
+.setting-control { flex: none; max-width: 60%; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 14px; min-width: 0; color: var(--secondary); }
+label.setting { cursor: pointer; }
+/* The row that a search found: it lights for a moment. */
+.setting.is-found { animation: found 1.6s var(--out); }
+@keyframes found { 0%, 50% { background: var(--well); box-shadow: 0 0 0 8px var(--well); } }
+
+/* ---------- a field ---------- */
+.well {
+  appearance: none; border: 0; margin: 0; min-width: 0; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px;
+  background: var(--well); color: var(--ink); font: var(--w-text); caret-color: var(--ink);
+}
+textarea.well { height: auto; min-height: 44px; padding-block: 11px; resize: none; }
+.well::placeholder, .search input::placeholder { color: var(--caption); opacity: 1; }
+
+/* ---------- a menu, and a question ---------- */
+.menu {
+  position: fixed; z-index: 40; min-width: 200px; max-width: min(340px, calc(100vw - 16px)); padding: 6px; overflow-y: auto; border-radius: 16px;
+  background: var(--raised); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline), 0 2px 6px rgba(15, 16, 19, .08), 0 14px 36px rgba(15, 16, 19, .18);
+  animation: come var(--quick) var(--out);
+}
+:root.dark .menu { box-shadow: 0 0 0 1px var(--hairline), 0 14px 36px rgba(0, 0, 0, .5); }
+.menu hr { height: 1px; margin: 6px 10px; border: 0; background: var(--hairline); }
+.menu-item {
+  appearance: none; border: 0; margin: 0; width: 100%; min-height: 36px; padding: 7px 10px; cursor: pointer; border-radius: 10px;
+  display: flex; align-items: center; gap: 10px; background: none; color: inherit; font: var(--w-row); text-align: start;
+}
+.menu-item:focus { background: var(--well); outline: none; }
+.menu-item:active { background: var(--well-hi); }
+.menu-item:disabled { color: var(--caption); cursor: default; }
+.menu-item.is-danger { color: var(--danger); }
+.menu-tick { width: 16px; height: 18px; flex: none; }
+.menu-tick .ic { width: 16px; }
+.menu-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.menu-words small { display: block; margin-top: 1px; font: var(--w-tiny); color: var(--secondary); }
+.menu kbd, .search kbd, .record kbd { font: var(--w-tiny); color: var(--caption); white-space: nowrap; }
+.asks { width: 340px; padding: 18px 18px 14px; font: var(--w-row); }
+.asks strong { display: block; font: var(--w-text); font-weight: 500; margin-bottom: 6px; }
+.asks p { margin: 0 0 8px; color: var(--secondary); text-wrap: pretty; }
+.asks-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 12px; }
+
+/* ---------- the key of the keyboard ---------- */
+.cap {
+  display: inline-block; padding: 0 .5em .06em; border: 1.5px solid var(--edge); border-bottom-width: 3px; border-radius: .42em;
+  background: var(--key-face); color: var(--ink); font: inherit; font-size: .9em; white-space: nowrap;
+}
+
+/* ---------- something is wrong, or wants to be known ---------- */
+.note { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; font: var(--w-row); color: var(--secondary); }
+.note > span { flex: 1 1 14rem; min-width: 0; text-wrap: pretty; }
+.note .sg { align-self: flex-start; margin-top: 2px; }
+
+/* ---------- a page ---------- */
+.page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--well-hi) transparent; }
+.column { max-width: 860px; padding: var(--page-top) var(--page-side) 96px; animation: come 260ms var(--out); }
+.title { margin: 0; font: var(--w-title); letter-spacing: -.015em; text-wrap: pretty; overflow-wrap: anywhere; }
+@keyframes come { from { opacity: 0; translate: 0 4px; } }
+
+/* ---------- one ring for the keyboard ---------- */
+:is(.window, .menu) :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.menu .menu-item:focus-visible { outline-offset: -2px; }
+.well:focus-visible { outline-offset: -1px; }
+
+@media (prefers-contrast: more) {
+  .pill:not(.is-ink, :disabled), .well, .search { box-shadow: inset 0 0 0 1px var(--edge); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.window, .menu), :is(.window, .menu) * { animation: none !important; transition-duration: 1ms !important; }
+  .pill:active { translate: none; }
+}
+@media (forced-colors: active) {
+  .pill, .well, .search, .menu { border: 1px solid ButtonText; }
+  .switch { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+  .switch::after { background: CanvasText; }
+  .switch:checked { background: Highlight; }
+  .switch:checked::after { background: HighlightText; }
+  .tab { border-bottom-color: Canvas; }
+  .tab[aria-pressed="true"], .tab[aria-current], .change { border-bottom-color: currentColor; }
+  .menu-item:focus { outline: 2px solid Highlight; }
+}

@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import LocalASR
 import XCTest
@@ -468,16 +469,16 @@ final class AppStateTests: XCTestCase {
 
         permissions.accessibilityGranted = false
         state.refreshPermissions()
-        // The WAV reaches safekeeping before the session finishes cleaning up:
+        // The take reaches the list before the session finishes cleaning up:
         // wait for the idle state too, or a slow machine reads mid-teardown.
-        for _ in 0..<200 where recoveryFiles().isEmpty || state.dictationState != .idle {
+        for _ in 0..<200 where state.history.isEmpty || state.dictationState != .idle {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
 
         XCTAssertFalse(monitor.isRunning)
         XCTAssertEqual(state.dictationState, .idle)
-        XCTAssertFalse(recoveryFiles().isEmpty, "the interrupted take must be kept on disk")
+        assertOneUnfinishedDictation(in: state)
     }
 
     func testStorageCapacityStopKeepsTextAndExplainsWhyWithoutSound() async throws {
@@ -522,15 +523,15 @@ final class AppStateTests: XCTestCase {
 
         permissions.microphoneGranted = false
         state.refreshPermissions()
-        // Same as above: safekeeping lands before the session reaches idle.
-        for _ in 0..<200 where recoveryFiles().isEmpty || state.dictationState != .idle {
+        // Same as above: the take lands before the session reaches idle.
+        for _ in 0..<200 where state.history.isEmpty || state.dictationState != .idle {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
 
         XCTAssertEqual(state.dictationState, .idle)
         XCTAssertFalse(state.isDictationReady)
-        XCTAssertFalse(recoveryFiles().isEmpty, "the interrupted take must be kept on disk")
+        assertOneUnfinishedDictation(in: state)
     }
 
     func testScenario015() async throws {
@@ -1886,9 +1887,72 @@ final class AppStateTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: runtime.path))
     }
 
+    /// The list holds one dictation that waits for its words, with its sound,
+    /// and nothing is left of it where nobody would look.
+    private func assertOneUnfinishedDictation(
+        in state: AppState, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertEqual(state.history.map(\.text), [""], file: file, line: line)
+        XCTAssertEqual(state.history.first?.isUnfinished, true, file: file, line: line)
+        XCTAssertNotNil(state.history.first.flatMap { state.historyAudioURL(for: $0) }, file: file, line: line)
+        XCTAssertEqual(state.recoveredRecordingCount, 0, file: file, line: line)
+    }
+
+    /// A dictation that Ramble was closed in the middle of comes back into the
+    /// list at the next launch, with its sound, and stays like all the others.
+    func testADictationCutOffByACrashReturnsToTheList() async throws {
+        let orphan = try AppPaths(root: root).takes().appending(path: "take-old.wav")
+        try writeAbandonedTestWAV(to: orphan, sampleBytes: 32_000)
+
+        let state = makeState()
+        for _ in 0..<500 where state.history.isEmpty || !recoveryFiles().isEmpty {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
+        XCTAssertEqual(recoveryFiles(), [], "it is in the list, so nothing waits outside it")
+        assertOneUnfinishedDictation(in: state)
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(entry.durationSeconds, 1, "the interrupted WAV header must be repaired")
+        XCTAssertEqual(entry.wordlessTitle, "Not written down yet")
+        XCTAssertLessThan(entry.date, Date().addingTimeInterval(-60), "it stands where it was spoken")
+        try await waitForNotice(containing: "An unfinished dictation is in your list again")
+
+        // The next launch finds it in the list, once.
+        XCTAssertEqual(makeState().history.map(\.id), [entry.id])
+    }
+
+    /// Every dictation stays, so from the day after its sound takes less than
+    /// half the space. The page finds it where it was.
+    func testSoundsAreStoredSmallerFromTheDayAfter() async throws {
+        let store = DictationHistoryStore(
+            directory: try AppPaths(root: root).support().appending(path: "History", directoryHint: .isDirectory)
+        )
+        let sound = root.appending(path: "said.wav")
+        let writer = WAVWriter(url: sound)
+        try writer.open()
+        try writer.append((0..<48_000).map { sin(Float($0) / 9) * 0.3 })
+        _ = try writer.close()
+        _ = try store.record(text: "yesterday", audio: sound, limit: 0, date: Date().addingTimeInterval(-100_000))
+        _ = try store.record(text: "today", audio: sound, limit: 0)
+
+        let state = makeState()
+        XCTAssertEqual(state.history.map(\.text), ["today", "yesterday"])
+        await state.packSounds()
+
+        let kept = state.history.compactMap { state.historyAudioURL(for: $0) }
+        XCTAssertEqual(kept.map(\.pathExtension), ["wav", "flac"])
+        let size = try kept.map { try XCTUnwrap($0.resourceValues(forKeys: [.fileSizeKey]).fileSize) }
+        XCTAssertLessThan(size[1] * 2, size[0])
+        XCTAssertEqual(makeState().history, state.history)
+    }
+
     /// Records that survived an application crash are repaired, moved to
-    /// safekeeping and disclosed with an actionable Finder destination.
+    /// safekeeping and disclosed with an actionable Finder destination. With
+    /// History off there is no list to put them in.
     func testScenario052() async throws {
+        defaults.set(HistoryRetention.never.rawValue, forKey: "historyRetention")
         let paths = AppPaths(root: root)
         let orphan = try paths.takes().appending(path: "take-old.wav")
         try writeAbandonedTestWAV(to: orphan, sampleBytes: 32_000)
@@ -1950,14 +2014,14 @@ final class AppStateTests: XCTestCase {
             "the initial compatibility pass must leave a fresh peer-owned candidate alone"
         )
 
-        for _ in 0..<500 where state.recoveredRecordingCount != 1 {
+        for _ in 0..<500 where state.history.isEmpty {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(2))
         }
 
-        XCTAssertEqual(state.recoveredRecordingCount, 1)
+        assertOneUnfinishedDictation(in: state)
         XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
-        try await waitForNotice(containing: "recovered 1 unfinished recording")
+        try await waitForNotice(containing: "An unfinished dictation is in your list again")
     }
 
     /// If the bounded deletion-intent lane loses exact identities, recovery

@@ -7,7 +7,6 @@
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
-    <link rel="stylesheet" href="glass.css" />
     <script src="./appearance.js"></script>
     <script>
       // Platform surface classes set before first paint.
@@ -17,9 +16,6 @@
         const forced = params.get("platform");
         const root = document.documentElement.classList;
         root.toggle("is-linux", forced ? forced === "linux" : (/Linux/.test(agent) && !/Android/.test(agent)));
-        root.toggle("is-win10", forced === "win10");
-        root.toggle("is-win11", forced === "win11");
-        if (params.get("solid") === "1") root.add("solid");
       })();
     </script>
     <style>

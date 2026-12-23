@@ -177,6 +177,9 @@
     <!-- Title of a confirmation. -->
     <string name="settings_clear_title">Delete all dictations?</string>
     <string name="settings_clear_body">This permanently deletes every dictation and its audio.</string>
+    <!-- Title of a confirmation, when a shorter time to keep dictations was chosen. -->
+    <string name="settings_clear_older_title">Delete older dictations?</string>
+    <string name="settings_clear_older_body">This cannot be undone.</string>
     <!-- Title of a confirmation. -->
     <string name="settings_remove_model_title">Delete the speech model?</string>
     <!-- %1$d is the size of the speech model in megabytes. -->
