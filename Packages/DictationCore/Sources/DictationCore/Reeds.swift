@@ -390,25 +390,6 @@ extension ReedField {
         if reed.ear, flat == 0 { ear(of: reed, in: path, belly: belly, tip: tip, up: up) }
     }
 
-    /// One reed: widest at the foot, thin at the tip, and round at both ends.
-    private func blade(
-        in path: CGMutablePath, foot: CGPoint, belly: CGPoint, tip: CGPoint, thick: Double, taper: Double
-    ) {
-        let half = thick / 2
-        let low = atan2(belly.y - foot.y, belly.x - foot.x) + .pi / 2
-        let high = atan2(tip.y - belly.y, tip.x - belly.x) + .pi / 2
-        let waist = half * mix(taper, 1, 0.6)
-        func at(_ point: CGPoint, _ angle: Double, _ by: Double) -> CGPoint {
-            CGPoint(x: point.x + cos(angle) * by, y: point.y + sin(angle) * by)
-        }
-        path.move(to: at(foot, low, half))
-        path.addQuadCurve(to: at(tip, high, half * taper), control: at(belly, (low + high) / 2, waist))
-        path.addArc(center: tip, radius: half * taper, startAngle: high, endAngle: high + .pi, clockwise: true)
-        path.addQuadCurve(to: at(foot, low, -half), control: at(belly, (low + high) / 2, -waist))
-        path.addArc(center: foot, radius: half, startAngle: low + .pi, endAngle: low, clockwise: true)
-        path.closeSubpath()
-    }
-
     /// The seed head on some of the reeds: a slim drop that ends at the tip.
     private func ear(of reed: Reed, in path: CGMutablePath, belly: CGPoint, tip: CGPoint, up: Double) {
         let angle = atan2(tip.y - belly.y, tip.x - belly.x)
@@ -470,11 +451,32 @@ extension ReedField {
     }
 }
 
+// MARK: - One reed
+
+/// One reed: widest at the foot, thin at the tip, and round at both ends.
+func blade(
+    in path: CGMutablePath, foot: CGPoint, belly: CGPoint, tip: CGPoint, thick: Double, taper: Double
+) {
+    let half = thick / 2
+    let low = atan2(belly.y - foot.y, belly.x - foot.x) + .pi / 2
+    let high = atan2(tip.y - belly.y, tip.x - belly.x) + .pi / 2
+    let waist = half * mix(taper, 1, 0.6)
+    func at(_ point: CGPoint, _ angle: Double, _ by: Double) -> CGPoint {
+        CGPoint(x: point.x + cos(angle) * by, y: point.y + sin(angle) * by)
+    }
+    path.move(to: at(foot, low, half))
+    path.addQuadCurve(to: at(tip, high, half * taper), control: at(belly, (low + high) / 2, waist))
+    path.addArc(center: tip, radius: half * taper, startAngle: high, endAngle: high + .pi, clockwise: true)
+    path.addQuadCurve(to: at(foot, low, -half), control: at(belly, (low + high) / 2, -waist))
+    path.addArc(center: foot, radius: half, startAngle: low + .pi, endAngle: low, clockwise: true)
+    path.closeSubpath()
+}
+
 // MARK: - Arithmetic
 
-private func clamped(_ value: Double) -> Double { min(1, max(0, value)) }
-private func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { from + (to - from) * amount }
-private func eased(_ amount: Double) -> Double { amount * amount * (3 - 2 * amount) }
+func clamped(_ value: Double, _ low: Double = 0, _ high: Double = 1) -> Double { min(high, max(low, value)) }
+func mix(_ from: Double, _ to: Double, _ amount: Double) -> Double { from + (to - from) * amount }
+func eased(_ amount: Double) -> Double { amount * amount * (3 - 2 * amount) }
 private func toward(_ value: Double, _ goal: Double, _ by: Double) -> Double {
     value < goal ? min(goal, value + by) : max(goal, value - by)
 }

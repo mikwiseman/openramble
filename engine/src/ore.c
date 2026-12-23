@@ -322,6 +322,7 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     // Every search and retry is over and these are the words that stay.
     const double t_marks = ore_now_ms();
     const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
+    ore_drop_stray_letters(s);
     ore_restore_marks(s, before == '.' || before == '?' || before == '!');
     s->t_decode += ore_now_ms() - t_marks;
     // One encoder frame is 8 mel hops.
@@ -1461,6 +1462,10 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
     memcpy(d->raw, original, (size_t) split * sizeof(*original));
     memcpy(d->raw + split + added, original + split, (size_t) (count - split) * sizeof(*original));
     d->n_raw = count + added;
+    if (s->has_owner && added) {
+        d->other_from = split;
+        d->other_to   = split + added;
+    }
     free(original);
     return ok;
 }
@@ -1523,6 +1528,7 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     const int                sr   = m->mel.sample_rate;
     const double             rate = (double) sr;
     s->dec.n_raw                  = 0;
+    s->dec.other_from = s->dec.other_to = 0;
     // Fewer than three mel frames cannot be normalized, and hold no word.
     if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
     if (ore_is_pure_tone(samples, n_samples, m->mel.hop_length)) return ORE_OK;

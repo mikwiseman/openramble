@@ -16,7 +16,8 @@ struct RecordingsWindow: View {
     @State private var scope = LibraryScope.all
     /// While the person is still typing there is nothing to look for yet.
     @State private var search = RecallSearch(pause: .milliseconds(120))
-    @State private var isSearchPresented = false
+    @State private var isSearchAsked = false
+    @State private var columns = NavigationSplitViewVisibility.all
     @State private var isChoosingFiles = false
     @State private var showsNumbers = false
     @State private var isDropTargeted = false
@@ -60,7 +61,7 @@ struct RecordingsWindow: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             RecordingsList(
                 state: state,
                 selection: $selection,
@@ -69,7 +70,8 @@ struct RecordingsWindow: View {
                 passages: passages,
                 isTextCovered: isHistoryCovered,
                 onRename: { id, title in state.renameRecording(id, title: title) },
-                onDelete: deleteItems
+                onDelete: deleteItems,
+                onPlay: playSelection
             )
             // Another take in the library is looked through as well.
             .onChange(of: Library(
@@ -122,16 +124,9 @@ struct RecordingsWindow: View {
             }
             .searchable(
                 text: $search.query,
-                isPresented: $isSearchPresented,
                 placement: .sidebar,
                 prompt: Text(L10n.mac("Search History"))
             )
-            .background {
-                Button("") { isSearchPresented = true }
-                    .keyboardShortcut("k", modifiers: .command)
-                    .opacity(0)
-                    .accessibilityHidden(true)
-            }
             .navigationSplitViewColumnWidth(min: 248, ideal: 296, max: 390)
             .followingInterfaceLanguage()
         } detail: {
@@ -165,6 +160,15 @@ struct RecordingsWindow: View {
         // The sidebar's side belongs to the window frame, which macOS turns
         // only at launch. The two columns above follow the language at once.
         .followingTheWindowFrame()
+        .onCommand(#selector(NSText.copy(_:)), perform: copyCommand)
+        .background {
+            // The menu prints ⌘F. ⌘K, the older way, stays.
+            Button("", action: openSearch)
+                .keyboardShortcut("k", modifiers: .command)
+                .opacity(0)
+                .accessibilityHidden(true)
+            SearchCaret(isAsked: $isSearchAsked)
+        }
         .frame(minWidth: 860, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
         .navigationTitle(L10n.mac("History"))
@@ -392,6 +396,10 @@ struct RecordingsWindow: View {
                let id = state.liveRecording?.id ?? state.importActivity.transcribing ?? (isHistoryCovered ? nil : listedIDs.first) {
                 selection = [id]
             }
+            carryOut(state.takeHistoryRequest())
+        }
+        .onChange(of: state.historyRequest) { _, request in
+            if request != nil { carryOut(state.takeHistoryRequest()) }
         }
         .onChange(of: state.pendingOpenedFiles) { _, files in
             guard !files.isEmpty else { return }
@@ -440,6 +448,51 @@ struct RecordingsWindow: View {
             videoURL: recording.captureKind == .screen ? state.recordingVideoURL(id) : nil
         )
         player.seek(to: start)
+    }
+
+    private func carryOut(_ request: HistoryRequest?) {
+        switch request {
+        case .showLiveRecording: if let live = state.liveRecording { selection = [live.id] }
+        case .search: openSearch()
+        case .chooseFiles: isChoosingFiles = true
+        case .flagPlayback:
+            guard showsRecordingActions, let id = primarySelection, player.duration > 0 else {
+                return state.sayNothingToFlag()
+            }
+            state.dropMomentFlag(at: player.currentTime, itemID: id)
+        case nil: break
+        }
+    }
+
+    /// The field is in the sidebar, so a folded sidebar comes back first.
+    private func openSearch() {
+        columns = .all
+        isSearchAsked = true
+    }
+
+    /// Covered words are not copied, and with nothing chosen Copy is grey.
+    private var copyCommand: (() -> Void)? {
+        guard !isHistoryCovered, !selection.isEmpty else { return nil }
+        return copySelection
+    }
+
+    private func copySelection() {
+        // Nothing was said in what is chosen: the Mac's own answer to a key
+        // that has nothing to do.
+        if state.copyItems(selection) { flashCopyConfirmation() } else { NSSound.beep() }
+    }
+
+    /// Space plays what is chosen, and pauses it. False when it has no sound.
+    private func playSelection() -> Bool {
+        guard !isHistoryCovered else { return false }
+        if showsRecordingActions {
+            guard player.duration > 0 else { return false }
+            player.toggle()
+            return true
+        }
+        guard let entry = selectedDictation, let url = state.historyAudioURL(for: entry) else { return false }
+        dictationPlayer.toggle(entry.id, url: url)
+        return true
     }
 
     private var showsRecordingActions: Bool {
@@ -855,5 +908,45 @@ private struct TitleWithWords: ViewModifier {
             .foregroundStyle(Bauspiel.Palette.secondary)
             .help(L10n.tr("Your numbers"))
             .accessibilityIdentifier("open-numbers")
+    }
+}
+
+/// Puts the caret into the search field each time it is asked. SwiftUI's own
+/// `isPresented` stays true after the caret has left the field, so it answers
+/// only once; `searchFocused` needs macOS 15, and loses to the list when the
+/// search is asked for while the window opens.
+private struct SearchCaret: NSViewRepresentable {
+    @Binding var isAsked: Bool
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ view: Probe, context: Context) {
+        view.isAsked = $isAsked
+        if isAsked { view.answer() }
+    }
+
+    final class Probe: NSView {
+        var isAsked: Binding<Bool>?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            answer()
+        }
+
+        /// One turn later, when the sidebar is unfolded and the list has had
+        /// the keyboard.
+        func answer() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, isAsked?.wrappedValue == true, let window,
+                      let field = Self.searchField(in: window.contentView) else { return }
+                isAsked?.wrappedValue = false
+                window.makeFirstResponder(field)
+            }
+        }
+
+        private static func searchField(in view: NSView?) -> NSSearchField? {
+            if let field = view as? NSSearchField { return field }
+            return view?.subviews.lazy.compactMap(searchField(in:)).first
+        }
     }
 }

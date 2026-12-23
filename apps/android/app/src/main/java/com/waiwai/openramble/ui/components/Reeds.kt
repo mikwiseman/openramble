@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RadialGradient
 import android.graphics.Shader
@@ -45,7 +46,9 @@ import com.waiwai.openramble.ui.theme.BauspielPalette
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
@@ -179,8 +182,6 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
 }
 
 private const val WHITE = 0xFFFFFFFF.toInt()
-
-private fun Int.faded(alpha: Double): Int = (this and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255 + 0.5).toInt() shl 24)
 
 /** The reeds as triangles with soft edges. Its lists are kept from one picture to the next. */
 private class ReedMesh(private val density: Float) {
@@ -324,6 +325,50 @@ private class ReedMesh(private val density: Float) {
         const val EAR = 5
     }
 }
+
+/** Paints reeds one by one, each in its own shade, on a canvas that counts in points. */
+class ReedPen(private val ink: Int) {
+    private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+
+    fun draw(canvas: Canvas, reed: ReedShape) {
+        // Not out of the ground yet.
+        if (reed.grown <= 0) return
+        path.rewind()
+        path.blade(reed)
+        brush.color = ink.faded(reed.ink)
+        canvas.drawPath(path, brush)
+    }
+}
+
+internal fun Int.faded(alpha: Double): Int = (this and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255 + 0.5).toInt() shl 24)
+
+/** One reed: widest at the foot, thin at the tip, and round at both ends. */
+private fun Path.blade(shape: ReedShape) = with(shape) {
+    val half = thick / 2
+    val low = atan2(bellyY - footY, bellyX - footX) + PI / 2
+    val high = atan2(tipY - bellyY, tipX - bellyX) + PI / 2
+    val middle = (low + high) / 2
+    val waist = half * ReedField.mix(taper, 1.0, 0.6)
+    moveTo((footX + cos(low) * half).toFloat(), (footY + sin(low) * half).toFloat())
+    quadTo(
+        (bellyX + cos(middle) * waist).toFloat(), (bellyY + sin(middle) * waist).toFloat(),
+        (tipX + cos(high) * half * taper).toFloat(), (tipY + sin(high) * half * taper).toFloat(),
+    )
+    halfCircle(tipX, tipY, half * taper, high)
+    quadTo(
+        (bellyX - cos(middle) * waist).toFloat(), (bellyY - sin(middle) * waist).toFloat(),
+        (footX - cos(low) * half).toFloat(), (footY - sin(low) * half).toFloat(),
+    )
+    halfCircle(footX, footY, half, low + PI)
+    close()
+}
+
+/** Half a circle, against the clock from [from]. */
+private fun Path.halfCircle(x: Double, y: Double, radius: Double, from: Double) = arcTo(
+    (x - radius).toFloat(), (y - radius).toFloat(), (x + radius).toFloat(), (y + radius).toFloat(),
+    Math.toDegrees(from).toFloat(), -180f, false,
+)
 
 /** Without [hasSun] the page itself shows that the microphone is open, or none is. */
 fun reedPainter(palette: BauspielPalette, density: Float, ink: Int = palette.ink.toArgb(), hasSun: Boolean = true) = ReedPainter(

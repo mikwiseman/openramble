@@ -2,6 +2,8 @@ package com.waiwai.openramble.ui.screens
 
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -39,7 +42,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -47,6 +49,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,8 +60,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -76,21 +81,26 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.Line
 import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
 import com.waiwai.openramble.model.Reading
 import com.waiwai.openramble.model.ShapeRecipe
+import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TapWordFixer
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.TimedWord
+import com.waiwai.openramble.model.Winds
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
@@ -103,15 +113,19 @@ import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.LONG_TEXT
 import com.waiwai.openramble.ui.components.Menu
+import com.waiwai.openramble.ui.components.OnShortcut
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PlayedLine
 import com.waiwai.openramble.ui.components.ReadText
 import com.waiwai.openramble.ui.components.ShapedText
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.floatingGlass
+import com.waiwai.openramble.ui.components.heardSoFar
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.reedsAcross
 import com.waiwai.openramble.ui.components.rememberWork
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -119,6 +133,7 @@ import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -250,6 +265,31 @@ fun TakeScreen(
     }
 
     fun activeCopyOrShareText(): String = if (editing) draftText else shapedText
+
+    fun copyWords() {
+        if (selectedRecipe == ShapeRecipe.ORIGINAL) dictation.copyTake(take) else dictation.copyText(shapedText)
+        copied = true
+        scope.launch {
+            delay(Bauspiel.Motion.Ms.copiedHold.toLong())
+            copied = false
+        }
+    }
+
+    fun playOrPause() {
+        val file = audioFile ?: return
+        listening = true
+        player.toggle(file)
+    }
+
+    // The keys press the buttons of the bar at the bottom. While the words are edited there is none.
+    OnShortcut { asked ->
+        when {
+            editing -> false
+            asked == Shortcut.COPY && take.hasWords -> { copyWords(); true }
+            asked == Shortcut.PLAY && audioFile != null && selectedWordIndex == null -> { playOrPause(); true }
+            else -> false
+        }
+    }
 
     fun shareText() {
         val out = activeCopyOrShareText()
@@ -536,7 +576,7 @@ fun TakeScreen(
                 if (activeWord != null) return@Column
 
                 if (audioFile != null && (hasBegun || take.flags.isNotEmpty())) {
-                    Playhead(playback, take) { seconds ->
+                    Playhead(playback, take, audioFile) { seconds ->
                         listening = true
                         player.seekTo(audioFile, seconds)
                     }
@@ -556,10 +596,7 @@ fun TakeScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(CircleShape)
-                                    .clickable(role = Role.Button) {
-                                        listening = true
-                                        player.toggle(audioFile)
-                                    },
+                                    .clickable(role = Role.Button, onClick = ::playOrPause),
                             ) {
                                 Icon(
                                     painter = painterResource(
@@ -584,18 +621,7 @@ fun TakeScreen(
                                     .height(48.dp)
                                     .clip(CircleShape)
                                     .background(palette.ink)
-                                    .clickable(role = Role.Button) {
-                                        if (selectedRecipe == ShapeRecipe.ORIGINAL) {
-                                            dictation.copyTake(take)
-                                        } else {
-                                            dictation.copyText(shapedText)
-                                        }
-                                        copied = true
-                                        scope.launch {
-                                            delay(Bauspiel.Motion.Ms.copiedHold.toLong())
-                                            copied = false
-                                        }
-                                    }
+                                    .clickable(role = Role.Button, onClick = ::copyWords)
                                     .padding(horizontal = 16.dp),
                             ) {
                                 // In large text the word needs the room of its picture.
@@ -804,44 +830,55 @@ private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
     }
 }
 
-/** Where the sound is. The rest of the page does not move with it. */
+/** What a finger needs, and more than a line does. */
+private val SCRUBBER_HEIGHT = 48.dp
+
+/** Where the sound is, and the time it is at. The rest of the page does not move with it. */
 @Composable
-private fun Playhead(playback: State<PlaybackState>, take: Take, onSeek: (Double) -> Unit) {
+private fun Playhead(playback: State<PlaybackState>, take: Take, sound: File, onSeek: (Double) -> Unit) {
     val palette = BauspielPaletteCurrent
     val total by remember(take.durationSec) {
         derivedStateOf { playback.value.durationSec.let { if (it > 0.0) it else take.durationSec }.coerceAtLeast(0.1) }
     }
+    val isPlaying by remember { derivedStateOf { playback.value.isPlaying } }
     val time by remember { derivedStateOf { TimeFormatting.shownSeconds(playback.value.positionSec) } }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .padding(horizontal = PAGE_EDGE - 12.dp)
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-                .background(palette.soft)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-        ) {
-            BauspielScrubber(
-                position = { playback.value.positionSec },
-                total = total,
-                flagFractions = take.flags.map { ((it.offsetMs / 1000.0) / total).toFloat().coerceIn(0f, 1f) },
-                onSeek = { onSeek(it * total) },
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = TimeFormatting.duration(time),
-                style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
-            )
-        }
+    // The reeds stand on the line the time is written on.
+    val feet = with(LocalDensity.current) { ((SCRUBBER_HEIGHT + Line.HEIGHT.dp) / 2).roundToPx() }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .padding(horizontal = PAGE_EDGE - 12.dp)
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Bauspiel.Radius.pane))
+            .background(palette.soft)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        BauspielScrubber(
+            takeId = take.id,
+            sound = sound,
+            isPlaying = isPlaying,
+            position = { playback.value.positionSec },
+            total = total,
+            flagFractions = take.flags.map { ((it.offsetMs / 1000.0) / total).toFloat().coerceIn(0f, 1f) },
+            onSeek = { onSeek(it * total) },
+            modifier = Modifier.weight(1f).alignBy { feet },
+        )
+        Text(
+            text = TimeFormatting.duration(time),
+            style = Bauspiel.Typography.meta.textStyle(),
+            color = palette.grey,
+            modifier = Modifier.alignByBaseline(),
+        )
     }
 }
 
+/** Where the sound is: the line of the dictation, or a plain bar while it has none. A tap or a drag plays from there. */
 @Composable
 private fun BauspielScrubber(
+    takeId: String,
+    sound: File,
+    isPlaying: Boolean,
     /** Read where the line is drawn, so that a step of the sound composes nothing. */
     position: () -> Double,
     total: Double,
@@ -850,62 +887,94 @@ private fun BauspielScrubber(
     modifier: Modifier = Modifier,
 ) {
     val palette = BauspielPaletteCurrent
-    val density = LocalDensity.current
     val name = stringResource(R.string.action_play)
-    var widthPx by remember { mutableStateOf(1f) }
+    val isMirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val heard = heardSoFar(position, isPlaying)
     val fraction = { (position() / total).toFloat().coerceIn(0f, 1f) }
-    val thumbSize = 14.dp
-    val thumbPx = with(density) { thumbSize.toPx() }
     // A screen reader is told the seconds.
     val said by remember { derivedStateOf { TimeFormatting.duration(position()) } }
     val second by remember { derivedStateOf { position().toInt() } }
 
-    Box(
+    BoxWithConstraints(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
-            .height(48.dp)
-            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .height(SCRUBBER_HEIGHT)
             .semantics {
                 contentDescription = name
                 stateDescription = said
                 progressBarRangeInfo = ProgressBarRangeInfo(second.toFloat(), 0f..total.toFloat())
                 setProgress { onSeek((it / total.toFloat()).coerceIn(0f, 1f)); true }
             }
-            .pointerInput(onSeek) {
-                detectTapGestures { offset ->
-                    onSeek((offset.x / widthPx).coerceIn(0f, 1f))
-                }
+            .pointerInput(onSeek, isMirrored) {
+                detectTapGestures { offset -> onSeek(placeOf(offset, isMirrored)) }
             }
-            .pointerInput(onSeek) {
+            .pointerInput(onSeek, isMirrored) {
                 detectHorizontalDragGestures { change, _ ->
                     change.consume()
-                    onSeek((change.position.x / widthPx).coerceIn(0f, 1f))
+                    onSeek(placeOf(change.position, isMirrored))
                 }
             },
     ) {
+        val width = maxWidth
+        // Once counted they stay: the time beside the line gets a digit more, and the reeds only stand closer.
+        val reeds = remember(sound) { reedsAcross(width) }
+        val wind by produceState(Winds.known(takeId, reeds).orEmpty(), sound) { value = Winds.of(takeId, reeds) { sound } }
+        Crossfade(wind.isNotEmpty(), animationSpec = tween(Bauspiel.Motion.Ms.move), label = "line") { hasLine ->
+            Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxSize()) {
+                if (hasLine) {
+                    PlayedLine(
+                        wind = wind,
+                        heard = { (heard.doubleValue / total).takeIf { isPlaying || it > 0 } },
+                        modifier = Modifier.fillMaxWidth().height(Line.HEIGHT.dp),
+                    )
+                } else {
+                    PlainBar(fraction, width)
+                }
+            }
+        }
+        // The flagged moments, where they were. They stand among the reeds, with a little air around them.
+        flagFractions.forEach { flagFrac ->
+            val isPassed by remember(flagFrac, total) { derivedStateOf { flagFrac <= fraction() } }
+            Box(
+                modifier = Modifier
+                    .padding(start = (width - 8.dp) * flagFrac)
+                    .offset(y = 3.dp)
+                    .background(palette.soft, CircleShape)
+                    .padding(horizontal = 2.dp)
+                    .size(width = 4.dp, height = 16.dp)
+                    .background(if (isPassed) palette.ink else palette.grey, CircleShape),
+            )
+        }
+    }
+}
+
+/** Where a finger is on the line, 0 to 1 from its beginning. */
+private fun PointerInputScope.placeOf(finger: Offset, isMirrored: Boolean): Float {
+    val place = (finger.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+    return if (isMirrored) 1f - place else place
+}
+
+@Composable
+private fun PlainBar(heard: () -> Float, width: Dp) {
+    val palette = BauspielPaletteCurrent
+    val thumb = 14.dp
+    Box(contentAlignment = Alignment.CenterStart) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(4.dp)
                 .clip(RoundedCornerShape(Bauspiel.Radius.small))
                 .background(palette.soft3)
-                .drawBehind { drawRect(palette.ink, size = size.copy(width = (size.width * fraction()).roundToInt().toFloat())) },
+                .drawBehind {
+                    val filled = (size.width * heard()).roundToInt().toFloat()
+                    val from = if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f
+                    drawRect(palette.ink, topLeft = Offset(from, 0f), size = size.copy(width = filled))
+                },
         )
-        // The flagged moments, where they were.
-        flagFractions.forEach { flagFrac ->
-            val markerX = with(density) { ((widthPx - 6f).coerceAtLeast(0f) * flagFrac.coerceIn(0f, 1f)).toDp() }
-            val isPassed by remember(flagFrac, total) { derivedStateOf { flagFrac <= fraction() } }
-            Box(
-                modifier = Modifier
-                    .padding(start = markerX)
-                    .size(width = 4.dp, height = 16.dp)
-                    .background(if (isPassed) palette.ink else palette.grey, CircleShape),
-            )
-        }
         Box(
             modifier = Modifier
-                .offset { IntOffset(((widthPx - thumbPx).coerceAtLeast(0f) * fraction()).roundToInt(), 0) }
-                .size(thumbSize)
+                .offset { IntOffset(((width - thumb).coerceAtLeast(0.dp).toPx() * heard()).roundToInt(), 0) }
+                .size(thumb)
                 .clip(RoundedCornerShape(Bauspiel.Radius.block))
                 .background(palette.ink),
         )

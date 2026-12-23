@@ -98,8 +98,9 @@ void ore_session_set_blank_bias(ore_session * session, float bias);
 void ore_session_set_token_reward(ore_session * session, float reward);
 
 // English that comes out without commas, full stops and capitals gets them from
-// one more look at the same frames; the words stay as they are. On by default.
-// 0 leaves the text as the model wrote it, which is for measuring.
+// one more look at the same frames; the words stay as they are. A lone letter
+// that nobody said by its name ("so s we can") is taken out before. On by
+// default. 0 leaves the text as the model wrote it, which is for measuring.
 void ore_session_set_marks(ore_session * session, int enabled);
 
 // `callback` is asked between steps of a recognition; a nonzero answer stops

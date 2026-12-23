@@ -127,6 +127,9 @@ fun HomeScreen(
     onOpenWalkMode: () -> Unit,
     totalWords: Long,
     onOpenStats: () -> Unit,
+    /** Ctrl+F was pressed, here or on another page. */
+    asksForSearch: Boolean = false,
+    onSearchOpened: () -> Unit = {},
 ) {
     val palette = BauspielPaletteCurrent
     val ui by dictation.ui.collectAsState()
@@ -144,10 +147,16 @@ fun HomeScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val covers = settingsState.coverHistoryText && !peeking
     val listState = rememberLazyListState()
+    val searchFocus = remember { FocusRequester() }
 
     fun closeSearch() {
         searching = false
         query = ""
+    }
+    LaunchedEffect(asksForSearch) {
+        if (!asksForSearch) return@LaunchedEffect
+        if (searching) searchFocus.requestFocus() else searching = true
+        onSearchOpened()
     }
     LaunchedEffect(ui.isRecording) {
         if (ui.isRecording) closeSearch()
@@ -166,7 +175,7 @@ fun HomeScreen(
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             when {
                 ui.isRecording -> ListeningBar(dictation, ui, onlyMe = settingsState.voiceLockEnabled && knowsVoice, onOpenWalkMode)
-                searching -> SearchBar(query, onQueryChange = { query = it }, onClose = ::closeSearch)
+                searching -> SearchBar(query, onQueryChange = { query = it }, searchFocus, onClose = ::closeSearch)
                 else -> HomeBar(
                     dictation = dictation,
                     onlyMe = settingsState.voiceLockEnabled && knowsVoice,
@@ -184,7 +193,12 @@ fun HomeScreen(
                 hasTakes = takes.isNotEmpty(),
                 coversText = covers,
             )
-            val shown = if (liesDown(dictation, ui)) StageContent.WRITING else content
+            val shown = when {
+                liesDown(dictation, ui) -> StageContent.WRITING
+                // With "Never" the last words stand on the page, and a search has to show the list instead.
+                searching && !ui.isRecording -> StageContent.HISTORY
+                else -> content
+            }
             Crossfade(shown == StageContent.HISTORY, Modifier.weight(1f), tween(Bauspiel.Motion.Ms.move), "page") { isList ->
                 if (isList) {
                     HistoryList(
@@ -368,8 +382,7 @@ internal fun RecordedTime(dictation: DictationController, before: String = "", c
 }
 
 @Composable
-private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
-    val focus = remember { FocusRequester() }
+private fun SearchBar(query: String, onQueryChange: (String) -> Unit, focus: FocusRequester, onClose: () -> Unit) {
     LaunchedEffect(Unit) { focus.requestFocus() }
     BarRow {
         FieldBlock(
@@ -651,6 +664,9 @@ private fun Dock(
     modifier: Modifier = Modifier,
 ) {
     val palette = BauspielPaletteCurrent
+    val recordFocus = remember { FocusRequester() }
+    // Enter or Space ends what Ctrl+N began. After a touch nothing takes the focus, so a finger sees no ring.
+    LaunchedEffect(ui.isRecording) { if (ui.isRecording) recordFocus.requestFocus() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -685,6 +701,7 @@ private fun Dock(
                 paused = ui.paused,
                 onClick = { if (ui.paused) dictation.resumeRecording() else onToggleRecord() },
                 onHoldRelease = dictation::pauseRecording,
+                modifier = Modifier.focusRequester(recordFocus),
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 when {

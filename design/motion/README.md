@@ -33,11 +33,38 @@ The page of numbers is the same field, seen by day: one reed for every day, as t
 - **Reduce Motion:** the field is there at once, and no reed moves. The day under the hand still turns dark.
 - The way in is the total itself, quiet, beside the title of History. It appears with the first dictated word.
 
+## The line
+
+Every dictation leaves a line in History: a small row of reeds beside its time. (A recording has its reeds when it is opened.) Each reed is one moment, first to last. The louder it was, the taller, the darker and the deeper bent; a pause is a row of stubs. It shows how something was said, and never what was said.
+
+- **Nothing new is kept.** The line is measured from the sound of the dictation when its row comes onto the screen, away from the thread that draws, and stays in memory only. Without sound there is no line, and the row looks as it did.
+- The loud part of a dictation is its own measure, so a quiet microphone leaves as clear a line as a close one. A noise that never changes leaves none.
+- Longer is wider, but not in step: five seconds are 36 reeds, ten are 51, and from 39 seconds on the line is full with 100. A narrow row draws the same line with fewer reeds.
+- All lines of a list begin at one edge, so the eye can go down them.
+- **In a list** it is a signature. On Windows and Linux, where the list is also the page of a dictation, a press on it plays from there. Beside the words of a dictation (Mac, Android) it is where the sound is: a press or a drag plays from there.
+- While it plays, what was heard is dark and the rest is pale, and a gust goes through the reeds at the place that is heard. The Play button stays: it says what the line can do.
+- The line of a dictation that was just made grows in 0.7 seconds, the first reed first. No other line moves by itself.
+- **Reduce Motion:** the line is there at once and no reed moves. What was heard still turns dark.
+- For a language that is written from the right it is mirrored.
+- It says nothing to a screen reader: the time, the length and the Play button do.
+
+## The page of a year
+
+The page of numbers ends in a picture of up to twelve months: one reed for every day, a week is a word and a month is a line. It is a page of writing that nobody can read.
+
+- The more words a day has, the taller its reed (by the square root, as in the field of days). The more words the person said in one breath, the deeper it bends: the words of a day by its dictations, against the middle one of all days (`words / takes`). A day without words is a dot.
+- It begins with the first of a month: eleven months ago, or, if that came later, in the month of the first dictation. It ends today, so it is a page that is still being written. The past is all there from the first day on, because words and dictations of each day were always counted.
+- The red sun stands at the tip of the best day. It is the recording light, on the day it heard the most words, and the only red thing here that is not a live microphone. Its red is that of the dot in the mark, on light and on dark paper.
+- Under it stand how many words that is, which months, the address and the mark. Nothing the person said is on it.
+- The picture is 1080 by 1350 points, saved at twice that, in the colours the app has at that moment. For a language that is written from the right the writing is mirrored, and its caption changes sides.
+- The days grow once, in 1.6 seconds, the first one first. With Reduce Motion the page is there at once.
+- **Phones:** it is the end of the page of numbers, and Share gives it away. **Mac, Windows, Linux:** a small one stands beside the numbers; a press opens it large, with Save picture.
+
 ## One drawing, three languages
 
-[reeds.js](../../apps/desktop/ui/reeds.js) is the drawing. It keeps no clock and touches no page: `plant` grows a field from a seed, `step` moves it by a time and a loudness, `draw` paints it. The ports are `Reeds.kt` on Android and `Reeds.swift` on Mac and iPhone.
+[reeds.js](../../apps/desktop/ui/reeds.js) is the drawing. It keeps no clock and touches no page: `plant` grows a field from a seed, `step` moves it by a time and a loudness, `draw` paints it. [line.js](../../apps/desktop/ui/line.js) and [poster.js](../../apps/desktop/ui/poster.js) are the line and the page of a year, made the same way. The ports are `Reeds.kt`, `Line.kt` and `Poster.kt` on Android and `Reeds.swift`, `Line.swift` and `Poster.swift` on Mac and iPhone.
 
-[golden.json](golden.json) holds what a made-up recording does to three fields: where the reeds stand, and how far some of them lean at the end of every part. In the field of days, a hand moves through as well. Every port is tested against it, each number to within 0.0005. To change the animation, change `reeds.js`, run `node design/motion/golden.mjs`, and change both ports in the same commit.
+[golden.json](golden.json) holds what a made-up recording does to three fields: where the reeds stand, and how far some of them lean at the end of every part. In the field of days, a hand moves through as well. Under `line` it holds a made-up sound, its wind, and where every reed of its line stands: in a wide row, in a narrow one, and while it grows and plays. Under `year` it holds a made-up autumn and its page. Every port is tested against it, each number to within 0.0005 (0.005 for the page, which is large). To change the animation, change the drawing in JavaScript, run `node design/motion/golden.mjs`, and change both ports in the same commit.
 
 ## The picture on GitHub
 

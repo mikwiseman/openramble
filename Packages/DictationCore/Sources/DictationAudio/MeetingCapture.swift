@@ -133,6 +133,8 @@ public actor MeetingCapture {
     private let routeRestartRetryDelays: [Duration]
     private var restartTasks: [MeetingChannel: Task<Void, Never>] = [:]
     private var silentClockTask: Task<Void, Never>?
+    /// When the quiet timeline began, and how much of it is written.
+    private var silence: (began: SuspendingClock.Instant, samples: Int)?
     private let sharedMicrophoneFeed: SharedMicrophoneFeed?
     private let sharedFeedToken = UUID()
 
@@ -158,7 +160,7 @@ public actor MeetingCapture {
         onLevels: @escaping @Sendable (Levels) -> Void = { _ in },
         onSegment: @escaping @Sendable (MeetingSegmentRef) -> Void = { _ in },
         onFailure: @escaping @Sendable (Failure) -> Void = { _ in },
-        freeBytes: @escaping @Sendable (URL) -> Int64? = MeetingCapture.freeBytes(at:),
+        freeBytes: @escaping @Sendable (URL) -> Int64? = FreeSpace.bytes(at:),
         probe: @escaping @Sendable () -> Void = SystemAudioProbe.play,
         audioSink: (any MeetingAudioBlockSink)? = nil,
         routeRestartDelay: Duration = .milliseconds(150),
@@ -360,6 +362,8 @@ public actor MeetingCapture {
     private func stopSources() {
         for task in restartTasks.values { task.cancel() }
         restartTasks.removeAll()
+        writeSilence()
+        silence = nil
         silentClockTask?.cancel()
         silentClockTask = nil
         sharedMicrophoneFeed?.unpublish(token: sharedFeedToken)
@@ -372,20 +376,28 @@ public actor MeetingCapture {
     /// still receives aligned PCM and produces a valid audio track.
     private func startSilentClock() {
         guard silentClockTask == nil else { return }
+        silence = (SuspendingClock.now, 0)
         silentClockTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled else { return }
-                await self?.emitSilentClockBlock()
+                await self?.writeSilence()
             }
         }
     }
 
-    private func emitSilentClockBlock() {
-        guard state == .recording else { return }
+    /// As much silence as time has passed. A timer wakes a little late every
+    /// time, and very late on a busy Mac: counting its calls would make the
+    /// sound shorter than the picture.
+    private func writeSilence() {
+        guard let silence else { return }
+        let passed = silence.began.duration(to: SuspendingClock.now) / .seconds(1)
+        let due = Int(passed * Double(MeetingWriter.sampleRate)) - silence.samples
+        guard due > 0 else { return }
+        self.silence?.samples += due
         pipeline.ingest(
             .microphone,
-            MeetingAudioBlock(hostNanoseconds: nil, samples: [Float](repeating: 0, count: MeetingWriter.sampleRate / 10))
+            MeetingAudioBlock(hostNanoseconds: nil, samples: [Float](repeating: 0, count: due))
         )
     }
 
@@ -559,13 +571,6 @@ public actor MeetingCapture {
             endReason = .writeFailed
             onFailure(.writeFailed(message))
         }
-    }
-
-    /// Free space where the recording lives, counting what the system could
-    /// purge for something important — which a recording is.
-    public static func freeBytes(at url: URL) -> Int64? {
-        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
     }
 }
 

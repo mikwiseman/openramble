@@ -50,7 +50,10 @@ tauri-plugin-single-instance = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
-x11rb = { version = "0.13", features = ["record"] }
+x11rb = { version = "0.13", features = ["record", "xinput"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+x11rb = { version = "0.13", features = ["xtest"] }
 
 [target.'cfg(windows)'.dependencies]
 # arboard cannot set the formats that keep dictated text out of Cloud Clipboard

@@ -133,6 +133,7 @@ struct RecordingDock: View {
                 }
                 .foregroundStyle(Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 24)
                 // Clear of the words under the two round buttons.
                 .padding(.top, 4)
@@ -209,6 +210,7 @@ struct NoticeView: View {
     @Environment(TakeStore.self) private var store
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var detail: Take.State? = nil
 
@@ -233,7 +235,7 @@ struct NoticeView: View {
                     .id(notice)
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : 24)
         .animation(Bauspiel.Motion.capsuleIn, value: notice)
     }
 
@@ -272,54 +274,19 @@ struct NoticeView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         case .discardUndo:
-            HStack(spacing: 12) {
-                Text("Discarded")
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Button("Undo") {
-                    dictation.undoDiscard()
-                }
-                .buttonStyle(.quiet)
+            question("Discarded") {
+                Button("Undo") { dictation.undoDiscard() }
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 8)
-            .frame(minHeight: Bauspiel.Size.capsuleHeight)
-            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         case .stillRecording:
-            HStack(spacing: 12) {
-                Text("Still recording?")
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Button("Keep going") {
-                    dictation.keepRecording()
-                }
-                .buttonStyle(.quiet)
-                Button("Stop") {
-                    Task { await dictation.finish() }
-                }
-                .buttonStyle(.quiet)
+            question("Still recording?") {
+                Button("Keep going") { dictation.keepRecording() }
+                Button("Stop") { Task { await dictation.finish() } }
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 8)
-            .frame(minHeight: Bauspiel.Size.capsuleHeight)
-            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         case let .quietStop(id):
-            HStack(spacing: 12) {
-                Text("Recording stopped after a quiet stretch")
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Continue") {
-                    Task { await dictation.continueAfterQuietStop(id) }
-                }
-                .buttonStyle(.quiet)
-                .accessibilityHint("Records more audio onto the end of this dictation.")
+            question("Recording stopped after a quiet stretch") {
+                Button("Continue") { Task { await dictation.continueAfterQuietStop(id) } }
+                    .accessibilityHint("Records more audio onto the end of this dictation.")
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 8)
-            .padding(.vertical, 6)
-            .frame(minHeight: Bauspiel.Size.capsuleHeight)
-            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         case let .message(text):
             Text(text)
                 .typeset(Bauspiel.Typography.note)
@@ -331,5 +298,26 @@ struct NoticeView: View {
                 .frame(minHeight: Bauspiel.Size.capsuleHeight)
                 .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         }
+    }
+
+    /// A sentence and its answers on one line, one under the other at the
+    /// largest text. The answers keep their whole words; the sentence wraps.
+    private func question(_ words: LocalizedStringKey, @ViewBuilder answers: () -> some View) -> some View {
+        let large = dynamicTypeSize.isAccessibilitySize
+        return (large ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))) {
+            Text(words)
+                .typeset(Bauspiel.Typography.labelCompact)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .multilineTextAlignment(large ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            answers()
+                .buttonStyle(.quiet)
+                .fixedSize(horizontal: !large, vertical: true)
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, large ? 16 : 8)
+        .padding(.vertical, 6)
+        .frame(minHeight: Bauspiel.Size.capsuleHeight)
+        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
     }
 }

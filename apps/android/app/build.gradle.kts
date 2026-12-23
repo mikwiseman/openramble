@@ -23,8 +23,8 @@ android {
         minSdk = 29
         // With target 37 the manifest declares ACCESS_LOCAL_NETWORK. The app asks for it then, see LocalNetwork.kt.
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 22
-        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.10.0"
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 23
+        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.11.0"
 
         // There are no other tests that run on a phone: SpeedTest.kt says how to start it.
         testInstrumentationRunner = "com.waiwai.openramble.SpeedTest"

@@ -27,6 +27,7 @@
 "Add" = "Dodaj";
 "Add a space after each dictation" = "Dodaj presledek za vsakim narekom";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Dodajte ⌘, ⌃ ali ⌥ – navadna tipka bi se sprožala med tipkanjem.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Dodajte ⌃ ali ⌥. Samo s ⌘ bi tipka nehala delovati v drugih aplikacijah.";
 "Allow camera access" = "Dovolite dostop do kamere";
 "Allow in Settings" = "Dovolite v Nastavitvah";
 "Allow microphone access" = "Dovolite dostop do mikrofona";
@@ -279,7 +280,6 @@
 "Step %@ of %@ · %@" = "Korak %@ od %@ · %@";
 "Still transcribing" = "Prepisovanje še poteka";
 "Stop" = "Ustavi";
-"Stop playback" = "Ustavi predvajanje";
 "Stop recording" = "Ustavi snemanje";
 "Stop recording and quit?" = "Želite ustaviti snemanje in končati?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Ustavljeno, ker posnetka ni bilo več mogoče zapisovati. Vse do takrat je ohranjeno.";
@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Obnovi nedokončan narek";
 "Paused, %@. Press Space to resume." = "Začasno ustavljeno, %@. Za nadaljevanje pritisnite preslednico.";
 "Flag" = "Označi";
-"Flag this moment (⌃⌘M)" = "Označi ta trenutek (⌃⌘M)";
 "Flags (%@)" = "Oznake (%@)";
 "Show only what was said near the flags" = "Prikaži samo povedano ob oznakah";
 "Notes" = "Zapiski";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Izberite besedilo, pritisnite to bližnjico in povejte, kako ga lokalno preoblikovati.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopirajte poziv, ki ga prilepite v aplikacijo UI, da prilagodi slovar za Mac in iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock potrebuje še en majhen prenos.";
-"Marks this moment in a dictation or a recording." = "Označi ta trenutek v nareku ali posnetku.";
+"Marks this moment in a recording." = "Označi ta trenutek v posnetku.";
 "Words stay hidden while “%@” is on." = "Besede ostanejo skrite, dokler je vklopljeno »%@«.";
 "Connected" = "Povezano";
 "Until it is here, dictations wait in History." = "Do takrat nareki čakajo v Zgodovini.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Vašega glasu ni bilo mogoče shraniti v ta Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock ni na voljo. Preverite ga v Nastavitvah.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka zgodovine je bila poškodovana. Ramble je obnovil, kar je lahko. Nareke brez besedila je mogoče znova prepoznati.";
+"Your year as a picture" = "Leto kot slika";
+"Save picture" = "Shrani sliko";

@@ -44,29 +44,6 @@ struct DayField: View {
     }
 }
 
-/// The same field on paper, all grown and at rest: for a picture to share,
-/// which a layer of its own is never part of.
-struct DayFieldPicture: View {
-    let words: [Int]
-    @Environment(\.self) private var environment
-
-    var body: some View {
-        Canvas { context, size in
-            let width = size.width - DayField.sides * 2
-            var field = ReedField.planted(days: words, width: width, height: size.height)
-            field.stand(level: 0, phase: .listening)
-            context.withCGContext { canvas in
-                let isMirrored = environment.layoutDirection == .rightToLeft
-                canvas.translateBy(x: isMirrored ? DayField.sides + width : DayField.sides, y: 0)
-                if isMirrored { canvas.scaleBy(x: -1, y: 1) }
-                let ink = Bauspiel.Palette.ink.resolve(in: environment).cgColor
-                field.draw(in: canvas, paint: .init(ink: ink))
-            }
-        }
-        .padding(.horizontal, -DayField.sides)
-    }
-}
-
 extension Date.FormatStyle {
     /// For a date that stands first, with nothing before it.
     var startingALine: Self {

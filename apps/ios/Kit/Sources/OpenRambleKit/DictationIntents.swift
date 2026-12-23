@@ -16,7 +16,8 @@ public enum IntentActions {
     /// Starts a take, or stops the one being recorded. Throws what went
     /// wrong, in words for the person.
     public static var dictate: (@MainActor () async throws -> Void)?
-    /// Stops the take being recorded and writes it.
+    /// Stops the take being recorded and writes it. A take that a press began
+    /// a moment ago goes on: this is the same press, made twice.
     public static var stop: (@MainActor () async -> Void)?
     /// Appends a new recording onto the latest take within the rolling window,
     /// or starts a fresh take when no recent take is eligible.
@@ -24,6 +25,8 @@ public enum IntentActions {
     /// Starts once more with the app in front, where the person can answer
     /// the microphone's question or read what is wrong.
     public static var startInFront: (@MainActor () async -> Void)?
+    /// The same for "Continue last dictation", which must not become a new one.
+    public static var continueInFront: (@MainActor () async -> Void)?
 }
 
 extension AppIntent {
@@ -32,13 +35,15 @@ extension AppIntent {
     /// as a broken button. So the app opens and says it. Where it cannot open,
     /// as on a locked phone or in the car, the reason is thrown for Siri to say.
     @MainActor
-    fileprivate func begin(_ work: (@MainActor () async throws -> Void)?) async throws {
+    fileprivate func begin(
+        _ work: (@MainActor () async throws -> Void)?, inFront again: (@MainActor () async -> Void)?
+    ) async throws {
         do {
             try await work?()
         } catch {
             guard #available(iOS 26.0, *), systemContext.currentMode.canContinueInForeground else { throw error }
             do { try await continueInForeground(alwaysConfirm: false) } catch _ { throw error }
-            await IntentActions.startInFront?()
+            await again?()
         }
     }
 }
@@ -68,7 +73,7 @@ public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
     /// what the person sees.
     @MainActor
     public func perform() async throws -> some IntentResult {
-        try await begin(IntentActions.dictate)
+        try await begin(IntentActions.dictate, inFront: IntentActions.startInFront)
         return .result()
     }
 }
@@ -90,7 +95,7 @@ public struct ToggleDictationIntent: SetValueIntent, AudioRecordingIntent, LiveA
     @MainActor
     public func perform() async throws -> some IntentResult {
         if value {
-            try await begin(IntentActions.dictate)
+            try await begin(IntentActions.dictate, inFront: IntentActions.startInFront)
         } else {
             await IntentActions.stop?()
         }
@@ -128,7 +133,7 @@ public struct AppendToLastTakeIntent: AudioRecordingIntent, LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        try await begin(IntentActions.appendToLastTake)
+        try await begin(IntentActions.appendToLastTake, inFront: IntentActions.continueInFront)
         return .result()
     }
 }

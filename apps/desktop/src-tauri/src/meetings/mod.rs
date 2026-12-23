@@ -467,7 +467,8 @@ impl MeetingService {
             head,
             &self.words,
         );
-        page::save(folder, title, &page.with(&sound.unwrap_or_default()))
+        let page = page.with(&sound.unwrap_or_default());
+        page::save(folder, &ramble_page::file_name(title), page.as_bytes())
             .map_err(|error| error.to_string())
     }
 

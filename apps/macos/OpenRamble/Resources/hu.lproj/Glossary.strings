@@ -50,3 +50,6 @@
 "System" = "Rendszer";
 "Light" = "Világos";
 "Dark" = "Sötét";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "A beszédmodellnek ez a változata az Ön diktálásaiból tanult. Ha ki van kapcsolva, a Ramble a szokásos modellt használja.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Egy régebbi beszédmodellhez készült, ezért a Ramble a szokásosat használja.";
+"This version is damaged, so Ramble uses the standard one." = "Ez a változat sérült, ezért a Ramble a szokásos modellt használja.";

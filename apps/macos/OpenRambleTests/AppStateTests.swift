@@ -560,6 +560,32 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.message.contains("Accessibility access was revoked"), true)
     }
 
+    /// Right ⌘ and Return, "send" in a chat, pressed while the last words are
+    /// still being written: the press starts nothing, and the shortcut it turns
+    /// into used to delete the dictation before it.
+    func testAShortcutPressedRightAfterADictationKeepsIt() async throws {
+        try installModelMarker()
+        harness.transcription.delay = .milliseconds(300)
+        let state = makeState()
+        await state.refreshModelState()
+        func wait(for reached: DictationState) async throws {
+            for _ in 0..<400 where state.dictationState != reached { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertEqual(state.dictationState, reached)
+        }
+        monitor.onPress?()
+        try await wait(for: .listening)
+        monitor.onRelease?()
+        try await wait(for: .transcribing)
+
+        monitor.onPress?()
+        monitor.onAbortShortcut?()
+
+        try await wait(for: .idle)
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ping test"])
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"])
+    }
+
     func testScenario016() {
         permissions.microphoneGranted = false
 

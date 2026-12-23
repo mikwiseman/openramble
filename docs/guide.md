@@ -16,6 +16,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape throws the dictation away.
 
+Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.
+
 More shortcuts on the Mac, all of which you can change:
 
 | Shortcut | What it does |
@@ -24,7 +26,21 @@ More shortcuts on the Mac, all of which you can change:
 | ⌃⌘R | Starts and stops a recording |
 | ⌃⇧⌘R | Records the screen |
 | ⌃⌘E | Changes selected text by voice, with Apple Intelligence on macOS 26 |
-| ⌃⌘M | Flags this moment in a recording |
+| ⌃⌘M | Flags this moment in a recording: the one that runs, or the one you are listening to |
+
+In the History window:
+
+| Key | What it does |
+|---|---|
+| ⌘N | Starts a voice note, like the round button |
+| ⌘F | Searches History |
+| ⌘O | Opens an audio or video file to transcribe |
+| ⌘C | Copies what is chosen, one item or several |
+| Space | Plays and pauses it |
+| Return | Renames a recording |
+| Delete | Deletes what is chosen |
+
+In the window on Windows and Linux: Ctrl+N starts a recording, Ctrl+F searches History, and on a chosen row Ctrl+C copies, Space plays and Delete deletes. On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches, and on the page of a dictation C copies and Space plays.
 
 ## Voice commands and terminal behavior
 
@@ -68,6 +84,12 @@ When Ramble hears only another voice, it usually types nothing, and the sound st
 - **Make a page** (new in 0.66, on Mac, Windows and Linux). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
 
   An hour takes 14 to 19 MB. Most mail stops at 20 to 25 MB, and an attachment grows by about a third on its way. So send a page of more than 45 minutes with a messenger or a shared folder. `openramble meetings page latest --without-sound` on the Mac makes a page with the words only.
+
+## History and your numbers
+
+- **The line of a dictation** (new in 0.67). Beside each dictation in History stands a small row of reeds: a tall one where you were loud, a stub where you paused. While you listen, the reeds bend where the sound is. On Windows and Linux, press on the line to play from there. On the Mac and Android, do it in the opened dictation. A dictation without its sound has no line.
+- **Your numbers.** The word count beside the title of History opens them. Move along the field to read each day.
+- **Your year as a picture** (new in 0.67). At the end of your numbers: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On a computer, **Save picture** puts it into Downloads.
 
 ## Command-line tool (`openramble`)
 

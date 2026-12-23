@@ -297,6 +297,7 @@
     <string name="stats_days">Συνεχόμενες ημέρες</string>
     <string name="stats_note">Μόνο αριθμοί, στις δικές σας συσκευές.</string>
     <string name="stats_typing">Ο χρόνος που κερδίσατε, σε σύγκριση με πληκτρολόγηση %1$s λέξεων το λεπτό.</string>
+    <string name="stats_picture">Η χρονιά σας σε εικόνα</string>
     <string name="action_save">Αποθήκευση</string>
     <string name="state_paused">Σε παύση</string>
     <string name="voice_note_title">Φωνητική σημείωση</string>

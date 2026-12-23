@@ -304,6 +304,7 @@
     <string name="stats_days">Дней подряд</string>
     <string name="stats_note">Только числа, и только на ваших устройствах.</string>
     <string name="stats_typing">Время сэкономлено по сравнению с набором со скоростью %1$s слова в минуту.</string>
+    <string name="stats_picture">Ваш год на одной картинке</string>
     <string name="action_save">Сохранить</string>
     <string name="state_paused">Пауза</string>
     <string name="voice_note_title">Голосовая заметка</string>

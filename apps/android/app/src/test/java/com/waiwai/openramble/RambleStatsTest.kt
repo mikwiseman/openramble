@@ -1,5 +1,6 @@
 package com.waiwai.openramble
 
+import com.waiwai.openramble.model.DailyActivity
 import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.RambleStatsStore
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ class RambleStatsTest {
 
     private fun said(vararg days: Pair<LocalDate, Long>) =
         days.fold(RambleStats()) { stats, (day, words) ->
-            stats.with(words, 30.0, day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth)
+            stats.with(words, 30.0, RambleStats.numberOf(day))
         }
 
     @Test
@@ -74,6 +75,52 @@ class RambleStatsTest {
             assertEquals("$ago days ago", days, said(newYear.minusDays(ago) to 7).numbers(newYear).days.size)
         }
         assertEquals(28, RambleStats().numbers(newYear).days.size)
+    }
+
+    @Test
+    fun aYoungHistoryBeginsWithItsFirstMonth() {
+        val today = LocalDate.of(2026, 12, 23)
+        val days = said(LocalDate.of(2026, 10, 14) to 40, today to 12, today to 3).year(today)
+        assertEquals("31 days, 30 and 23", 84, days.size)
+        assertEquals(DailyActivity(20261001, words = 0, takes = 0), days.first())
+        assertEquals(DailyActivity(20261014, words = 40, takes = 1), days[13])
+        assertEquals(DailyActivity(20261223, words = 15, takes = 2), days.last())
+        assertEquals("every day once, in its order", days.map { it.day }.distinct().sorted(), days.map { it.day })
+    }
+
+    @Test
+    fun aLongHistoryShowsItsLastTwelveMonths() {
+        val today = LocalDate.of(2026, 12, 31)
+        val stats = said(LocalDate.of(2023, 12, 5) to 9, LocalDate.of(2025, 12, 31) to 8, LocalDate.of(2026, 3, 2) to 7)
+        val days = stats.year(today)
+        assertEquals("the quiet months at its beginning are there too", 20260101, days.first().day)
+        assertEquals(365, days.size)
+        assertEquals(7L, days.sumOf { it.words })
+        assertEquals("a leap year has a day more", 366, said(LocalDate.of(2023, 6, 5) to 9, LocalDate.of(2024, 6, 5) to 9).year(LocalDate.of(2024, 12, 31)).size)
+    }
+
+    @Test
+    fun onNewYearsDayThePictureHasOneDayOfTheNewMonth() {
+        val days = said(newYear.minusYears(1) to 5, newYear to 6).year(newYear)
+        assertEquals(20260201, days.first().day)
+        assertEquals(DailyActivity(20270101, words = 6, takes = 1), days.last())
+        assertEquals(listOf(DailyActivity(20270101, words = 6, takes = 1)), said(newYear to 6).year(newYear))
+    }
+
+    @Test
+    fun withNothingSaidThereIsNoPicture() {
+        assertEquals(emptyList<DailyActivity>(), RambleStats().year(newYear))
+        assertEquals("a dictation without a word", emptyList<DailyActivity>(), said(newYear to 0).year(newYear))
+        assertEquals("not in these twelve months", emptyList<DailyActivity>(), said(newYear.minusYears(2) to 6).year(newYear))
+    }
+
+    @Test
+    fun aDayThatHasNotComeIsNotInThePicture() {
+        val stats = said(newYear.minusDays(3) to 6, newYear.plusDays(40) to 900)
+        val days = stats.year(newYear)
+        assertEquals(20261201 to 20270101, days.first().day to days.last().day)
+        assertEquals(6L, days.sumOf { it.words })
+        assertEquals(emptyList<DailyActivity>(), said(newYear.plusDays(1) to 900).year(newYear))
     }
 
     @Test

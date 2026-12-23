@@ -11,21 +11,21 @@ import Foundation
 /// Measured on 100 ms peaks of speech: of a whisper that peaks at 0.075 the
 /// ordinary limit misses 41% and this one 2%, of one at 0.025 96% and 11%. A
 /// take with an ordinary voice in it, peaks near 0.25, keeps the ordinary limit.
-struct QuietVoice: Sendable, Equatable {
+public struct QuietVoice: Sendable, Equatable {
     /// The limit for an ordinary voice.
-    let ordinary: Float
+    public let ordinary: Float
     /// Never lower than this: under it is only the hiss of a microphone.
-    let faintest: Float
+    public let faintest: Float
     private var loudest: Float = 0
     private var room: Float?
 
-    init(ordinary: Float, faintest: Float) {
+    public init(ordinary: Float, faintest: Float) {
         self.ordinary = ordinary
         self.faintest = faintest
     }
 
     /// Hears a sound that lasted `seconds`, and gives the limit from here on.
-    mutating func limit(hearing level: Float, for seconds: Double) -> Float {
+    public mutating func limit(hearing level: Float, for seconds: Double) -> Float {
         loudest = max(loudest, level)
         // Digital silence is a microphone that has not started, not a room.
         // The room may grow louder: half a decibel a second, so that a long

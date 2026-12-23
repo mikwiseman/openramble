@@ -677,6 +677,17 @@ public final class AppState: ObservableObject {
     /// Whether this Mac can switch to a Hebrew keyboard: the thing that turns
     /// the Hebrew model on.
     @Published public private(set) var hasHebrewKeyboard = false
+    /// The version of the speech model that learned from this person's own
+    /// dictations, on the few Macs that have one. See `PersonalModel`.
+    @Published public private(set) var personalModel: PersonalModel = .none
+    /// Whether Ramble recognizes with that version. Off is the standard model.
+    @Published public var usesPersonalModel: Bool {
+        didSet {
+            guard oldValue != usesPersonalModel else { return }
+            defaults.set(usesPersonalModel, forKey: Keys.usesPersonalModel)
+            Task { await refreshModelState() }
+        }
+    }
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -927,6 +938,14 @@ public final class AppState: ObservableObject {
     @Published private(set) var importActivity = RecordingImporter.Activity()
     /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
     @Published private(set) var pendingOpenedFiles: [URL] = []
+    /// What a command asked of the History window and the window has not done yet.
+    @Published var historyRequest: HistoryRequest?
+    /// Whether the person is looking at History now.
+    var isHistoryInFront: @MainActor () -> Bool = {
+        NSApp?.isActive == true && WindowRaiser.matches(
+            windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RecordingsWindow.windowID
+        )
+    }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
     @Published public var screenRecordingOptions: ScreenRecordingOptions {
         didSet {
@@ -1429,7 +1448,23 @@ public final class AppState: ObservableObject {
     @Published public var isRecordingShortcut = false {
         didSet {
             guard oldValue != isRecordingShortcut else { return }
+            applyDictationKeys()
             applyAllShortcuts()
+        }
+    }
+
+    /// The dictation key, the side buttons and the clicker. They need
+    /// Accessibility, and rest while a field in Settings waits for keys: the
+    /// dictation key is often the ⌘ of the keys it waits for. A dictation that
+    /// runs already keeps them, or nothing could end it.
+    private func applyDictationKeys() {
+        let isListening = isRecordingShortcut && dictationState == .idle
+        if accessibilityGranted, !isListening {
+            hotkeyMonitor.start()
+            hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
+        } else {
+            hotkeyMonitor.stop()
+            hardwareTriggers.stopMonitoring()
         }
     }
 
@@ -1452,11 +1487,9 @@ public final class AppState: ObservableObject {
             monitor.stop()
             return
         }
-        // Only once dictation itself is running: before that the app has no
-        // Accessibility permission and starting would fail silently.
-        if hotkeyMonitor.isRunning, !monitor.isRunning {
-            monitor.start()
-        }
+        // A hot key needs no permission, unlike the dictation key: a recording
+        // starts without Accessibility, and what does need it says so.
+        if !monitor.isRunning { monitor.start() }
     }
 
     @Published public var overlayPlacement: DictationOverlayPlacement {
@@ -1573,6 +1606,7 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
+        static let usesPersonalModel = "usesPersonalModel"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1686,6 +1720,10 @@ public final class AppState: ObservableObject {
     /// The engine refused Hebrew files that passed verification. Kept until
     /// the person repairs or removes them, as `engineLoadFailure` is.
     private var hebrewLoadFailure: String?
+    private var personalModelFolder: PersonalModelFolder?
+    /// The personal version the engine refused. A newer one lies in another
+    /// folder and is tried again.
+    private var refusedPersonalModel: URL?
     private let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
@@ -1984,6 +2022,8 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
+        usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
+            ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2133,6 +2173,7 @@ public final class AppState: ObservableObject {
             let store = ModelStore(manifest: manifest, layout: layout, downloader: modelDownloader)
             self.store = store
             primaryEngineDirectory = layout.engineDirectory
+            personalModelFolder = PersonalModelFolder(models: try paths.models(), standard: manifest)
             if let equivalentManifest = try ModelManifest.bundledEquivalentCurrent() {
                 let equivalentLayout = try ModelInstallLayout(manifest: equivalentManifest, root: try paths.models())
                 equivalentCurrentStore = ModelStore(
@@ -2262,6 +2303,7 @@ public final class AppState: ObservableObject {
                     let result = try await transcriber.transcribeTimed(
                         samples: quietTake.raised(samples),
                         speakerConditioning: speakerCond,
+                        marks: true,
                         shouldYield: { false }
                     )
                     let waited = handedOver.duration(to: .now)
@@ -2361,6 +2403,12 @@ public final class AppState: ObservableObject {
                 if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.recordRecoveryCheckpoint(partialTranscript: text)
                 }
+            }
+            controller.liveWordsSource = { [weak self] in
+                self?.liveWordsSource(heardBy: quietTake)
+            }
+            controller.onLiveWordsChange = { [weak self] text in
+                guard let self else { return }
                 let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
@@ -2720,14 +2768,22 @@ public final class AppState: ObservableObject {
         engineDirectory: @escaping @Sendable () -> URL
     ) -> (@Sendable () async throws -> Void)? {
         guard let transcriber else { return nil }
-        return {
+        return { [weak self] in
             // The controller owns only the foreground wait. Model loading and
             // Core ML specialization belong to the persistent worker and must
             // survive a short utterance exhausting that wait; otherwise the
             // deadline kills a healthy almost-ready generation and guarantees
             // another cold start on the next dictation.
-            try await awaitOwnedEnginePreparation {
-                try await transcriber.prepare(modelDirectory: engineDirectory())
+            try await awaitOwnedEnginePreparation { [weak self] in
+                let folder = engineDirectory()
+                do {
+                    try await transcriber.prepare(modelDirectory: folder)
+                } catch {
+                    // The take that finds out about a broken personal version
+                    // still gets its words.
+                    guard await self?.standardModelReplaces(folder, after: error) == true else { throw error }
+                    try await transcriber.prepare(modelDirectory: engineDirectory())
+                }
             }
         }
     }
@@ -3607,7 +3663,8 @@ public final class AppState: ObservableObject {
             }
             do {
                 let inserter = inserter
-                try await withTranscriptionDeadline(recoveryInsertionDeadline) {
+                let deadline = recoveryInsertionDeadline + inserter.extraTime(for: text, into: target)
+                try await withTranscriptionDeadline(deadline) {
                     try await inserter.insert(text, into: target)
                 }
                 landed = true
@@ -4210,7 +4267,7 @@ public final class AppState: ObservableObject {
             self?.handleEditSelectionShortcut()
         }
         momentFlagShortcutMonitor?.onPress = { [weak self] in
-            _ = self?.dropMomentFlag()
+            self?.flagFromShortcut()
         }
         hotkeyMonitor.onSpacebar = { [weak self] in
             self?.handleHandsFreeSpacebar() ?? false
@@ -4298,9 +4355,14 @@ public final class AppState: ObservableObject {
             // Hold turned out to be a shortcut (Ctrl+C over the selected key):
             // the recording ends quietly - without insertion, without messages and without sound
             // errors. The person pressed the shortcut, rather than dictated.
-            self?.pressDuringRecovery = nil
-            self?.endWaitingKeyHold()
-            self?.controller?.cancel()
+            guard let self else { return }
+            self.pressDuringRecovery = nil
+            self.endWaitingKeyHold()
+            // What is being written now is the take before this press, which
+            // could not start one of its own. "Send" pressed right after a
+            // dictation must not delete it.
+            guard self.controller?.state != .transcribing else { return }
+            self.controller?.cancel()
         }
         hotkeyMonitor.onEscape = { [weak self] in
             // Escape cancels only the dictation in progress. The rest of the time it's
@@ -5216,6 +5278,10 @@ public final class AppState: ObservableObject {
                 case .hebrew: return self.hebrewModelState.isReady ? self.hebrewEngineDirectory : nil
                 }
             },
+            standIn: { [weak self] folder in
+                guard let self, self.personalModelFolder?.holds(folder) == true else { return nil }
+                return self.primaryEngineDirectory
+            },
             // Fillers go and the dictionary applies, as in a recording.
             makePipeline: { [weak self] in
                 self?.makePipeline(spokenCorrections: false) ?? TextPipeline(replacements: [])
@@ -5365,24 +5431,29 @@ public final class AppState: ObservableObject {
     /// transcript is precisely what Universal Clipboard must never carry off.
     @discardableResult
     public func copyTranscript(_ id: UUID) -> Bool {
-        let utterances = transcript(for: id)
-        guard !utterances.isEmpty else { return false }
+        let words = plainTranscript(id)
+        guard !words.isEmpty else { return false }
         do {
-            let recording = recordings.first { $0.id == id }
-            let imported = recording?.isImported ?? false
-            let speakerNames = recording?.speakerNames ?? [:]
-            try copyText(
-                MeetingTranscriptFormatter.plainText(
-                    utterances,
-                    speakers: !imported,
-                    speakerNames: speakerNames
-                )
-            )
+            try copyText(words)
             return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the transcript."), reason: .clipboard))
             return false
         }
+    }
+
+    /// The words of a recording, with who said them; empty while there are none.
+    func plainTranscript(_ id: UUID) -> String {
+        var utterances = transcript(for: id)
+        // One that was never opened has its words on disk only.
+        if utterances.isEmpty { utterances = meetingStore?.transcript(for: id)?.utterances ?? [] }
+        guard !utterances.isEmpty else { return "" }
+        let recording = recordings.first { $0.id == id }
+        return MeetingTranscriptFormatter.plainText(
+            utterances,
+            speakers: !(recording?.isImported ?? false),
+            speakerNames: recording?.speakerNames ?? [:]
+        )
     }
 
     /// Generates and persists a structured on-device summary for a recording
@@ -6337,20 +6408,9 @@ public final class AppState: ObservableObject {
         // The monitor is re-registered every time it is checked: the system starts
         // give events to it only after granting access, and without repeating
         // the start key would be silent until the application was restarted.
-        if accessibility {
-            hotkeyMonitor.start()
-            applyAllShortcuts()
-            hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
-        } else {
-            hotkeyMonitor.stop()
-            lastTakeShortcutMonitor?.stop()
-            recordingShortcutMonitor?.stop()
-            screenRecordingShortcutMonitor?.stop()
-            editSelectionShortcutMonitor?.stop()
-            momentFlagShortcutMonitor?.stop()
-            hardwareTriggers.stopMonitoring()
-            spacebarPauseInterceptor.setActive(false)
-        }
+        applyDictationKeys()
+        if !accessibility { spacebarPauseInterceptor.setActive(false) }
+        applyAllShortcuts()
 
         reschedulePermissionPolling()
     }
@@ -6467,6 +6527,7 @@ public final class AppState: ObservableObject {
     public func refreshModelState() async {
         guard let store else { return }
         await refreshHebrewModel()
+        if usesPersonalModel { await refreshPersonalModel() }
         await refreshDiarizationModel()
         // While the installation is in progress, inspection of the disk would reset the state to "model not
         // installed”: there is no ready flag yet. Progress would disappear from the screen
@@ -6507,6 +6568,9 @@ public final class AppState: ObservableObject {
         // An imported file may have been waiting for exactly this model.
         importer?.modelsChanged()
         evaluateVoiceUpgradeOffer()
+        // The first look at a new version reads all of it. While the switch is
+        // off nothing waits for that but its own row in Settings.
+        if !usesPersonalModel { await refreshPersonalModel() }
     }
 
     /// A look at the disk finds no model after a failed download, which is no
@@ -6524,11 +6588,14 @@ public final class AppState: ObservableObject {
     /// `upgradeState` while the previous one still serves.
     private func applyLineup(current: ModelState, previous: ModelState) async -> ModelState {
         let lineup = ModelLineup(current: current, previous: previous)
-        let lineupFolder = lineup.recognizer == .previous ? previousEngineDirectory : currentEngineDirectory
+        let lineupFolder = lineup.recognizer == .previous
+            ? previousEngineDirectory
+            : personalEngineDirectory ?? currentEngineDirectory
         mainEngineDirectory = lineup.recognizer == .none ? nil : lineupFolder
         // Hebrew is an addition to a working model, never a replacement for a
         // missing one: without the main model the app is not set up at all.
         let folder = lineup.recognizer != .none && hebrewRule.recognizes ? hebrewEngineDirectory : lineupFolder
+        modelSwitchPending = false
         if let folder, let activeModel, activeModel.current != folder {
             // Never under a dictation or a recording: the switch waits for
             // idle, and the model that was serving keeps serving until then.
@@ -6543,7 +6610,6 @@ public final class AppState: ObservableObject {
                 return servingPrevious ? previous : current
             }
             activeModel.set(folder)
-            modelSwitchPending = false
             // The engine still holds the other model; unload it before
             // publishing readiness so the next preparation never races unload.
             isEngineReady = false
@@ -6836,8 +6902,9 @@ public final class AppState: ObservableObject {
                     evaluateVoiceUpgradeOffer()
                 }
             } else {
-                if finalMain.isReady, let primaryEngineDirectory, let activeModel, activeModel.current != primaryEngineDirectory {
-                    activeModel.set(primaryEngineDirectory)
+                if finalMain.isReady, let folder = personalEngineDirectory ?? primaryEngineDirectory {
+                    mainEngineDirectory = folder
+                    if let activeModel, activeModel.current != folder { activeModel.set(folder) }
                 }
                 modelState = finalMain
                 activeModelName = finalMain.isReady ? currentModelName : ""
@@ -6881,6 +6948,8 @@ public final class AppState: ObservableObject {
             await speakerDiarizer.unload()
         }
         publishRemainingDownload(main: mainLatest, speaker: finalSpeaker)
+        // "Your voice" may have been switched while this download ran.
+        await refreshModelState()
     }
 
     public func cancelModelInstall() {
@@ -6980,6 +7049,43 @@ public final class AppState: ObservableObject {
             isHebrewStoreBusy = false
             await refreshModelState()
         }
+    }
+
+    // MARK: - Personal model
+
+    /// Look for the version that learned from this person's dictations.
+    private func refreshPersonalModel() async {
+        guard let personalModelFolder else { return }
+        let found = await personalModelFolder.look()
+        if found.directory != refusedPersonalModel { refusedPersonalModel = nil }
+        personalModel = refusedPersonalModel == nil ? found : .damaged
+    }
+
+    /// The folder of the personal version while it stands in for the standard
+    /// model. It is a version of the model this app ships and never replaces a
+    /// missing or an older one.
+    private var personalEngineDirectory: URL? {
+        guard usesPersonalModel, currentEngineDirectory == primaryEngineDirectory else { return nil }
+        return personalModel.directory
+    }
+
+    /// The engine could not open `folder`. When that was the personal version,
+    /// the standard model takes its place, the row in Settings says why, and
+    /// the answer is yes.
+    ///
+    /// Unlike the switch in Settings this doesn't wait for a take or a
+    /// recording to end: nothing is loaded, so no model changes under it, and
+    /// the same folder once more would leave it without words.
+    private func standardModelReplaces(_ folder: URL, after error: any Error) -> Bool {
+        guard verifiedModelRejection(from: error) != nil, let primaryEngineDirectory,
+              personalModelFolder?.holds(folder) == true
+        else { return false }
+        refusedPersonalModel = folder
+        personalModel = .damaged
+        if activeModel?.current == folder { activeModel?.set(primaryEngineDirectory) }
+        // There may be a newer version already.
+        Task { await refreshModelState() }
+        return true
     }
 
     // MARK: - Speaker Diarization & Local Voiceprints
@@ -7361,6 +7467,21 @@ public final class AppState: ObservableObject {
     var livePreviewCover: LivePreviewCover? {
         if coverHistoryText { return .coveredText }
         return isVoiceLockActive ? .voiceLock : nil
+    }
+
+    /// How the words of the take that starts now reach the capsule, or nil when
+    /// they are not to be seen. The engine is then asked for nothing more than
+    /// the take needs.
+    private func liveWordsSource(heardBy quietTake: QuietTake) -> LiveWords.Source? {
+        guard let transcriber, showsLivePreview, livePreviewCover == nil else { return nil }
+        return LiveWords.Source(looks: LiveWordsPace.current) { samples in
+            try await transcriber.transcribeTimed(
+                samples: quietTake.raisedForALook(samples),
+                speakerConditioning: nil,
+                marks: false,
+                shouldYield: { false }
+            )
+        }
     }
 
     private func beginVoiceLockCapture() {
@@ -7748,7 +7869,14 @@ public final class AppState: ObservableObject {
             let clock = ContinuousClock()
             let preparationStart = clock.now
             guard let activeModel else { return .skipped }
-            try await transcriber.prepare(modelDirectory: activeModel.current)
+            let folder = activeModel.current
+            do {
+                try await transcriber.prepare(modelDirectory: folder)
+            } catch {
+                guard standardModelReplaces(folder, after: error) else { throw error }
+                diagnostics.record(.engineFailed, errorCode: (error as NSError).code)
+                return .retryable(error.localizedDescription)
+            }
             try Task.checkCancellation()
             engineLog.info(
                 "engine prepared in \(preparationStart.duration(to: clock.now).appSeconds, format: .fixed(precision: 2))s"

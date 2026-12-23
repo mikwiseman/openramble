@@ -297,6 +297,7 @@
     <string name="stats_days">Päivää peräkkäin</string>
     <string name="stats_note">Vain lukuja, jotka pysyvät omilla laitteillasi.</string>
     <string name="stats_typing">Säästetty aika verrattuna näppäilyyn, %1$s sanaa minuutissa.</string>
+    <string name="stats_picture">Vuotesi kuvana</string>
     <string name="action_save">Tallenna</string>
     <string name="state_paused">Keskeytetty</string>
     <string name="voice_note_title">Äänimuistio</string>

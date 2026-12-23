@@ -23,6 +23,8 @@ private struct ContrastEdge<S: InsettableShape>: ViewModifier {
 }
 
 private var block: RoundedRectangle { RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous) }
+/// A capsule around one line. Around two its ends would cut the words.
+private var button: RoundedRectangle { RoundedRectangle(cornerRadius: Size.controlWide / 2, style: .continuous) }
 
 /// The one main action on a screen: an ink block with the word in the page colour.
 struct InkButtonStyle: ButtonStyle {
@@ -40,8 +42,8 @@ struct InkButtonStyle: ButtonStyle {
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
                    minHeight: wide ? Size.controlWide : Size.control)
-            .background(isEnabled ? (configuration.isPressed ? Palette.ink3 : Palette.ink) : Palette.soft, in: Capsule())
-            .contentShape(Capsule())
+            .background(isEnabled ? (configuration.isPressed ? Palette.ink3 : Palette.ink) : Palette.soft, in: button)
+            .contentShape(button)
             .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
 }
@@ -61,9 +63,9 @@ struct SoftButtonStyle: ButtonStyle {
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
                    minHeight: wide ? Size.controlWide : Size.control)
-            .background(isEnabled && configuration.isPressed ? Palette.soft3 : Palette.soft, in: Capsule())
-            .modifier(ContrastEdge(shape: Capsule(), shown: isEnabled))
-            .contentShape(Capsule())
+            .background(isEnabled && configuration.isPressed ? Palette.soft3 : Palette.soft, in: button)
+            .modifier(ContrastEdge(shape: button, shown: isEnabled))
+            .contentShape(button)
             .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
 }
@@ -264,7 +266,7 @@ struct ProgressBlocks: View {
         ProgressView(value: min(1, max(0, fraction)))
             .progressViewStyle(.linear)
             .tint(stalled ? Palette.grey : Palette.ink)
-            .frame(maxWidth: 240, minHeight: 16)
+            .frame(minWidth: 120, maxWidth: 240, minHeight: 16)
             .accessibilityLabel("Speech model")
     }
 }

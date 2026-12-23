@@ -11,9 +11,10 @@ use winapi::um::processthreadsapi::OpenProcess;
 use winapi::um::winbase::QueryFullProcessImageNameW;
 use winapi::um::winnt::PROCESS_QUERY_LIMITED_INFORMATION;
 use winapi::um::winuser::{
-    GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, MapVirtualKeyW, SendInput,
-    SendMessageTimeoutW, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
-    SMTO_ABORTIFHUNG, SMTO_BLOCK, VK_CONTROL, WM_NULL,
+    GetAsyncKeyState, GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, MapVirtualKeyW,
+    SendInput, SendMessageTimeoutW, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
+    KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, SMTO_ABORTIFHUNG, SMTO_BLOCK, VK_CONTROL, VK_LCONTROL,
+    VK_LMENU, VK_LSHIFT, VK_LWIN, VK_RMENU, VK_RSHIFT, VK_RWIN, WM_NULL,
 };
 
 const WINDOW_TIMEOUT_MS: u32 = 2_000;
@@ -21,6 +22,26 @@ const INPUT_GRACE: Duration = Duration::from_millis(100);
 const VK_V: WORD = 0x56;
 const SCAN_CONTROL_FALLBACK: WORD = 0x1D;
 const SCAN_V_FALLBACK: WORD = 0x2F;
+
+/// Written on every key that Ramble types itself: the listener knows them by it.
+pub(super) const OWN: usize = 0x5261_6D62;
+
+/// A key that no keyboard has and that does nothing. Windows opens the menu of
+/// a window, or Start, when Alt or the Windows key comes up and no other key was
+/// pressed meanwhile. This is the other key.
+const NO_KEY: WORD = 0xE8;
+
+/// What a hand may hold that would make another shortcut of Ctrl+V. The right
+/// Ctrl is not among them: it changes nothing.
+const HOLDABLE: [i32; 7] = [
+    VK_LCONTROL,
+    VK_LSHIFT,
+    VK_RSHIFT,
+    VK_LMENU,
+    VK_RMENU,
+    VK_LWIN,
+    VK_RWIN,
+];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct PasteTarget(usize);
@@ -132,7 +153,19 @@ fn scan_code(vk: WORD, fallback: WORD) -> WORD {
     }
 }
 
-fn keyboard_input(vk: WORD, scan: WORD, flags: DWORD) -> INPUT {
+fn keyboard_input(vk: WORD, is_down: bool) -> INPUT {
+    let fallback = match vk {
+        VK_V => SCAN_V_FALLBACK,
+        _ if i32::from(vk) == VK_CONTROL => SCAN_CONTROL_FALLBACK,
+        _ => 0,
+    };
+    let is_extended = [VK_RMENU, VK_LWIN, VK_RWIN].contains(&i32::from(vk));
+    let up = if is_down { 0 } else { KEYEVENTF_KEYUP };
+    let extended = if is_extended {
+        KEYEVENTF_EXTENDEDKEY
+    } else {
+        0
+    };
     // SAFETY: `INPUT` is a C POD struct whose union is initialized below for
     // `INPUT_KEYBOARD`.
     let mut input: INPUT = unsafe { zeroed() };
@@ -140,13 +173,58 @@ fn keyboard_input(vk: WORD, scan: WORD, flags: DWORD) -> INPUT {
     unsafe {
         *input.u.ki_mut() = KEYBDINPUT {
             wVk: vk,
-            wScan: scan,
-            dwFlags: flags,
+            wScan: scan_code(vk, fallback),
+            dwFlags: up | extended,
             time: 0,
-            dwExtraInfo: 0,
+            dwExtraInfo: OWN,
         };
     }
     input
+}
+
+/// The keys of one paste, in order, and whether each goes down.
+///
+/// What a hand holds goes up for the chord and is down again after it, all in
+/// one piece: the person may hold the key for the next dictation already.
+fn chord(held: &[WORD]) -> Vec<(WORD, bool)> {
+    let ctrl = VK_CONTROL as WORD;
+    let quiet: &[_] = if held.is_empty() {
+        &[]
+    } else {
+        &[(NO_KEY, true), (NO_KEY, false)]
+    };
+    let let_go = held.iter().map(|key| (*key, false));
+    let put_back = held.iter().rev().map(|key| (*key, true));
+    let paste = [(ctrl, true), (VK_V, true), (VK_V, false), (ctrl, false)];
+    let mut keys = quiet.to_vec();
+    keys.extend(let_go);
+    keys.extend(paste);
+    keys.extend(put_back);
+    keys.extend(quiet);
+    keys
+}
+
+/// Whether Windows took every key.
+fn type_keys(keys: &[(WORD, bool)]) -> bool {
+    let typed = keys
+        .iter()
+        .map(|(vk, is_down)| keyboard_input(*vk, *is_down));
+    let mut inputs: Vec<INPUT> = typed.collect();
+    // SAFETY: `inputs` is a valid contiguous array of `INPUT` structs.
+    let sent = unsafe {
+        SendInput(
+            inputs.len() as UINT,
+            inputs.as_mut_ptr(),
+            size_of::<INPUT>() as i32,
+        )
+    };
+    sent == inputs.len() as UINT
+}
+
+/// The dictation key is an Alt and is down now. Let go alone, it would open the
+/// menu of the window, and the words would be pasted into the menu.
+pub fn keep_menu_closed() {
+    type_keys(&[(NO_KEY, true), (NO_KEY, false)]);
 }
 
 /// Send a layout-independent Ctrl+V using physical virtual keys (`VK_CONTROL` + `VK_V`).
@@ -159,30 +237,176 @@ fn keyboard_input(vk: WORD, scan: WORD, flags: DWORD) -> INPUT {
 pub(super) fn send_paste(
     ready: impl FnOnce() -> Result<(), InjectError>,
 ) -> Result<(), InjectError> {
-    let ctrl_vk = VK_CONTROL as WORD;
-    let ctrl_scan = scan_code(ctrl_vk, SCAN_CONTROL_FALLBACK);
-    let v_scan = scan_code(VK_V, SCAN_V_FALLBACK);
-
-    let mut inputs = [
-        keyboard_input(ctrl_vk, ctrl_scan, 0),
-        keyboard_input(VK_V, v_scan, 0),
-        keyboard_input(VK_V, v_scan, KEYEVENTF_KEYUP),
-        keyboard_input(ctrl_vk, ctrl_scan, KEYEVENTF_KEYUP),
-    ];
-
     ready()?;
-    // SAFETY: `inputs` is a valid contiguous array of `INPUT` structs.
-    let sent = unsafe {
-        SendInput(
-            inputs.len() as UINT,
-            inputs.as_mut_ptr(),
-            size_of::<INPUT>() as i32,
-        )
-    };
-    if sent != inputs.len() as UINT {
+    // SAFETY: The call takes a key code and touches no memory of ours. The
+    // highest bit says that the key is down, which makes the number negative.
+    let is_held = |vk: &i32| unsafe { GetAsyncKeyState(*vk) } < 0;
+    let held = HOLDABLE.into_iter().filter(is_held);
+    let held: Vec<WORD> = held.map(|vk| vk as WORD).collect();
+    if !type_keys(&chord(&held)) {
         return Err(InjectError::Keystroke(
             "Windows blocked the paste shortcut for the active window".into(),
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CTRL: WORD = VK_CONTROL as WORD;
+    const PASTE: [(WORD, bool); 4] = [(CTRL, true), (VK_V, true), (VK_V, false), (CTRL, false)];
+
+    #[test]
+    fn with_no_hand_on_the_keyboard_the_paste_is_four_keys() {
+        assert_eq!(chord(&[]), PASTE);
+    }
+
+    /// Shift would make "paste without the style" of it, and Alt another
+    /// shortcut altogether. The hand still holds them afterwards.
+    #[test]
+    fn what_a_hand_holds_is_not_part_of_the_chord() {
+        let held = [VK_LCONTROL as WORD, VK_RMENU as WORD];
+        let keys = chord(&held);
+        let at = keys.windows(4).position(|keys| keys == PASTE).unwrap();
+        let mut down = std::collections::HashSet::from(held);
+        let mut press = |keys: &[(WORD, bool)]| {
+            for (key, is_down) in keys {
+                if *is_down {
+                    down.insert(*key);
+                } else {
+                    down.remove(key);
+                }
+            }
+            down.clone()
+        };
+        assert!(press(&keys[..at]).is_empty(), "nothing else is down");
+        assert_eq!(press(&keys[at..]), std::collections::HashSet::from(held));
+        // Another key between each time Alt goes down and comes up.
+        assert_eq!(keys.first(), Some(&(NO_KEY, true)));
+        assert_eq!(keys.last(), Some(&(NO_KEY, false)));
+    }
+
+    /// The person already holds the key for the next dictation when the words
+    /// of the last one arrive: they land, and the hold goes on.
+    #[test]
+    #[ignore = "types into a window of its own on the desktop that is open"]
+    fn a_paste_over_a_held_key_lands_and_is_not_heard() {
+        use crate::adapters::hotkey::{Hotkey, HotkeyTracker};
+        use ramble_core::hotkey::Action;
+        use std::sync::{mpsc, Arc, Mutex};
+        use std::time::Instant;
+        use winapi::um::winuser::{
+            CreateWindowExW, DispatchMessageW, GetMessageW, GetWindowTextW, SetFocus,
+            SetForegroundWindow, SetWindowTextW, TranslateMessage, VK_RCONTROL, WS_POPUP,
+            WS_VISIBLE,
+        };
+
+        let wait = |millis| std::thread::sleep(Duration::from_millis(millis));
+        let (send, field) = mpsc::channel();
+        std::thread::spawn(move || {
+            let class: Vec<u16> = "EDIT\0".encode_utf16().collect();
+            let style = WS_POPUP | WS_VISIBLE;
+            // SAFETY: Plain calls with a class of the system and with buffers
+            // that live as long as the calls.
+            unsafe {
+                let window = CreateWindowExW(
+                    0,
+                    class.as_ptr(),
+                    null_mut(),
+                    style,
+                    0,
+                    0,
+                    300,
+                    60,
+                    null_mut(),
+                    null_mut(),
+                    null_mut(),
+                    null_mut(),
+                );
+                SetForegroundWindow(window);
+                SetFocus(window);
+                send.send(window as usize).unwrap();
+                let mut message = zeroed();
+                while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
+                    TranslateMessage(&message);
+                    DispatchMessageW(&message);
+                }
+            }
+        });
+        let field = field.recv().unwrap() as HWND;
+        let text = || {
+            let mut buffer = [0_u16; 64];
+            // SAFETY: The buffer is writable for the length given.
+            let length = unsafe { GetWindowTextW(field, buffer.as_mut_ptr(), 64) };
+            String::from_utf16_lossy(&buffer[..length.max(0) as usize])
+        };
+        // The keys of a hand carry no mark. The right Alt of a German keyboard
+        // comes with the Ctrl that nobody pressed.
+        let hand = |vk: i32, is_down: bool| {
+            let mut inputs = vec![keyboard_input(vk as WORD, is_down)];
+            if vk == VK_RMENU {
+                inputs.insert(0, keyboard_input(VK_LCONTROL as WORD, is_down));
+                unsafe { inputs[0].u.ki_mut().wScan = 0x21d };
+            }
+            for input in &mut inputs {
+                unsafe { input.u.ki_mut().dwExtraInfo = 0 };
+            }
+            let size = size_of::<INPUT>() as i32;
+            // SAFETY: `inputs` is a valid contiguous array of `INPUT` structs.
+            unsafe { SendInput(inputs.len() as UINT, inputs.as_mut_ptr(), size) };
+            wait(100);
+        };
+
+        let origin = Instant::now();
+        let tracker = Arc::new(Mutex::new(HotkeyTracker::new(Hotkey::RightControl)));
+        let actions = Arc::new(Mutex::new(Vec::new()));
+        let (ears, said) = (Arc::clone(&tracker), Arc::clone(&actions));
+        std::thread::spawn(move || {
+            crate::adapters::windows_keyboard::listen(|key, pressed, at| {
+                let at = at.saturating_duration_since(origin);
+                let mut tracker = ears.lock().unwrap();
+                let action = if pressed {
+                    tracker.key_down(key, at)
+                } else {
+                    tracker.key_up(key, at)
+                };
+                if action != Action::None {
+                    said.lock().unwrap().push(action);
+                }
+            })
+        });
+        wait(500);
+        crate::adapters::inject::copy("Friday.").unwrap();
+
+        for (hotkey, vk) in [
+            (Hotkey::RightControl, VK_RCONTROL),
+            (Hotkey::RightAlt, VK_RMENU),
+            (Hotkey::RightShift, VK_RSHIFT),
+            (Hotkey::LeftControl, VK_LCONTROL),
+        ] {
+            tracker.lock().unwrap().rebind(hotkey);
+            for held in [false, true] {
+                actions.lock().unwrap().clear();
+                // SAFETY: A null-terminated string that outlives the call.
+                unsafe { SetWindowTextW(field, [0].as_ptr()) };
+                if held {
+                    hand(vk, true);
+                }
+                send_paste(|| Ok(())).unwrap();
+                // Long enough for two questions about the keys that are held.
+                wait(400);
+                assert_eq!(text(), "Friday.", "{hotkey:?}, held: {held}");
+                let before: &[Action] = if held { &[Action::Press] } else { &[] };
+                assert_eq!(*actions.lock().unwrap(), before, "{hotkey:?}, held: {held}");
+                if held {
+                    hand(vk, false);
+                    let last = actions.lock().unwrap().last().copied();
+                    assert!(matches!(last, Some(Action::Release { .. })), "{hotkey:?}");
+                }
+            }
+            wait(400);
+        }
+    }
 }

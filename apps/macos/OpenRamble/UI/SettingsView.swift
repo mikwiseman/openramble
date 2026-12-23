@@ -547,7 +547,7 @@ private struct ShortcutsSettings: View {
                 BlockDivider(inset: BlockDivider.words)
                 ShortcutRow(
                     title: L10n.tr("Flag this moment"),
-                    detail: L10n.tr("Marks this moment in a dictation or a recording."),
+                    detail: L10n.tr("Marks this moment in a recording."),
                     symbol: "flag",
                     shortcut: $state.momentFlagShortcut,
                     standard: SettingsDefaults.momentFlagShortcut,
@@ -1804,6 +1804,17 @@ private struct AboutView: View {
                         cancel: state.cancelModelInstall,
                         delete: {}
                     )
+                }
+                // Only a Mac that holds a version taught on its owner has this row.
+                if let detail = PersonalModelRow.detail(for: state.personalModel) {
+                    BlockDivider(inset: BlockDivider.words)
+                    BlockRow(title: L10n.tr("Your voice"), detail: detail, symbol: "waveform") {
+                        Toggle("", isOn: PersonalModelRow.isOn(state))
+                            .labelsHidden()
+                            .toggleStyle(BlockSwitchStyle())
+                            .accessibilityLabel(L10n.tr("Your voice"))
+                            .disabled(state.personalModel.directory == nil)
+                    }
                 }
             }
             .confirmationDialog(

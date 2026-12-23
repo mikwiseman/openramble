@@ -301,6 +301,7 @@
     <string name="stats_days">Dni zapored</string>
     <string name="stats_note">Samo številke, shranjene v vaših napravah.</string>
     <string name="stats_typing">Prihranjen čas v primerjavi s tipkanjem %1$s besed na minuto.</string>
+    <string name="stats_picture">Leto kot slika</string>
     <string name="action_save">Shrani</string>
     <string name="state_paused">Začasno ustavljeno</string>
     <string name="voice_note_title">Glasovni zapisek</string>

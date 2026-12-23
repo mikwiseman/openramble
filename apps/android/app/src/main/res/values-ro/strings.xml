@@ -299,6 +299,7 @@
     <string name="stats_days">Zile la rând</string>
     <string name="stats_note">Doar cifre, păstrate pe dispozitivele dvs.</string>
     <string name="stats_typing">Timp economisit față de tastarea a %1$s de cuvinte pe minut.</string>
+    <string name="stats_picture">Anul dvs. într-o imagine</string>
     <string name="action_save">Salvați</string>
     <string name="state_paused">În pauză</string>
     <string name="voice_note_title">Notiță vocală</string>

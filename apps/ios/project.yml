@@ -32,8 +32,8 @@ settings:
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     WATCHOS_DEPLOYMENT_TARGET: "26.0"
-    MARKETING_VERSION: "1.11.0"
-    CURRENT_PROJECT_VERSION: "44"
+    MARKETING_VERSION: "1.12.0"
+    CURRENT_PROJECT_VERSION: "45"
     # Mik's team is set when the app is signed for a device or the App Store;
     # the simulator and CI build unsigned.
     DEVELOPMENT_TEAM: ""
@@ -61,6 +61,8 @@ targets:
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
       - path: ../../design/DayField.swift
+      - path: ../../design/LineView.swift
+      - path: ../../design/YearPicture.swift
       - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
@@ -175,7 +177,6 @@ targets:
       - path: OpenRamble/Model/KeyboardTakes.swift
       - path: OpenRamble/Model/LiveTake.swift
       - path: OpenRamble/Model/LiveWriting.swift
-      - path: OpenRamble/Model/QuietVoice.swift
       - path: OpenRamble/Model/TakeContinuation.swift
       - path: OpenRamble/Model/WordTimeline.swift
       - path: OpenRamble/System/AudioSink.swift

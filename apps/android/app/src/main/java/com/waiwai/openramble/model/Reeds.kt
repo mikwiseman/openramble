@@ -331,7 +331,7 @@ class ReedField private constructor(
 }
 
 /** A repeatable random number in 0..<1: the same field grows on every platform. */
-private class Chance(seed: Int) {
+internal class Chance(seed: Int) {
     private var state = seed
 
     operator fun invoke(): Double {
@@ -343,19 +343,19 @@ private class Chance(seed: Int) {
 }
 
 /** What a reed looks like now: three points, and how far it has lain down. One is used for every reed of a picture. */
-class ReedShape {
-    var footX = 0.0
-    var footY = 0.0
-    var bellyX = 0.0
-    var bellyY = 0.0
-    var tipX = 0.0
-    var tipY = 0.0
-    var thick = 0.0
-    var taper = 0.0
-    var ink = 0.0
-    var grown = 0.0
-    var lying = 0.0
-}
+class ReedShape(
+    var footX: Double = 0.0,
+    var footY: Double = 0.0,
+    var bellyX: Double = 0.0,
+    var bellyY: Double = 0.0,
+    var tipX: Double = 0.0,
+    var tipY: Double = 0.0,
+    var thick: Double = 0.0,
+    var taper: Double = 0.0,
+    var ink: Double = 0.0,
+    var grown: Double = 0.0,
+    var lying: Double = 0.0,
+)
 
 /** Where [reed] is, written into [shape], or null while nothing of it has grown. */
 fun ReedField.shape(reed: ReedField.Reed, shape: ReedShape): ReedShape? {

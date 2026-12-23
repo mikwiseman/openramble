@@ -1,6 +1,18 @@
 import DictationCore
 import XCTest
 
+/// The words a capsule was given, in order; nil is a capsule without words.
+@MainActor
+private final class ShownWords: OverlayPresenting, LivePreviewPresenting {
+    private(set) var shown: [String?] = []
+
+    nonisolated func present(_ state: DictationState, elapsed: TimeInterval) async {}
+    nonisolated func dismiss() async {}
+    nonisolated func presentNotice(_ notice: DictationNotice) async {}
+
+    func setLivePreview(_ text: String?) { shown.append(text) }
+}
+
 /// The dictation panel is the only feedback channel during dictation.
 ///
 /// The application does not have its own window: if the panel is silent, the person does not recognize
@@ -147,6 +159,57 @@ final class OverlayContentTests: XCTestCase {
 
         state.coverHistoryText = true
         XCTAssertEqual(state.livePreviewCover?.line, "Words stay hidden while “Cover text in History” is on.")
+    }
+
+    /// Words nobody may see are not looked for either, and the switch is off
+    /// until somebody asks for them.
+    @MainActor
+    func testWordsAreLookedForOnlyWhenTheyMayBeSeen() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        harness.recognizer = ScriptedImportRecognizer()
+        let state = harness.makeState()
+        let controller = try XCTUnwrap(state.controller)
+        XCTAssertNil(controller.liveWordsSource?())
+
+        state.showsLivePreview = true
+        XCTAssertNotNil(controller.liveWordsSource?())
+        state.coverHistoryText = true
+        XCTAssertNil(controller.liveWordsSource?())
+    }
+
+    /// Someone else's words are not shown even for a moment: nothing is looked
+    /// for while Voice Lock is on, and a word that was on its way when it went
+    /// on is not shown either.
+    @MainActor
+    func testVoiceLockKeepsTheWordsOfARunningTakeAway() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let overlay = ShownWords()
+        harness.overlayOverride = overlay
+        harness.recognizer = ScriptedImportRecognizer()
+        let state = harness.makeState()
+        let controller = try XCTUnwrap(state.controller)
+        state.showsLivePreview = true
+        controller.onLiveWordsChange?("good morning")
+        XCTAssertEqual(overlay.shown, ["good morning"])
+
+        state.voiceLockEnabled = true
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        XCTAssertNil(controller.liveWordsSource?())
+        controller.onLiveWordsChange?("good morning says the stranger")
+        XCTAssertEqual(overlay.shown, ["good morning", nil])
+    }
+
+    /// Between the pauses the engine is asked only on a Mac that can spare it.
+    func testOnlyAMacThatCanSpareItLooksBetweenThePauses() {
+        XCTAssertNotNil(LiveWordsPace.looks(appleSilicon: true, onMains: true, savesEnergy: false))
+        XCTAssertNil(LiveWordsPace.looks(appleSilicon: false, onMains: true, savesEnergy: false))
+        XCTAssertNil(LiveWordsPace.looks(appleSilicon: true, onMains: false, savesEnergy: false))
+        XCTAssertNil(LiveWordsPace.looks(appleSilicon: true, onMains: true, savesEnergy: true))
     }
 
     /// A paused take shows the key that goes on, not only tells VoiceOver.

@@ -53,13 +53,22 @@ public final class QuietTake: Sendable {
         return gain > 1 ? samples.map { Self.bent($0 * gain) } : samples
     }
 
+    /// The same for a look at the running take, whose words are only shown.
+    /// It is not remembered: a look must not change what the engine hears of
+    /// the take itself.
+    public func raisedForALook(_ samples: [Float]) -> [Float] {
+        let gain = gain(samples, remembered: false)
+        return gain > 1 ? samples.map { Self.bent($0 * gain) } : samples
+    }
+
     /// What the piece is multiplied by: 1 unless its speech is quiet, the take
     /// has been quiet so far, and the room is quieter still.
-    func gain(_ samples: [Float]) -> Float {
+    func gain(_ samples: [Float], remembered: Bool = true) -> Float {
         guard let (speech, room) = Self.levels(samples) else { return 1 }
         let loudest = loudest.withLock {
-            $0 = max($0, speech)
-            return $0
+            let loudest = max($0, speech)
+            if remembered { $0 = loudest }
+            return loudest
         }
         // `speech` as well, so that a sound that is not a number is left alone.
         guard speech < Self.startsBelow, loudest < Self.startsBelow, room < Self.loudRoom else { return 1 }

@@ -286,6 +286,9 @@ public enum LiveSegmentEvent: Sendable {
     case startSpeculative(samples: [Float], baseOffset: Int)
     /// Speech resumed while a speculative decode was active; abort it immediately.
     case cancelSpeculative
+    /// The last seconds of speech that has not paused, for whoever shows the
+    /// words of a running take (`LiveWords`). It says nothing about the take.
+    case look(samples: [Float], baseOffset: Int)
 }
 
 /// Record from a microphone to a file.
@@ -302,6 +305,10 @@ public protocol AudioCapturing: Sendable {
     /// snapshots while recording runs. Optional; defaults to forwarding only
     /// `.commit` events through `setSegmentSink(_:)`.
     func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async
+
+    /// When to offer `.look` events in the takes from here on. Nil, which is
+    /// the default, offers none and copies nothing.
+    func setLiveLooks(_ looks: LiveLooks.Parameters?) async
 
     /// Keep what is heard from now on out of the running take, or let it in
     /// again. Takes effect at once. `false` means this capture cannot pause, and
@@ -409,6 +416,8 @@ extension AudioCapturing {
     /// and gets exactly the behaviour it had: the controller receives no
     /// segments and recognizes the take whole.
     public func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) async {}
+
+    public func setLiveLooks(_ looks: LiveLooks.Parameters?) async {}
 
     public func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async {
         await setSegmentSink(sink.map { eventSink in
@@ -542,9 +551,16 @@ public protocol TextInserting: Sendable {
     /// again: stop waiting as soon as a real application would have read. A
     /// paste nobody read by then throws `pasteNotRead`, so it is said out loud.
     func endTheReadWait()
+
+    /// How much longer than a paste this insertion may take. A paste is one
+    /// press whatever its length; where a text has to be typed, every letter
+    /// takes its time, and a long one must not be cut off as stuck.
+    func extraTime(for text: String, into target: TargetApplication?) -> Duration
 }
 
 extension TextInserting {
+    public func extraTime(for text: String, into target: TargetApplication?) -> Duration { .zero }
+
     public func pressReturn(into target: TargetApplication?) async throws {
         try await pressReturn()
     }

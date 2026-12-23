@@ -1,4 +1,5 @@
-import AVFoundation
+// Xcode 16 does not know yet that AVAudioFormat and AVAudioConverter are Sendable.
+@preconcurrency import AVFoundation
 import DictationCore
 import Foundation
 import os
@@ -2803,6 +2804,7 @@ public actor MicrophoneCapture: AudioCapturing {
     /// A capture that is never given a sink does not even compute a peak.
     private var segmentSink: (@Sendable ([Float]) -> Void)?
     private var liveSegmentSink: (@Sendable (LiveSegmentEvent) -> Void)?
+    private var liveLooks: LiveLooks.Parameters?
     private let converterFactory: ConverterFactory
 
     /// Which microphone to record through, or `nil` for whatever the system
@@ -2918,6 +2920,10 @@ public actor MicrophoneCapture: AudioCapturing {
         activeContext?.segmentAttachment.setLiveSink(sink)
     }
 
+    public func setLiveLooks(_ looks: LiveLooks.Parameters?) {
+        liveLooks = looks
+    }
+
     public func startRecording() async throws -> URL {
         try await startActiveRecording(
             session: DictationSessionID(),
@@ -3020,7 +3026,7 @@ public actor MicrophoneCapture: AudioCapturing {
         }
         // One per take: a new recording starts from silence, having heard
         // nobody, so it must not inherit the previous take's pending audio.
-        let segmentAttachment = RecordingSegmentAttachment()
+        let segmentAttachment = RecordingSegmentAttachment(looks: liveLooks)
         segmentAttachment.setSink(segmentSink)
         segmentAttachment.setLiveSink(liveSegmentSink)
         let continuity = DeviceContinuity()
