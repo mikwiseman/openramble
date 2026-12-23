@@ -294,6 +294,8 @@ private struct RecordingName: View {
     @State private var draft = ""
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
+    /// The keyboard is on the name, and not in the field for it.
+    @FocusState private var isReached: Bool
 
     var body: some View {
         if isRenaming {
@@ -323,11 +325,13 @@ private struct RecordingName: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .overlay(alignment: .bottom) {
-                        if isHovered { Rectangle().fill(Bauspiel.Palette.edge).frame(height: 2) }
+                        if isHovered || isReached { Rectangle().fill(Bauspiel.Palette.edge).frame(height: 2) }
                     }
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .focused($isReached)
+            .modifier(FocusRing(shape: .rect(cornerRadius: 6), isShown: isReached))
             .onHover { isHovered = $0 }
             .help(L10n.tr("Rename…"))
             .accessibilityAddTraits(.isHeader)

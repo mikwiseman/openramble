@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The foot of Home: how much was said altogether, and a field with one reed
 /// for each of the last days. Before the first dictation there are no zeros,
-/// only a sentence and a quiet field.
+/// only a sentence and bare ground.
 struct HomeFoot: View {
     var state: AppState
     let window: WindowModel
@@ -178,19 +178,29 @@ private struct DaysFoot: View {
 
 // MARK: - Before the first dictation
 
+/// Stubs, and the one of today is dark. The first words raise it: that is
+/// another view, so the person sees it grow. Nothing moves here before.
 private struct FirstDayFoot: View {
     let field: CGFloat
     @Environment(\.windowShape) private var shape
 
+    /// The four weeks that the first dictation shows.
+    private static let days = [Int](repeating: 0, count: 28)
+
     var body: some View {
         ZStack(alignment: .bottom) {
-            QuietReeds().frame(height: field)
+            DayField(words: Self.days, day: .constant(nil), sides: shape.side - 12)
+                .frame(height: field)
+                .padding(.horizontal, shape.side)
+                .accessibilityHidden(true)
             Text(L10n.mac("Say something, and your first reed grows here."))
                 .written(WindowType.lead, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, shape.side)
-                .padding(.bottom, HomeLayout.lift(days: field))
+                // Close to the ground it speaks of, and clear of the Record
+                // button.
+                .padding(.bottom, 36 + shape.lift)
         }
     }
 }

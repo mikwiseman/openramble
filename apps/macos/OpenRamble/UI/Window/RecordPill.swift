@@ -281,7 +281,7 @@ private struct RecordMenuButton: View {
 
     private var items: [UpwardMenu.Item] {
         var items = [
-            UpwardMenu.Item(title: L10n.mac("Sound"), key: "n", modifiers: .command, isChosen: true) {
+            UpwardMenu.Item(title: L10n.mac("Sound"), key: "n", modifiers: .command) {
                 state.startNewRecording()
             },
         ]
@@ -310,17 +310,15 @@ private final class UpwardMenu {
         let title: String
         let key: String
         let modifiers: NSEvent.ModifierFlags
-        let isChosen: Bool
         let act: @MainActor () -> Void
 
         init(
-            title: String, key: String = "", modifiers: NSEvent.ModifierFlags = [], isChosen: Bool = false,
+            title: String, key: String = "", modifiers: NSEvent.ModifierFlags = [],
             act: @escaping @MainActor () -> Void
         ) {
             self.title = title
             self.key = key
             self.modifiers = modifiers
-            self.isChosen = isChosen
             self.act = act
         }
 
@@ -346,7 +344,6 @@ private final class UpwardMenu {
             let choice = Choice(item.act)
             let row = NSMenuItem(title: item.title, action: #selector(Choice.choose), keyEquivalent: item.key)
             row.keyEquivalentModifierMask = item.modifiers
-            row.state = item.isChosen ? .on : .off
             row.target = choice
             // The row holds its target weakly, and this keeps it.
             row.representedObject = choice

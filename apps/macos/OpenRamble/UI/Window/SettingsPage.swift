@@ -174,7 +174,9 @@ private struct SettingsGroupRows: View {
                     .written(WindowType.smallStrong, Bauspiel.Palette.caption)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, 28)
-                    .padding(.bottom, 4)
+                    // Words need more air under the head than rows, which bring
+                    // their own.
+                    .padding(.bottom, group == .privacy ? 10 : 4)
             }
             if group == .privacy {
                 Text(L10n.tr("Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates."))
@@ -245,7 +247,7 @@ private struct SettingsRow: View {
         case .version: VersionRow(updater: state.updater)
         case .problemLog: turn(\.detailedLogging, L10n.mac("Never your words"))
         case .report: ReportRow(state: state)
-        case .howItWorks: HowItWorksRow(window: window)
+        case .howItWorks: HowItWorksRow()
         case .credits: CreditsRow()
         }
     }

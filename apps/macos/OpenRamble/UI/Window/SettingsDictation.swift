@@ -70,7 +70,7 @@ struct HearsRow: View {
     }
 
     private func word(onlyMe: Bool) -> String {
-        onlyMe ? L10n.mac("only you") : L10n.mac("everyone here")
+        onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here")
     }
 
     private func choice(onlyMe: Bool) -> some View {

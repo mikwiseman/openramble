@@ -22,19 +22,31 @@ struct ShapeTabs: View {
     var body: some View {
         let shaped = state.shapedRambles[entry.id]?.recipe
         let isShaping = state.shapingEntryID == entry.id
-        let tabs = SaidTab.offered(
-            for: entry.text, shaped: shaped, hasLanguageModel: state.isOnDeviceIntelligenceAvailable
-        )
+        let shown = isShaping ? wanted ?? shaped : shaped
+        let hasLanguageModel = state.isOnDeviceIntelligenceAvailable
+        let tabs = SaidTab.offered(for: entry.text, shaped: shown, hasLanguageModel: hasLanguageModel)
         if !tabs.isEmpty {
             FlowRow(spacing: 22, lineSpacing: 4) {
                 TextTabs(
                     name: L10n.mac("Ways to read it"),
                     options: tabs,
-                    choice: SaidTab(isShaping ? wanted ?? shaped : shaped),
+                    choice: SaidTab(shown),
                     title: { $0.title },
                     choose: { choose($0, shaped: shaped) }
                 )
-                TranslateMenu(translate: translate)
+                TabMenu(name: L10n.tr("Translate")) {
+                    Text(L10n.tr("Translate")).bauspiel(WindowType.text, weight: .medium)
+                } items: {
+                    TranslateItems(translate: translate)
+                }
+                TabMenu(name: L10n.tr("More")) {
+                    ToolIcon(symbol: "ellipsis", size: 18)
+                } items: {
+                    ForEach(SaidTab.more(shaped: shown, hasLanguageModel: hasLanguageModel), id: \.recipeID) { recipe in
+                        Button(SaidTab.name(recipe)) { choose(.shape(recipe), shaped: shaped) }
+                    }
+                }
+                .help(L10n.tr("More"))
                 if isShaping || isTranslating {
                     ProgressView()
                         .controlSize(.small)
@@ -54,18 +66,18 @@ struct ShapeTabs: View {
     }
 }
 
-/// Looks like one more tab, and opens the languages.
-private struct TranslateMenu: View {
-    let translate: (OfflineTranslationLanguage) -> Void
+/// Looks like one more tab, and opens a menu.
+private struct TabMenu<Label: View, Items: View>: View {
+    let name: String
+    @ViewBuilder let label: () -> Label
+    @ViewBuilder let items: () -> Items
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        Menu {
-            TranslateItems(translate: translate)
-        } label: {
-            Text(L10n.tr("Translate"))
-                .bauspiel(WindowType.text, weight: .medium)
-                .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.caption)
+        Menu(content: items) {
+            label()
+                .foregroundStyle(isHovered || isFocused ? Bauspiel.Palette.ink : Bauspiel.Palette.caption)
                 .padding(.vertical, 6)
                 .contentShape(.rect)
         }
@@ -73,7 +85,10 @@ private struct TranslateMenu: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .rect(cornerRadius: 4), isShown: isFocused))
         .onHover { isHovered = $0 }
+        .accessibilityLabel(name)
     }
 }
 

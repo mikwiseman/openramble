@@ -1,3 +1,4 @@
+import DictationAudio
 import Foundation
 
 /// Every setting there is, by the name it has on the page. The page draws them
@@ -41,7 +42,9 @@ enum Setting: String, CaseIterable, Identifiable {
         case .sendIt: L10n.mac("“Send it” presses Return")
         case .callOffer: L10n.mac("Offer to record when a call starts")
         case .knownVoices: L10n.mac("Voices Ramble knows")
-        case .recordKeys: L10n.tr("Record")
+        // Before macOS 14.2 a Mac cannot record what it plays.
+        case .recordKeys:
+            SystemAudioAvailability.isSupported ? L10n.mac("Record with this Mac’s sound") : L10n.tr("Record")
         case .screenKeys: L10n.mac("Record the screen")
         case .momentKeys: L10n.mac("Mark this moment")
         case .pasteKeys: L10n.mac("Paste the last dictation")
@@ -76,6 +79,7 @@ enum Setting: String, CaseIterable, Identifiable {
         case .whoIsHeard, .voice: [L10n.tr("Voice Lock")]
         case .keep, .everything: [L10n.tr("History")]
         case .permissions: [L10n.tr("Accessibility")]
+        case .recordKeys: [L10n.tr("Record")]
         case .aiApps, .commandLine: [L10n.tr("Integrations")]
         default: []
         }

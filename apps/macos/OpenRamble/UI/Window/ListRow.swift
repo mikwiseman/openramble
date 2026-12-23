@@ -282,8 +282,8 @@ private struct NameField: View {
 
 // MARK: - The running recording
 
-/// The recording that runs now. Its clock makes this row, and no other, new
-/// once a second.
+/// The recording that runs now, and since when. How long it runs already is on
+/// the Record button right under the list.
 struct LiveRow: View {
     var state: AppState
     let started: Date
@@ -298,21 +298,18 @@ struct LiveRow: View {
                 LiveDot(isOn: state.meetingState == .recording, size: 8)
                 Text(title).written(WindowType.row).lineLimit(1)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                Text(started.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)))
-                Spacer(minLength: 0)
-                Text(RecordingTime.clock(state.liveDuration)).monospacedDigit()
-            }
-            .written(WindowType.tiny, Bauspiel.Palette.caption)
-            .frame(height: RowLine.height)
+            Text(started.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)))
+                .written(WindowType.tiny, Bauspiel.Palette.caption)
+                .frame(height: RowLine.height)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
         .padding(.bottom, 7)
         .padding(.horizontal, ListRow.inset)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isPaused ? L10n.tr("Recording, paused") : title)
-        .accessibilityValue(RecordingTime.spoken(state.liveDuration))
+        .accessibilityValue(RecordingTime.moment(started))
     }
 }
 

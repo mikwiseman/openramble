@@ -2512,7 +2512,9 @@ public final class AppState {
                         self?.wordsWait(
                             text,
                             failure: notice.insertionFailure,
-                            keptNowhereElse: notice.reason == .storage
+                            keptNowhereElse: notice.reason == .storage,
+                            // Words that could not be saved are no lesson.
+                            inRamble: notice.reason != .storage && self?.isHistoryInFront() == true
                         )
                     }
                 }
@@ -3514,9 +3516,12 @@ public final class AppState {
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
-        keptNowhereElse: Bool? = nil
+        keptNowhereElse: Bool? = nil,
+        inRamble: Bool = false
     ) {
-        let cause = WaitingWords.Cause(failure, protectedBy: typingProtection().holder)
+        let cause = WaitingWords.Cause(
+            failure, protectedBy: typingProtection().holder, inRamble: inRamble, takes: rambleStats.totalTakes
+        )
         if recoveredText != words { recoveredText = words }
         var isCopied = false
         if failure != .clipboardWriteFailed {

@@ -124,13 +124,16 @@ private struct SpeakerName: View {
     let actions: TalkActions
     @State private var isNaming = false
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         if let speaker {
             Button { isNaming = true } label: {
-                label.underline(isHovered).lineLimit(2)
+                label.underline(isHovered || isFocused).lineLimit(2)
             }
             .buttonStyle(.plain)
+            .focused($isFocused)
+            .modifier(FocusRing(shape: .rect(cornerRadius: 4), isShown: isFocused))
             .onHover { isHovered = $0 }
             .help(L10n.tr("Name this speaker"))
             .accessibilityHint(L10n.tr("Name this speaker"))

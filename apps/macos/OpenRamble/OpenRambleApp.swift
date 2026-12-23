@@ -78,7 +78,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         // The first launch must show setup itself so a person who just dragged
         // the app out of the disk image immediately sees permissions and the
         // speech model download.
-        if !UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey) {
+        if !state.isPastTheFirstRun() {
             Task { @MainActor [weak self] in
                 self?.show(.page(.welcome))
             }
@@ -108,9 +108,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Launchpad) must always show the person the app: the window that is open
     /// or minimized, or a new one, on Welcome until the first run is finished.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        let onboardingCompleted = UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey)
         switch WindowRaiser.reopenAction(
-            onboardingCompleted: onboardingCompleted,
+            onboardingCompleted: state?.isPastTheFirstRun() ?? true,
             windows: sender.windows
         ) {
         case .raiseExisting:

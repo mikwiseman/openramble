@@ -13,7 +13,7 @@ enum WindowPage: Hashable {
     case teachVoice
     /// The picture of a year.
     case year
-    /// The first run, and "How Ramble works".
+    /// The first run.
     case welcome
 }
 
@@ -29,7 +29,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .recordings: L10n.tr("Recordings")
         case .shortcuts: L10n.tr("Shortcuts")
         case .privacy: L10n.tr("Privacy")
-        case .ramble: "Ramble"
+        case .ramble: L10n.mac("General")
         }
     }
 }
@@ -99,8 +99,14 @@ extension WindowPage {
         }
     }
 
-    /// The Record button is there, except where the microphone has another job.
-    var hasRecordButton: Bool { self != .welcome && self != .teachVoice }
+    /// The Record button is there, except where the microphone has another job,
+    /// and where a page has a button of its own that starts a recording.
+    var hasRecordButton: Bool {
+        switch self {
+        case .recordScreen, .teachVoice, .welcome: false
+        case .home, .dictionary, .settings, .said, .year: true
+        }
+    }
 }
 
 /// How the window is laid out at a width.

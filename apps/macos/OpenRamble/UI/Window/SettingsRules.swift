@@ -4,6 +4,15 @@ import LocalASR
 
 // What the Settings page decides, without a view.
 
+/// The pages that are opened in the browser. Ramble itself asks for none of
+/// them.
+enum RambleLinks {
+    static let source = URL(string: "https://github.com/mikwiseman/openramble")!
+    /// The keys, the commands and the limits, for whoever wants to know more
+    /// than the window says.
+    static let guide = source.appending(path: "blob/main/docs/guide.md")
+}
+
 /// Which rows each group has, made once from the list of all settings.
 enum SettingsPlan {
     private static let groups = Dictionary(grouping: Setting.allCases, by: \.group)
