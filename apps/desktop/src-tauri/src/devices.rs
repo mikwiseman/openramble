@@ -325,6 +325,7 @@ mod tests {
     use crate::adapters::nearby::wire::{between, crowd, sent_away, ON_AIR};
     use crate::dictation::tests::dictation_keeping_history_in;
     use ramble_sync::Trouble;
+    use std::sync::atomic::AtomicUsize;
     use std::time::Instant;
 
     struct Computer {
@@ -340,9 +341,12 @@ mod tests {
     }
 
     impl Computer {
+        /// In a folder of its own: one that was closed a moment ago may still
+        /// save its list, and the next one would take it for its own.
         fn new(name: &str) -> Self {
-            let root = std::env::temp_dir()
-                .join(format!("openramble-devices-{name}-{}", std::process::id()));
+            static MADE: AtomicUsize = AtomicUsize::new(0);
+            let (made, id) = (MADE.fetch_add(1, Ordering::Relaxed), std::process::id());
+            let root = std::env::temp_dir().join(format!("openramble-devices-{name}-{id}-{made}"));
             let _ = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(&root).unwrap();
             let dictation = Arc::new(dictation_keeping_history_in(root.join("History"), &root));
