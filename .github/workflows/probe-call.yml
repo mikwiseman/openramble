@@ -1,0 +1,89 @@
+name: Probe, a call in the middle
+on:
+  push:
+    branches: [claude/everyday-call]
+permissions:
+  contents: read
+jobs:
+  android:
+    name: Android, ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [before, now]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - name: Today's app with the new test
+        if: matrix.app == 'before'
+        run: |
+          git checkout 5c07e5fd -- apps/android/app/src/main
+          git status --short
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle/**') }}
+          restore-keys: gradle-
+      - name: Build
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./scripts/build-android-native.sh all
+          cd apps/android
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew -PopenramblePhoneTest=RealMicrophone assembleDebug assembleDebugAndroidTest --no-daemon --quiet
+      - name: A room that can be heard
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils > /dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=room rate=48000
+          pactl set-default-sink room
+          pactl set-default-source room.monitor
+          # A tone that rises by 10 Hz every second from 400 Hz: how high it is tells the second.
+          python3 - <<'PY'
+          import array, math, wave
+          rate = 48000
+          w = wave.open('tone.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+          w.writeframes(array.array('h', (int(9000 * math.sin(2 * math.pi * (400 * t + 5 * t * t))) for t in (i / rate for i in range(rate * 170)))).tobytes())
+          PY
+      - name: The phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          for folder in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$folder" >> "$GITHUB_PATH"; done
+          PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name call --package "$image" --device pixel_6
+          sed -i 's/hw.audioInput.*/hw.audioInput=yes/' "$ANDROID_AVD_HOME/call.avd/config.ini"
+          QEMU_AUDIO_DRV=pa nohup emulator -avd call -no-window -audio pa -allow-host-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          sleep 20
+          adb emu avd hostmicon || true
+          pactl list source-outputs short || true
+      - name: Calls
+        run: |
+          mkdir -p out
+          for name in declined short other long dark during killed taps; do
+            paplay --device=room tone.wav & tone=$!
+            KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$name" 2>&1 | tee "out/$name.txt" || true
+            kill $tone 2> /dev/null || true
+            [ "$name" = taps ] || adb exec-out run-as is.waiwai.dictation.dev tar c cache/microphone-test > "out/$name.tar" || true
+            pactl list source-outputs short || true
+          done
+          grep -h "FAIL\|: ok\|failed:" out/*.txt || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: call-${{ matrix.app }}
+          path: |
+            out
+            emulator.txt
