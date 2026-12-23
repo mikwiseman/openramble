@@ -9,8 +9,9 @@ struct RambleWindow: View {
 
     var state: AppState
     @Bindable var window: WindowModel
-    /// One player for everything, so only one voice is heard at a time.
-    @StateObject private var player = RecordingPlayer()
+    /// One player for everything, so only one voice is heard at a time. It is
+    /// kept here and not watched: while it plays only its line is drawn again.
+    @State private var player = RecordingPlayer()
     @State private var filesAwaitingLanguage: [URL] = []
     @State private var isDropTargeted = false
     @Environment(\.accessibilityReduceMotion) private var still
@@ -92,7 +93,7 @@ struct RambleWindow: View {
             if state.liveRecording?.id == id {
                 LivePage(state: state, window: window)
             } else if let recording = state.recordings.first(where: { $0.id == id }) {
-                RecordingPage(state: state, window: window, recording: recording, player: player).id(id)
+                RecordedPage(state: state, window: window, recording: recording, player: player).id(id)
             } else if let entry = state.history.first(where: { $0.id == id }) {
                 DictationPage(state: state, window: window, entry: entry, player: player).id(id)
             }

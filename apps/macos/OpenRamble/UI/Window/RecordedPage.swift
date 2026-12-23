@@ -3,12 +3,6 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension RambleWindow {
-    /// `RecordingPage` is also the name of the file a recording is shared as,
-    /// in `System`. Inside the window it means the page on the sheet.
-    typealias RecordingPage = RecordedPage
-}
-
 /// One recording: who said what above, the voice below.
 struct RecordedPage: View {
     var state: AppState

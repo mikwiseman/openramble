@@ -27,6 +27,7 @@
 "Add" = "Добавить";
 "Add a space after each dictation" = "Добавлять пробел после диктовки";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Добавьте ⌘, ⌃ или ⌥ — обычная клавиша будет срабатывать при наборе текста.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Добавьте ⌃ или ⌥. С одной ⌘ клавиша перестанет работать в других приложениях.";
 "Allow camera access" = "Разрешите доступ к камере";
 "Allow in Settings" = "Разрешите в Настройках";
 "Allow microphone access" = "Разрешите доступ к микрофону";

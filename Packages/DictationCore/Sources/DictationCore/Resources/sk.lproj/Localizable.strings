@@ -27,6 +27,7 @@
 "Add" = "Pridať";
 "Add a space after each dictation" = "Pridať medzeru za každý diktát";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Pridajte ⌘, ⌃ alebo ⌥ – samotný kláves by reagoval aj pri písaní.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Pridajte ⌃ alebo ⌥. Iba s ⌘ by kláves prestal fungovať v ostatných aplikáciách.";
 "Allow camera access" = "Povoľte prístup ku kamere";
 "Allow in Settings" = "Povoľte v Nastaveniach";
 "Allow microphone access" = "Povoľte prístup k mikrofónu";

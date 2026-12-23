@@ -89,10 +89,12 @@ protocol WaitingWordsPresenting: AnyObject {
 /// decoration: the application does not have its own window, and there is no other way to find out what
 /// the microphone is on, the blind person doesn’t have one either.
 @MainActor
-public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting, OverlayModePresenting {
+public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting, OverlayModePresenting, TakeShowing {
     private var panel: NSPanel?
     var activePanel: NSPanel? { panel }
     private let model: OverlayModel
+    /// Home shows the same dictation while it runs, words and voice.
+    var shownTake: OverlayModel { model }
     var onWaitingAction: (() -> Void)? {
         get { model.onWaitingAction }
         set { model.onWaitingAction = newValue }

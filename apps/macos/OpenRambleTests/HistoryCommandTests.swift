@@ -128,9 +128,38 @@ final class HistoryCommandTests: XCTestCase {
         try await notice(L10n.tr("No recording is running"))
     }
 
+    /// It runs already as far as the person knows, so "no recording" is wrong.
+    func testTheFlagChordSaysThatTheRecordingIsStillStarting() async throws {
+        let state = harness.makeState()
+        state.isHistoryInFront = { false }
+        state.startNewRecording()
+        XCTAssertEqual(state.meetingState, .starting)
+        harness.momentFlagMonitor.onPress?()
+        try await notice(L10n.tr("Starting recording"))
+    }
+
     func testTheHintNamesTheChordThatIsSet() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
         XCTAssertEqual(RecordingTransport.flagHelp(.controlCommandM), "Flag this moment (⌃⌘M)")
         XCTAssertEqual(RecordingTransport.flagHelp(nil), "Flag this moment")
+        L10n.shared.language = .hebrew
+        XCTAssertTrue(RecordingTransport.flagHelp(.controlCommandM).hasSuffix("(\u{2066}⌃⌘M\u{2069})"))
+    }
+
+    // MARK: Space
+
+    /// Held down, Space would pause and go on many times a second. Its repeats
+    /// share the answer to the press, and never reach the document either.
+    func testSpaceHeldDownIsOnePress() {
+        var space = HeldSpacebar()
+        var asked = 0
+        XCTAssertTrue(space.takes(isRepeat: false) { asked += 1; return true })
+        XCTAssertTrue(space.takes(isRepeat: true) { asked += 1; return true })
+        XCTAssertEqual(asked, 1)
+        XCTAssertFalse(space.takes(isRepeat: false) { false }, "nothing to pause: a space is typed")
+        XCTAssertFalse(space.takes(isRepeat: true) { true }, "and so are its repeats")
     }
 
     // MARK: ⌘C
@@ -149,6 +178,7 @@ final class HistoryCommandTests: XCTestCase {
             try XCTUnwrap(copied.range(of: $0)).lowerBound
         }
         XCTAssertEqual(places, places.sorted())
+        XCTAssertNil(state.loadedTranscripts[older], "read for the copy, and nothing on the page is replaced")
 
         XCTAssertFalse(state.copyItems([UUID()]), "nothing chosen has words, so nothing is said to be copied")
         XCTAssertEqual(harness.copied.count, 1)
@@ -223,6 +253,52 @@ final class HistoryCommandTests: XCTestCase {
             window.makeFirstResponder(nil)
             try await Task.sleep(for: .milliseconds(100))
         }
+    }
+
+    /// Back in the list with a word in the field, ⌘F returns to that word.
+    func testSearchKeepsWhatWasTyped() async throws {
+        _ = try dictate(["First words."])
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.reloadHistoryForTests()
+        let window = try await open(state)
+        let list = try XCTUnwrap(window.firstResponder as? NSTableView)
+        state.historyRequest = .search
+        try await waitUntil({ window.firstResponder is NSTextView }, "the search field")
+        (window.firstResponder as? NSTextView)?.insertText("words", replacementRange: NSRange(location: 0, length: 0))
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(window.makeFirstResponder(list))
+        state.historyRequest = .search
+        try await waitUntil({ (window.firstResponder as? NSTextView)?.string == "words" }, "the word that was typed")
+    }
+
+    /// ⌘F from Settings, with History closed: the search has the keyboard, not
+    /// the list. Opened without a request, the list has it.
+    func testSearchAskedBeforeTheWindowOpensWins() async throws {
+        _ = try dictate(["First words."])
+        let state = harness.makeState()
+        state.reloadHistoryForTests()
+        state.historyRequest = .search
+        let window = try await open(state)
+        XCTAssertTrue(window.firstResponder is NSTextView, "\(String(describing: window.firstResponder))")
+        XCTAssertNil(state.historyRequest)
+    }
+
+    /// Space plays the chosen dictation, and no letter search in the table
+    /// takes it first.
+    func testSpaceReachesThePlayerBeforeTheTable() async throws {
+        let id = try recording("We ship on Friday.", sound: 4)
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.isHistoryInFront = { true }
+        let window = try await open(state)
+        XCTAssertTrue(window.firstResponder is NSTableView)
+        try press(" ", kVK_Space, in: window)
+        try await Task.sleep(for: .milliseconds(700))
+        try press(" ", kVK_Space, in: window)
+        try await Task.sleep(for: .milliseconds(100))
+        harness.momentFlagMonitor.onPress?()
+        try await waitUntil({ (state.momentFlags(for: id).first?.offsetSeconds ?? 0) > 0.1 }, "it played, so the flag is not at the start")
     }
 
     /// The flag lands on the recording that is open, at the moment it stands at.

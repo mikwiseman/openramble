@@ -27,6 +27,7 @@
 "Add" = "Добави";
 "Add a space after each dictation" = "Добавяй интервал след всяка диктовка";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Добавете ⌘, ⌃ или ⌥ — обикновен клавиш би се задействал, докато пишете.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Добавете ⌃ или ⌥. Само с ⌘ клавишът би спрял да работи в другите приложения.";
 "Allow camera access" = "Разрешете достъп до камерата";
 "Allow in Settings" = "Разрешете в настройките";
 "Allow microphone access" = "Разрешете достъп до микрофона";

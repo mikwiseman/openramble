@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.Wording
@@ -49,6 +50,7 @@ import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.system.AudioPlayer
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.OnShortcut
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.components.QuietButton
@@ -91,6 +93,16 @@ fun VoiceNoteSheet(
     }
 
     BackHandler { onDismiss(true) }
+
+    // The page under the sheet hears no key: Ctrl+C and Space are for this message.
+    OnShortcut { asked ->
+        when (asked) {
+            Shortcut.COPY -> take?.let(dictation::copyTake)
+            Shortcut.PLAY -> take?.let(dictation.store::audioFileFor)?.let(player::toggle)
+            else -> Unit
+        }
+        true
+    }
 
     val shape = RoundedCornerShape(topStart = Bauspiel.Radius.large, topEnd = Bauspiel.Radius.large)
     Box(

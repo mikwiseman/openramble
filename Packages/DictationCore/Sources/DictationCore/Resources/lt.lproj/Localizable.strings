@@ -27,6 +27,7 @@
 "Add" = "Pridėti";
 "Add a space after each dictation" = "Pridėti tarpą po kiekvieno diktavimo";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Pridėkite ⌘, ⌃ arba ⌥ – paprastas klavišas suveiktų rašant tekstą.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Pridėkite ⌃ arba ⌥. Vien su ⌘ klavišas nebeveiktų kitose programose.";
 "Allow camera access" = "Leiskite naudoti kamerą";
 "Allow in Settings" = "Leiskite nustatymuose";
 "Allow microphone access" = "Leiskite naudoti mikrofoną";

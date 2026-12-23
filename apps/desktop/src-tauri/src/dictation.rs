@@ -1426,6 +1426,11 @@ impl Dictation {
         self.waiting_slot().clone()
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_waiting(&self, waiting: Option<Waiting>) -> Option<Waiting> {
+        std::mem::replace(&mut *self.waiting_slot(), waiting)
+    }
+
     /// Do what the dictation key says while words wait: try the paste again,
     /// or copy where this desktop cannot type.
     ///

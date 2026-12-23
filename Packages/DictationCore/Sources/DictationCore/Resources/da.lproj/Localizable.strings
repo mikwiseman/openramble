@@ -27,6 +27,7 @@
 "Add" = "Tilføj";
 "Add a space after each dictation" = "Tilføj et mellemrum efter hver diktering";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Tilføj ⌘, ⌃ eller ⌥. En almindelig tast ville reagere, mens du skriver.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Tilføj ⌃ eller ⌥. Med ⌘ alene ville tasten holde op med at virke i andre apps.";
 "Allow camera access" = "Tillad adgang til kameraet";
 "Allow in Settings" = "Tillad i Indstillinger";
 "Allow microphone access" = "Tillad adgang til mikrofonen";

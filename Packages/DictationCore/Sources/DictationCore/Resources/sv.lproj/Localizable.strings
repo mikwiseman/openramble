@@ -27,6 +27,7 @@
 "Add" = "Lägg till";
 "Add a space after each dictation" = "Mellanslag efter varje diktering";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Lägg till ⌘, ⌃ eller ⌥ – en vanlig tangent utlöses när du skriver.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Lägg till ⌃ eller ⌥. Med bara ⌘ skulle tangenten sluta fungera i andra appar.";
 "Allow camera access" = "Tillåt åtkomst till kameran";
 "Allow in Settings" = "Tillåt i Inställningar";
 "Allow microphone access" = "Tillåt åtkomst till mikrofonen";

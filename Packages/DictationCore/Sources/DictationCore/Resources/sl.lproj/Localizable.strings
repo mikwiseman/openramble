@@ -27,6 +27,7 @@
 "Add" = "Dodaj";
 "Add a space after each dictation" = "Dodaj presledek za vsakim narekom";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Dodajte ⌘, ⌃ ali ⌥ – navadna tipka bi se sprožala med tipkanjem.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Dodajte ⌃ ali ⌥. Samo s ⌘ bi tipka nehala delovati v drugih aplikacijah.";
 "Allow camera access" = "Dovolite dostop do kamere";
 "Allow in Settings" = "Dovolite v Nastavitvah";
 "Allow microphone access" = "Dovolite dostop do mikrofona";

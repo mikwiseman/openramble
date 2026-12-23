@@ -145,6 +145,92 @@ test("the red button stays where it is through a whole take", { skip }, async ()
   }
 });
 
+test("Ctrl+N starts a recording from any page, and never ends one", { skip }, async () => {
+  const page = await open("model=ready");
+  for (const from of ["#nav-history", "#nav-settings"]) {
+    await page.click(from);
+    await page.keyboard.press("Control+n");
+    await phase(page, "live");
+    assert.ok(await page.isVisible("#view-stage"));
+    await page.keyboard.press("Control+n");
+    await page.waitForTimeout(100);
+    assert.equal(await page.getAttribute("#take-record", "data-phase"), "live");
+    await page.click("#take-record");
+    await phase(page, "idle");
+  }
+  await page.context().close();
+});
+
+test("Ctrl+F and Ctrl+K search History, on a Russian keyboard too", { skip }, async () => {
+  const page = await open("model=ready");
+  const chord = (key, code) => page.evaluate(([key, code]) => !document.activeElement.dispatchEvent(
+    new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true })), [key, code]);
+  for (const press of [() => page.keyboard.press("Control+f"), () => page.keyboard.press("Control+k"), () => chord("а", "KeyF")]) {
+    await page.click("#nav-stage");
+    await press();
+    await page.waitForFunction(() => document.activeElement.id === "history-search");
+  }
+  assert.ok(await chord("f", "KeyF"), "the browser's own search stays closed");
+  assert.ok(!await chord("b", "KeyB"), "other chords are left alone");
+  await page.context().close();
+});
+
+test("the web view's own keys and menu do not reach a recording", { skip }, async () => {
+  const page = await open("model=ready");
+  const refused = (kind, init, where = "body") => page.evaluate(([kind, init, where]) => {
+    const Kind = kind === "contextmenu" ? MouseEvent : KeyboardEvent;
+    return !document.querySelector(where).dispatchEvent(new Kind(kind, { bubbles: true, cancelable: true, ...init }));
+  }, [kind, init, where]);
+  for (const init of [
+    { key: "F5", code: "F5" },
+    { key: "r", code: "KeyR", ctrlKey: true },
+    { key: "к", code: "KeyR", ctrlKey: true },
+    { key: "R", code: "KeyR", ctrlKey: true, shiftKey: true },
+    { key: "p", code: "KeyP", ctrlKey: true },
+    { key: "ArrowLeft", code: "ArrowLeft", altKey: true },
+  ]) assert.ok(await refused("keydown", init), JSON.stringify(init));
+  for (const init of [
+    { key: "r", code: "KeyR" },
+    { key: "ArrowLeft", code: "ArrowLeft" },
+    { key: "a", code: "KeyA", ctrlKey: true },
+    { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true },
+    { key: "Control", code: "ControlLeft", ctrlKey: true },
+  ]) assert.ok(!await refused("keydown", init), JSON.stringify(init));
+  assert.ok(await refused("contextmenu", {}));
+  assert.ok(!await refused("contextmenu", {}, "#history-search"), "a field keeps its menu");
+  await page.context().close();
+});
+
+test("the keys wait while something else asks", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  await page.click("#open-numbers");
+  await page.keyboard.press("Control+n");
+  await page.waitForTimeout(100);
+  assert.equal(await page.getAttribute("#take-record", "data-phase"), "idle");
+  await page.context().close();
+  const first = await open("first=1&model=ready");
+  await first.keyboard.press("Control+n");
+  await first.waitForTimeout(100);
+  assert.ok(await first.isVisible("#view-onboarding"));
+  assert.equal(await first.getAttribute("#take-record", "data-phase"), "idle");
+  await first.context().close();
+});
+
+test("a row in History answers to Ctrl+C and Space", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  const row = page.locator("#history .history > li:has([data-does=play]):has([data-does=copy])").first();
+  await row.focus();
+  await page.keyboard.press("Control+c");
+  await page.waitForFunction((node) => node.querySelector("[data-does=copy]").classList.contains("is-done"), await row.elementHandle());
+  const name = () => row.locator("[data-does=play]").getAttribute("aria-label");
+  const before = await name();
+  await page.keyboard.press("Space");
+  await page.waitForFunction(([node, was]) => node.querySelector("[data-does=play]").getAttribute("aria-label") !== was, [await row.elementHandle(), before]);
+  await page.context().close();
+});
+
 test("nothing is deleted at the first press", { skip }, async () => {
   const page = await open("model=ready");
   await page.click("#nav-history");
@@ -572,5 +658,13 @@ test("a copy from the tray that failed is said in the window", { skip }, async (
   const page = await open("model=ready");
   await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));
   await page.waitForFunction(() => document.body.innerText.includes("Couldn’t copy the text: no clipboard"));
+  await page.context().close();
+});
+
+test("a dictation key without a model shows where to get it", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  await page.evaluate(() => window.__preview.emit("tray-problem", { id: "voice.missing" }));
+  await page.waitForFunction(() => !document.querySelector("#view-stage").hidden);
   await page.context().close();
 });

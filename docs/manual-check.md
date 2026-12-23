@@ -164,7 +164,8 @@ for the check.
     dictation". History, Settings… and Quit Ramble show no shortcut, and ⌘,
     and ⌘Q still work with the History window in front.
     In History, without a click first: the arrows move the choice, Space plays
-    it, ⌘C copies it and the button says Copied. ⌘N starts a recording like
+    it, ⌘C copies it and the button says Copied. After Return on a recording,
+    a new name and Return, the arrows still work. ⌘N starts a voice note like
     the round button; ⌘N again shows it and stops nothing. ⌘M puts the window
     away, during a recording too. ⌘F puts the caret into the search, also with
     the sidebar folded and also a second time; ⌘O asks for a file. With
@@ -178,7 +179,11 @@ for the check.
     Terminal's Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a
     recording. In Settings → Shortcuts, set Record screen to the chord Record
     uses and confirm it is refused by name; clear it and confirm the menu row
-    shows no shortcut. With the keyboard on Hebrew, dictate a Hebrew sentence
+    shows no shortcut. ⌘C there is refused too, and no dictation begins while
+    the field waits. Right after a dictation, while its words are still being
+    written, press the dictation key and Return: the words still arrive. With
+    the screen choices open behind another window, ⌃⇧⌘R brings them back. With
+    the keyboard on Hebrew, dictate a Hebrew sentence
     and confirm Hebrew text lands right to left; switch to an English keyboard
     and confirm the next take is English. Switch keyboards during a take and
     during a recording and confirm neither changes language halfway. Remove

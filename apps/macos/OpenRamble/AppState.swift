@@ -927,12 +927,12 @@ public final class AppState: ObservableObject {
     @Published private(set) var importActivity = RecordingImporter.Activity()
     /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
     @Published private(set) var pendingOpenedFiles: [URL] = []
-    /// What a command asked of the History window and the window has not done yet.
+    /// What a command asked of the window and the window has not done yet.
     @Published var historyRequest: HistoryRequest?
-    /// Whether the person is looking at History now.
+    /// Whether the person is looking at Ramble's window now.
     var isHistoryInFront: @MainActor () -> Bool = {
         NSApp?.isActive == true && WindowRaiser.matches(
-            windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RecordingsWindow.windowID
+            windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RambleWindow.windowID
         )
     }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
@@ -1437,7 +1437,23 @@ public final class AppState: ObservableObject {
     @Published public var isRecordingShortcut = false {
         didSet {
             guard oldValue != isRecordingShortcut else { return }
+            applyDictationKeys()
             applyAllShortcuts()
+        }
+    }
+
+    /// The dictation key, the side buttons and the clicker. They need
+    /// Accessibility, and rest while a field in Settings waits for keys: the
+    /// dictation key is often the ⌘ of the keys it waits for. A dictation that
+    /// runs already keeps them, or nothing could end it.
+    private func applyDictationKeys() {
+        let isListening = isRecordingShortcut && dictationState == .idle
+        if accessibilityGranted, !isListening {
+            hotkeyMonitor.start()
+            hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
+        } else {
+            hotkeyMonitor.stop()
+            hardwareTriggers.stopMonitoring()
         }
     }
 
@@ -4311,9 +4327,14 @@ public final class AppState: ObservableObject {
             // Hold turned out to be a shortcut (Ctrl+C over the selected key):
             // the recording ends quietly - without insertion, without messages and without sound
             // errors. The person pressed the shortcut, rather than dictated.
-            self?.pressDuringRecovery = nil
-            self?.endWaitingKeyHold()
-            self?.controller?.cancel()
+            guard let self else { return }
+            self.pressDuringRecovery = nil
+            self.endWaitingKeyHold()
+            // What is being written now is the take before this press, which
+            // could not start one of its own. "Send" pressed right after a
+            // dictation must not delete it.
+            guard self.controller?.state != .transcribing else { return }
+            self.controller?.cancel()
         }
         hotkeyMonitor.onEscape = { [weak self] in
             // Escape cancels only the dictation in progress. The rest of the time it's
@@ -5391,7 +5412,9 @@ public final class AppState: ObservableObject {
 
     /// The words of a recording, with who said them; empty while there are none.
     func plainTranscript(_ id: UUID) -> String {
-        let utterances = transcript(for: id)
+        var utterances = transcript(for: id)
+        // One that was never opened has its words on disk only.
+        if utterances.isEmpty { utterances = meetingStore?.transcript(for: id)?.utterances ?? [] }
         guard !utterances.isEmpty else { return "" }
         let recording = recordings.first { $0.id == id }
         return MeetingTranscriptFormatter.plainText(
@@ -6353,14 +6376,8 @@ public final class AppState: ObservableObject {
         // The monitor is re-registered every time it is checked: the system starts
         // give events to it only after granting access, and without repeating
         // the start key would be silent until the application was restarted.
-        if accessibility {
-            hotkeyMonitor.start()
-            hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
-        } else {
-            hotkeyMonitor.stop()
-            hardwareTriggers.stopMonitoring()
-            spacebarPauseInterceptor.setActive(false)
-        }
+        applyDictationKeys()
+        if !accessibility { spacebarPauseInterceptor.setActive(false) }
         applyAllShortcuts()
 
         reschedulePermissionPolling()

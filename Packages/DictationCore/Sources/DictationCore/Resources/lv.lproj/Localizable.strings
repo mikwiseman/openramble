@@ -27,6 +27,7 @@
 "Add" = "Pievienot";
 "Add a space after each dictation" = "Pievienot atstarpi pēc katra diktāta";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Pievienojiet ⌘, ⌃ vai ⌥ — parasts taustiņš nostrādātu, kamēr rakstāt.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Pievienojiet ⌃ vai ⌥. Tikai ar ⌘ taustiņš vairs nedarbotos citās lietotnēs.";
 "Allow camera access" = "Atļaujiet piekļuvi kamerai";
 "Allow in Settings" = "Atļaujiet iestatījumos";
 "Allow microphone access" = "Atļaujiet piekļuvi mikrofonam";

@@ -27,6 +27,7 @@
 "Add" = "הוספה";
 "Add a space after each dictation" = "הוספת רווח אחרי כל הכתבה";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "יש להוסיף ⌘, ⌃ או ⌥ — מקש רגיל לבד יופעל גם בזמן הקלדה.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "יש להוסיף ⌃ או ⌥. עם ⌘ בלבד המקש יפסיק לפעול ביישומים אחרים.";
 "Allow camera access" = "יש לאשר גישה למצלמה";
 "Allow in Settings" = "אישור בהגדרות";
 "Allow microphone access" = "יש לאשר גישה למיקרופון";

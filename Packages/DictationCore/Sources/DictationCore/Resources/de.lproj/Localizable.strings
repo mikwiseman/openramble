@@ -27,6 +27,7 @@
 "Add" = "Hinzufügen";
 "Add a space after each dictation" = "Nach jedem Diktat ein Leerzeichen einfügen";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Füge ⌘, ⌃ oder ⌥ hinzu – eine Taste allein würde schon beim Tippen auslösen.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Füge ⌃ oder ⌥ hinzu. Mit ⌘ allein würde die Taste in anderen Apps nicht mehr funktionieren.";
 "Allow camera access" = "Kamerazugriff erlauben";
 "Allow in Settings" = "In den Einstellungen erlauben";
 "Allow microphone access" = "Mikrofonzugriff erlauben";

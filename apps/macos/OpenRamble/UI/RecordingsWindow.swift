@@ -16,7 +16,7 @@ struct RecordingsWindow: View {
     @State private var scope = LibraryScope.all
     /// While the person is still typing there is nothing to look for yet.
     @State private var search = RecallSearch(pause: .milliseconds(120))
-    @State private var isSearchPresented = false
+    @State private var isSearchAsked = false
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var isChoosingFiles = false
     @State private var showsNumbers = false
@@ -124,7 +124,6 @@ struct RecordingsWindow: View {
             }
             .searchable(
                 text: $search.query,
-                isPresented: $isSearchPresented,
                 placement: .sidebar,
                 prompt: Text(L10n.mac("Search History"))
             )
@@ -161,13 +160,14 @@ struct RecordingsWindow: View {
         // The sidebar's side belongs to the window frame, which macOS turns
         // only at launch. The two columns above follow the language at once.
         .followingTheWindowFrame()
-        .onCommand(#selector(NSText.copy(_:)), perform: isHistoryCovered || selection.isEmpty ? nil : copySelection)
+        .onCommand(#selector(NSText.copy(_:)), perform: copyCommand)
         .background {
             // The menu prints ⌘F. ⌘K, the older way, stays.
             Button("", action: openSearch)
                 .keyboardShortcut("k", modifiers: .command)
                 .opacity(0)
                 .accessibilityHidden(true)
+            SearchCaret(isAsked: $isSearchAsked)
         }
         .frame(minWidth: 860, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
@@ -467,11 +467,19 @@ struct RecordingsWindow: View {
     /// The field is in the sidebar, so a folded sidebar comes back first.
     private func openSearch() {
         columns = .all
-        isSearchPresented = true
+        isSearchAsked = true
+    }
+
+    /// Covered words are not copied, and with nothing chosen Copy is grey.
+    private var copyCommand: (() -> Void)? {
+        guard !isHistoryCovered, !selection.isEmpty else { return nil }
+        return copySelection
     }
 
     private func copySelection() {
-        if state.copyItems(selection) { flashCopyConfirmation() }
+        // Nothing was said in what is chosen: the Mac's own answer to a key
+        // that has nothing to do.
+        if state.copyItems(selection) { flashCopyConfirmation() } else { NSSound.beep() }
     }
 
     /// Space plays what is chosen, and pauses it. False when it has no sound.
@@ -900,5 +908,45 @@ private struct TitleWithWords: ViewModifier {
             .foregroundStyle(Bauspiel.Palette.secondary)
             .help(L10n.tr("Your numbers"))
             .accessibilityIdentifier("open-numbers")
+    }
+}
+
+/// Puts the caret into the search field each time it is asked. SwiftUI's own
+/// `isPresented` stays true after the caret has left the field, so it answers
+/// only once; `searchFocused` needs macOS 15, and loses to the list when the
+/// search is asked for while the window opens.
+private struct SearchCaret: NSViewRepresentable {
+    @Binding var isAsked: Bool
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ view: Probe, context: Context) {
+        view.isAsked = $isAsked
+        if isAsked { view.answer() }
+    }
+
+    final class Probe: NSView {
+        var isAsked: Binding<Bool>?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            answer()
+        }
+
+        /// One turn later, when the sidebar is unfolded and the list has had
+        /// the keyboard.
+        func answer() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, isAsked?.wrappedValue == true, let window,
+                      let field = Self.searchField(in: window.contentView) else { return }
+                isAsked?.wrappedValue = false
+                window.makeFirstResponder(field)
+            }
+        }
+
+        private static func searchField(in view: NSView?) -> NSSearchField? {
+            if let field = view as? NSSearchField { return field }
+            return view?.subviews.lazy.compactMap(searchField(in:)).first
+        }
     }
 }

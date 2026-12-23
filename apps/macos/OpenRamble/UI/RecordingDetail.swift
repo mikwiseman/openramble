@@ -67,9 +67,10 @@ struct RecordingDetail: View {
             case .making, nil: break
             }
         }
-        .onKeyPress(.space) {
+        // Held down it is still one press.
+        .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
             guard !isRenaming, !titleIsFocused else { return .ignored }
-            player.toggle()
+            if press.phase == .down { player.toggle() }
             return .handled
         }
         .onChange(of: titleIsFocused) { _, focused in

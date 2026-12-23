@@ -27,6 +27,7 @@
 "Add" = "Żid";
 "Add a space after each dictation" = "Żid spazju wara kull dettatura";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Żid ⌘, ⌃ jew ⌥ — tasta waħedha tiskatta waqt li tikteb.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Żid ⌃ jew ⌥. Bi ⌘ biss, it-tasta ma tibqax taħdem f’apps oħra.";
 "Allow camera access" = "Ippermetti l-kamera";
 "Allow in Settings" = "Ippermetti f'System Settings";
 "Allow microphone access" = "Ippermetti l-aċċess għall-mikrofonu";

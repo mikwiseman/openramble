@@ -684,15 +684,54 @@ fn send_paste(
     #[cfg(not(windows))]
     {
         use enigo::{Enigo, Keyboard, Settings};
+        use std::cell::RefCell;
 
-        let mut enigo = Enigo::new(&Settings::default())
-            .map_err(|error| InjectError::Keystroke(error.to_string()))?;
+        // Every key of the chord is let go below, and one that a hand holds is
+        // put back. Enigo would let that one go as well when it leaves.
+        let settings = Settings {
+            release_keys_when_dropped: false,
+            ..Settings::default()
+        };
+        let enigo =
+            Enigo::new(&settings).map_err(|error| InjectError::Keystroke(error.to_string()))?;
+        let enigo = RefCell::new(enigo);
+        let press = |key, direction| {
+            let pressed = enigo.borrow_mut().key(key, direction);
+            pressed.map_err(|error| InjectError::Keystroke(error.to_string()))
+        };
+        #[cfg(target_os = "linux")]
+        {
+            use enigo::{Direction, Key};
 
-        paste_chord(with_shift, ready, |key, direction| {
-            enigo
-                .key(key, direction)
-                .map_err(|error| InjectError::Keystroke(error.to_string()))
-        })
+            let _own_keys = super::linux_keyboard::OwnKeys::begin();
+            let hands = super::linux_keyboard::Hands::find();
+            let held = hands.as_ref().map(|hands| hands.held()).unwrap_or_default();
+            let raw = |code: u8, direction| {
+                let _ = enigo.borrow_mut().raw(code.into(), direction);
+            };
+            // A key that was put back after an earlier paste still counts as
+            // pressed here, and pressing it once more would do nothing: the
+            // person would get a "v" and not their words.
+            for key in [Key::Control, Key::Shift] {
+                let _ = press(key, Direction::Release);
+            }
+            let let_go = || {
+                for (code, _) in held.iter().filter(|(_, is_control)| !is_control) {
+                    raw(*code, Direction::Release);
+                }
+            };
+            let typed = paste_chord(with_shift, ready, let_go, press);
+            // What the hand still holds is down again, so that its release is
+            // the end of the next dictation.
+            if let Some(hands) = &hands {
+                for (code, _) in held.iter().filter(|(code, _)| hands.misses(*code)) {
+                    raw(*code, Direction::Press);
+                }
+            }
+            typed
+        }
+        #[cfg(not(target_os = "linux"))]
+        paste_chord(with_shift, ready, || {}, press)
     }
 }
 
@@ -700,6 +739,7 @@ fn send_paste(
 fn paste_chord(
     with_shift: bool,
     ready: impl Fn() -> Result<(), InjectError>,
+    let_go: impl FnOnce(),
     mut press: impl FnMut(enigo::Key, enigo::Direction) -> Result<(), InjectError>,
 ) -> Result<(), InjectError> {
     use enigo::{Direction, Key};
@@ -712,6 +752,9 @@ fn paste_chord(
 
     ready()?;
     press(modifier, Direction::Press)?;
+    // Whatever a hand holds would make another shortcut of this one. It goes up
+    // after Control is down: an Alt that comes up alone opens a menu.
+    let_go();
     // A client can change focus or the selection in response to Control.
     // Allow one X11 key interval for that response before the final check.
     let before_v = || {
@@ -759,6 +802,7 @@ mod tests {
             let result = paste_chord(
                 shift,
                 || ready.get().then_some(()).ok_or(InjectError::NoTarget),
+                || {},
                 |key, direction| {
                     keys.push((key, direction));
                     ready.set(false);
@@ -780,6 +824,133 @@ mod tests {
             }
             expected.push((modifier, Direction::Release));
             assert_eq!(keys, expected);
+        }
+    }
+
+    /// The person already holds the key for the next dictation when the words
+    /// of the last one arrive. Whatever key that is, the window is sent the
+    /// chord and nothing else, and the hold goes on until the hand lets go.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "needs an empty X display"]
+    fn a_paste_over_a_held_key_is_clean_and_is_not_heard() {
+        use crate::adapters::hotkey::{Hotkey, HotkeyTracker};
+        use ramble_core::hotkey::Action;
+        use std::sync::Arc;
+        use std::time::Instant;
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xinput::DeviceUse;
+        use x11rb::protocol::xproto::{self, ConnectionExt, CreateWindowAux, EventMask};
+        use x11rb::protocol::{xinput, xtest, Event};
+
+        let (screen, number) = x11rb::connect(None).unwrap();
+        let root = screen.setup().roots[number].root;
+
+        // A window that has the keyboard and tells what it is sent.
+        let window = screen.generate_id().unwrap();
+        let wants = CreateWindowAux::new().event_mask(EventMask::KEY_PRESS);
+        let kind = xproto::WindowClass::INPUT_OUTPUT;
+        screen
+            .create_window(0, window, root, 0, 0, 9, 9, 0, kind, 0, &wants)
+            .unwrap();
+        screen.map_window(window).unwrap();
+        screen
+            .set_input_focus(xproto::InputFocus::PARENT, window, x11rb::CURRENT_TIME)
+            .unwrap()
+            .check()
+            .unwrap();
+
+        // The hand is on a keyboard of its own, as in life, and not on the one
+        // that programs type with.
+        let first = xinput::X11_EXTENSION_NAME;
+        let first = screen.query_extension(first.as_bytes()).unwrap();
+        let first = first.reply().unwrap().first_event;
+        let listed = xinput::list_input_devices(&screen).unwrap();
+        let listed = listed.reply().unwrap();
+        let keyboard = listed
+            .devices
+            .iter()
+            .zip(&listed.names)
+            .find(|(one, name)| {
+                one.device_use == DeviceUse::IS_X_EXTENSION_KEYBOARD
+                    && !String::from_utf8_lossy(&name.name).contains("XTEST")
+            });
+        let keyboard = keyboard.expect("a keyboard").0.device_id;
+        let hand = |code: u8, down: bool| {
+            let kind = first + if down { 1 } else { 2 };
+            xtest::fake_input(&screen, kind, code, 0, root, 0, 0, keyboard)
+                .unwrap()
+                .check()
+                .unwrap();
+            std::thread::sleep(Duration::from_millis(60));
+        };
+
+        let origin = Instant::now();
+        let tracker = Arc::new(Mutex::new(HotkeyTracker::new(Hotkey::RightControl)));
+        let actions = Arc::new(Mutex::new(Vec::new()));
+        let (ears, said) = (Arc::clone(&tracker), Arc::clone(&actions));
+        std::thread::spawn(move || {
+            let _ = crate::adapters::linux_keyboard::listen(move |key, pressed, at| {
+                let at = at.saturating_duration_since(origin);
+                let mut tracker = ears.lock().unwrap();
+                let action = if pressed {
+                    tracker.key_down(key, at)
+                } else {
+                    tracker.key_up(key, at)
+                };
+                if action != Action::None {
+                    said.lock().unwrap().push(action);
+                }
+            });
+        });
+        std::thread::sleep(Duration::from_millis(300));
+
+        let keys = [
+            (Hotkey::RightControl, 105),
+            (Hotkey::RightAlt, 108),
+            (Hotkey::RightShift, 62),
+            (Hotkey::LeftControl, 37),
+        ];
+        // Twice: what one paste leaves behind may spoil the next.
+        for (hotkey, code) in keys.into_iter().chain(keys) {
+            for with_shift in [false, true] {
+                let case = format!("{hotkey:?}, with Shift: {with_shift}");
+                tracker.lock().unwrap().rebind(hotkey);
+                // Nobody holds anything: the plain paste, not heard either.
+                for held in [false, true] {
+                    actions.lock().unwrap().clear();
+                    if held {
+                        hand(code, true);
+                        assert_eq!(*actions.lock().unwrap(), [Action::Press], "{case}");
+                    }
+                    while screen.poll_for_event().unwrap().is_some() {}
+                    send_paste(with_shift, || Ok(())).unwrap();
+                    std::thread::sleep(Duration::from_millis(100));
+
+                    let mut last = None;
+                    while let Some(event) = screen.poll_for_event().unwrap() {
+                        if let Event::KeyPress(key) = event {
+                            if ![37, 50, 62, 105, 108].contains(&key.detail) {
+                                last = Some(u16::from(key.state) & 0xff);
+                            }
+                        }
+                    }
+                    let chord = 4 | u16::from(with_shift);
+                    assert_eq!(last, Some(chord), "{case}, held: {held}");
+
+                    let before: &[Action] = if held { &[Action::Press] } else { &[] };
+                    assert_eq!(*actions.lock().unwrap(), before, "{case}, held: {held}");
+                    if held {
+                        hand(code, false);
+                        let last = actions.lock().unwrap().last().copied();
+                        assert!(matches!(last, Some(Action::Release { .. })), "{case}");
+                    }
+                    let down = screen.query_keymap().unwrap().reply().unwrap().keys;
+                    assert_eq!(down, [0; 32], "a key stays down: {case}, held: {held}");
+                }
+                // The next press is not the second one of a double tap.
+                std::thread::sleep(Duration::from_millis(400));
+            }
         }
     }
 

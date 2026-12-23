@@ -27,6 +27,7 @@
 "Add" = "Lisa";
 "Add a space after each dictation" = "Lisa iga dikteerimise järele tühik";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Lisage ⌘, ⌃ või ⌥ – tavaline klahv käivituks kirjutamise ajal.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Lisage ⌃ või ⌥. Ainult ⌘-ga lakkaks klahv teistes rakendustes töötamast.";
 "Allow camera access" = "Lubage juurdepääs kaamerale";
 "Allow in Settings" = "Lubage seadetes";
 "Allow microphone access" = "Lubage juurdepääs mikrofonile";

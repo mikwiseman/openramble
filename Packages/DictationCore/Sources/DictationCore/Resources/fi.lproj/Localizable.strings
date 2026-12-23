@@ -27,6 +27,7 @@
 "Add" = "Lisää";
 "Add a space after each dictation" = "Lisää välilyönti jokaisen sanelun jälkeen";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Lisää ⌘, ⌃ tai ⌥ – pelkkä näppäin laukeaisi kirjoittaessasi.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Lisää ⌃ tai ⌥. Pelkän ⌘:n kanssa näppäin lakkaisi toimimasta muissa apeissa.";
 "Allow camera access" = "Salli kameran käyttö";
 "Allow in Settings" = "Salli asetuksissa";
 "Allow microphone access" = "Salli mikrofonin käyttö";

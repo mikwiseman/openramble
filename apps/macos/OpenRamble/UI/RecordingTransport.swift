@@ -75,7 +75,9 @@ struct RecordingTransport: View {
 
     static func flagHelp(_ shortcut: KeyCombination?) -> String {
         let name = L10n.tr("Flag this moment")
-        return shortcut.map { "\(name) (\($0.displayString))" } ?? name
+        guard let keys = shortcut?.displayString else { return name }
+        // Keys read from left to right in Hebrew too.
+        return L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
     }
 
     private var scrubber: some View {
