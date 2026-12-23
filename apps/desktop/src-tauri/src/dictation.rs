@@ -11,14 +11,15 @@ use crate::adapters::player::Sound;
 use crate::engine_use::EngineUse;
 use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
+use crate::said::{Lengths, Look};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
-use crate::stream::{finish_streamed, Answer, StreamedTake};
+use crate::stream::{finish_streamed, Answer, Heard, LiveWords, Shown, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
 use ramble_audio::wind::{self, Wind};
-use ramble_core::segmenter;
+use ramble_core::segmenter::{self, SpeechSegmenter};
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, EngineError, SpeakerConditioning, Watch};
@@ -29,6 +30,7 @@ use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
 use ramble_text::TimedWordSpan;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -282,6 +284,8 @@ pub struct WindowTake {
     pub nothing_to_insert: bool,
     /// There was sound, and no words were recognized in it. The list has it.
     pub nothing_recognized: bool,
+    /// It reached the longest a recording may be, and its last words are missing.
+    pub truncated: bool,
 }
 
 /// The recognizer, once it is loaded, and the folder of its model.
@@ -321,9 +325,9 @@ pub struct Dictation {
     /// When words last landed. What is written afterwards is not part of the
     /// wait: a key pressed meanwhile starts the next dictation.
     landed_at: Mutex<Option<Instant>>,
-    /// Most recent non-suppressed dictation text, kept in memory so tray
-    /// "Copy last dictation" works even when retention is Never.
-    last_dictation: Mutex<Option<String>>,
+    /// Most recent non-suppressed dictation, its id and its text, kept in
+    /// memory so tray "Copy last dictation" works even when retention is Never.
+    last_dictation: Mutex<Option<(String, String)>>,
     /// Dictations that are nowhere but here: failed ones, and what Voice Lock
     /// left out, where History keeps nothing.
     held: HeldTakes,
@@ -342,6 +346,9 @@ pub struct Dictation {
     /// Who writes the dictations whose words have landed. Until somebody is
     /// named, whoever dictates waits for the disk.
     writer: OnceLock<Box<dyn Fn(Landed) + Send + Sync>>,
+    /// What was understood so far of the take that runs, for the window.
+    live: Arc<LiveWords>,
+    lengths: Lengths,
 }
 
 /// Where the words of a dictation went.
@@ -418,6 +425,8 @@ impl Dictation {
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
             writer: OnceLock::new(),
+            live: Arc::default(),
+            lengths: Lengths::default(),
         };
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
@@ -448,7 +457,15 @@ impl Dictation {
     /// no model: whatever it is asked to deliver goes through `delivery`.
     #[cfg(test)]
     pub(crate) fn for_tests(delivery: Delivery) -> Self {
-        let root = std::env::temp_dir().join("openramble-delivery-tests");
+        Self::for_tests_in(
+            std::env::temp_dir().join("openramble-delivery-tests"),
+            delivery,
+        )
+    }
+
+    /// One with a folder of its own, for a test that looks into it.
+    #[cfg(test)]
+    pub(crate) fn for_tests_in(root: PathBuf, delivery: Delivery) -> Self {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
@@ -484,6 +501,8 @@ impl Dictation {
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
             writer: OnceLock::new(),
+            live: Arc::default(),
+            lengths: Lengths::default(),
         }
     }
 
@@ -699,6 +718,45 @@ impl Dictation {
         entries.unwrap_or_default()
     }
 
+    /// The rows of the window's list, newest first, and of each whether it is
+    /// only held in memory. Without what was deleted a moment ago.
+    pub fn rows(&self) -> Vec<(HistoryEntry, bool)> {
+        let held = self.held.list().into_iter().map(|entry| (entry, true));
+        let mut rows: Vec<_> = held.collect();
+        let any_held = !rows.is_empty();
+        rows.extend(self.listed().into_iter().map(|entry| (entry, false)));
+        // Newest first, as History itself is. The sort keeps equal dates in place.
+        if any_held {
+            rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));
+        }
+        let deleted = self.roadmap.just_deleted().all();
+        rows.retain(|(entry, _)| !deleted.contains(&entry.id));
+        rows
+    }
+
+    /// The names of the same dictations.
+    pub fn ids(&self) -> HashSet<String> {
+        let deleted = self.roadmap.just_deleted().all();
+        let rows = self.held.list().into_iter().chain(self.history.load());
+        let ids = rows.map(|entry| entry.id);
+        ids.filter(|id| !deleted.contains(id)).collect()
+    }
+
+    /// Ask how long the sounds of a list are. `there` are the files History has.
+    pub fn look_at_sounds(&self, there: &HashSet<String>) -> Look<'_> {
+        self.lengths.look(there, Lengths::PATIENCE)
+    }
+
+    /// How long a dictation in the list is, in seconds. Nothing without a sound.
+    pub fn seconds(&self, entry: &HistoryEntry, held: bool, sounds: &mut Look<'_>) -> Option<f64> {
+        if held {
+            let (samples, rate) = self.held.sound(&entry.id)?;
+            return Some(recorded_duration(samples.len(), rate).as_secs_f64());
+        }
+        let name = entry.audio_file_name.as_deref()?;
+        sounds.seconds(name, || self.history.audio_path(entry))
+    }
+
     pub fn voice_lock(&self) -> &Arc<VoiceLockService> {
         &self.voice_lock
     }
@@ -772,28 +830,34 @@ impl Dictation {
         let dictating = self.engine_use.recording();
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
+        let live = self.live.begin();
         let mut started_stream: Option<StreamedTake> = None;
         let mut files = self.begin_files();
 
-        match Capture::start_streaming(&mut files, |sample_rate, device_uid| {
-            let (stream, sink) = StreamedTake::start(sample_rate, move |segment, whole, watch| {
-                dictating.has_sound();
-                let resampled =
-                    ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                Self::recognize_slot(
-                    &engine_ref,
-                    &vocab_ref,
-                    &engine_dir,
-                    &resampled,
-                    Some((&voice_lock_ref, device_uid.as_deref())),
-                    whole && holds_a_crowd,
-                    watch,
-                )
-                .map_err(|error| error.to_string())
-            });
-            started_stream = Some(stream);
-            sink
-        }) {
+        match Capture::start_streaming(
+            &mut files,
+            SpeechSegmenter::new,
+            |sample_rate, device_uid| {
+                let (stream, sink) =
+                    StreamedTake::start(sample_rate, live, move |segment, whole, watch| {
+                        dictating.has_sound();
+                        let resampled = ramble_audio::resample(segment, sample_rate)
+                            .map_err(|e| e.to_string())?;
+                        Self::recognize_slot(
+                            &engine_ref,
+                            &vocab_ref,
+                            &engine_dir,
+                            &resampled,
+                            Some((&voice_lock_ref, device_uid.as_deref())),
+                            whole && holds_a_crowd,
+                            watch,
+                        )
+                        .map_err(|error| error.to_string())
+                    });
+                started_stream = Some(stream);
+                sink
+            },
+        ) {
             Ok(capture) => {
                 *self.files() = Some(files);
                 *self
@@ -826,6 +890,64 @@ impl Dictation {
         }
     }
 
+    /// The words of the takes that run, on their way to the window.
+    pub fn live(&self) -> &Arc<LiveWords> {
+        &self.live
+    }
+
+    /// Whether the window shows the words of a take before it is over. Not
+    /// where it covers them, and not where only the person's own voice counts:
+    /// whose words they are is known when all of them were heard.
+    fn shows_live_words(&self) -> bool {
+        !self.preferences.get().cover_history && !self.voice_lock.requires_match()
+    }
+
+    /// What was heard so far, as cleanup leaves it, or nothing where nothing is
+    /// to be shown. The take's app is not known yet, so its style is not either.
+    pub fn live_words(&self, heard: &Heard) -> Option<String> {
+        if !self.live.is_shown(heard) || !self.shows_live_words() {
+            return None;
+        }
+        let words = self
+            .pipeline_for_current_prefs(None)
+            .process(&heard.text)
+            .text;
+        (!words.trim().is_empty()).then_some(words)
+    }
+
+    /// Recognize the pieces of a recording in the window while it goes on, only
+    /// to show them. The words that are kept come from its whole sound at the
+    /// end, as if this did not exist, so a cut at a pause changes none of them.
+    /// It gives way to every dictation, also to the end of this recording.
+    pub fn show_pieces(&self) -> Option<Shown> {
+        if !self.shows_live_words() {
+            return None;
+        }
+        let directory = self.active_store().engine_directory();
+        let engine = Arc::clone(&self.engine);
+        let engine_use = Arc::clone(&self.engine_use);
+        let vocabulary = Arc::clone(&self.vocabulary);
+        let voice_lock = Arc::clone(&self.voice_lock);
+        Some(Shown::start(self.live.begin(), move |piece, is_over| {
+            let heard = engine_use.when_free(|watch| {
+                if is_over.load(Ordering::Relaxed) {
+                    return Err(EngineError::Run("The recording is over.".into()));
+                }
+                let voice_lock = Some((&*voice_lock, None));
+                Self::recognize_slot(
+                    &engine,
+                    &vocabulary,
+                    &directory,
+                    piece,
+                    voice_lock,
+                    false,
+                    watch,
+                )
+            });
+            heard.ok().map(|answer| answer.recognized.text)
+        }))
+    }
+
     /// How loud the microphone is right now, from 0 to 1, while a take records.
     pub fn level(&self) -> Option<f32> {
         self.capture
@@ -833,6 +955,31 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .as_ref()
             .map(Capture::level)
+    }
+
+    /// Whether the microphone of the take that records is gone.
+    pub fn microphone_is_lost(&self) -> bool {
+        let capture = self.capture.lock();
+        let capture = capture.unwrap_or_else(|poisoned| poisoned.into_inner());
+        capture.as_ref().is_some_and(Capture::is_lost)
+    }
+
+    /// Calls `then` when it goes while the take still records.
+    pub fn when_microphone_is_lost(&self, then: impl FnOnce() + Send + 'static) {
+        let capture = self.capture.lock();
+        let capture = capture.unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(capture) = capture.as_ref() {
+            capture.when_lost(then);
+        }
+    }
+
+    /// A take that records with `capture`, for whoever has neither a model nor
+    /// a microphone.
+    #[cfg(test)]
+    pub(crate) fn record_with(&self, capture: Capture) {
+        self.machine().handle(Event::Pressed, true);
+        self.machine().handle(Event::CaptureStarted, true);
+        *self.capture.lock().unwrap() = Some(capture);
     }
 
     /// The files for a dictation that begins. The recognizer wakes meanwhile.
@@ -1063,7 +1210,8 @@ impl Dictation {
             Some(streamed) => streamed,
             None => {
                 let device_uid = device_uid.as_deref();
-                match self.recognize_for_dictation(&samples, device_uid, !truncated, now) {
+                let spoken = self.without_silent_end(&samples);
+                match self.recognize_for_dictation(spoken, device_uid, !truncated, now) {
                     Ok(heard) => (heard.recognized, false, heard.review),
                     Err(error) => {
                         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
@@ -1135,9 +1283,10 @@ impl Dictation {
         device_uid: Option<&str>,
         watch: Watch<'_>,
     ) -> Result<(String, String, bool), EngineError> {
+        let spoken = self.without_silent_end(samples);
         let Answer {
             recognized, review, ..
-        } = self.recognize_for_dictation(samples, device_uid, true, watch)?;
+        } = self.recognize_for_dictation(spoken, device_uid, true, watch)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -1198,7 +1347,11 @@ impl Dictation {
             let joined =
                 self.roadmap
                     .continue_dictation(&self.history, &self.folder, entry_id, part);
-            if joined.is_ok() {
+            if let Ok(longer) = joined {
+                // Whoever deletes the longer one deletes these words too.
+                if let Some((last, _)) = self.last().as_mut().filter(|(id, _)| id == entry_id) {
+                    *last = longer;
+                }
                 self.count(&words, samples, voice_locked);
                 return Ok(WindowTake::default());
             }
@@ -1307,7 +1460,7 @@ impl Dictation {
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
         let stamp = Stamp::of(files.as_ref());
         if !suppressed_all {
-            self.note_last(&output.text);
+            self.note_last(&stamp.id, &output.text);
         }
         let mut refused = false;
         let mut keep = |words: &str, landing: Landing| {
@@ -1713,6 +1866,10 @@ impl Dictation {
 
     /// The sound of a dictation, wherever it is.
     pub fn sound(&self, id: &str) -> Result<Sound, String> {
+        // Windows removes no file that plays.
+        if self.roadmap.just_deleted().has(id) {
+            return Err("The recording is gone.".into());
+        }
         if let Some((samples, rate)) = self.held.sound(id) {
             return Ok(Sound::held(samples, rate));
         }
@@ -1894,35 +2051,53 @@ impl Dictation {
     }
 
     pub fn last_dictation_text(&self) -> Option<String> {
-        if let Some(in_memory) = self
-            .last_dictation
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
-        {
-            return Some(in_memory);
+        let deleted = self.roadmap.just_deleted().all();
+        let in_memory = self.last().clone();
+        if let Some((_, text)) = in_memory.filter(|(id, _)| !deleted.contains(id)) {
+            return Some(text);
         }
         self.history
             .load()
             .into_iter()
+            .filter(|entry| !deleted.contains(&entry.id))
             .find(|entry| !entry.voice_lock_suppressed && !entry.text.trim().is_empty())
             .map(|entry| entry.text)
     }
 
-    fn note_last(&self, text: &str) {
+    fn last(&self) -> MutexGuard<'_, Option<(String, String)>> {
+        self.last_dictation
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn note_last(&self, id: &str, text: &str) {
         if !text.trim().is_empty() {
-            *self
-                .last_dictation
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text.to_string());
+            *self.last() = Some((id.to_string(), text.to_string()));
         }
     }
 
     pub fn clear_last_dictation(&self) {
-        *self
-            .last_dictation
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        *self.last() = None;
+    }
+
+    /// Delete these dictations, in History or held in memory, with everything
+    /// that is kept beside them. One whose sound cannot be removed keeps its
+    /// row, and that is the error.
+    pub fn delete(&self, ids: &[&str]) -> std::io::Result<()> {
+        self.last().take_if(|(id, _)| ids.contains(&id.as_str()));
+        let stored: Vec<&str> = ids
+            .iter()
+            .copied()
+            .filter(|id| !self.held.delete(id))
+            .collect();
+        if stored.is_empty() {
+            return Ok(());
+        }
+        let (rows, done) = self.history.delete_these(&stored)?;
+        let left: HashSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+        let gone = stored.iter().filter(|id| !left.contains(**id));
+        let gone: Vec<String> = gone.map(|id| id.to_string()).collect();
+        done.and(self.roadmap.forget_deleted(&rows, &gone))
     }
 
     /// Delete every dictation: in History, held in memory, unfinished on the
@@ -1986,7 +2161,7 @@ impl Dictation {
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
         if !voice_lock_suppressed {
-            self.note_last(text);
+            self.note_last(&stamp.id, text);
         }
         self.count(text, samples, voice_lock_suppressed);
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
@@ -2196,6 +2371,24 @@ impl Dictation {
             let speaks = loaded.has_speech_after(cut, &heard);
             matches!(speaks, Ok(Some(false)))
         })
+    }
+
+    /// A take for the engine, without a long end in which nobody speaks. The
+    /// engine can write words there that nobody said, and who stops with the
+    /// mouse is silent for a while first. The Mac leaves it out too.
+    fn without_silent_end<'a>(&self, samples: &'a [f32]) -> &'a [f32] {
+        let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        let is_loud = |sample: &f32| sample.abs() >= segmenter::DEFAULT_SPEECH_PEAK;
+        let Some(last) = samples.iter().rposition(is_loud) else {
+            return samples;
+        };
+        // What the Mac keeps after the last word, so that it can fade away.
+        let end = last + 1 + rate as usize * 2 / 5;
+        let is_long = samples.len() > end + rate as usize;
+        if is_long && self.is_silent_after(samples, rate, end) {
+            return &samples[..end];
+        }
+        samples
     }
 
     fn score_span(&self, text: &str, start_ms: i64, end_ms: i64) -> Option<f32> {
@@ -2477,6 +2670,8 @@ pub(crate) mod tests {
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
             writer: OnceLock::new(),
+            live: Arc::default(),
+            lengths: Lengths::default(),
         }
     }
 
@@ -3439,6 +3634,23 @@ pub(crate) mod tests {
         assert!(!dictation.is_silent_after(&sound, 48_000, 48_000));
     }
 
+    /// Only a long still end is kept from the engine: not the pause before the
+    /// key goes up, not one with a whisper in it, and never a whole whisper.
+    #[test]
+    fn a_long_silent_end_is_not_written_down() {
+        let dictation = dictation_delivering(typing(pastes));
+        let take = |ends: &[(f32, usize)]| -> Vec<f32> {
+            let parts = ends.iter().map(|&(level, count)| vec![level; count]);
+            parts.collect::<Vec<_>>().concat()
+        };
+        let heard = |sound: &[f32]| dictation.without_silent_end(sound).len();
+        assert_eq!(heard(&take(&[(0.25, 48_000), (0.001, 48_000)])), 54_400);
+        assert_eq!(heard(&take(&[(0.25, 48_000), (0.001, 16_000)])), 64_000);
+        let whisper = take(&[(0.25, 48_000), (0.001, 32_000), (0.003, 16_000)]);
+        assert_eq!(heard(&whisper), whisper.len());
+        assert_eq!(heard(&[0.01; 80_000]), 80_000);
+    }
+
     /// Writing is not part of the wait: a key that is pressed while History is
     /// written starts the next dictation, which may be typed.
     #[test]
@@ -4101,5 +4313,127 @@ pub(crate) mod tests {
             *spy.resumed.lock().unwrap(),
             vec![vec!["spotify".to_string()]]
         );
+    }
+
+    /// What was deleted is gone from every place at once and comes back to every
+    /// place, and then really goes: the row, the sound, the flags, and the words
+    /// in the tray.
+    #[test]
+    fn a_deleted_dictation_is_nowhere_and_undo_brings_it_back() {
+        let root = fresh_root("just-deleted");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let flag = crate::roadmap::new_moment_flag(100, None);
+        for (text, flags) in [("Call Anna.", vec![flag]), ("Ship it.", vec![])] {
+            let stored =
+                dictation.remember_marked(Stamp::now(), text, &[0.25; 8_000], false, &flags);
+            assert!(stored.unwrap());
+        }
+        let sound = (&[0.25_f32; 48_000][..], 48_000);
+        dictation.hold(Stamp::now(), "", false, sound, &mut None);
+        let texts = || {
+            let rows = dictation.rows().into_iter();
+            rows.map(|(row, held)| (row.text, held)).collect::<Vec<_>>()
+        };
+        let all = [("", true), ("Ship it.", false), ("Call Anna.", false)]
+            .map(|(text, held)| (text.to_string(), held));
+        assert_eq!(texts(), all);
+        {
+            let sounds = dictation.history().sounds();
+            let mut look = dictation.look_at_sounds(&sounds);
+            let rows = dictation.rows().into_iter();
+            let lengths: Vec<_> = rows
+                .map(|(row, held)| dictation.seconds(&row, held, &mut look))
+                .collect();
+            assert_eq!(lengths, [Some(1.0), Some(0.5), Some(0.5)]);
+        }
+
+        let ids: Vec<String> = dictation.rows().into_iter().map(|row| row.0.id).collect();
+        let deleted = dictation.roadmap().just_deleted();
+        deleted.hide(ids[..2].to_vec());
+        assert_eq!(texts(), all[2..]);
+        assert_eq!(dictation.ids(), HashSet::from([ids[2].clone()]));
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Call Anna."),
+            "the tray copies nothing that was deleted"
+        );
+        assert!(dictation.sound(&ids[0]).is_err() && dictation.sound(&ids[1]).is_err());
+        assert_eq!(dictation.history().load().len(), 2, "its files stay");
+
+        assert_eq!(deleted.put_back(), ids[..2]);
+        assert_eq!(texts(), all);
+        assert_eq!(dictation.last_dictation_text().as_deref(), Some("Ship it."));
+
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        dictation.delete(&ids).unwrap();
+        assert!(dictation.rows().is_empty() && dictation.history().sounds().is_empty());
+        assert!(dictation.roadmap().get_moment_flags(ids[2]).is_empty());
+        assert_eq!(dictation.last_dictation_text(), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Words said to go on with a dictation that was deleted meanwhile are not
+    /// lost with it: they are a dictation of their own.
+    #[test]
+    fn a_deleted_dictation_takes_no_more_words() {
+        let root = fresh_root("continue-deleted");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let sound = [0.25; 8_000];
+        dictation
+            .remember_marked(Stamp::now(), "Ship it.", &sound, false, &[])
+            .unwrap();
+        let first = dictation.rows().remove(0).0.id;
+        let go_on = |words: &str| {
+            let continuing = Continuing {
+                entry_id: first.clone(),
+                began: ReferenceDate::now(),
+            };
+            let words = words.to_string();
+            let stamp = Stamp::now();
+            dictation
+                .keep_window_take(stamp, "", words, &sound, false, &[], Some(&continuing))
+                .unwrap();
+        };
+        dictation.roadmap().just_deleted().hide(vec![first.clone()]);
+        go_on("On Friday.");
+        let texts = |rows: Vec<(HistoryEntry, bool)>| -> Vec<String> {
+            rows.into_iter().map(|(row, _)| row.text).collect()
+        };
+        assert_eq!(texts(dictation.rows()), ["On Friday."]);
+        dictation.roadmap().just_deleted().put_back();
+        assert_eq!(texts(dictation.rows()), ["On Friday.", "Ship it."]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The window shows words while they are said, cleaned like the final ones,
+    /// and none where it covers them.
+    #[test]
+    fn live_words_are_cleaned_and_covered_ones_are_not_sent() {
+        let root = fresh_root("live-words");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let heard = dictation.live().listen();
+        let take = dictation.live().begin();
+        take.hear("Um, ship it on Friday.");
+        let heard = heard.recv().unwrap();
+        let shown = dictation.live_words(&heard).unwrap();
+        let raw = "Um, ship it on Friday.";
+        assert_eq!(
+            shown,
+            dictation.pipeline_for_current_prefs(None).process(raw).text
+        );
+        assert!(!shown.contains("Um"), "{shown}");
+        assert!(dictation.show_pieces().is_some());
+
+        let cover = |cover| {
+            let kept = dictation.preferences().update(|p| p.cover_history = cover);
+            kept.unwrap();
+        };
+        cover(true);
+        assert_eq!(dictation.live_words(&heard), None);
+        assert!(dictation.show_pieces().is_none(), "nothing is recognized");
+        cover(false);
+        drop(take);
+        assert_eq!(dictation.live_words(&heard), None, "it is over");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

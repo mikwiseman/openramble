@@ -342,6 +342,8 @@ class WordsEarlyTest {
         assertTrue("it is cut short", engine.previews[0].isCompleted)
         says(6.0)
         until("the next one runs") { engine.previews.size == 2 }
+        // The engine does one thing at a time: what is heard at the pause comes after the preview.
+        engine.waitsFor = CompletableDeferred()
         isQuiet(0.5)
         assertFalse("and is waited for", engine.previews[1].isCompleted)
         engine.previews[1].complete(false)

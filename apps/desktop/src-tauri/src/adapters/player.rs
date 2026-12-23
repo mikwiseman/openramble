@@ -223,8 +223,8 @@ fn run(
 
 /// Open the speakers this computer uses now.
 fn speakers(shared: &Arc<Shared>) -> Result<(cpal::Stream, u32), String> {
-    let device = cpal::default_host()
-        .default_output_device()
+    let device = super::microphone::system()
+        .and_then(|host| host.default_output_device())
         .ok_or("no speakers")?;
     let config = device
         .default_output_config()

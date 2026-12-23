@@ -7,6 +7,7 @@
 use crate::meetings::store::MeetingStore;
 use crate::on_disk::TakeFolder;
 use crate::preferences::{Preferences, ToneProfileChoice};
+use crate::said::JustDeleted;
 use chrono::Datelike;
 use ramble_history::flags::{sorted_flags, MomentFlag};
 use ramble_history::kept::{self, Kept, Unread};
@@ -328,6 +329,7 @@ pub struct RoadmapService {
     stats: Mutex<Kept<RambleStats>>,
     flags: Mutex<Kept<BTreeMap<String, Vec<MomentFlag>>>>,
     continued: Mutex<Kept<BTreeMap<String, f64>>>,
+    just_deleted: JustDeleted,
 }
 
 impl RoadmapService {
@@ -339,7 +341,13 @@ impl RoadmapService {
             stats: Mutex::new(stats),
             flags: Mutex::new(flags),
             continued: Mutex::new(continued),
+            just_deleted: JustDeleted::default(),
         }
+    }
+
+    /// The dictations and recordings that can still come back.
+    pub fn just_deleted(&self) -> &JustDeleted {
+        &self.just_deleted
     }
 
     /// Count one dictation: how many words, and how long it took.
@@ -402,6 +410,21 @@ impl RoadmapService {
         if flags.is_empty() || prefs.keep_dictations.is_never() {
             return Ok(Vec::new());
         }
+        self.keep_flags(entry_id, flags)
+    }
+
+    /// The same for a recording, which the time setting of dictations has
+    /// nothing to say about.
+    pub fn flag_recording(&self, id: &str, offset_ms: u64) -> std::io::Result<()> {
+        let flags = vec![new_moment_flag(offset_ms, None)];
+        self.keep_flags(id, flags).map(drop)
+    }
+
+    fn keep_flags(
+        &self,
+        entry_id: &str,
+        flags: Vec<MomentFlag>,
+    ) -> std::io::Result<Vec<MomentFlag>> {
         let mut guard = self
             .flags
             .lock()
@@ -412,6 +435,18 @@ impl RoadmapService {
         *list = ordered.clone();
         guard.save()?;
         Ok(ordered)
+    }
+
+    /// The recording `id` is deleted, and its flags with it.
+    pub fn forget_flags(&self, id: &str) -> std::io::Result<()> {
+        let mut guard = self
+            .flags
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if guard.value()?.remove(id).is_some() {
+            guard.save()?;
+        }
+        Ok(())
     }
 
     /// Forget what is kept beside deleted takes: the flags of the takes `gone`,
@@ -487,10 +522,11 @@ impl RoadmapService {
         entry_id: &str,
         part: NextPart,
     ) -> Result<String, ContinueError> {
+        let is_deleted = || self.just_deleted.has(entry_id);
         let entry = history
             .load()
             .into_iter()
-            .find(|row| row.id == entry_id)
+            .find(|row| row.id == entry_id && !is_deleted())
             .ok_or_else(|| "History entry not found.".to_string())?;
         if !can_continue(self.last_part(&entry), part.began.0) {
             return Err(ContinueError::TooLate);
@@ -531,6 +567,12 @@ impl RoadmapService {
                 let _ = history.delete(&longer);
                 return Err("The sound could not be saved.".to_string());
             }
+            // Deleted while the two were joined: its words must not live on in
+            // the longer one, and Undo finds it as it was.
+            if is_deleted() {
+                let _ = history.delete(&longer);
+                return Err("History entry not found.".to_string());
+            }
             Ok(first_ms.unwrap_or(0))
         });
         let _ = kept::remove(&file);
@@ -567,17 +609,19 @@ impl RoadmapService {
     }
 
     /// Everything that was said, searched for `query`: dictations, and the
-    /// whole transcripts of recordings.
+    /// whole transcripts of recordings. Not what was deleted a moment ago.
     pub fn search(
         &self,
         history: &HistoryStore,
         meetings: Option<&MeetingStore>,
         query: &str,
     ) -> ramble_recall::Found {
+        let deleted = self.just_deleted.all();
         let mut documents: Vec<Document> = history
             .load()
             .into_iter()
             .filter(|entry| !entry.voice_lock_suppressed && !entry.text.trim().is_empty())
+            .filter(|entry| !deleted.contains(&entry.id))
             .map(|entry| Document {
                 created_at_ms: entry
                     .date
@@ -595,6 +639,7 @@ impl RoadmapService {
                 store
                     .list()
                     .into_iter()
+                    .filter(|meta| !deleted.contains(&meta.id))
                     .filter_map(|meta| recording_document(store, meta)),
             );
         }
@@ -878,6 +923,13 @@ mod tests {
         assert_eq!(go_on("old"), Err(ContinueError::TooLate));
         assert!(matches!(go_on("gone"), Err(ContinueError::Failed(_))));
 
+        // It was deleted while more was said, and can still come back.
+        keep(&history, "deleted", "Call Anna.", 1.0, 60.0);
+        service.just_deleted().hide(vec!["deleted".into()]);
+        assert!(matches!(go_on("deleted"), Err(ContinueError::Failed(_))));
+        service.just_deleted().put_back();
+        history.delete("deleted").unwrap();
+
         // Its sound cannot be read, so the two could not play as one.
         keep(&history, "broken", "Bring the contract.", 1.0, 60.0);
         let broken = history.load().remove(0);
@@ -893,6 +945,27 @@ mod tests {
         assert!(matches!(go_on("whole"), Err(ContinueError::Failed(_))));
         assert_eq!(history.load(), before);
         assert!(history.audio_path(&before[0]).is_some());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The flags of a recording are its own: "Keep dictations: Never" is about
+    /// dictations.
+    #[test]
+    fn a_recording_keeps_its_flags_until_it_is_deleted() {
+        let root = temp_root("recording-flags");
+        let service = RoadmapService::open(&root);
+        service.flag_recording("recording", 84_000).unwrap();
+        service.flag_recording("recording", 12_000).unwrap();
+        // Every dictation is deleted.
+        service.forget_deleted(&[], &["note".into()]).unwrap();
+
+        let reopened = RoadmapService::open(&root);
+        let flags = reopened.get_moment_flags("recording");
+        let times: Vec<u64> = flags.iter().map(|flag| flag.offset_ms).collect();
+        assert_eq!(times, [12_000, 84_000]);
+        reopened.forget_flags("recording").unwrap();
+        let again = RoadmapService::open(&root);
+        assert!(again.get_moment_flags("recording").is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -967,6 +1040,15 @@ mod tests {
             .collect();
         assert_eq!(places, [("note", None), (id.as_str(), Some(85_000))]);
         assert!(found.related.is_empty(), "another voice is not an answer");
+
+        // Deleted a moment ago, and brought back.
+        let deleted = service.just_deleted();
+        deleted.hide(vec!["note".into(), id.clone()]);
+        let nothing = service.search(&history, Some(&meetings), "budget");
+        assert!(nothing.exact.is_empty() && nothing.related.is_empty());
+        deleted.put_back();
+        let again = service.search(&history, Some(&meetings), "budget");
+        assert_eq!(again.exact.len(), 2);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

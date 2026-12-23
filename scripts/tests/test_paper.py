@@ -105,12 +105,11 @@ class PaperTests(unittest.TestCase):
         ):
             self.assertTrue((android_res / name).exists(), f"missing android {name}")
 
-        # Desktop ships line and solid cuts for rail, toolbar, and chips.
+        # Desktop ships what its window and the floating block draw.
         desktop_icons = root / "apps/desktop/ui/icons"
         for name in (
-            "il-microphone.svg", "ic-microphone.svg", "il-history.svg", "ic-history.svg",
-            "il-settings.svg", "ic-settings.svg", "il-eye.svg", "il-eye-off.svg",
-            "ic-voice-lock-16.svg", "ic-voice-lock-open-16.svg",
+            "il-home.svg", "il-words.svg", "il-settings.svg", "il-search.svg", "il-eye.svg", "il-eye-off.svg",
+            "ic-play.svg", "ic-pause.svg", "ic-flag.svg", "sg-done.svg", "sg-need.svg",
         ):
             self.assertTrue((desktop_icons / name).exists(), f"missing desktop {name}")
 

@@ -19,13 +19,14 @@ class PlacedWidget : Instrumentation() {
     override fun onStart() {
         val id = AppWidgetHost(targetContext, 1).allocateAppWidgetId()
         val widget = ComponentName(targetContext, DictationWidgetProvider::class.java)
-        val widgets = AppWidgetManager.getInstance(targetContext)
-        // Android gets to know an app's widgets some time after it was installed, and on a busy phone that takes a while.
-        val began = SystemClock.elapsedRealtime()
-        fun isKnown() = widgets.getInstalledProvidersForPackage(targetContext.packageName, null).any { it.provider == widget }
-        while (!isKnown() && SystemClock.elapsedRealtime() - began < 60_000) SystemClock.sleep(200)
-        val said = "known: ${isKnown()}, after ${SystemClock.elapsedRealtime() - began} ms"
-        val isPlaced = widgets.bindAppWidgetIdIfAllowed(id, widget)
-        finish(if (isPlaced) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("widget", said) })
+        val manager = AppWidgetManager.getInstance(targetContext)
+        // The system learns of a new app's widget a little after the app, and a slow phone takes its time.
+        val until = SystemClock.elapsedRealtime() + 30_000
+        var isPlaced = manager.bindAppWidgetIdIfAllowed(id, widget)
+        while (!isPlaced && SystemClock.elapsedRealtime() < until) {
+            SystemClock.sleep(500)
+            isPlaced = manager.bindAppWidgetIdIfAllowed(id, widget)
+        }
+        finish(if (isPlaced) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle())
     }
 }

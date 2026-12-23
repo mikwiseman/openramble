@@ -15,7 +15,7 @@ INFO = {"author": "xcode", "version": 1}
 # Canonical tool names -> drawing stem under design/icons/signs/ (solid)
 # and design/icons/signs/line/ (line).
 TOOLS = {
-    "back": "back", "camera": "camera", "close": "close", "copy": "copy",
+    "arrow": "arrow-right", "back": "back", "camera": "camera", "close": "close", "copy": "copy",
     "delete": "trash", "device": "device", "download": "download", "edit": "edit",
     "export": "external", "eye": "eye", "eye-off": "eye-off", "file": "note",
     "folder": "folder", "forward": "right", "history": "history", "info": "info",
@@ -85,20 +85,11 @@ ANDROID_SOLID_16 = """
 """.split()
 
 DESKTOP_LINE = """
-    back check close copy delete device download edit eye eye-off folder
-    forward globe history info key meeting microphone more paste record
-    search settings share snippets voice voice-lock voice-lock-open words
+    arrow back check close eye eye-off globe home more search settings words
 """.split()
 
-DESKTOP_SOLID_24 = """
-    history microphone settings voice-lock voice-lock-open
-""".split()
-
-DESKTOP_SOLID_16 = """
-    back close copy delete device download eye eye-off folder forward globe
-    history info key meeting microphone paste record search settings snippets
-    voice-lock voice-lock-open words
-""".split()
+# Drawn for the desktop window alone: there is no drawing of these under signs/.
+DESKTOP_OWN = {"ic-flag.svg", "ic-pause.svg", "ic-play.svg", "il-chevron.svg", "il-flag.svg", "il-side.svg"}
 
 STATES = {
     "sky": "mark-listening",
@@ -248,7 +239,7 @@ class OutputTracker:
                     item.unlink()
         desktop_dir = APPS / "desktop/ui/icons"
         for item in list(desktop_dir.glob("*.svg")):
-            if item.name not in self.desktop:
+            if item.name not in self.desktop | DESKTOP_OWN:
                 item.unlink()
 
 
@@ -256,7 +247,7 @@ def build():
     out = OutputTracker()
 
     # Brand mark
-    out.write("brand", "mark-ready", 24, platforms=("macos", "ios", "android", "desktop"))
+    out.write("brand", "mark-ready", 24, platforms=("macos", "ios", "android"))
 
     # macOS: line cut for every tool (16 & 24), solid cut for chips/state/overlays
     for tool in MAC_TOOLS:
@@ -284,15 +275,9 @@ def build():
     for tool in ANDROID_SOLID_16:
         out.write("ic-" + tool, source_for(tool), 16, cut="solid", platforms=("android",))
 
-    # Desktop: line cut (24 & 16), solid cut (24 for selected rail & chips, 16 for compact)
+    # Desktop: line cut (24)
     for tool in DESKTOP_LINE:
-        src = source_for(tool)
-        for size in (16, 24):
-            out.write("il-" + tool, src, size, cut="line", platforms=("desktop",))
-    for tool in DESKTOP_SOLID_24:
-        out.write("ic-" + tool, source_for(tool), 24, cut="solid", platforms=("desktop",))
-    for tool in DESKTOP_SOLID_16:
-        out.write("ic-" + tool, source_for(tool), 16, cut="solid", platforms=("desktop",))
+        out.write("il-" + tool, source_for(tool), 24, cut="line", platforms=("desktop",))
 
     # State signs (only where actually used)
     for name, src in STATES.items():
@@ -305,8 +290,6 @@ def build():
     out.write("sg-done", STATES["done"], 24, role="ink", platforms=("desktop",))
     out.write("sg-need", STATES["need"], 24, role="ink", platforms=("desktop",))
     out.write("sg-dots-mono", STATES["dots"], 24, platforms=("desktop",))
-    out.write("sg-rec", STATES["rec"], 24, role="ink", platforms=("desktop",))
-    out.write("sg-stop", STATES["stop"], 24, role="live", platforms=("desktop",))
 
     out.prune()
     print(

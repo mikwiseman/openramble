@@ -1,6 +1,6 @@
 // The app's pages in a browser, without the app.
 //
-//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given)
+//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given, 0 for any that is free)
 //
 // Serves ui/ on localhost, under the same content policy the app sends, with a
 // stand-in for the app's own side: the real language tables, and made-up
@@ -12,7 +12,9 @@
 //   /index.html?language=ru          the person's choice (none: the system's)
 //             &system=he-IL,en-US    the system's languages, first first
 //             &model=ready           missing (default), ready, previous, damaged
-//             &first=1               a first run: the welcome
+//             &first=1               a first run: the welcome. Nothing was said yet
+//             &said=1                and with first, somebody who has dictated and
+//                                    left the setup half way
 //             &started=1             a first run that got past its welcome
 //             &microphone=off        ready (default), off (Windows' switch),
 //                                    missing; Open Settings turns it on
@@ -26,9 +28,19 @@
 //             &empty=1               no history yet
 //             &window=20             Continue's window closes in 20 seconds
 //             &never=1               a History that keeps nothing
+//             &chosenMicrophone=usb  the microphone the person chose: usb,
+//                                    built-in, headset, or one that is gone
+//             &deaf=1                this computer's sound does not arrive
+//             &silent=1              no words come while somebody talks
 //             &voicelock=on          Voice Lock: not taught and off (default),
-//                                    on, unreadable, missing (its model)
-//             &teach=fails           a disk that cannot keep the voice
+//                                    on, unreadable, missing (its model),
+//                                    learning (on, and the voice not known
+//                                    yet), gone (on, and its model missing)
+//             &numbers=none          nothing said yet; few: 34 words, today
+//             &teach=fails           a disk that cannot keep the voice (tooQuiet,
+//                                    tooNoisy, anotherVoice, silence: what is
+//                                    wrong with every line that is read)
+//             &terms=5000            that many words in the dictionary, or 0
 //             &failed=1              a dictation that came to no words (again:
 //                                    trying it again hears nothing either)
 //             &othervoice=1          Voice Lock holds a take recorded here
@@ -43,6 +55,14 @@
 //             &many=2000             that many dictations more, short and long
 //             &recordings=50         that many recordings more
 //             &hour=1                an hour of a recording, with its 9,000 words
+//                                    (3: three hours)
+//             &moments=1             moments that were marked in the recordings
+//             &ended=crashRecovered  how the recordings ended: diskFull,
+//                                    writeFailed, applicationQuit
+//             &onesided=1            the other side never arrived in them
+//             &lecture=1             an hour of a dictation, in one paragraph and
+//                                    in many, and one whose sound is gone
+//             &long=1                a dictation long enough for tabs over it
 //             &broken=1              no clipboard, no speakers, and a disk
 //                                    nothing can be written to
 //             &notray=1              a desktop without a tray, as GNOME
@@ -60,7 +80,9 @@
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
 // in `__preview.emit("take-phase", "listening")`. `__preview.asked` counts the
 // commands the page has sent, and a promise in `__preview.holds` keeps the
-// answer to a command back until it resolves.
+// answer to a command back until it resolves. `__preview.with` has what the
+// last one of each command came with, and `__preview.copied` is the text that
+// was copied last.
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -71,7 +93,7 @@ import { fileURLToPath } from "node:url";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const ui = join(here, "../ui");
 const tauri = join(here, "../src-tauri");
-const port = Number(process.argv[2]) || 8377;
+const port = Number(process.argv[2] ?? 8377);
 
 // The languages, in the order and under the names the app lists them.
 const languages = [...readFileSync(join(tauri, "src/l10n.rs"), "utf8").matchAll(/language!\("([a-z]+)", "([^"]+)"\)/g)].map(
@@ -144,16 +166,28 @@ function standIn(languages, tables, manifestTotalBytes) {
     { spoken: "сентри", written: "Sentry" },
     { spoken: "אופן רמבל", written: "OpenRamble" },
   ];
+  if (asked.has("terms")) terms = Array.from({ length: Number(asked.get("terms")) }, (_, at) => ({ spoken: `heard ${at}`, written: at % 10 === 4 ? `Word ${at - 1}` : `Word ${at}` }));
   const nowUnix = Math.floor(Date.now() / 1000);
   let history = [
-    { id: "take-3", at: nowUnix - 120, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false, flags: [{ id: "f1", offset_ms: 8000, label: "Contract", created_at_ms: 1 }] },
+    { id: "take-3", at: nowUnix - 120, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false, flags: [{ id: "f1", offset_ms: 3200, label: "Contract", created_at_ms: 1 }] },
     { id: "take-2", at: nowUnix - 1400, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false, flags: [] },
     { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
   if (asked.has("failed")) {
     history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: false, flags: [], hasAudio: true, held: asked.has("never") });
   }
-  if (asked.has("empty")) history = [];
+  if (asked.has("long")) {
+    history.unshift({ id: "long", at: nowUnix - 60, text: "So, the first screen: I want it calmer. One sentence that says how it works, one button, and the reeds along the bottom. And the settings, people open them once a month, so they should sit in the same window, on one page. Also check it in the dark, because most people work in the evening. And ask Maya for the new photos before Thursday.", voiceLockSuppressed: false, flags: [{ id: "f2", offset_ms: 9000, label: null, created_at_ms: 1 }] });
+  }
+  if (asked.has("lecture")) {
+    const said = Array.from({ length: 450 }, (_, at) => `${at}. Then the office in Madrid reads the contract once more, and we meet on Wednesday at ten to sign it.`);
+    history.push({ id: "lecture", at: nowUnix - 95_000, text: said.join(" "), voiceLockSuppressed: false, flags: [] });
+    history.push({ id: "lecture-parts", at: nowUnix - 96_000, text: said.join("\n\n"), voiceLockSuppressed: false, flags: [] });
+    history.push({ id: "silent", at: nowUnix - 97_000, text: "The sound of this one is gone.", voiceLockSuppressed: false, flags: [], hasAudio: false });
+  }
+  /** Nobody has said anything here yet. */
+  const isNew = asked.has("empty") || (asked.has("first") && !asked.has("said"));
+  if (isNew) history = [];
   // Most dictations are a sentence or two, and some are half a page.
   const long = (at) => (at % 9 === 4 ? 9 : at % 4);
   for (let at = 0; at < Number(asked.get("many")); at++) {
@@ -161,11 +195,13 @@ function standIn(languages, tables, manifestTotalBytes) {
     history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.${more}`, voiceLockSuppressed: false, flags: [] });
   }
   /** How long it took to say a dictation. */
-  const secondsOf = (id) => Math.max(2, history.find((row) => row.id === id).text.length / 14);
+  const lasts = ({ text }) => Math.max(2, text.length / 14);
+  const secondsOf = (id) => lasts(history.find((row) => row.id === id));
   /** What a computer says that cannot do it. */
   const refused = (id, detail) => {
     if (asked.has("broken")) throw { id, with: { detail } };
   };
+  let continued = null;
   // `&window=20` closes the Continue window that many seconds from now.
   const continueUntil = (row) => (asked.has("window") ? nowUnix + Number(asked.get("window")) : row.at + 45 * 60);
   let prefs = {
@@ -219,17 +255,43 @@ function standIn(languages, tables, manifestTotalBytes) {
   let atLogin = false;
   let microphone = asked.get("microphone") || "ready";
   let download;
+  let justDeleted = null;
+  let isOver = null;
+  const microphones = [{ id: "usb", name: "USB-C Microphone" }, { id: "built-in", name: "Internal Microphone" }, { id: "headset", name: "Headset of Nora" }];
+  let chosenMicrophone = asked.get("chosenMicrophone");
+  const heardBy = () => {
+    if (microphone === "missing") return { chosen: chosenMicrophone, missing: null, inUse: null, list: [] };
+    const chosen = microphones.find(({ id }) => id === chosenMicrophone);
+    return { chosen: chosenMicrophone, missing: chosenMicrophone && !chosen ? "Podcast Microphone" : null, inUse: (chosen ?? microphones[0]).name, list: microphones };
+  };
+  // What was understood so far of what is said now, a sentence at a time.
+  const SAID = ["So, the first screen: I want it calmer.", "One sentence, the key, and nothing that blinks.", "Then everything I have said, on the left, the newest first.", "And if I look for a word, it finds the moment I said it."];
+  let saying = null;
+  const say = (isSaying) => {
+    clearInterval(saying);
+    if (!isSaying || asked.has("silent")) return;
+    let at = window.__preview.saidSoFar ?? 0;
+    saying = setInterval(() => {
+      at = Math.min(SAID.length, at + 1);
+      window.__preview.saidSoFar = at;
+      emit("live-words", { words: SAID.slice(0, at).join(" ") });
+    }, 700);
+  };
   let voiceLock = {
-    enabled: ["on", "unreadable"].includes(asked.get("voicelock")),
-    modelReady: asked.get("voicelock") !== "missing",
-    profileReady: asked.get("voicelock") === "on",
-    hasProfile: ["on", "unreadable"].includes(asked.get("voicelock")),
+    enabled: ["on", "unreadable", "learning", "gone"].includes(asked.get("voicelock")),
+    modelReady: !["missing", "gone"].includes(asked.get("voicelock")),
+    profileReady: ["on", "gone"].includes(asked.get("voicelock")),
+    hasProfile: ["on", "unreadable", "gone"].includes(asked.get("voicelock")),
     unreadable: asked.get("voicelock") === "unreadable",
-    enrolledSeconds: 0,
+    enrolledSeconds: asked.get("voicelock") === "learning" ? 5 : 0,
     requiredSeconds: 12,
     microphoneName: "USB-C Microphone",
   };
   let teachTimer = null;
+  let recordedSince = 0;
+  let recordedBefore = 0;
+  let marks = [];
+  const recordedFor = () => recordedBefore + (meetingRec.state === "recording" ? (Date.now() - recordedSince) / 1000 : 0);
   let meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
   let mine = { devices: [], adding: false, nearby: [], asking: null, problem: null };
   const step = (next) => {
@@ -251,7 +313,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   }
   let playing = null;
   let stopped = null;
-  let meetings = asked.has("empty")
+  let meetings = isNew
     ? []
     : [
         {
@@ -261,8 +323,9 @@ function standIn(languages, tables, manifestTotalBytes) {
           startedAtUnix: 1796923800,
           duration: 184,
           transcriptionState: asked.get("recording") || "complete",
-          endReason: "stoppedByUser",
+          endReason: asked.get("ended") || "stoppedByUser",
           isMeeting: true,
+          ...(asked.has("moments") && { flags: [{ id: "m1", offset_ms: 6000, label: "Release" }, { id: "m2", offset_ms: 14_000 }, { id: "m3", offset_ms: 120_000 }] }),
           ...(["live", "failed", "waitingForModel"].includes(asked.get("recording")) && { wordless: true }),
           utterances: [
             { id: "11111111-2222-4333-8444-555555555555", channel: "microphone", start: 4, end: 11, text: "Let’s ship offline meetings for Windows and Linux today.", isFailed: false },
@@ -281,7 +344,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       isFailed: false,
     }));
   const recorded = (id, startedAtUnix, duration) => ({ ...meetings[0], id, startedAtUnix, duration, title: null, transcriptionState: "complete", utterances: talk(duration) });
-  if (asked.has("hour")) meetings.unshift(recorded("hour", nowUnix - 4000, 3600));
+  if (asked.has("hour")) meetings.unshift(recorded("hour", nowUnix - 4000, 3600 * (Number(asked.get("hour")) || 1)));
   for (let at = 0; at < Number(asked.get("recordings")); at++) meetings.push(recorded(`recording-${at}`, nowUnix - 300_000 - at * 90_000, 600));
   const answers = {
     l10n: page,
@@ -314,14 +377,16 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     start_voice_lock_teaching: () => {
       clearInterval(teachTimer);
+      if (microphone !== "ready") throw { id: microphone === "off" ? "teach.micDenied" : "teach.micMissing" };
+      const wrong = ["tooQuiet", "tooNoisy", "anotherVoice", "silence"].find((one) => one === asked.get("teach")) ?? null;
       // A voice that is there stays until the new one is whole.
       const replaces = voiceLock.profileReady || voiceLock.unreadable;
       let enrolledSeconds = voiceLock.enrolledSeconds;
       let tick = 0;
       teachTimer = setInterval(() => {
         tick++;
-        const level = 0.25 + 0.55 * Math.abs(Math.sin(tick * 0.45));
-        const accepted = tick % 25 === 0;
+        const level = wrong === "silence" ? 0.02 : 0.25 + 0.55 * Math.abs(Math.sin(tick * 0.45));
+        const accepted = !wrong && tick % 25 === 0;
         if (accepted) enrolledSeconds = Math.min(12, enrolledSeconds + 4);
         const fails = accepted && asked.get("teach") === "fails";
         const done = !fails && enrolledSeconds >= 12;
@@ -333,7 +398,7 @@ function standIn(languages, tables, manifestTotalBytes) {
           enrolledSeconds,
           requiredSeconds: 12,
           accepted,
-          rejection: null,
+          rejection: tick % 25 === 0 ? wrong : null,
           problem: fails ? { id: "error.voiceLock", with: { detail: "There is not enough space on the disk. (os error 112)" } } : null,
           done,
           status: accepted ? voiceLock : null,
@@ -345,24 +410,51 @@ function standIn(languages, tables, manifestTotalBytes) {
       clearInterval(teachTimer);
       teachTimer = null;
     },
-    meeting_status: () => meetingRec,
+    meeting_status: () => ({ ...meetingRec, elapsedSeconds: recordedFor() }),
     start_meeting: () => {
-      meetingRec = { state: "recording", activeId: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE", elapsedSeconds: 0, systemAudioActive: true, transcribingCount: 0 };
+      refused("error.meeting", "Access is denied. (os error 5)");
+      meetingRec = { state: "recording", activeId: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE", elapsedSeconds: 0, systemAudioActive: !asked.has("deaf"), transcribingCount: 0 };
+      [recordedSince, recordedBefore, marks] = [Date.now(), 0, []];
+      say(true);
       emit("meetings-changed", null);
       return meetingRec;
     },
+    pause_meeting: () => {
+      recordedBefore = recordedFor();
+      meetingRec = { ...meetingRec, state: "paused" };
+      say(false);
+      emit("meetings-changed", null);
+      return answers.meeting_status();
+    },
+    resume_meeting: () => {
+      recordedSince = Date.now();
+      meetingRec = { ...meetingRec, state: "recording" };
+      say(true);
+      emit("meetings-changed", null);
+      return answers.meeting_status();
+    },
+    flag_meeting: () => {
+      const offsetMs = Math.round(recordedFor() * 1000);
+      marks = [...marks, { id: `mark-${marks.length}`, offset_ms: offsetMs, label: null }];
+      return { offsetMs };
+    },
+    meeting_level: voice,
     stop_meeting: () => {
       const id = meetingRec.activeId || "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE";
+      const duration = Math.max(14, recordedFor());
       meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+      say(false);
+      window.__preview.saidSoFar = 0;
       const created = {
         id,
         title: null,
         startedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
         startedAtUnix: Math.floor(Date.now() / 1000),
-        duration: 14,
+        duration,
         transcriptionState: "complete",
         endReason: "stoppedByUser",
         isMeeting: true,
+        flags: marks,
         utterances: [{ id: "99999999-8888-4777-8666-555555555555", channel: "microphone", start: 0, end: 4, text: "Quick local test recording.", isFailed: false }],
       };
       meetings = [created, ...meetings];
@@ -370,7 +462,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       return created;
     },
     list_meetings: () =>
-      meetings.map(({ utterances, wordless, ...row }) => ({
+      meetings.map(({ utterances, wordless, flags, ...row }) => ({
         ...row,
         utteranceCount: wordless ? 0 : utterances.length,
         preview: wordless ? "" : utterances[0].text,
@@ -387,7 +479,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       const row = meetings.find((one) => one.id === id);
       const m = row?.wordless ? { ...row, utterances: [] } : row;
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
-      return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
+      return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: !asked.has("onesided") }, gaps: [], plainText: "", flags: row.flags ?? [] };
     },
     recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
     // Words with a breath between them, as loud as chance has it.
@@ -442,6 +534,44 @@ function standIn(languages, tables, manifestTotalBytes) {
         return before + written + after;
       });
     },
+    delete_said: ({ ids }) => {
+      refused("error.delete", "Access is denied. (os error 5)");
+      const isGone = ({ id }) => ids.includes(id);
+      justDeleted = { ids, history, meetings };
+      history = history.filter((row) => !isGone(row));
+      meetings = meetings.filter((row) => !isGone(row));
+      emit("history-changed", null);
+      emit("meetings-changed", null);
+      emit("just-deleted", ids.length);
+      clearTimeout(isOver);
+      isOver = setTimeout(() => {
+        justDeleted = null;
+        emit("just-deleted", 0);
+      }, 10_000);
+    },
+    undo_delete: () => {
+      if (!justDeleted) return [];
+      clearTimeout(isOver);
+      const { ids, ...before } = justDeleted;
+      ({ history, meetings } = before);
+      justDeleted = null;
+      emit("just-deleted", 0);
+      emit("history-changed", null);
+      emit("meetings-changed", null);
+      return ids;
+    },
+    rename_meeting: ({ id, title }) => {
+      refused("error.meeting", "Access is denied. (os error 5)");
+      meetings = meetings.map((row) => (row.id === id ? { ...row, title } : row));
+      emit("meetings-changed", null);
+    },
+    microphones: () => heardBy(),
+    set_microphone: ({ id }) => {
+      refused("error.settings", "Access is denied. (os error 5)");
+      chosenMicrophone = id;
+      return heardBy();
+    },
+    set_appearance: () => {},
     pause_recording: () => {
       clearInterval(playing);
       stopped?.();
@@ -546,7 +676,11 @@ function standIn(languages, tables, manifestTotalBytes) {
       const kept = prefs.keepDictations !== "never";
       const nothingToInsert = action === "finish" && asked.has("emptied");
       const words = action === "finish" && !kept && !nothingToInsert;
-      const longer = history.find((row) => row.id === id);
+      if (action === "start") continued = id;
+      const longer = history.find((row) => row.id === (id ?? continued));
+      if (action === "start") refused("error.meeting", "no microphone");
+      say(action === "start");
+      if (action === "finish" || action === "discard") window.__preview.saidSoFar = 0;
       if (action === "finish" && kept && !nothingToInsert) {
         const said = "Let’s meet on Wednesday at ten.";
         if (longer) history = [{ ...longer, text: `${longer.text}\n\n${said}` }, ...history.filter((row) => row !== longer)];
@@ -555,20 +689,23 @@ function standIn(languages, tables, manifestTotalBytes) {
       return {
         unkept: words ? "Let’s meet on Wednesday at ten." : null,
         voiceLocked: action === "finish" && !nothingToInsert && asked.has("othervoice"),
-        keptApart: action === "finish" && Boolean(id) && !longer,
+        keptApart: action === "finish" && Boolean(id ?? continued) && !longer,
         nothingToInsert,
         nothingRecognized: false,
       };
     },
     library_level: voice,
-    dictation_history: () => history.map((row) => ({ hasAudio: true, ...row, continueUntil: continueUntil(row) })),
+    dictation_history: () => history.map((row) => ({ hasAudio: true, seconds: row.hasAudio === false ? null : lasts(row), ...row, continueUntil: continueUntil(row) })),
     // `&failed=again` still hears nothing.
     retry_dictation: async ({ id }) => {
       await new Promise((done) => setTimeout(done, 300));
       if (asked.get("failed") === "again") throw { id: "history.stillNothing" };
       history = history.map((row) => (row.id === id ? { ...row, text: "Let’s move the call to Thursday." } : row));
     },
-    copy_history_text: () => refused("error.copy", "the clipboard is in use by another application"),
+    copy_history_text: ({ text }) => {
+      refused("error.copy", "the clipboard is in use by another application");
+      window.__preview.copied = text;
+    },
     delete_history_entry: ({ id }) => {
       refused("error.delete", "Access is denied. (os error 5)");
       history = history.filter((row) => row.id !== id);
@@ -616,6 +753,8 @@ function standIn(languages, tables, manifestTotalBytes) {
         const date = new Date(Date.now() - ago * 86_400_000);
         return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
       };
+      // Before the first word: the ground is bare.
+      if ((asked.has("first") && !asked.has("said")) || asked.get("numbers") === "none") return { words: 0, wordsPerMinute: 0, minutesSaved: 0, daysInARow: 0, today: day(0), days: Array(28).fill(0), year: [{ day: day(0), words: 0, takes: 0 }] };
       // A made-up autumn: quiet weekends, a few loud weeks, five days in a row.
       const days = Array.from({ length: 84 }, (_, at) => {
         const weekday = new Date(Date.now() - (83 - at) * 86_400_000).getDay();
@@ -660,6 +799,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   window.__preview = {
     emit,
     asked: {},
+    with: {},
     holds: {},
     fits: null,
     notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
@@ -669,6 +809,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       invoke: async (command, values = {}) => {
         if (!(command in answers)) throw new Error(`the stand-in has no answer for ${command}`);
         window.__preview.asked[command] = (window.__preview.asked[command] ?? 0) + 1;
+        window.__preview.with[command] = values;
         await window.__preview.holds[command];
         // The app answers in JSON: what comes back is always a new object.
         return JSON.parse(JSON.stringify((await answers[command](values)) ?? null));
@@ -733,4 +874,4 @@ createServer((request, response) => {
   }
   response.writeHead(200, headers);
   response.end(body);
-}).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}/index.html`));
+}).listen(port, "127.0.0.1", function () { console.log(`http://localhost:${this.address().port}/index.html`); });

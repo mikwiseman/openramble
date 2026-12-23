@@ -6,9 +6,10 @@
 //! a forgotten hotkey from eating a machine's memory, and they should not only
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
+use super::microphone::{self, Closed, Heard, Hearing};
 use crate::on_disk::{Sink, TakeFiles};
 use crate::stream::{Piece, PieceSink};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::DeviceTrait;
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use ramble_core::segmenter::{peak_magnitude, SegmenterEvent, SpeechSegmenter};
 use std::sync::{Arc, Mutex};
@@ -24,6 +25,19 @@ use std::sync::{Arc, Mutex};
 /// reaches it.
 pub const MAXIMUM_TAKE_SECONDS: usize = 600;
 
+/// Says where a running take may be cut into pieces.
+pub trait Cuts: Send {
+    /// What to do with what waits, after `count` more samples of which the
+    /// loudest is `peak`.
+    fn observe(&mut self, peak: f32, count: usize) -> SegmenterEvent;
+}
+
+impl Cuts for SpeechSegmenter {
+    fn observe(&mut self, peak: f32, count: usize) -> SegmenterEvent {
+        self.observe_event(peak, count)
+    }
+}
+
 /// A recording in progress.
 ///
 /// Bounded by construction: once the ceiling is reached the buffer stops
@@ -36,7 +50,7 @@ pub struct TakeBuffer {
     step: usize,
     limit: usize,
     truncated: bool,
-    segmenter: Option<SpeechSegmenter>,
+    segmenter: Option<Box<dyn Cuts>>,
     segmented_offset: usize,
     /// How much of the samples the segmenter knows.
     observed: usize,
@@ -45,6 +59,12 @@ pub struct TakeBuffer {
     /// hand this buffer over.
     on_disk: Option<Sink>,
 }
+
+/// How a take is cut, and where its pieces go.
+type Pieces<C, F> = (fn(u32) -> C, F);
+
+/// Named only where a take is not cut.
+type Whole = Pieces<SpeechSegmenter, fn(u32, Option<String>) -> PieceSink>;
 
 impl TakeBuffer {
     pub fn new(sample_rate: u32) -> Self {
@@ -69,11 +89,11 @@ impl TakeBuffer {
 
     pub fn with_segmenter(
         sample_rate: u32,
-        segmenter: SpeechSegmenter,
+        segmenter: impl Cuts + 'static,
         on_piece: PieceSink,
     ) -> Self {
         TakeBuffer {
-            segmenter: Some(segmenter),
+            segmenter: Some(Box::new(segmenter)),
             on_piece: Some(on_piece),
             ..Self::new(sample_rate)
         }
@@ -81,6 +101,13 @@ impl TakeBuffer {
 
     pub fn keep_on_disk(&mut self, sink: Sink) {
         self.on_disk = Some(sink);
+    }
+
+    /// Go on as `whole`, which begins with what was heard until now: a person
+    /// speaks while the microphone is still opening.
+    fn go_on_in(&mut self, mut whole: TakeBuffer) {
+        whole.push(&self.samples);
+        *self = whole;
     }
 
     pub fn push(&mut self, incoming: &[f32]) {
@@ -108,7 +135,7 @@ impl TakeBuffer {
                 self.observed += heard.len();
                 let pending = &self.samples[self.segmented_offset..self.observed];
                 let up_to = |offset: usize| pending[..offset.min(pending.len())].to_vec();
-                match segmenter.observe_event(peak_magnitude(heard), heard.len()) {
+                match segmenter.observe(peak_magnitude(heard), heard.len()) {
                     SegmenterEvent::None => {}
                     SegmenterEvent::StartSpeculative { end_offset } => {
                         tell(Piece::MaybeLast(up_to(end_offset)));
@@ -229,13 +256,25 @@ impl std::fmt::Display for CaptureError {
 
 impl std::error::Error for CaptureError {}
 
+impl From<Closed> for CaptureError {
+    fn from(closed: Closed) -> Self {
+        match closed {
+            Closed::NoDevice => Self::NoDevice,
+            Closed::Configuration(error) => Self::from_audio_error(error, Self::Configuration),
+            Closed::Start(error) => Self::from_audio_error(error, Self::Start),
+        }
+    }
+}
+
 /// A live microphone stream writing into a shared buffer.
 ///
 /// Dropping this stops the capture, which is what makes "the light goes out when
 /// we are not listening" true by construction rather than by remembering to call
 /// something.
 pub struct Capture {
-    _stream: cpal::Stream,
+    /// Nothing only in tests, where there is no microphone.
+    _stream: Option<cpal::Stream>,
+    hearing: Arc<Hearing>,
     buffer: Arc<Mutex<TakeBuffer>>,
     sample_rate: u32,
     channels: u16,
@@ -246,15 +285,18 @@ fn input_stream<T: SizedSample>(
     device: &cpal::Device,
     config: cpal::StreamConfig,
     buffer: &Arc<Mutex<TakeBuffer>>,
+    hearing: &Arc<Hearing>,
 ) -> Result<cpal::Stream, cpal::Error>
 where
     f32: FromSample<T>,
 {
     let channels = config.channels;
     let sink = Arc::clone(buffer);
+    let (hearing, for_errors) = (Arc::clone(hearing), Arc::clone(hearing));
     device.build_input_stream(
         config,
         move |data: &[T], _| {
+            hearing.heard();
             let mono = ramble_audio::prepare::to_mono_with(data, channels, |sample| {
                 cpal::Sample::to_sample(*sample)
             });
@@ -262,112 +304,108 @@ where
                 buffer.push(&mono);
             }
         },
-        |error| eprintln!("microphone error: {error}"),
+        move |error| {
+            eprintln!("microphone error: {error}");
+            for_errors.failed(error.kind());
+        },
         None,
     )
+}
+
+/// The stream that puts what `heard` hears into `buffer`, and tells `hearing`.
+fn stream(
+    heard: &Heard,
+    buffer: &Arc<Mutex<TakeBuffer>>,
+    hearing: &Arc<Hearing>,
+) -> Result<cpal::Stream, cpal::Error> {
+    let device = &heard.device;
+    let config = microphone::stream_config(device, &heard.config);
+    match heard.config.sample_format() {
+        SampleFormat::F32 => input_stream::<f32>(device, config, buffer, hearing),
+        SampleFormat::F64 => input_stream::<f64>(device, config, buffer, hearing),
+        SampleFormat::I8 => input_stream::<i8>(device, config, buffer, hearing),
+        SampleFormat::I16 => input_stream::<i16>(device, config, buffer, hearing),
+        SampleFormat::I24 => input_stream::<I24>(device, config, buffer, hearing),
+        SampleFormat::I32 => input_stream::<i32>(device, config, buffer, hearing),
+        SampleFormat::I64 => input_stream::<i64>(device, config, buffer, hearing),
+        SampleFormat::U8 => input_stream::<u8>(device, config, buffer, hearing),
+        SampleFormat::U16 => input_stream::<u16>(device, config, buffer, hearing),
+        SampleFormat::U24 => input_stream::<U24>(device, config, buffer, hearing),
+        SampleFormat::U32 => input_stream::<u32>(device, config, buffer, hearing),
+        SampleFormat::U64 => input_stream::<u64>(device, config, buffer, hearing),
+        format => Err(cpal::Error::with_message(
+            cpal::ErrorKind::UnsupportedConfig,
+            format!("Unsupported microphone sample format: {format}."),
+        )),
+    }
 }
 
 impl Capture {
     /// Record for the lesson, which keeps no sound.
     pub fn start() -> Result<Self, CaptureError> {
-        Self::start_inner(None::<fn(u32, Option<String>) -> PieceSink>, None)
+        Self::start_inner(None::<Whole>, None)
     }
 
     /// Record a dictation, and put its sound on the disk meanwhile.
     pub fn start_kept(files: &mut TakeFiles) -> Result<Self, CaptureError> {
-        Self::start_inner(None::<fn(u32, Option<String>) -> PieceSink>, Some(files))
+        Self::start_inner(None::<Whole>, Some(files))
     }
 
     /// The same, and emit pause-bounded segments via
     /// `make_sink(sample_rate, device_uid)` while the person is still speaking.
-    pub fn start_streaming<F>(files: &mut TakeFiles, make_sink: F) -> Result<Self, CaptureError>
+    /// `make_cuts(sample_rate)` says where the pauses are.
+    pub fn start_streaming<C, F>(
+        files: &mut TakeFiles,
+        make_cuts: fn(u32) -> C,
+        make_sink: F,
+    ) -> Result<Self, CaptureError>
     where
+        C: Cuts + 'static,
         F: FnOnce(u32, Option<String>) -> PieceSink,
     {
-        Self::start_inner(Some(make_sink), Some(files))
+        Self::start_inner(Some((make_cuts, make_sink)), Some(files))
     }
 
-    fn start_inner<F>(
-        make_sink: Option<F>,
+    fn start_inner<C, F>(
+        pieces: Option<Pieces<C, F>>,
         files: Option<&mut TakeFiles>,
     ) -> Result<Self, CaptureError>
     where
+        C: Cuts + 'static,
         F: FnOnce(u32, Option<String>) -> PieceSink,
     {
-        let host = cpal::default_host();
-        let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
-        let config = device.default_input_config();
-        #[cfg(windows)]
-        let (device, config) = match config {
-            // WASAPI can reject the default-interface activation while the
-            // underlying endpoint is still available. Open that same device by ID.
-            Err(error) => {
-                let Some(endpoint) = device.id().ok().and_then(|id| host.device_by_id(&id)) else {
-                    return Err(CaptureError::from_audio_error(
-                        error,
-                        CaptureError::Configuration,
-                    ));
-                };
-                let config = endpoint.default_input_config();
-                (endpoint, config)
-            }
-            Ok(config) => (device, Ok(config)),
-        };
-        let config = config
-            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
-
-        let sample_rate = config.sample_rate();
-        let channels = config.channels();
-        let device_uid = device
-            .id()
-            .ok()
-            .map(|id| id.to_string())
-            .or_else(|| device.description().ok().map(|d| d.name().to_string()));
-        let mut take_buffer = match make_sink {
-            Some(factory) => TakeBuffer::with_segmenter(
+        let open = microphone::open(|heard| {
+            let buffer = TakeBuffer::new(heard.config.sample_rate());
+            let buffer = Arc::new(Mutex::new(buffer));
+            let hearing = Arc::default();
+            Ok((stream(heard, &buffer, &hearing)?, (buffer, hearing)))
+        })?;
+        let (heard, (buffer, hearing)) = (open.heard, open.with);
+        let sample_rate = heard.config.sample_rate();
+        let device_uid = heard.uid;
+        // Only now is it certain which microphone hears, and at what rate.
+        let mut whole = match pieces {
+            Some((make_cuts, make_sink)) => TakeBuffer::with_segmenter(
                 sample_rate,
-                SpeechSegmenter::new(sample_rate),
-                factory(sample_rate, device_uid.clone()),
+                make_cuts(sample_rate),
+                make_sink(sample_rate, device_uid.clone()),
             ),
             None => TakeBuffer::new(sample_rate),
         };
         if let Some(files) = files {
-            take_buffer.keep_on_disk(files.open(sample_rate));
+            whole.keep_on_disk(files.open(sample_rate));
         }
-        let buffer = Arc::new(Mutex::new(take_buffer));
-
-        let format = config.sample_format();
-        let config = config.into();
-        let stream = match format {
-            SampleFormat::F32 => input_stream::<f32>(&device, config, &buffer),
-            SampleFormat::F64 => input_stream::<f64>(&device, config, &buffer),
-            SampleFormat::I8 => input_stream::<i8>(&device, config, &buffer),
-            SampleFormat::I16 => input_stream::<i16>(&device, config, &buffer),
-            SampleFormat::I24 => input_stream::<I24>(&device, config, &buffer),
-            SampleFormat::I32 => input_stream::<i32>(&device, config, &buffer),
-            SampleFormat::I64 => input_stream::<i64>(&device, config, &buffer),
-            SampleFormat::U8 => input_stream::<u8>(&device, config, &buffer),
-            SampleFormat::U16 => input_stream::<u16>(&device, config, &buffer),
-            SampleFormat::U24 => input_stream::<U24>(&device, config, &buffer),
-            SampleFormat::U32 => input_stream::<u32>(&device, config, &buffer),
-            SampleFormat::U64 => input_stream::<u64>(&device, config, &buffer),
-            _ => {
-                return Err(CaptureError::Configuration(format!(
-                    "Unsupported microphone sample format: {format}."
-                )));
-            }
-        }
-        .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
-
-        stream
-            .play()
-            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Start))?;
+        buffer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .go_on_in(whole);
 
         Ok(Capture {
-            _stream: stream,
+            _stream: Some(open.stream),
+            hearing,
             buffer,
             sample_rate,
-            channels,
+            channels: heard.config.channels(),
             device_uid,
         })
     }
@@ -394,6 +432,38 @@ impl Capture {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .level(window)
+    }
+
+    /// Whether the microphone is gone. What it heard until then is still here.
+    pub fn is_lost(&self) -> bool {
+        self.hearing.is_lost()
+    }
+
+    /// Calls `then` when the microphone is lost, unless the capture ends first.
+    pub fn when_lost(&self, then: impl FnOnce() + Send + 'static) {
+        self.hearing.when_lost(then);
+    }
+
+    /// One that has heard `samples`, for whoever has no microphone.
+    #[cfg(test)]
+    pub(crate) fn that_heard(samples: &[f32]) -> Self {
+        let sample_rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        let mut buffer = TakeBuffer::new(sample_rate);
+        buffer.push(samples);
+        Capture {
+            _stream: None,
+            hearing: Arc::default(),
+            buffer: Arc::new(Mutex::new(buffer)),
+            sample_rate,
+            channels: 1,
+            device_uid: None,
+        }
+    }
+
+    /// Unplugs it.
+    #[cfg(test)]
+    pub(crate) fn lose(&self) {
+        self.hearing.failed(cpal::ErrorKind::DeviceNotAvailable);
     }
 
     /// Drain buffered samples without stopping the stream (used by Voice Lock teaching).
@@ -483,6 +553,21 @@ mod tests {
             assert_eq!((ends[0].0, ends[1].0), ("early", "cut"));
             assert_eq!(ends[0].1, ends[1].1, "{rate} Hz, {given} at a time");
         }
+    }
+
+    /// The microphone hears before it is known where its sound goes. The disk
+    /// and the segments get those first samples too, before all others.
+    #[test]
+    fn what_is_said_while_the_microphone_opens_is_not_lost() {
+        let mut buffer = TakeBuffer::new(16_000);
+        buffer.push(&[0.1, 0.2]);
+        let (sink, disk) = std::sync::mpsc::channel();
+        let mut whole = TakeBuffer::new(16_000);
+        whole.keep_on_disk(sink);
+        buffer.go_on_in(whole);
+        buffer.push(&[0.3]);
+        assert_eq!(buffer.take().0, [0.1, 0.2, 0.3]);
+        assert_eq!(disk.iter().flatten().collect::<Vec<_>>(), [0.1, 0.2, 0.3]);
     }
 
     /// The forgotten-hotkey case. Without the ceiling this grows until the
