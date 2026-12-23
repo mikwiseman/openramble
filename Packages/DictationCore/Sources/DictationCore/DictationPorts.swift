@@ -349,6 +349,15 @@ public protocol AudioCapturing: Sendable {
     /// this is not possible, so there will be no signal for `false`.
     func waitForFirstFrame() async -> Bool
 
+    /// Wait until the microphone really hears the room (`MicrophoneWake`).
+    ///
+    /// A microphone that has just started may give near silence for a fifth of
+    /// a second. Only what the person sees waits for this: the recording, its
+    /// stop and its cancellation never do.
+    ///
+    /// `true` - it hears. `false` - the recording ended first.
+    func waitUntilAwake() async -> Bool
+
     /// Stop recording and append the file to disk.
     ///
     /// Returns the address of the finished file and the duration of the recorded file.
@@ -443,6 +452,9 @@ extension AudioCapturing {
     /// The default implementation is needed both for this and for adding a wait
     /// did not require touching each implementation at once.
     public func waitForFirstFrame() async -> Bool { true }
+
+    /// A capture that does not measure its microphone takes it at its word.
+    public func waitUntilAwake() async -> Bool { true }
 
     /// `nil`, not zero: an edge that cannot measure heating has no
     /// the right to look instant.

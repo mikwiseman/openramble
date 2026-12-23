@@ -220,6 +220,9 @@ public final class DictationController {
     public private(set) var pendingRecovery: RecoveredDictation?
 
     public var onStateChange: (@MainActor (DictationState) -> Void)?
+    /// The microphone of the running take really hears now, a moment after
+    /// `.listening`. For whoever shows a red dot beside the panel's.
+    public var onMicrophoneAwake: (@MainActor () -> Void)?
     public var onNotice: (@MainActor (DictationNotice) -> Void)?
     /// Successful insertion is the only proof that the first sample
     /// actually passed and was not manually typed into the TextEditor.
@@ -742,19 +745,31 @@ public final class DictationController {
         // stop or cancel. Never publish an obsolete Listening command or eat a
         // deferred stop belonging to that transition.
         guard isCurrent(session), state == .listening, !cancellationRequested else { return }
-        presentOverlay(.listening, elapsed: 0, session: session)
+        showListeningOnceAwake(session: session)
 
         // The release that came while the engine was rising is processed here -
         // exactly once.
         //
-        // Waiting for the first recorded frame used to follow, as the gate for
-        // the start sound. The sound is gone (`Sounding`), and with it the
-        // wait: the panel's "listening" promise above is deliberately not
-        // frame-gated, because a silent device may never deliver a frame and
-        // the person must still be able to stop the session.
+        // The state above is deliberately not gated on sound, because a silent
+        // device may never deliver a frame and the person must still be able to
+        // stop the session. Only the panel's "listening" waits.
         if deferredStopRequested {
             deferredStopRequested = false
             finish()
+        }
+    }
+
+    /// The panel's red dot asks the person to speak, so it waits until the
+    /// microphone hears them. It stands beside the take: a stop or a cancel
+    /// that comes first goes its way, and then there is nothing left to show.
+    private func showListeningOnceAwake(session: DictationSessionID) {
+        let capture = capture
+        Task { [weak self] in
+            guard await capture.waitUntilAwake(), let self,
+                  self.isCurrent(session), self.state == .listening, !self.cancellationRequested
+            else { return }
+            self.presentOverlay(.listening, elapsed: self.elapsedSeconds(), session: session)
+            self.onMicrophoneAwake?()
         }
     }
 
