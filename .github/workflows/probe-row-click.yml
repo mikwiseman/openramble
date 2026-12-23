@@ -1,0 +1,185 @@
+name: A click on a recording
+
+# Does an ordinary click open a recording? Its row also waits for a double click,
+# and SwiftUI on the Mac may give the first one to that. Here a finished build is
+# clicked, and beside it a small list with the ways to hear a double click.
+
+on:
+  push:
+    branches: [claude/project-thread-qsbsus]
+    paths: [.github/workflows/probe-row-click.yml]
+
+permissions:
+  # A draft release is seen only by a token that may write.
+  contents: write
+
+jobs:
+  click:
+    name: Click (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: probe-0.67.0
+    steps:
+      - name: The tools
+        run: |
+          sw_vers; xcodebuild -version
+          cd "$RUNNER_TEMP"; mkdir -p look
+          cat > press.swift <<'S'
+          import CoreGraphics
+          import Foundation
+          // press X Y [how long it is held, in ms] [how many times]
+          let words = CommandLine.arguments
+          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
+          let held = words.count > 3 ? UInt32(words[3])! : 60
+          let times = words.count > 4 ? Int64(words[4])! : 1
+          func send(_ kind: CGEventType, _ count: Int64) {
+              let event = CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)
+              if count > 0 { event?.setIntegerValueField(.mouseEventClickState, value: count) }
+              event?.post(tap: .cghidEventTap)
+          }
+          send(.mouseMoved, 0)
+          usleep(150_000)
+          for time in 1...times {
+              send(.leftMouseDown, time)
+              usleep(held * 1000)
+              send(.leftMouseUp, time)
+              usleep(80_000)
+          }
+          S
+          swiftc -o press press.swift
+          cat > small.swift <<'S'
+          import AppKit
+          import SwiftUI
+
+          func say(_ words: String) { print(words); fflush(stdout) }
+
+          struct Row: View {
+              let name: String
+              var body: some View {
+                  Text(name).frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(.rect)
+                      .onHover { if $0 { say("  over \(name)"); Small.hovered = name } }
+              }
+          }
+
+          struct Small: View {
+              @MainActor static var hovered = ""
+              @State private var chosen: Set<String> = []
+              var body: some View {
+                  list.onChange(of: chosen) { _, now in say("  CHOSEN \(now.sorted())") }
+              }
+              @ViewBuilder private var list: some View {
+                  let rows = List(selection: $chosen) {
+                      Row(name: "plain").tag("plain")
+                      Row(name: "tap2").onTapGesture(count: 2) { say("  double on tap2") }.tag("tap2")
+                      Row(name: "tap2-menu").help("x").onTapGesture(count: 2) { say("  double on tap2-menu") }
+                          .contextMenu { Button("A") {} }.tag("tap2-menu")
+                      Row(name: "together").simultaneousGesture(TapGesture(count: 2).onEnded { say("  double on together") })
+                          .tag("together")
+                      Row(name: "last").contextMenu { Button("A") {} }.tag("last")
+                  }
+                  .listStyle(.sidebar)
+                  if ProcessInfo.processInfo.arguments.contains("primary") {
+                      rows.contextMenu(forSelectionType: String.self) { _ in } primaryAction: { say("  PRIMARY \($0.sorted())") }
+                  } else {
+                      rows
+                  }
+              }
+          }
+
+          @main @MainActor
+          enum Main {
+              static func main() {
+                  let app = NSApplication.shared
+                  app.setActivationPolicy(.regular)
+                  let window = NSWindow(
+                      contentRect: NSRect(x: 0, y: 0, width: 300, height: 420), styleMask: [.titled], backing: .buffered, defer: false)
+                  window.contentView = NSHostingView(rootView: Small())
+                  window.setFrameTopLeftPoint(NSPoint(x: 0, y: NSScreen.main!.frame.maxY - 40))
+                  window.makeKeyAndOrderFront(nil)
+                  NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+                      if event.clickCount == 2 {
+                          let hit = window.contentView?.hitTest(event.locationInWindow)
+                          say("  monitor: double over \(Small.hovered), hit \(hit.map { String(describing: type(of: $0)) } ?? "nothing")")
+                      }
+                      return event
+                  }
+                  app.activate(ignoringOtherApps: true)
+                  app.run()
+              }
+          }
+          S
+          swiftc -parse-as-library -swift-version 5 -target x86_64-apple-macos14.0 -o small small.swift
+
+      - name: The small list
+        run: |
+          set +e; cd "$RUNNER_TEMP"
+          for way in plainly primary; do
+            echo "=== $way"
+            ./small "$way" > "small-$way.txt" 2>&1 & pid=$!
+            sleep 5
+            screencapture -x "look/small-$way.png"
+            for y in 95 150 205 260 315 370 425; do
+              echo "one click at $y" >> "small-$way.txt"; ./press 120 $y 60; sleep 1.5
+            done
+            for y in 95 150 205 260 315 370 425; do
+              echo "two clicks at $y" >> "small-$way.txt"; ./press 120 $y 40 2; sleep 1.5
+            done
+            kill $pid
+            cat "small-$way.txt"
+          done
+
+      - name: The finished build
+        if: always()
+        run: |
+          set +e; cd "$RUNNER_TEMP"; mkdir -p get
+          gh release download "$TAG" --pattern '*.dmg' --pattern world.zip --dir get
+          shasum -a 256 get/*.dmg
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" get/*.dmg > /dev/null
+          rm -rf /Applications/OpenRamble.app /Applications/Ramble.app
+          cp -R dmg/*.app /Applications/
+          app=/Applications/$(basename "$(ls -d dmg/*.app | head -1)")
+          hdiutil detach "$RUNNER_TEMP/dmg" > /dev/null
+          id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
+          settings=()
+          for key in onboardingCompleted systemAudioIntroShown; do defaults write "$id" "$key" -bool YES; done
+          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write "$id" "$key" -bool NO; done
+          ditto -xk get/world.zip world
+          root=$(dirname "$(find world -name arguments -maxdepth 3 | head -1)")
+          mkdir -p "$HOME/Library/Application Support"
+          cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
+          while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+          # The made-up graphics card of the Intel machine with macOS 15 cannot
+          # draw a Canvas, and Home's picture of the year is one.
+          if [[ $(sw_vers -productVersion) == 15.* ]]; then
+            rm -f "$HOME/Library/Application Support/OpenRamble/ramble-stats.json"
+          fi
+          ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")' -e "$1" -e 'end tell' 2>&1; }
+          photo() { sleep 3; screencapture -x -R0,0,1000,740 "look/$1.png"; echo "$1"; }
+          open "$app" --args ${settings[@]+"${settings[@]}"}; sleep 8; open "$app"; sleep 5
+          ask 'set frontmost to true'
+          ask 'set position of window 1 to {0, 30}'
+          ask 'set size of window 1 to {1000, 700}'
+          sleep 2
+          ./press 110 440; photo 01-dictation
+          ./press 110 638; photo 02-recording-under-all
+          ./press 110 440; photo 03-dictation-again
+          ./press 172 272; sleep 6; ./press 110 350; photo 04-recording-slowly
+          sleep 2; ./press 110 350 20; photo 05-the-same-with-a-short-click
+          ./press 200 458; photo 06-the-other-recording
+          ask 'key code 126'; photo 07-arrow-up
+          ask 'key code 125'; photo 08-arrow-down
+          ./press 88 272; ./press 110 440; photo 09-tab-dictations-and-at-once-a-row
+          ./press 172 272; sleep 4; ./press 110 350 40 2; photo 10-double-click
+          pgrep -f "$app/Contents/MacOS" || echo "It is not running any more."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: click-${{ matrix.os }}
+          path: ${{ runner.temp }}/look
