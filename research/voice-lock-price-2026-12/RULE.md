@@ -59,7 +59,7 @@ Chosen on 1,107 clips of set A and on 38 people of Speech-MASSIVE. Tried there: 
 
 Set B is read as written above: quiet takes with the lock on and off, all others with the lock on, once.
 
-## A third set, added on 24 December, 01:00 Moscow, before it was read
+## A third set, added on 24 December, 00:57 Moscow, before it was read
 
 Another thread of the night found that in real meetings (AMI, everybody with a headset, English) Voice 5.1 writes a stranger who speaks alone in 144 of 160 pieces, far more than on read sentences. So the same form, unchanged, is also read on such meetings. Set B still gives the verdict; this set says whether the rule holds outside read sentences.
 
@@ -69,11 +69,11 @@ Another thread of the night found that in real meetings (AMI, everybody with a h
 
 The same form is also counted on the project's development split with the texts saved on 21 December (lock on, 1,920 takes of the rows used here). Its texts had been counted before, its likeness numbers had not. The same two limits, deciding nothing: it shows what the rule does to the rows by which the other models of the night are judged.
 
-## What set B said, and a second form, fixed on 24 December, 01:55 Moscow, before set D existed
+## What set B said, and a second form, fixed on 24 December, 01:46 Moscow, before set D existed
 
 **Set B, read once.** Quiet Russian went from 4.14 to 5.53 with the lock on, +1.38 (+0.05 to +3.10), and 8 of 700 takes were empty: by question 1 *there is a price*. The one form failed question 2: it held 18 of 2,010 owner takes (limit 1 in 200), 15 of them where a stranger talks over the owner, and those rows got 1.9 and 1.3 worse (limit 0.3). It doesn't go into the apps. **Set C** held: strangers alone written in 276 of 350 takes today and in 70 with the form, 1 of 418 owner takes held.
 
-So the form is too eager where two people speak at once, and strangers in real meetings are far enough away from the owner for a more careful line. Sets A, B, C and the 38 people of Speech-MASSIVE are all used for choosing now. Nine likeness numbers and 28 pairs of limits were tried on them.
+So the form is too eager where two people speak at once, and strangers in real meetings are far enough away from the owner for a more careful line. Sets A, B, C and the 38 people of Speech-MASSIVE are all used for choosing now. Ten likeness numbers and 28 pairs of limits were tried on them.
 
 **The second form.** Hold a whole take back when all three are true:
 
