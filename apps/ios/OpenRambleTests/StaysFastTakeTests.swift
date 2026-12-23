@@ -33,6 +33,16 @@ final class StaysFastTakeTests: XCTestCase {
         return seconds
     }()
 
+    /// The first page a program opens also pays for what is done only once: it
+    /// took twice as long as the next one. So one is opened before those that
+    /// are measured.
+    private static var hasOpenedOne = false
+    private static func openOne() throws {
+        guard !hasOpenedOne else { return }
+        hasOpenedOne = true
+        try Opened(\.hour).close()
+    }
+
     /// The log says how much room is left, also on a machine nobody looks at.
     private func holds(
         _ seconds: TimeInterval, within share: Double, _ what: String, file: StaticString = #filePath, line: UInt = #line
@@ -62,6 +72,7 @@ final class StaysFastTakeTests: XCTestCase {
     /// An hour without a pause is one paragraph. It held the main thread for a
     /// second to open and for every second it played.
     func testALongParagraphIsNotDrawnWhole() throws {
+        try Self.openOne()
         Drawn.startOver()
         let open = try Opened(\.hour)
         defer { open.close() }
@@ -434,6 +445,7 @@ final class StaysFastTakeTests: XCTestCase {
 
     /// The same on the whole page of an hour, which is still quick to open.
     func testAFoundWordOpensAnHourAtItsPlace() throws {
+        try Self.openOne()
         for (what, which) in [("one paragraph", \Library.hour), ("paragraphs", \.hourInParagraphs)] as [(String, KeyPath<Library, UUID>)] {
             for share in [0, 0.3, 0.6, 0.9] {
                 let open = try Opened(which, foundAt: share)
