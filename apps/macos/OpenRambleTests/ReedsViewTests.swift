@@ -36,6 +36,20 @@ final class ReedsViewTests: XCTestCase {
         return (window, try XCTUnwrap(field(in: window.contentView), "the view has no field"))
     }
 
+    /// A field in a steady wind. With Reduce Motion the reeds of `ReedsView`
+    /// stand, and GitHub's Macs are set to it, so this one is asked past it.
+    private func blown(_ motion: ReedMotion) -> some View {
+        FieldSurface(ink: Bauspiel.Palette.ink) {
+            motion.turn(to: .listening)
+            return motion.pace().picturesPerSecond
+        } picture: { width, height, time in
+            motion.level = 0.8
+            motion.move(width: width, height: height, at: time)
+            return motion.field
+        }
+        .frame(width: ReedsView.small.width, height: ReedsView.small.height)
+    }
+
     private func until(_ done: () -> Bool) async throws -> Bool {
         for _ in 0..<500 {
             if done() { return true }
@@ -46,9 +60,7 @@ final class ReedsViewTests: XCTestCase {
 
     func testAFieldThatIsSeenHasPicturesAndKeepsMoving() async throws {
         let motion = ReedMotion(size: .capsule)
-        let view = ReedsView(motion: motion, phase: .listening) { 0.8 }
-            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
-        let (_, field) = try show(view)
+        let (_, field) = try show(blown(motion))
 
         var pictures: [ObjectIdentifier] = []
         let moves = try await until {
@@ -73,9 +85,7 @@ final class ReedsViewTests: XCTestCase {
     /// A recording goes on for an hour behind other windows.
     func testAFieldThatNobodySeesIsNotPainted() async throws {
         let motion = ReedMotion(size: .capsule)
-        let view = ReedsView(motion: motion, phase: .listening) { 0.8 }
-            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
-        let (window, field) = try show(view)
+        let (window, field) = try show(blown(motion))
         let isShown = try await until { field.layer?.contents != nil }
         XCTAssertTrue(isShown)
 
