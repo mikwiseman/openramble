@@ -52,9 +52,21 @@ jobs:
           persist-credentials: false
           ref: ${{ matrix.version == 'before' && env.BEFORE || github.sha }}
           path: app
+      # Built once for each state of its sources: the timing is often repeated.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: built
+        with:
+          path: app/target/release/openramble-desktop.exe
+          key: speed-windows-${{ hashFiles('app/Cargo.lock', 'app/apps/desktop/**', 'app/core/**', 'app/engine/**', 'app/design/**') }}
       - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
         working-directory: app
         run: cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: app/target/release/openramble-desktop.exe
+          key: ${{ steps.built.outputs.cache-primary-key }}
       - name: The speech model
         run: |
           curl -L --fail --silent --show-error --retry 3 -o model.gguf "$MODEL_URL"
@@ -104,9 +116,12 @@ jobs:
           PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           image="system-images;android-34;google_apis;x86_64"
           yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          # The two tools look for a phone in different folders unless they are told one.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name speed --package "$image" --device pixel_6
           emulator -avd speed -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 -memory 3072 > emulator.txt 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           sleep 20
           for apk in $(find app/apps/android/app/build/outputs/apk -name '*.apk'); do adb install -r -g "$apk"; done
           speed() { adb shell am instrument -w -e only "$1" is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest; }
@@ -118,4 +133,6 @@ jobs:
           { echo '```'; cat speed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: What the phone said, when it said nothing
         if: failure()
-        run: PATH="$ANDROID_HOME/platform-tools:$PATH" timeout 30 adb logcat -d -t 400 || true
+        run: |
+          tail -n 40 emulator.txt || true
+          PATH="$ANDROID_HOME/platform-tools:$PATH" timeout 30 adb logcat -d -t 400 || true

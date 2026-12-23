@@ -307,6 +307,10 @@ static void job_hit(void * v, int b, int e, int thread) {
     for (int i = b; i < e; ++i) ++c->hits[i];  // each index belongs to one chunk
 }
 
+// Only where clock() counts what all threads compute: Windows counts the time
+// that passes, and WebAssembly has no such clock.
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+#define HAS_COMPUTE_CLOCK 1
 // What the process computes while a pool gets one short job after the other.
 static double busy_ms(int threads, int active) {
     ore_pool * p = ore_pool_new(threads);
@@ -317,18 +321,17 @@ static double busy_ms(int threads, int active) {
     const time_t  second   = time(NULL);
     for (int job = 0; job < 2000 && time(NULL) - second < 5; ++job) {
         ore_parallel_for(p, 64, 1, job_hit, &c);
-#if !defined(_WIN32)
         nanosleep(&(struct timespec){ 0, 20000 }, NULL);
-#endif
     }
     const double ms = (double) (clock() - start) * 1e3 / CLOCKS_PER_SEC;
     ore_pool_free(p);
     return ms;
 }
+#endif
 
 static void test_threads(void) {
     enum { N = 1000 };
-#if !defined(_WIN32)  // whose clock() counts the time that passes
+#ifdef HAS_COMPUTE_CLOCK
     // Threads that are to stay idle leave their processors to others: they do
     // not look out for the next job.
     const double two = busy_ms(2, 2), two_of_four = busy_ms(4, 2);

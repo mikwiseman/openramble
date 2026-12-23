@@ -7,12 +7,12 @@
 // processor. It needs playwright-core and Python; .github/workflows/speed.yml shows how it is run.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const [app, model, dictations = "3000", slowdown = "1"] = process.argv.slice(2);
-const support = mkdtempSync(join(tmpdir(), "ramble-speed-"));
+// Beside the model, which is linked into it: a link stays on its disk.
+const support = mkdtempSync(join(dirname(resolve(model)), "ramble-speed-"));
 const port = 9222;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const say = (name, result) => {
@@ -102,7 +102,7 @@ try {
         }
       })();
       const from = performance.now();
-      const answer = await invoke(command, values);
+      const answer = await invoke(command, values).catch(() => null); // a hosted machine has no microphone
       const ms = performance.now() - from;
       isDone = true;
       await pulse;
