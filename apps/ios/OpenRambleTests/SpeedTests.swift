@@ -327,16 +327,18 @@ final class Stage {
     }
 
     /// Waits until a page that scrolls has stood still for half a second, a
-    /// second at least. A Mac with other work takes longer than a second.
+    /// second at least. A Mac with other work takes longer than a second, and
+    /// a page that keeps the main thread busy does not stand still yet.
     @discardableResult
     func settle(atMost limit: TimeInterval = 20) -> TimeInterval {
         let began = Date.now
-        var stood = began, last: [CGFloat] = []
+        var stood = began, looked = began, last: [CGFloat] = []
         Self.run(until: {
             let scroll = find(UIScrollView.self)
             let seen = scroll?.layer.presentation()?.bounds ?? .zero
             let now = [seen.minY, scroll?.contentOffset.y ?? 0, scroll?.contentSize.height ?? 0]
-            if now != last { (last, stood) = (now, .now) }
+            if now != last || Date.now.timeIntervalSince(looked) > 0.1 { (last, stood) = (now, .now) }
+            looked = .now
             return Date.now.timeIntervalSince(began) > 1 && Date.now.timeIntervalSince(stood) > 0.5
         }, limit)
         return stood.timeIntervalSince(began)
