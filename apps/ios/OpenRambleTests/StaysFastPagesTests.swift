@@ -100,9 +100,9 @@ final class StaysFastPagesTests: XCTestCase {
     // MARK: - Teaching Voice Lock
 
     func testASoundWhileTeachingDrawsTheBarsAndNotTheLesson() throws {
-        let microphone = SteppedMicrophone()
+        let microphone = SteppedMicrophone(), store = TakeStore(root: folder)
         let dictation = Dictation(
-            store: TakeStore(root: folder),
+            store: store,
             writer: Writer(transcriber: LocalTranscriber(engine: FakeEngine())),
             recorder: microphone, liveActivity: nil,
             defaults: try XCTUnwrap(UserDefaults(suiteName: folder.lastPathComponent)),
@@ -116,7 +116,7 @@ final class StaysFastPagesTests: XCTestCase {
         defer { stage.close() }
         stage.show(
             VoiceLockTeachingView(fresh: true, onSkip: {}, onCompleted: {})
-                .environment(dictation).environment(ModelSetup(store: nil, byteCount: 0))
+                .environment(dictation).environment(store).environment(ModelSetup(store: nil, byteCount: 0))
                 .environment(DiarizationSetup(store: nil, byteCount: 0))
         )
         func isListening() -> Bool {
