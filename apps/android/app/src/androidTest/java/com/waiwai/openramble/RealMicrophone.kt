@@ -82,7 +82,6 @@ class RealMicrophone : Instrumentation() {
                 }
                 "killed" -> killed()
                 "afterwards" -> afterwards()
-                "bare" -> bare()
                 else -> interrupted(only!!)
             }
         }.exceptionOrNull()
@@ -383,36 +382,6 @@ class RealMicrophone : Instrumentation() {
             Thread.sleep(500)
         }
         check(dictation.ui.value.fromKeyboard)
-    }
-
-    /** Android's microphone without Ramble: what does it hand out while a call is answered? */
-    @android.annotation.SuppressLint("MissingPermission")
-    private fun bare() {
-        val rate = 16_000
-        val size = maxOf(2 * android.media.AudioRecord.getMinBufferSize(rate, 16, 2), 8192)
-        val record = android.media.AudioRecord(6, rate, 16, 2, size)
-        val began = SystemClock.elapsedRealtime()
-        fun now() = (SystemClock.elapsedRealtime() - began) / 1e3
-        record.registerAudioRecordingCallback({ it.run() }, object : android.media.AudioManager.AudioRecordingCallback() {
-            override fun onRecordingConfigChanged(configs: List<android.media.AudioRecordingConfiguration>) =
-                say("bare %.2f s: silenced %s".format(now(), configs.map { it.isClientSilenced }))
-        })
-        record.startRecording()
-        say("records")
-        val samples = ShortArray(1600)
-        var got = 0L
-        var zeros = false
-        while (now() < clock / 1e3) {
-            val before = now()
-            val count = record.read(samples, 0, samples.size)
-            got += count
-            val isZero = samples.all { it == 0.toShort() }
-            if (now() - before > .25) say("bare %.2f s: nothing for %.2f s".format(now(), now() - before))
-            if (isZero != zeros) say("bare %.2f s: %s, %.2f s handed out".format(now(), if (isZero) "zeros" else "sound", got / 16e3))
-            zeros = isZero
-        }
-        say("bare: %.2f s handed out of %.2f s".format(got / 16e3, now()))
-        record.release()
     }
 
     private fun killed(): Unit = Phone(takes = File(folder, "killed")).run {
