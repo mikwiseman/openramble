@@ -1,4 +1,5 @@
-"""On the Mac: counts wrong words of public speakers.   score.py DIR, and score.py DIR --lock CLIPS.jsonl for the clips with Voice Lock on
+"""On the Mac: counts wrong words of public speakers.   score.py DIR, score.py DIR --lock CLIPS.jsonl for the clips
+with Voice Lock on, score.py DIR --rare COMMON VERSION... for names and rare words
 
 DIR/<person>/test.jsonl has the texts people wrote ("human"), DIR/out/<person>-<version>.jsonl what each version wrote. Prints counts, never words.
 Um and uh, capitals and marks do not count, nor words somebody broke off. A number counts as one thing, however it is written, because the teachers
@@ -103,6 +104,98 @@ def show(d, people, versions, base="plain", how=COUNTS[0]):
               + ", ".join(f"{w} {change([p]):+.1f}" for w, p in zip(have, pairs)) + f"; {verdict(pairs)}")
 
 
+def newest(d, who, minutes):
+    """The lessons of about so many minutes, as measure.py takes them."""
+    out, s = [], 0
+    for r in reversed(rows(d / who / "human.jsonl")):
+        if s >= minutes * 60:
+            break
+        s += r["duration"]
+        out.append(r["human"] if "human" in r else r["text"])
+    return out
+
+
+def special(d, common):
+    """{person: names and rare words of the held-back text}. COMMON has <lang>.txt, "word count", the most frequent first; 5,000 of them are common.
+    A name has a capital inside a sentence and is written small nowhere in the texts of the nine."""
+    people = sorted(p.parent.name for p in d.glob("*/human.jsonl"))
+    texts = {w: [r["human"] for r in rows(d / w / "test.jsonl")] for w in people}
+    small, out = {}, {}
+    for w in people:
+        for t in texts[w] + newest(d, w, 999):
+            small.setdefault(w[0], set()).update(x for token in t.split() if not re.search("[A-ZА-ЯЁ]", token) for x in words(token, True))
+    for w in people:
+        lines = (Path(common) / ("en.txt" if w[0] == "E" else "ru.txt")).read_text(encoding="utf-8").splitlines()[:5000]
+        often = {x for l in lines for x in words(l.split()[0])}
+        names = set()
+        for t in texts[w]:
+            tokens = t.split()
+            for before, token in zip(tokens, tokens[1:]):
+                if not re.search(r"[.?!]['\"»)]*$", before) and re.match(r"['\"«(]*[A-ZА-ЯЁ]", token):
+                    names |= {x for x in words(token, True) if len(x) > 1 and x != "ok" and not x.startswith("i'")}
+        names -= small[w[0]]
+        out[w] = names, {x for t in texts[w] for x in words(t, True) if x.split("'")[0] not in often and x != "#" and len(x) > 1} - names
+    return out
+
+
+def missed(d, who, version, group):
+    """(wrong or missing, said, written where it was not said) for the words of a group."""
+    said = {r["id"]: r["text"] for r in rows(d / "out" / f"{who}-{version}.jsonl")}
+    talks, out = {}, [0, 0, 0]
+    for r in rows(d / who / "test.jsonl"):
+        t = talks.setdefault(r.get("talk", r["id"]), ([], []))
+        t[0].append(said[r["id"]]), t[1].append(r["human"])
+    for a, b in talks.values():
+        a, b = words(" ".join(a)), words(" ".join(b), True)
+        hits = [0] * len(b)
+        kept = [0] * len(a)
+        for i, j in same(a, b):
+            kept[i] = hits[j] = 1
+        out[0] += sum(x in group and not h for x, h in zip(b, hits))
+        out[1] += sum(x in group for x in b)
+        out[2] += sum(x in group and not k for x, k in zip(a, kept))
+    return tuple(out)
+
+
+def same(a, b):
+    """Pairs of places of words that agree, on the way with the fewest wrong words."""
+    table = [list(range(len(b) + 1))]
+    for i, x in enumerate(a, 1):
+        last, row = table[-1], [i]
+        for j, y in enumerate(b, 1):
+            row.append(min(row[-1] + 1, last[j] + 1, last[j - 1] + (x != y)))
+        table.append(row)
+    i, j, out = len(a), len(b), []
+    while i and j:
+        if a[i - 1] == b[j - 1] and table[i][j] == table[i - 1][j - 1]:
+            i, j = i - 1, j - 1
+            out.append((i, j))
+        elif table[i][j] == table[i - 1][j - 1] + 1:
+            i, j = i - 1, j - 1
+        elif table[i][j] == table[i - 1][j] + 1:
+            i -= 1
+        else:
+            j -= 1
+    return out
+
+
+def rare(d, common, *versions):
+    """Names and rare words apart: all of them, and those that stood in the lessons of a version (40, 10 or 5 minutes)."""
+    groups = special(d, common)
+    learned = {(w, m): {x for t in newest(d, w, m) for x in words(t, True)} for w in groups for m in (40, 10, 5)}
+    for lang in "ER":
+        ws = [w for w in groups if w[0] == lang]
+        size = lambda pick: f"{sum(len(pick(w)) for w in ws)} different, said {sum(sum(x in pick(w) for r in rows(d / w / 'test.jsonl') for x in words(r['human'], True)) for w in ws)} times"
+        print({"E": "English", "R": "Russian"}[lang], "names:", size(lambda w: groups[w][0]) + "; rare:", size(lambda w: groups[w][1]))
+        for m in (40, 10, 5):
+            print(f"  in {m} minutes of lessons:", size(lambda w: (groups[w][0] | groups[w][1]) & learned[w, m]))
+    for v in versions:
+        for m in (999, 40, 10, 5):
+            each = {w: missed(d, w, v, (groups[w][0] | groups[w][1]) & (learned[w, m] if m < 999 else groups[w][0] | groups[w][1])) for w in groups}
+            a, b, c = map(sum, zip(*each.values()))
+            print(f"{v}, {'all' if m == 999 else f'in the {m} minutes'}: {a} of {b} wrong or missing, {c} written without being said;", " ".join(f"{w} {x[0]}/{x[1]}" for w, x in each.items()))
+
+
 def lock(d, clips):
     for f in sorted((d / "out").glob("lock-*.jsonl")):
         said = {r["id"]: r["text"] for r in rows(f)}
@@ -116,6 +209,8 @@ def main(d, *more):
     d = Path(d)
     if "--lock" in more:
         return lock(d, rows(more[-1]))
+    if "--rare" in more:
+        return rare(d, *more[1:])
     people = sorted(p.parent.name for p in d.glob("*/test.jsonl"))
     versions = sorted({f.stem.split("-", 1)[1] for f in (d / "out").glob("*-*.jsonl") if not f.stem.startswith("lock")})
     show(d, people, [v for v in versions if not v.startswith("noisy") and v != "plain"])

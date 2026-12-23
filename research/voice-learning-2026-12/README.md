@@ -101,6 +101,35 @@ without abbreviations. One more question: has the taught version fewer wrong wor
 upload, so they leave out small words that were said, in the lessons as in the test. What is learned from that is a habit of writing and not better hearing, so wrong and
 missing words are also counted apart from extra ones.
 
+**Names and rare words.** Added after the training of this part had begun and before any of its versions was read or counted. Corrections may teach words and not hearing, so
+these are counted apart, for 5.1, the teacher and the versions *all* and *human*. The list is fixed from the text people wrote alone: a *name* has a capital inside a sentence and is
+written small nowhere in the texts of these people; a *rare* word is outside the 5,000 most frequent forms of its language in
+[FrequencyWords](https://github.com/hermitdave/FrequencyWords) (film subtitles of 2018, CC BY-SA 4.0). A Russian word in another case is another form. A word is wrong when it is missing
+or replaced where it was said.
+
+| In the held-back speech | English: different, said | Russian: different, said |
+|---|---|---|
+| Names | 175, 289 | 103, 232 |
+| Rare words | 795, 1168 | 1699, 2295 |
+| Both, and in the 40 minutes of lessons | 318, 661 | 264, 550 |
+| Both, and in the newest 10 minutes | 140, 319 | 114, 305 |
+| Both, and in the newest 5 minutes | 77, 163 | 60, 166 |
+
+Only what stood in the lessons can have been taught, so those rows matter most.
+
+**Worth building?** Written at the same moment. Corrections are worth building into the app if *human-10* does one of two things, in both cases with nobody more than 2% worse
+over all words:
+
+1. at least 8% fewer wrong words over all people, and at least 7 of 10 people, or the same share, better,
+2. at least 25% fewer mistakes in the names and rare words that stood in its own 10 minutes of lessons, over all people. If 5.1 makes fewer than 30 mistakes in that group, a quarter is a
+   handful of words, and the answer is "not decided".
+
+Ten minutes, because that is about 1,400 words to read and correct, which is what a person may do in some weeks; forty are not.
+
+**Another teacher.** Added at the same moment, if the money allows: [thewhisper-large-v3-turbo](https://huggingface.co/TheStageAI/thewhisper-large-v3-turbo) (CC BY 4.0, 39 languages, small
+enough for a computer at home) writes the lessons of the same nine people, the pieces of *all-20*, one seed. Version *stage-20* stands beside *all-20*, and the model's own wrong words
+on the held-back speech beside 5.1's. Nothing about it is a condition.
+
 **Also watched, and not part of the rule:** Voice Lock with the versions of A on 2,000 public clips: words of strangers let through, and clips of the
 owner left empty, against 5.1 read by the same code.
 
@@ -108,4 +137,5 @@ owner left empty, against 5.1 read by the same code.
 
 - `cut.py`: recordings to pieces, and the teachers' texts to lessons
 - `measure.py`: teaches and reads, on the rented machine, with the code of `../daily-teach/server/learn.py`
+- `stage.py`: the texts of the other teacher, on the rented machine
 - `score.py`: counts wrong words, on the Mac
