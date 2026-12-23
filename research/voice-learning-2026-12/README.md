@@ -199,10 +199,27 @@ The copies are as good as the full size: *small* 6.95 against 6.96 over nine peo
 background priority are enough for GigaAM-v4: 2 min 46 s for 20 minutes. Against captions no teacher is clearly ahead of 5.1, against text typed by people all are; the captions leave words out.
 Clips that came out empty: one each for Cohere and GigaAM v2, three for GigaAM-v4.
 
+**Russian, taught on this Mac**, 24 December 2026, 01:21: the last 4 blocks, 3 passes, three trainings, wrong words of 5.1 and of the versions taught by each teacher's text.
+
+| | words | 5.1 | *small* | GigaAM v2 | GigaAM-v4 | *small* as written on the server |
+|---|---|---|---|---|---|---|
+| M1 | 2,350 | 210 | 199 | 205 | 210 | |
+| M2 | 2,176 | 139 | 139 | 142 | 139 | |
+| R1 | 2,356 | 148 | 149 | 146 | 150 | 146 |
+| R2 | 2,082 | 184 | 178 | 181 | 186 | 185 |
+| R3 | 2,883 | 274 | 271 | 273 | 269 | 269 |
+| R4 | 2,053 | 324 | 327 | 339 | 338 | 343 |
+| all six | 13,900 | 1,279 | 1,263, -1.3% | 1,286, +0.5% | 1,292, +1.0% | |
+
+By the rule *small* is enough for Russian: each GigaAM is better for one person of six. None of these differences is more than chance, and all are small, because so gentle a lesson hardly
+teaches: on the lessons themselves, against the text that taught them, the versions have only 9%, 7% and 5% fewer wrong words than 5.1 (`look.py lessons`). The English half was not taught: since
+23 December 2026 all trainings are done elsewhere. Left out for the same reason: `--sized`, below, and the longer lessons on a Mac. So Cohere as the teacher of English rests on its own wrong words
+in the table above and on the rented machine's lessons, not on lessons given on a Mac.
+
 **Half floats or float32?** One training, seed 1, the last 4 blocks, *all-20*. For the English speaker both versions have 170 wrong words of 2,983 (5.1: 177), for the Russian one 153 with half floats and
 149 in float32 of 2,356 (5.1: 148); the four words come from two clips. The learned numbers lie 1.5% and 2.6% apart, and the public clips move equally far. Half floats stay: they take 48 s instead of 64 s.
 
-**Do shifts in their own size teach more?** Written on 23 December 2026, before any version with them had read held-back speech. `mlx/README.md` shows why they are worth a test. The same eleven people,
+**Do shifts in their own size teach more?** Never answered: it was stopped before a version was read. Written on 23 December 2026, before any version with them had read held-back speech. `mlx/README.md` shows why they are worth a test. The same eleven people,
 the lessons of *small*, the last 4 blocks, three trainings, the same public clips: once as before, once with `teach.py --sized`. The sized shifts become the standard if the versions they taught
 have at least 1 point fewer wrong words (change against 5.1, in percent) over all eleven together, no more than 1 point more in either language, and no held-back clip on which a text runs away (more than
 three times the words of the human text and more than 60). Otherwise they stay an option. Voice Lock is read after that, as before, only if they pass.
