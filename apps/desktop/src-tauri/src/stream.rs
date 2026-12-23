@@ -9,7 +9,7 @@
 //!   committed segment instead of decoding an unreliable fragment on its own.
 
 use ramble_core::segmenter::tail_start_after_segments;
-use ramble_engine::{Recognized, Word};
+use ramble_engine::{Recognized, Watch, Word};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
@@ -36,6 +36,8 @@ pub type SegmentSink = Box<dyn FnMut(Vec<f32>) + Send>;
 /// Handle held by `Dictation` for the lifetime of an active recording.
 pub struct StreamedTake {
     cancelled: Arc<AtomicBool>,
+    /// The key is up, and the person waits for the words.
+    awaited: Arc<AtomicBool>,
     worker: Option<JoinHandle<StreamOutcome>>,
 }
 
@@ -45,11 +47,13 @@ impl StreamedTake {
     /// drain any already-queued segment.
     pub fn start<F>(recognize_segment: F) -> (Self, SegmentSink)
     where
-        F: Fn(&[f32]) -> Result<Recognized, String> + Send + 'static,
+        F: Fn(&[f32], Watch<'_>) -> Result<Recognized, String> + Send + 'static,
     {
         let (tx, rx) = mpsc::channel::<Vec<f32>>();
         let cancelled = Arc::new(AtomicBool::new(false));
         let worker_cancelled = Arc::clone(&cancelled);
+        let awaited = Arc::new(AtomicBool::new(false));
+        let worker_awaited = Arc::clone(&awaited);
 
         let worker = std::thread::Builder::new()
             .name("openramble-stream-asr".into())
@@ -66,7 +70,11 @@ impl StreamedTake {
                         continue;
                     }
                     let count = segment.len();
-                    match recognize_segment(&segment) {
+                    let watch = Watch {
+                        stop: Some(&worker_cancelled),
+                        awaited: Some(&worker_awaited),
+                    };
+                    match recognize_segment(&segment, watch) {
                         Ok(recognized) => {
                             texts.push(recognized.text.trim().to_string());
                             words.push(recognized.words);
@@ -97,13 +105,15 @@ impl StreamedTake {
         (
             Self {
                 cancelled,
+                awaited,
                 worker: Some(worker),
             },
             submit,
         )
     }
 
-    /// Abandon any queued segments immediately (e.g., user pressed Escape).
+    /// Abandon the segment that is being recognized and any queued ones (e.g.,
+    /// user pressed Escape).
     pub fn cancel(&mut self) {
         self.cancelled.store(true, Ordering::Relaxed);
     }
@@ -112,6 +122,7 @@ impl StreamedTake {
     /// the capture stopped. Call only after the capture (and its sender) has
     /// been stopped/dropped.
     pub fn finish(mut self) -> StreamOutcome {
+        self.awaited.store(true, Ordering::Relaxed);
         match self.worker.take() {
             Some(handle) => handle
                 .join()
@@ -282,7 +293,7 @@ mod tests {
         let seen_lengths: Arc<Mutex<Vec<usize>>> = Arc::new(Mutex::new(Vec::new()));
         let worker_lengths = Arc::clone(&seen_lengths);
 
-        let (stream, on_segment) = StreamedTake::start(move |seg| {
+        let (stream, on_segment) = StreamedTake::start(move |seg, _| {
             worker_lengths.lock().unwrap().push(seg.len());
             Ok(fake_recognized("First sentence.", 100, 900))
         });
@@ -430,7 +441,7 @@ mod tests {
     #[test]
     fn failed_segment_signals_fallback_to_whole_take() {
         let (stream, mut on_segment) =
-            StreamedTake::start(|_| Err::<Recognized, String>("decode error".into()));
+            StreamedTake::start(|_, _| Err::<Recognized, String>("decode error".into()));
         on_segment(vec![0.5_f32; 32_000]);
         drop(on_segment);
 

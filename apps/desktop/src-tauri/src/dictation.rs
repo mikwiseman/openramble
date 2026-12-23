@@ -8,6 +8,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
 use crate::adapters::media::MediaPauseController;
 use crate::adapters::player::Sound;
+use crate::engine_use::EngineUse;
 use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
@@ -19,7 +20,7 @@ use ramble_audio::quiet;
 use ramble_core::segmenter;
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
-use ramble_engine::{Engine, Recognized, SpeakerConditioning};
+use ramble_engine::{Engine, EngineError, Recognized, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
@@ -282,17 +283,21 @@ pub struct WindowTake {
     pub nothing_recognized: bool,
 }
 
+/// The recognizer, once it is loaded, and the folder of its model.
+type LoadedEngine = Option<(PathBuf, Engine)>;
+
 /// The running dictation service.
 pub struct Dictation {
     machine: Mutex<SessionMachine>,
     capture: Mutex<Option<Capture>>,
     stream: Mutex<Option<StreamedTake>>,
-    /// Loaded on the first dictation and kept.
+    /// Loaded when the app starts or a dictation begins, and kept.
     ///
     /// Kept, emphatically. Unloading between takes is what made the Mac slow and
     /// unpredictable: the next take pays a cold load, and a person cannot tell a
     /// cold load from a broken app.
-    engine: Arc<Mutex<Option<(PathBuf, Engine)>>>,
+    engine: Arc<Mutex<LoadedEngine>>,
+    engine_use: Arc<EngineUse>,
     /// Taught words sent to the recognition engine's acoustic boost.
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
@@ -362,6 +367,7 @@ impl Dictation {
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
+            engine_use: Arc::default(),
             vocabulary: Arc::new(Mutex::new(Vec::new())),
             // The supplied terms are on from the start, as they are on the
             // Mac. Someone dictating Russian with English terms should not have
@@ -406,6 +412,7 @@ impl Dictation {
         let _ = self.history.mend();
         let _ = self.apply_retention();
         self.retire_previous_model();
+        self.wake_engine();
     }
 
     /// A dictation service that touches no clipboard and no keyboard, and has
@@ -418,6 +425,7 @@ impl Dictation {
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
+            engine_use: Arc::default(),
             vocabulary: Arc::new(Mutex::new(Vec::new())),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
@@ -726,15 +734,17 @@ impl Dictation {
 
         let engine_dir = self.active_store().engine_directory();
         let engine_ref = Arc::clone(&self.engine);
+        let engine_use = Arc::clone(&self.engine_use);
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
         let mut started_stream: Option<StreamedTake> = None;
         let mut files = self.begin_files();
 
         match Capture::start_streaming(&mut files, |sample_rate, device_uid| {
-            let (stream, sink) = StreamedTake::start(move |segment| {
+            let (stream, sink) = StreamedTake::start(move |segment, watch| {
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
+                let _dictating = engine_use.dictation();
                 Self::recognize_slot(
                     &engine_ref,
                     &vocab_ref,
@@ -742,8 +752,10 @@ impl Dictation {
                     &resampled,
                     Some((&voice_lock_ref, device_uid.as_deref())),
                     false,
+                    watch,
                 )
                 .map(|(recognized, _)| recognized)
+                .map_err(|error| error.to_string())
             });
             started_stream = Some(stream);
             sink
@@ -789,9 +801,30 @@ impl Dictation {
             .map(Capture::level)
     }
 
-    /// The files for a dictation that begins.
+    /// The files for a dictation that begins. The recognizer wakes meanwhile.
     pub fn begin_files(&self) -> TakeFiles {
+        self.wake_engine();
         self.folder.begin(new_take_id())
+    }
+
+    /// Load the model, have all of it in memory and the engine's tables built
+    /// while the person speaks, so that the words wait for none of it when the
+    /// key comes up. The system takes the memory back from an app that rests.
+    fn wake_engine(&self) {
+        let directory = self.active_store().engine_directory();
+        let engine = Arc::clone(&self.engine);
+        std::thread::spawn(move || {
+            // Whoever holds the engine is using it: then it is awake.
+            let read_ahead = engine.try_lock().ok().and_then(|mut slot| {
+                let loaded = Self::loaded(&mut slot, &directory).ok()?;
+                Some(loaded.read_ahead())
+            });
+            let Some(read_ahead) = read_ahead else { return };
+            read_ahead();
+            if let Some((_, loaded)) = engine.try_lock().ok().as_deref().and_then(Option::as_ref) {
+                loaded.prepare();
+            }
+        });
     }
 
     fn files(&self) -> MutexGuard<'_, Option<TakeFiles>> {
@@ -905,6 +938,7 @@ impl Dictation {
         files: &mut Option<TakeFiles>,
     ) -> Outcome {
         self.advance(Event::Released { held });
+        let _dictating = self.engine_use.dictation();
 
         let taken = self
             .capture
@@ -959,6 +993,7 @@ impl Dictation {
         // The whole take at the engine's rate is for that, for Voice Lock and
         // for History. It is made meanwhile: a long one takes a while, and the
         // words must not wait for it.
+        let now = Watch::default();
         let (streamed_recognized, samples) = std::thread::scope(|scope| {
             let whole = scope.spawn(|| ramble_audio::resample(&raw_samples, rate));
             let streamed = active_stream.and_then(|stream| {
@@ -967,8 +1002,9 @@ impl Dictation {
                 finish_streamed(outcome, &raw_samples, rate, is_silent, |tail| {
                     let resampled =
                         ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                    self.recognize_for_dictation(&resampled, device_uid.as_deref(), false)
+                    self.recognize_for_dictation(&resampled, device_uid.as_deref(), false, now)
                         .map(|(recognized, _)| recognized)
+                        .map_err(|error| error.to_string())
                 })
                 .ok()
                 .flatten()
@@ -983,13 +1019,16 @@ impl Dictation {
         };
         let (recognized, used_streamed, review) = match streamed_recognized {
             Some(recognized) => (recognized, true, false),
-            None => match self.recognize_for_dictation(&samples, device_uid.as_deref(), !truncated)
-            {
-                Ok((recognized, review)) => (recognized, false, review),
-                Err(error) => {
-                    return self.failed(error, &samples, ramble_audio::ENGINE_SAMPLE_RATE, files)
+            None => {
+                let device_uid = device_uid.as_deref();
+                match self.recognize_for_dictation(&samples, device_uid, !truncated, now) {
+                    Ok((recognized, review)) => (recognized, false, review),
+                    Err(error) => {
+                        let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+                        return self.failed(error.to_string(), &samples, rate, files);
+                    }
                 }
-            },
+            }
         };
         let route = if review {
             VoiceRoute::Review
@@ -1030,7 +1069,9 @@ impl Dictation {
         continuing: Option<&Continuing>,
         files: &mut Option<TakeFiles>,
     ) -> Result<WindowTake, String> {
-        let (text, words, suppressed) = self.write_down(samples, device_uid)?;
+        let _dictating = self.engine_use.dictation();
+        let written = self.write_down(samples, device_uid, Watch::default());
+        let (text, words, suppressed) = written.map_err(|error| error.to_string())?;
         if text.trim().is_empty() {
             let silent = self.keep_unrecognized(samples, flags, files) == Outcome::OnlySilence;
             return Ok(WindowTake {
@@ -1050,8 +1091,10 @@ impl Dictation {
         &self,
         samples: &[f32],
         device_uid: Option<&str>,
-    ) -> Result<(String, String, bool), String> {
-        let (recognized, review) = self.recognize_for_dictation(samples, device_uid, true)?;
+        watch: Watch<'_>,
+    ) -> Result<(String, String, bool), EngineError> {
+        let (recognized, review) =
+            self.recognize_for_dictation(samples, device_uid, true, watch)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -1547,7 +1590,14 @@ impl Dictation {
     /// Recognize a failed dictation again and put its words where its sound
     /// is. `false` when no word was heard this time either.
     pub fn retry_failed(&self, id: &str) -> Result<bool, String> {
-        self.retry_failed_with(id, |samples| self.write_down(samples, None))
+        self.retry_failed_with(id, |samples| {
+            let written = self.engine_use.when_free(|watch| {
+                // Somebody may have asked for it: with every thread.
+                let awaited = None;
+                self.write_down(samples, None, Watch { awaited, ..watch })
+            });
+            written.map_err(|error| error.to_string())
+        })
     }
 
     /// The sound of a dictation, wherever it is.
@@ -1876,14 +1926,31 @@ impl Dictation {
         }
     }
 
+    /// The engine for the model in `directory`, loaded now when it is not yet.
+    fn loaded<'a>(slot: &'a mut LoadedEngine, directory: &Path) -> Result<&'a Engine, EngineError> {
+        if slot
+            .as_ref()
+            .is_none_or(|(current, _)| current.as_path() != directory)
+        {
+            let loaded = Engine::load(directory)?;
+            loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
+            if let Some(notice) = loaded.report().notice() {
+                eprintln!("{notice}");
+            }
+            *slot = Some((directory.to_path_buf(), loaded));
+        }
+        Ok(&slot.as_ref().expect("just loaded").1)
+    }
+
     fn recognize_slot(
-        engine: &Mutex<Option<(PathBuf, Engine)>>,
+        engine: &Mutex<LoadedEngine>,
         vocabulary: &Mutex<Vec<String>>,
         directory: &Path,
         samples: &[f32],
         voice_lock: Option<(&VoiceLockService, Option<&str>)>,
         check_pause: bool,
-    ) -> Result<(Recognized, bool), String> {
+        watch: Watch<'_>,
+    ) -> Result<(Recognized, bool), EngineError> {
         let vocab = vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -1891,23 +1958,8 @@ impl Dictation {
         let mut slot = engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if slot
-            .as_ref()
-            .is_none_or(|(current, _)| current.as_path() != directory)
-        {
-            let loaded = Engine::load(directory).map_err(|error| error.to_string())?;
-            loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
-            if let Some(notice) = loaded.report().notice() {
-                eprintln!("{notice}");
-            }
-            if !vocab.is_empty() {
-                let _ = loaded.set_vocabulary(&vocab);
-            }
-            *slot = Some((directory.to_path_buf(), loaded));
-        } else if let Some((_, loaded)) = slot.as_ref() {
-            let _ = loaded.set_vocabulary(&vocab);
-        }
-        let loaded = &slot.as_ref().expect("just loaded").1;
+        let loaded = Self::loaded(&mut slot, directory)?;
+        let _ = loaded.set_vocabulary(&vocab);
         let filter_mode =
             VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
         let prepared_cond = if filter_mode.use_native_cond {
@@ -1925,10 +1977,9 @@ impl Dictation {
         // raised for the engine alone: Voice Lock and History get the sound as
         // the microphone heard it.
         let heard = match voice_lock {
-            Some(_) => loaded.recognize_with_speaker_cond(&quiet::raised(samples), cond),
-            None => loaded.recognize_with_speaker_cond(samples, cond),
-        }
-        .map_err(|error| error.to_string())?;
+            Some(_) => loaded.recognize_watching(watch, &quiet::raised(samples), cond),
+            None => loaded.recognize_watching(watch, samples, cond),
+        }?;
         let review = check_pause
             && heard.used_speaker_conditioning
             && !heard.text.trim().is_empty()
@@ -1945,25 +1996,13 @@ impl Dictation {
         Ok((heard, review))
     }
 
-    fn recognize(&self, samples: &[f32]) -> Result<Recognized, String> {
-        let directory = self.active_store().engine_directory();
-        Self::recognize_slot(
-            &self.engine,
-            &self.vocabulary,
-            &directory,
-            samples,
-            None,
-            false,
-        )
-        .map(|(recognized, _)| recognized)
-    }
-
     fn recognize_for_dictation(
         &self,
         samples: &[f32],
         device_uid: Option<&str>,
         whole: bool,
-    ) -> Result<(Recognized, bool), String> {
+        watch: Watch<'_>,
+    ) -> Result<(Recognized, bool), EngineError> {
         let active = self.active_store();
         let directory = active.engine_directory();
         let check_pause = whole && active.manifest.model_id == "openramble-voice-v5-2-gguf";
@@ -1974,6 +2013,7 @@ impl Dictation {
             samples,
             Some((&self.voice_lock, device_uid)),
             check_pause,
+            watch,
         )
     }
 
@@ -2016,9 +2056,25 @@ impl Dictation {
             .and_then(|(_, loaded)| loaded.score_span(text, t0, t1))
     }
 
-    /// Transcribe one 16 kHz mono meeting segment using the shared offline engine.
+    /// Transcribe one 16 kHz mono meeting segment using the shared offline
+    /// engine, while no dictation wants it.
     pub(crate) fn transcribe_meeting_segment(&self, samples: &[f32]) -> Result<String, String> {
-        self.recognize(samples).map(|r| r.text)
+        let directory = self.active_store().engine_directory();
+        let heard = self.engine_use.when_free(|watch| {
+            Self::recognize_slot(
+                &self.engine,
+                &self.vocabulary,
+                &directory,
+                samples,
+                None,
+                false,
+                watch,
+            )
+        });
+        match heard {
+            Ok((recognized, _)) => Ok(recognized.text),
+            Err(error) => Err(error.to_string()),
+        }
     }
 
     /// Build a Clean Verbatim text pipeline configured for meeting transcripts
@@ -2235,6 +2291,7 @@ pub(crate) mod tests {
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
+            engine_use: Arc::default(),
             vocabulary: Arc::new(Mutex::new(Vec::new())),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
