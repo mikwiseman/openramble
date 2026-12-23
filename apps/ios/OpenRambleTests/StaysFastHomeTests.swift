@@ -28,12 +28,19 @@ final class StaysFastHomeTests: XCTestCase {
         Stage.run(0.5)
     }
 
-    /// Does something to the page and counts what it draws because of it.
-    private func after(_ change: () -> Void) {
+    /// Does something to the page and counts what it draws because of it, until
+    /// it has drawn nothing for a moment. What it finds beside the main thread
+    /// comes when the machine has the time for it: `shows` waits for that.
+    private func after(shows part: String? = nil, _ change: () -> Void) {
         Drawn.startOver()
         change()
         stage.draw()
-        Stage.run(0.4)
+        if let part { Stage.run(until: { drawn(part) > 0 }) }
+        var last = Drawn.counts, since = Date.now
+        Stage.run(until: {
+            if Drawn.counts != last { (last, since) = (Drawn.counts, .now) }
+            return Date.now.timeIntervalSince(since) > 0.4
+        })
     }
 
     private func drawn(_ part: String) -> Int { Drawn.counts[part, default: 0] }
@@ -297,8 +304,8 @@ final class StaysFastHomeTests: XCTestCase {
     func testALetterInTheSearchFieldDrawsNeitherThePageNorItsRows() throws {
         try open(600, searching: true)
         let field = try XCTUnwrap(stage.find(UITextField.self), "no search field on the page")
-        for letter in "river" {
-            after { field.insertText(String(letter)) }
+        for typed in ["r", "ri", "riv", "rive", "river"] {
+            after(shows: typed == "river" ? "found" : nil) { field.insertText(String(typed.suffix(1))) }
             XCTAssertEqual(drawn("home"), 0, "the page is not worked out for a letter")
             XCTAssertEqual(drawn("row"), 0)
             XCTAssertEqual(drawn("days"), 0)
@@ -306,7 +313,7 @@ final class StaysFastHomeTests: XCTestCase {
         XCTAssertGreaterThan(drawn("found"), 0, "what was found is on the page")
         XCTAssertLessThanOrEqual(drawn("found"), 40)
 
-        after { for _ in "river" { field.deleteBackward() } }
+        after(shows: "row") { for _ in "river" { field.deleteBackward() } }
         XCTAssertGreaterThan(drawn("row"), 2, "History is back")
         XCTAssertEqual(try lines(), 600 + TakeList.days(rig.store.takes).count)
     }
@@ -314,7 +321,7 @@ final class StaysFastHomeTests: XCTestCase {
     func testAChangeElsewhereDoesNotDrawWhatWasFound() throws {
         try open(600, searching: true)
         let field = try XCTUnwrap(stage.find(UITextField.self), "no search field on the page")
-        after { field.insertText("river") }
+        after(shows: "found") { field.insertText("river") }
         XCTAssertGreaterThan(drawn("found"), 0)
         var other = try XCTUnwrap(rig.store.takes.first { !$0.text.contains("river") })
         other.duration += 61
@@ -322,7 +329,7 @@ final class StaysFastHomeTests: XCTestCase {
         XCTAssertEqual(drawn("found"), 0)
         var shown = try XCTUnwrap(rig.store.takes.last { $0.text.contains("river") })
         shown.duration += 61
-        after { rig.store.update(shown) }
+        after(shows: "found") { rig.store.update(shown) }
         XCTAssertGreaterThan(drawn("found"), 0, "its length stands over its words")
     }
 
