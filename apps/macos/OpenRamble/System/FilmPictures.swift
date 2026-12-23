@@ -27,7 +27,10 @@ enum FilmPictures {
         let moments = RecordingPictures.moments(in: frames.map(\.dots), sentences: said.map { $0.start...$0.end })
         guard !moments.isEmpty else { return [:] }
 
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: folder.path) {
+            // Only this one: a recording that was deleted meanwhile stays deleted.
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        }
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.requestedTimeToleranceBefore = .zero
