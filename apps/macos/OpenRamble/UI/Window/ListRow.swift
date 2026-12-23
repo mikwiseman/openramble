@@ -161,10 +161,14 @@ private struct RowHead: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
         } else {
-            Capsule()
-                .fill(Bauspiel.Palette.wellHi)
-                .frame(width: ListRow.width * ListIndex.coveredShare(of: covered), height: 8)
-                .frame(height: 19)
+            // As high as a line of words, so nothing moves when they are covered.
+            Text(verbatim: " ")
+                .written(WindowType.row)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(Bauspiel.Palette.wellHi)
+                        .frame(width: ListRow.width * ListIndex.coveredShare(of: covered), height: 8)
+                }
                 .accessibilityHidden(true)
         }
     }

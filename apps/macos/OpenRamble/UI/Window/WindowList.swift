@@ -336,7 +336,8 @@ private struct ListHeading: View {
         Text(title)
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
-            .padding(.leading, ListRow.inset)
+            // The table begins a heading two points before its rows.
+            .padding(.leading, ListRow.inset + 2)
             .padding(.top, 8)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)

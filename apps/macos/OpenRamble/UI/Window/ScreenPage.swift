@@ -261,7 +261,7 @@ private struct DrawnWindows: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            sheet(CGRect(x: 0.10, y: 0.14, width: 0.56, height: 0.66))
+            sheet(CGRect(x: 0.10, y: 0.14, width: 0.56, height: 0.66), Bauspiel.Palette.sheet)
             VStack(alignment: .leading, spacing: size.height * 0.023) {
                 line(0.22, isTitle: true)
                 line(0.37)
@@ -270,14 +270,15 @@ private struct DrawnWindows: View {
                 line(0.16)
             }
             .offset(x: size.width * 0.18, y: size.height * 0.25)
-            sheet(CGRect(x: 0.58, y: 0.30, width: 0.34, height: 0.42))
+            // Two dark windows would run together: the one in front is lighter.
+            sheet(CGRect(x: 0.58, y: 0.30, width: 0.34, height: 0.42), Bauspiel.Palette.raised)
         }
         .accessibilityHidden(true)
     }
 
-    private func sheet(_ share: CGRect) -> some View {
+    private func sheet(_ share: CGRect, _ color: Color) -> some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(Bauspiel.Palette.sheet)
+            .fill(color)
             .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
             .frame(width: size.width * share.width, height: size.height * share.height)
             .offset(x: size.width * share.minX, y: size.height * share.minY)
