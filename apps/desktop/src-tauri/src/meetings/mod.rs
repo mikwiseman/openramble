@@ -289,10 +289,11 @@ impl MeetingService {
     /// The next start writes its words down.
     pub fn shutdown(self: &Arc<Self>) {
         self.leaving.store(true, Ordering::SeqCst);
-        let _ = self.stop(MeetingEndReason::ApplicationQuit, Box::new(|| {}));
         for id in self.being_transcribed().iter() {
             self.note_state(id, MeetingTranscriptionState::Live);
         }
+        // Last: it waits for a microphone that is being opened.
+        let _ = self.stop(MeetingEndReason::ApplicationQuit, Box::new(|| {}));
     }
 
     /// Write down the words of every recording that still waits for them: made

@@ -61,6 +61,7 @@ import kotlin.math.sin
  *
  *     adb shell am instrument -w -e only fill    is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  *     adb shell am instrument -w -e only cold    is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
+ *     adb shell am instrument -w -e only place   is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  *     adb shell am instrument -w                 is.waiwai.dictation.dev.test/com.waiwai.openramble.SpeedTest
  */
 class SpeedTest : Instrumentation() {
@@ -113,6 +114,7 @@ class SpeedTest : Instrumentation() {
         if (asked("settings")) page("settings", string(R.string.settings_title))
         if (asked("numbers")) page("numbers", string(R.string.stats_title))
         if (asked("keyboard")) keyboard()
+        if ("place" in only) place()
     }
 
     private fun asked(name: String) = only.isEmpty() || name in only
@@ -283,6 +285,47 @@ class SpeedTest : Instrumentation() {
             }
         }
         back()
+    }
+
+    /** A long dictation is read as a list, the phone is turned, and the page stands where it stood. */
+    private fun place() {
+        backToTheTop()
+        tapNode("the long take", ::isLongTake)
+        Thread.sleep(3_000)
+        tap(string(R.string.shape_title))
+        Thread.sleep(500)
+        tap(string(R.string.shape_bullets))
+        val whole = whenRead { it > 0 }.second
+        repeat(4) { fling(up = true) }
+        val read = whenRead { it > 0 }.first
+        check(read > 0) { "the page did not move" }
+        val old = activity
+        runOnMainSync { activity!!.recreate() }
+        val end = SystemClock.uptimeMillis() + 20_000
+        while (activity === old && SystemClock.uptimeMillis() < end) Thread.sleep(20)
+        val again = whenRead { it == whole }
+        say("SPEED place stood=$read stands=${again.first} of=${again.second}")
+        check(abs(read - again.first) < 2) { "the page stood at $read and stands at ${again.first}" }
+        back()
+    }
+
+    /** Where the page is and how far it goes, once all its words are there and it is as long as [isWhole] says. */
+    private fun whenRead(isWhole: (Int) -> Boolean): Pair<Int, Int> {
+        val end = SystemClock.uptimeMillis() + 30_000
+        var before = -1 to -1
+        while (true) {
+            check(SystemClock.uptimeMillis() < end) { "the page is not whole: $before" }
+            var now = -1 to -1
+            runOnMainSync {
+                node { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+                    ?.config?.get(SemanticsProperties.VerticalScrollAxisRange)
+                    ?.let { now = it.value().toInt() to it.maxValue().toInt() }
+            }
+            // Longer than any text: some of it is still to come.
+            if (now == before && now.second < 1_000_000 && isWhole(now.second)) return now
+            before = now
+            Thread.sleep(300)
+        }
     }
 
     private fun record() {

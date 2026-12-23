@@ -442,7 +442,6 @@ impl Dictation {
         let _ = self.history.mend();
         let _ = self.apply_retention();
         self.retire_previous_model();
-        self.wake_engine();
     }
 
     /// A dictation service that touches no clipboard and no keyboard, and has
@@ -840,7 +839,8 @@ impl Dictation {
 
     /// Load the model, have all of it in memory and the engine's tables built
     /// while the person speaks, so that the words wait for none of it when the
-    /// key comes up. The system takes the memory back from an app that rests.
+    /// key comes up. Not when the app starts: that is often with the computer,
+    /// which then has no gigabyte to spare, on the disk or in memory.
     fn wake_engine(&self) {
         let directory = self.active_store().engine_directory();
         let engine = Arc::clone(&self.engine);

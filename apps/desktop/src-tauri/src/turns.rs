@@ -12,9 +12,9 @@
 //! a thread to itself.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tauri::ipc::Invoke;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,7 +91,22 @@ pub fn place_of(command: &str) -> Place {
     }
 }
 
-type Work = Box<dyn FnOnce() + Send>;
+pub type Work = Box<dyn FnOnce() + Send>;
+
+/// Do every one of `works` beside the others, so that one that is stuck holds
+/// up none of them, and whoever asked no longer than `within`.
+pub fn side_by_side(within: Duration, works: impl IntoIterator<Item = Work>) {
+    let (done, all_done) = channel::<()>();
+    for work in works {
+        let done = done.clone();
+        std::thread::spawn(move || {
+            work();
+            drop(done);
+        });
+    }
+    drop(done);
+    let _ = all_done.recv_timeout(within);
+}
 
 /// The lines, each with a thread that sleeps while its line is empty.
 #[derive(Clone)]
@@ -120,15 +135,15 @@ impl Turns {
 
     /// Wait until everything that was asked for is done, but not for ever: the
     /// app leaves, and a sound system may never answer.
-    pub fn finish(&self, within: Duration) {
-        let until = Instant::now() + within;
+    /// `false` when something was not.
+    pub fn finish(&self, within: Duration) -> bool {
         let (done, all_done) = channel::<()>();
         for line in self.0.iter() {
             let done = done.clone();
             let _ = line.send(Box::new(move || drop(done)));
         }
         drop(done);
-        let _ = all_done.recv_timeout(until.saturating_duration_since(Instant::now()));
+        all_done.recv_timeout(within) == Err(RecvTimeoutError::Disconnected)
     }
 
     /// `handler`, with every command in its place.
@@ -162,6 +177,7 @@ impl Turns {
 mod tests {
     use super::*;
     use std::sync::Mutex;
+    use std::time::Instant;
 
     #[test]
     fn a_line_keeps_the_order_and_outlives_a_failure() {
@@ -191,9 +207,26 @@ mod tests {
         let (answer, answered) = channel();
         turns.take(Line::Files, move || answer.send(()).unwrap());
         answered.recv_timeout(Duration::from_secs(10)).unwrap();
-        turns.finish(Duration::from_millis(20));
+        assert!(!turns.finish(Duration::from_millis(20)));
         drop(release);
-        turns.finish(Duration::from_secs(10));
+        assert!(turns.finish(Duration::from_secs(10)));
+    }
+
+    /// The app leaves while a recording still waits for its microphone: what
+    /// is being said into another one is kept, and Quit quits.
+    #[test]
+    fn what_is_stuck_keeps_nothing_else_from_being_done() {
+        let (release, held) = channel::<()>();
+        let (keep, kept) = channel();
+        let stuck: Work = Box::new(move || {
+            let _ = held.recv();
+        });
+        let keeps: Work = Box::new(move || keep.send(()).unwrap());
+        let began = Instant::now();
+        side_by_side(Duration::from_millis(500), [stuck, keeps]);
+        assert!(kept.recv_timeout(Duration::from_secs(10)).is_ok());
+        assert!(began.elapsed() < Duration::from_secs(10));
+        drop(release);
     }
 
     /// The thread of the windows does nothing that can wait for a file, a
