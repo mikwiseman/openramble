@@ -9,44 +9,21 @@
 "not your microphone" = "mingħajr il-mikrofonu tiegħek";
 "nothing arriving" = "ma qed jasal xejn";
 "Pasted" = "Imwaħħal";
-"Press Escape to cancel" = "Agħfas Escape biex tikkanċella";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Niżżel · %@ MB";
 "Retry · %@ MB" = "Erġa' pprova · %@ MB";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "Iffiltra kliem jew varjanti…";
-"No matching words" = "L-ebda kelma ma taqbel";
-"Clear filter" = "Neħħi l-filtru";
 "The file is copied into your history. Nothing leaves this Mac." = "Il-fajl jiġi kkupjat fl-istorja tiegħek. Xejn ma joħroġ minn dan il-Mac.";
 "Couldn't add “%@” to history." = "“%@” ma setax jiżdied mal-istorja.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Id-dettaturi tiegħek jinsabu fl-istorja, maġenb ir-reġistrazzjonijiet tiegħek. Dawk li żżomm jibqgħu anki wara l-limitu.";
-"History, audio files, and Spotlight" = "Storja, fajls tal-awdjo u Spotlight";
 "The active app changed." = "L-app attiva nbidlet.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Issettja shortcut tat-tastiera f’%@.";
 "Audio unavailable" = "L-awdjo mhux disponibbli";
-"Try another search or filter." = "Ipprova tfittxija jew filtru ieħor.";
-"Allow “%@” to access your microphone?" = "Tħalli lil “%@” juża l-mikrofonu?";
-"Allow" = "Ħalli";
-"Don’t Allow" = "Tħallix";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Mudell żgħir tal-kelliema, imniżżel mal-mudell tad-diskors, jagħraf il-vuċijiet fuq dan il-Mac.";
 "Download again · %@ MB" = "Erġa' niżżel · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien.";
-"Runs on this Mac. No connection needed." = "Jaħdem fuq dan il-Mac. M’hemmx bżonn konnessjoni.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "Fl-Istorja, żomm il-buttuna l-ħamra biex tirreġistra. Erħi biex tippawża, ikklikkja biex twaqqaf.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Jekk il-kursur ma jkunx f'qasam tat-test, Ramble jikkopja d-dettatura dritt fil-clipboard ta' dan il-Mac u juri preview diskret. Ikklikkja fuq kwalunkwe qasam u agħfas ⌘V, jew sibha aktar tard fl-istorja.";
 "Learning your voice: %@ of %@ seconds." = "Qed jitgħallem leħnek: %@ minn %@ s.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Iftaħ l-istorja u agħfas %@ biex tfittex fid-dettaturi u r-reġistrazzjonijiet kollha, ikklikkja fuq kwalunkwe kelma biex id-daqq jaqbeż għaliha, żomm id-dettaturi li trid, jew itfa' fajls M4A, MP3, WAV, MP4 u MOV biex jiġu traskritti offline. It-tfittxija lokali fi Spotlight hija opzjonali: tista' tixgħelha fl-Issettjar.";
-"Screen recording, History, and file imports" = "Reġistrazzjoni tal-iskrin, storja u importazzjoni ta' fajls";
-"Search History" = "Fittex fl-Istorja";
-"Text and audio stay on this Mac." = "It-test u l-awdjo jibqgħu fuq dan il-Mac.";
 "Think out loud in a loud room." = "Aħseb b’leħen għoli f’kamra storbjuża.";
 "Only me" = "Jien biss";
 "Everyone here" = "Kulħadd hawn";
 "Appearance" = "Dehra";
-"System" = "Sistema";
 "Light" = "Ċara";
 "Dark" = "Skura";
