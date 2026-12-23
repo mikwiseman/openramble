@@ -148,6 +148,25 @@ class FullDiskTest {
         assertEquals(CaptureEnd.MICROPHONE_STOPPED, end)
     }
 
+    /** Some phones hand out nothing at all during a call. */
+    @Test
+    fun aMicrophoneThatIsWithACallAndAnswersWithNothingIsNotGone() {
+        val file = tmp.newFile("a.wav")
+        var calls = 0
+        val end = AudioRecorder.capture(
+            read = microphone { if (calls < 500) 0 else -6 },
+            destination = file,
+            previousBytes = 0L,
+            running = { true },
+            onSound = { _, _ -> },
+            isAway = { calls < 500 },
+            pause = { calls++ },
+        )
+        assertEquals(500, calls)
+        assertEquals(CaptureEnd.MICROPHONE_STOPPED, end)
+        assertEquals(8000, WavFile.readAsFloats(file).size)
+    }
+
     @Test
     fun aRecordingThatNoLongerFitsOnThePhoneIsKeptUpToThere() {
         val file = tmp.newFile("a.wav")
@@ -161,6 +180,44 @@ class FullDiskTest {
         assertEquals(CaptureEnd.NO_SPACE, end)
         assertEquals(8000, WavFile.readAsFloats(file).size)
     }
+
+    /**
+     * A call: Android hands out silence, says so [late] reads after it began, and as late when it is over. The room is
+     * counted from 1, a tenth of a second at a time, so the file tells which moments are in it.
+     */
+    private fun duringACall(from: Int, until: Int, late: Int): List<Int> {
+        val file = tmp.newFile()
+        var reads = 0
+        val heard = mutableListOf<Float>()
+        AudioRecorder.capture(
+            read = { buffer ->
+                reads++
+                buffer.fill(if (reads in from..until) 0 else reads.toShort())
+                buffer.size
+            },
+            destination = file,
+            previousBytes = 0L,
+            running = { reads < 100 },
+            isAway = { reads in from + late..until + late },
+            onSound = { samples, count -> repeat(count) { heard += samples[it] / 32768f } },
+        )
+        val written = WavFile.readAsFloats(file)
+        assertEquals("the words of the moment and the file are of the same sound", heard, written.toList())
+        return written.toList().chunked(1600) { (it.first() * 32768f).toInt() }
+    }
+
+    @Test
+    fun onlyTheSilenceOfACallIsLeftOut() {
+        for (late in 0..3) {
+            val moments = duringACall(from = 31, until = 70, late)
+            assertEquals("said $late late", (1..30) + (71..100), moments.filter { it != 0 })
+            assertTrue("a seam between them: $moments", moments.subList(30, moments.size - 30).size in 4..4 + late)
+        }
+    }
+
+    @Test
+    fun aRecordingBegunDuringACallIsEmptyUntilItIsOver() =
+        assertEquals((71..100).toList(), duringACall(from = 1, until = 70, late = 0))
 
     @Test
     fun aRecordingThatGoesOnKeepsItsBeginning() {
