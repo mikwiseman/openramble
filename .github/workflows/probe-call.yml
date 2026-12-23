@@ -96,7 +96,7 @@ jobs:
       - name: Calls
         run: |
           mkdir -p out
-          for name in declined short other long dark during killed taps; do
+          for name in declined short other long dark during killed typed back home lock taps; do
             paplay --device=room tone.wav & tone=$!
             KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$name" 2>&1 | tee "out/$name.txt" || true
             kill $tone 2> /dev/null || true
