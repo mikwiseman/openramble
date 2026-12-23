@@ -120,6 +120,13 @@ struct RambleDay {
         serial = Int((Self.utc.date(from: parts) ?? date).timeIntervalSince1970 / 86_400)
     }
 
+    init?(year: Int, month: Int, day: Int) {
+        guard year >= 1970, (1...12).contains(month), (1...31).contains(day),
+              let date = Self.utc.date(from: DateComponents(year: year, month: month, day: day))
+        else { return nil }
+        serial = Int(date.timeIntervalSince1970 / 86_400)
+    }
+
     init?(key: String) {
         var parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
@@ -127,21 +134,28 @@ struct RambleDay {
         // person's own calendar: 2569 is Buddhist, 8 is Reiwa. Those days
         // count too.
         if parts[0] > 2400 { parts[0] -= 543 } else if parts[0] < 100 { parts[0] += 2018 }
-        guard parts[0] >= 1970, (1...12).contains(parts[1]), (1...31).contains(parts[2]),
-              let date = Self.utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        else { return nil }
-        serial = Int(date.timeIntervalSince1970 / 86_400)
+        self.init(year: parts[0], month: parts[1], day: parts[2])
     }
 
-    var key: String {
+    private var parts: (year: Int, month: Int, day: Int) {
         let parts = Self.utc.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(serial) * 86_400))
-        return String(format: "%04d-%02d-%02d", parts.year ?? 1970, parts.month ?? 1, parts.day ?? 1)
+        return (parts.year ?? 1970, parts.month ?? 1, parts.day ?? 1)
+    }
+
+    var key: String { String(format: "%04d-%02d-%02d", parts.year, parts.month, parts.day) }
+
+    /// The day as YYYYMMDD.
+    var number: Int { parts.year * 10_000 + parts.month * 100 + parts.day }
+
+    /// The first of a month, `ago` months before the one of this day.
+    func firstOfMonth(ago: Int = 0) -> RambleDay {
+        let months = parts.year * 12 + parts.month - 1 - ago
+        return RambleDay(year: months / 12, month: months % 12 + 1, day: 1) ?? self
     }
 
     /// Noon of that day, so a clock that jumps for summer time stays inside it.
     func noon(timeZone: TimeZone) -> Date {
-        let parts = Self.utc.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(serial) * 86_400))
-        return Self.calendar(timeZone).date(
+        Self.calendar(timeZone).date(
             from: DateComponents(year: parts.year, month: parts.month, day: parts.day, hour: 12)
         ) ?? Date(timeIntervalSince1970: Double(serial) * 86_400)
     }
@@ -162,6 +176,10 @@ public struct RambleNumbers: Sendable, Equatable {
     public let daysInARow: Int
     /// The words of each day, up to today.
     public let days: [Int]
+    /// The page of a year: every day from the first of a month to today. That
+    /// month is the one eleven months ago or, if that came later, the month in
+    /// which something was first said. Empty when nothing was.
+    public let year: [YearDay]
     private let today: Int
 
     public init(_ stats: RambleStatsSnapshot, today now: Date = Date(), timeZone: TimeZone = .current) {
@@ -175,9 +193,11 @@ public struct RambleNumbers: Sendable, Equatable {
         // How many days ago, and how much was said. A clock that was wrong for a
         // while leaves days that have not come yet: they wait.
         var said: [Int: Int] = [:]
+        var takes: [Int: Int] = [:]
         for entry in stats.dailyCounts {
             guard let day = RambleDay(key: entry.dayKey), day.serial <= last else { continue }
             said[last - day.serial, default: 0] += entry.wordCount
+            takes[last - day.serial, default: 0] += entry.takeCount
         }
         // Today may still come, so a row that ended yesterday is not broken.
         let start = said[0] == nil ? 1 : 0
@@ -188,6 +208,15 @@ public struct RambleNumbers: Sendable, Equatable {
         let first = said.keys.max() ?? 0
         let window = Self.windows.first { first < $0 } ?? 84
         days = (0..<window).map { said[window - 1 - $0] ?? 0 }
+
+        if let first = said.filter({ $0.value > 0 }).keys.max() {
+            let month = max(RambleDay(serial: last).firstOfMonth(ago: 11).serial, RambleDay(serial: last - first).firstOfMonth().serial)
+            year = (month...last).map {
+                YearDay(day: RambleDay(serial: $0).number, words: said[last - $0] ?? 0, takes: takes[last - $0] ?? 0)
+            }
+        } else {
+            year = []
+        }
     }
 
     /// The date of one of `days`.
