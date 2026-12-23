@@ -52,9 +52,13 @@ public enum MeetingTranscriptFormatter {
 
     /// Structured Markdown tailored for AI coding and writing agents.
     /// Includes recording metadata, optional on-device summary, and speaker-labeled transcript.
+    ///
+    /// - Parameter pictures: what the screen showed, by the ID of the utterance
+    ///   it belongs to. An agent on this computer opens them by their path.
     public static func agentMarkdown(
         metadata: MeetingRecordingMetadata,
         utterances: [MeetingUtterance],
+        pictures: [MeetingUtterance.ID: [RecordingPictures.Picture]] = [:],
         names: [MeetingChannel: String] = defaultNames
     ) -> String {
         let formatter = ISO8601DateFormatter()
@@ -107,6 +111,9 @@ public enum MeetingTranscriptFormatter {
         }
 
         lines += ["", "## Transcript"]
+        if !pictures.isEmpty {
+            lines += ["", "The pictures are files on this computer and show the screen while this was said. Look at them: \"this\" and \"here\" are on them, often where the pointer is."]
+        }
         if orderedUtterances.isEmpty {
             lines += ["", "_No transcript available._"]
         } else {
@@ -115,6 +122,8 @@ public enum MeetingTranscriptFormatter {
                     ? "**\(speakerDisplayName(for: utterance, channelNames: names, speakerNames: metadata.speakerNames))** · \(timestamp(utterance.start))"
                     : "**\(timestamp(utterance.start))**"
                 lines += ["", lineHeading, body(utterance)]
+                // The path in <> may hold spaces, as "Application Support" does.
+                lines += (pictures[utterance.id] ?? []).map { "![Screen at \(timestamp($0.time))](<\($0.path)>)" }
             }
         }
         return lines.joined(separator: "\n") + "\n"

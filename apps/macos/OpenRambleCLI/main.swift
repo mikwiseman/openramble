@@ -79,6 +79,9 @@ Usage: openramble meetings list [--json] [--limit N] [--completed-only]
 
 Reads local OpenRamble recordings directly from Application Support, completely offline.
 
+`get` of a screen recording also names pictures of the screen, one where it changed while
+somebody spoke. They lie in the recording's own folder and are deleted with it.
+
 `page` makes one HTML file with the words and the sound, which opens in any browser
 without the internet, and prints its path. It goes to Downloads under the recording's
 name, beside what is there already; --output puts it exactly where you say, in place
@@ -686,7 +689,25 @@ func speakTheLanguageOfTheApp() {
     L10n.shared.followTheMacUntilChosen(preferredLanguages: (chosen.map { [$0] } ?? []) + Locale.preferredLanguages)
 }
 
-func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
+/// What the screen showed, where the recording is one of the screen. The words
+/// go out without them when the film can't be read, and stderr says so.
+private func pictures(
+    of recording: MeetingRecordingMetadata, for utterances: [MeetingUtterance], in root: URL
+) async -> [MeetingUtterance.ID: [RecordingPictures.Picture]] {
+    let store = MeetingStore(root: root)
+    guard recording.captureKind == .screen, let film = store.videoURL(for: recording.id) else { return [:] }
+    do {
+        return try await FilmPictures.make(
+            from: film, for: utterances,
+            in: store.directory(for: recording.id).appending(path: FilmPictures.folderName, directoryHint: .isDirectory)
+        )
+    } catch {
+        FileHandle.standardError.write(Data("The film could not be read, so there are no pictures: \(error.localizedDescription)\n".utf8))
+        return [:]
+    }
+}
+
+func runMeetings(_ command: MeetingsCommand) async throws -> Int32 {
     if case .help = command {
         print(meetingsUsage)
         return 0
@@ -734,7 +755,9 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
         let utterances = loadLocalTranscript(for: target.id, from: root)
         switch format {
         case .markdown:
-            let md = MeetingTranscriptFormatter.agentMarkdown(metadata: target, utterances: utterances)
+            let md = MeetingTranscriptFormatter.agentMarkdown(
+                metadata: target, utterances: utterances, pictures: await pictures(of: target, for: utterances, in: root)
+            )
             try FileHandle.standardOutput.write(contentsOf: Data(md.utf8))
         case .txt:
             let txt = MeetingTranscriptFormatter.plainText(
@@ -1397,7 +1420,7 @@ do {
     }
     if rawArgs.first == "meetings" {
         let cmd = try parseMeetingsCommand(Array(rawArgs.dropFirst()))
-        let code = try runMeetings(cmd)
+        let code = try await runMeetings(cmd)
         exit(code)
     }
     if rawArgs.first == "dictionary" {

@@ -1,0 +1,75 @@
+# Temporary, for one branch: the tests of a change on the Macs that are free tonight.
+name: Try film pictures
+on:
+  push:
+    branches: [claude/project-thread-g8efai]
+    paths: ['apps/macos/**', 'Packages/**', '.github/workflows/try-film-pictures.yml']
+permissions:
+  contents: read
+concurrency:
+  group: try-film-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      - run: ./scripts/pinned-xcodegen.sh >/dev/null
+      - env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh
+      - name: How long a film takes
+        run: |
+          cat > apps/macos/OpenRambleTests/FilmPicturesTimeTests.swift <<'S'
+          import AVFoundation
+          import DictationCore
+          import XCTest
+          @MainActor final class FilmPicturesTimeTests: XCTestCase {
+              func testTwoMinutes() async throws {
+                  let folder = FileManager.default.temporaryDirectory.appending(path: "time-\(UUID())", directoryHint: .isDirectory)
+                  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                  let url = folder.appending(path: "film.mp4")
+                  let writer = try ScreenMovieWriter(url: url, width: 2560, height: 1440)
+                  var made: CVPixelBuffer?
+                  CVPixelBufferCreate(kCFAllocatorDefault, 2560, 1440, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]] as CFDictionary, &made)
+                  let frame = made!
+                  let second = [Float](repeating: 0.1, count: 16_000)
+                  for index in 0..<60 {
+                      for part in 0..<10 {
+                          CVPixelBufferLockBaseAddress(frame, [])
+                          let base = CVPixelBufferGetBaseAddress(frame)!, bytes = CVPixelBufferGetBytesPerRow(frame)
+                          for row in 0..<1440 { memset(base + row * bytes, Int32((row / 40 + index / 5 * 7 + (row < 200 ? part : 0)) % 24 * 10), 2560 * 4) }
+                          CVPixelBufferUnlockBaseAddress(frame, [])
+                          while !writer.appendVideo(frame, at: CMTime(value: CMTimeValue(index * 10 + part), timescale: 10)) { try await Task.sleep(for: .milliseconds(5)) }
+                      }
+                      XCTAssertTrue(writer.appendAudio(microphone: second, system: [], startFrame: index * 16_000))
+                  }
+                  try await writer.finish()
+                  let said = (0..<12).map { MeetingUtterance(channel: .microphone, start: Double($0 * 5), end: Double($0 * 5 + 4), text: "x") }
+                  let start = ContinuousClock.now
+                  let pictures = try await FilmPictures.make(from: url, for: said, in: folder.appending(path: "Pictures"))
+                  print("TIME one minute, 600 frames of 2560 x 1440: \(start.duration(to: .now)), \(pictures.values.flatMap { $0 }.count) pictures")
+              }
+          }
+          S
+      - name: Tests
+        run: |
+          cd apps/macos
+          "$(../../scripts/pinned-xcodegen.sh)" generate
+          set -o pipefail
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=x86_64' \
+            CODE_SIGNING_ALLOWED=NO -only-testing:OpenRambleTests/FilmPicturesTests -only-testing:OpenRambleTests/FilmPicturesTimeTests \
+            -only-testing:OpenRambleTests/RecordingPageTests -only-testing:OpenRambleTests/AppStateScreenRecordingTests test 2>&1 \
+            | grep -E "error|TIME|Test Case|Executed|BUILD|TEST|warning: " | tail -80
+      - name: The command line builds
+        run: |
+          cd apps/macos
+          xcodebuild -project OpenRamble.xcodeproj -target OpenRambleCLI -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tail -20
