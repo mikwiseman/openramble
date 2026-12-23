@@ -1,31 +1,47 @@
 # What Voice Lock costs, and what it still lets through
 
-Night of 23 December 2026. Voice 5.1, 8-bit file (2e016d73…), engine of the main branch at 8a060112, one guess at a time as on the Mac. No training, no rented machine, no sealed clip. The rule was written first: [RULE.md](RULE.md).
+Night of 23 to 24 December 2026. Voice 5.1, 8-bit file (2e016d73…), engine of the main branch at 8a060112, one guess at a time as on the Mac. No training, no rented machine, no sealed clip. Every rule was written before its numbers: [RULE.md](RULE.md).
 
 Numbers are wrong words of 100. "Empty" is a take with speech that comes back without a word.
 
 ## In short
 
-@@SHORT@@
+1. **More than half of the price in quiet Russian is a mistake of the test.** On the verdict set the lock took quiet Russian from 4.14 to 5.53, with 8 of 700 takes empty. In 4 of those 8 another person speaks than in the voice sample: one Common Voice account can hold several people. The lock was right to leave them out. Without such takes it is 4.18 to 4.75, and chance can explain the rest. On three other sets there was no price beyond chance.
+2. **Steering between two readings is closed for Voice 5.1.** It brings strangers back long before it repairs anything.
+3. **The real gap is a stranger who speaks alone.** On read sentences Voice 5.1 writes about one such take in six (244 of 1,460). In real meetings with headsets it writes five of six (696 of 830).
+4. **A rule against that, with no second reading and no training, comes close and is not a pass.** In real meetings with 60 people nobody here had used, it cuts the stranger takes written from 420 to 147 of 480 and holds back none of the 480 the owners say alone. But on the project's development split one take of 160, with a stranger over the owner, makes that row 0.31 worse where 0.3 was allowed. It goes to the judge of the night and not into the apps.
 
 ## 1. The price in quiet Russian
 
-On the sealed clips the lock took quiet Russian from 4.97 to 7.10, with 12 of 500 takes empty. Steering between a reading with the lock and one without it was meant to win that back. On open clips there is nothing to win back:
+| Quiet Russian, today's engine | Takes | People | Lock off | Lock on | Difference | Empty, off / on |
+|---|---|---|---|---|---|---|
+| Project's development split (texts saved on 21 December) | 160 | 107 | 6.14 | 6.08 | -0.06 | 0 / 0 |
+| Set A, for choosing | 400 | 159 | 4.22 | 4.04 | -0.17 (-0.59 to +0.22) | 0 / 0 |
+| Speech-MASSIVE, people 5.1 was never chosen on | 456 | 38 | 6.45 | 6.74 | +0.29 (-0.11 to +0.71) | 0 / 1 |
+| **Set B, read once for the verdict** | 700 | 164 | 4.14 | 5.53 | **+1.38 (+0.05 to +3.10)** | 0 / 8 |
+| Set B without the takes of another person | 695 | 164 | 4.18 | 4.75 | +0.56 (-0.14 to +1.58) | 0 / 4 |
+| *Sealed set, read on 19 December, for comparison* | *500* | | *4.97* | *7.10* | *+2.13* | */ 12* |
 
-| Quiet Russian, today's engine | Takes | People | Lock off | Lock on | Empty, off / on |
-|---|---|---|---|---|---|
-| Project's development split (texts saved on 21 December) | 160 | @@P_PEOPLE@@ | 6.14 | 6.08 | 0 / 0 |
-| Set A, Common Voice dev | @@A_N@@ | @@A_PEOPLE@@ | @@A_OFF@@ | @@A_ON@@ | @@A_EMPTY@@ |
-| Speech-MASSIVE, people 5.1 was never chosen on | 456 | 38 | 6.45 | 6.74 (+0.29, -0.11 to +0.71) | 0 / 1 |
-| Set B, read once for the verdict | @@B_N@@ | @@B_PEOPLE@@ | @@B_OFF@@ | @@B_ON@@ | @@B_EMPTY@@ |
+By the rule set B says "there is a price". The first two sets and set B's Russian come mostly from Common Voice's development part, whose people are in the split that chose Voice 5.1, so they flatter it. Speech-MASSIVE doesn't.
 
-The first two sets flatter Voice 5.1: all their Common Voice people are in the split that chose it. The third doesn't.
+### Another person under the same name
 
-## 2. Where the price most likely comes from
+`tools/same_person.py` asks two speaker models that have nothing to do with ours (CAM++ and ERes2Net from 3D-Speaker) whether take and voice sample are one person. The line is the likeness under which 1 of 200 takes with sure labels falls. "Another person" needs both models to say so.
 
-`build_benchmark.py` keeps two recordings of a person as the voice sample, but only one if the person has just two (`min(enroll_per_speaker, len(utts) - 1)`). The sealed Russian comes from Common Voice's test part, where most people have very few recordings. The apps want 12 seconds of voice before the lock works at all.
+| Quiet Russian | Takes | By another person | Empty with the lock on | Of them by another person |
+|---|---|---|---|---|
+| Development split | 160 | 0 | 0 | 0 |
+| Set A | 400 | 0 | 0 | 0 |
+| Speech-MASSIVE | 456 | 1 | 1 | 0 |
+| Set B | 700 | 5, from 3 accounts | 8 | 4 |
 
-The same 456 takes of the 38 new people, with one recording as the sample (2 to 8 seconds, middle 3.6):
+The line lies at a likeness of 0.43 and 0.46, from 963 takes; the middle of all is 0.77 and 0.83. By its making it also marks 1 of 200 right takes or fewer. Set B's four empty ones lie at 0.14 to 0.22 for the first model and 0.30 to 0.42 for the second.
+
+The pitch agrees: in three of set B's empty takes a voice around 195 Hz speaks while the sample lies at 121 Hz, in the fourth it is 119 against 185 Hz. This was looked at after set B was read, so it explains the result and doesn't replace it.
+
+### A poor voice sample costs the most
+
+The same 456 takes of the 38 people of Speech-MASSIVE, with one recording as the sample (2 to 8 seconds, middle 3.6) instead of 12 seconds and more:
 
 | Sample | Engine | Wrong | Empty |
 |---|---|---|---|
@@ -33,22 +49,90 @@ The same 456 takes of the 38 new people, with one recording as the sample (2 to 
 | 12 seconds or more | today | 6.74 | 1 |
 | one recording | today | 8.57 | 11 |
 | one recording | 19 December, when the 7.10 was read | 8.78 | 12 |
-| *sealed set, for comparison* | *19 December* | *4.97 to 7.10* | *12 of 500* |
 
-All 11 are one person, whose single recording of 2.3 seconds hardly resembles their other takes. With a proper sample the same person has one empty take. The likeness of a take to the sample decides:
+All 11 are one person, whose single recording of 2.3 seconds hardly resembles their other takes. What decides is the likeness of the take to the sample. On the two samples together: under 0.3, 11 of 15 takes are empty; from 0.3 to 0.4, 1 of 35; above that none of 862. On set B: under 0.3, 6 of 11; from 0.3 to 0.4, none of 14; from 0.4 to 0.5, 2 of 45 (one person); above that none of 630, and there the lock costs +0.07 (-0.27 to +0.37).
 
-| Likeness of the whole take | Takes, both samples | Empty |
+`build_benchmark.py` takes two recordings of a person as the sample, but only one from people who have just two (`min(enroll_per_speaker, len(utts) - 1)`). The apps ask for 12 seconds of voice before the lock works at all. The sealed Russian comes from Common Voice's test part, where most people have very few recordings. So both mistakes are likely there too, but nobody has looked: the sealed set could not be reached that night. That check would close the question: `same_person.py` on its quiet Russian, and the rows apart for samples under 12 seconds and from 12 seconds up.
+
+Since 20 December the engine tries an empty take again when the voice clearly is the owner's (`725eb5f2`). On 321 open takes the engine of the 19th left one empty that today's writes without a mistake.
+
+## 2. Steering between the two readings
+
+Tried on the first 140 clips of set A, on the letters' scores and on the encoder's output, nine constant forms. Half way between the readings strangers come back: over the owner from 25 to between 33 and 83 wrong words of 100, and alone 13 to 158 words a minute. At 0.85 it is the lock as it is. The paper behind the idea (arXiv 2609.30476) trained its model for both readings and got most of its gain from that.
+
+## 3. A stranger alone
+
+Nobody is there to compare with, and Voice 5.1 often writes the stranger down. Takes with words, lock on:
+
+| Only a stranger speaks | Takes | Written today | First form | Second form |
+|---|---|---|---|---|
+| Read sentences, Russian: set A | 200 | 35 | 16 | 34 |
+| Read sentences, English: set A | 200 | 27 | 16 | 26 |
+| Read sentences, Russian: Speech-MASSIVE | 240 | 77 | 51 | 76 |
+| Read sentences, Russian: set B | 250 | 37 | 20 | 35 |
+| Read sentences, English: set B | 250 | 28 | 9 | 22 |
+| Project's development split, Russian | 160 | 18 | not counted | 16 |
+| Project's development split, English | 160 | 22 | not counted | 18 |
+| **Real meetings with headsets, English: set C, 35 people** | 350 | **276** | 70 | 81 |
+| **Real meetings with headsets, English: set D, 60 other people** | 480 | **420** | 69 | 147 |
+
+The thread "Make Ramble know you in a day" saw the meetings first (144 of 160). Read sentences flatter the lock.
+
+## 4. The rule against it
+
+Hold a whole take back when the sound is clear and nothing in it resembles the owner. The likeness and the level are already there when the lock reads a take, and the third number costs about a millisecond. The model isn't asked twice.
+
+| | First form | Second form |
 |---|---|---|
-| under 0.3 | 14 | 11 |
-| 0.3 to 0.4 | @@L34@@ | @@L34E@@ |
-| 0.4 and more | @@L4@@ | 0 |
+| Likeness, mean of the three highest values | under 0.34 in the 1.6-second window | under 0.22 there *and* in the 0.64-second window |
+| Loud against soft, 95th minus 10th percentile | from 22 dB | from 18 dB |
+| 5 to 7.5 kHz against 300 to 3400 Hz | from -55 dB (not a phone-quality call) | the same |
+| Chosen on | sets A and Speech-MASSIVE | sets A, B, C and Speech-MASSIVE |
 
-This is a strong lead and not a proof. The sealed set could not be reached that night, so nobody has looked at how long its 12 samples are. That is the one check that would close it: wrong words and empties on the sealed set, apart for samples under 12 seconds and from 12 seconds up.
+**First form: failed on set B.** It held 18 of 2,010 owner takes (limit 1 in 200), 15 of them where a stranger talks over the owner. Those rows got 1.9 (Russian) and 1.3 (English) worse where 0.3 was allowed. Counted on set D afterwards, only to compare: it stops more strangers (420 to 69), holds 46 of 1,268 owner takes and makes the talk-over row 0.92 worse.
 
-The engine is a small part. Since 20 December it tries an empty take again when the voice clearly is the owner's (`725eb5f2`). On 321 open takes the engine of the 19th left one empty that today's writes without a mistake.
+**Second form: passed on set D, missed on the development split, so not a pass.** Both sets were counted once, after the form was fixed.
 
-## 3. Steering between the two readings
+| | Limit | Set D, 60 people | Development split |
+|---|---|---|---|
+| Stranger-only takes with words | a quarter fewer | 420 to 147 | 40 to 34 (shown only) |
+| Owner alone, held | at most 1 in 200 | 0 of 480 | 0 of 320 quiet takes |
+| A stranger over the owner | at most +0.3, bad end at most +1.0 | +0.20 (0 to +0.47) | Russian 0; **English +0.31** (0 to +0.99) |
+| One short reply between two pieces of a stranger | the same | -2.65 (-5.75 to -0.41) | not in it |
+| Café, pauses filled with others | the same | not in it | 0; Russian pauses +0.11 (0 to +0.33) |
 
-Tried on the first 140 clips of set A, on the letters' scores and on the encoder's output. Half way between the readings strangers come back: over the owner from 25 to between 33 and 83 wrong words of 100, and alone 13 to 158 words a minute. At 0.85 it is the lock as it is. The paper behind the idea (arXiv 2609.30476) trained its model for both readings, and got most of its gain from that. With no price to repair the idea is closed for Voice 5.1.
+The miss is one take of nine words. The limit was set beforehand and stays. The short replies look better than they are: the row improves because the stranger's words go, but 5 of 332 replies went with them.
 
-@@REST@@
+All sets together, choosing and testing: 1 of 4,716 owner takes held when nobody talks over the owner, 7 of 1,239 when somebody does, and 485 of 940 written stranger-only takes stopped, nearly all of them in real meetings.
+
+A held take is not typed. Its sound stays in History; on Windows and Linux its words too.
+
+## 5. The owner far away or on a call
+
+First form, set A's quiet takes changed on purpose (`tools/elsewhere.py`), 160 of each. Across a simulated room: none held. Phone-quality sound: 6 to 10 of 160 would be held by likeness and spread alone, more with a room on top, which is why the third condition is there. Real clips lie at -47 dB and above, phone-quality ones at -66 dB and below. In the real meetings of set C no clip was under the line. Real Bluetooth headsets were not tested.
+
+## 6. Time
+
+On this cloud computer, one thread, a take of about 8 seconds: 0.8 s for the likeness, 2.6 s for one reading. A second reading would have added those 2.6 s. The rule adds none.
+
+## 7. What was not checked
+
+- The sealed clips, so the reason for the published price stays a lead.
+- Beam search, which Windows, Linux and the server use. The rule looks only at the sound, so it holds the same takes there, but how many strangers are written may differ.
+- Takes longer than about 15 seconds that the apps read in pieces. The rule looks at whole takes only and leaves those alone.
+- Real meetings in Russian. All of them here are English, recorded with headsets twenty years ago.
+- A person at a real desk with the app.
+
+## How to run it
+
+```
+tools/build.sh OUT.so                           # the engine of this checkout as a reading library
+python tools/pools.py; python tools/sets.py …   # clips from open recordings, sets A and B
+python tools/meetings.py AMI_DIR sets/C         # real meetings; meetings_new.py makes set D
+python tools/read.py SET 4 0 H-Quiet-RU H-Quiet-RU,H-Quiet-EN
+python tools/rule.py SET --rule 0.34 22         # today's lock against the first form
+python tools/rule.py SET --rule 0.22 18 --both  # against the second
+python tools/same_person.py MODEL_DIR SET       # does the voice sample belong to the speaker?
+```
+
+Counts only are kept here. Clips, texts, voice samples and models stay out of the repository.

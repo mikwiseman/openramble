@@ -20,7 +20,7 @@ if __name__ == "__main__":
     J = [Judge(p) for p in sorted(Path(sys.argv[1]).glob("*.onnx"))]; S = {d: [c for c in load(d) if c.suite.startswith("H-Quiet")] for d in sys.argv[2:]}; every = [c for C in S.values() for c in C]
     def one(c): c.like = [float(j.voice(c.path) @ j.voice(c.voice)) for j in J]
     with ThreadPoolExecutor(3) as ex: list(ex.map(one, every))
-    sure = [c for c in every if not c.owner.startswith("cv-")]; line = [float(np.percentile([c.like[k] for c in sure], .5)) for k in range(len(J))]; print("sure labels", len(sure), "takes, line", np.round(line, 2), "middle", np.round(np.median([c.like for c in sure], 0), 2))
+    sure = [c for c in every if not c.owner.startswith("cv")]; line = [float(np.percentile([c.like[k] for c in sure], .5)) for k in range(len(J))]; print("sure labels", len(sure), "takes, line", np.round(line, 2), "middle", np.round(np.median([c.like for c in sure], 0), 2))
     for d, C in S.items():
         for g in ("H-Quiet-RU", "H-Quiet-EN"):
             K = [c for c in C if c.suite == g]
