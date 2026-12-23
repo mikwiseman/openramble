@@ -821,6 +821,34 @@ test("while a recording plays only its time and its reeds move", { skip }, async
   await page.context().close();
 });
 
+test("where a picture of the reeds takes long it gets fewer pixels, and the page keeps time to answer", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.evaluate(() => {
+    // A computer that paints a picture of the whole window in 40 ms.
+    window.pictures = [];
+    const { clearRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.clearRect = function (...box) {
+      clearRect.apply(this, box);
+      if (this.canvas.clientWidth < 400) return;
+      const began = performance.now();
+      const share = (this.canvas.width * this.canvas.height) / (this.canvas.clientWidth * this.canvas.clientHeight);
+      while (performance.now() - began < 40 * share);
+      window.pictures.push({ began, ended: performance.now(), sharp: this.canvas.width / this.canvas.clientWidth });
+    };
+  });
+  await page.focus("#take-record");
+  await page.keyboard.press("Enter");
+  await phase(page, "live");
+  await page.waitForFunction(() => window.pictures.at(-1)?.sharp < 0.6 && window.pictures.length > 24);
+  const pictures = await page.evaluate(() => window.pictures);
+  assert.ok(pictures.every(({ sharp }) => sharp >= 0.499), "never fewer than half the points");
+  assert.equal(pictures[0].sharp, 1, "one late picture is no reason");
+  assert.equal(pictures[4].sharp, 1, "nor are a few");
+  const crowded = pictures.slice(1).filter(({ began }, at) => began - pictures[at].ended < 0.9 * (pictures[at].ended - pictures[at].began));
+  assert.deepEqual(crowded, [], "as much time as a picture took is left to the page");
+  await page.context().close();
+});
+
 test("an hour of words stays where it is read while the list around it changes", { skip }, async () => {
   const page = await inHistory("hour=1&many=30");
   await page.click('#history [data-id="hour"] .meeting-head');
