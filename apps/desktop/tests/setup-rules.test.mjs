@@ -4,7 +4,7 @@
 //   node --test apps/desktop/tests/setup-rules.test.mjs
 
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as dictionary from "../ui/window/dictionary-rules.mjs";
 import * as voice from "../ui/window/voice-rules.mjs";
@@ -12,11 +12,6 @@ import * as welcome from "../ui/window/welcome-rules.mjs";
 
 const l10n = new URL("../src-tauri/l10n/", import.meta.url);
 const english = JSON.parse(readFileSync(new URL("en.json", l10n), "utf8"));
-try {
-  for (const file of readdirSync(new URL("new/", l10n)).filter((name) => name.endsWith(".json"))) Object.assign(english, JSON.parse(readFileSync(new URL(`new/${file}`, l10n), "utf8")));
-} catch {
-  // the new words are in the tables already
-}
 
 test("every sentence these pages name is in the tables", () => {
   const ids = new Set();

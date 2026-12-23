@@ -85,7 +85,7 @@
 // was copied last.
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,13 +104,6 @@ const tables = Object.fromEntries(
     .filter((name) => name.endsWith(".json") && name !== "notes.json")
     .map((name) => [name.slice(0, -5), JSON.parse(readFileSync(join(tauri, "l10n", name), "utf8"))]),
 );
-// Words that are written and wait to be translated into all the tables.
-const fresh = join(tauri, "l10n/new");
-if (existsSync(fresh)) {
-  for (const name of readdirSync(fresh)) {
-    for (const [id, { en }] of Object.entries(JSON.parse(readFileSync(join(fresh, name), "utf8")))) tables.en[id] ??= en;
-  }
-}
 const speechManifest = JSON.parse(readFileSync(join(tauri, "model-manifest.json"), "utf8"));
 const speakerManifest = JSON.parse(readFileSync(join(tauri, "speaker-model-manifest.json"), "utf8"));
 const manifestTotalBytes =

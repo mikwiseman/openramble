@@ -7,7 +7,7 @@
 // and in ui/window/ is read.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -236,10 +236,8 @@ const rust = text(all("../src-tauri/src/", /\.rs$/));
 /** The shared core has no sentences, but some ids end in a word of its own, as `devices.${problem}` does. */
 const core = text(readdirSync(new URL("../../../core/", import.meta.url)).filter((name) => name.startsWith("ramble-")).flatMap((name) => all(`../../../core/${name}/src/`, /\.rs$/)));
 
-/** Words that are written and wait to be put into all the tables. The window needs them there: until then it says ids. */
-const waiting = Object.assign({}, ...(existsSync(new URL("../src-tauri/l10n/new/", import.meta.url)) ? all("../src-tauri/l10n/new/", /\.json$/) : []).map((file) => JSON.parse(file.text)));
 const isIn = (table, id) => id in table || `${id}#other` in table;
-const groups = [...new Set(Object.keys({ ...english, ...waiting }).filter((id) => id.includes(".")).map((id) => id.split(".")[0]))];
+const groups = [...new Set(Object.keys(english).filter((id) => id.includes(".")).map((id) => id.split(".")[0]))];
 
 test("every string the window names is in the table", () => {
   const named = new Map(); // the id, and a file that names it
@@ -255,7 +253,7 @@ test("every string the window names is in the table", () => {
   }
   assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the window`);
   const holes = [...named].filter(([id]) => !isIn(english, id));
-  assert.deepEqual(holes.map(([id, name]) => `${id} (${name}${isIn(waiting, id) ? ", waits in l10n/new" : ""})`), []);
+  assert.deepEqual(holes.map(([id, name]) => `${id} (${name})`), []);
 });
 
 /** Names that are the same in every language: the app and its address, a file, and what stands on a key. */
@@ -287,7 +285,7 @@ test("the code has no words of its own", () => {
     };
     const string = String.raw`(?:"((?:[^"\\\n]|\\.)*)"|\x60((?:[^\x60\\]|\\.)*)\x60)`;
     // Where something is written for a person to read or to hear, only an id may stand.
-    const isId = (said) => isIn({ ...english, ...waiting }, said) || said.includes("say.");
+    const isId = (said) => isIn(english, said) || said.includes("say.");
     words(new RegExp(String.raw`(?:\b(?:label|title|text|lead|hint|yes|placeholder|alt|textContent|ariaLabel)|"aria-(?:label|description|valuetext|roledescription)")\s*[:=]\s*${string}`, "g"), isId);
     words(new RegExp(String.raw`"aria-(?:label|description|valuetext|roledescription)",\s*${string}`, "g"), isId);
     // What `make` puts into an element, behind its name and its attributes.
@@ -324,7 +322,7 @@ test("every string in the table is used by the window, the app's own side or the
   const builds = built(sources);
   /** The part of an id that comes from a value has a name somewhere too: "30d", `rightControl:`, `NothingToInsert`. */
   const isNamed = (part) => new RegExp(`(?<![A-Za-z0-9])${part.replaceAll(".", "\\.")}(?![A-Za-z0-9])`, "i").test(sources + core);
-  const unused = Object.keys({ ...english, ...waiting }).filter((id) => {
+  const unused = Object.keys(english).filter((id) => {
     // A counted string is named without the form its number asks for.
     const whole = id.split("#")[0];
     if (sources.includes(`"${whole}"`) || inBrowser.has(id)) return false;

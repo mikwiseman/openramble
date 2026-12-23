@@ -1,7 +1,7 @@
 // What the page of a dictation shows and when, and where a voice is in its line.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { words as wordsFor } from "../ui/l10n.mjs";
 import { momentOfWord } from "../ui/moments.mjs";
@@ -11,10 +11,7 @@ import {
 } from "../ui/window/said-rules.mjs";
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../src-tauri/l10n/${name}`, import.meta.url), "utf8"));
-// Words that wait to be put into the tables, while there are any.
-const waits = existsSync(new URL("../src-tauri/l10n/new/dictation.json", import.meta.url)) ? read("new/dictation.json") : {};
-const fresh = Object.fromEntries(Object.entries(waits).map(([id, { en }]) => [id, en]));
-const say = wordsFor({ strings: { ...fresh, ...read("en.json") }, language: "en", locale: "en-US", direction: "ltr", languages: [] });
+const say = wordsFor({ strings: read("en.json"), language: "en", locale: "en-US", direction: "ltr", languages: [] });
 const row = (more) => ({ id: "a", at: 0, text: "Call Maya.", seconds: 3, continueUntil: 0, voiceLockSuppressed: false, ...more });
 /** The space that some versions of Intl put before AM is a narrow one. */
 const plain = (text) => text.replace(/\s/gu, " ");
