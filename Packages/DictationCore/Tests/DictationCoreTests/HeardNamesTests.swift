@@ -43,6 +43,28 @@ final class HeardNamesTests: XCTestCase {
         XCTAssertEqual(spell(["Marina", "Anton"], "Марина и Антон спорят."), "Марина и Антон спорят.")
     }
 
+    func testABrandBecomesTheNameThatWasTaught() {
+        let names = ["Yandex", "Samsung", "Avito", "Ozon", "Uber", "iPhone", "Wildberries"]
+        for (text, expected) in [
+            ("Яндекс не открывается.", "Yandex не открывается."),
+            ("Оплати в яндексе и на авито.", "Оплати в Yandex и на Avito."),
+            ("Озон привёз самсунг.", "Ozon привёз Samsung."),
+            ("Закажи на озоне или в убере.", "Закажи на Ozon или в Uber."),
+            ("Мой айфон видит вайлдберриз.", "Мой iPhone видит Wildberries."),
+        ] { XCTAssertEqual(spell(names, text), expected) }
+    }
+
+    func testABrandNobodyTaughtStays() {
+        let text = "Яндекс и озон привезли айфон."
+        XCTAssertEqual(spell(["Bitrise", "Framer"], text), text)
+    }
+
+    func testAWordBesideABrandStays() {
+        let names = ["Uber", "Chrome", "Codex", "Familia", "Ozon", "UKassa", "Rust"]
+        let text = "Убери это, кроме кодекса. Фамилия в указе, рост в зоне."
+        XCTAssertEqual(spell(names, text), text)
+    }
+
     func testAnUnknownWordThatSoundsDifferentStays() {
         let text = "Гранада, петергоф и ковалевской."
         XCTAssertEqual(spell(["Granola", "Peterson", "Kowalski"], text), text)

@@ -8,6 +8,16 @@ struct ListPart: Identifiable, Equatable {
         case day(Date)
         /// What comes close to a search, the closest first.
         case similar
+
+        var title: String {
+            switch self {
+            case .pinned: L10n.tr("Pinned")
+            case .today: L10n.tr("Today")
+            case .yesterday: L10n.tr("Yesterday")
+            case let .day(day): ListPart.name(of: day)
+            case .similar: L10n.tr("Similar")
+            }
+        }
     }
 
     let kind: Kind
@@ -15,15 +25,7 @@ struct ListPart: Identifiable, Equatable {
 
     var id: Kind { kind }
 
-    var title: String {
-        switch kind {
-        case .pinned: L10n.tr("Pinned")
-        case .today: L10n.tr("Today")
-        case .yesterday: L10n.tr("Yesterday")
-        case let .day(day): Self.name(of: day)
-        case .similar: L10n.tr("Similar")
-        }
-    }
+    var title: String { kind.title }
 
     /// "Monday, 21 December", and the year where it is another one.
     static func name(of day: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
@@ -31,6 +33,33 @@ struct ListPart: Identifiable, Equatable {
         let style = Date.FormatStyle.dateTime.day().month(.wide)
         let whole = isThisYear ? style.weekday(.wide) : style.year()
         return day.formatted(whole.locale(L10n.shared.language.locale))
+    }
+}
+
+/// One row of the list: the name of a part, or something that was said.
+///
+/// The names are rows among the others and not headers of sections. Before
+/// macOS 27 the table opens each section by itself, and each one costs more the
+/// longer the list is: with a year of days the window came after seconds.
+enum ListLine: Identifiable, Equatable {
+    case heading(ListPart.Kind)
+    case item(LibraryItem)
+
+    enum ID: Hashable {
+        case heading(ListPart.Kind)
+        case item(UUID)
+    }
+
+    var id: ID {
+        switch self {
+        case let .heading(kind): .heading(kind)
+        case let .item(item): .item(item.id)
+        }
+    }
+
+    /// What is said, or `nil` for a heading.
+    var item: LibraryItem? {
+        if case let .item(item) = self { item } else { nil }
     }
 }
 
@@ -45,6 +74,8 @@ struct ListContents: Equatable {
     var isEmpty: Bool { parts.isEmpty }
     /// From the first row to the last.
     var order: [UUID] { parts.flatMap { $0.items.map(\.id) } }
+    /// The same with the names of the parts, as the rows stand.
+    var lines: [ListLine] { parts.flatMap { [.heading($0.kind)] + $0.items.map(ListLine.item) } }
 }
 
 /// The rules of the list.
@@ -154,6 +185,20 @@ enum ListIndex {
     /// and neither is a wish to leave.
     static func page(choosing ids: Set<UUID>, from page: WindowPage) -> WindowPage? {
         ids.isEmpty || ids == page.chosen ? nil : .said(ids)
+    }
+
+    /// What a plain click on a row asks for beside opening it. The list says
+    /// nothing of a second click, nor of one on the row that is open already.
+    enum Click: Equatable {
+        case name
+        case putTheListAway
+    }
+
+    static func click(_ count: Int, on row: UUID, from page: WindowPage, isOverThePage: Bool) -> Click? {
+        // There the first click takes the list away, and a second one has no
+        // row to fall on.
+        if isOverThePage { return row == page.open ? .putTheListAway : nil }
+        return count == 2 ? .name : nil
     }
 
     /// Which of these the library holds no more.

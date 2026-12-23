@@ -110,6 +110,27 @@ final class WaveFileMergerTests: XCTestCase {
         XCTAssertEqual(Array(read[24_000..<36_000]), partSamples.map(WaveFileWriter.heard))
     }
 
+    /// A dictation continued a day later is packed by then. Its samples go
+    /// into the joined sound as they were, not through a decoder's floats.
+    func testAppendingOntoAPackedDictationKeepsEverySample() throws {
+        let baseURL = folder.appending(path: "base.wav")
+        let packedURL = folder.appending(path: "base.flac")
+        let partURL = folder.appending(path: "part.wav")
+        for (url, seconds) in [(baseURL, 1.0), (partURL, 0.75)] {
+            let writer = try WaveFileWriter(url: url)
+            try writer.append(speech(seconds: seconds).map(WaveFileWriter.stored))
+            writer.close()
+        }
+        try SoundPacking.pack(baseURL, to: packedURL)
+
+        let plain = folder.appending(path: "plain.wav"), merged = folder.appending(path: "merged.wav")
+        let expected = try WaveFileMerger.append(baseURL: baseURL, segmentURL: partURL, to: plain)
+        let result = try WaveFileMerger.append(baseURL: packedURL, segmentURL: partURL, to: merged)
+
+        XCTAssertEqual(result.segmentOffset, expected.segmentOffset)
+        XCTAssertEqual(try Data(contentsOf: merged), try Data(contentsOf: plain))
+    }
+
     func testAppendingOntoAnImportedM4ADecodesAndMergesCleanly() throws {
         let m4aURL = folder.appending(path: "imported.m4a")
         let partURL = folder.appending(path: "part.wav")

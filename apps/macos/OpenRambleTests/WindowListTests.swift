@@ -53,6 +53,14 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(list.parts.prefix(3).map(\.title), ["Pinned", "Today", "Yesterday"])
     }
 
+    func testTheNamesOfThePartsStandAmongTheRows() {
+        let calm = said("calm", date(9, 9)), tea = said("tea", date(9, 8)), kept = said("kept", date(7, 12), isKept: true)
+        let lines = contents([calm, tea, kept]).lines
+        XCTAssertEqual(lines.map(\.id), [.heading(.pinned), .item(kept.id), .heading(.today), .item(calm.id), .item(tea.id)])
+        XCTAssertEqual(lines.map(\.item?.id), [nil, kept.id, nil, calm.id, tea.id])
+        XCTAssertEqual(contents([]).lines, [])
+    }
+
     func testAnotherYearIsSaid() {
         let day = date(6, 0)
         XCTAssertFalse(ListPart.name(of: day, now: now, calendar: calendar).contains("2026"))
@@ -118,6 +126,19 @@ final class WindowListTests: XCTestCase {
         XCTAssertNil(ListIndex.page(choosing: [one], from: .said([one])))
         XCTAssertEqual(ListIndex.page(choosing: [one, two], from: .said([one])), .said([one, two]))
         XCTAssertEqual(ListIndex.page(choosing: [one], from: .settings), .said([one]))
+    }
+
+    /// The list says nothing of these two, so they are heard beside it.
+    func testASecondClickNamesAndAClickOnTheOpenRowPutsTheListAway() {
+        let one = UUID(), two = UUID()
+        XCTAssertNil(ListIndex.click(1, on: one, from: .said([one]), isOverThePage: false))
+        XCTAssertEqual(ListIndex.click(2, on: one, from: .said([one]), isOverThePage: false), .name)
+        XCTAssertNil(ListIndex.click(3, on: one, from: .said([one]), isOverThePage: false))
+
+        XCTAssertEqual(ListIndex.click(1, on: one, from: .said([one]), isOverThePage: true), .putTheListAway)
+        XCTAssertNil(ListIndex.click(1, on: two, from: .said([one]), isOverThePage: true), "the choice does it")
+        XCTAssertNil(ListIndex.click(1, on: one, from: .said([one, two]), isOverThePage: true))
+        XCTAssertNil(ListIndex.click(1, on: one, from: .home, isOverThePage: true))
     }
 
     func testTheRunningRecordingIsNotGone() {

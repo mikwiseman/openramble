@@ -33,6 +33,8 @@ struct Case: Codable {
         var appCategory: String?
         var recentTerms: [String]?
         var useBuiltInPack: Bool?
+        var leavesYoOut: Bool?
+        var writesYouLarge: Bool?
     }
 }
 
@@ -83,7 +85,9 @@ let fixtures: [Fixture] = cases.map { testCase in
             fieldTerms: ctx.fieldTerms ?? [],
             appCategory: ctx.appCategory.flatMap(ContextAppCategory.init(rawValue:)) ?? .general,
             recentTerms: ctx.recentTerms ?? [],
-            useBuiltInPack: ctx.useBuiltInPack ?? false
+            useBuiltInPack: ctx.useBuiltInPack ?? false,
+            leavesYoOut: ctx.leavesYoOut ?? false,
+            writesYouLarge: ctx.writesYouLarge ?? false
         )
     } else {
         dictationContext = .empty

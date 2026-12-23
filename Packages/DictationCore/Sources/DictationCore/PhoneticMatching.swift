@@ -281,16 +281,24 @@ enum PhoneticMatching {
 
         let head = parts.dropLast().joined()
         guard let tail = parts.last else { return nil }
+        // Doubled letters are one in a key, so "с Сергеем" has the key of
+        // "Сергеем". A first word that adds nothing to the key is a word of its
+        // own and stays.
+        func firstIsItsOwn(_ last: String) -> Bool {
+            parts.count > 1
+                && PhoneticKey.of(parts.dropFirst().dropLast().joined() + last) == PhoneticKey.of(head + last)
+        }
 
         let whole = head + tail
         if whole.count >= minimumLetters, let written = index.exact[PhoneticKey.of(whole)] {
-            return written
+            return firstIsItsOwn(tail) ? nil : written
         }
 
         for stem in stems(of: tail) {
             let candidate = head + stem.letters
             guard candidate.count >= minimumLetters else { continue }
             if let written = index.inflected[PhoneticKey.of(candidate)] {
+                guard !firstIsItsOwn(stem.letters) else { return nil }
                 // A Russian spelling keeps the case it was said in, exactly as
                 // in the exact pass; a Latin one still loses the ending.
                 guard let declining = DictionaryReplacements.decliningStem(

@@ -546,6 +546,7 @@ final class DictationControllerTests: XCTestCase {
             recordingPreserveDeadline: .milliseconds(50)
         )
         controller.onNotice = { notices.append($0) }
+        controller.historyEndsWithApp = { false }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
@@ -556,7 +557,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.contains("Recovered Recordings") })
+        XCTAssertTrue(notices.contains { $0.message.hasSuffix("you find it in your list.") }, "\(notices)")
 
         // Let the deliberately cancellation-deaf fake finish so the test does
         // not leave an unstructured waiter behind.
@@ -586,6 +587,7 @@ final class DictationControllerTests: XCTestCase {
             recordingRecovery: RecordingRecoveryStore(directory: recoveryDirectory)
         )
         controller.onNotice = { notices.append($0) }
+        controller.historyEndsWithApp = { false }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
@@ -595,6 +597,8 @@ final class DictationControllerTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(2))
         }
 
+        let said = try XCTUnwrap(notices.last?.message)
+        XCTAssertTrue(said.hasSuffix(" Its sound is in your list, where you can transcribe it again."), said)
         let recoveryURL = try XCTUnwrap(notices.last?.recoveryAudio)
         XCTAssertEqual(try Data(contentsOf: recoveryURL), Data("complete".utf8))
         // Raw cleanup is deliberately non-gating: its durable delete intent

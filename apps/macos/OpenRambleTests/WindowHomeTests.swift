@@ -176,6 +176,22 @@ final class WindowHomeTests: XCTestCase {
         }
     }
 
+    /// A long name of a microphone breaks the sentence once more, and under it
+    /// the card stood right on the numbers.
+    func testTheDaysMakeRoomForTheWordsAsTallAsTheyAre() {
+        for hasCard in [false, true] {
+            for sheet in stride(from: CGFloat(640), to: 1_400, by: 7) {
+                for words in stride(from: CGFloat(180), through: 424, by: 13.5) {
+                    let days = HomeLayout.days(in: sheet, hasCard: hasCard, words: words)
+                    XCTAssertGreaterThanOrEqual(days, 120)
+                    if days > 120 { XCTAssertLessThan(HomeLayout.foot(days: days) + words, sheet - 1) }
+                }
+            }
+        }
+        // The window in which it was seen, on macOS 26 with fixed scroll bars.
+        XCTAssertLessThan(HomeLayout.foot(days: HomeLayout.days(in: 661, hasCard: true, words: 424)) + 424, 661)
+    }
+
     /// Without the list the Record button lies on the foot of the page.
     func testTheNumbersStandClearOfTheRecordButton() {
         let lift = WindowShape(width: 700, isListHidden: true).lift

@@ -741,3 +741,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nieko neatpažinta. Įrašas liks tik tol, kol išeisite iš Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nieko neatpažinta. Įrašą rasite programoje Ramble.";
 "General" = "Bendra";
+" Its sound is in your list, where you can transcribe it again." = " Garsas yra sąraše, ten galite jį transkribuoti iš naujo.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Jūsų garsas išsaugotas. Kitą kartą atidarę Ramble, rasite jį sąraše.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Diktavimas nepavyko. Jūsų garsas išsaugotas. Kitą kartą atidarę Ramble, rasite jį sąraše.";

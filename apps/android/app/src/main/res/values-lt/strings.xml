@@ -106,6 +106,8 @@
     <string name="settings_clear_all">Ištrinti viską</string>
     <string name="settings_clear_title">Ištrinti visus diktavimus?</string>
     <string name="settings_clear_body">Visi diktavimai ir jų garsas bus ištrinti visam laikui.</string>
+    <string name="settings_clear_older_title">Ištrinti senesnius diktavimus?</string>
+    <string name="settings_clear_older_body">To nebus galima atšaukti.</string>
     <string name="settings_remove_model_title">Ištrinti kalbos modelį?</string>
     <string name="settings_remove_model_body">Atlaisvins %1$d MB. Bet kada galėsite jį atsisiųsti vėl.</string>
     <string name="settings_section_language">Programos kalba</string>
