@@ -417,6 +417,7 @@ final class Dictation {
     private var takeDeviceUIDs: [Take.ID: String] = [:]
     /// iOS started the app before the iPhone was first unlocked.
     private var startedLocked = false
+    @ObservationIgnored private var lookedForExpired = false
     private var readsAgain = false
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
@@ -900,7 +901,10 @@ final class Dictation {
             if isModelOpen { Task { await writeUnfinished() } }
         }
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
-        guard active, phase == .idle, writing.isEmpty else { return }
+        // The scene and the app both say that the person is back.
+        if !active { lookedForExpired = false }
+        guard active, !lookedForExpired, phase == .idle, writing.isEmpty else { return }
+        lookedForExpired = true
         if keepDictations != .never { return applyRetention() }
         delete(Set(store.takes.filter { $0.countsFrom != nil && !$0.lacksWords && isOver($0) }.map(\.id)))
     }
