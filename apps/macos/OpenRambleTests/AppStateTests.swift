@@ -1665,6 +1665,29 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.windowNames, [])
     }
 
+    /// The model writes a foreign name in the letters of the sentence.
+    func testANameOfTheWindowIsFoundInAnotherAlphabetAndInAnotherCase() async throws {
+        try installModelMarker()
+        harness.transcription.text = "открой зендеск и передай чубарову привет"
+        harness.windowNames.names = ["Zendesk", "Чубаров"]
+        let state = makeState()
+        state.useWindowNames = true
+        await state.refreshModelState()
+
+        monitor.onPress?()
+        for _ in 0..<80 where state.windowNames.isEmpty {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        monitor.onRelease?()
+        for _ in 0..<200 where state.lastDictation == nil {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertEqual(state.lastDictation?.insertedText.trimmingCharacters(in: .whitespaces), "Открой Zendesk и передай Чубарову привет")
+    }
+
     /// One complete dictation: pressed, waited for recording, released, waited for insertion.
     private func dictateOnce(_ state: AppState) async throws {
         monitor.onPress?()

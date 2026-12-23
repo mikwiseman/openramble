@@ -8285,9 +8285,10 @@ public final class AppState {
         // remains the specification the conformance fixtures record, and
         // `SharedCorePipelineTests` compares the two on every case in that
         // corpus.
+        let taught = replacements + namesOfTheWindow
         let corePipeline = TrailingSpacePipeline(
             wrapped: SharedCorePipeline(
-                replacements: StarterDictionary.missing(from: replacements) + replacements,
+                replacements: StarterDictionary.missing(from: taught) + taught,
                 snippets: snippets,
                 allowPressReturnCommand: category == .terminal,
                 spokenCorrections: spokenCorrections,
@@ -8310,6 +8311,16 @@ public final class AppState {
             formatShellIdioms: !RetiredSwitch.formatSpokenShellIdioms.isOff(in: defaults),
             sendItPolicy: sendItPolicy
         )
+    }
+
+    /// For this take a name in the window counts as a taught one. Measured on
+    /// Russian calls: 191 of 256 names right this way, 176 as a hint alone,
+    /// because a taught name is also found in another alphabet ("зендеск")
+    /// and with a case ending ("чубарову").
+    private var namesOfTheWindow: [DictionaryReplacement] {
+        let taught = Set(replacements.map { $0.spoken.lowercased() })
+        return windowNames.filter { !taught.contains($0.lowercased()) }
+            .map { DictionaryReplacement(spoken: $0, written: $0) }
     }
 
     // MARK: - Dictionary

@@ -5,10 +5,13 @@ import Foundation
 /// Order of precedence:
 /// 1. Explicit personal WordBook entries (`userDictionary`)
 /// 2. Active local repository/project context (`repoContext`)
-/// 3. Active text-field cursor context (`fieldContext`)
+/// 3. The window in front (`fieldContext`)
 /// 4. Recent session terms (`recentTerms`)
 public enum DynamicVocabularyPriority {
-    public static let defaultMaxTerms = 120
+    /// Room for a project (80) and a window (100) beside the person's own
+    /// words. Measured on English calls and read sentences with 364 names: 258
+    /// right with 100 on the list, 254 with 300, and no slower.
+    public static let defaultMaxTerms = 300
 
     public static func merge(
         userDictionary: [String],

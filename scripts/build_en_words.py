@@ -26,11 +26,11 @@ PROBES = 7
 
 # Words of today's windows that SCOWL leaves out or puts among the rare ones.
 OF_WINDOWS = """
-    analytics app apps async autocomplete backend backlog bool backlink blog blogs boolean bot bots branding
+    analytics app attendee attendees auntie apps async autocomplete backend backlog bool backlink blog blogs boolean bot bots branding
     changelog chatbot checkbox checkboxes checklist checklists clickable codebase config configs dataset
     datasets deliverable deliverables deploy deployed deploys deployment dev devs diff diffs dropdown ebook
     ecommerce emoji emojis enum env faq favorites favourites feed feedback feeds filename finalized frontend
-    fullscreen gif gifs github hashtag hashtags homepage hotfix html huddle huddles inbox int iframe intro intros jpeg json
+    fullscreen gif gifs github handover handovers hashtag hashtags homepage hotfix html huddle huddles inbox int iframe intro intros jpeg json
     keynote laptop laptops lifecycle lint localhost login logins logout logs lookup markdown metadata middleware
     minimap mockup mockups multiplayer newsletter newsletters npm offline offsite online onboarding onsite
     outage outages paywall pdf permalink placeholder placeholders plugin plugins podcast podcasts popup popups
