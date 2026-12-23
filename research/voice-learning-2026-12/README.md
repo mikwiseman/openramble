@@ -138,6 +138,45 @@ on the held-back speech beside 5.1's. Nothing about it is a condition.
 **Also watched, and not part of the rule:** Voice Lock with the versions of A on 2,000 public clips: words of strangers let through, and clips of the
 owner left empty, against 5.1 read by the same code.
 
+## What came out, 23 December 2026
+
+Change in wrong words against Voice 5.1, letters as one word, nine people together with the range for other people like them. 5.1 itself has 7.8 wrong of 100 words: 6.3 for the English
+speakers, 10.4 for the Russian ones. "Useful" is the rule from above: 8% fewer, at least 7 of 10 better, nobody more than 2% worse.
+
+| Version | All nine | Better | English, 5 | Russian, 4 | Useful |
+|---|---|---|---|---|---|
+| The big teachers themselves (Cohere Transcribe 2, GigaAM v4) | -14.0% [-22.7, -4.4] | 8 | -23.9% | -4.3% | |
+| TheWhisper turbo itself, full size | -11.2% [-18.6, -3.6] | 8 | -14.4% | -8.0% | |
+| all-40, their text, three seeds | -5.4% [-11.9, +1.3] | 8 | -10.9% | +0.1% | no |
+| all-20, one seed | -5.8% [-11.2, -0.3] | 8 | -10.7% | -0.9% | no |
+| stage-20, TheWhisper's text on the same pieces | -5.2% [-10.2, -0.5] | 7 | -7.4% | -2.9% | no |
+| way-own, everything 5.1 wrote | -1.2% [-4.8, +2.0] | 6 | -2.9% | +0.4% | no |
+| way-sure, only what it is sure of | -1.4% [-3.6, +0.7] | 7 | -1.8% | -1.1% | no |
+| way-cafe, quiet teaches loud | +2.0% [-3.2, +6.2] | 5 | +1.4% | +2.6% | no |
+| human-40, the text people wrote | -4.8% [-11.3, +1.7] | 8 | -10.4% | +0.7% | no |
+| same-40, the teachers' text on the same pieces | -5.0% [-10.9, +1.2] | 7 | -10.1% | +0.1% | no |
+| **human-10** | +0.1% [-6.5, +6.9] | 7 | -4.2% | +4.4% | **no** |
+| human-5 | +2.6% [-4.8, +10.2] | 4 | -4.9% | +10.0% | no |
+| worst-5, the pieces people would correct | +125% | 5 | -5.8% | +255% | no |
+
+**Corrections are not worth building in as lessons.** *human-10* fails both conditions: no fewer wrong words, and 73 in place of 75 mistakes in the names and rare words that stood in its
+own ten minutes (-3%, the bar was -25%). A second program that leaves out abbreviations says the same (+0.4%). Text that is surely right teaches no more than a good teacher's text on the
+same minutes. *worst-5* and *same-10* broke: with each of them one held-back clip of a Russian speaker ran on to 1,400 words and more in place of 30, with *worst-5* a second one to 872.
+Few or odd lessons are a danger and not only useless. One seed each, so the small differences between rows mean nothing.
+
+**A small teacher teaches about as well as the big ones** (*stage-20* beside *all-20*). TheWhisper ran at full size here, 3.2 GB; the 8-bit copies of about 0.9 GB are untested.
+
+**The Russian numbers are weaker than they look.** The English text was written by transcribers, the Russian one is captions, which leave words out. `score.py --two` counts only the wrong
+words that TheWhisper does not write either. Counted so, *all-40* has 22% fewer [-29, -16], all nine better, *all-20* 21% fewer, *human-10* 4% fewer [-14, +8], *way-own* 7% and *way-sure* 6% fewer.
+This count was made up **after** the results had been read, and a taught version may only have come closer to the habits both big models share. So it decides nothing. It says what to do before
+the next measurement: Russian speech with text that somebody checked by ear. For corrections and for the ways without a teacher the answer is the same in both counts.
+
+**What these people are not.** They speak freely, but not to a dictation app, and 5.1 already hears them well. The one person whose own dictations were tested had 17.1 wrong of 100
+words and got 16% fewer. Whether others who ramble gain as much needs their own dictations.
+
+Voice Lock, 2,000 public clips, with the taught version of each speaker: strangers' words let through 492 to 541 (5.1: 536), the owner's clips left empty 49 to 54 of 1,600 (5.1: 47). The rented
+machine cost $1.96.
+
 ## Files
 
 - `cut.py`: recordings to pieces, and the teachers' texts to lessons
