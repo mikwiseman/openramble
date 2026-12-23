@@ -641,7 +641,7 @@ private struct CoveredHistoryRow: View {
     let take: Take
     let isCovered: Bool
     let featured: Bool
-    /// What its line is measured from. Without it there is none.
+    /// What its line is measured from.
     let sound: URL?
     let newestLine: NewestLine
     @Environment(Dictation.self) private var dictation
@@ -654,11 +654,7 @@ private struct CoveredHistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let sound {
-                HistoryLine(take: take, sound: sound, newest: newestLine) { time }
-            } else {
-                time
-            }
+            HistoryLine(take: take, sound: sound, newest: newestLine)
             if isCovered, take.state == .written {
                 let bars = barFractions
                 GeometryReader { proxy in
@@ -689,24 +685,6 @@ private struct CoveredHistoryRow: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: spoken))
-    }
-
-    /// When, for how long, and how many flags.
-    private var time: some View {
-        HStack(spacing: 6) {
-            Text(take.meta)
-                .typeset(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-            if let flagCount = take.momentFlags?.count, flagCount > 0 {
-                HStack(spacing: 2) {
-                    Image(systemName: "flag.fill")
-                        .font(.caption2)
-                    Text(verbatim: flagCount.formatted())
-                        .typeset(Bauspiel.Typography.meta)
-                }
-                .foregroundStyle(Bauspiel.Palette.ink)
-            }
-        }
     }
 
     /// The words, or what stands in their place while there are none.

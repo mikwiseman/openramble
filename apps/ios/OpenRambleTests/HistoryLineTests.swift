@@ -28,6 +28,7 @@ final class HistoryLineTests: XCTestCase {
         try writeTone(to: store.audioFolder.appending(path: "a.wav"), seconds: 2)
         XCTAssertEqual(store.lineSound(of: take(.written))?.lastPathComponent, "a.wav")
         XCTAssertNil(store.lineSound(of: take(.written, sound: nil)))
+        XCTAssertNil(store.lineSound(of: Take(duration: 2, state: .written, audioFileName: "a.wav")), "no words")
         for state in [Take.State.writing, .silent, .failed("full")] {
             XCTAssertNil(store.lineSound(of: take(state)), "\(state)")
         }
@@ -96,29 +97,34 @@ final class HistoryLineTests: XCTestCase {
         let wind = try XCTUnwrap(ReedLine.wind(of: plain))
         XCTAssertEqual(wind.count, ReedLine.reeds(in: 6))
         XCTAssertLessThan(try XCTUnwrap(wind.min()), 20)
-        for name in ["watch.aac", "other.m4a"] {
+        // In half decibels. An .aac file begins with the silence its packer
+        // needs, 88 milliseconds of it, so there every moment comes that much later.
+        for (name, most) in [("watch.aac", 8), ("other.m4a", 2)] {
             let file = try write(samples, as: name, settings: compressed)
             XCTAssertNil(ReedLine.wind(of: file), "it is no WAV file")
             let there = try XCTUnwrap(SoundFile.wind(of: file), name)
             XCTAssertEqual(there.count, wind.count, accuracy: 1, name)
-            // Packing changes silence most, and there every line is a stub.
+            // Moments with a voice before and after them.
+            let inside = wind.indices.dropFirst().dropLast().filter { at in
+                there.indices.contains(at + 1) && wind[at - 1...at + 1].allSatisfy { $0 < 100 }
+            }
+            let apart = inside.map { abs(Int(wind[$0]) - Int(there[$0])) }.max()
             let reeds = ReedLine(wind: wind).reeds, others = ReedLine(wind: there).reeds
-            let gusts: [Double] = zip(reeds, others).map { abs($0.length - $1.length) }
-            let loud = zip(wind, there).filter { $0.0 < 100 }
-            let far: [Int] = loud.map { abs(Int($0.0) - Int($0.1)) }
-            print("\(name): half decibels apart, at most \(far.max() ?? 0), points at most \(gusts.max() ?? 0)")
-            XCTAssertLessThan(gusts.reduce(0, +) / Double(gusts.count), 1, name)
+            let lengths = zip(reeds, others).map { abs($0.length - $1.length) }
+            XCTAssertGreaterThan(inside.count, 20, name)
+            XCTAssertLessThanOrEqual(try XCTUnwrap(apart), most, name)
+            // Each of the two phrases has two ends.
+            XCTAssertLessThanOrEqual(lengths.filter { $0 > 2 }.count, 4, name)
         }
     }
 
-    func testAnHourFromAFileIsMeasuredAtOnce() throws {
-        // Ten minutes are enough to hear only a part of each moment.
-        let minute = spoken(rate: 24_000)
-        let samples = (0..<100).flatMap { _ in minute }
-        let file = try write(samples, as: "long.m4a", settings: compressed)
-        let begin = ContinuousClock.now
-        XCTAssertEqual(SoundFile.wind(of: file)?.count, 100)
-        print("ten minutes of a file: \(ContinuousClock.now - begin)")
+    /// Of a long one only a part of each moment is heard.
+    func testALongFileLeavesALineToo() throws {
+        let phrases = spoken(rate: 24_000)
+        let file = try write((0..<30).flatMap { _ in phrases }, as: "long.m4a", settings: compressed)
+        let wind = try XCTUnwrap(SoundFile.wind(of: file))
+        XCTAssertEqual(wind.count, 100)
+        XCTAssertGreaterThan(Set(wind).count, 5)
     }
 
     func testWhatIsNoSoundLeavesNoLine() throws {

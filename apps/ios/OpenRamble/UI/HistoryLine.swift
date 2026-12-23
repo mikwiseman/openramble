@@ -1,35 +1,66 @@
 import DictationCore
 import SwiftUI
 
-/// The time of a dictation in the list, and beside it the line its voice left.
-/// All lines begin at one edge, so the eye can go down them.
+/// What stands over the words of a dictation in the list: when it was said and
+/// for how long, the line its voice left, and how many flags it has. All lines
+/// begin at one edge, so the eye can go down them.
 ///
 /// The line is a signature: it shows how something was said, and a tap opens
-/// the dictation as anywhere in the row. Where there is no room for one, at the
-/// largest text sizes, there is only the time.
-struct HistoryLine<Time: View>: View {
+/// the dictation as anywhere in the row. Without a sound, and at the largest
+/// text sizes, where there is no room for one, there is no line.
+struct HistoryLine: View {
     let take: Take
-    let sound: URL
+    /// What the line is measured from.
+    let sound: URL?
     let newest: NewestLine
-    /// The time, as it stands in a row without a line.
-    @ViewBuilder let time: Time
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                ZStack(alignment: .leading) {
-                    // Holds the edge at which the lines begin.
-                    Text(verbatim: Take.usualMeta)
-                        .typeset(Bauspiel.Typography.meta)
-                        .hidden()
-                    time.fixedSize()
+        if let sound {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    ZStack(alignment: .leadingFirstTextBaseline) {
+                        // Holds the edge at which the lines begin.
+                        time(Take.usualMeta).hidden()
+                        time(take.meta)
+                    }
+                    .fixedSize()
+                    Signature(id: take.id, sound: sound, newest: newest)
+                        // A continued dictation has more to show.
+                        .id(take.duration)
+                        .frame(minWidth: LineView.least(), idealWidth: LineView.least(), maxWidth: .infinity)
+                        // The reeds stand on the line that the time is written on.
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    flags.fixedSize()
                 }
-                Signature(id: take.id, sound: sound, newest: newest)
-                    .frame(minWidth: LineView.least(), idealWidth: LineView.least(), maxWidth: .infinity)
-                    // The reeds stand on the line that the time is written on.
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                plain
             }
-            time
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
+        HStack(spacing: 6) {
+            time(take.meta)
+            flags
+        }
+    }
+
+    private func time(_ meta: String) -> some View {
+        Text(meta)
+            .typeset(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
+    }
+
+    @ViewBuilder private var flags: some View {
+        if let count = take.momentFlags?.count, count > 0 {
+            HStack(spacing: 2) {
+                Image(systemName: "flag.fill")
+                    .font(.caption2)
+                Text(verbatim: count.formatted())
+                    .typeset(Bauspiel.Typography.meta)
+            }
+            .foregroundStyle(Bauspiel.Palette.ink)
         }
     }
 }
@@ -46,7 +77,7 @@ extension Take {
 extension TakeStore {
     /// The sound a dictation's line is measured from: only what was written and
     /// still has its sound leaves one.
-    func lineSound(of take: Take) -> URL? { take.state == .written ? audioURL(for: take) : nil }
+    func lineSound(of take: Take) -> URL? { take.hasWords ? audioURL(for: take) : nil }
 }
 
 /// The line itself. That of a dictation that has just ended grows when it is

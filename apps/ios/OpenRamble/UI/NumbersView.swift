@@ -57,11 +57,18 @@ struct NumbersView: View {
     /// The picture as a file, or, when there is none or no room to keep one, how
     /// much was said in words.
     static func shared(_ numbers: RambleNumbers, in environment: EnvironmentValues) async -> Any {
-        let words = "\(NumbersPage.count(numbers.words)), ramble.is"
-        guard !numbers.year.isEmpty,
-              let picture = YearPicture.png(numbers.year, words: NumbersPage.said(in: numbers.year), in: environment) else { return words }
-        let file = FileManager.default.temporaryDirectory.appending(path: YearPicture.fileName(numbers.year))
-        return (try? picture.write(to: file, options: .atomic)) == nil ? words : file
+        let year = numbers.year
+        if !year.isEmpty,
+           let picture = YearPicture.image(year, words: NumbersPage.said(in: year), in: environment),
+           let file = await file(picture, named: YearPicture.fileName(year)) { return file }
+        return "\(NumbersPage.count(numbers.words)), ramble.is"
+    }
+
+    /// Packing takes longer than drawing, so the page goes on meanwhile.
+    private nonisolated static func file(_ picture: CGImage, named name: String) async -> URL? {
+        let file = FileManager.default.temporaryDirectory.appending(path: name)
+        guard let data = YearPicture.png(picture), (try? data.write(to: file, options: .atomic)) != nil else { return nil }
+        return file
     }
 }
 
