@@ -1,0 +1,129 @@
+name: Window on screen
+
+# Opens a finished Ramble on GitHub's Macs and photographs the screen, page by
+# page: the very DMG a person would download, before or after it is published.
+# The unit tests draw the window into a picture themselves, and macOS 26 leaves
+# out of such a picture what lies in a scroll view. Here nothing is drawn by us.
+#
+# For a build that is not out yet, put its DMG into a draft release and name the
+# draft's tag. A `world.zip` beside the DMG, the folder that
+# `SHOW_WINDOW_LAY_ONLY=1 scripts/show-window.sh <folder>` lays, fills the window
+# with a made-up library; without it the app is as on the first day.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to open, a draft too
+        required: true
+
+permissions:
+  # A draft release is seen only by a token that may write.
+  contents: write
+
+jobs:
+  look:
+    name: Look (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # These two are given within minutes, macos-26 and macos-15 can take an hour.
+        os: [macos-26-intel, macos-15-intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: How to look
+        run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | tail -20
+          cat > "$RUNNER_TEMP/press.swift" <<'S'
+          import CoreGraphics
+          import Foundation
+          let words = CommandLine.arguments
+          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
+          for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+              CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
+              usleep(120_000)
+          }
+          S
+          swiftc -o "$RUNNER_TEMP/press" "$RUNNER_TEMP/press.swift"
+          cat > "$RUNNER_TEMP/look.sh" <<'S'
+          #!/bin/bash
+          # look.sh TAG: the app of that release, page by page, into look/TAG
+          tag=$1
+          cd "$RUNNER_TEMP"
+          mkdir -p "get/$tag" "look/$tag"
+          gh release download "$tag" --pattern '*.dmg' --dir "get/$tag" || exit 1
+          gh release download "$tag" --pattern world.zip --dir "get/$tag" 2>/dev/null
+          shasum -a 256 "get/$tag"/*.dmg
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg-$tag" "get/$tag"/*.dmg > /dev/null || exit 1
+          rm -rf /Applications/OpenRamble.app /Applications/Ramble.app
+          cp -R "dmg-$tag"/*.app /Applications/
+          app=/Applications/$(basename "$(ls -d "dmg-$tag"/*.app | head -1)")
+          hdiutil detach "$RUNNER_TEMP/dmg-$tag" > /dev/null
+          codesign --verify --strict "$app" && spctl --assess --type execute -v "$app"
+          id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
+          echo "$app $id $(defaults read "$app/Contents/Info" CFBundleShortVersionString) ($(defaults read "$app/Contents/Info" CFBundleVersion)) SDK $(defaults read "$app/Contents/Info" DTSDKName)"
+
+          settings=()
+          for key in onboardingCompleted systemAudioIntroShown; do defaults write "$id" "$key" -bool YES; done
+          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write "$id" "$key" -bool NO; done
+          if [[ -e "get/$tag/world.zip" ]]; then
+            # The made-up library of scripts/show-window.sh, where the app keeps its own.
+            ditto -xk "get/$tag/world.zip" "world-$tag"
+            root=$(dirname "$(find "world-$tag" -name arguments -maxdepth 3 | head -1)")
+            mkdir -p "$HOME/Library/Application Support"
+            cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
+            while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+            # The made-up graphics card of this machine cannot draw a Canvas of
+            # SwiftUI, and any app that has one ends there
+            # (github.com/actions/runner-images/issues/15251). Without numbers
+            # Home has no picture of the year, which is one.
+            if [[ $(sw_vers -productVersion) == 15.* && $(uname -m) == x86_64 ]]; then
+              rm -f "$HOME/Library/Application Support/OpenRamble/ramble-stats.json"
+            fi
+          fi
+
+          ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")' -e "$1" -e 'end tell' 2>&1; }
+          photo() { sleep 3; screencapture -x "look/$tag/$1.png"; echo "$1: $(ask 'get {name, position, size} of windows')"; }
+          # What the app is doing, for a window that does not answer.
+          what() { sample "$(pgrep -f "$app/Contents/MacOS" | head -1)" 3 -mayDie -file "look/$tag/$1.txt" > /dev/null 2>&1; ps -o %cpu,time,state -p "$(pgrep -f "$app/Contents/MacOS" | head -1)"; }
+          open "$app" --args ${settings[@]+"${settings[@]}"}; sleep 8; open "$app"; sleep 5
+          ask 'set frontmost to true'
+          ask 'set position of window 1 to {0, 30}'
+          ask 'set size of window 1 to {1000, 700}'
+          photo 1-home
+          ./press 110 214; photo 2-settings
+          ./press 110 176; photo 3-dictionary
+          ./press 110 140; photo 4-home-again
+          ./press 110 440; sleep 1; what 5-said; photo 5-said
+          ./press 110 560; photo 6-further-down
+          ./press 172 272; sleep 2; ./press 110 350; photo 7-recording
+          ask 'set size of window 1 to {760, 640}'
+          photo 8-narrow
+          log show --last 4m --predicate 'processImagePath CONTAINS "'"$(basename "$app")"'" AND messageType >= error' --style compact 2>/dev/null | tail -25 | cut -c1-260
+          ask 'get value of attribute "AXRole" of UI elements of window 1' | head -5
+          if ! pgrep -f "$app/Contents/MacOS" > /dev/null; then
+            echo "It is not running any more. Once more, from here:"
+            "$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" ${settings[@]+"${settings[@]}"} > "look/$tag/said.txt" 2>&1 &
+            sleep 12; open "$app"; sleep 6; screencapture -x "look/$tag/9-from-here.png"; tail -20 "look/$tag/said.txt"
+          fi
+          pkill -f "$app/Contents/MacOS" ; sleep 4
+          mkdir -p "look/$tag/reports"
+          cp ~/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips "look/$tag/reports/" 2>/dev/null
+          ls "look/$tag/reports"
+          true
+          S
+          chmod +x "$RUNNER_TEMP/look.sh"
+
+      - name: Open it and look
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '"$RUNNER_TEMP/look.sh" "$TAG"'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: look-${{ matrix.os }}
+          path: ${{ runner.temp }}/look

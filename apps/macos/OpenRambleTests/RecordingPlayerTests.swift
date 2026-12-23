@@ -125,6 +125,22 @@ final class RecordingPlayerTests: XCTestCase {
         }
     }
 
+    /// Every page that opens loads its sound. On a Mac whose sound output did
+    /// not answer the window stood still from then on.
+    func testOnlyPlayAsksForTheSoundOutput() throws {
+        let engine = AVAudioEngine()
+        let player = RecordingPlayer(engine: engine)
+        let own = engine.attachedNodes
+        let url = try recording()
+        player.load(id: UUID(), url: url)
+        player.seek(to: 1.25)
+        XCTAssertEqual(player.duration, 3, accuracy: 0.001)
+        XCTAssertEqual(player.currentTime, 1.25, accuracy: 0.001)
+        player.load(id: UUID(), url: url)
+        player.unload()
+        XCTAssertEqual(engine.attachedNodes, own, "the mixer and the output come with the first Play")
+    }
+
     func testPauseResumeAndSeekKeepPositionAndCenteredAudio() throws {
         player.load(id: UUID(), url: try recording())
         player.toggle()
