@@ -2,14 +2,16 @@
 //
 // The tables themselves (every language fits the English one, the samples are
 // what the app really writes, the choice is remembered) are tested where they
-// live, in src-tauri/src/l10n.rs. This file tests the pages' half, ui/l10n.mjs,
-// and that the pages and the tables name the same strings.
+// live, in src-tauri/src/l10n.rs. This file tests the window's half, ui/l10n.mjs,
+// and that the window and the tables name the same strings: everything in ui/
+// and in ui/window/ is read.
 
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { asked } from "../../../web/ramble/lay.mjs";
 import { dayBefore, fill, formOf, labelCase, words } from "../ui/l10n.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -49,7 +51,7 @@ test("a value goes into its named place, as it was written", () => {
 
 test("a label preserves translated words and inserted values", () => {
   const say = words(page("en", {}));
-  assert.equal(say.say("wizard.downloadNote", { size: "494 MB" }), "One 494 MB download. No account.");
+  assert.equal(say.say("voice.size", { size: "494 MB" }), "494 MB to download");
   assert.match(say.label("take.copied", { shortcut: "Ctrl+V" }), /Ctrl\+V/);
   assert.equal(say.label("take.listening"), "Listening");
 });
@@ -213,72 +215,118 @@ test("a language the browser has no dates for gets numbers, never another langua
   }
 });
 
-// ---------- the pages and the tables name the same strings ----------
+// ---------- the window and the tables name the same strings ----------
 
-const ui = (ending) =>
-  readdirSync(new URL("../ui/", import.meta.url))
-    .filter((name) => name.endsWith(ending))
-    .map((name) => read(`../ui/${name}`))
-    .join("\n");
-const pages = ui(".html");
-// A page and the scripts it loads: both name strings.
-const scripted = `${pages}\n${ui(".js")}`;
-// A path, not a URL: older Node versions cannot walk folders from a URL.
-const rust = readdirSync(fileURLToPath(new URL("../src-tauri/src/", import.meta.url)), { recursive: true })
-  .filter((name) => name.endsWith(".rs"))
-  .map((name) => read(`../src-tauri/src/${name}`))
-  .join("\n");
-const ids = Object.keys(english);
-const groups = [...new Set(ids.filter((id) => id.includes(".")).map((id) => id.split(".")[0]))];
+/** Every file under `folder` with one of these endings, as `{ name, text }`. A path, not a URL: older Node versions cannot walk folders from a URL. */
+const all = (folder, endings) =>
+  readdirSync(fileURLToPath(new URL(folder, import.meta.url)), { recursive: true })
+    .map((name) => name.replaceAll("\\", "/"))
+    .filter((name) => endings.test(name))
+    .sort()
+    .map((name) => ({ name, text: read(`${folder}${name}`) }));
+/** What runs, without what explains it. */
+const bare = (code) => code.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+const text = (files) => files.map((file) => file.text).join("\n");
 
-test("every string a page names is in the table", () => {
-  const named = new Set();
-  // In the markup: data-say, data-label, data-say-title and the like.
-  for (const [, id] of scripted.matchAll(/data-(?:say|label)(?:-[a-z-]+)?="([^"]+)"/g)) named.add(id);
-  // In the script: say.say("id"), say.label("id"), say.into(node, "id").
-  for (const [, id] of scripted.matchAll(/say\.(?:say|label|count)\(\s*"([^"]+)"/g)) named.add(id);
-  for (const [, id] of scripted.matchAll(/say\.into\([^,]+,\s*"([^"]+)"/g)) named.add(id);
-  // Anywhere: a quoted id of one of the table's groups, as in "wizard.sayFirst".
-  for (const [, id] of scripted.matchAll(new RegExp(`"((?:${groups.join("|")})\\.[A-Za-z0-9.]+)"`, "g"))) named.add(id);
+const pages = all("../ui/", /\.html$/);
+const scripts = all("../ui/", /\.m?js$/).map(({ name, text }) => ({ name, text: bare(text) }));
+const styles = all("../ui/", /\.css$/);
+const window = text([...pages, ...scripts]);
+const rust = text(all("../src-tauri/src/", /\.rs$/));
+/** The shared core has no sentences, but some ids end in a word of its own, as `devices.${problem}` does. */
+const core = text(readdirSync(new URL("../../../core/", import.meta.url)).filter((name) => name.startsWith("ramble-")).flatMap((name) => all(`../../../core/${name}/src/`, /\.rs$/)));
 
-  assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the pages`);
-  const holes = [...named].filter((id) => !(id in english) && !(`${id}#other` in english));
-  assert.deepEqual(holes, []);
+const isIn = (table, id) => id in table || `${id}#other` in table;
+const groups = [...new Set(Object.keys(english).filter((id) => id.includes(".")).map((id) => id.split(".")[0]))];
+
+test("every string the window names is in the table", () => {
+  const named = new Map(); // the id, and a file that names it
+  for (const { name, text } of [...pages, ...scripts]) {
+    const names = (pattern) => [...text.matchAll(pattern)].forEach(([, id]) => named.set(id, name));
+    // In the markup: data-say, data-label, data-say-title and the like.
+    names(/data-(?:say|label)(?:-[a-z-]+)?="([^"]+)"/g);
+    // In the script: say.say("id"), say.label("id"), say.into(node, "id").
+    names(/say\.(?:say|label|count)\(\s*"([^"]+)"/g);
+    names(/say\.into\([^,]+,\s*"([^"]+)"/g);
+    // Anywhere: a quoted id of one of the table's groups, as in "wizard.sayFirst".
+    names(new RegExp(`"((?:${groups.join("|")})\\.(?!m?js")[A-Za-z0-9.]+)"`, "g")); // and not the file shape.mjs
+  }
+  assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the window`);
+  const holes = [...named].filter(([id]) => !isIn(english, id));
+  assert.deepEqual(holes.map(([id, name]) => `${id} (${name})`), []);
 });
 
-test("a page has no words of its own, only the app's name and address", () => {
-  const markup = pages.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "");
+/** Names that are the same in every language: the app and its address, a file, and what stands on a key. */
+const isName = (text) =>
+  !/\p{L}{2}/u.test(text) ||
+  ["Ramble", "ramble.is", "dictionary.json"].includes(text) ||
+  /^\(?(?:(?:Ctrl|Shift|Alt)[+ ])*(?:[A-Z]|F\d+|Arrow(?:Left|Right|Up|Down)|Page(?:Up|Down)|Key[A-Z]|Home|End|Enter|Escape|Tab|Delete|Del|Backspace)\)?$/.test(text.trim());
+/** Capitals that no person sees: an event, a form of Unicode, a suffix of a name in the code. */
+const TECHNICAL = ["DOMContentLoaded", "Canvas", "NFD", "Damaged", "Text"];
+
+test("the markup has no words of its own, only the app's name and address", () => {
+  const markup = text(pages).replace(/<(style|script)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "");
   const texts = [...markup.matchAll(/>([^<]*)</g)].map(([, text]) => text.trim());
   const heard = [...markup.matchAll(/\s(?:alt|title|placeholder|aria-label)="([^"]*)"/g)].map(([, text]) => text);
-  assert.ok(texts.length > 100, "the scan no longer reads the pages");
-  assert.deepEqual([...new Set([...texts, ...heard])].filter((text) => /\p{L}{2}/u.test(text)), ["Ramble", "ramble.is"]);
-  // An error arrives as a sentence's id, and `line` says it.
-  assert.doesNotMatch(pages, /String\(error\)|error\.message/);
+  assert.ok(texts.includes("Ramble"), "the scan no longer reads the pages");
+  assert.deepEqual([...texts, ...heard].filter((text) => !isName(text)), []);
 });
+
+test("the code has no words of its own", () => {
+  const found = [];
+  let seen = 0;
+  for (const { name, text } of scripts) {
+    const words = (pattern, isFine) => {
+      for (const [, quoted, built] of text.matchAll(pattern)) {
+        seen += 1;
+        const said = (quoted ?? built).replace(/\$\{[^}]*\}/g, "").trim();
+        if (!isName(said) && !isFine(said)) found.push(`${said} (${name})`);
+      }
+    };
+    const string = String.raw`(?:"((?:[^"\\\n]|\\.)*)"|\x60((?:[^\x60\\]|\\.)*)\x60)`;
+    // Where something is written for a person to read or to hear, only an id may stand.
+    const isId = (said) => isIn(english, said) || said.includes("say.");
+    words(new RegExp(String.raw`(?:\b(?:label|title|text|lead|hint|yes|placeholder|alt|textContent|ariaLabel)|"aria-(?:label|description|valuetext|roledescription)")\s*[:=]\s*${string}`, "g"), isId);
+    words(new RegExp(String.raw`"aria-(?:label|description|valuetext|roledescription)",\s*${string}`, "g"), isId);
+    // What `make` puts into an element, behind its name and its attributes.
+    words(new RegExp(String.raw`\bmake\("[a-z0-9]+", \{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}, ${string}`, "g"), () => false);
+    // And a sentence begins with a capital, wherever it stands.
+    words(new RegExp(string, "g"), (said) => !/^\p{Lu}\p{L}/u.test(said) || TECHNICAL.includes(said));
+  }
+  assert.ok(seen > 1000, `only ${seen} strings found: the scan no longer reads the code`);
+  assert.deepEqual([...new Set(found)], []);
+  // Nor has a style, which could write some beside an element.
+  const written = styles.flatMap(({ name, text }) => [...bare(text).matchAll(/\bcontent:\s*(["'])(.*?)\1/g)].map(([, , said]) => `${said} (${name})`));
+  assert.deepEqual(written.filter((said) => /\p{L}{2}/u.test(said.replace(/ \(.*\)$/, ""))), []);
+  // An error arrives as a sentence's id, and `line` says it. What the system says of it may stand in that sentence.
+  const raw = [...pages, ...scripts].flatMap(({ name, text }) => (text.match(/(?<!detail: )(?:String\((?:error|problem)\)|\b(?:error|problem)\.message)/g) ?? []).map((said) => `${said} (${name})`));
+  assert.deepEqual(raw, []);
+});
+
+/** Ids that are built from a value, as `key.${id}`, `commands.${name}.en` and in Rust "key.{}": what stands before it and what behind. */
+const built = (code) => [...code.matchAll(/[`"]([A-Za-z][A-Za-z.]*\.)(?:\$\{[^}]*\}|\{[a-z_]*\})([A-Za-z.]*)[`"]/g)].map(([, before, behind]) => ({ before, behind }));
+const isBuiltFrom = ({ before, behind }, id) => id.length > before.length + behind.length && id.startsWith(before) && id.endsWith(behind);
 
 test("every id built from a value has its strings", () => {
-  // `key.${code}`, `take.${ending}`, `said.cleanup.${speech}` and the like.
-  const built = [...pages.matchAll(/`([A-Za-z.]+\.)\$\{/g)].map(([, prefix]) => prefix);
-  assert.ok(built.length >= 4, "the scan no longer finds the ids built from values");
-  for (const prefix of built) {
-    assert.ok(ids.some((id) => id.startsWith(prefix)), `nothing in the table begins with ${prefix}`);
-  }
-  // The samples the guide shows, by the names the page gives them.
-  for (const [, sample] of pages.matchAll(/"((?:correction|fillers|address)\.(?:en|ru))"/g)) {
-    assert.ok(`said.${sample}` in english && `typed.${sample}` in english, sample);
-  }
+  const ids = Object.keys(english).map((id) => id.split("#")[0]);
+  // `key.${id}`, `privacy.keep.${id}`, `appearance.${id}` and the like.
+  const all = built(window);
+  assert.ok(all.length >= 4, "the scan no longer finds the ids built from values");
+  const holes = all.filter((one) => !ids.some((id) => isBuiltFrom(one, id)));
+  assert.deepEqual(holes.map(({ before, behind }) => `${before}…${behind}`), []);
 });
 
-test("every string in the table is used by a page or by the app's own side", () => {
-  const sources = scripted + ui(".mjs") + rust;
-  const builtFrom = [...sources.matchAll(/[`"]([A-Za-z.]+\.)(?:\$\{|\{\})/g)].map(([, prefix]) => prefix);
-  const unused = ids.filter((id) => {
+test("every string in the table is used by the window, the app's own side or the browser version", async () => {
+  const sources = window + rust;
+  const inBrowser = await asked();
+  const builds = built(sources);
+  /** The part of an id that comes from a value has a name somewhere too: "30d", `rightControl:`, `NothingToInsert`. */
+  const isNamed = (part) => new RegExp(`(?<![A-Za-z0-9])${part.replaceAll(".", "\\.")}(?![A-Za-z0-9])`, "i").test(sources + core);
+  const unused = Object.keys(english).filter((id) => {
     // A counted string is named without the form its number asks for.
-    if (sources.includes(`"${id.split("#")[0]}"`)) return false;
-    if (builtFrom.some((prefix) => id.startsWith(prefix))) return false;
-    // The guide's samples are named without their `said.` and `typed.`.
-    const sample = id.replace(/^(?:said|typed)\./, "");
-    return sample === id || !pages.includes(`"${sample}"`);
+    const whole = id.split("#")[0];
+    if (sources.includes(`"${whole}"`) || inBrowser.has(id)) return false;
+    return !builds.some((one) => isBuiltFrom(one, whole) && isNamed(whole.slice(one.before.length, whole.length - one.behind.length)));
   });
   assert.deepEqual(unused, []);
 });

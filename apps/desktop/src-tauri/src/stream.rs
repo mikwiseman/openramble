@@ -8,11 +8,15 @@
 //! - A tail shorter than three seconds folds back with the last
 //!   committed segment instead of decoding an unreliable fragment on its own.
 
-use ramble_core::segmenter::tail_start_after_segments;
+use crate::adapters::capture::Cuts;
+use ramble_core::segmenter::{
+    tail_start_after_segments, SegmenterParameters, SpeechSegmenter, DEFAULT_SPEECH_PEAK,
+};
 use ramble_engine::{Recognized, Watch, Word};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 /// What a completed segment stream produced.
 #[derive(Debug, PartialEq, Eq)]
@@ -267,12 +271,218 @@ where
     }))
 }
 
+/// The words of the takes that run, on their way to the window.
+///
+/// Whoever recognizes a piece only hands it over: cleaning and showing it is
+/// the work of whoever listens, and no take waits for that.
+#[derive(Default)]
+pub struct LiveWords {
+    running: Mutex<Running>,
+    listener: OnceLock<mpsc::Sender<Heard>>,
+}
+
+#[derive(Default)]
+struct Running {
+    last_number: u64,
+    /// The takes that run now. One made with the key can run beside one in the
+    /// window, and then the one that began last is shown.
+    takes: Vec<u64>,
+}
+
+/// Everything one take has heard so far, as it was recognized. No `Debug`: it is
+/// what somebody said.
+pub struct Heard {
+    take: u64,
+    pub text: String,
+}
+
+impl LiveWords {
+    /// Hear about every piece from now on. There is one listener.
+    pub fn listen(&self) -> mpsc::Receiver<Heard> {
+        let (tell, heard) = mpsc::channel();
+        let _ = self.listener.set(tell);
+        heard
+    }
+
+    /// A take begins. It ends when what this returns is dropped.
+    pub fn begin(self: &Arc<Self>) -> LiveTake {
+        let mut running = self.running();
+        running.last_number += 1;
+        let number = running.last_number;
+        running.takes.push(number);
+        LiveTake {
+            words: Arc::clone(self),
+            number,
+            so_far: Mutex::default(),
+        }
+    }
+
+    /// Whether these words are still news: their take runs, and is the last one.
+    pub fn is_shown(&self, heard: &Heard) -> bool {
+        self.running().takes.last() == Some(&heard.take)
+    }
+
+    fn running(&self) -> MutexGuard<'_, Running> {
+        self.running
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+/// One take, telling its words piece by piece.
+pub struct LiveTake {
+    words: Arc<LiveWords>,
+    number: u64,
+    so_far: Mutex<String>,
+}
+
+impl LiveTake {
+    /// The next piece was recognized. Joined as the pieces of a take are.
+    pub fn hear(&self, piece: &str) {
+        let (piece, Some(listener)) = (piece.trim(), self.words.listener.get()) else {
+            return;
+        };
+        if piece.is_empty() {
+            return;
+        }
+        let mut so_far = self
+            .so_far
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if !so_far.is_empty() {
+            so_far.push(' ');
+        }
+        so_far.push_str(piece);
+        let _ = listener.send(Heard {
+            take: self.number,
+            text: so_far.clone(),
+        });
+    }
+}
+
+impl Drop for LiveTake {
+    fn drop(&mut self) {
+        self.words
+            .running()
+            .takes
+            .retain(|take| *take != self.number);
+    }
+}
+
+/// Recognizes the pieces of a recording only to show them. It can be paused and
+/// go on with another microphone, and its pieces stay in order. Dropping it ends
+/// it, and what is still to be recognized is left.
+pub struct Shown {
+    is_over: Arc<AtomicBool>,
+    pieces: mpsc::Sender<(Vec<f32>, u32)>,
+    /// How much of what the open microphone heard was handed over.
+    handed_over: Arc<AtomicUsize>,
+}
+
+impl Shown {
+    pub fn start(
+        take: LiveTake,
+        recognize: impl Fn(&[f32], &AtomicBool) -> Option<String> + Send + 'static,
+    ) -> Self {
+        let (pieces, heard) = mpsc::channel::<(Vec<f32>, u32)>();
+        let is_over = Arc::new(AtomicBool::new(false));
+        let ends = Arc::clone(&is_over);
+        // Without the thread nothing is shown, and the recording goes on.
+        let _ = std::thread::Builder::new()
+            .name("openramble-shown-words".into())
+            .spawn(move || {
+                for (piece, rate) in heard {
+                    if ends.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let piece = ramble_audio::resample(&piece, rate).ok();
+                    if let Some(words) = piece.and_then(|piece| recognize(&piece, &ends)) {
+                        take.hear(&words);
+                    }
+                }
+            });
+        Shown {
+            is_over,
+            pieces,
+            handed_over: Arc::default(),
+        }
+    }
+
+    /// The microphone opens: where the capture puts the pieces it cuts.
+    pub fn sink(&self, rate: u32) -> SegmentSink {
+        self.handed_over.store(0, Ordering::SeqCst);
+        let (pieces, handed_over) = (self.pieces.clone(), Arc::clone(&self.handed_over));
+        Box::new(move |piece| {
+            handed_over.fetch_add(piece.len(), Ordering::SeqCst);
+            let _ = pieces.send((piece, rate));
+        })
+    }
+
+    /// The recording is paused after `whole`: what follows the last cut is the
+    /// next piece, or its words would be missing when it goes on.
+    pub fn paused_after(&self, whole: &[f32], rate: u32) {
+        let rest = whole.get(self.handed_over.load(Ordering::SeqCst)..);
+        if let Some(rest) = rest.filter(|rest| !crate::session::heard_nothing(rest)) {
+            let _ = self.pieces.send((rest.to_vec(), rate));
+        }
+    }
+}
+
+impl Drop for Shown {
+    fn drop(&mut self) {
+        self.is_over.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Where to cut a recording that is only to be shown: at almost every pause, so
+/// that the words of the first sentence are there right after it. Each sound is
+/// still recognized once. The pieces a dictation is made of wait for 15 seconds,
+/// because the engine writes better with more around a word.
+///
+/// A room is seldom silent, and in a loud one no pause would be found. So what
+/// is far softer than the person's own voice of late counts as a pause here.
+pub struct ShownPauses {
+    segmenter: SpeechSegmenter,
+    /// The loudest sound of late. It is forgotten slowly, because a person can
+    /// move away from the microphone.
+    loudest: f32,
+}
+
+impl ShownPauses {
+    /// How much of the loudest sound is still speech: 16 dB below it is none.
+    const SPEECH: f32 = 0.15;
+    /// After so many seconds the loudest sound counts for a third.
+    const MEMORY: f32 = 6.;
+
+    pub fn new(sample_rate: u32) -> Self {
+        let parameters = SegmenterParameters {
+            minimum_pause: Duration::from_millis(400),
+            minimum_segment: Duration::from_millis(2500),
+            relax_after: Duration::from_secs(8),
+            relaxed_pause: Duration::from_millis(250),
+            ..SegmenterParameters::default()
+        };
+        ShownPauses {
+            segmenter: SpeechSegmenter::with_parameters(parameters, sample_rate),
+            loudest: 0.,
+        }
+    }
+}
+
+impl Cuts for ShownPauses {
+    fn observe(&mut self, peak: f32, count: usize) -> Option<usize> {
+        let seconds = count as f32 / self.segmenter.sample_rate().max(1) as f32;
+        self.loudest = peak.max(self.loudest * (-seconds / Self::MEMORY).exp());
+        let is_speech = peak >= DEFAULT_SPEECH_PEAK.max(self.loudest * Self::SPEECH);
+        self.segmenter
+            .observe(if is_speech { peak } else { 0. }, count)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::adapters::capture::TakeBuffer;
-    use ramble_core::segmenter::SpeechSegmenter;
-    use std::sync::Mutex;
 
     fn fake_recognized(text: &str, start_ms: u32, end_ms: u32) -> Recognized {
         Recognized {
@@ -436,6 +646,95 @@ mod tests {
             assert_eq!(recognized.words.len(), 1);
             assert!(recognized.used_speaker_conditioning);
         }
+    }
+
+    /// The window shows what was said so far, and never a word of a take that
+    /// is over or lies under a newer one.
+    #[test]
+    fn live_words_grow_and_end_with_their_take() {
+        let live = Arc::new(LiveWords::default());
+        live.begin().hear("Nobody listens yet.");
+        let heard = live.listen();
+        let in_the_window = live.begin();
+        in_the_window.hear(" Ship it Friday. ");
+        in_the_window.hear("  ");
+        in_the_window.hear("And tell Anna.");
+        assert_eq!(heard.recv().unwrap().text, "Ship it Friday.");
+        let so_far = heard.recv().unwrap();
+        assert_eq!(so_far.text, "Ship it Friday. And tell Anna.");
+        assert!(live.is_shown(&so_far));
+
+        let with_the_key = live.begin();
+        with_the_key.hear("Call me.");
+        assert!(!live.is_shown(&so_far));
+        let newer = heard.recv().unwrap();
+        assert!(live.is_shown(&newer));
+        drop(with_the_key);
+        assert!(!live.is_shown(&newer) && live.is_shown(&so_far));
+        drop(in_the_window);
+        assert!(!live.is_shown(&so_far));
+        assert!(heard.try_recv().is_err());
+    }
+
+    /// Nobody looks at an empty page for 15 seconds: the words of the first
+    /// sentence are on their way half a second after it, in a silent room and in
+    /// a loud one. And no cut goes through a sentence.
+    #[test]
+    fn the_first_sentence_is_shown_at_the_first_pause() {
+        for room in [0.001, 0.05] {
+            let mut pauses = ShownPauses::new(16_000);
+            let mut cuts = Vec::new();
+            for (seconds, peak) in [(3.2, 0.5), (0.5, room), (4.0, 0.4), (0.5, room)] {
+                for _ in 0..(seconds * 100.0) as usize {
+                    cuts.extend(pauses.observe(peak, 160));
+                }
+            }
+            assert_eq!(cuts, [54_400, 72_000], "in a room as loud as {room}");
+        }
+    }
+
+    /// A recording in the window is cut at its pauses only to be shown: what is
+    /// recognized for good is the same sound to the last sample, and no word is
+    /// missing from what is shown after it was paused.
+    #[test]
+    fn showing_a_recording_changes_nothing_of_its_sound() {
+        let rate = 16_000_u32;
+        let loud = |at: usize| ((at as f32) * 0.21).sin() * 0.4;
+        let mut sound: Vec<f32> = (0..18 * 16_000).map(loud).collect();
+        sound.extend(vec![0.001; 16_000]);
+        sound.extend((0..4 * 16_000).map(loud));
+
+        let live = Arc::new(LiveWords::default());
+        let heard = live.listen();
+        let lengths = Arc::new(Mutex::new(Vec::new()));
+        let noted = Arc::clone(&lengths);
+        let shown = Shown::start(live.begin(), move |piece, _| {
+            let mut noted = noted.lock().unwrap();
+            noted.push(piece.len());
+            Some(format!("Piece {}.", noted.len()))
+        });
+        let mut plain = TakeBuffer::new(rate);
+        let mut cut = TakeBuffer::with_segmenter(rate, ShownPauses::new(rate), shown.sink(rate));
+        for chunk in sound.chunks(480) {
+            plain.push(chunk);
+            cut.push(chunk);
+        }
+        let (whole, was_truncated) = cut.take();
+        assert_eq!((whole.clone(), was_truncated), plain.take());
+        assert_eq!(whole, sound);
+
+        shown.paused_after(&whole, rate);
+        assert_eq!(heard.recv().unwrap().text, "Piece 1.");
+        assert_eq!(heard.recv().unwrap().text, "Piece 1. Piece 2.");
+        assert_eq!(lengths.lock().unwrap().iter().sum::<usize>(), sound.len());
+
+        // It goes on with another microphone, which nobody spoke into.
+        drop(shown.sink(rate));
+        shown.paused_after(&[0.0; 16_000], rate);
+        drop(shown);
+        assert!(heard
+            .recv_timeout(std::time::Duration::from_millis(50))
+            .is_err());
     }
 
     #[test]

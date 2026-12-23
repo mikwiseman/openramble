@@ -301,6 +301,17 @@ impl Block {
         }
     }
 
+    /// The same after a take whose microphone was unplugged in the middle: what
+    /// was said after that is missing, and a block that only leaves would hide it.
+    pub fn without_its_microphone(self) -> Self {
+        match self {
+            Block::Hidden => Block::Ending {
+                ending: Ending::NoMicrophone,
+            },
+            says_something => says_something,
+        }
+    }
+
     /// What this state turns into on its own, and after how long.
     pub fn follows(&self) -> Option<(Duration, Block)> {
         match self {
@@ -339,15 +350,17 @@ impl Block {
     }
 }
 
-/// Where a take is, as the settings window's try-out shows it.
+/// Where a take is, as the window shows it on Home and in the first run's
+/// try-out.
 ///
-/// Only the state: what was said reaches the try-out by being pasted into
-/// it, like anywhere else, and never through this.
+/// Only the state: what was said is never in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Phase {
     Idle,
     Listening,
+    /// It listens and nobody holds the key: a press ends it.
+    HandsFree,
     Writing,
     NoMicrophone,
     MicrophonePermission,
@@ -366,9 +379,13 @@ impl Phase {
                 ..
             } => Phase::Idle,
             Block::Take {
-                mark: Mark::Recording | Mark::HandsFree,
+                mark: Mark::Recording,
                 ..
             } => Phase::Listening,
+            Block::Take {
+                mark: Mark::HandsFree,
+                ..
+            } => Phase::HandsFree,
             Block::Take { .. } => Phase::Writing,
             Block::Waiting { .. } => Phase::Waiting,
             Block::Ending { ending } => match ending {
@@ -479,7 +496,7 @@ mod tests {
         // Silence is never red: the microphone is not open yet.
         assert_eq!(at(Mark::Starting), Phase::Idle);
         assert_eq!(at(Mark::Recording), Phase::Listening);
-        assert_eq!(at(Mark::HandsFree), Phase::Listening);
+        assert_eq!(at(Mark::HandsFree), Phase::HandsFree);
         assert_eq!(at(Mark::Closed), Phase::Writing);
         assert_eq!(at(Mark::Working), Phase::Writing);
         assert_eq!(Phase::of(&Block::Hidden), Phase::Idle);
@@ -613,6 +630,24 @@ mod tests {
         );
         assert_eq!(Block::refused(&Refusal::Busy), Block::Hidden);
         assert_eq!(Block::refused(&Refusal::NoModel), Block::Hidden);
+    }
+
+    /// The words that were heard have landed, and the others are missing. What
+    /// waits or failed is said first.
+    #[test]
+    fn a_take_that_lost_its_microphone_does_not_leave_in_silence() {
+        assert_eq!(
+            Block::Hidden.without_its_microphone(),
+            Block::Ending {
+                ending: Ending::NoMicrophone
+            }
+        );
+        let failed = Block::Ending {
+            ending: Ending::Failed,
+        };
+        for block in [waiting_block(false), failed] {
+            assert_eq!(block.clone().without_its_microphone(), block);
+        }
     }
 
     /// "Writing it down" appears only when it takes a while, and only after

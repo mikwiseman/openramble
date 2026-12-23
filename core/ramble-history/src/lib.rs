@@ -388,32 +388,53 @@ impl HistoryStore {
     /// Remove one dictation, its audio, and its words in a list that was set
     /// aside. When something of it cannot be removed its row stays.
     pub fn delete(&self, id: &str) -> std::io::Result<Vec<HistoryEntry>> {
+        let (entries, done) = self.delete_these(&[id])?;
+        done.map(|()| entries)
+    }
+
+    /// Remove several at once: the list is written once, however many go. One
+    /// that cannot be removed keeps its row and stops none of the others.
+    ///
+    /// What is left, and what went wrong last.
+    pub fn delete_these(
+        &self,
+        ids: &[&str],
+    ) -> std::io::Result<(Vec<HistoryEntry>, std::io::Result<()>)> {
+        let gone: HashSet<&str> = ids.iter().copied().collect();
         let _changing = self.changing();
         let mut entries = self.stored()?;
         for aside in kept::aside(&self.index_path())? {
-            let mut bytes = std::fs::read(&aside)?;
-            if !names(&bytes, id) {
-                continue;
-            }
-            for (place, entry) in readable(&bytes).into_iter().rev() {
-                if entry.id == id {
+            let whole = std::fs::read(&aside)?;
+            let mut bytes = whole.clone();
+            for (place, entry) in readable(&whole).into_iter().rev() {
+                if gone.contains(entry.id.as_str()) {
                     bytes.drain(place);
                 }
             }
-            if names(&bytes, id) {
+            if ids.iter().any(|id| names(&bytes, id)) {
                 // Half of it is there, and no telling where that ends. All that
                 // is whole in this file is in the list.
                 kept::remove(&aside)?;
-            } else {
+            } else if bytes.len() != whole.len() {
                 kept::write(&aside, &bytes)?;
             }
         }
-        if let Some(position) = entries.iter().position(|entry| entry.id == id) {
-            self.remove_audio(&entries[position])?;
-            entries.remove(position);
+        let before = entries.len();
+        let mut done = Ok(());
+        entries.retain(|entry| {
+            if !gone.contains(entry.id.as_str()) {
+                return true;
+            }
+            let Err(error) = self.remove_audio(entry) else {
+                return false;
+            };
+            done = Err(error);
+            true
+        });
+        if entries.len() != before {
             self.write(&entries)?;
         }
-        Ok(entries)
+        Ok((entries, done))
     }
 
     /// Remove every transcript and every recording, also those that no list
@@ -981,6 +1002,34 @@ mod tests {
             assert_eq!(is_listed, store.audio_path(&entry).is_some());
         }
         assert_eq!(sounds.len(), 49);
+    }
+
+    /// Hundreds that were chosen at once are one change of the list.
+    #[test]
+    fn several_are_deleted_at_once_and_one_that_cannot_be_stops_no_other() {
+        let (directory, store) = store();
+        for id in ["a", "b", "c", "d"] {
+            let source = wav(directory.path(), "source");
+            store
+                .record(id, Some(&source), KEEP_ALL, at(1.0), id.into())
+                .unwrap();
+        }
+        // A folder in the place of its sound cannot be removed as a file.
+        let stuck = directory.path().join("b.wav");
+        std::fs::remove_file(&stuck).unwrap();
+        std::fs::create_dir(&stuck).unwrap();
+
+        let (left, done) = store.delete_these(&["a", "b", "c", "gone"]).unwrap();
+        assert!(done.is_err(), "somebody has to say so");
+        let ids = |rows: &[HistoryEntry]| rows.iter().map(|row| row.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&left), ["d", "b"]);
+        assert_eq!(HistoryStore::new(directory.path()).load(), left);
+        assert!(!store.has_sound("a") && store.has_sound("d"));
+
+        std::fs::remove_dir(&stuck).unwrap();
+        let (left, done) = store.delete_these(&["b"]).unwrap();
+        assert!(done.is_ok());
+        assert_eq!(ids(&left), ["d"]);
     }
 
     /// What could not be deleted is still in the list, to be deleted again.

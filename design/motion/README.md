@@ -28,21 +28,21 @@ The page of numbers is the same field, seen by day: one reed for every day, as t
 
 - The page shows four weeks, then eight, then twelve, as soon as there is something to fill them.
 - The days grow once, in 1.1 seconds, the first one first. Then the field stands still. There is no sun, because no microphone is open.
-- On Home of the Mac window the days also bend, as in the picture of the year: the longer the person spoke in one breath, the deeper (`YearDay.winds`). They rest there, and the last ones reach no further than the sheet. On the other platforms the days stand; without `winds` the field is the same everywhere.
+- On Home of the window (Mac, Windows, Linux) the days also bend, as in the picture of the year: the longer the person spoke in one breath, the deeper (`YearDay.winds`). They rest there, and the last ones reach no further than the sheet. On the phones the days stand; without `winds` the field is the same everywhere.
 - A finger or a pointer that moves along the field is a hand in the grass (`brush`): the reeds give way, and the day under it stands in full ink. Its date takes the place of the title, and its words take the place of the total. A phone gives a light tick for every day. When the hand is gone, today stands in full ink and the total is back.
 - The field is a slider for the keyboard and for a screen reader, and it says the day and its words.
 - **Reduce Motion:** the field is there at once, and no reed moves. The day under the hand still turns dark.
-- The way in is the total itself, quiet, beside the title of History. It appears with the first dictated word.
+- On a phone the way in is the total itself, quiet, beside the title of History. It appears with the first dictated word. In the window of a computer the field stands on Home.
 
 ## The line
 
-Every dictation leaves a line in History: a small row of reeds beside its time. (A recording has its reeds when it is opened.) Each reed is one moment, first to last. The louder it was, the taller, the darker and the deeper bent; a pause is a row of stubs. It shows how something was said, and never what was said.
+Every dictation leaves a line in the list of what was said: a small row of reeds beside its time. (A recording has its reeds when it is opened.) Each reed is one moment, first to last. The louder it was, the taller, the darker and the deeper bent; a pause is a row of stubs. It shows how something was said, and never what was said.
 
 - **Nothing new is kept.** The line is measured from the sound of the dictation when its row comes onto the screen, away from the thread that draws, and stays in memory only. Without sound there is no line, and the row looks as it did.
 - The loud part of a dictation is its own measure, so a quiet microphone leaves as clear a line as a close one. A noise that never changes leaves none.
 - Longer is wider, but not in step: five seconds are 36 reeds, ten are 51, and from 39 seconds on the line is full with 100. A narrow row draws the same line with fewer reeds.
 - All lines of a list begin at one edge, so the eye can go down them.
-- **In a list** it is a signature. On Windows and Linux, where the list is also the page of a dictation, a press on it plays from there. Beside the words of a dictation (Mac, iPhone, Android) it is where the sound is: a press or a drag plays from there. On a phone it fills its row, so a short dictation gets more reeds there, and the flags stand on it as marks.
+- **In a list** it is a signature. Beside the words of a dictation it is where the sound is: a press or a drag plays from there. On a phone it fills its row, so a short dictation gets more reeds there, and the flags stand on it as marks.
 - While it plays, what was heard is dark and the rest is pale, and a gust goes through the reeds at the place that is heard. The Play button stays: it says what the line can do.
 - The line of a dictation that was just made grows in 0.7 seconds, the first reed first. No other line moves by itself.
 - **Reduce Motion:** the line is there at once and no reed moves. What was heard still turns dark.
