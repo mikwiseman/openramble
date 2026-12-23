@@ -146,7 +146,9 @@ test("the days of the numbers go back over months and years", () => {
 });
 
 test("the months of a picture are named once each, with their year", () => {
-  const months = (language, from, to) => plain(words(page(language, {})).months(dayBefore(from, 0), dayBefore(to, 0)));
+  // Russian has a short dash in one version of ICU and a long one in another.
+  const months = (language, from, to) =>
+    plain(words(page(language, {})).months(dayBefore(from, 0), dayBefore(to, 0))).replace("—", "–");
   assert.equal(months("en", 20260101, 20261222), "Jan – Dec 2026");
   assert.equal(months("en", 20251201, 20261122), "Dec 2025 – Nov 2026");
   assert.equal(months("en", 20261201, 20261222), "December 2026");
