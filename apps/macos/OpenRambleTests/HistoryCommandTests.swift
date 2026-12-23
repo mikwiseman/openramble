@@ -219,6 +219,12 @@ final class HistoryCommandTests: XCTestCase {
         window.orderBack(nil)
         self.window = window
         try await Task.sleep(for: .milliseconds(400))
+        // The list or the search has the keyboard some 40 ms after the window is
+        // there. On a Mac that stands still it took up to five seconds, and a key
+        // pressed before that went nowhere. The first page has neither.
+        if !model.page.isAlone {
+            try await waitUntil({ window.firstResponder is NSTableView || window.firstResponder is NSTextView }, "the keyboard")
+        }
         XCTAssertEqual(window.contentView?.frame.size, size, "on \(NSScreen.screens.map(\.frame))")
         return window
     }

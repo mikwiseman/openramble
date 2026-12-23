@@ -104,6 +104,8 @@
     <string name="settings_clear_all">מחיקת הכול</string>
     <string name="settings_clear_title">למחוק את כל ההכתבות?</string>
     <string name="settings_clear_body">כל ההכתבות והשמע שלהן יימחקו לצמיתות.</string>
+    <string name="settings_clear_older_title">למחוק את ההכתבות הישנות יותר?</string>
+    <string name="settings_clear_older_body">לא ניתן לבטל פעולה זו.</string>
     <string name="settings_remove_model_title">למחוק את מודל הדיבור?</string>
     <string name="settings_remove_model_body">יתפנו %1$d מ״ב. אפשר להוריד אותו שוב בכל רגע.</string>
     <string name="settings_section_language">שפת האפליקציה</string>

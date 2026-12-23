@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Kustuta kõik</string>
     <string name="settings_clear_title">Kas kustutada kõik dikteerimised?</string>
     <string name="settings_clear_body">Kõik dikteerimised ja nende heli kustutatakse jäädavalt.</string>
+    <string name="settings_clear_older_title">Kas kustutada vanemad dikteerimised?</string>
+    <string name="settings_clear_older_body">Seda ei saa tagasi võtta.</string>
     <string name="settings_remove_model_title">Kas kustutada kõnemudel?</string>
     <string name="settings_remove_model_body">Vabastab %1$d MB. Saate selle igal ajal uuesti alla laadida.</string>
     <string name="settings_section_language">Rakenduse keel</string>
