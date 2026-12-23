@@ -438,6 +438,7 @@ final class StaysFastDictationTests: XCTestCase {
             recorder.level = Float(step) * 2 - 60
             recorder.hear(quiet(seconds: 0.1))
             try await until { recorder.asked == step + 1 }
+            XCTAssertEqual(app.teachingLoudness, Float(ReedField.loudness(decibels: Double(recorder.level))), "for the bars")
         }
         XCTAssertEqual(changes.count, 0, "it got louder, and nothing else happened")
         guard case let .listening(enrolled, _, _, prompt, feedback) = app.voiceLockTeachingState else {
@@ -449,6 +450,7 @@ final class StaysFastDictationTests: XCTestCase {
 
         app.stopVoiceLockTeaching()
         XCTAssertEqual(app.voiceLockTeachingState, .idle)
+        XCTAssertEqual(app.teachingLoudness, 0)
         recorder.hear([])
     }
 

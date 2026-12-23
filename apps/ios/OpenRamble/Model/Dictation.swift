@@ -204,7 +204,15 @@ final class Dictation {
     }
 
     /// Current teaching state for the active Voice Lock teaching UI.
-    private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle {
+        didSet {
+            if case .listening = voiceLockTeachingState { return }
+            teachingLoudness = 0
+        }
+    }
+    /// How loud the voice is while it is taught, 0 to 1. It changes with every
+    /// buffer of sound, so it is not in the state, whose `level` stays 0.
+    private(set) var teachingLoudness: Float = 0
 
     /// Active input route UID reported by the recorder.
     var activeInputDeviceUID: String? { recorder.activeInputDeviceUID }
@@ -744,10 +752,12 @@ final class Dictation {
         var nextCheck = window
         var rejected = 0
         func update() {
-            voiceLockTeachingState = .listening(
+            let state = VoiceLockTeachingState.listening(
                 enrolledSeconds: min(required, profile?.enrolledSeconds ?? 0),
-                requiredSeconds: required, level: Float(ReedField.loudness(decibels: Double(recorder.decibels()))), promptIndex: prompt % 4, feedback: feedback
+                requiredSeconds: required, level: 0, promptIndex: prompt % 4, feedback: feedback
             )
+            if voiceLockTeachingState != state { voiceLockTeachingState = state }
+            teachingLoudness = Float(ReedField.loudness(decibels: Double(recorder.decibels())))
         }
         update()
         for await buffer in stream {
