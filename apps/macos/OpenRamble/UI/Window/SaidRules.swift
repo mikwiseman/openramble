@@ -96,6 +96,22 @@ enum SaidTab: Hashable {
     }
 }
 
+/// The name of a recording while it is written.
+struct NameDraft: Equatable {
+    /// What it was when the writing began.
+    let before: String
+    var text: String
+
+    init(_ name: String? = nil) {
+        before = name ?? ""
+        text = before
+    }
+
+    /// The name to keep. Nobody wrote one while the text is untouched, and a
+    /// name that came from elsewhere meanwhile stays.
+    var written: String? { text == before ? nil : text }
+}
+
 /// How a recording is read.
 enum RecordingTab: Hashable {
     case said, summary, moments, notes
