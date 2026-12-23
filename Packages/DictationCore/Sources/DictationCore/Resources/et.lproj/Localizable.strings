@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Salvestist ei õnnestunud säilitada.";
 " The recording is kept on this Mac for a few days" = " Salvestist säilitatakse selles Macis mõni päev";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon ei salvestanud midagi. Kontrollige, kas valitud on õige sisendseade ja see pole vaigistatud.";
-"The speech model is still getting ready; this take was not discarded." = "Kõnemudel alles valmistub. Seda dikteerimist ei visatud ära.";
+"The speech model is still getting ready. This dictation was kept." = "Kõnemudel alles valmistub. See dikteerimine on alles.";
 "Transcribing took too long and was stopped." = "Tekstistamine võttis liiga kaua ja peatati.";
 "Nothing was recognized, so nothing was inserted." = "Midagi ei tuvastatud, seega ei sisestatud midagi.";
 "Nothing left to insert after cleanup." = "Pärast puhastust pole midagi sisestada.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Lubage Ramble mikrofoni seadetes või lülitage mikrofon välja.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Lubage Ramble jaotises „Screen & System Audio Recording“. Seejärel naaske siia ja kontrollige uuesti.";
 "Finish setup…" = "Lõpeta häälestus…";
-"Getting Voice Lock ready…" = "Voice Locki ettevalmistamine…";
 "Getting ready · %@ s" = "Valmistun · %@ s";
 "How Ramble works" = "Kuidas Ramble töötab";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Kui juurdepääs on rakenduses System Settings lubatud, aga „Proovi uuesti“ ei aita, sulgege Ramble ja avage see uuesti.";
@@ -626,7 +625,6 @@
 "Turn on" = "Lülita sisse";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Lülitage äsja avanenud aknas System Settings Ramble sisse ja tulge siis siia tagasi.";
 "Update speech model" = "Värskenda kõnemudelit";
-"Voice Lock download failed" = "Voice Locki allalaadimine nurjus";
 "You can keep working. The download won’t be interrupted." = "Võite edasi töötada. Allalaadimine ei katke.";
 "Your last dictation was not pasted." = "Teie viimast dikteerimist ei kleebitud.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS eemaldab ainult Ramble'i Accessibility-kirjed. Pärast taaskäivitamist tuleb luba uuesti anda.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Kirjuta alati nii";
 "The draft was empty and was removed." = "Mustand oli tühi ja eemaldati.";
 "There is no recent dictation to continue." = "Pole hiljutist dikteerimist, mida jätkata.";
-"Flag added at %@." = "Märk lisatud kohta %@.";
+"Moment marked at %@." = "Hetk märgitud: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble taastas pärast katkenud seanssi lõpetamata salvestisi: %@. Heli kuulamiseks või kustutamiseks avage menüüst „Taastatud salvestised“. Neid säilitatakse kuni seitse päeva.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble taastas pärast katkenud seanssi lõpetamata salvestisi: %@. Heli kuulamiseks või kustutamiseks avage menüüst „Taastatud salvestised“. Neid säilitatakse kuni seitse päeva.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Tõlkimine toimub selles Macis. Laadige keeled üks kord alla: System Settings → General → Language & Region.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Muudatust ei õnnestunud salvestada.";
 "Couldn’t delete the dictation." = "Dikteerimist ei õnnestunud kustutada.";
 "Couldn’t delete the history." = "Ajalugu ei õnnestunud kustutada.";
-"The model is damaged or incomplete: %@. Download it again." = "Mudel on kahjustatud või puudulik: %@. Laadige see uuesti alla.";
-"Voice Lock needs one more small download." = "Voice Lock vajab veel ühte väikest allalaadimist.";
+"The model is damaged or incomplete. Download it again." = "Mudel on kahjustatud või puudulik. Laadige see uuesti alla.";
 "Words stay hidden while “%@” is on." = "Sõnad on peidetud, kui „%@“ on sisse lülitatud.";
 "Connected" = "Ühendatud";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Seni ootavad dikteerimised menüüs „Taastatud salvestised“ all.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Mina räägin, Ramble kirjutab ja ruumi müra jääb välja.";
 "This is my voice on an ordinary day, at an ordinary pace." = "See on minu hääl tavalisel päeval, tavalises tempos.";
 "When someone else speaks, leave their words where they are." = "Kui keegi teine räägib, jäta tema sõnad kõrvale.";
-" (Settings → Ramble → Show support folder)." = " (Seaded → Ramble → Näita tugikausta).";
+" (Settings → General → Show support folder)." = " (Seaded → Üldine → Näita tugikausta).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ei suuda praegu teie häält teistest eristada. Vaadake seadetes valikut „Minu hääl“.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Midagi ei tuvastatud. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
 "Nothing was recognized. The recording is in Ramble." = "Midagi ei tuvastatud. Salvestis on Ramble'is.";
+"General" = "Üldine";

@@ -159,7 +159,7 @@
 "How to use it…" = "Hogyan használható…";
 "Remove…" = "Eltávolítás…";
 "Remove the command line tool?" = "Eltávolítja a parancssori eszközt?";
-"Terminals and AI apps that call openramble will not find it any more." = "Az openramble parancsot hívó terminálok és MI-alkalmazások többé nem találják meg.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Az openramble parancsot hívó terminálok és MI-alkalmazások többé nem találják meg.";
 "25 languages" = "25 nyelv";
 "Newer speech model" = "Újabb beszédmodell";
 "Remove Hebrew…" = "Héber modell eltávolítása…";
@@ -170,7 +170,7 @@
 "Show me" = "Megnézem";
 "Credits" = "Szerzők";
 "Models and libraries…" = "Modellek és könyvtárak…";
-"All licences…" = "Összes licenc…";
+"All licenses…" = "Összes licenc…";
 "Source code on GitHub" = "Forráskód a GitHubon";
 "The typeface is Onest, under the SIL Open Font License." = "A betűtípus az Onest, licence: SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "A beszédmodellnek ez a változata az Ön diktálásaiból tanult. Ha ki van kapcsolva, a Ramble a szokásos modellt használja.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Egy régebbi beszédmodellhez készült, ezért a Ramble a szokásosat használja.";
 "This version is damaged, so Ramble uses the standard one." = "Ez a változat sérült, ezért a Ramble a szokásos modellt használja.";
+"That is how it works. Now click into any app and hold %@." = "Így működik. Most kattintson bármelyik alkalmazásba, és tartsa nyomva: %@.";
+"Cover the text" = "Szöveg eltakarása";
+"Deleted." = "Törölve.";
+"Deleted %lld items." = "%lld törölve.";
+"Your correction was kept." = "A javítása megmaradt.";

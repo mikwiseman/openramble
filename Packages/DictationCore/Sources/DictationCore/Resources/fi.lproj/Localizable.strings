@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Ääntä ei voitu säilyttää.";
 " The recording is kept on this Mac for a few days" = " Ääni säilyy tällä Macilla muutaman päivän";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofoni ei tallentanut mitään. Tarkista, että oikea äänitulo on valittu eikä sitä ole mykistetty.";
-"The speech model is still getting ready; this take was not discarded." = "Puhemalli valmistautuu vielä. Tätä sanelua ei hylätty.";
+"The speech model is still getting ready. This dictation was kept." = "Puhemalli valmistautuu vielä. Tämä sanelu on tallessa.";
 "Transcribing took too long and was stopped." = "Tekstiksi muuntaminen kesti liian kauan ja pysäytettiin.";
 "Nothing was recognized, so nothing was inserted." = "Mitään ei tunnistettu, joten mitään ei sijoitettu.";
 "Nothing left to insert after cleanup." = "Siistimisen jälkeen ei jäänyt mitään sijoitettavaa.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Salli Ramble Mikrofoni-asetuksissa tai laita mikrofoni pois päältä.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Salli Ramble kohdassa ”Näytön ja järjestelmän äänen tallennus”. Palaa sitten tänne tarkistamaan uudelleen.";
 "Finish setup…" = "Viimeistele käyttöönotto…";
-"Getting Voice Lock ready…" = "Valmistellaan Voice Lockia…";
 "Getting ready · %@ s" = "Valmistellaan · %@ s";
 "How Ramble works" = "Näin Ramble toimii";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jos lupa on annettu asetuksissa, mutta ”Yritä uudelleen” ei auta, lopeta Ramble ja avaa se uudelleen.";
@@ -568,8 +567,8 @@
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Pois päältä, ellet laita sitä päälle. Ramble lukee vain sitä tekstikenttää, johon sanelet, ja vain tällä Macilla.";
 "Open Accessibility settings" = "Avaa Käyttöapu-asetukset";
 "Open questions" = "Avoimet kysymykset";
-"Pin" = "Säilytä";
-"Pinned" = "Säilytetty";
+"Pin" = "Kiinnitä";
+"Pinned" = "Kiinnitetty";
 "Preparing the speech model" = "Valmistellaan puhemallia";
 "Preparing the speech model for this Mac. This happens once." = "Valmistellaan puhemallia tätä Macia varten. Tämä tapahtuu vain kerran.";
 "Preparing the speech model, step %@ of %@" = "Valmistellaan puhemallia, vaihe %@/%@";
@@ -626,7 +625,6 @@
 "Turn on" = "Laita päälle";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Laita Ramble päälle juuri avautuneessa Järjestelmäasetukset-ikkunassa ja palaa sitten tänne.";
 "Update speech model" = "Päivitä puhemalli";
-"Voice Lock download failed" = "Voice Lockin lataus epäonnistui";
 "You can keep working. The download won’t be interrupted." = "Voit jatkaa töitä. Lataus ei keskeydy.";
 "Your last dictation was not pasted." = "Viimeisintä sanelua ei sijoitettu.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS poistaa vain Ramblen Käyttöapu-merkinnät. Kun appi on avattu uudelleen, anna lupa uudestaan.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Kirjoita aina näin";
 "The draft was empty and was removed." = "Luonnos oli tyhjä, ja se poistettiin.";
 "There is no recent dictation to continue." = "Ei tuoretta sanelua, jota voisi jatkaa.";
-"Flag added at %@." = "Merkki lisätty kohtaan %@.";
+"Moment marked at %@." = "Hetki merkitty: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble palautti keskeytyneen istunnon jälkeen keskeneräisiä tallenteita: %@. Avaa valikosta Palautetut tallenteet, jos haluat kuunnella tai poistaa äänen. Ääni säilytetään enintään seitsemän päivää.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble palautti keskeytyneen istunnon jälkeen keskeneräisiä tallenteita: %@. Avaa valikosta Palautetut tallenteet, jos haluat kuunnella tai poistaa äänen. Ääni säilytetään enintään seitsemän päivää.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Käännös tehdään tällä Macilla. Lataa kielet kerran: Järjestelmäasetukset → Yleiset → Kieli ja alue.";
@@ -724,12 +722,11 @@
 "This recording has no words yet." = "Tässä tallenteessa ei ole vielä sanoja.";
 "The page could not be drawn." = "Sivua ei voitu piirtää.";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Tarkempi meluisissa tiloissa (%@ Mt). Latautuu taustalla, kun nykyinen malli jatkaa sanelua.";
-"Unpin" = "Lopeta säilytys";
+"Unpin" = "Poista kiinnitys";
 "Couldn’t save the change." = "Muutosta ei voitu tallentaa.";
 "Couldn’t delete the dictation." = "Sanelua ei voitu poistaa.";
 "Couldn’t delete the history." = "Historiaa ei voitu poistaa.";
-"The model is damaged or incomplete: %@. Download it again." = "Malli on vioittunut tai keskeneräinen: %@. Lataa se uudelleen.";
-"Voice Lock needs one more small download." = "Voice Lock tarvitsee vielä yhden pienen latauksen.";
+"The model is damaged or incomplete. Download it again." = "Malli on vioittunut tai keskeneräinen. Lataa se uudelleen.";
 "Words stay hidden while “%@” is on." = "Sanat pysyvät piilossa, kun ”%@” on päällä.";
 "Connected" = "Yhdistetty";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Siihen asti sanelut odottavat valikossa kohdassa Palautetut tallenteet.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tämä on ääneni tavallisena päivänä, tavallisella nopeudella.";
 "When someone else speaks, leave their words where they are." = "Kun joku muu puhuu, jätä hänen sanansa pois.";
-" (Settings → Ramble → Show support folder)." = " (Asetukset → Ramble → Näytä tukikansio).";
+" (Settings → General → Show support folder)." = " (Asetukset → Yleiset → Näytä tukikansio).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ei juuri nyt erota ääntäsi muista. Katso asetuksista kohta ”Oma ääni”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Mitään ei tunnistettu. Sanelu säilyy vain, kunnes lopetat Ramblen.";
 "Nothing was recognized. The recording is in Ramble." = "Mitään ei tunnistettu. Sanelu on tallessa Ramblessa.";
+"General" = "Yleiset";

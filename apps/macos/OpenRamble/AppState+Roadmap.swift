@@ -538,7 +538,7 @@ extension AppState {
             persistMomentFlags()
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Flag added at %@.", flag.formattedTimestamp)
+                message: L10n.tr("Moment marked at %@.", flag.formattedTimestamp)
             ))
             return flag
         }

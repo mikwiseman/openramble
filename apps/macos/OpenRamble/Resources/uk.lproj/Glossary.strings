@@ -159,7 +159,7 @@
 "How to use it…" = "Як користуватися…";
 "Remove…" = "Вилучити…";
 "Remove the command line tool?" = "Вилучити інструмент командного рядка?";
-"Terminals and AI apps that call openramble will not find it any more." = "Термінали й програми ШІ, які викликають openramble, більше його не знайдуть.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Термінали й програми ШІ, які викликають openramble, більше його не знайдуть.";
 "25 languages" = "25 мов";
 "Newer speech model" = "Новіша модель мовлення";
 "Remove Hebrew…" = "Вилучити іврит…";
@@ -170,7 +170,7 @@
 "Show me" = "Показати";
 "Credits" = "Автори";
 "Models and libraries…" = "Моделі та бібліотеки…";
-"All licences…" = "Усі ліцензії…";
+"All licenses…" = "Усі ліцензії…";
 "Source code on GitHub" = "Вихідний код на GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Шрифт Onest, за ліцензією SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ця версія моделі мовлення вчилася на ваших диктуваннях. Коли її вимкнено, Ramble використовує звичайну модель.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Її зроблено для старішої моделі мовлення, тому Ramble використовує звичайну.";
 "This version is damaged, so Ramble uses the standard one." = "Ця версія пошкоджена, тому Ramble використовує звичайну модель.";
+"That is how it works. Now click into any app and hold %@." = "Ось так це працює. Тепер клацніть у будь-якій програмі й утримуйте %@.";
+"Cover the text" = "Приховати текст";
+"Deleted." = "Видалено.";
+"Deleted %lld items." = "Видалено: %lld.";
+"Your correction was kept." = "Ваше виправлення збережено.";

@@ -209,7 +209,7 @@ private struct FlagButton: View {
     private func mark() {
         // With its recording named, it is silent: the flag here is the answer.
         guard let live = state.liveRecording, let flag = state.dropMomentFlag(itemID: live.id) else { return }
-        AccessibilityNotification.Announcement(L10n.tr("Flag added at %@.", flag.formattedTimestamp)).post()
+        AccessibilityNotification.Announcement(L10n.tr("Moment marked at %@.", flag.formattedTimestamp)).post()
     }
 }
 

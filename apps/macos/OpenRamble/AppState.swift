@@ -3199,6 +3199,13 @@ public final class AppState {
                         ))
                         return
                     }
+                    // The person put a word right meanwhile, or deleted the
+                    // take. What they did last holds.
+                    guard let now = self.history.first(where: { $0.id == entry.id }) else { return }
+                    guard now.text == entry.text else {
+                        self.notify(DictationNotice(kind: .info, message: L10n.mac("Your correction was kept.")))
+                        return
+                    }
                     self.changeHistory { try store.replaceText(text, for: entry) }
                 }
             } catch {
@@ -3259,6 +3266,11 @@ public final class AppState {
         guard !cleanWritten.isEmpty else { return }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
         guard let historyStore else { return }
+        // The take may have other words by now than when this one was clicked.
+        guard correction.replaceAll || WordFix.stands(cleanSpoken, at: correction.wordIndex, in: entry.text) else {
+            notify(DictationNotice(kind: .warning, message: L10n.tr("Couldn’t save the change.")))
+            return
+        }
         let updatedText = correction.replaceAll
             ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
             : WordFix.rewrite(in: entry.text, wordIndex: correction.wordIndex, to: cleanWritten)

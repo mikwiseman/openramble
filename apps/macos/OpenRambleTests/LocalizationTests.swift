@@ -238,7 +238,7 @@ final class LocalizationTests: XCTestCase {
         return (shared, macOnly)
     }
 
-    /// "Settings → Ramble" must name a group that is there, by the name it has
+    /// "Settings → General" must name a group that is there, by the name it has
     /// on the page, in every language.
     @MainActor
     func testDirectionsToSettingsNameAGroupThatIsThere() throws {

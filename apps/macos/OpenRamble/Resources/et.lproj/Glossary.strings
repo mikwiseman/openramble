@@ -159,7 +159,7 @@
 "How to use it…" = "Kuidas kasutada…";
 "Remove…" = "Eemalda…";
 "Remove the command line tool?" = "Kas eemaldada käsurea tööriist?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminalid ja TI-rakendused, mis kasutavad käsku openramble, ei leia seda enam.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminalid ja TI-rakendused, mis kasutavad käsku openramble, ei leia seda enam.";
 "25 languages" = "25 keelt";
 "Newer speech model" = "Uuem kõnemudel";
 "Remove Hebrew…" = "Eemalda heebrea keel…";
@@ -170,7 +170,7 @@
 "Show me" = "Näita";
 "Credits" = "Autorid";
 "Models and libraries…" = "Mudelid ja teegid…";
-"All licences…" = "Kõik litsentsid…";
+"All licenses…" = "Kõik litsentsid…";
 "Source code on GitHub" = "Lähtekood GitHubis";
 "The typeface is Onest, under the SIL Open Font License." = "Kirjatüüp on Onest, litsents SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "See kõnemudeli versioon on õppinud teie enda dikteerimistest. Kui see on välja lülitatud, kasutab Ramble standardmudelit.";
 "It was made for an older speech model, so Ramble uses the standard one." = "See on tehtud vanema kõnemudeli jaoks, seega kasutab Ramble standardmudelit.";
 "This version is damaged, so Ramble uses the standard one." = "See versioon on kahjustatud, seega kasutab Ramble standardmudelit.";
+"That is how it works. Now click into any app and hold %@." = "Nii see töötabki. Klõpsake nüüd mis tahes rakenduses ja hoidke klahvi %@ all.";
+"Cover the text" = "Kata tekst";
+"Deleted." = "Kustutatud.";
+"Deleted %lld items." = "Kustutatud: %lld.";
+"Your correction was kept." = "Teie parandus jäi alles.";

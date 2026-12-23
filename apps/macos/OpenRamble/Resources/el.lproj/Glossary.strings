@@ -159,7 +159,7 @@
 "How to use it…" = "Πώς χρησιμοποιείται…";
 "Remove…" = "Αφαίρεση…";
 "Remove the command line tool?" = "Αφαίρεση του εργαλείου γραμμής εντολών;";
-"Terminals and AI apps that call openramble will not find it any more." = "Τα τερματικά και οι εφαρμογές ΤΝ που καλούν το openramble δεν θα το βρίσκουν πια.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Τα τερματικά και οι εφαρμογές ΤΝ που καλούν το openramble δεν θα το βρίσκουν πια.";
 "25 languages" = "25 γλώσσες";
 "Newer speech model" = "Νεότερο μοντέλο ομιλίας";
 "Remove Hebrew…" = "Αφαίρεση εβραϊκών…";
@@ -170,7 +170,7 @@
 "Show me" = "Δείξε μου";
 "Credits" = "Συντελεστές";
 "Models and libraries…" = "Μοντέλα και βιβλιοθήκες…";
-"All licences…" = "Όλες οι άδειες χρήσης…";
+"All licenses…" = "Όλες οι άδειες χρήσης…";
 "Source code on GitHub" = "Πηγαίος κώδικας στο GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Η γραμματοσειρά είναι η Onest, με άδεια SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Αυτή η έκδοση του μοντέλου ομιλίας έμαθε από τις δικές σας υπαγορεύσεις. Όταν είναι απενεργοποιημένη, το Ramble χρησιμοποιεί το τυπικό μοντέλο.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Φτιάχτηκε για παλαιότερο μοντέλο ομιλίας, γι’ αυτό το Ramble χρησιμοποιεί το τυπικό.";
 "This version is damaged, so Ramble uses the standard one." = "Αυτή η έκδοση έχει καταστραφεί, γι’ αυτό το Ramble χρησιμοποιεί το τυπικό μοντέλο.";
+"That is how it works. Now click into any app and hold %@." = "Έτσι λειτουργεί. Τώρα κάντε κλικ σε οποιαδήποτε εφαρμογή και κρατήστε το %@.";
+"Cover the text" = "Κάλυψη κειμένου";
+"Deleted." = "Διαγράφηκε.";
+"Deleted %lld items." = "Διαγράφηκαν: %lld.";
+"Your correction was kept." = "Η διόρθωσή σας διατηρήθηκε.";

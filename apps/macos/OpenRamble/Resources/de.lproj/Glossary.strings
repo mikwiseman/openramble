@@ -159,7 +159,7 @@
 "How to use it…" = "So benutzt du es …";
 "Remove…" = "Entfernen …";
 "Remove the command line tool?" = "Befehlszeilentool entfernen?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminals und KI-Apps, die openramble aufrufen, finden es dann nicht mehr.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminals und KI-Apps, die openramble aufrufen, finden es dann nicht mehr.";
 "25 languages" = "25 Sprachen";
 "Newer speech model" = "Neueres Sprachmodell";
 "Remove Hebrew…" = "Hebräisch entfernen …";
@@ -170,7 +170,7 @@
 "Show me" = "Zeig es mir";
 "Credits" = "Danksagungen";
 "Models and libraries…" = "Modelle und Bibliotheken …";
-"All licences…" = "Alle Lizenzen …";
+"All licenses…" = "Alle Lizenzen …";
 "Source code on GitHub" = "Quellcode auf GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Die Schrift ist Onest, unter der SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Diese Version des Sprachmodells hat aus deinen eigenen Diktaten gelernt. Ist sie ausgeschaltet, verwendet Ramble das Standardmodell.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Sie wurde für ein älteres Sprachmodell erstellt, deshalb verwendet Ramble das Standardmodell.";
 "This version is damaged, so Ramble uses the standard one." = "Diese Version ist beschädigt, deshalb verwendet Ramble das Standardmodell.";
+"That is how it works. Now click into any app and hold %@." = "So geht das. Klicke jetzt in eine beliebige App und halte %@ gedrückt.";
+"Cover the text" = "Text verdecken";
+"Deleted." = "Gelöscht.";
+"Deleted %lld items." = "%lld gelöscht.";
+"Your correction was kept." = "Deine Korrektur ist geblieben.";

@@ -106,8 +106,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Poistetaanko vanhemmat sanelut?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Kaikki sanelut ja niiden äänet poistetaan tältä Macilta, myös säilytetyt. Uusia ei säilytetä.";
-"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Yli %@ vanhat sanelut ja niiden äänet poistetaan tältä Macilta. Säilytetyt pysyvät tallessa.";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Kaikki sanelut ja niiden äänet poistetaan tältä Macilta, myös kiinnitetyt. Uusia ei säilytetä.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Yli %@ vanhat sanelut ja niiden äänet poistetaan tältä Macilta. Kiinnitetyt pysyvät tallessa.";
 "On this Mac" = "Tällä Macilla";
 "Nothing yet" = "Ei vielä mitään";
 "Something is missing" = "Jotain puuttuu";
@@ -159,7 +159,7 @@
 "How to use it…" = "Näin käytät sitä…";
 "Remove…" = "Poista…";
 "Remove the command line tool?" = "Poistetaanko komentorivityökalu?";
-"Terminals and AI apps that call openramble will not find it any more." = "Päätteet ja tekoälyapit, jotka käyttävät komentoa openramble, eivät enää löydä sitä.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Päätteet ja tekoälyapit, jotka käyttävät komentoa openramble, eivät enää löydä sitä.";
 "25 languages" = "25 kieltä";
 "Newer speech model" = "Uudempi puhemalli";
 "Remove Hebrew…" = "Poista heprea…";
@@ -170,7 +170,7 @@
 "Show me" = "Näytä";
 "Credits" = "Tekijät";
 "Models and libraries…" = "Mallit ja kirjastot…";
-"All licences…" = "Kaikki lisenssit…";
+"All licenses…" = "Kaikki lisenssit…";
 "Source code on GitHub" = "Lähdekoodi GitHubissa";
 "The typeface is Onest, under the SIL Open Font License." = "Kirjasin on Onest, lisenssinä SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Tämä puhemallin versio on oppinut omista saneluistasi. Kun se on pois käytöstä, Ramble käyttää vakiomallia.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Se on tehty vanhemmalle puhemallille, joten Ramble käyttää vakiomallia.";
 "This version is damaged, so Ramble uses the standard one." = "Tämä versio on vioittunut, joten Ramble käyttää vakiomallia.";
+"That is how it works. Now click into any app and hold %@." = "Näin se toimii. Klikkaa nyt mitä tahansa appia ja pidä %@ painettuna.";
+"Cover the text" = "Peitä teksti";
+"Deleted." = "Poistettu.";
+"Deleted %lld items." = "Poistettu: %lld.";
+"Your correction was kept." = "Korjauksesi säilyi.";

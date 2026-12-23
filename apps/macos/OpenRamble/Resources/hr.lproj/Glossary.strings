@@ -40,7 +40,7 @@
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vaš se glas nije čuo. Snimka će nestati kad zatvorite Ramble.";
 "This dictation couldn’t be saved." = "Ovaj diktat nije moguće spremiti.";
 "Saved in Ramble." = "Spremljeno u Ramble.";
-"It is no longer in Ramble." = "Toga više nema u Ramble.";
+"It is no longer in Ramble." = "Toga više nema u Rambleu.";
 "Ramble needs its speech model first. It is in Settings." = "Rambleu prvo treba govorni model. Naći ćete ga u Postavkama.";
 
 /* MenuContent */
@@ -159,7 +159,7 @@
 "How to use it…" = "Kako se koristi…";
 "Remove…" = "Ukloni…";
 "Remove the command line tool?" = "Ukloniti alat za naredbeni redak?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminali i AI aplikacije koje pozivaju openramble više ga neće pronaći.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminali i AI aplikacije koje pozivaju openramble više ga neće pronaći.";
 "25 languages" = "25 jezika";
 "Newer speech model" = "Noviji govorni model";
 "Remove Hebrew…" = "Ukloni hebrejski…";
@@ -170,7 +170,7 @@
 "Show me" = "Pokaži mi";
 "Credits" = "Zasluge";
 "Models and libraries…" = "Modeli i biblioteke…";
-"All licences…" = "Sve licence…";
+"All licenses…" = "Sve licence…";
 "Source code on GitHub" = "Izvorni kod na GitHubu";
 "The typeface is Onest, under the SIL Open Font License." = "Font je Onest, pod licencom SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ova verzija govornog modela učila je iz vaših diktata. Kad je isključena, Ramble koristi standardni model.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Napravljena je za stariji govorni model, pa Ramble koristi standardni.";
 "This version is damaged, so Ramble uses the standard one." = "Ova je verzija oštećena, pa Ramble koristi standardni model.";
+"That is how it works. Now click into any app and hold %@." = "Tako to radi. Sada kliknite u bilo koju aplikaciju i držite %@.";
+"Cover the text" = "Sakrij tekst";
+"Deleted." = "Obrisano.";
+"Deleted %lld items." = "Obrisano: %lld.";
+"Your correction was kept." = "Vaš je ispravak zadržan.";

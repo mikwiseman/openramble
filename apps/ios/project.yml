@@ -338,6 +338,7 @@ targets:
         buildPhase: resources
       # The reeds, drawn as on the iPhone.
       - path: ../../Packages/DictationCore/Sources/DictationCore/Reeds.swift
+      - path: ../../Packages/DictationCore/Sources/DictationCore/ReedPainter.swift
       - path: ../../Packages/DictationCore/Sources/DictationCore/ReedMotion.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources

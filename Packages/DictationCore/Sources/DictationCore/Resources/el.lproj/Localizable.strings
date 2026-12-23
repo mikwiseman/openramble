@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
 " The recording is kept on this Mac for a few days" = " Η εγγραφή διατηρείται σε αυτό το Mac για λίγες ημέρες";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Το μικρόφωνο δεν κατέγραψε τίποτα. Βεβαιωθείτε ότι έχει επιλεγεί η σωστή συσκευή εισόδου και ότι δεν είναι σε σίγαση.";
-"The speech model is still getting ready; this take was not discarded." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη. Αυτή η υπαγόρευση δεν απορρίφθηκε.";
+"The speech model is still getting ready. This dictation was kept." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη. Αυτή η υπαγόρευση κρατήθηκε.";
 "Transcribing took too long and was stopped." = "Η απομαγνητοφώνηση άργησε πολύ και σταμάτησε.";
 "Nothing was recognized, so nothing was inserted." = "Δεν αναγνωρίστηκε τίποτα, οπότε δεν εισήχθη τίποτα.";
 "Nothing left to insert after cleanup." = "Μετά τον καθαρισμό δεν έμεινε τίποτα για εισαγωγή.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ενεργοποιήστε το Ramble στις ρυθμίσεις Μικροφώνου ή απενεργοποιήστε το μικρόφωνο.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ενεργοποιήστε το Ramble στην «Εγγραφή οθόνης και ήχου συστήματος». Επιστρέψτε εδώ για νέο έλεγχο.";
 "Finish setup…" = "Ολοκλήρωση ρύθμισης…";
-"Getting Voice Lock ready…" = "Προετοιμασία Voice Lock…";
 "Getting ready · %@ s" = "Προετοιμασία · %@ δ.";
 "How Ramble works" = "Πώς λειτουργεί το Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Αν η πρόσβαση είναι ενεργή στις Ρυθμίσεις και η «Νέα δοκιμή» εξακολουθεί να αποτυγχάνει, κλείστε και ανοίξτε ξανά το Ramble.";
@@ -626,7 +625,6 @@
 "Turn on" = "Ενεργοποίηση";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ενεργοποιήστε το Ramble στο παράθυρο των Ρυθμίσεων συστήματος που μόλις άνοιξε και επιστρέψτε εδώ.";
 "Update speech model" = "Ενημέρωση μοντέλου ομιλίας";
-"Voice Lock download failed" = "Η λήψη του Voice Lock απέτυχε";
 "You can keep working. The download won’t be interrupted." = "Μπορείτε να συνεχίσετε τη δουλειά σας. Η λήψη δεν θα διακοπεί.";
 "Your last dictation was not pasted." = "Η τελευταία υπαγόρευση δεν επικολλήθηκε.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "Το macOS θα αφαιρέσει μόνο τις καταχωρίσεις Προσβασιμότητας του Ramble. Μετά την επανεκκίνηση θα χρειαστεί να δώσετε ξανά πρόσβαση.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Να γράφεται πάντα έτσι";
 "The draft was empty and was removed." = "Το προσχέδιο ήταν κενό και διαγράφηκε.";
 "There is no recent dictation to continue." = "Δεν υπάρχει πρόσφατη υπαγόρευση για συνέχεια.";
-"Flag added at %@." = "Προστέθηκε σήμανση στο %@.";
+"Moment marked at %@." = "Η στιγμή σημειώθηκε: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ημιτελείς εγγραφές που ανακτήθηκαν μετά από διακοπή: %@. Ανοίξτε τις «Ανακτημένες εγγραφές» από το μενού για να ακούσετε ή να διαγράψετε τον ήχο. Διατηρούνται έως επτά ημέρες.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ημιτελείς εγγραφές που ανακτήθηκαν μετά από διακοπή: %@. Ανοίξτε τις «Ανακτημένες εγγραφές» από το μενού για να ακούσετε ή να διαγράψετε τον ήχο. Διατηρούνται έως επτά ημέρες.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Η μετάφραση γίνεται σε αυτό το Mac. Κατεβάστε τις γλώσσες μία φορά από: Ρυθμίσεις συστήματος → Γενικά → Γλώσσα και περιοχή.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Δεν ήταν δυνατή η αποθήκευση της αλλαγής.";
 "Couldn’t delete the dictation." = "Δεν ήταν δυνατή η διαγραφή της υπαγόρευσης.";
 "Couldn’t delete the history." = "Δεν ήταν δυνατή η διαγραφή του ιστορικού.";
-"The model is damaged or incomplete: %@. Download it again." = "Το μοντέλο είναι κατεστραμμένο ή ελλιπές: %@. Κάντε ξανά λήψη του.";
-"Voice Lock needs one more small download." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη.";
+"The model is damaged or incomplete. Download it again." = "Το μοντέλο είναι κατεστραμμένο ή ελλιπές. Κάντε ξανά λήψη του.";
 "Words stay hidden while “%@” is on." = "Οι λέξεις μένουν κρυφές όσο είναι ενεργό το «%@».";
 "Connected" = "Συνδέθηκε";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στο μενού, στις «Ανακτημένες εγγραφές».";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Εγώ μιλάω, το Ramble γράφει και ο θόρυβος μένει απ’ έξω.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό.";
 "When someone else speaks, leave their words where they are." = "Όταν μιλάει κάποιος άλλος, άφησε τα λόγια του εκεί που είναι.";
-" (Settings → Ramble → Show support folder)." = " (Ρυθμίσεις → Ramble → Εμφάνιση φακέλου υποστήριξης).";
+" (Settings → General → Show support folder)." = " (Ρυθμίσεις → Γενικά → Εμφάνιση φακέλου υποστήριξης).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Το Ramble δεν μπορεί τώρα να ξεχωρίσει τη φωνή σας από άλλες. Δείτε το «Η φωνή μου» στις Ρυθμίσεις.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή βρίσκεται στο Ramble.";
+"General" = "Γενικά";

@@ -23,7 +23,7 @@
 "Accessibility access was revoked. Open System Settings." = "Accessibility access was revoked. Open System Settings.";
 "Activate, then press the keys you want" = "Activate, then press the keys you want";
 "Add" = "Add";
-"Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type.";
+"Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Add ⌘, ⌃ or ⌥. A plain key would start it while you type.";
 "Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps.";
 "Allow camera access" = "Allow camera access";
 "Allow microphone access" = "Allow microphone access";
@@ -167,7 +167,7 @@
 "Preparing the audio" = "Preparing the audio";
 "Press keys" = "Press keys";
 "Press the keys you want. Escape cancels, Delete removes it." = "Press the keys you want. Escape cancels, Delete removes it.";
-"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@";
+"Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Pressing 🌐 already triggers %@. Dictation and that action would start together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@";
 "Privacy" = "Privacy";
 "Ready to dictate" = "Ready to dictate";
 "Ready to record" = "Ready to record";
@@ -271,7 +271,7 @@
 "The recording could not be read. %@" = "The recording could not be read. %@";
 "The recording ended but couldn't be filed: %@" = "The recording ended but couldn't be filed: %@";
 "The recording is in an unexpected format." = "The recording is in an unexpected format.";
-"The replacement dictionary couldn't be read, so it can't be edited. The previous data is preserved — nothing is lost." = "The replacement dictionary couldn't be read, so it can't be edited. The previous data is preserved — nothing is lost.";
+"The replacement dictionary couldn't be read, so it can't be edited. The previous data is preserved — nothing is lost." = "The replacement dictionary couldn't be read, so it can't be edited. The previous data is kept. Nothing is lost.";
 "The replacement dictionary was written by a newer version of the app (format %@). It can't be edited so that version's data isn't lost." = "The replacement dictionary was written by a newer version of the app (format %@). It can't be edited so that version's data isn't lost.";
 "The rest of this recording is being transcribed. The audio is complete." = "The rest of this recording is being transcribed. The audio is complete.";
 "The speech model isn't ready yet." = "The speech model isn't ready yet.";
@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " The recording couldn't be kept.";
 " The recording is kept on this Mac for a few days" = " The recording is kept on this Mac for a few days";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "The microphone recorded nothing. Check that the right input device is selected and not muted.";
-"The speech model is still getting ready; this take was not discarded." = "The speech model is still getting ready; this take was not discarded.";
+"The speech model is still getting ready. This dictation was kept." = "The speech model is still getting ready. This dictation was kept.";
 "Transcribing took too long and was stopped." = "Transcribing took too long and was stopped.";
 "Nothing was recognized, so nothing was inserted." = "Nothing was recognized, so nothing was inserted.";
 "Nothing left to insert after cleanup." = "Nothing left to insert after cleanup.";
@@ -493,7 +493,7 @@
 "Words" = "Words";
 "Delete word “%@”" = "Delete word “%@”";
 "Remove variant “%@”" = "Remove variant “%@”";
-"Text only — replaces exact matches without guiding speech recognition" = "Text only — replaces exact matches without guiding speech recognition";
+"Text only — replaces exact matches without guiding speech recognition" = "Text only. Replaces exact matches and does not guide speech recognition";
 
 /* The first run, one question at a time, and strings that had no entry before. */
 "Couldn't open the selected file." = "Couldn't open the selected file.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Enable Ramble in Microphone settings, or turn off the microphone.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Enable Ramble in Screen & System Audio Recording. Return here to check again.";
 "Finish setup…" = "Finish setup…";
-"Getting Voice Lock ready…" = "Getting Voice Lock ready…";
 "Getting ready · %@ s" = "Getting ready · %@ s";
 "How Ramble works" = "How Ramble works";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once.";
@@ -564,7 +563,7 @@
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Move Ramble to Applications first: the link would point at a location that disappears.";
 "No dictations yet" = "No dictations yet";
 "Not now" = "Not now";
-"Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble.";
+"Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or macOS can’t record this output, as with Bluetooth and AirPlay. If you’ve just allowed it, relaunch Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac.";
 "Open Accessibility settings" = "Open Accessibility settings";
 "Open questions" = "Open questions";
@@ -626,7 +625,6 @@
 "Turn on" = "Turn on";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Turn on Ramble in the System Settings window that just opened, then come back here.";
 "Update speech model" = "Update speech model";
-"Voice Lock download failed" = "Voice Lock download failed";
 "You can keep working. The download won’t be interrupted." = "You can keep working. The download won’t be interrupted.";
 "Your last dictation was not pasted." = "Your last dictation was not pasted.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Always write it this way";
 "The draft was empty and was removed." = "The draft was empty and was removed.";
 "There is no recent dictation to continue." = "There is no recent dictation to continue.";
-"Flag added at %@." = "Flag added at %@.";
+"Moment marked at %@." = "Moment marked at %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Couldn’t save the change.";
 "Couldn’t delete the dictation." = "Couldn’t delete the dictation.";
 "Couldn’t delete the history." = "Couldn’t delete the history.";
-"The model is damaged or incomplete: %@. Download it again." = "The model is damaged or incomplete: %@. Download it again.";
-"Voice Lock needs one more small download." = "Voice Lock needs one more small download.";
+"The model is damaged or incomplete. Download it again." = "The model is damaged or incomplete. Download it again.";
 "Words stay hidden while “%@” is on." = "Words stay hidden while “%@” is on.";
 "Connected" = "Connected";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Until it is here, dictations wait under Recovered Recordings in the menu.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "I talk, Ramble types, and the room stays out of it.";
 "This is my voice on an ordinary day, at an ordinary pace." = "This is my voice on an ordinary day, at an ordinary pace.";
 "When someone else speaks, leave their words where they are." = "When someone else speaks, leave their words where they are.";
-" (Settings → Ramble → Show support folder)." = " (Settings → Ramble → Show support folder).";
+" (Settings → General → Show support folder)." = " (Settings → General → Show support folder).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble can’t tell your voice from others now. Look at “My voice” in Settings.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nothing was recognized. The recording stays only until you quit Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nothing was recognized. The recording is in Ramble.";
+"General" = "General";

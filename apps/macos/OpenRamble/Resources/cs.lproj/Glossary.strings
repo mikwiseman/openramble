@@ -159,7 +159,7 @@
 "How to use it…" = "Jak se používá…";
 "Remove…" = "Odstranit…";
 "Remove the command line tool?" = "Odstranit nástroj příkazového řádku?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminály a AI aplikace, které volají openramble, ho už nenajdou.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminály a AI aplikace, které volají openramble, ho už nenajdou.";
 "25 languages" = "25 jazyků";
 "Newer speech model" = "Novější řečový model";
 "Remove Hebrew…" = "Odstranit hebrejštinu…";
@@ -170,7 +170,7 @@
 "Show me" = "Ukázat";
 "Credits" = "Autoři";
 "Models and libraries…" = "Modely a knihovny…";
-"All licences…" = "Všechny licence…";
+"All licenses…" = "Všechny licence…";
 "Source code on GitHub" = "Zdrojový kód na GitHubu";
 "The typeface is Onest, under the SIL Open Font License." = "Písmo je Onest, pod licencí SIL Open Font License.";
 
@@ -325,6 +325,11 @@
 
 /* PersonalModelRow */
 "Your voice" = "Váš hlas";
-"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Tato verze řečového modelu se učila z vašich diktátů. Když je vypnutá, Ramble používá standardní model.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Tato verze řečového modelu se učila z vašich diktování. Když je vypnutá, Ramble používá standardní model.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Byla vytvořena pro starší řečový model, proto Ramble používá standardní.";
 "This version is damaged, so Ramble uses the standard one." = "Tato verze je poškozená, proto Ramble používá standardní model.";
+"That is how it works. Now click into any app and hold %@." = "Takhle to funguje. Teď klikněte do kterékoli aplikace a podržte %@.";
+"Cover the text" = "Zakrýt text";
+"Deleted." = "Smazáno.";
+"Deleted %lld items." = "Smazáno: %lld.";
+"Your correction was kept." = "Vaše oprava zůstala.";

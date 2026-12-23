@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Nahrávku sa nepodarilo uchovať.";
 " The recording is kept on this Mac for a few days" = " Nahrávka zostane na tomto Macu niekoľko dní";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofón nič nenahral. Skontrolujte, či je vybrané správne vstupné zariadenie a či nie je stlmené.";
-"The speech model is still getting ready; this take was not discarded." = "Rečový model sa ešte pripravuje. Tento diktát sa nezahodil.";
+"The speech model is still getting ready. This dictation was kept." = "Rečový model sa ešte pripravuje. Tento diktát zostal uložený.";
 "Transcribing took too long and was stopped." = "Prepisovanie trvalo príliš dlho a zastavilo sa.";
 "Nothing was recognized, so nothing was inserted." = "Nič sa nerozpoznalo, preto sa nič nevložilo.";
 "Nothing left to insert after cleanup." = "Po vyčistení nezostalo nič na vloženie.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Zapnite Ramble v časti Mikrofón alebo vypnite mikrofón.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Zapnite Ramble v časti „Nahrávanie obrazovky a systémového audia“. Potom sa sem vráťte a skontrolujte to znova.";
 "Finish setup…" = "Dokončiť nastavenie…";
-"Getting Voice Lock ready…" = "Príprava Voice Lock…";
 "Getting ready · %@ s" = "Príprava · %@ s";
 "How Ramble works" = "Ako Ramble funguje";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ak je prístup v Nastaveniach povolený a tlačidlo „Skúsiť znova“ stále nepomáha, ukončite Ramble a znova ho otvorte.";
@@ -626,7 +625,6 @@
 "Turn on" = "Zapnúť";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V práve otvorenom okne Systémových nastavení zapnite Ramble a potom sa sem vráťte.";
 "Update speech model" = "Aktualizovať rečový model";
-"Voice Lock download failed" = "Voice Lock sa nepodarilo stiahnuť";
 "You can keep working. The download won’t be interrupted." = "Môžete pokračovať v práci. Sťahovanie sa nepreruší.";
 "Your last dictation was not pasted." = "Posledný diktát sa nevložil.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS odstráni len položky Ramble v Prístupnosti. Po opätovnom spustení bude treba prístup povoliť znova.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Vždy písať takto";
 "The draft was empty and was removed." = "Koncept bol prázdny a bol odstránený.";
 "There is no recent dictation to continue." = "Nie je tu žiadny nedávny diktát, v ktorom by sa dalo pokračovať.";
-"Flag added at %@." = "Značka pridaná v čase %@.";
+"Moment marked at %@." = "Okamih označený: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po prerušenej relácii sa obnovili nedokončené nahrávky: %@. Ak si chcete zvuk vypočuť alebo ho vymazať, otvorte v menu „Obnovené nahrávky“. Uchovávajú sa najviac sedem dní.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po prerušenej relácii sa obnovili nedokončené nahrávky: %@. Ak si chcete zvuk vypočuť alebo ho vymazať, otvorte v menu „Obnovené nahrávky“. Uchovávajú sa najviac sedem dní.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Preklad beží na tomto Macu. Jazyky stačí stiahnuť raz: Systémové nastavenia → Všeobecné → Jazyk a región.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Zmenu sa nepodarilo uložiť.";
 "Couldn’t delete the dictation." = "Diktát sa nepodarilo vymazať.";
 "Couldn’t delete the history." = "Históriu sa nepodarilo vymazať.";
-"The model is damaged or incomplete: %@. Download it again." = "Model je poškodený alebo neúplný: %@. Stiahnite ho znova.";
-"Voice Lock needs one more small download." = "Voice Lock potrebuje ešte jedno malé stiahnutie.";
+"The model is damaged or incomplete. Download it again." = "Model je poškodený alebo neúplný. Stiahnite ho znova.";
 "Words stay hidden while “%@” is on." = "Slová zostanú skryté, kým je zapnuté „%@“.";
 "Connected" = "Pripojené";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Dovtedy diktáty čakajú v menu pod „Obnovené nahrávky“.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Ja hovorím, Ramble píše a okolitý ruch zostáva vonku.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Toto je môj hlas v bežný deň, bežným tempom.";
 "When someone else speaks, leave their words where they are." = "Keď hovorí niekto iný, nechaj jeho slová bokom.";
-" (Settings → Ramble → Show support folder)." = " (Nastavenia → Ramble → Zobraziť priečinok podpory).";
+" (Settings → General → Show support folder)." = " (Nastavenia → Všeobecné → Zobraziť priečinok podpory).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble teraz nedokáže odlíšiť váš hlas od ostatných. Pozrite si „Môj hlas“ v Nastaveniach.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nič sa nerozpoznalo. Nahrávka zmizne, keď Ramble ukončíte.";
 "Nothing was recognized. The recording is in Ramble." = "Nič sa nerozpoznalo. Nahrávka je v Ramble.";
+"General" = "Všeobecné";

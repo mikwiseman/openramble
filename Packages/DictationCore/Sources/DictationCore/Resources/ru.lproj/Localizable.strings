@@ -24,7 +24,7 @@
 "Activate, then press the keys you want" = "Активируйте поле и нажмите нужные клавиши";
 "Add" = "Добавить";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Добавьте ⌘, ⌃ или ⌥ — обычная клавиша будет срабатывать при наборе текста.";
-"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Добавьте ⌃ или ⌥. С одной ⌘ клавиша перестанет работать в других приложениях.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Добавьте ⌃ или ⌥. Только с ⌘ клавиша перестала бы работать в других приложениях.";
 "Allow camera access" = "Разрешите доступ к камере";
 "Allow microphone access" = "Разрешите доступ к микрофону";
 "Allow screen recording" = "Разрешите запись экрана";
@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Не удалось сохранить запись.";
 " The recording is kept on this Mac for a few days" = " Запись хранится на этом Mac несколько дней";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Микрофон ничего не записал. Проверьте, что выбран нужный вход и звук не отключён.";
-"The speech model is still getting ready; this take was not discarded." = "Речевая модель ещё готовится. Эта диктовка сохранена.";
+"The speech model is still getting ready. This dictation was kept." = "Речевая модель ещё готовится. Эта диктовка сохранена.";
 "Transcribing took too long and was stopped." = "Распознавание заняло слишком много времени и остановлено.";
 "Nothing was recognized, so nothing was inserted." = "Речь не распознана, поэтому текст не вставлен.";
 "Nothing left to insert after cleanup." = "После очистки вставлять нечего.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Разрешите Ramble доступ в настройках микрофона или отключите микрофон.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Включите Ramble в разделе «Запись экрана и системного звука». Затем вернитесь сюда и повторите проверку.";
 "Finish setup…" = "Завершить настройку…";
-"Getting Voice Lock ready…" = "Подготовка Voice Lock…";
 "Getting ready · %@ s" = "Подготовка · %@ с";
 "How Ramble works" = "Как работает Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Если доступ разрешён в Настройках, но кнопка «Повторить» не помогает, закройте и снова откройте Ramble.";
@@ -626,7 +625,6 @@
 "Turn on" = "Включить";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Включите Ramble в открывшемся окне Системных настроек, затем вернитесь сюда.";
 "Update speech model" = "Обновить речевую модель";
-"Voice Lock download failed" = "Не удалось загрузить Voice Lock";
 "You can keep working. The download won’t be interrupted." = "Можно продолжать работу. Загрузка не прервётся.";
 "Your last dictation was not pasted." = "Последняя диктовка не вставилась.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS удалит только разрешения Универсального доступа для Ramble. После перезапуска их нужно будет выдать заново.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Всегда писать так";
 "The draft was empty and was removed." = "Черновик был пуст и удалён.";
 "There is no recent dictation to continue." = "Нет недавней диктовки, которую можно продолжить.";
-"Flag added at %@." = "Метка поставлена на %@.";
+"Moment marked at %@." = "Момент отмечен: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Восстановлено незавершённых записей: %@. Откройте «Восстановленные записи» в меню, чтобы прослушать или удалить звук. Они хранятся до семи дней.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Восстановлено незавершённых записей: %@. Откройте «Восстановленные записи» в меню, чтобы прослушать или удалить звук. Они хранятся до семи дней.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Перевод работает на этом Mac. Языки загружаются один раз: Системные настройки → Основные → Язык и регион.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Не удалось сохранить изменение.";
 "Couldn’t delete the dictation." = "Не удалось удалить диктовку.";
 "Couldn’t delete the history." = "Не удалось удалить историю.";
-"The model is damaged or incomplete: %@. Download it again." = "Модель повреждена или неполная: %@. Скачайте её заново.";
-"Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
+"The model is damaged or incomplete. Download it again." = "Модель повреждена или неполная. Скачайте её заново.";
 "Words stay hidden while “%@” is on." = "Слова не показываются, пока включена настройка «%@».";
 "Connected" = "Подключено";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "До этого диктовки ждут в меню, в пункте «Восстановленные записи».";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Я говорю, Ramble печатает, а шум вокруг остаётся за кадром.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Это мой обычный голос в обычный день, в обычном темпе.";
 "When someone else speaks, leave their words where they are." = "Когда говорит кто-то другой, оставь его слова там, где они есть.";
-" (Settings → Ramble → Show support folder)." = " (Настройки → Ramble → Открыть папку поддержки).";
+" (Settings → General → Show support folder)." = " (Настройки → Основные → Открыть папку поддержки).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Сейчас Ramble не отличает ваш голос от других. Загляните в «Мой голос» в настройках.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ничего не распознано. Запись хранится, только пока открыт Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ничего не распознано. Запись есть в Ramble.";
+"General" = "Основные";

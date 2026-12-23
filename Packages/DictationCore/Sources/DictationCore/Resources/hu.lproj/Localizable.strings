@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Nem sikerült megőrizni a felvételt.";
 " The recording is kept on this Mac for a few days" = " A felvétel néhány napig ezen a Macen marad";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "A mikrofon nem rögzített semmit. Ellenőrizze, hogy a megfelelő bemeneti eszköz van-e kiválasztva, és nincs-e lenémítva.";
-"The speech model is still getting ready; this take was not discarded." = "A beszédmodell még készül, ez a diktálás nem veszett el.";
+"The speech model is still getting ready. This dictation was kept." = "A beszédmodell még készül. Ez a diktálás megmaradt.";
 "Transcribing took too long and was stopped." = "Az átírás túl sokáig tartott, ezért leállt.";
 "Nothing was recognized, so nothing was inserted." = "Semmit sem sikerült felismerni, így nem került be szöveg.";
 "Nothing left to insert after cleanup." = "A tisztítás után nem maradt beilleszthető szöveg.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Engedélyezze a Ramble-t a Mikrofon beállításaiban, vagy kapcsolja ki a mikrofont.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Engedélyezze a Ramble-t a Képernyő- és rendszerhangfelvétel részben. Utána térjen vissza ide, és ellenőrizze újra.";
 "Finish setup…" = "Beállítás befejezése…";
-"Getting Voice Lock ready…" = "A Voice Lock előkészítése…";
 "Getting ready · %@ s" = "Előkészítés · %@ mp";
 "How Ramble works" = "Hogyan működik a Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ha a hozzáférés engedélyezve van a Beállításokban, de az Újra gomb sem segít, lépjen ki a Ramble-ből, és nyissa meg újra.";
@@ -626,7 +625,6 @@
 "Turn on" = "Bekapcsolás";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Kapcsolja be a Ramble-t a most megnyílt Rendszerbeállítások ablakban, majd térjen vissza ide.";
 "Update speech model" = "Beszédmodell frissítése";
-"Voice Lock download failed" = "Nem sikerült letölteni a Voice Lockot";
 "You can keep working. The download won’t be interrupted." = "Nyugodtan dolgozhat tovább. A letöltés nem szakad meg.";
 "Your last dictation was not pasted." = "A legutóbbi diktálás nem lett beillesztve.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "A macOS csak a Ramble bejegyzéseit távolítja el a Kisegítő lehetőségekből. Az újraindítás után újra meg kell adnia a hozzáférést.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Mindig így írja";
 "The draft was empty and was removed." = "A piszkozat üres volt, ezért törlődött.";
 "There is no recent dictation to continue." = "Nincs friss diktálás, amelyet folytatni lehetne.";
-"Flag added at %@." = "Jelölés hozzáadva itt: %@.";
+"Moment marked at %@." = "Megjelölt pillanat: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Megszakítás után a Ramble %@ befejezetlen felvételt állított helyre. A hang meghallgatásához vagy törléséhez válassza a menüben a „Helyreállított felvételek” lehetőséget. A felvételek legfeljebb hét napig maradnak meg.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Megszakítás után a Ramble %@ befejezetlen felvételt állított helyre. A hang meghallgatásához vagy törléséhez válassza a menüben a „Helyreállított felvételek” lehetőséget. A felvételek legfeljebb hét napig maradnak meg.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "A fordítás ezen a Macen történik. Töltse le egyszer a nyelveket itt: Rendszerbeállítások → Általános → Nyelv és régió.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Nem sikerült menteni a módosítást.";
 "Couldn’t delete the dictation." = "Nem sikerült törölni a diktálást.";
 "Couldn’t delete the history." = "Nem sikerült törölni az előzményeket.";
-"The model is damaged or incomplete: %@. Download it again." = "A modell sérült vagy hiányos: %@. Töltse le újra.";
-"Voice Lock needs one more small download." = "A Voice Lockhoz még egy kis letöltés szükséges.";
+"The model is damaged or incomplete. Download it again." = "A modell sérült vagy hiányos. Töltse le újra.";
 "Words stay hidden while “%@” is on." = "A szavak rejtve maradnak, amíg a(z) „%@” be van kapcsolva.";
 "Connected" = "Csatlakoztatva";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Addig a diktálások a menüben, a „Helyreállított felvételek” alatt várnak.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Én beszélek, a Ramble ír, a szoba zaja pedig kimarad.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Ez a hangom egy átlagos napon, átlagos tempóban.";
 "When someone else speaks, leave their words where they are." = "Ha más beszél, hagyd ki a szavait.";
-" (Settings → Ramble → Show support folder)." = " (Beállítások → Ramble → Támogatási mappa megjelenítése).";
+" (Settings → General → Show support folder)." = " (Beállítások → Általános → Támogatási mappa megjelenítése).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "A Ramble most nem tudja megkülönböztetni a hangját másokétól. Nézze meg a Beállításokban: „A hangom”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Semmit sem sikerült felismerni. A felvétel csak addig marad meg, amíg ki nem lép a Ramble-ből.";
 "Nothing was recognized. The recording is in Ramble." = "Semmit sem sikerült felismerni. A felvétel a Ramble-ben van.";
+"General" = "Általános";

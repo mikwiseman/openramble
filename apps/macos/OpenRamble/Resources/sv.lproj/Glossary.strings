@@ -159,7 +159,7 @@
 "How to use it…" = "Så använder du det…";
 "Remove…" = "Ta bort…";
 "Remove the command line tool?" = "Ta bort kommandoradsverktyget?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminaler och AI-appar som använder openramble hittar det inte längre.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminaler och AI-appar som använder openramble hittar det inte längre.";
 "25 languages" = "25 språk";
 "Newer speech model" = "Nyare talmodell";
 "Remove Hebrew…" = "Ta bort hebreiska…";
@@ -170,7 +170,7 @@
 "Show me" = "Visa mig";
 "Credits" = "Erkännanden";
 "Models and libraries…" = "Modeller och bibliotek…";
-"All licences…" = "Alla licenser…";
+"All licenses…" = "Alla licenser…";
 "Source code on GitHub" = "Källkod på GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Typsnittet är Onest, under SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Den här versionen av talmodellen har lärt sig av dina egna dikteringar. När den är avstängd använder Ramble standardmodellen.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Den gjordes för en äldre talmodell, så Ramble använder standardmodellen.";
 "This version is damaged, so Ramble uses the standard one." = "Den här versionen är skadad, så Ramble använder standardmodellen.";
+"That is how it works. Now click into any app and hold %@." = "Så fungerar det. Klicka nu i valfri app och håll ned %@.";
+"Cover the text" = "Dölj text";
+"Deleted." = "Raderat.";
+"Deleted %lld items." = "Raderade: %lld.";
+"Your correction was kept." = "Din rättning finns kvar.";

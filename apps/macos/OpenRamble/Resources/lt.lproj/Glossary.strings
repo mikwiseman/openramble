@@ -159,7 +159,7 @@
 "How to use it…" = "Kaip naudotis…";
 "Remove…" = "Pašalinti…";
 "Remove the command line tool?" = "Pašalinti komandų eilutės įrankį?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminalai ir DI programos, kurios kviečia openramble, jo neberas.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminalai ir DI programos, kurios kviečia openramble, jo neberas.";
 "25 languages" = "25 kalbos";
 "Newer speech model" = "Naujesnis kalbos modelis";
 "Remove Hebrew…" = "Pašalinti hebrajų kalbą…";
@@ -170,7 +170,7 @@
 "Show me" = "Parodyti";
 "Credits" = "Autoriai";
 "Models and libraries…" = "Modeliai ir bibliotekos…";
-"All licences…" = "Visos licencijos…";
+"All licenses…" = "Visos licencijos…";
 "Source code on GitHub" = "Šaltinio kodas GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Šriftas: Onest, licencija: SIL Open Font License.";
 
@@ -325,6 +325,11 @@
 
 /* PersonalModelRow */
 "Your voice" = "Jūsų balsas";
-"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ši kalbos modelio versija mokėsi iš jūsų diktavimų. Kai ji išjungta, „Ramble“ naudoja standartinį modelį.";
-"It was made for an older speech model, so Ramble uses the standard one." = "Ji sukurta senesniam kalbos modeliui, todėl „Ramble“ naudoja standartinį.";
-"This version is damaged, so Ramble uses the standard one." = "Ši versija sugadinta, todėl „Ramble“ naudoja standartinį modelį.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ši kalbos modelio versija mokėsi iš jūsų diktavimų. Kai ji išjungta, Ramble naudoja standartinį modelį.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Ji sukurta senesniam kalbos modeliui, todėl Ramble naudoja standartinį.";
+"This version is damaged, so Ramble uses the standard one." = "Ši versija sugadinta, todėl Ramble naudoja standartinį modelį.";
+"That is how it works. Now click into any app and hold %@." = "Taip tai veikia. Dabar spustelėkite bet kurioje programoje ir laikykite klavišą %@.";
+"Cover the text" = "Uždengti tekstą";
+"Deleted." = "Ištrinta.";
+"Deleted %lld items." = "Ištrinta: %lld.";
+"Your correction was kept." = "Jūsų pataisymas išliko.";

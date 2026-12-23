@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Lydoptagelsen kunne ikke gemmes.";
 " The recording is kept on this Mac for a few days" = " Lydoptagelsen gemmes på denne Mac i nogle dage";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonen optog ingenting. Kontroller, at den rigtige indgang er valgt og ikke er slået fra.";
-"The speech model is still getting ready; this take was not discarded." = "Talemodellen er ikke klar endnu. Dikteringen er ikke kasseret.";
+"The speech model is still getting ready. This dictation was kept." = "Talemodellen er ikke klar endnu. Dikteringen er gemt.";
 "Transcribing took too long and was stopped." = "Transskriptionen tog for lang tid og blev stoppet.";
 "Nothing was recognized, so nothing was inserted." = "Intet blev genkendt, så intet blev indsat.";
 "Nothing left to insert after cleanup." = "Intet tilbage at indsætte efter oprydning.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Slå Ramble til i indstillingerne for Mikrofon, eller slå mikrofonen fra.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Slå Ramble til under »Optagelse af skærm og systemlyd«. Kom så tilbage hertil for at tjekke igen.";
 "Finish setup…" = "Fuldfør opsætning…";
-"Getting Voice Lock ready…" = "Gør Voice Lock klar…";
 "Getting ready · %@ s" = "Gør klar · %@ s";
 "How Ramble works" = "Sådan virker Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Hvis adgangen er slået til i Indstillinger, og »Prøv igen« stadig ikke virker, så slut Ramble, og åbn den igen.";
@@ -626,7 +625,6 @@
 "Turn on" = "Slå til";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Slå Ramble til i vinduet Systemindstillinger, som lige er åbnet, og kom så tilbage hertil.";
 "Update speech model" = "Opdater talemodellen";
-"Voice Lock download failed" = "Voice Lock kunne ikke hentes";
 "You can keep working. The download won’t be interrupted." = "Du kan arbejde videre. Overførslen bliver ikke afbrudt.";
 "Your last dictation was not pasted." = "Din seneste diktering blev ikke indsat.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS fjerner kun Rambles poster under Tilgængelighed. Efter genstarten skal du give adgang igen.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Skriv det altid sådan";
 "The draft was empty and was removed." = "Kladden var tom og blev fjernet.";
 "There is no recent dictation to continue." = "Der er ingen nylig diktering at fortsætte.";
-"Flag added at %@." = "Markering tilføjet ved %@.";
+"Moment marked at %@." = "Øjeblikket markeret: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble gendannede %@ ufærdig optagelse efter en afbrudt session. Åbn »Gendannede optagelser« i menuen for at gennemse eller slette lyden. Den gemmes i højst syv dage.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble gendannede %@ ufærdige optagelser efter en afbrudt session. Åbn »Gendannede optagelser« i menuen for at gennemse eller slette lyden. Den gemmes i højst syv dage.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Oversættelsen sker på denne Mac. Hent sprogene én gang i Systemindstillinger → Generelt → Sprog & område.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Ændringen kunne ikke gemmes.";
 "Couldn’t delete the dictation." = "Dikteringen kunne ikke slettes.";
 "Couldn’t delete the history." = "Historikken kunne ikke slettes.";
-"The model is damaged or incomplete: %@. Download it again." = "Modellen er beskadiget eller ufuldstændig: %@. Hent den igen.";
-"Voice Lock needs one more small download." = "Voice Lock kræver én lille overførsel mere.";
+"The model is damaged or incomplete. Download it again." = "Modellen er beskadiget eller ufuldstændig. Hent den igen.";
 "Words stay hidden while “%@” is on." = "Ordene forbliver skjult, så længe »%@« er slået til.";
 "Connected" = "Forbundet";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Indtil da venter dikteringerne i menuen under »Gendannede optagelser«.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Jeg taler, Ramble skriver, og rummet bliver udenfor.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Det her er min stemme på en helt almindelig dag, i et almindeligt tempo.";
 "When someone else speaks, leave their words where they are." = "Når en anden taler, så lad deres ord ligge.";
-" (Settings → Ramble → Show support folder)." = " (Indstillinger → Ramble → Vis supportmappe).";
+" (Settings → General → Show support folder)." = " (Indstillinger → Generelt → Vis supportmappe).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan ikke kende din stemme fra andres lige nu. Se under »Min stemme« i Indstillinger.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Intet blev genkendt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Intet blev genkendt. Lydoptagelsen ligger i Ramble.";
+"General" = "Generelt";

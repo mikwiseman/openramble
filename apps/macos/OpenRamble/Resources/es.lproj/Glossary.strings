@@ -106,8 +106,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "¿Eliminar los dictados antiguos?";
-"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Se eliminarán de este Mac todos los dictados y su audio, también los conservados. Los nuevos no se guardarán.";
-"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Se eliminarán de este Mac los dictados de más de %@ y su audio. Los conservados se quedan.";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Se eliminarán de este Mac todos los dictados y su audio, también los fijados. Los nuevos no se guardarán.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Se eliminarán de este Mac los dictados de más de %@ y su audio. Los fijados se quedan.";
 "On this Mac" = "En este Mac";
 "Nothing yet" = "Aún nada";
 "Something is missing" = "Falta algo";
@@ -159,7 +159,7 @@
 "How to use it…" = "Cómo se usa…";
 "Remove…" = "Eliminar…";
 "Remove the command line tool?" = "¿Eliminar la herramienta de línea de comandos?";
-"Terminals and AI apps that call openramble will not find it any more." = "Los terminales y las apps de IA que usan openramble ya no lo encontrarán.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Los terminales y las apps de IA que usan openramble ya no lo encontrarán.";
 "25 languages" = "25 idiomas";
 "Newer speech model" = "Modelo de voz más reciente";
 "Remove Hebrew…" = "Eliminar el hebreo…";
@@ -170,7 +170,7 @@
 "Show me" = "Enséñamelo";
 "Credits" = "Créditos";
 "Models and libraries…" = "Modelos y bibliotecas…";
-"All licences…" = "Todas las licencias…";
+"All licenses…" = "Todas las licencias…";
 "Source code on GitHub" = "Código fuente en GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "La tipografía es Onest, con licencia SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Esta versión del modelo de voz ha aprendido de tus propios dictados. Si está desactivada, Ramble usa el modelo estándar.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Se creó para un modelo de voz anterior, así que Ramble usa el estándar.";
 "This version is damaged, so Ramble uses the standard one." = "Esta versión está dañada, así que Ramble usa el modelo estándar.";
+"That is how it works. Now click into any app and hold %@." = "Así funciona. Ahora haz clic en cualquier app y mantén pulsada %@.";
+"Cover the text" = "Ocultar texto";
+"Deleted." = "Eliminado.";
+"Deleted %lld items." = "Eliminados: %lld.";
+"Your correction was kept." = "Se ha conservado tu corrección.";

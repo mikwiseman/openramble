@@ -159,7 +159,7 @@
 "How to use it…" = "Cum se folosește…";
 "Remove…" = "Eliminați…";
 "Remove the command line tool?" = "Eliminați instrumentul din linia de comandă?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminalele și aplicațiile IA care folosesc openramble nu îl vor mai găsi.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminalele și aplicațiile IA care folosesc openramble nu îl vor mai găsi.";
 "25 languages" = "25 de limbi";
 "Newer speech model" = "Model de vorbire mai nou";
 "Remove Hebrew…" = "Eliminați ebraica…";
@@ -170,7 +170,7 @@
 "Show me" = "Arătați-mi";
 "Credits" = "Autori";
 "Models and libraries…" = "Modele și biblioteci…";
-"All licences…" = "Toate licențele…";
+"All licenses…" = "Toate licențele…";
 "Source code on GitHub" = "Codul sursă pe GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Fontul este Onest, sub licența SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Această versiune a modelului de vorbire a învățat din dictările dvs. Când este dezactivată, Ramble folosește modelul standard.";
 "It was made for an older speech model, so Ramble uses the standard one." = "A fost creată pentru un model de vorbire mai vechi, așa că Ramble îl folosește pe cel standard.";
 "This version is damaged, so Ramble uses the standard one." = "Această versiune este deteriorată, așa că Ramble folosește modelul standard.";
+"That is how it works. Now click into any app and hold %@." = "Așa funcționează. Acum faceți clic în orice aplicație și țineți apăsat %@.";
+"Cover the text" = "Acoperiți textul";
+"Deleted." = "Șters.";
+"Deleted %lld items." = "Șterse: %lld.";
+"Your correction was kept." = "Corectura dvs. a fost păstrată.";
