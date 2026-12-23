@@ -98,13 +98,13 @@ So the gradient points the right way. It says nothing about use: the model alrea
 **And Voice Lock?** The same lessons, one training each, N = 4, with 8 minutes of public clips made by `crowd.py` from 20 people of LibriSpeech test-clean. Read on 60 clips of 20 other
 people, all with the lock on: 24 in which only strangers speak, 36 with the owner in them.
 
-| public clips in the teaching | loss, held back | clips moved | words of strangers: cost for each 80 ms | written in | owner silenced |
+| public clips in the teaching | loss, held back | clips moved | strangers: how unlikely silence is, for each 80 ms | written in | owner silenced |
 |---|---|---|---|---|---|
-| not taught | 0.1381 | 0 | 0.0083 | 4 of 24 | 0 of 36 |
-| lock off only | 0.1360 | 0.0007 | 0.0081 | 4 of 24 | 0 of 36 |
-| with the lock on, no price | 0.1360 | 0.0007 | 0.0081 | 4 of 24 | 0 of 36 |
-| with the lock on, `QUIET` 1 | 0.1360 | 0.0007 | 0.0080 | 4 of 24 | 0 of 36 |
-| with the lock on, `QUIET` 10 | 0.1366 | 0.0008 | 0.0075 | 4 of 24 | 0 of 36 |
+| not taught | 0.1381 | 0 | 0.0028 | 4 of 24 | 0 of 36 |
+| lock off only | 0.1360 | 0.0007 | 0.0027 | 4 of 24 | 0 of 36 |
+| with the lock on, no price | 0.1360 | 0.0007 | 0.0027 | 4 of 24 | 0 of 36 |
+| with the lock on, `QUIET` 1 | 0.1360 | 0.0007 | 0.0026 | 4 of 24 | 0 of 36 |
+| with the lock on, `QUIET` 10 | 0.1366 | 0.0008 | 0.0021 | 4 of 24 | 0 of 36 |
 
 So four blocks and five minutes hardly touch the lock, held with it on or not. All 32 blocks: being measured.
 
@@ -124,7 +124,10 @@ then the first time, then nine times (3 passes, 3 trainings) the two "each time"
 In half floats, as on a Mac, the longest lesson (19 s) takes 0.47 GB of MLX's memory with N = 4 and 0.67 GB with N = 8, measured here as well. With N = 32 it
 should be 2.2 GB, and 1.9 GB with checkpoints: that is reckoned from the two, not measured.
 
-**On a Mac: an estimate, nothing of this has run on one.** A minute of sound through one block is 18.8 billion products, and as many on the way back. A lesson
+**On a Mac, measured once:** an M4 Pro taught N = 4 with 20.2 minutes of lessons and 20 minutes of public clips, all three trainings, in 89 seconds and with at most 2.1 GB (23 December
+2026, before Voice Lock was in). The table below says 1 to 2.7 minutes for that.
+
+**The estimate for other Macs and other N.** A minute of sound through one block is 18.8 billion products, and as many on the way back. A lesson
 goes forward twice and back once each time, a public clip once and once. That makes 1.5, 4.9, 8.3 and 29 trillion for a minute of lessons with N = 0, 4, 8 and
 32. How fast a Mac does them:
 
