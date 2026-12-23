@@ -7,7 +7,7 @@ import SwiftUI
 /// above the archive. Dictations lead with their own words; recordings
 /// wear a quiet rounded-square type emblem and tabular duration.
 struct RecordingsList: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Binding var selection: Set<UUID>
     let days: [LibraryDay]
     /// What comes close to a search, the closest first.
@@ -94,45 +94,74 @@ struct RecordingsList: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder
+    /// One view for each item, whatever its kind: the list then knows its
+    /// length without making every row. A row reads for itself, so an import
+    /// that goes on is drawn in its own row.
     private func row(_ item: LibraryItem, in day: LibraryDay?) -> some View {
-        switch item {
-        case let .dictation(entry): dictationRow(entry)
-        case let .recording(recording):
-            recordingRow(recording, showsSeconds: day?.needsSeconds(for: recording) == true)
+        VStack(alignment: .leading, spacing: 0) {
+            Apart {
+                switch item {
+                case let .dictation(entry):
+                    DictationRow(
+                        entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id],
+                        sound: { state.historyAudioURL(for: entry) }
+                    )
+                case let .recording(recording):
+                    recordingRow(recording, showsSeconds: day?.needsSeconds(for: recording) == true)
+                }
+            }
+        }
+        .tag(item.id)
+        .listRowSeparator(.hidden)
+        .selectionBlock(selection.contains(item.id))
+        .contextMenu {
+            switch item {
+            case let .dictation(entry): dictationMenu(entry)
+            case let .recording(recording): recordingMenu(recording)
+            }
         }
     }
 
-    private func dictationRow(_ entry: HistoryEntry) -> some View {
-        DictationRow(entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id], sound: { state.historyAudioURL(for: entry) })
-            .tag(entry.id)
-            .listRowSeparator(.hidden)
-            .selectionBlock(selection.contains(entry.id))
-            .contextMenu {
-                Button {
-                    state.copyHistoryEntry(entry)
-                } label: {
-                    MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
-                }
-                .disabled(entry.text.isEmpty)
+    @ViewBuilder
+    private func dictationMenu(_ entry: HistoryEntry) -> some View {
+        Button {
+            state.copyHistoryEntry(entry)
+        } label: {
+            MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
+        }
+        .disabled(entry.text.isEmpty)
 
-                Button {
-                    state.setHistoryEntryKept(!entry.isKept, for: entry)
-                } label: {
-                    MenuLabel(
-                        entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"),
-                        symbol: "tray"
-                    )
-                }
+        Button {
+            state.setHistoryEntryKept(!entry.isKept, for: entry)
+        } label: {
+            MenuLabel(
+                entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"),
+                symbol: "tray"
+            )
+        }
 
-                Divider()
+        Divider()
 
-                Button(role: .destructive) {
-                    onDelete([entry.id])
-                } label: {
-                    MenuLabel(L10n.tr("Delete"), symbol: "trash")
-                }
-            }
+        Button(role: .destructive) {
+            onDelete([entry.id])
+        } label: {
+            MenuLabel(L10n.tr("Delete"), symbol: "trash")
+        }
+    }
+
+    @ViewBuilder
+    private func recordingMenu(_ recording: MeetingRecordingMetadata) -> some View {
+        Button {
+            beginRenaming(recording)
+        } label: {
+            MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
+        }
+        Divider()
+        Button(role: .destructive) {
+            onDelete([recording.id])
+        } label: {
+            MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
+        }
     }
 
     private func recordingRow(_ recording: MeetingRecordingMetadata, showsSeconds: Bool) -> some View {
@@ -162,28 +191,12 @@ struct RecordingsList: View {
                 ? state.importActivity.fraction
                 : nil
         )
-            .tag(recording.id)
-            .listRowSeparator(.hidden)
-            .selectionBlock(selection.contains(recording.id))
             .contentShape(Rectangle())
             .onTapGesture(count: 2) {
                 guard editingID == nil else { return }
                 beginRenaming(recording)
             }
             .accessibilityAction(named: L10n.tr("Rename")) { beginRenaming(recording) }
-            .contextMenu {
-                Button {
-                    beginRenaming(recording)
-                } label: {
-                    MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
-                }
-                Divider()
-                Button(role: .destructive) {
-                    onDelete([recording.id])
-                } label: {
-                    MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
-                }
-            }
     }
 
     private func beginRenaming(_ recording: MeetingRecordingMetadata) {
@@ -574,7 +587,7 @@ struct RecordingRow: View {
 }
 
 struct LiveRecordingRow: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         HStack(spacing: 9) {

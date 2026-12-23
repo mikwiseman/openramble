@@ -4,7 +4,7 @@ import SwiftUI
 /// Active Voice Lock teaching view, shared between Settings ("Teach" / "Teach again")
 /// and Screen 2 of First Run (`HANDOFF.md` §7.4).
 struct VoiceLockTeachingView: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let fresh: Bool
     var embeddedInOnboarding: Bool = false
     let onSkip: () -> Void

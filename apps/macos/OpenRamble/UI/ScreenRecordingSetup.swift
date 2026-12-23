@@ -4,7 +4,7 @@ import SwiftUI
 /// The concise, tactile preflight sheet for screen recording.
 struct ScreenRecordingSetup: View {
     static let windowID = "screen-recording-setup"
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast

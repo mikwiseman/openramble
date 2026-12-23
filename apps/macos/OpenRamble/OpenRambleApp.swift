@@ -59,50 +59,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         // and the voice upgrade sheet work even when the menu bar icon is off.
         // Asked again while it is open, a window comes to the front again: it
         // may lie under others, and the key would seem to do nothing.
-        state.$isSystemAudioIntroPresented
-            .filter { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(SystemAudioIntroSheet.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$isScreenRecordingSetupPresented
-            .filter { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(ScreenRecordingSetup.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$pendingOpenedFiles
-            .filter { !$0.isEmpty }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$pendingSpotlightItemID
-            .removeDuplicates()
-            .compactMap { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$isVoiceUpgradeOfferPresented
-            .removeDuplicates()
-            .filter { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(VoiceUpgradeView.windowID)
-                }
+        state.windowCalls()
+            .sink { [weak self] id in
+                Task { @MainActor [weak self] in self?.openAndRaise(id) }
             }
             .store(in: &cancellables)
 
@@ -261,11 +220,32 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Makes the app's state when the first scene asks for it: after `init` has
+/// chosen the language, and once in the life of the process. The scenes watch
+/// this and not the state, so a dictation does not lay the whole app out again.
+@MainActor
+private final class RunningApp: ObservableObject {
+    let state = AppState()
+    @Published private(set) var showsMenuBarIcon = true
+
+    init() { followPresence() }
+
+    private func followPresence() {
+        let shows = withObservationTracking {
+            state.presence.showsMenuBarIcon
+        } onChange: { [weak self] in
+            // It is told before the value changes.
+            Task { @MainActor in self?.followPresence() }
+        }
+        if shows != showsMenuBarIcon { showsMenuBarIcon = shows }
+    }
+}
+
 @main
 struct OpenRambleApp: App {
     static let settingsWindowID = "settings"
 
-    @StateObject private var state = AppState()
+    @StateObject private var app = RunningApp()
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage("onboardingCompleted") private var onboardingCompleted = false
     @Environment(\.openWindow) private var openWindow
@@ -282,6 +262,7 @@ struct OpenRambleApp: App {
     }
 
     var body: some Scene {
+        let state = app.state
         // The adaptor creates the delegate before any scene exists, so it
         // cannot be handed the state or `openWindow` at construction.
         let _ = delegate.configure(
@@ -291,29 +272,14 @@ struct OpenRambleApp: App {
 
         // Shown unless the person moved the app to the Dock alone. There is no
         // choice that hides both — see `AppPresence`.
-        MenuBarExtra(isInserted: .constant(state.presence.showsMenuBarIcon)) {
+        MenuBarExtra(isInserted: .constant(app.showsMenuBarIcon)) {
             MenuContent(
                 state: state,
                 showOnboarding: { onboardingCompleted = false }
             )
             .followingInterfaceLanguage()
         } label: {
-            // The brand mark is permanent. A small dot over its corner carries
-            // the temporary states: red while recording, blue while working on
-            // speech, orange when something waits for the person.
-            MenuBarLabel(
-                state: state.dictationState,
-                isDictationReady: state.isDictationReady,
-                wordsAreWaiting: state.waitingWords != nil,
-                setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(
-                    accessibilityState: state.accessibilityState,
-                    microphoneGranted: state.microphoneGranted,
-                    modelState: state.modelState
-                ),
-                isRecordingMeeting: state.meetingState == .recording,
-                recordingIsDegraded: state.liveCaptureHealth.marksRecordingDegraded,
-                microphoneMissing: state.liveMicrophoneHealth.marksRecordingDegraded
-            )
+            MenuBarMark(state: state)
         }
 
         // The content here is unconditional. While it was hiding behind
@@ -411,5 +377,28 @@ struct OpenRambleApp: App {
                 }
             }
         }
+    }
+}
+
+/// The brand mark is permanent. A small dot over its corner carries the
+/// temporary states: red while recording, blue while working on speech, orange
+/// when something waits for the person.
+private struct MenuBarMark: View {
+    var state: AppState
+
+    var body: some View {
+        MenuBarLabel(
+            state: state.dictationState,
+            isDictationReady: state.isDictationReady,
+            wordsAreWaiting: state.waitingWords != nil,
+            setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(
+                accessibilityState: state.accessibilityState,
+                microphoneGranted: state.microphoneGranted,
+                modelState: state.modelState
+            ),
+            isRecordingMeeting: state.meetingState == .recording,
+            recordingIsDegraded: state.liveCaptureHealth.marksRecordingDegraded,
+            microphoneMissing: state.liveMicrophoneHealth.marksRecordingDegraded
+        )
     }
 }

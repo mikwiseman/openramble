@@ -11,7 +11,7 @@ import SwiftUI
 struct OnboardingView: View {
     static let windowSize = CGSize(width: 720, height: 560)
 
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
     /// The window's height. `nil` lets a screen take the height it asks for,
     /// which is how tests verify every step fits without clipping.
     let height: CGFloat?

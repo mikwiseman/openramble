@@ -5,7 +5,7 @@ import SwiftUI
 struct VoiceUpgradeView: View {
     static let windowID = "voice-upgrade"
 
-    @ObservedObject var state: AppState
+    var state: AppState
     var onUpdate: () -> Void = {}
     var onLater: () -> Void = {}
 
