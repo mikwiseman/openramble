@@ -438,10 +438,7 @@ final class AppStateIdleTests: XCTestCase {
         // that is what this test is about: the failure stays on screen instead
         // of silently resetting to "not installed".
         harness.downloader.release(throwing: .httpStatus(404))
-        try await waitFor("install finished") {
-            if case .failed = state.modelState { return true }
-            return state.modelState == .notInstalled
-        }
+        try await waitFor("install finished") { !state.isInstalling }
 
         guard case let .failed(.download(detail)) = state.modelState else {
             XCTFail("the download ended without its reason: \(state.modelState)")
