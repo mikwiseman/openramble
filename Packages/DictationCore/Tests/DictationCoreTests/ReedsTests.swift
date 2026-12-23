@@ -171,6 +171,33 @@ final class ReedsTests: XCTestCase {
         XCTAssertTrue(field.isStill)
     }
 
+    /// Many words in one breath bend a day, and it rests there. A day without
+    /// words stands, and the last ones do not leave the page.
+    func testADayRestsAsDeepAsItWasSpoken() {
+        let days = [(300, 30), (300, 2), (0, 0), (300, 10), (300, 1)].enumerated().map { at, day in
+            YearDay(day: 20_261_201 + at, words: day.0, takes: day.1)
+        }
+        let winds = YearDay.winds(of: days)
+        XCTAssertEqual(winds[2], 0)
+        XCTAssertLessThan(winds[0], winds[3])
+        XCTAssertLessThan(winds[3], winds[1])
+
+        var field = ReedField.planted(days: days.map(\.words), winds: winds, width: 500, height: 100, beyond: 10)
+        for _ in 0..<600 { field.step(1 / 60, level: 0) }
+        XCTAssertTrue(field.isStill)
+        let leans = field.reeds.map(\.lean)
+        XCTAssertLessThan(leans[0], leans[1])
+        XCTAssertGreaterThan(leans[1], 0.18)
+        XCTAssertEqual(leans[2], 0, accuracy: 0.07)
+        for reed in field.reeds { XCTAssertLessThanOrEqual(reed.x + sin(reed.lean) * reed.length, 510.5) }
+
+        // A window that is pulled wider, and Reduce Motion, put them there at
+        // once.
+        var still = ReedField.planted(days: days.map(\.words), winds: winds, width: 500, height: 100, beyond: 10)
+        still.stand(level: 0, phase: .listening)
+        for (one, other) in zip(still.reeds, field.reeds) { XCTAssertEqual(one.lean, other.lean, accuracy: 0.002) }
+    }
+
     /// Only the red sun is drawn in colour, and only while listening.
     func testTheSunIsUpOnlyWhileListening() throws {
         var field = ReedField.planted(width: 200, height: 160)

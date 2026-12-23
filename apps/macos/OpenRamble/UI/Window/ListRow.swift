@@ -295,7 +295,7 @@ struct LiveRow: View {
             HStack(alignment: .bottom, spacing: 8) {
                 Text(started.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)))
                 Spacer(minLength: 0)
-                Text(RecordingTime.clock(state.liveDuration))
+                Text(RecordingTime.clock(state.liveDuration)).monospacedDigit()
             }
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .frame(height: RowLine.height)
@@ -380,6 +380,8 @@ extension WindowModel {
 struct RaisedGround: View {
     let isChosen: Bool
     let isHovered: Bool
+    /// The table cuts off what leaves its row, so there the shadow is short.
+    var isInTable = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -389,8 +391,8 @@ struct RaisedGround: View {
         let shade = isChosen && scheme == .light ? 1.0 : 0
         shape
             .fill(isChosen ? Bauspiel.Palette.raised : isHovered ? Bauspiel.Palette.well : .clear)
-            .shadow(color: .black.opacity(0.06 * shade), radius: 1, y: 1)
-            .shadow(color: .black.opacity(0.05 * shade), radius: 5, y: 3)
+            .shadow(color: .black.opacity((isInTable ? 0.1 : 0.06) * shade), radius: 1, y: isInTable ? 0.5 : 1)
+            .shadow(color: .black.opacity(isInTable ? 0 : 0.05 * shade), radius: 5, y: 3)
             .overlay {
                 if isChosen, contrast == .increased {
                     shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
@@ -407,8 +409,9 @@ struct RowGround: View {
     let list: ListModel
 
     var body: some View {
-        RaisedGround(isChosen: window.page.chosen.contains(id), isHovered: list.hovered == id)
+        RaisedGround(isChosen: window.page.chosen.contains(id), isHovered: list.hovered == id, isInTable: true)
             .padding(.horizontal, 12)
+            .padding(.vertical, 1.5)
     }
 }
 
@@ -417,6 +420,8 @@ struct FindGround: View {
     let list: ListModel
 
     var body: some View {
-        RaisedGround(isChosen: false, isHovered: list.hoveredFind == find).padding(.horizontal, 12)
+        RaisedGround(isChosen: false, isHovered: list.hoveredFind == find, isInTable: true)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 1.5)
     }
 }

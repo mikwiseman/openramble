@@ -194,6 +194,9 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertEqual(days.numbers.words, 12, "the number is about all of it")
         XCTAssertEqual(days.words.count, 56)
         XCTAssertEqual(days.words.last, 5)
+        XCTAssertEqual(days.winds.count, 56, "every reed has its bend")
+        XCTAssertGreaterThan(days.winds.last ?? 0, 0)
+        XCTAssertEqual(days.winds[54], 0, "nothing was said yesterday")
         XCTAssertTrue(Calendar.current.isDateInToday(days.date(of: 55)))
     }
 

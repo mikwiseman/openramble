@@ -151,8 +151,9 @@ struct WelcomePlace: Equatable {
     let field: CGFloat
 
     init(sheet: CGFloat) {
-        top = min(104, max(60, sheet - 640))
-        foot = min(220, max(60, sheet - 524))
+        // Clear of the language in the corner.
+        top = min(104, max(84, sheet - 640))
+        foot = min(220, max(48, sheet - 524))
         field = foot * 300 / 220
     }
 }

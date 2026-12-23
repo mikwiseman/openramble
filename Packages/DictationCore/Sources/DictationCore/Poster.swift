@@ -18,6 +18,19 @@ public struct YearDay: Equatable, Sendable {
     /// There a new week begins. The first day of 1970 was a Thursday.
     fileprivate var isMonday: Bool { ((date?.serial ?? 0) + 3) % 7 == 0 }
 
+    /// How deep each day bends: by the words said in one breath, against the
+    /// middle one of all these days. 0 a day without words, 1 nobody reaches.
+    public static func winds(of days: [YearDay]) -> [Double] {
+        func breath(_ day: YearDay) -> Double { Double(day.words) / Double(max(1, day.takes)) }
+        let breaths = days.filter { $0.words > 0 }.map(breath).sorted()
+        let usual = breaths.isEmpty ? 1 : breaths[breaths.count / 2]
+        return days.map { day in
+            guard day.words > 0 else { return 0 }
+            let wind = breath(day) / (breath(day) + usual)
+            return wind * wind
+        }
+    }
+
     /// Noon of that day, to write its month with.
     public func noon(timeZone: TimeZone = .current) -> Date { (date ?? RambleDay(serial: 0)).noon(timeZone: timeZone) }
 }
@@ -66,9 +79,7 @@ public struct YearPage: Equatable, Sendable {
         let top = height * 0.09 + (height * 0.76 - row * months) * 0.55
         let tall = min(row * 1.55, step * 20)
         let best = max(1, days.map(\.words).max() ?? 0)
-        func breath(_ day: YearDay) -> Double { Double(day.words) / Double(max(1, day.takes)) }
-        let breaths = days.filter { $0.words > 0 }.map(breath).sorted()
-        let usual = breaths.isEmpty ? 1 : breaths[breaths.count / 2]
+        let winds = YearDay.winds(of: days)
 
         var line = 0.0
         var along = 0.0
@@ -90,10 +101,9 @@ public struct YearPage: Equatable, Sendable {
                 continue
             }
             let much = (Double(day.words) / Double(best)).squareRoot()
-            let wind = breath(day) / (breath(day) + usual)
             // The order of the random numbers is part of the drawing.
             let length = tall * (0.12 + 0.88 * much) * (0.96 + 0.08 * chance.next())
-            let lean = 0.08 + wind * wind + (chance.next() - 0.5) * 0.08
+            let lean = 0.08 + winds[at] + (chance.next() - 0.5) * 0.08
             // At the end of a line it bends no further than the page goes.
             let end = clamped((width - side * 0.7 - x) / length)
             reeds.append(Reed(

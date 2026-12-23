@@ -347,13 +347,16 @@ final class WindowMomentsTests: XCTestCase {
     func testTheWelcomeFitsTheSmallestWindow() {
         // The three rows, the title and Start.
         let words: CGFloat = 401 + 16
-        for sheet: CGFloat in [744, 1_000] {
+        for sheet: CGFloat in [624, 744, 1_000] {
             let place = WelcomePlace(sheet: sheet)
             XCTAssertGreaterThanOrEqual(sheet - place.foot, place.top + words)
         }
         XCTAssertEqual(WelcomePlace(sheet: 744).top, 104)
         XCTAssertEqual(WelcomePlace(sheet: 744).field, 300)
         XCTAssertGreaterThan(WelcomePlace(sheet: 544).foot, 0)
+        // The language stands in the corner, in the strip under the window's
+        // own buttons, and the title begins below it.
+        XCTAssertGreaterThanOrEqual(WelcomePlace(sheet: 544).top, WindowSize.bar + 28)
     }
 
     // MARK: - The screen

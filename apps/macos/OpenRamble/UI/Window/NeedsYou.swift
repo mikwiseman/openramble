@@ -299,7 +299,7 @@ private struct WaitingNeed: View {
                 lines: 4
             ) {
                 Button(L10n.tr("Copy")) { state.copyLastDictation() }
-                    .buttonStyle(.pill(waiting.isCopied ? .quiet : .ink))
+                    .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
                 if waiting.isCopied {
                     Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.quiet))
                 } else if waiting.canKeepForLater {

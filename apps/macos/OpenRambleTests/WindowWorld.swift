@@ -445,12 +445,15 @@ final class WindowWorld {
         calendar.timeZone = .current
         let today = calendar.startOfDay(for: .now)
         var counts: [DailyRambleCounts] = []
+        // On some days a person says a little many times, on others a lot at
+        // once: that is how deep the day bends.
+        var chance = MadeUpVoice.Chance(seed: 4)
         for (day, words) in wordsOfDays.enumerated() where words > 0 {
             // Noon, so a clock that jumps for summer time stays inside the day.
             let date = calendar.date(byAdding: .day, value: day - (days - 1), to: today)?.addingTimeInterval(43_200) ?? today
             let parts = calendar.dateComponents([.year, .month, .day], from: date)
             let key = String(format: "%04d-%02d-%02d", parts.year ?? 2026, parts.month ?? 1, parts.day ?? 1)
-            counts.append(DailyRambleCounts(dayKey: key, takeCount: max(1, words / 38), wordCount: words))
+            counts.append(DailyRambleCounts(dayKey: key, takeCount: max(1, Int(Double(words) / (15 + 70 * chance.next()))), wordCount: words))
         }
         return RambleStatsSnapshot(
             totalTakes: counts.reduce(0) { $0 + $1.takeCount },

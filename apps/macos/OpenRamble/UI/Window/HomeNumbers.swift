@@ -63,6 +63,8 @@ struct HomeDays: Equatable {
 
     let numbers: RambleNumbers
     let words: [Int]
+    /// How deep each of them bends, as in the picture of the year.
+    let winds: [Double]
     let year: SpokenYear?
     /// Where the first of `words` is among the days of `numbers`.
     private let start: Int
@@ -71,6 +73,9 @@ struct HomeDays: Equatable {
         let numbers = RambleNumbers(stats)
         self.numbers = numbers
         words = Array(numbers.days.suffix(Self.most))
+        // The year ends today as well, and before it begins nothing was said.
+        let known = YearDay.winds(of: numbers.year).suffix(words.count)
+        winds = Array(repeating: 0, count: words.count - known.count) + known
         year = SpokenYear(numbers)
         start = numbers.days.count - words.count
     }
@@ -124,7 +129,7 @@ private struct DaysFoot: View {
     private var shown: Int? { day.flatMap { days.words.indices.contains($0) ? $0 : nil } }
 
     private var reeds: some View {
-        DayField(words: days.words, day: $day)
+        DayField(words: days.words, winds: days.winds, day: $day, sides: shape.side - 12)
             .frame(height: field)
             .contentShape(.rect)
             .onTapGesture(perform: openShown)

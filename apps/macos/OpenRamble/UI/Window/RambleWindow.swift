@@ -26,7 +26,7 @@ struct RambleWindow: View {
                             .frame(width: WindowShape.listWidth)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
-                    sheet
+                    sheet(shape)
                         .padding(.leading, shape.isListBeside ? 0 : WindowSize.margin)
                         .padding([.top, .bottom, .trailing], WindowSize.margin)
                 }
@@ -60,9 +60,14 @@ struct RambleWindow: View {
         .followingInterfaceLanguage()
     }
 
-    private var sheet: some View {
+    private func sheet(_ shape: WindowShape) -> some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .overlay(alignment: .top) {
+                // Without the list beside it the window's own buttons lie on
+                // the sheet, and what scrolls goes away under them.
+                if !shape.isListBeside { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
+            }
             .background(Bauspiel.Palette.sheet)
             .clipShape(.rect(cornerRadius: WindowSize.sheetRadius, style: .continuous))
             .background {
@@ -112,8 +117,9 @@ struct RambleWindow: View {
                 .accessibilityHidden(true)
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
-                .background(Bauspiel.Palette.ground)
-                .shadow(color: .black.opacity(0.18), radius: 24, x: 4)
+                // The ground has the shadow. On the whole list every row would
+                // cast one of its own.
+                .background { Bauspiel.Palette.ground.shadow(color: .black.opacity(0.18), radius: 24, x: 4) }
                 .transition(.move(edge: .leading))
         }
     }

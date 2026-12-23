@@ -23,6 +23,8 @@ public struct ReedField {
         public let length, width: Double
         public let ear: Bool
         public let stiff, own: Double
+        /// How far a day bends when nothing moves it.
+        var rest = 0.0
         public var lean = 0.0
         public var speed = 0.0
         /// When it lies down: 0 with the first words, 1 with the last.
@@ -161,19 +163,31 @@ extension ReedField {
     /// The statistics: one reed for each day, as tall as the words spoken that
     /// day. A day without words is only a short stub, and the best day carries
     /// an ear. No sound moves this field, only a hand (`brush`).
-    public static func planted(days words: [Int], width: Double, height: Double, seed: UInt32 = 7) -> ReedField {
+    ///
+    /// With `winds`, a day also bends: the longer the person spoke in one
+    /// breath, the deeper, as in the picture of a year (`YearDay.winds`). The
+    /// last ones reach no further than `beyond` over the end of the field.
+    public static func planted(
+        days words: [Int], winds: [Double] = [], width: Double, height: Double, beyond: Double = 0, seed: UInt32 = 7
+    ) -> ReedField {
         var chance = Chance(seed: seed)
         let best = max(1, words.max() ?? 0)
         let gap = width / Double(max(1, words.count))
         let reeds = words.enumerated().map { day, count in
             let tall = height * (0.1 + 0.78 * (Double(count) / Double(best)).squareRoot())
             let stiff = 60 * (0.85 + 0.3 * chance.next())
-            return Reed(
+            var reed = Reed(
                 x: (Double(day) + 0.5) * gap, across: (Double(day) + 0.5) / Double(words.count), depth: 0,
                 length: count > 0 ? tall : 5,
                 width: min(4, max(1.2, gap * 0.3)) * (count > 0 ? 1 : 0.7),
                 ear: count == best, stiff: stiff, own: chance.next() * 6.28
             )
+            reed.rest = sin(reed.own) * 0.06
+            if winds.indices.contains(day), count > 0 {
+                let end = clamped((width + beyond - reed.x) / tall)
+                reed.rest = min(0.1 + 0.6 * winds[day] + reed.rest, asin(end))
+            }
+            return reed
         }
         var field = ReedField(width: width, height: height, size: .days, reeds: reeds)
         field.chosen = reeds.indices.last
@@ -244,11 +258,11 @@ extension ReedField {
         }
     }
 
-    /// Reduce Motion: the reeds stand still, and only the sun says how loud it
-    /// is. Growing and lying down are a change without a movement.
+    /// Reduce Motion: the reeds stand still, the days where they rest, and only
+    /// the sun says how loud it is. Growing and lying down are a change without a movement.
     public mutating func stand(level: Double, phase: Phase) {
         for _ in 0..<12 { step(0.1, level: 0, phase: phase) }
-        for index in reeds.indices { (reeds[index].lean, reeds[index].speed) = (0, 0) }
+        for index in reeds.indices { (reeds[index].lean, reeds[index].speed) = (reeds[index].rest, 0) }
         self.level = phase == .listening ? clamped(level) : 0
     }
 
@@ -294,7 +308,7 @@ extension ReedField {
                 + sin(time * 2.3 + reed.own) * 0.012
             let flutter = sin(time * 11 + reed.own) * 0.1 * gust
             let goal = size == .days
-                ? sin(reed.own) * 0.06
+                ? reed.rest
                 : (tanh(gust * 1.35) * Motion.lean + flutter) * calm + breath * (0.35 + 0.65 * calm)
             // A light spring: it leans, swings back past straight, and settles.
             reeds[index].speed += ((goal - reed.lean) * reed.stiff - reed.speed * 7.2) * dt

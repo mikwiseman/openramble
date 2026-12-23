@@ -45,6 +45,8 @@ struct SettingsPage: View {
                 .padding(.bottom, 32 + shape.lift)
             }
             .coordinateSpace(.named(Self.space))
+            // The rows end under the tabs and not above them.
+            .clipped()
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             .onAppear { arrive(proxy, isMoving: false) }
             .task {

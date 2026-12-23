@@ -116,6 +116,7 @@ struct WindowList: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
+            .overlay(alignment: .top) { ListStart() }
             .overlay(alignment: .bottom) { ListEnd() }
             .focused(focus, equals: .list)
             .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
@@ -339,6 +340,20 @@ private struct ListHeading: View {
             .padding(.top, 8)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The rows go away under the tabs without a hard edge. At rest nothing stands
+/// there.
+private struct ListStart: View {
+    var body: some View {
+        LinearGradient(
+            colors: [Bauspiel.Palette.ground, Bauspiel.Palette.ground.opacity(0)],
+            startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: 12)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

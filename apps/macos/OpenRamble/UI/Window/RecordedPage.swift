@@ -76,6 +76,7 @@ struct RecordedPage: View {
                     }
                     .modifier(SaidColumnShape(shape: shape))
                 }
+                .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
                 .modifier(FollowsTheVoice(player: player, talk: talk, isReading: tab == .said, place: place, reader: reader))
             }
         } bottom: {

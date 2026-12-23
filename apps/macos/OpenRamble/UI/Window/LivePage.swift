@@ -57,6 +57,8 @@ private struct LiveHeader: View {
         .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
         .padding(.horizontal, shape.side)
         .padding(.top, shape.top)
+        // The words that go away at the top stay clear of this line.
+        .padding(.bottom, 10)
     }
 }
 
@@ -138,14 +140,14 @@ private struct LiveWordsColumn: View {
             .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, shape.side)
-            .padding(.top, 20)
+            .padding(.top, 10)
             .background { HeightWatch { showNewest(reader) } }
         }
         // A warning or a lower window takes some of the height, and the newest
         // words stay in sight.
         .background { HeightWatch { showNewest(reader) } }
         .modifier(TranscriptScrollTracking { follow.userScrolled(distanceFromBottom: $0) })
-        .overlay(alignment: .top) { TopFade() }
+        .overlay(alignment: .top) { SheetFade(edge: .top, height: 34) }
         .overlay(alignment: .bottom) {
             if !follow.followsLatest { toNewest(reader) }
         }
@@ -183,19 +185,6 @@ private struct HeightWatch: View {
         GeometryReader { place in
             Color.clear.onChange(of: place.size.height) { changed() }
         }
-        .accessibilityHidden(true)
-    }
-}
-
-/// Words go away under the line at the top without a hard edge.
-private struct TopFade: View {
-    var body: some View {
-        LinearGradient(
-            colors: [Bauspiel.Palette.sheet, Bauspiel.Palette.sheet.opacity(0)],
-            startPoint: .top, endPoint: .bottom
-        )
-        .frame(height: 20)
-        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

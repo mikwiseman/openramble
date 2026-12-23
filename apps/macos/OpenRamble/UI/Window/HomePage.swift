@@ -24,7 +24,7 @@ struct HomePage: View {
                         UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
                         if let need, !isTaking {
                             NeedCard(state: state, need: need)
-                                .padding(.top, 12)
+                                .padding(.top, 24)
                                 .transition(.opacity)
                         }
                     }

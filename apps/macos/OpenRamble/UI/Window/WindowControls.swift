@@ -409,6 +409,28 @@ struct PageScroll<Content: View>: View {
     }
 }
 
+/// Words that scroll go away at an edge of the sheet without being cut. The
+/// sheet is one colour, so this looks like a mask and costs nothing.
+struct SheetFade: View {
+    let edge: VerticalEdge
+    var height: CGFloat = 28
+    /// The share of it, from the edge, where nothing shows through.
+    var closed: CGFloat = 0
+
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: Bauspiel.Palette.sheet, location: closed),
+                .init(color: Bauspiel.Palette.sheet.opacity(0), location: 1),
+            ],
+            startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A page with the voice at its foot. What is said scrolls above it.
 struct PageWithFoot<Content: View, Foot: View>: View {
     let foot: CGFloat

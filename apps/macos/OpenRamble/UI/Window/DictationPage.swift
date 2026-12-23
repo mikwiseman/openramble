@@ -225,6 +225,7 @@ struct SaidColumn<Content: View>: View {
             VStack(alignment: .leading, spacing: spacing, content: content)
                 .modifier(SaidColumnShape(shape: shape))
         }
+        .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
     }
 }
 

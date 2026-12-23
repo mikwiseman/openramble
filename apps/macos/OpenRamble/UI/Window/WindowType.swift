@@ -13,7 +13,7 @@ enum WindowType {
     /// The name of a page, and of a recording.
     static let title = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.015, tabular: false)
     /// A number that is looked at.
-    static let number = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.01, tabular: true)
+    static let number = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.01, tabular: false)
     /// What was said, up to 140 letters, and what is being said now.
     static let words = Role(face: .text, size: 28, lineHeight: 41, tracking: -0.005, tabular: false)
     /// What was said at length, and a recording.
@@ -31,7 +31,7 @@ enum WindowType {
     static let small = Role(face: .text, size: 13, lineHeight: 18, tracking: 0, tabular: false)
     static let smallStrong = Role(face: .label, size: 13, lineHeight: 18, tracking: 0, tabular: false)
     /// The day above its rows and the time in a row.
-    static let tiny = Role(face: .text, size: 12, lineHeight: 16, tracking: 0, tabular: true)
+    static let tiny = Role(face: .text, size: 12, lineHeight: 16, tracking: 0, tabular: false)
 
     /// The larger what was said is, the shorter it is.
     static func said(_ text: String) -> Role { text.count <= 140 ? words : wordsLong }

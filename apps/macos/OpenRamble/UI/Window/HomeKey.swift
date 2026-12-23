@@ -81,6 +81,8 @@ private struct KeyFace: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     private static let rim: CGFloat = 2.5
+    /// A key of its letters: high enough for the tail of a g.
+    private static let height: CGFloat = 1.36
     private static func letters(_ size: CGFloat) -> CGFloat { size * 0.86 }
     static func radius(_ size: CGFloat) -> CGFloat { letters(size) * 0.3 }
 
@@ -98,8 +100,8 @@ private struct KeyFace: View {
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, letters * 0.42)
-            .frame(minWidth: letters * 1.24)
-            .frame(height: letters * 1.24 - Self.rim)
+            .frame(minWidth: letters * Self.height)
+            .frame(height: letters * Self.height - Self.rim)
             .background(face, in: shape)
             .overlay { shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: 1.5) }
             .background { shape.fill(Bauspiel.Palette.edge).offset(y: travels ? 0 : Self.rim) }
