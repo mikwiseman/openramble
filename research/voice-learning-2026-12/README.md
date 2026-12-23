@@ -211,7 +211,8 @@ Clips that came out empty: one each for Cohere and GigaAM v2, three for GigaAM-v
 | R4 | 2,053 | 324 | 327 | 339 | 338 | 343 |
 | all six | 13,900 | 1,279 | 1,263, -1.3% | 1,286, +0.5% | 1,292, +1.0% | |
 
-By the rule *small* is enough for Russian: each GigaAM is better for one person of six. None of these differences is more than chance, and all are small, because so gentle a lesson hardly
+By the rule *small* is enough for Russian: each GigaAM is better for one person of six. None of these differences to 5.1 is more than chance
+(drawn over the six people: *small* [-3.3, +0.4], GigaAM v2 [-1.6, +2.8], GigaAM-v4 [-0.9, +3.0]), and all are small, because so gentle a lesson hardly
 teaches: on the lessons themselves, against the text that taught them, the versions have only 9%, 7% and 5% fewer wrong words than 5.1 (`look.py lessons`). The English half was not taught: since
 23 December 2026 all trainings are done elsewhere. Left out for the same reason: `--sized`, below, and the longer lessons on a Mac. So Cohere as the teacher of English rests on its own wrong words
 in the table above and on the rented machine's lessons, not on lessons given on a Mac.
