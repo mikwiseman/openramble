@@ -64,6 +64,9 @@ final class ModelSetup {
     private var install: Task<Void, Never>?
     var isInstalling: Bool { install != nil }
     private var cancelRequested = false
+    /// Bytes arrive many times a second. The page is told five times.
+    private static let progressPause: Duration = .milliseconds(200)
+    @ObservationIgnored private var progressShownAt: ContinuousClock.Instant?
     /// iOS started the app before the iPhone was first unlocked: a model is
     /// here and could not be opened.
     private var startedLocked = false
@@ -195,10 +198,34 @@ final class ModelSetup {
             // a download that went on while the app was not running. If the
             // app was ended during a download the person started, carry on
             // with it, or install the file that arrived meanwhile.
-            let pending = await pendingDownload()
-            if !found.isReady, !locked, pending { self?.download() }
+            let carryOn: @MainActor () async -> Void = { [weak self] in
+                let pending = await pendingDownload()
+                guard let self, !found.isReady, !locked, pending, !self.cancelRequested else { return }
+                self.download()
+            }
+            // The system can take a while to answer. A model that is here is
+            // opened meanwhile; without one the page waits to know what to offer.
+            if found.isReady || self?.activeFallback != nil { Task { await carryOn() } } else { await carryOn() }
+            var later: Task<Void, Never>?
             for await state in await store.states() {
+                // Progress that was waiting is out of date now. It is over
+                // before the next state is shown, so nothing overtakes.
+                later?.cancel()
+                await later?.value
+                later = nil
                 guard let self else { return }
+                if case .downloading = state {
+                    if let due = self.progressShownAt.map({ $0 + Self.progressPause }), ContinuousClock.now < due {
+                        later = Task { [weak self] in
+                            try? await Task.sleep(until: due, clock: .continuous)
+                            guard !Task.isCancelled, let self else { return }
+                            self.progressShownAt = .now
+                            await self.apply(storeState: state, onChange: onChange)
+                        }
+                        continue
+                    }
+                    self.progressShownAt = .now
+                }
                 await self.apply(storeState: state, onChange: onChange)
             }
         }

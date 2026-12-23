@@ -56,9 +56,8 @@ struct Polish: Sendable, Equatable {
         self.replacements = replacements
         self.snippets = snippets
         self.toneProfile = toneProfile
-        corrections = Self.builtIn.filter { entry in
-            !replacements.contains { $0.spoken.lowercased() == entry.spoken.lowercased() }
-        } + replacements
+        let own = Set(replacements.map { $0.spoken.lowercased() })
+        corrections = Self.builtIn.filter { !own.contains($0.spoken.lowercased()) } + replacements
     }
 
     /// One copy, so two books with the same words are equal.
