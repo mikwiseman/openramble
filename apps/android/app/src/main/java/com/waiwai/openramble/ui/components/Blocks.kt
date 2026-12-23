@@ -67,8 +67,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -505,8 +503,16 @@ fun RecordBlock(
     val release by rememberUpdatedState(onHoldRelease)
     val active by rememberUpdatedState(recording)
     var down by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val touch = if (onHoldRelease == null) Modifier.clickable(role = Role.Button, onClick = action) else
-        Modifier.pointerInput(Unit) {
+        // The gesture inside uses up every touch. The rest is for a keyboard, a D-pad and TalkBack: a press is a tap.
+        Modifier.focusRing(interaction).clickable(
+            interactionSource = interaction,
+            indication = null,
+            role = Role.Button,
+            onClick = { action() },
+        ).pointerInput(Unit) {
             awaitEachGesture {
                 val start = awaitFirstDown()
                 start.consume()
@@ -522,13 +528,10 @@ fun RecordBlock(
                     down = false
                 }
             }
-        }.semantics {
-            role = Role.Button
-            onClick { action(); true }
         }
     Box(contentAlignment = Alignment.Center,
         modifier = modifier.size(88.dp).then(touch).semantics { contentDescription = description }) {
-        RecordFace(recording, Modifier.pressFace(down), size = 76.dp)
+        RecordFace(recording, Modifier.pressFace(down || pressed), size = 76.dp)
     }
 }
 

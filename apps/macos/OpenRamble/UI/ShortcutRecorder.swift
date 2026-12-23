@@ -31,6 +31,11 @@ enum ShortcutRecording {
         guard combination.isValid else {
             return .reject(L10n.tr("Add ⌘, ⌃ or ⌥ — a plain key would fire while you type."))
         }
+        // With ⌘ alone nearly every key means something already: ⌘C, ⌘W, ⌘Q.
+        // A shortcut works from any app, so it would take the key from all.
+        if combination.modifierFlags == .command, keyCode != UInt16(kVK_Escape), !combination.isFunctionKey {
+            return .reject(L10n.tr("Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps."))
+        }
         return .commit(combination)
     }
 }

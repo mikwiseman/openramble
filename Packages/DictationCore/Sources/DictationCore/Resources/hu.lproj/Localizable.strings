@@ -27,6 +27,7 @@
 "Add" = "Hozzáadás";
 "Add a space after each dictation" = "Szóköz minden diktálás után";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Adjon hozzá ⌘, ⌃ vagy ⌥ billentyűt – egy sima billentyű gépelés közben is működésbe lépne.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Adjon hozzá ⌃ vagy ⌥ billentyűt. Csak a ⌘ billentyűvel ez a billentyű más appokban nem működne többé.";
 "Allow camera access" = "Engedélyezze a kamerahozzáférést";
 "Allow in Settings" = "Engedélyezze a Beállításokban";
 "Allow microphone access" = "Engedélyezze a mikrofonhozzáférést";
@@ -981,7 +982,6 @@
 "Restore an unfinished dictation" = "Befejezetlen diktálás visszaállítása";
 "Paused, %@. Press Space to resume." = "Szünetel, %@. A folytatáshoz nyomja meg a szóközt.";
 "Flag" = "Jelölés";
-"Flag this moment (⌃⌘M)" = "A pillanat megjelölése (⌃⌘M)";
 "Flags (%@)" = "Jelölések (%@)";
 "Show only what was said near the flags" = "Csak a jelöléseknél elhangzottak megjelenítése";
 "Notes" = "Jegyzetek";
@@ -1087,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Jelöljön ki szöveget, nyomja meg ezt a billentyűparancsot, és mondja el, hogyan fogalmazza át helyben.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kimásol egy utasítást: illessze be az MI-alkalmazásba, és az személyre szabja a Mac és az iPhone szótárát.";
 "Voice Lock needs one more small download." = "A Voice Lockhoz még egy kis letöltés szükséges.";
-"Marks this moment in a dictation or a recording." = "Megjelöli ezt a pillanatot egy diktálásban vagy felvételben.";
+"Marks this moment in a recording." = "Megjelöli ezt a pillanatot egy felvételben.";
 "Words stay hidden while “%@” is on." = "A szavak rejtve maradnak, amíg a(z) „%@” be van kapcsolva.";
 "Connected" = "Csatlakoztatva";
 "Until it is here, dictations wait in History." = "Addig a diktálások az Előzményekben várnak.";

@@ -80,9 +80,11 @@ public struct KeyCombination: Sendable, Equatable, Hashable {
     /// someone's document by accident. F13 pressed by itself types nothing,
     /// which is exactly why people reach for it.
     public var isValid: Bool {
-        if Self.functionKeyCodes.contains(keyCode) { return true }
+        if isFunctionKey { return true }
         return !modifierFlags.intersection([.command, .control, .option]).isEmpty
     }
+
+    var isFunctionKey: Bool { Self.functionKeyCodes.contains(keyCode) }
 
     /// Whether this combination is what the person just pressed.
     ///

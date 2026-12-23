@@ -14,7 +14,7 @@ enum IntentBridge {
             let app = AppModel.shared
             try await press(app.dictation, ready: app.waitUntilReady) { await app.dictation.start() }
         }
-        IntentActions.stop = { await AppModel.shared.dictation.finish() }
+        IntentActions.stop = { await stop(AppModel.shared.dictation) }
         IntentActions.appendToLastTake = {
             let app = AppModel.shared
             try await press(app.dictation, ready: app.waitUntilReady) { await app.dictation.continueLastTake() }
@@ -23,13 +23,31 @@ enum IntentBridge {
             // Without a model the page in front already offers it.
             if await AppModel.shared.waitUntilReady() { await AppModel.shared.dictation.start() }
         }
+        IntentActions.continueInFront = {
+            if await AppModel.shared.waitUntilReady() { await AppModel.shared.dictation.continueLastTake() }
+        }
     }
 
-    /// When a press last began a recording.
-    private static var began: ContinuousClock.Instant?
+    /// The recording a press last began, and when.
+    private static var began: (take: Take.ID, at: ContinuousClock.Instant)?
     /// A tile and a button show nothing until the microphone is open, so an
     /// impatient finger presses again. That is the same press, not a stop.
     static let onePress: Duration = .milliseconds(1500)
+
+    /// Whether the recording that goes on was begun by a press just now.
+    private static func isSamePress(_ dictation: Dictation, at now: ContinuousClock.Instant) -> Bool {
+        guard let began, began.take == dictation.recordingID else { return false }
+        return began.at.duration(to: now) < onePress
+    }
+
+    /// Ends the recording, for "off" and for Stop. The control turns to "on" by
+    /// itself when it is pressed, and the tile to Stop when the microphone is
+    /// open, so the second press of an impatient finger arrives here. It would
+    /// throw away what the first one began: the recording goes on.
+    static func stop(_ dictation: Dictation, at now: ContinuousClock.Instant? = nil) async {
+        if dictation.phase == .starting || isSamePress(dictation, at: now ?? .now) { return }
+        await dictation.finish()
+    }
 
     /// Begins with `begin`, or ends the recording that goes on.
     static func press(
@@ -37,7 +55,7 @@ enum IntentBridge {
         ready: () async -> Bool, begin: () async -> Void
     ) async throws {
         if dictation.isRecording || dictation.isPaused {
-            if let began, began.duration(to: now ?? .now) < onePress { return }
+            if isSamePress(dictation, at: now ?? .now) { return }
             await dictation.finish()
             return
         }
@@ -47,8 +65,10 @@ enum IntentBridge {
         // Another press got there first, while the model was opening.
         guard dictation.phase == .idle else { return }
         await begin()
-        guard dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
-        began = now ?? .now
+        guard dictation.isRecording, let take = dictation.recordingID else {
+            throw IntentFailure.failed(String(localized: "The microphone did not start."))
+        }
+        began = (take, now ?? .now)
     }
 }
 

@@ -2031,6 +2031,45 @@
       // ---------- the first run ----------
       const onboarding = () => !el("view-onboarding").hidden;
 
+      // ---------- the keys ----------
+      /** The letter of a key, and not what it types: on a Russian keyboard Ctrl+F is Ctrl+А. */
+      const latinLetter = (event) =>
+        (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
+      /** The letter pressed with Ctrl alone. */
+      const letterOf = (event) =>
+        event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey ? latinLetter(event) : "";
+      /** A new recording, the one the red button starts. One that runs is shown, and not ended. */
+      function startNewTake() {
+        showMode("stage");
+        if (recordPhase === "idle" && !recordButton.disabled) recordAction("start");
+        recordButton.focus();
+      }
+      function openSearch() {
+        if (currentMode !== "history") showMode("history");
+        el("history-search").select();
+        el("history-search").focus();
+      }
+      const chords = { n: startNewTake, f: openSearch, k: openSearch };
+      // The web view has keys of its own: load again, print, find the next one,
+      // save, tools. None of them belongs to Ramble, and loading again would
+      // hide a recording that goes on.
+      const isWebViewKey = (event) =>
+        ["F3", "F5", "F7", "F12"].includes(event.key)
+        || (event.altKey && !event.ctrlKey && ["ArrowLeft", "ArrowRight"].includes(event.key))
+        || (event.ctrlKey && !event.altKey && !event.metaKey
+          && [...(event.shiftKey ? "rgij" : "rpgsuj")].includes(latinLetter(event)));
+      document.addEventListener("contextmenu", (event) => {
+        // Its menu too, except where there is something to copy or to paste.
+        if (getSelection().isCollapsed && !event.target.closest("input, textarea")) event.preventDefault();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (isWebViewKey(event)) return event.preventDefault();
+        const act = chords[letterOf(event)];
+        if (!act) return;
+        event.preventDefault(); // the web view would open its own search
+        if (!event.repeat && say && !onboarding() && !document.querySelector("dialog[open]")) act();
+      });
+
       // A listening example stays in ink. Reserve live for a real capture.
       function signNode(kind) {
         if (kind === "listening" || kind === "rest") {
@@ -3511,7 +3550,7 @@
           passFocusOn(item);
           refreshMeetings();
         });
-        deletesWithKey(item, remove);
+        answersKeys(item);
 
         const actions = document.createElement("span");
         actions.className = "acts";
@@ -3622,6 +3661,8 @@
       // The tray could not do what was asked of it.
       listen("tray-problem", ({ payload }) => {
         if (onboarding()) return;
+        // The button that downloads the model is on the first page.
+        if (["voice.missing", "voice.damaged"].includes(payload.id)) return showMode("stage");
         showMode("history");
         historySays(payload);
       });
@@ -3740,12 +3781,17 @@
         return copy;
       }
 
-      /** The Delete key on a row presses its own Delete, which asks. */
-      function deletesWithKey(item, remove) {
+      /** The keys of a row in History press its own buttons: Delete, which asks, Ctrl+C and Space. */
+      function answersKeys(item) {
         item.addEventListener("keydown", (event) => {
-          if ((event.key !== "Delete" && event.key !== "Backspace") || event.target !== item) return;
+          if (event.target !== item) return;
+          const does = event.key === "Delete" || event.key === "Backspace" ? "delete"
+            : event.key === " " ? "play"
+            : letterOf(event) === "c" && getSelection().isCollapsed ? "copy" : "";
+          const button = does && item.querySelector(`.acts [data-does="${does}"]`);
+          if (!button) return;
           event.preventDefault();
-          remove.click();
+          if (!event.repeat) button.click();
         });
       }
 
@@ -4017,7 +4063,7 @@
           passFocusOn(item);
           refreshHistory();
         });
-        deletesWithKey(item, remove);
+        answersKeys(item);
 
         const actions = document.createElement("span");
         actions.className = "acts";

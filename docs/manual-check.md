@@ -163,13 +163,27 @@ for the check.
     pastes it into the app in front, and with Option held it reads "Copy last
     dictation". History, Settings… and Quit Ramble show no shortcut, and ⌘,
     and ⌘Q still work with the History window in front.
+    In History, without a click first: the arrows move the choice, Space plays
+    it, ⌘C copies it and the button says Copied. After Return on a recording,
+    a new name and Return, the arrows still work. ⌘N starts a voice note like
+    the round button; ⌘N again shows it and stops nothing. ⌘M puts the window
+    away, during a recording too. ⌘F puts the caret into the search, also with
+    the sidebar folded and also a second time; ⌘O asks for a file. With
+    Settings in front, ⌘N, ⌘F and ⌘O open History and do the same. Do it once
+    with the Russian keyboard on. On a finished recording, ⌃⌘M puts a flag on
+    the moment that plays; with nothing recording and another app in front it
+    says so.
     In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
     does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the
     History window opens on the screen recording choices, and Return starts. With
     Terminal's Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a
     recording. In Settings → Shortcuts, set Record screen to the chord Record
     uses and confirm it is refused by name; clear it and confirm the menu row
-    shows no shortcut. With the keyboard on Hebrew, dictate a Hebrew sentence
+    shows no shortcut. ⌘C there is refused too, and no dictation begins while
+    the field waits. Right after a dictation, while its words are still being
+    written, press the dictation key and Return: the words still arrive. With
+    the screen choices open behind another window, ⌃⇧⌘R brings them back. With
+    the keyboard on Hebrew, dictate a Hebrew sentence
     and confirm Hebrew text lands right to left; switch to an English keyboard
     and confirm the next take is English. Switch keyboards during a take and
     during a recording and confirm neither changes language halfway. Remove

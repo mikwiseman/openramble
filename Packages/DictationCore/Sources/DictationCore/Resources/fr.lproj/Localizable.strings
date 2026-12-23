@@ -27,6 +27,7 @@
 "Add" = "Ajouter";
 "Add a space after each dictation" = "Ajouter un espace après chaque dictée";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Ajoutez ⌘, ⌃ ou ⌥ : une touche seule se déclencherait pendant la saisie.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Ajoutez ⌃ ou ⌥. Avec ⌘ seul, la touche ne fonctionnerait plus dans les autres apps.";
 "Allow camera access" = "Autoriser l’accès à la caméra";
 "Allow in Settings" = "À autoriser dans Réglages";
 "Allow microphone access" = "Autoriser l’accès au micro";
@@ -981,7 +982,6 @@
 "Restore an unfinished dictation" = "Restaurer une dictée inachevée";
 "Paused, %@. Press Space to resume." = "En pause, %@. Appuyez sur Espace pour reprendre.";
 "Flag" = "Marquer";
-"Flag this moment (⌃⌘M)" = "Marquer ce moment (⌃⌘M)";
 "Flags (%@)" = "Repères (%@)";
 "Show only what was said near the flags" = "Afficher seulement ce qui a été dit près des repères";
 "Notes" = "Notes";
@@ -1087,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Sélectionnez du texte, appuyez sur ce raccourci et dites comment le réécrire, sur l’appareil.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copiez un prompt à coller dans votre app d’IA pour qu’elle personnalise le dictionnaire de votre Mac et de votre iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock nécessite un autre petit téléchargement.";
-"Marks this moment in a dictation or a recording." = "Marque ce moment dans une dictée ou un enregistrement.";
+"Marks this moment in a recording." = "Marque ce moment dans un enregistrement.";
 "Words stay hidden while “%@” is on." = "Les mots restent masqués tant que « %@ » est activé.";
 "Connected" = "Connecté";
 "Until it is here, dictations wait in History." = "D’ici là, les dictées attendent dans l’historique.";

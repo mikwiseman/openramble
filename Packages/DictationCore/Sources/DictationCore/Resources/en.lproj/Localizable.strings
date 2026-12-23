@@ -27,6 +27,7 @@
 "Add" = "Add";
 "Add a space after each dictation" = "Add a space after each dictation";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps.";
 "Allow camera access" = "Allow camera access";
 "Allow in Settings" = "Allow in Settings";
 "Allow microphone access" = "Allow microphone access";
@@ -981,7 +982,6 @@
 "Restore an unfinished dictation" = "Restore an unfinished dictation";
 "Paused, %@. Press Space to resume." = "Paused, %@. Press Space to resume.";
 "Flag" = "Flag";
-"Flag this moment (⌃⌘M)" = "Flag this moment (⌃⌘M)";
 "Flags (%@)" = "Flags (%@)";
 "Show only what was said near the flags" = "Show only what was said near the flags";
 "Notes" = "Notes";
@@ -1087,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Select text, press this shortcut, and say how to rewrite it on-device.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary.";
 "Voice Lock needs one more small download." = "Voice Lock needs one more small download.";
-"Marks this moment in a dictation or a recording." = "Marks this moment in a dictation or a recording.";
+"Marks this moment in a recording." = "Marks this moment in a recording.";
 "Words stay hidden while “%@” is on." = "Words stay hidden while “%@” is on.";
 "Connected" = "Connected";
 "Until it is here, dictations wait in History." = "Until it is here, dictations wait in History.";

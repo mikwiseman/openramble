@@ -1352,6 +1352,23 @@ mod tests {
         assert_eq!((take.samples.len(), take.flags.len()), (1_600, 1));
     }
 
+    /// F5 and Ctrl+R are keys of the web view. A page that starts anew knows
+    /// nothing of the recording it was showing.
+    #[test]
+    fn the_page_does_not_load_again_over_a_recording() {
+        let recorder = LibraryRecorder::default();
+        assert!(recorder.lets_the_page_reload(), "the first load");
+
+        recorder.0.lock().unwrap().samples = vec![0.1; 1_600];
+        assert!(!recorder.lets_the_page_reload(), "a paused recording");
+
+        recorder.0.lock().unwrap().discard();
+        let writing = recorder.0.lock().unwrap();
+        assert!(!recorder.lets_the_page_reload(), "its words are written");
+        drop(writing);
+        assert!(recorder.lets_the_page_reload(), "nothing is left to lose");
+    }
+
     #[test]
     fn a_second_download_cannot_start_while_one_is_running() {
         DOWNLOADING.store(false, Ordering::SeqCst);
@@ -1479,6 +1496,18 @@ impl LibraryRecorder {
         }
         let LibraryTake { samples, files, .. } = std::mem::take(&mut *take);
         dictation.keep_for_next_start(&samples, ramble_audio::ENGINE_SAMPLE_RATE, files);
+    }
+
+    /// The page may load again. While it records, or its words are being
+    /// written (which holds the lock), a page that starts anew would show
+    /// nothing of that, and the microphone would stay open unseen.
+    pub fn lets_the_page_reload(&self) -> bool {
+        let take = match self.0.try_lock() {
+            Ok(take) => take,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return false,
+        };
+        take.capture.is_none() && take.samples.is_empty()
     }
 }
 
