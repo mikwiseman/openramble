@@ -50,3 +50,6 @@
 "System" = "Sistema";
 "Light" = "Ċara";
 "Dark" = "Skura";
+"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Din il-verżjoni tal-mudell tad-diskors tgħallmet mid-dettaturi tiegħek. Itfiha biex tuża l-mudell standard.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Saret għal mudell tad-diskors eqdem, għalhekk Ramble juża dak standard.";
+"This version is damaged, so Ramble uses the standard one." = "Din il-verżjoni għandha l-ħsara, għalhekk Ramble juża l-mudell standard.";

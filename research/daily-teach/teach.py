@@ -6,6 +6,7 @@
     teach run --dry-run    the same without a rented machine
     teach judge            independent texts for the test-only takes, made on this Mac by the judges of config.json
     teach import FOLDER    texts the teachers of config.json already wrote for these takes elsewhere become lessons (--dry-run only counts)
+    teach use CANDIDATE    puts a candidate that passed every rule beside Ramble's own model; Settings in Ramble then has a switch for it
     teach setup            the folders, the program's own copy and the daily run (it stays off if it was switched off)
     teach on | teach off   the daily run at 04:30; it survives a restart of the Mac, and off takes it out whole
 
@@ -32,6 +33,7 @@ from datetime import date, datetime, timedelta
 from operator import mul
 from pathlib import Path
 
+import fold
 import machine
 import rules
 
@@ -45,6 +47,7 @@ TOGETHER = "Together"
 SEALED = "(version 1)(allow default)(deny network*)"        # for models on this Mac: they hear private sound, so they get no network
 DEFAULTS = {"history": "~/Library/Application Support/OpenRamble/History", "folder": "~/Ramble teaching",
             "old_lists": "~/.openramble/voice6/own", "voice_model": "", "voice_check": str(HOME / "bin/voice_check"), "elsewhere": "",
+            "models": "~/Library/Application Support/OpenRamble/Models",
             "limits": {"run": 2.0, "month": 30.0}, "server": {}, "teachers": {}, "judges": {}}
 LANG = {"en": "English", "ru": "Russian", "?": "language not known yet"}
 
@@ -72,11 +75,11 @@ def save(name, data):
 def settings():
     own = load("config.json", {})
     if HOME != USUAL:       # a trial must never reach the real recordings because a line is missing
-        for k in ("history", "folder", "old_lists"):
+        for k in ("history", "folder", "old_lists", "models"):
             if not own.get(k):
                 raise machine.Stop(f"this is not the usual home, so config.json must name its own {k}")
     c = {**DEFAULTS, **own}
-    for k in ("history", "folder", "old_lists", "voice_model", "voice_check", "elsewhere"):
+    for k in ("history", "folder", "old_lists", "voice_model", "voice_check", "elsewhere", "models"):
         c[k] = Path(c[k]).expanduser() if c[k] else None
     people = {p["code"]: p for p in load("people.json", [])}
     if sum(bool(p.get("owner")) for p in people.values()) != 1:
@@ -635,7 +638,7 @@ def status(c, people, state, unread):
         + (f"; the disk of the stopped machine is about ${machine.disk(c['server']):.2f} a month more" if book else ""))
     for line in scores(c, state):
         say("Scores: " + line)
-    for line in newest(people):
+    for line in newest(c, people):
         say(line)
 
 
@@ -805,7 +808,9 @@ def examine(c, people):
                 break           # cut off, or passed, or read on the own takes, which happens once
 
 
-def newest(people):
+def newest(c, people):
+    note = c["models"] / "Personal/voice.json"
+    used = json.loads(note.read_text(encoding="utf-8")).get("candidate") if note.exists() else None
     for person, (f, who, v) in candidates().items():
         what = f"Newest candidate, {people[person]['name']}, {who['date']}: trained on {who['minutes']:.0f} min, "
         if not v:
@@ -813,7 +818,47 @@ def newest(people):
         elif v["failed"]:
             yield what + ("failed" if v["done"] else "failed so far") + f" at strength {v['strength']:g}: {', '.join(v['failed'])}"
         else:
-            yield what + f"passed at strength {v['strength']:g}" + (", but only with Voice Lock off" if v["lock off only"] else "") + f", read as far as {v['read']}. It is not in the app"
+            yield what + f"passed at strength {v['strength']:g}" + (", but only with Voice Lock off" if v["lock off only"] else "") + f", read as far as {v['read']}. " + ("Ramble has it, with a switch in Settings" if used == f.name else "It is not in the app")
+
+
+def whole(path):
+    """SHA-256 of a large file."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while part := f.read(1 << 22):
+            h.update(part)
+    return h.hexdigest()
+
+
+def use(c, people, name):
+    """A folder of its own for the new model file and then, in one step, the note that names it: `PersonalModel` in the app reads both. A running
+    Ramble keeps the file it has open, so the version before stays until the next one comes. The app's own model is only read."""
+    f, parts = HOME / "candidates" / Path(name).name, ("s1.f16", "s2.f16", "s3.f16")
+    try:
+        who, v = (json.loads((f / x).read_text(encoding="utf-8")) for x in ("candidate.json", "verdict.json"))
+    except FileNotFoundError:
+        raise machine.Stop("there is no checked candidate of this name") from None
+    if not people.get(who["person"], {}).get("owner"):
+        raise machine.Stop("Ramble on this Mac gets the version of its owner only")
+    if v["failed"] or v["lock off only"] or v["read"] != "the person's own takes":
+        raise machine.Stop("Ramble gets only a candidate that passed every rule, with Voice Lock on and on the person's own takes")
+    model, to = Path(c["check"]["model"]).expanduser(), c["models"] / "Personal"
+    note = to / "voice.json"
+    before = json.loads(note.read_text(encoding="utf-8"))["sha256"][:12] if note.exists() else ""
+    to.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=to, prefix=".new-") as d:
+        new = Path(d) / "voice.gguf"
+        fold.fold(str(model), str(new), v["strength"], [f / x for x in parts])
+        base, code = (whole(x) for x in (model, new))
+        size = new.stat().st_size
+        (to / code[:12]).mkdir(exist_ok=True)
+        os.replace(new, to / code[:12] / "voice.gguf")
+        (Path(d) / "voice.json").write_text(json.dumps({"base": base, "sha256": code, "byteCount": size, "candidate": f.name}, indent=1) + "\n", encoding="utf-8")
+        os.replace(Path(d) / "voice.json", note)
+    for old in to.iterdir():
+        if re.fullmatch("[0-9a-f]{12}", old.name) and old.name not in (before, code[:12]):
+            shutil.rmtree(old)
+    say("Ramble has it now. The switch is in Settings, under About, beside the speech model: Your voice")
 
 
 def setup(c, people):
@@ -876,7 +921,7 @@ def room():
 def main(args):
     os.umask(0o077)
     dry = args[-1:] == ["--dry-run"]
-    if args not in (["status"], ["run"], ["run", "--dry-run"], ["judge"], ["setup"], ["on"], ["off"]) and not (args[:1] == ["import"] and len(args) == 2 + dry):
+    if args not in (["status"], ["run"], ["run", "--dry-run"], ["judge"], ["setup"], ["on"], ["off"]) and not (args[:1] == ["import"] and len(args) == 2 + dry or args[:1] == ["use"] and len(args) == 2 and not dry):
         say(__doc__)
         return 2
     HOME.mkdir(parents=True, exist_ok=True)
@@ -906,6 +951,8 @@ def main(args):
                 unread = refresh(c, people, state)
                 judge(c, state)
                 status(c, people, state, unread)
+            elif args[0] == "use":
+                use(c, people, args[1])
             elif args[0] == "import":
                 bring_in(c, people, state, Path(args[1]).expanduser(), dry)
             else:

@@ -50,3 +50,6 @@
 "System" = "Системний";
 "Light" = "Світлий";
 "Dark" = "Темний";
+"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Ця версія моделі мовлення вчилася на ваших диктуваннях. Вимкніть її, щоб повернутися до звичайної.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Її зроблено для старішої моделі мовлення, тому Ramble використовує звичайну.";
+"This version is damaged, so Ramble uses the standard one." = "Ця версія пошкоджена, тому Ramble використовує звичайну модель.";

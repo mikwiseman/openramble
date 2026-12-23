@@ -1,5 +1,6 @@
 """The whole tool on made-up takes in a throwaway folder: a pretend History, a pretend voice check, a pretend provider and a pretend machine."""
 import contextlib
+import hashlib
 import io
 import json
 import math
@@ -23,6 +24,7 @@ from pathlib import Path
 import machine
 import rules
 import teach
+import test_fold
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "server"))
@@ -177,7 +179,7 @@ class Whole(unittest.TestCase):
         teach.save("people.json", [{"code": "P1", "name": "Owner", "owner": True, "own_yes": "2026-12-22"},
                                    {"code": "P2", "name": "Friend", "agreement_signed": "", "abroad_notice_filed": ""}])
         one = {"platform": "card", "preset": "small", "name": "t"}
-        self.config = {"history": str(self.d / "History"), "folder": str(self.d / "Teaching"), "old_lists": str(self.d / "old"), "voice_model": str(self.d / "model"),
+        self.config = {"history": str(self.d / "History"), "folder": str(self.d / "Teaching"), "old_lists": str(self.d / "old"), "models": str(self.d / "Models"), "voice_model": str(self.d / "model"),
                        "voice_check": str(self.d / "bin/voice"), "server": {
                            "nebius": [str(self.d / "bin/cloud")], "ssh": [str(self.d / "bin/ssh")], "project": "p", "subnet": "s", "filesystem": "f", "images": "i", "ssh_key": "k",
                            "ssh_public": "ssh-ed25519 AAAA t", "weights": "/w", "env": "/e", "teacher": "a-teacher", "wait": 0, "machines": [dict(one, spot=True), dict(one, name="u")]}}
@@ -385,6 +387,45 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
             self.teach("run")           # a finished check is not made again
         self.assertEqual(self.asked(), [["1.0"], ["0.75"]])
         self.assertIn("Newest candidate, Owner, 2026-12-23: trained on 42 min, passed at strength 0.75, but only with Voice Lock off, read as far as the person's own takes. It is not in the app", self.teach("status")[1])
+
+    def passed(self, name, numbers, **changes):
+        """A candidate that passed every rule, unless the changes say otherwise."""
+        f = teach.HOME / "candidates" / name
+        f.mkdir(parents=True)
+        (f / "candidate.json").write_text(json.dumps({"person": changes.pop("person", "P1"), "teachers": [], "date": name[:10], "minutes": 41.7, "lessons": 9}))
+        (f / "verdict.json").write_text(json.dumps({"strength": 1.0, "failed": [], "lock off only": [], "read": "the person's own takes", "done": True, **changes}))
+        for x in ("s1", "s2", "s3"):
+            (f / f"{x}.f16").write_bytes(struct.pack("<48e", *[numbers] * 48))
+        self.config["check"] = {"engine": "e", "model": str(self.d / "app.gguf")}
+        teach.save("config.json", self.config)
+        test_fold.model(self.d / "app.gguf")
+
+    def test_ramble_gets_a_version_that_passed_and_keeps_the_one_before(self):
+        to, sums = self.d / "Models/Personal", []
+        for name, numbers in (("2026-12-23-P1", .01), ("2026-12-24-P1", .02), ("2026-12-25-P1", .03)):
+            self.passed(name, numbers)
+            app = (self.d / "app.gguf").read_bytes()
+            self.assertIn("Ramble has it now", self.teach("use", name)[1])
+            note = json.loads((to / "voice.json").read_text())
+            new = (to / note["sha256"][:12] / "voice.gguf").read_bytes()
+            self.assertEqual((note["base"], note["sha256"], note["byteCount"], note["candidate"]),
+                             (hashlib.sha256(app).hexdigest(), hashlib.sha256(new).hexdigest(), len(new), name))
+            self.assertNotEqual(new, app)
+            self.assertEqual((self.d / "app.gguf").read_bytes(), app, "the app's own model is only read")
+            sums.append(note["sha256"][:12])
+        self.assertEqual(sorted(x.name for x in to.iterdir()), sorted([*sums[1:], "voice.json"]), "a running Ramble may still have the one before open")
+        self.assertIn("Ramble has it, with a switch in Settings", self.teach("status")[1])
+
+    def test_ramble_gets_nothing_else(self):
+        self.passed("2026-12-20-P1", .01, failed=["cafe"])
+        self.passed("2026-12-21-P1", .01, **{"lock off only": ["strangers with Voice Lock"]})
+        self.passed("2026-12-22-P1", .01, read="the half with the last word")
+        self.passed("2026-12-23-P2", .01, person="P2")
+        for name in ("2026-12-20-P1", "2026-12-21-P1", "2026-12-22-P1", "2026-12-23-P2", "2026-12-24-P1", "../candidates"):
+            code, said = self.teach("use", name)
+            self.assertEqual(code, 1, name)
+            self.assertIn("Stopped: ", said)
+        self.assertFalse((self.d / "Models").exists())
 
     def test_a_check_gives_way_and_goes_on_another_night(self):
         self.checks(s10={"failed": ["cafe"], "done": False})

@@ -7,6 +7,7 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach run --dry-run    everything except the rented machine
     teach judge            independent texts for the test-only takes, made on this Mac
     teach import FOLDER    texts the teachers already wrote for these takes elsewhere become lessons (--dry-run only counts)
+    teach use CANDIDATE    puts a candidate that passed every rule beside Ramble's own model; Settings in Ramble then has a switch for it
     teach setup            folders, the program's own copy, the daily run (it stays off if it was switched off)
     teach on | teach off   the daily run at 04:30
 
@@ -247,3 +248,18 @@ lists must be named, so a missing line cannot lead to the real recordings, and t
 
 **Tests:** `/usr/bin/python3 -m unittest` in this folder. They use made-up sound, a pretend provider and a pretend machine. `test_learn.py` checks the holding with a tiny
 model and needs torch; without it those three are skipped.
+
+## Into the app
+
+`teach use 2026-12-23-P1` folds the numbers into a copy of the app's model file and puts it where Ramble looks (`PersonalModel` in `Packages/LocalASR`):
+
+    ~/Library/Application Support/OpenRamble/Models/Personal/voice.json                     base, sha256, byteCount
+    ~/Library/Application Support/OpenRamble/Models/Personal/<12 characters of its sum>/voice.gguf
+
+It takes only a candidate of this Mac's owner that passed every rule, those with Voice Lock on and those on the person's own takes. On an APFS disk the copy shares its
+unchanged parts with the app's file. The version before stays until the next one comes, because a running Ramble may still have it open.
+
+In Ramble it changes nothing by itself. Settings, About, Speech model gets one more row, "Your voice", with a switch that is off at first. A Mac without such a
+version has no such row. The app reads the whole file once and compares its sum. It goes back to the standard model by itself, and the row says why, when the
+version is damaged, when the engine can't open it, or when it was made from an older standard model than the app ships. To take it out for good, delete the
+folder `Personal`.

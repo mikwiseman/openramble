@@ -50,3 +50,6 @@
 "System" = "Süsteem";
 "Light" = "Hele";
 "Dark" = "Tume";
+"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "See kõnemudeli versioon on õppinud teie enda dikteerimistest. Standardmudeli kasutamiseks lülitage see välja.";
+"It was made for an older speech model, so Ramble uses the standard one." = "See on tehtud vanema kõnemudeli jaoks, seega kasutab Ramble standardmudelit.";
+"This version is damaged, so Ramble uses the standard one." = "See versioon on kahjustatud, seega kasutab Ramble standardmudelit.";
