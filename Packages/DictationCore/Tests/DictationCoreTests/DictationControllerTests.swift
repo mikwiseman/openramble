@@ -1031,8 +1031,9 @@ final class DictationControllerTests: XCTestCase {
     }
 
     /// The text is already in place, but the insertion holds on to the
-    /// restore floor. The person presses again and speaks: that press is
-    /// late by at most the floor, never lost.
+    /// restore floor. The person presses again and speaks: the microphone does
+    /// not wait for that, and their take is the running one as soon as it is
+    /// over.
     func testAPressWhileALandedPasteFinishesStartsItsTake() async throws {
         let landed = LandedPasteInserter()
         let controller = makeController(inserter: landed)
@@ -1050,8 +1051,11 @@ final class DictationControllerTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         let starts = await capture.startCount
-        XCTAssertEqual(starts, 2, "the press starts its take once the paste is done")
-        XCTAssertTrue([.preparing, .listening].contains(controller.state), "\(controller.state)")
+        XCTAssertEqual(starts, 2, "the press starts its take")
+        while controller.state != .listening, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(controller.state, .listening)
 
         controller.stop()
         _ = try await waitForPaste(landed, count: 2)
