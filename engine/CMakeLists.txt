@@ -18,6 +18,7 @@ set(ORE_SOURCES
     src/ore_cpu.c
     src/ore_decoder.c
     src/ore_dsp.c
+    src/ore_ear.c
     src/ore_encoder.c
     src/ore_gguf.c
     src/ore_heads.c
@@ -42,8 +43,8 @@ endif()
 
 if(ORE_METAL)
     enable_language(OBJC)
-    list(APPEND ORE_SOURCES src/ore_metal.m)
-    set_source_files_properties(src/ore_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    list(APPEND ORE_SOURCES src/ore_metal.m src/ore_ear_metal.m)
+    set_source_files_properties(src/ore_metal.m src/ore_ear_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 add_library(ore STATIC ${ORE_SOURCES})
@@ -143,6 +144,19 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(test_roadmap_engine PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 add_test(NAME test_roadmap_engine COMMAND test_roadmap_engine ${CMAKE_CURRENT_BINARY_DIR}/roadmap_selftest.gguf)
+
+add_executable(test_ear tests/test_ear.c)
+target_link_libraries(test_ear PRIVATE ore)
+if(NOT ORE_METAL)
+    target_compile_definitions(test_ear PRIVATE ORE_NO_METAL)
+endif()
+if(NOT MSVC)
+    target_compile_options(test_ear PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_ear PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_ear COMMAND test_ear ${CMAKE_CURRENT_BINARY_DIR}/ear_selftest.gguf)
 
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.
