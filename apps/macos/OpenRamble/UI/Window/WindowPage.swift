@@ -1,0 +1,117 @@
+import Foundation
+
+/// What the one window shows on its sheet.
+enum WindowPage: Hashable {
+    case home
+    case dictionary
+    case settings
+    /// Things that were said, or the recording that runs now: one opens, more
+    /// are a choice to copy or delete.
+    case said(Set<UUID>)
+    /// What to record from the screen, before it starts.
+    case recordScreen
+    case teachVoice
+    /// The first run, and "How Ramble works".
+    case welcome
+}
+
+/// The five parts of Settings, in the order of the page.
+enum SettingsGroup: String, CaseIterable, Identifiable {
+    case dictation, recordings, shortcuts, privacy, ramble
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .dictation: L10n.tr("Dictation")
+        case .recordings: L10n.tr("Recordings")
+        case .shortcuts: L10n.tr("Shortcuts")
+        case .privacy: L10n.tr("Privacy")
+        case .ramble: "Ramble"
+        }
+    }
+}
+
+/// Where the window is and where it came from.
+struct WindowPlace: Equatable {
+    private(set) var page = WindowPage.home
+    /// Where Escape and Cancel lead from a page that was opened to do one
+    /// thing.
+    private(set) var before = WindowPage.home
+
+    mutating func go(to next: WindowPage) {
+        guard next != page else { return }
+        if !page.isPassing { before = page }
+        page = next
+    }
+
+    /// Back from a page that is there to do one thing. The others stay.
+    mutating func leave() {
+        if page.isPassing { page = before }
+    }
+
+    /// Things that are gone from the library are gone from the sheet. `next` is
+    /// what takes the place of the last of them.
+    mutating func forget(_ gone: Set<UUID>, next: UUID? = nil) {
+        func left(_ page: WindowPage) -> WindowPage {
+            guard case let .said(ids) = page, !ids.isDisjoint(with: gone) else { return page }
+            let stay = ids.subtracting(gone)
+            return stay.isEmpty ? .home : .said(stay)
+        }
+        let isEmptied = if case let .said(ids) = page { !ids.isEmpty && ids.isSubset(of: gone) } else { false }
+        page = isEmptied ? next.map { .said([$0]) } ?? .home : left(page)
+        before = left(before)
+    }
+}
+
+extension WindowPage {
+    /// A page that is opened to do one thing and then left.
+    var isPassing: Bool {
+        switch self {
+        case .recordScreen, .teachVoice, .welcome: true
+        case .home, .dictionary, .settings, .said: false
+        }
+    }
+
+    /// What is chosen in the list.
+    var chosen: Set<UUID> {
+        if case let .said(ids) = self { ids } else { [] }
+    }
+
+    /// The one thing that is open.
+    var open: UUID? { chosen.count == 1 ? chosen.first : nil }
+
+    /// The page asks for all of the window: no list and no Record button.
+    var isAlone: Bool { self == .welcome }
+
+    /// The Record button is there, except where the microphone has another job.
+    var hasRecordButton: Bool { self != .welcome && self != .teachVoice }
+}
+
+/// How the window is laid out at a width.
+struct WindowShape: Equatable {
+    /// Under this width the list lies over the page instead of beside it.
+    static let narrow: CGFloat = 860
+    static let listWidth: CGFloat = 288
+
+    let isNarrow: Bool
+    /// The list is beside the page or over it.
+    let showsList: Bool
+
+    /// `isListHidden` is what the person chose with the button at the top, and
+    /// `nil` until they do: then the width decides.
+    init(width: CGFloat, isListHidden: Bool?, page: WindowPage = .home) {
+        isNarrow = width < Self.narrow
+        showsList = !page.isAlone && !(isListHidden ?? isNarrow)
+    }
+
+    /// The list has a place of its own.
+    var isListBeside: Bool { showsList && !isNarrow }
+    /// Without the list the Record button lies on the page, and what stands at
+    /// the foot of a page makes room for it.
+    var lift: CGFloat { showsList ? 0 : 72 }
+    /// From the edge of the sheet to its words.
+    var side: CGFloat { isNarrow ? 28 : 56 }
+    /// From the top of the sheet to its first line.
+    var top: CGFloat { showsList ? 56 : 72 }
+}
