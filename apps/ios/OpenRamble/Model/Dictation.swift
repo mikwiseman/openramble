@@ -434,6 +434,7 @@ final class Dictation {
     private var startedLocked = false
     @ObservationIgnored private var lookedForExpired = false
     @ObservationIgnored private var isExporting = false
+    @ObservationIgnored private var isCollecting = false
     private var readsAgain = false
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
@@ -2158,11 +2159,17 @@ final class Dictation {
 
     private func collectKeyboardTakes() async {
         // A list that is still locked may hold them already.
-        guard let folder = KeyboardTakes.folder(container: keyboardContainer), !store.isUnread else { return }
-        KeyboardTakes.removeLateNotes(in: folder)
+        guard !isCollecting, let folder = KeyboardTakes.folder(container: keyboardContainer), !store.isUnread else { return }
+        isCollecting = true
+        let arrived = await Task.detached(priority: .userInitiated) {
+            KeyboardTakes.removeLateNotes(in: folder)
+            return KeyboardTakes.waiting(in: folder)
+        }.value
         var unwritten: [Take.ID] = []
         var written: [(take: Take, landed: Bool)] = []
-        for waiting in KeyboardTakes.waiting(in: folder) {
+        for (count, waiting) in arrived.enumerated() {
+            // Weeks of them do not hold up the screen.
+            if count % 10 == 9 { await Task.yield() }
             guard store.take(waiting.id) == nil else {
                 KeyboardTakes.remove(waiting.id, in: folder)
                 continue
@@ -2200,6 +2207,8 @@ final class Dictation {
             KeyboardTakes.remove(waiting.id, in: folder)
             unwritten.append(take.id)
         }
+        // "Delete all" may have taken a copy meanwhile. Its dictation waits.
+        written.removeAll { store.audioURL(for: $0.take) == nil }
         if !written.isEmpty {
             let ids = Set(written.map { $0.take.id })
             store.insert(written.map { $0.take })
@@ -2216,6 +2225,7 @@ final class Dictation {
                 }
             }
         }
+        isCollecting = false
         syncKeyboardSnapshot()
         // Without the model they wait as `.writing`, and are written when it opens.
         guard isModelOpen else { return }
