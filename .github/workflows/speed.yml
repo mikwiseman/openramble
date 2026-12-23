@@ -15,6 +15,10 @@ on:
         description: Revision to compare with (none, the last one before the one window of Windows and Linux)
         type: string
         default: ''
+      parts:
+        description: Pages of the Android app, all of them when empty ("take,stuck" says what holds the page of a dictation)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -129,6 +133,8 @@ jobs:
         run: |
           rm -rf app/apps/android/app/src/androidTest
           cp -r apps/android/app/src/androidTest app/apps/android/app/src/
+          # It needs an app that opens the microphone beside the screen, and times nothing.
+          rm -f app/apps/android/app/src/androidTest/java/com/waiwai/openramble/RealMicrophone.kt
           cp apps/android/app/build.gradle.kts app/apps/android/app/
       # Built once for each state of its sources: the timing is often repeated.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -136,6 +142,15 @@ jobs:
         with:
           path: apks
           key: speed-android-${{ hashFiles('app/apps/android/**', 'app/core/**', 'app/engine/**', 'app/design/**') }}
+      # Maven Central refuses a runner that asks for every library again. The same cache as in ci.yml.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app/apps/android/**/*.gradle.kts', 'app/apps/android/gradle/**') }}
+          restore-keys: gradle-
       - name: Build
         if: steps.built.outputs.cache-hit != 'true'
         run: |
@@ -184,7 +199,9 @@ jobs:
           adb shell wm density 210
           sleep 30
       - name: Time both in turns
-        run: python3 -I scripts/speed/android.py apks-before apks-now
+        env:
+          SPEED_PARTS: ${{ inputs.parts }}
+        run: python3 -I scripts/speed/android.py apks-before apks-now ${{ env.SPEED_PARTS && 2 || 3 }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

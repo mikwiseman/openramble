@@ -1371,8 +1371,9 @@ public final class DictationController {
     }
 
     // Both fast paths already rejected peaks at speech level. A quieter
-    // ending can still contain words. Only an explicit negative VAD result
-    // permits dropping audible samples, even when the model lacks a VAD head.
+    // ending can still contain words. Nothing may stand out from the room,
+    // because the VAD head misses most soft last words, and only its explicit
+    // negative result permits dropping audible samples.
     private nonisolated static func verifiedQuietRemainder(
         samples: [Float],
         after cut: Int,
@@ -1383,7 +1384,9 @@ public final class DictationController {
                 >= SpeechSegmenter.Parameters.defaultNeuralVADFloor else { return true }
         guard let hasSpeechAfter else { return false }
         let start = max(contextFloor, cut - 2 * sampleRate)
-        return (try? await hasSpeechAfter(cut - start, Array(samples[start...]))) == false
+        let heard = Array(samples[start...])
+        guard !SpeechSegmenter.standsOut(in: heard, after: cut - start) else { return false }
+        return (try? await hasSpeechAfter(cut - start, heard)) == false
     }
 
     /// Put a streamed take together: the pieces already recognized, plus the

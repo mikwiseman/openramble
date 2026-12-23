@@ -41,56 +41,58 @@ enum PhoneticKey {
     ///
     /// “I” is left to itself: its reduction depends on the softness of its neighbor, and without
     /// it’s impossible to guess the accents.
-    private static let vowels: [Character: Character] = [
-        "\u{0430}": "\u{0430}", "\u{043E}": "\u{0430}", "\u{0451}": "\u{0430}",
-        "\u{0435}": "\u{0435}", "\u{0438}": "\u{0435}", "\u{044D}": "\u{0435}", "\u{044B}": "\u{0435}",
-        "\u{0443}": "\u{0443}", "\u{044E}": "\u{0443}",
-        "\u{044F}": "\u{044F}",
-    ]
+    private static func vowel(_ letter: Unicode.Scalar) -> Unicode.Scalar? {
+        switch letter {
+        case "\u{0430}", "\u{043E}", "\u{0451}": "\u{0430}"
+        case "\u{0435}", "\u{0438}", "\u{044D}", "\u{044B}": "\u{0435}"
+        case "\u{0443}", "\u{044E}": "\u{0443}"
+        case "\u{044F}": "\u{044F}"
+        default: nil
+        }
+    }
 
     /// Paired by voicing - to the deaf.
-    private static let paired: [Character: Character] = [
-        "\u{0431}": "\u{043F}", "\u{043F}": "\u{043F}",
-        "\u{0432}": "\u{0444}", "\u{0444}": "\u{0444}",
-        "\u{0433}": "\u{043A}", "\u{043A}": "\u{043A}",
-        "\u{0434}": "\u{0442}", "\u{0442}": "\u{0442}",
-        "\u{0436}": "\u{0448}", "\u{0448}": "\u{0448}",
-        "\u{0437}": "\u{0441}", "\u{0441}": "\u{0441}",
-    ]
+    private static func devoiced(_ letter: Unicode.Scalar) -> Unicode.Scalar? {
+        switch letter {
+        case "\u{0431}", "\u{043F}": "\u{043F}"
+        case "\u{0432}", "\u{0444}": "\u{0444}"
+        case "\u{0433}", "\u{043A}": "\u{043A}"
+        case "\u{0434}", "\u{0442}": "\u{0442}"
+        case "\u{0436}", "\u{0448}": "\u{0448}"
+        case "\u{0437}", "\u{0441}": "\u{0441}"
+        default: nil
+        }
+    }
 
     /// Noisy: before them, assimilation in terms of sonority occurs.
-    private static let obstruents: Set<Character> = [
-        "\u{0431}", "\u{043F}", "\u{0432}", "\u{0444}", "\u{0433}", "\u{043A}", "\u{0434}", "\u{0442}", "\u{0436}", "\u{0448}", "\u{0437}", "\u{0441}", "\u{0445}", "\u{0446}", "\u{0447}", "\u{0449}",
-    ]
+    private static func isObstruent(_ letter: Unicode.Scalar) -> Bool {
+        switch letter {
+        case "\u{0445}", "\u{0446}", "\u{0447}", "\u{0449}": true
+        default: devoiced(letter) != nil
+        }
+    }
 
+    /// Letter by letter in scalars, as the Rust twin does: who asks has made
+    /// sure that the word is Cyrillic, and an hour of speech asks for tens of
+    /// thousands of keys.
     static func of(_ word: String) -> String {
-        let lowered = word.lowercased()
-        var squeezed: [Character] = []
-        for character in lowered where squeezed.last != character {
-            squeezed.append(character)
+        var squeezed: [Unicode.Scalar] = []
+        for letter in word.lowercased().unicodeScalars where squeezed.last != letter {
+            squeezed.append(letter)
         }
 
-        var key = ""
-        key.reserveCapacity(squeezed.count)
-        for (offset, character) in squeezed.enumerated() {
+        var key = String.UnicodeScalarView()
+        for (offset, letter) in squeezed.enumerated() {
             let isLast = offset == squeezed.count - 1
-
-            if let folded = vowels[character] {
-                key.append(isLast ? character : folded)
-                continue
+            if let folded = vowel(letter) {
+                key.append(isLast ? letter : folded)
+            } else if let devoiced = devoiced(letter), isLast || isObstruent(squeezed[offset + 1]) {
+                key.append(devoiced)
+            } else {
+                key.append(letter)
             }
-
-            if let devoiced = paired[character] {
-                let neutralised = isLast || obstruents.contains(squeezed[offset + 1])
-                if neutralised {
-                    key.append(devoiced)
-                    continue
-                }
-            }
-
-            key.append(character)
         }
-        return key
+        return String(key)
     }
 }
 

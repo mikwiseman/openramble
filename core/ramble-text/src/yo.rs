@@ -14,6 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
+use crate::letters::lowercase;
 use crate::written::Pieces;
 
 const SAFE: &str =
@@ -178,7 +179,7 @@ fn is_taught(lower: &str, taught: &HashSet<String>) -> bool {
 }
 
 fn restore_word(word: &str, taught: &HashSet<String>) -> String {
-    let lower = word.to_lowercase();
+    let lower = lowercase(word);
     if !lower.contains('е') || lower.contains('ё') || is_taught(&lower, taught) {
         return word.to_string();
     }
