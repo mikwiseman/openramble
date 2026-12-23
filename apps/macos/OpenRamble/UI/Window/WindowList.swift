@@ -189,8 +189,9 @@ struct WindowList: View {
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
             // The table makes no row lower than 32 points, or 40 where the icons
-            // of sidebars are large in System Settings. A heading is 26.
-            .environment(\.sidebarRowSize, .small)
+            // of sidebars are large in System Settings. A heading is 26. Before
+            // macOS 26 the table is left alone, see `isExact`.
+            .transformEnvironment(\.sidebarRowSize) { if ListHeading.isExact { $0 = .small } }
             .background(TendsTheTable(list: list))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
@@ -487,7 +488,13 @@ private struct LineGround: View {
 }
 
 private struct ListHeading: View {
-    static let room = EdgeInsets()
+    /// Whether it stands to the point where the design has it. macOS 15 needs
+    /// 19 seconds to open 5,000 dictations when the table is told to do that, and
+    /// one second when it is not. There a heading may be 2 to 6 points higher.
+    static let isExact = if #available(macOS 26, *) { true } else { false }
+    /// Without a word about it the table gives a row 4 points above and below.
+    static let room: EdgeInsets? = isExact ? EdgeInsets() : nil
+    private static let given: CGFloat = isExact ? 0 : 4
 
     let title: String
     /// Every other one keeps a distance from the part above it.
@@ -498,8 +505,8 @@ private struct ListHeading: View {
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, isFirst ? 8 : 21)
-            .padding(.bottom, 2)
+            .padding(.top, (isFirst ? 8 : 21) - Self.given)
+            .padding(.bottom, 2 - Self.given)
             .accessibilityAddTraits(.isHeader)
     }
 }
