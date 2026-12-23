@@ -575,7 +575,7 @@ final class Dictation {
             let completed = store.takes.filter {
                 $0.state != .writing && $0.id != current?.id && !(atLaunch && $0.lacksWords) && isOver($0, now: now)
             }
-            for take in completed { delete(take.id) }
+            delete(Set(completed.map(\.id)))
             store.removeAside()
             try? crashRecoveryStore.removeAll()
             syncKeyboardSnapshot()
@@ -590,7 +590,7 @@ final class Dictation {
     /// Removes the takes that are past their time, and what was saved of them
     /// in case the app was closed. A draft holds the same words.
     private func prune(olderThan maxAge: TimeInterval, now: Date = .now) {
-        for id in store.prune(olderThan: maxAge, now: now) { try? crashRecoveryStore.remove(id: id) }
+        dismissCrashDrafts(store.prune(olderThan: maxAge, now: now))
         try? crashRecoveryStore.prune(olderThan: now.addingTimeInterval(-maxAge))
     }
 
@@ -902,7 +902,7 @@ final class Dictation {
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
         guard active, phase == .idle, writing.isEmpty else { return }
         if keepDictations != .never { return applyRetention() }
-        for take in store.takes where take.countsFrom != nil && !take.lacksWords && isOver(take) { delete(take.id) }
+        delete(Set(store.takes.filter { $0.countsFrom != nil && !$0.lacksWords && isOver($0) }.map(\.id)))
     }
 
     /// Cuts off Metal immediately, waits for any in-flight GPU chunk to finish
@@ -1243,6 +1243,11 @@ final class Dictation {
     /// or the person does not want it.
     func dismissCrashDraft(_ id: UUID) {
         try? crashRecoveryStore.remove(id: id)
+    }
+
+    private func dismissCrashDrafts(_ ids: Set<Take.ID>) {
+        guard !ids.isEmpty else { return }
+        for draft in crashRecoveryStore.loadAll() where ids.contains(draft.id) { dismissCrashDraft(draft.id) }
     }
 
     /// Everything written here as one Markdown file, for the share sheet.
@@ -1650,18 +1655,23 @@ final class Dictation {
     }
 
     /// Deletes a take, cancelling any in-flight transcription for it first.
-    func delete(_ id: Take.ID) {
-        if stageResult?.id == id { clearStageResult() }
-        if heldTakeID == id { endHoldSession() }
-        card(for: id)?.cancel()
-        activeWrites[id]?.cancel()
-        activeWrites[id] = nil
-        backgroundPaused.remove(id)
-        progress[id] = nil
-        drafts[id] = nil
-        if continuingID == id { continuingID = nil }
-        store.delete(id)
-        dismissCrashDraft(id)
+    func delete(_ id: Take.ID) { delete([id]) }
+
+    private func delete(_ ids: Set<Take.ID>) {
+        guard !ids.isEmpty else { return }
+        while let shown = stageResult, ids.contains(shown.id) { clearStageResult() }
+        for id in ids {
+            if heldTakeID == id { endHoldSession() }
+            card(for: id)?.cancel()
+            activeWrites[id]?.cancel()
+            activeWrites[id] = nil
+            backgroundPaused.remove(id)
+            progress[id] = nil
+            drafts[id] = nil
+            if continuingID == id { continuingID = nil }
+        }
+        store.delete(ids)
+        dismissCrashDrafts(ids)
     }
 
     /// Retries writing and merging a continuation segment kept on disk.
@@ -1919,10 +1929,10 @@ final class Dictation {
     /// here on "Keep dictations" counts.
     private func markShown(now: Date = .now) {
         guard hasReader, stageResult == nil, phase == .idle else { return }
-        for var take in store.takes where take.countsFrom == .distantFuture && take.state != .writing {
-            take.countsFrom = now
-            store.update(take)
-        }
+        var shown = store.takes.filter { $0.countsFrom == .distantFuture && $0.state != .writing }
+        guard !shown.isEmpty else { return }
+        for index in shown.indices { shown[index].countsFrom = now }
+        store.update(shown)
     }
 
     private func pauseForBackground(_ id: Take.ID) {
