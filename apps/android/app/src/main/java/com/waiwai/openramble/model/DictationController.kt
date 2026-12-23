@@ -337,10 +337,7 @@ class DictationController(
     fun applyRetention(nowMs: Long = System.currentTimeMillis()) {
         val keep = settings.state.value.keepDictations
         if (keep == KeepDictations.NEVER) {
-            val completed = store.takes.value.filter { it.state != TakeState.WRITING && it.id != activeTakeId }
-            for (take in completed) {
-                store.delete(take.id)
-            }
+            deleteWhere { it.state != TakeState.WRITING && it.id != activeTakeId }
             return
         }
         val maxAge = keep.maxAgeMs
@@ -404,13 +401,12 @@ class DictationController(
     }
 
     /** What was never written or never read still needs the person. */
-    private fun forgetWhatIsDone() {
-        store.takes.value
-            .filterNot {
-                it.state == TakeState.WRITING || it.unseen && it.hasWords || hasSoundToWrite(it) || it.id == continuationTargetId
-            }
-            .forEach { store.delete(it.id) }
+    private fun forgetWhatIsDone() = deleteWhere {
+        !(it.state == TakeState.WRITING || it.unseen && it.hasWords || hasSoundToWrite(it) || it.id == continuationTargetId)
     }
+
+    private fun deleteWhere(isDone: (Take) -> Boolean) =
+        store.delete(store.takes.value.filter(isDone).mapTo(HashSet()) { it.id })
 
     /** Copies of an opened file, and of a voice being taught, that Android left behind when it ended the app. */
     private fun deleteCopies(before: Long) {
@@ -781,9 +777,7 @@ class DictationController(
         finalizePendingDiscard()
         if (settings.state.value.keepDictations == KeepDictations.NEVER) {
             // Words written again from the list have been read by now.
-            store.takes.value
-                .filter { it.state == TakeState.WRITTEN && !it.unseen && !it.voiceLockSuppressed && it.id != continuationTargetId }
-                .forEach { store.delete(it.id) }
+            deleteWhere { it.state == TakeState.WRITTEN && !it.unseen && !it.voiceLockSuppressed && it.id != continuationTargetId }
         }
 
         val id = UUID.randomUUID().toString()
