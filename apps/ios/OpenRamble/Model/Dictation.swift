@@ -1145,8 +1145,13 @@ final class Dictation {
         return Self.rollingPolicy.canContinue(rollingChain(for: take), at: now)
     }
 
+    /// The last dictation in the list, if it can be continued now. Never one
+    /// before it: the words would land where nobody looks for them.
     func latestContinuableTake(at now: Date = .now) -> Take? {
-        store.takes.last { canContinueRolling($0, at: now) }
+        // What Voice Lock left out is not in the list.
+        guard let last = store.takes.last(where: { $0.voiceLockSuppressed != true }),
+              canContinueRolling(last, at: now) else { return nil }
+        return last
     }
 
     /// Continues the latest take within the 45-minute rolling window, or starts fresh.
@@ -1291,8 +1296,21 @@ final class Dictation {
         onCounted?()
     }
 
+    /// A lesson for Voice Lock keeps the microphone. Whoever asks for a
+    /// recording meanwhile reads what is being heard instead.
+    private func sayLessonGoesOn() {
+        let learned: Double
+        switch voiceLockTeachingState {
+        case .starting: learned = 0
+        case let .listening(seconds, _, _, _, _): learned = seconds
+        case .idle, .failed, .microphoneDenied, .completed: return
+        }
+        showMessage(String(localized: "Learning your voice: \(Int(learned)) of 12 seconds."))
+    }
+
     func start() async {
-        guard phase == .idle, voiceLockTeachingTask == nil else { return }
+        guard phase == .idle else { return }
+        guard voiceLockTeachingTask == nil else { return sayLessonGoesOn() }
         readAgain()
         beginVoiceLockCapture()
         stopOnStart = false
@@ -1351,8 +1369,8 @@ final class Dictation {
     /// audio stay untouched until the new part finishes, so discarding or
     /// cancelling leaves the original take intact.
     func continueRecording(_ id: Take.ID) async {
-        guard phase == .idle, voiceLockTeachingTask == nil,
-              let existing = store.take(id), canContinue(existing) else { return }
+        guard voiceLockTeachingTask == nil else { return sayLessonGoesOn() }
+        guard phase == .idle, let existing = store.take(id), canContinue(existing) else { return }
         readAgain()
         beginVoiceLockCapture()
         stopOnStart = false

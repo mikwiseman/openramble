@@ -17,6 +17,8 @@ struct TakeView: View {
     let id: Take.ID
     /// The word a search found, counted from zero.
     var foundWord: Int?
+    /// Something is typed in the search beside this page.
+    var isSearching = false
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
     @Environment(DiarizationSetup.self) private var diarization
@@ -64,7 +66,10 @@ struct TakeView: View {
         let writingContinuation = dictation.isWritingContinuation(of: take.id)
         return content(take, continuing: continuing, writingContinuation: writingContinuation)
             .privacySensitive()
-            .background { NeutralSurface() }
+            .background {
+                NeutralSurface()
+                keys(for: take, resting: !continuing && !writingContinuation)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(continuing)
             .onAppear {
@@ -155,6 +160,47 @@ struct TakeView: View {
                 activity.isEligibleForHandoff = true
                 activity.userInfo = ["text": text]
             }
+    }
+
+    /// What the keys of an attached keyboard do here. Nobody sees these
+    /// buttons: they give the iPad the names it lists while Command is held.
+    private func keys(for take: Take, resting: Bool) -> some View {
+        let keys = TakeKeys(isRead: resting && !editing && !isUnderSomething, isSearching: isSearching)
+        return Group {
+            if keys.copies, take.hasWords {
+                Button("Copy") { copyByKey(take) }
+                    .keyboardShortcut("c", modifiers: .command)
+            }
+            if keys.plays, let audio = store.audioURL(for: take) {
+                Button(player.isPlaying ? "Pause" : "Play") { player.toggle(audio) }
+                    .keyboardShortcut(.space, modifiers: [])
+            }
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+
+    private var isUnderSomething: Bool {
+        shareItem != nil || fixingWord != nil || activeSummary != nil || showsTranslation
+            || confirmsDelete || confirmsWritingAgain || confirmsDiscardContinuation
+    }
+
+    /// Text that is selected copies itself, in the notes or in the search.
+    /// Without any, no one answers the system's own Copy, and the page does.
+    private func copyByKey(_ take: Take) {
+        let copy = #selector(UIResponderStandardEditActions.copy(_:))
+        if !UIApplication.shared.sendAction(copy, to: nil, from: nil, for: nil) { copyWords(of: take) }
+    }
+
+    private func copyWords(of take: Take) {
+        var current = take
+        current.text = activeDisplayText(for: take)
+        dictation.copy(current)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
+            copied = false
+        }
     }
 
     /// One line above the words while a rewrite works, after it, when a
@@ -272,16 +318,7 @@ struct TakeView: View {
         }
         if take.hasWords {
             ToolbarItem(placement: .bottomBar) {
-                Button {
-                    var current = take
-                    current.text = activeDisplayText(for: take)
-                    dictation.copy(current)
-                    copied = true
-                    Task {
-                        try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
-                        copied = false
-                    }
-                } label: {
+                Button { copyWords(of: take) } label: {
                     Label {
                         Text(copied ? "Copied" : "Copy")
                     } icon: {

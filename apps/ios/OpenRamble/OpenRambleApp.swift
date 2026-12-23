@@ -24,6 +24,7 @@ struct OpenRambleApp: App {
                     .environment(app.dictation.store)
                     .environment(app.words)
                     .environment(app.devices)
+                    .environment(app.keys)
                 if scenePhase != .active || isSceneCaptured {
                     ZStack {
                         Bauspiel.Palette.page.ignoresSafeArea()
@@ -89,6 +90,7 @@ struct OpenRambleApp: App {
                     app.dictation.pendingSpotlightTakeID = id
                 }
         }
+        .commands { KeyCommands(keys: app.keys, dictation: app.dictation) }
     }
 }
 
@@ -104,6 +106,8 @@ final class AppModel {
     let words: WordBook
     /// The person's other devices, with the same dictionary and numbers.
     let devices: Devices
+    /// What the keys of an attached keyboard ask of Home.
+    let keys = HomeKeys()
     @ObservationIgnored private let deviceBook: DeviceBook
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 

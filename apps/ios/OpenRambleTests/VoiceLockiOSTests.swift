@@ -776,6 +776,8 @@ final class VoiceLockiOSTests: XCTestCase {
         await app.start()
         XCTAssertEqual(rig.recorder.url, url)
         XCTAssertFalse(app.isRecording)
+        // A press that does nothing and says nothing reads as a broken button.
+        XCTAssertEqual(app.notice, .message(String(localized: "Learning your voice: \(0) of 12 seconds.")))
         rig.recorder.onInterruption?()
         for _ in 0..<100 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(rig.recorder.discarded)
