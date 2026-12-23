@@ -1,7 +1,7 @@
 // How long one picture of the reeds takes, painted as the app paints it.
 //
 //   core=Packages/DictationCore/Sources/DictationCore
-//   swiftc -O -parse-as-library $core/Reeds.swift $core/ReedMotion.swift scripts/reeds-bench.swift -o /tmp/reeds
+//   swiftc -O -parse-as-library $core/Reed*.swift scripts/reeds-bench.swift -o /tmp/reeds
 //   /tmp/reeds                  # this Mac
 //   taskpolicy -b /tmp/reeds    # its slow cores, a stand-in for an old one
 //
@@ -47,15 +47,18 @@ enum ReedsBench {
         }
         for _ in 0..<120 { move() }
         let sheet = Sheet(field, sky: sky, scale: scale)
-        let all = (0..<100).map { _ in
-            move()
-            let start = DispatchTime.now().uptimeNanoseconds
-            sheet.draw(field)
-            return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
-        }.sorted()
-        print(String(
-            format: "REEDS %@: %d reeds, median %.2f ms, 95%% %.2f ms", name, field.reeds.count, all[50], all[95]
-        ))
+        for (way, paint) in [("the painter", sheet.paint), ("Core Graphics", sheet.draw)] {
+            let all = (0..<100).map { _ in
+                move()
+                let start = DispatchTime.now().uptimeNanoseconds
+                paint(field)
+                return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
+            }.sorted()
+            print(String(
+                format: "REEDS %@, %@: %d reeds, median %.2f ms, 95%% %.2f ms",
+                name, way, field.reeds.count, all[50], all[95]
+            ))
+        }
     }
 
     static func leavePictures(in folder: URL) {
@@ -65,7 +68,7 @@ enum ReedsBench {
         for _ in 0..<120 { lying.step(1.0 / 60, level: 0, phase: .writing) }
         for (name, field) in [("loud", loud), ("lying", lying)] {
             let sheet = Sheet(field, sky: ReedField.sky, scale: 2)
-            sheet.draw(field)
+            sheet.paint(field)
             guard let picture = sheet.context.makeImage(),
                   let file = CGImageDestinationCreateWithURL(
                       folder.appending(path: "\(name).png") as CFURL, "public.png" as CFString, 1, nil
@@ -79,8 +82,11 @@ enum ReedsBench {
     struct Sheet {
         let context: CGContext
         let page: CGRect
+        let scale: Double
+        let painter = ReedPainter()
 
         init(_ field: ReedField, sky: Double, scale: Double) {
+            self.scale = scale
             page = CGRect(x: 0, y: 0, width: field.width, height: field.height * (1 + sky))
             context = CGContext(
                 data: nil, width: Int(page.width * scale), height: Int(page.height * scale), bitsPerComponent: 8,
@@ -89,6 +95,15 @@ enum ReedsBench {
             )!
             context.translateBy(x: 0, y: CGFloat(context.height))
             context.scaleBy(x: scale, y: -scale)
+        }
+
+        func paint(_ field: ReedField) {
+            guard let pixels = context.data else { return }
+            painter.paint(
+                field,
+                on: .init(pixels, width: context.width, height: context.height, bytesPerRow: context.bytesPerRow),
+                at: .init(y: page.height - field.height, scale: scale), in: .init(ReedsBench.paint)
+            )
         }
 
         func draw(_ field: ReedField) {
