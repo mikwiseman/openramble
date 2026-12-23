@@ -291,7 +291,7 @@ private struct RecordingName: View {
     let recording: MeetingRecordingMetadata
     @Binding var isRenaming: Bool
     let rename: (String) -> Void
-    @State private var draft = ""
+    @State private var draft = NameDraft()
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
     /// The keyboard is on the name, and not in the field for it.
@@ -300,7 +300,7 @@ private struct RecordingName: View {
     var body: some View {
         if isRenaming {
             TextField(
-                L10n.tr("Recording name"), text: $draft, prompt: Text(RecordingTime.moment(recording.startedAt))
+                L10n.tr("Recording name"), text: $draft.text, prompt: Text(RecordingTime.moment(recording.startedAt))
             )
             .textFieldStyle(.plain)
             .written(WindowType.title)
@@ -309,15 +309,18 @@ private struct RecordingName: View {
             .focused($isFocused)
             .onSubmit { isRenaming = false }
             .onExitCommand {
-                draft = recording.title ?? ""
+                draft = NameDraft(recording.title)
                 isRenaming = false
             }
-            .onAppear { draft = recording.title ?? "" }
-            // The field takes the caret once it is in the window.
-            .task { isFocused = true }
+            .onAppear {
+                draft = NameDraft(recording.title)
+                // A field takes the caret only once it is in the window. Asked
+                // before, macOS 26 gives it to the search field.
+                DispatchQueue.main.async { isFocused = true }
+            }
             .onChange(of: isFocused) { if !isFocused { isRenaming = false } }
             // However it ends, the name is kept once.
-            .onDisappear { if draft != recording.title ?? "" { rename(draft) } }
+            .onDisappear { if let name = draft.written { rename(name) } }
         } else {
             Button { isRenaming = true } label: {
                 Text(RecordingTime.title(of: recording))
