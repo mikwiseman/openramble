@@ -19,6 +19,10 @@ final class RecordingPlayer: ObservableObject {
     private let player = AVAudioPlayerNode()
     private let monoMixer = AVAudioMixerNode()
     private var file: AVAudioFile?
+    /// The way from the file to the speakers is there. It is made for the first
+    /// Play: making it asks the sound output of the Mac, which can take its time
+    /// or never answer, and a page that only opens may not wait for that.
+    private var isWired = false
     /// The file that is heard: the film, or the sound where there is none.
     private var loadedFile: URL?
     private var startFrame: AVAudioFramePosition = 0
@@ -77,8 +81,7 @@ final class RecordingPlayer: ObservableObject {
         sliceStopTask = nil
         stopTicking()
         scheduleID = UUID()
-        player.stop()
-        engine.stop()
+        stopEngine()
         if let videoTimeObserver, let videoPlayer {
             videoPlayer.removeTimeObserver(videoTimeObserver)
         }
@@ -151,7 +154,7 @@ final class RecordingPlayer: ObservableObject {
         isPlaying = false
         stopTicking()
         if resume, currentTime < duration { play() }
-        else { engine.pause() }
+        else if isWired { engine.pause() }
     }
 
     func skip(by seconds: TimeInterval) {
@@ -190,7 +193,7 @@ final class RecordingPlayer: ObservableObject {
         let startFramePos = AVAudioFramePosition(start * sampleRate)
         let maxRemaining = max(0, file.length - startFramePos)
         let count = AVAudioFrameCount(min(Double(maxRemaining), max(1, span * sampleRate)))
-        guard count > 0 else { return }
+        guard count > 0, wire() else { return }
         let id = UUID()
         scheduleID = id
         self.startFrame = startFramePos
@@ -221,6 +224,10 @@ final class RecordingPlayer: ObservableObject {
     }
 
     private func playAudio() {
+        if !isWired {
+            guard wire() else { return }
+            schedule(from: currentTime)
+        }
         do {
             if !engine.isRunning { try engine.start() }
             player.play()
@@ -243,13 +250,23 @@ final class RecordingPlayer: ObservableObject {
     }
 
     private func loadAudio(_ url: URL?) {
-        guard let url, let file = try? AVAudioFile(forReading: url), file.length > 0,
-              let mono = AVAudioFormat(standardFormatWithSampleRate: file.processingFormat.sampleRate, channels: 1)
-        else {
+        guard let url, let file = try? AVAudioFile(forReading: url), file.length > 0 else {
             failedToLoad = true
             return
         }
         self.file = file
+        duration = Double(file.length) / file.processingFormat.sampleRate
+        schedule(from: 0)
+    }
+
+    private func wire() -> Bool {
+        guard !isWired else { return true }
+        guard let file, let mono = AVAudioFormat(standardFormatWithSampleRate: file.processingFormat.sampleRate, channels: 1)
+        else {
+            failedToLoad = true
+            return false
+        }
+        isWired = true
         engine.connect(player, to: monoMixer, format: file.processingFormat)
         engine.connect(monoMixer, to: engine.mainMixerNode, format: mono)
         // Core Audio uses equal-power gains when downmixing stereo. Leave
@@ -257,8 +274,14 @@ final class RecordingPlayer: ObservableObject {
         monoMixer.outputVolume = file.processingFormat.channelCount == 2 ? sqrt(0.5) : 1
         // Leave the main mixer's output format to macOS so it follows a
         // change between speakers and headphones.
-        duration = Double(file.length) / file.processingFormat.sampleRate
-        schedule(from: 0)
+        return true
+    }
+
+    private func stopEngine() {
+        guard isWired else { return }
+        isWired = false
+        player.stop()
+        engine.stop()
     }
 
     private func loadVideo(id: UUID, url: URL) {
@@ -292,7 +315,7 @@ final class RecordingPlayer: ObservableObject {
                 // source. Keep the WAV around for transcription and export,
                 // but do not route it through a second audio graph.
                 self.file = nil
-                self.engine.stop()
+                self.stopEngine()
                 // Someone may have asked for a place, or pressed Play, before
                 // its length was known.
                 let place = min(self.filmStart ?? 0, self.duration)
@@ -339,11 +362,11 @@ final class RecordingPlayer: ObservableObject {
         let id = UUID()
         scheduleID = id
         isSlice = false
-        player.stop()
+        if isWired { player.stop() }
         startFrame = AVAudioFramePosition(max(0, min(duration, time)) * file.processingFormat.sampleRate)
         currentTime = Double(startFrame) / file.processingFormat.sampleRate
         let remaining = file.length - startFrame
-        guard remaining > 0 else { return }
+        guard isWired, remaining > 0 else { return }
         player.scheduleSegment(
             file, startingFrame: startFrame, frameCount: AVAudioFrameCount(remaining),
             at: nil, completionCallbackType: .dataPlayedBack
