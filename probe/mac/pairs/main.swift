@@ -84,7 +84,7 @@ func contents() -> [String: String] {
         guard let app = running(id) else { continue }
         for window in windows(app.processIdentifier) {
             for (at, area) in all(role, in: window).enumerated() {
-                found["\(app.localizedName ?? id)/\(title(window))/\(at)"] = text(ax(area, kAXValueAttribute)) ?? "?"
+                found["\(app.localizedName ?? id)/\(title(window).components(separatedBy: " — ")[0])/\(at)"] = text(ax(area, kAXValueAttribute)) ?? "?"
             }
         }
     }
@@ -97,9 +97,9 @@ func looking() -> String {
     return "\(app.localizedName ?? "?")/\(title(window))"
 }
 
-@MainActor enum Count { static var faults = 0 }
+@MainActor enum Count { static var faults = 0, tried = 0, landed = 0 }
 @MainActor func trial(
-    _ name: String, words: String, from: () async -> Void, to: () async -> Void, mustWait: Bool = false, sendIt: Bool = false,
+    _ name: String, words: String, from: () async -> Void, to: () async -> Void, mustWait: Bool = false, sendIt: Bool = false, home: String,
     snapshot: ActiveApplicationSnapshot, inserter: TextInserter
 ) async {
     let board = NSPasteboard.general
@@ -129,8 +129,9 @@ func looking() -> String {
     let changed = after.filter { before[$0.key] != $0.value }.map { "\($0.key) = \($0.value.debugDescription)" }
     let mine = board.string(forType: .string) == "mine"
     print("\(name) | from \(start) | looking at \(looked) | \(outcome) | changed: \(changed) | clipboard \(mine ? "back" : "LOST") | now \(now)\(now == looked ? " (as before)" : "") | paste after \(Int(dispatched)) ms, all \(Int(took)) ms")
-    if !mine { Count.faults += 1 }
-    if mustWait, !changed.isEmpty { Count.faults += 1 }
+    let strayed = after.contains { before[$0.key] != $0.value && !$0.key.hasPrefix(home) }
+    if !mine || strayed || (mustWait && !changed.isEmpty) { Count.faults += 1; print("   ^ FAULT") }
+    if !start.hasPrefix(home) { print("   ^ not counted: the key went down in \(start)") } else { Count.tried += 1; if !changed.isEmpty { Count.landed += 1 } }
 }
 
 @MainActor func work() async {
@@ -144,13 +145,30 @@ func looking() -> String {
     echo '<title>Second</title><h1>Second page</h1><textarea id=c autofocus></textarea>' > /tmp/second.html
     printf '#!/bin/bash\\nclear; exec cat > /tmp/term.txt\\n' > /tmp/listen.command; chmod +x /tmp/listen.command
     """)
-    shell("open -a TextEdit /tmp/two.txt; sleep 4; open -a TextEdit /tmp/one.txt; open -a Safari /tmp/page.html; sleep 6; open /tmp/listen.command; sleep 4; open -a Notes; sleep 4; open -a 'System Settings'; sleep 3; open /tmp; sleep 1")
-    shell("screencapture -x \"${OUT:-/tmp}/pairs.png\"")
-    print("at the start: \(contents())")
-
     func window(_ id: String, _ part: String) -> AXUIElement? {
         running(id).flatMap { app in windows(app.processIdentifier).first { part.isEmpty || title($0).contains(part) } }
     }
+    // The first start of an app on a new machine takes its time.
+    func opened(_ id: String, _ part: String, _ command: String) async {
+        for _ in 1...4 {
+            shell(command)
+            for _ in 0..<40 {
+                if window(id, part) != nil { return }
+                await nap(500)
+            }
+        }
+        print("   \(id) \(part) did not open")
+    }
+    await opened("com.apple.Notes", "", "open -a Notes")
+    await opened("com.apple.systempreferences", "", "open -a 'System Settings'")
+    await opened("com.apple.finder", "tmp", "open /tmp")
+    await opened(terminal, "", "open /tmp/listen.command")
+    await opened(safari, "Read me", "open -a Safari /tmp/page.html")
+    await opened(textEdit, "two", "open -a TextEdit /tmp/two.txt")
+    await opened(textEdit, "one", "open -a TextEdit /tmp/one.txt")
+    await nap(2000)
+    shell("screencapture -x \"${OUT:-/tmp}/pairs.png\"")
+    print("at the start: \(contents())")
     func show(_ id: String, _ part: String) async {
         guard let window = window(id, part) else { print("   no window \(part) in \(id)"); return }
         await bring(id, window)
@@ -179,7 +197,7 @@ func looking() -> String {
     var count = 0
     func go(_ name: String, _ from: () async -> Void, _ to: () async -> Void, mustWait: Bool = false, sendIt: Bool = false) async {
         count += 1
-        await trial(name, words: "words\(count) ", from: from, to: to, mustWait: mustWait, sendIt: sendIt, snapshot: snapshot, inserter: inserter)
+        await trial(name, words: "words\(count) ", from: from, to: to, mustWait: mustWait, sendIt: sendIt, home: String(name.prefix { $0 != " " && $0 != "," }), snapshot: snapshot, inserter: inserter)
     }
     for round in 1...3 {
         print("round \(round)")
@@ -241,7 +259,7 @@ func looking() -> String {
         await page()
     }, mustWait: true)
     await go("TextEdit, quit > Safari", one, { running(textEdit)?.forceTerminate(); await nap(500); await page() }, mustWait: true)
-    print("faults: \(Count.faults)")
+    print("tried \(Count.tried), landed \(Count.landed), faults: \(Count.faults)")
     exit(0)
 }
 
@@ -249,4 +267,3 @@ setvbuf(stdout, nil, _IOLBF, 0)
 NSApplication.shared.setActivationPolicy(.accessory)
 Task { @MainActor in await work() }
 NSApplication.shared.run()
-// Second run: with the pause that main has.

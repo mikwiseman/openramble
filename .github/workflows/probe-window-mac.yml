@@ -22,15 +22,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Ways
-        run: |
-          mkdir -p "$RUNNER_TEMP/look"
-          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/ways" probe/mac/ways.swift
-          OUT="$RUNNER_TEMP/look" perl -e 'alarm shift; exec @ARGV' 720 "$RUNNER_TEMP/ways" 2>&1 | tee "$RUNNER_TEMP/look/ways.txt" || true
-          pkill -x TextEdit || true
       - name: Build the inserter of main and of this branch
         run: |
-          sw_vers
+          sw_vers; mkdir -p "$RUNNER_TEMP/look"
           cd probe/mac/pairs
           for one in Before After; do mkdir -p "Sources/$one"; cp main.swift "Sources/$one/"; done
           for file in TextInserter SystemServices; do

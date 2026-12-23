@@ -6,7 +6,7 @@ let package = Package(
     name: "pairs", platforms: [.macOS(.v14)],
     dependencies: [.package(path: "../../../Packages/DictationCore")],
     targets: [
-        .executableTarget(name: "Before", dependencies: [core], swiftSettings: [.swiftLanguageMode(.v6)]),
-        .executableTarget(name: "After", dependencies: [core], swiftSettings: [.swiftLanguageMode(.v6), .define("AFTER")]),
+        .executableTarget(name: "Before", dependencies: [core], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(name: "After", dependencies: [core], swiftSettings: [.swiftLanguageMode(.v5), .define("AFTER")]),
     ]
 )
