@@ -9,8 +9,8 @@ struct HomePage: View {
     let window: WindowModel
     @State private var microphones = Microphones()
     @State private var need: HomeNeed?
-    /// How tall the words are while nobody speaks, once that is known.
-    @State private var words: CGFloat?
+    /// How much room the words take while nobody speaks, once that is known.
+    @State private var words: CGSize?
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -18,7 +18,7 @@ struct HomePage: View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
             let sheet = place.size.height
-            let field = HomeLayout.days(in: sheet, hasCard: need != nil, words: words)
+            let field = HomeLayout.days(in: sheet, hasCard: need != nil, words: words?.height)
             PageWithFoot(foot: HomeLayout.foot(days: field)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -36,8 +36,12 @@ struct HomePage: View {
                     .padding(.bottom, 24)
                     // Measured again when the person is done: the card may have
                     // gone meanwhile.
-                    .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
-                        if let new { words = new }
+                    .onGeometryChange(for: CGSize?.self) { isTaking ? nil : $0.size } action: { new in
+                        guard let new, new != words else { return }
+                        // At the same width a card came or went, and the days
+                        // go along with it. At another one the page opens, or
+                        // the window is drawn wider, and they keep up at once.
+                        withAnimation(still || new.width != words?.width ? nil : Bauspiel.Motion.move) { words = new }
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
