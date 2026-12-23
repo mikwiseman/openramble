@@ -1,0 +1,50 @@
+# Probe, not to be merged: the list of the real app on older macOS.
+name: The list on older macOS
+on:
+  push:
+    branches: [claude/project-thread-s94wiq]
+    paths: ['.github/workflows/probe-app.yml', 'apps/macos/OpenRamble/UI/Window/WindowList.swift']
+permissions:
+  contents: read
+jobs:
+  app:
+    name: App (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+          shared-key: pictures
+      - name: Build the shared core for Swift
+        env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+      - name: Compile
+        run: |
+          sw_vers; xcodebuild -version
+          cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination "platform=macOS,arch=$(uname -m)" \
+            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
+      - name: Test
+        run: |
+          set +e; mkdir -p /tmp/pictures
+          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+          for what in ListHeightsTests WindowListTests ScreenReaderTests HistoryCommandTests WindowRowTests HistoryLineTests \
+            WindowPicturesTests/testAPageComesAtOnceInALargeLibrary WindowPicturesTests/testEveryPage WindowPicturesTests/testSearch; do
+            echo "== $what"
+            RAMBLE_WINDOW_PICTURES=/tmp/pictures perl -e 'alarm 300; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$what "$x" 2>&1 \
+              | grep -E "^WINDOW|error:|Executed|' failed|' passed" | cut -c1-330
+          done
+          true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: app-${{ matrix.os }}
+          path: /tmp/pictures
