@@ -25,6 +25,7 @@ struct TakeView: View {
     @Environment(WordBook.self) private var wordBook
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var height
     @State private var text = ""
     @State private var loaded = false
     @State private var editing = false
@@ -118,6 +119,12 @@ struct TakeView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if continuing { RecordingDock() }
             }
+            // The words fade before they reach it, as they do at the buttons.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if !continuing, hasLine(take, writingContinuation: writingContinuation), let sound = store.audioURL(for: take) {
+                    TakeLine(take: take, sound: sound, player: player).transition(.opacity)
+                }
+            }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
             .announces(intelligenceError)
             .sheet(item: $shareItem) { item in
@@ -160,6 +167,12 @@ struct TakeView: View {
                 activity.isEligibleForHandoff = true
                 activity.userInfo = ["text": text]
             }
+    }
+
+    /// The line stands under words that are read. On a screen that is as low as
+    /// a phone on its side the words need all of it, and Play is there still.
+    private func hasLine(_ take: Take, writingContinuation: Bool) -> Bool {
+        take.state == .written && !editing && !writingContinuation && height != .compact
     }
 
     /// What the keys of an attached keyboard do here. Nobody sees these
@@ -445,7 +458,7 @@ struct TakeView: View {
                 } else {
                     VStack(spacing: 0) {
                         if take.hasFlags {
-                            momentFlagsBar(for: take)
+                            momentFlags(of: take)
                         }
                         if let shaped = take.shapedText, !shaped.isEmpty {
                             ScrollView {
@@ -610,53 +623,29 @@ struct TakeView: View {
         .disabled(workingIntelligence)
     }
 
-    /// The flags set in Walk Mode, on the length of the take.
-    private func momentFlagsBar(for take: Take) -> some View {
+    /// The flags of the dictation: a tap plays from there. On the line under the
+    /// words they stand as marks.
+    private func momentFlags(of take: Take) -> some View {
         let flags = (take.momentFlags ?? []).sorted { $0.offsetSeconds < $1.offsetSeconds }
-        let total = max(1, take.duration)
         let audio = store.audioURL(for: take)
-        return VStack(alignment: .leading, spacing: 8) {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Bauspiel.Palette.soft2)
-                        .frame(height: 6)
-                    if let pos = player.position {
-                        Capsule()
-                            .fill(Bauspiel.Palette.ink)
-                            .frame(width: max(4, geo.size.width * CGFloat(min(1, max(0, pos / total)))), height: 6)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if let pos = player.position {
+                    flagChip([String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted, leads: true) {
+                        _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
                     }
-                    ForEach(flags) { flag in
-                        let frac = CGFloat(flag.normalizedPosition(totalDuration: total))
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(Bauspiel.Palette.ink)
-                            .frame(width: 4, height: 18)
-                            .padding(.leading, max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
-                    }
+                    .accessibilityLabel("Mark this moment")
+                    .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
                 }
-                .frame(maxHeight: .infinity)
-            }
-            .frame(height: 22)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    if let pos = player.position {
-                        flagChip([String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted, leads: true) {
-                            _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
+                ForEach(flags) { flag in
+                    let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
+                    flagChip(time, leads: false) {
+                        if let audio {
+                            player.play(audio, from: flag.offsetSeconds)
                         }
-                        .accessibilityLabel("Mark this moment")
-                        .accessibilityInputLabels([Text("Flag"), Text("Mark this moment")])
                     }
-                    ForEach(flags) { flag in
-                        let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
-                        flagChip(time, leads: false) {
-                            if let audio {
-                                player.play(audio, from: flag.offsetSeconds)
-                            }
-                        }
-                        .accessibilityLabel(Text(verbatim: [String(localized: "Flag"), time].dotted))
-                        .accessibilityHint("Play")
-                    }
+                    .accessibilityLabel(Text(verbatim: [String(localized: "Flag"), time].dotted))
+                    .accessibilityHint("Play")
                 }
             }
         }
@@ -1064,10 +1053,13 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     /// Seconds into the recording, while it plays or is paused part-way;
     /// `nil` before it is played and after it ends.
     private(set) var position: TimeInterval?
+    /// Seconds of the sound that is open, once it is known.
+    private(set) var length: TimeInterval?
     @ObservationIgnored private var activeURL: URL?
     @ObservationIgnored private var audioPlayer: AVAudioPlayer?
     @ObservationIgnored private var mediaPlayer: AVPlayer?
-    @ObservationIgnored private var mediaDuration: TimeInterval?
+    /// The phone was told that sound comes.
+    @ObservationIgnored private var hasSession = false
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var sliceStopTask: Task<Void, Never>?
@@ -1096,17 +1088,44 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     func play(_ url: URL, from start: TimeInterval) {
-        if activeURL != url {
-            stop()
-        }
-        if audioPlayer == nil && mediaPlayer == nil {
+        // A tapped word that was to end soon does not end this.
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
+        guard open(url) else { return }
+        if !hasSession {
+            hasSession = true
             Task.detached(priority: .userInitiated) {
                 try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
                 try? AVAudioSession.sharedInstance().setActive(true)
             }
+        }
+        go(to: start)
+        audioPlayer?.play()
+        mediaPlayer?.play()
+        isPlaying = true
+        follow()
+    }
+
+    /// Goes to another place. A sound that plays goes on from there, and one
+    /// that does not waits there.
+    func move(_ url: URL, to place: TimeInterval) {
+        if open(url) { go(to: place) }
+    }
+
+    /// Where the sound is now, for a picture that is drawn as it goes on, and
+    /// `nil` while it is at rest. `position` says it only twenty times a second.
+    var now: TimeInterval? { audioPlayer == nil && mediaPlayer == nil ? nil : currentTime() }
+
+    /// The sound of `url`, ready to play, and `false` when it cannot be read.
+    private func open(_ url: URL) -> Bool {
+        if activeURL != url {
+            stop()
+        }
+        if audioPlayer == nil && mediaPlayer == nil {
             if let made = try? AVAudioPlayer(contentsOf: url) {
                 made.delegate = self
                 audioPlayer = made
+                length = made.duration
                 activeURL = url
             } else if let asset = try? LocalAudioAsset.make(url: url) {
                 let item = AVPlayerItem(asset: asset)
@@ -1124,37 +1143,25 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
                     if let loaded = try? await asset.load(.duration) {
                         let seconds = loaded.seconds
                         if seconds.isFinite && seconds > 0 {
-                            self?.mediaDuration = seconds
+                            self?.length = seconds
                         }
                     }
                 }
             } else {
-                return
+                return false
             }
         }
-        if let audioPlayer {
-            audioPlayer.currentTime = min(max(start, 0), max(audioPlayer.duration - 0.05, 0))
-            audioPlayer.play()
-            isPlaying = true
-            position = audioPlayer.currentTime
-            follow()
-            return
-        }
-        if let mediaPlayer {
-            let duration = mediaDuration ?? mediaPlayer.currentItem?.duration.seconds
-            let clamped: TimeInterval
-            if let duration, duration.isFinite, duration > 0 {
-                clamped = min(max(start, 0), max(duration - 0.05, 0))
-            } else {
-                clamped = max(start, 0)
-            }
-            let target = CMTime(seconds: clamped, preferredTimescale: 600)
-            mediaPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
-            mediaPlayer.play()
-            isPlaying = true
-            position = clamped
-            follow()
-        }
+        return true
+    }
+
+    private func go(to place: TimeInterval) {
+        let end = length ?? mediaPlayer?.currentItem?.duration.seconds ?? .infinity
+        let place = end.isFinite && end > 0 ? min(max(place, 0), max(end - 0.05, 0)) : max(place, 0)
+        audioPlayer?.currentTime = place
+        mediaPlayer?.seek(
+            to: CMTime(seconds: place, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero
+        )
+        position = place
     }
 
     func pause() {
@@ -1178,7 +1185,8 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
         audioPlayer = nil
         mediaPlayer?.pause()
         mediaPlayer = nil
-        mediaDuration = nil
+        length = nil
+        hasSession = false
         activeURL = nil
         isPlaying = false
         position = nil
