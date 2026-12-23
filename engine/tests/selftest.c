@@ -698,14 +698,38 @@ static void test_short_clip_rescan(void) {
         set_frame_logits(window, 92, JH, 12.0f, 1.0f, 1.0f, 4);
         s.dec.ext_enc_proj = window;
         CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a missing middle");
-        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0), "retry failed");
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 0), "retry failed");
         CHECK(s.dec.n_raw == 23 && s.dec.raw[0].step == 0 && s.dec.raw[1].step == 5 &&
                   s.dec.raw[21].step == 85 && s.dec.raw[22].step == 92,
               "retry must preserve global token order and both neighbours");
         for (int t = 4; t < 92; ++t) set_frame_logits(window, t, JH, 1.0f, 1.0f, 10.0f, 4);
         CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a pause");
-        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0) && s.dec.n_raw == 2 && s.dec.raw[1].step == 92,
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 0) && s.dec.n_raw == 2 && s.dec.raw[1].step == 92,
               "a real pause must keep its original boundaries");
+
+        // The first word of a passage lies 1.2 nats behind silence. Without
+        // it the look catches one word beside the passage and steps past the
+        // rest. A push finds the first word, and with it all of them.
+        for (int t = 5; t < 88; t += 4) set_frame_logits(window, t, JH, 1.0f, 12.0f, 1.0f, 4);
+        set_frame_logits(window, 5, JH, 13.0f, 1.0f, 14.2f, 4);
+        set_frame_logits(window, 6, JH, 1.0f, 12.0f, 1.0f, 4);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "push: expected a missing middle");
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 0) && s.dec.n_raw == 2,
+              "push: without one the passage stays lost, got %d tokens", s.dec.n_raw);
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0, 1) && s.dec.n_raw == 23 && s.dec.raw[1].id == 0 &&
+                  s.dec.raw[1].step == 5 && s.dec.raw[2].step == 9 && s.dec.raw[22].step == 92,
+              "push: the first word must come back with its passage, got %d tokens", s.dec.n_raw);
+        // One word more is not worth a harder push.
+        set_frame_logits(window, 6, JH, 1.0f, 1.0f, 10.0f, 4);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && ore_read_passage(&s, 4, 92) && s.dec.n_raw == 20 &&
+                  s.dec.raw[0].step == 5,
+              "push: the gentlest one that finds the passage wins, got %d tokens", s.dec.n_raw);
+        // The hardest push writes into noise too: one word, or many unsure ones.
+        for (int t = 4; t < 92; ++t) set_frame_logits(window, t, JH, 6.5f, 1.0f, 10.0f, 4);
+        CHECK(ore_read_passage(&s, 4, 92) && s.dec.n_raw == 0, "push: one word is not a passage");
+        for (int t = 9; t < 88; t += 4) set_frame_logits(window, t, JH, 3.0f, 3.3f, 3.0f, 4);
+        CHECK(ore_read_passage(&s, 4, 92) && s.dec.n_raw == 0, "push: unsure words are not a passage");
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE), "push: decode failed");
         // Four guesses leave the gap as found, with or without the voice
         // lock: in a pause it holds other people's words. One guess may look
         // again.
@@ -1141,6 +1165,9 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(!ore_gap_candidate(&m, phrase, 2, 90), "a few words do not explain a long gap");
     CHECK(!ore_gap_candidate(&m, phrase, 8, 180), "speech must cover the gap");
     CHECK(!ore_gap_candidate(&m, phrase, 8, 70), "never insert a word on the next neighbour");
+    CHECK(ore_gap_candidate(&m, phrase, 3, 30), "three words fill a stretch of two seconds");
+    CHECK(!ore_gap_candidate(&m, phrase, 2, 15), "two words never do");
+    CHECK(!ore_gap_candidate(&m, phrase, 4, 60), "a longer stretch needs a word a second");
     phrase[0].id = 1;
     CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "do not splice a partial word");
     phrase[0].id = 5;
@@ -1151,6 +1178,29 @@ static void test_boost_beam_and_span_score(void) {
         phrase[i].step = i < 4 ? 1 : 80;
     }
     CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "two bursts are not sustained speech");
+
+    // One voice is nearly still between its syllables. A second one that talks
+    // on through those moments makes it a crowd.
+    enum { RATE = 16000, VOICE = 3 * RATE };
+    float * voice = (float *) malloc(sizeof(float) * VOICE);
+    CHECK(voice != NULL, "out of memory");
+    for (int i = 0; i < VOICE; ++i) voice[i] = (i / (RATE / 10) % 3 ? 0.1f : 0.002f) * (i % 2 ? 1.0f : -1.0f);
+    CHECK(ore_clear_voice(voice, VOICE, 0, VOICE, RATE), "one voice with its pauses is clear");
+    for (int i = 0; i < VOICE; ++i) voice[i] *= 0.01f;
+    CHECK(ore_clear_voice(voice, VOICE, 0, VOICE, RATE), "a quiet voice is as clear as a loud one");
+    for (int i = 0; i < RATE; ++i) voice[i] *= 100.0f;
+    CHECK(ore_clear_voice(voice, VOICE, 0, RATE, RATE) && !ore_clear_voice(voice, VOICE, RATE, VOICE, RATE),
+          "a voice far quieter than the one beside it is somebody else");
+    for (int i = 0; i < VOICE; ++i) voice[i] = (i / (RATE / 10) % 3 ? 0.1f : 0.04f) * (i % 2 ? 1.0f : -1.0f);
+    CHECK(!ore_clear_voice(voice, VOICE, 0, VOICE, RATE), "voices that fill each other's pauses are a crowd");
+    memset(voice, 0, sizeof(float) * VOICE);
+    CHECK(!ore_clear_voice(voice, VOICE, 0, VOICE, RATE) && !ore_clear_voice(voice, VOICE, 0, RATE / 10, RATE), "no sound is no voice");
+    CHECK(ore_passage_edge(0, 9, 0.0, 10 * RATE, RATE) && ore_passage_edge(9, 9, 0.0, 10 * RATE, RATE),
+          "a passage hides where a piece starts or ends");
+    CHECK(!ore_passage_edge(4, 9, 0.0, 10 * RATE, RATE), "between two words of the speaker somebody else speaks");
+    CHECK(!ore_passage_edge(0, 9, 0.0, 9 * RATE, RATE) && ore_passage_edge(0, 9, 24000.0, 9 * RATE, RATE),
+          "a short recording is left alone, the short last piece of a long one is not");
+    free(voice);
 
     ore_raw_token burst[7];
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0 };
@@ -1266,7 +1316,7 @@ static void test_boost_beam_and_span_score(void) {
 
     // 1b. The second look at a missing passage keeps a taught word's spelling,
     //     as the first pass does.
-    CHECK(ore_decode_gap(&s, 0, 4) && s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 &&
+    CHECK(ore_decode_gap(&s, 0, 4, 0.0f) && s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 &&
               s.dec.raw[2].id == 2,
           "boost: the gap look lost the taught spelling, got n=%d first=%d", s.dec.n_raw,
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
@@ -1307,6 +1357,10 @@ static void test_boost_beam_and_span_score(void) {
         CHECK(ore_decode_onset_rescue(&s, NULL, 8, 0.8f, 1), "boost: unlocked onset look failed");
         CHECK(s.dec.n_raw < 4 || s.dec.raw[0].id != 4,
               "boost: without the voice lock the onset look skipped the strict check (n=%d)", s.dec.n_raw);
+        // A pushed look at a gap is checked against the same pushed look, or
+        // everyone with a taught word would lose the passage again.
+        CHECK(ore_decode_gap(&s, 0, 8, 0.8f) && s.dec.n_raw == 4 && s.dec.raw[0].id == 4 && s.dec.raw[1].id == 0,
+              "boost: the pushed gap look lost its first word or the taught spelling (n=%d)", s.dec.n_raw);
         s.dec.ext_enc_proj = proj;
     }
 

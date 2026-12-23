@@ -284,8 +284,12 @@ int ore_words_hold(struct ore_session * s, float doubt);
 
 // Retry only a speech-filled hole in the cached projection, between
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
-int ore_decode_gap(struct ore_session * s, int begin, int end);
-int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+int ore_decode_gap(struct ore_session * s, int begin, int end, float first_blank_bias);
+int ore_read_passage(struct ore_session * s, int begin, int end);
+int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset,
+                   int push);
+int ore_clear_voice(const float * piece, int n_samples, int begin, int end, int sample_rate);
+int ore_passage_edge(int split, int n_tokens, double offset_ms, int n_samples, int sample_rate);
 // Hears a take again whose last words came in one burst. Rejected, it leaves
 // the words and the encoder's frames as they were.
 int ore_retry_tail(struct ore_session * s, const float * samples, int n, int original_frames, int * accepted);

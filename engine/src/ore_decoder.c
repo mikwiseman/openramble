@@ -2332,14 +2332,15 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 // A fresh prediction history, using the original encoder context. Step
 // through blanks one frame at a time until the first token appears. Taught
 // words steer this look as they steer the first pass, under the same check.
-int ore_decode_gap(struct ore_session * s, int begin, int end) {
+int ore_decode_gap(struct ore_session * s, int begin, int end, float first_blank_bias) {
     ore_dec * d = &s->dec;
     if (!d->last_proj || begin < 0 || end > d->last_T || begin >= end) return 0;
     const float * proj = d->last_proj + (size_t) begin * s->m->joint_hidden;
     boost_span    spans[64];
     int           n_overrides = 0, n_spans = 0;
-    if (!decode_greedy(s, proj, end - begin, d->boost, 1, 0.0f, &n_overrides, spans, 64, &n_spans)) return 0;
-    return !(d->boost && n_overrides > 0) || verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, 0.0f);
+    if (!decode_greedy(s, proj, end - begin, d->boost, 1, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
+    return !(d->boost && n_overrides > 0) ||
+           verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, first_blank_bias);
 }
 
 // Whether the few words just written survive one more look in which silence
