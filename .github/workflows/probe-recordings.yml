@@ -24,7 +24,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: v0.67.0
+      TAG: probe-0.67.0
     steps:
       - name: The tools
         run: |
@@ -153,7 +153,14 @@ jobs:
           # The name, in its three places.
           tap "Plans for the new shop" from 300; photo title-clicked
           keys 'keystroke "a" using command down'; keys 'keystroke "Plans by title"'; keys 'key code 36'; photo named-by-title
-          ./press 110 350; sleep 1; photo list-again
+          tap "Plans by title" from 300; keys 'keystroke "never kept"'; keys 'key code 53'; photo title-escaped
+          ./press 918 146; tap "Rename…"; photo rename-by-three-dots
+          keys 'keystroke "a" using command down'; keys 'keystroke "Plans by dots"'; keys 'key code 36'; photo named-by-three-dots
+          # Left open and untouched, while the list gives another name.
+          tap "Plans by dots" from 300; ./press 110 350 right; tap "Rename…"
+          keys 'keystroke "a" using command down'; keys 'keystroke "Plans from the list"'; keys 'key code 36'
+          tap Home; sleep 1; ./press 110 350; photo the-newer-name-stays
+          photo list-again
           keys 'key code 36'; photo return-in-the-list
           keys 'keystroke "a" using command down'; keys 'keystroke "Plans by return"'; keys 'key code 36'; photo named-by-return
           keys 'key code 125'; photo arrow-after-naming
@@ -168,7 +175,7 @@ jobs:
           # A narrow window.
           ask 'set size of window 1 to {720, 700}'; photo narrow
           tap "Show or hide the list"; photo narrow-list
-          ./press 110 350; photo narrow-row-clicked
+          ./press 110 458; photo narrow-row-clicked
           tap "Show or hide the list"; ./press 600 400; photo narrow-clicked-beside
           tap "Show or hide the list"; keys 'key code 53'; photo narrow-escape
           ask 'set size of window 1 to {1000, 700}'; sleep 1
