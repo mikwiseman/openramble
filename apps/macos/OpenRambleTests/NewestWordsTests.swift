@@ -12,15 +12,6 @@ final class NewestWordsTests: XCTestCase {
     /// of it, and from the words.
     private let fromEdge = 6.0, fromWords = 2.0...4.0
 
-    override class func setUp() {
-        super.setUp()
-        // The test bundle carries no fonts: register the one the app ships.
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-        CTFontManagerRegisterFontsForURL(root.appending(path: "design/fonts/Onest.ttf") as CFURL, .process, nil)
-    }
-
     /// "…" says that older words have gone. It hangs beside the first line, on
     /// its baseline, nearer to the words than to the capsule's edge.
     func testTheDotsStandClearOfTheEdgeAndOfTheWords() throws {
