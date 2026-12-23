@@ -150,8 +150,12 @@ final class EditLearningWatcher {
     ///
     /// The new insert cancels the previous observation: you can only learn what
     /// man rules right now.
+    ///
+    /// `onTyped` gets the words the person wrote beside the fragment, once, at
+    /// the last reading.
     func beginWatching(
         inserted: String,
+        onTyped: @escaping @MainActor (_ typed: String) -> Void = { _ in },
         onEdit: @escaping @MainActor (_ original: String, _ edited: String) -> Void
     ) {
         cancel()
@@ -160,10 +164,12 @@ final class EditLearningWatcher {
 
         let waits = EditLearningSchedule.waits(between: checkOffsets)
         watch = Task { @MainActor in
+            var current = baseline
             for wait in waits {
                 if wait > .zero { try? await Task.sleep(for: wait) }
                 guard !Task.isCancelled else { return }
-                guard let current = field.value() else { return }
+                guard let value = field.value() else { return }
+                current = value
                 if let edit = InsertedEditExtractor.extract(
                     baseline: baseline,
                     current: current,
@@ -172,6 +178,9 @@ final class EditLearningWatcher {
                     onEdit(edit.original, edit.edited)
                     return
                 }
+            }
+            if let typed = InsertedEditExtractor.typed(baseline: baseline, current: current, inserted: inserted) {
+                onTyped(typed)
             }
         }
     }

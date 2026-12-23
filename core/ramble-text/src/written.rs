@@ -25,6 +25,7 @@
 //! A Russian number said in words is written in digits by `ru_numbers`, which
 //! runs last here.
 
+use crate::letters::lowercase;
 use crate::span::{self, SpanKind};
 use crate::{ru_address, ru_numbers};
 
@@ -153,7 +154,7 @@ impl Piece {
     }
 
     pub(crate) fn word(&self) -> String {
-        self.core().to_lowercase()
+        lowercase(self.core())
     }
 }
 

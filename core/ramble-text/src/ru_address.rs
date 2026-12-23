@@ -14,6 +14,7 @@
 //! and Ukrainian or Bulgarian text (`cyrillic`) stay words.
 
 use crate::cyrillic::{is_not_russian, is_russian_letter};
+use crate::letters::lowercase;
 use crate::written::{is_address, Piece, Pieces, TOP_LEVEL_DOMAINS};
 
 /// Write every e-mail address, link and handle said in Russian in `text`.
@@ -500,7 +501,7 @@ impl Reader<'_> {
 
 /// A name as written: labels joined by ".", "_" or "-", in Latin.
 fn mail_label(core: &str) -> Option<String> {
-    let lower = core.to_lowercase();
+    let lower = lowercase(core);
     if lower.is_empty() || NOT_NAMES.contains(&lower.as_str()) {
         return None;
     }
@@ -539,7 +540,7 @@ fn written(labels: &[String]) -> Option<String> {
 }
 
 fn handle_label(core: &str) -> Option<String> {
-    let lower = core.to_lowercase();
+    let lower = lowercase(core);
     if lower.is_empty()
         || NOT_NAMES.contains(&lower.as_str())
         || !lower
@@ -553,7 +554,7 @@ fn handle_label(core: &str) -> Option<String> {
 
 /// One segment of a path: Latin as it was written, Russian in Latin.
 fn segment(core: &str) -> Option<String> {
-    let lower = core.to_lowercase();
+    let lower = lowercase(core);
     if lower.is_empty()
         || SLASHES.contains(&lower.as_str())
         || !lower
