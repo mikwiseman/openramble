@@ -160,7 +160,10 @@ export function words(page) {
       const [first, last] = [from, to].map((date) => inNumbers(date).slice(0, 7));
       if (!known(Intl.DateTimeFormat)) return first === last ? last : `${first} – ${last}`;
       const parts = { year: "numeric", month: first === last ? "long" : "short" };
-      return capital(new Intl.DateTimeFormat(locale, parts).formatRange(from, to));
+      const written = new Intl.DateTimeFormat(locale, parts).formatRange(from, to);
+      // "янв. 2026 г. – дек. 2026 г.": a year that both share is said once.
+      const year = to.getFullYear();
+      return capital(written.replace(new RegExp(`^(\\p{L}+\\.?)[\\s\\p{Z}]${year}[^–]*?([\\s\\p{Z}]*–.*${year})`, "u"), "$1$2"));
     },
 
     /** Over a day in History: "Today", "Yesterday", "Thursday, December 3", and last year "December 3, 2025". */

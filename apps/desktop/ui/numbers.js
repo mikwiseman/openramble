@@ -9,14 +9,16 @@ import { showPicture } from "./picture.js";
 /**
  * Puts the numbers on `dialog` and opens it. `say` is the language of the page,
  * and `save` keeps the picture of the year: it gives back what went wrong.
+ * The keys read out the days at once; opened `byHand`, no ring is around them.
  */
-export function openNumbers(dialog, numbers, say, save) {
+export function openNumbers(dialog, numbers, say, save, byHand) {
   const part = (name) => dialog.querySelector(`[data-part="${name}"]`);
   const { days, today } = numbers;
   const last = days.length - 1;
   const field = part("field");
   const canvas = field.querySelector("canvas");
   dialog.showModal();
+  if (byHand) dialog.focus();
   const grown = growDays(canvas, days);
   let chosen = null;
 

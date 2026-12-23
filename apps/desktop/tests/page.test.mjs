@@ -623,7 +623,12 @@ test("a year is a picture that can be saved, and Escape goes back to the numbers
   const page = await open("model=ready");
   const focused = () => page.evaluate(() => document.activeElement.dataset.part ?? document.activeElement.id);
   await page.click("#nav-history");
+  await page.focus("#open-numbers");
+  await page.keyboard.press("Enter");
+  assert.equal(await focused(), "field", "the keys read out the days at once");
+  await page.keyboard.press("Escape");
   await page.click("#open-numbers");
+  assert.equal(await focused(), "numbers", "a hand sees no ring");
   await page.click('[data-part="year"]');
   assert.equal(await focused(), "save");
   await page.keyboard.press("Enter");

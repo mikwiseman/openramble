@@ -151,6 +151,10 @@ test("the months of a picture are named once each, with their year", () => {
   assert.equal(months("en", 20251201, 20261122), "Dec 2025 – Nov 2026");
   assert.equal(months("en", 20261201, 20261222), "December 2026");
   assert.equal(months("ru", 20261201, 20261222), "Декабрь 2026 г.");
+  assert.equal(months("ru", 20260101, 20261222), "Янв. – дек. 2026 г.");
+  assert.equal(months("ru", 20251201, 20261122), "Дек. 2025 г. – нояб. 2026 г.");
+  assert.equal(months("cs", 20260101, 20261222), "Leden – prosinec 2026");
+  assert.equal(months("fi", 20260101, 20261222).replace(/ ?– ?/, "–"), "Tammi–joulu 2026");
 });
 
 test("progress names the unit once when both figures share it", () => {
