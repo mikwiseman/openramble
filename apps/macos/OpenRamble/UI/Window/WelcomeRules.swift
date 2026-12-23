@@ -146,8 +146,8 @@ enum WelcomeExit: Equatable {
 struct WelcomePlace: Equatable {
     let top: CGFloat
     let foot: CGFloat
-    /// The full height of the reeds. Their tips reach over the foot, between
-    /// the last row and the edge of the sheet, where nothing else stands.
+    /// The full height of the reeds. Their tips reach up behind the way out,
+    /// which stays in front of them.
     let field: CGFloat
 
     init(sheet: CGFloat) {
