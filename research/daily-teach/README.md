@@ -177,7 +177,7 @@ words (`QUIET` 0), otherwise the same recipe. It changes no verdict and chooses 
 | clips with a stranger's words, of 400 | 84 | 90 | 50 |
 
 20 clips are empty in all three. The last version leaves 12 empty that the held one does not, and none the other way round. So the cost for strangers' words is what
-silences the owner, nearly always in Russian and where the crowd is as loud as the owner. Without it strangers get 1.3 words a minute more than with 5.1, over the
+silences the owner, mostly in Russian (10 of the 12) and where the crowd is as loud as the owner (10 of the 12). Without it strangers get 1.3 words a minute more than with 5.1, over the
 limit of 0.5. **The next version to try**, on another night: `QUIET` 1 or 3, chosen on the first half, with the owner's empty clips counted there as well. Until
 then the tool still trains with 10.
 
