@@ -27,6 +27,9 @@ fn fold_character(character: char, mut emit: impl FnMut(char)) {
 }
 
 pub(crate) fn fold(text: &str) -> String {
+    if text.is_ascii() {
+        return text.to_ascii_lowercase();
+    }
     let mut folded = String::with_capacity(text.len());
     for character in text.chars() {
         fold_character(character, |part| folded.push(part));
@@ -68,23 +71,22 @@ impl Folded {
         }
     }
 
-    /// Every place `term`, itself folded, stands in the text.
-    pub(crate) fn ranges(&self, term: &str) -> Vec<Range<usize>> {
+    /// Every place `term`, itself folded, stands in the text, looked for as
+    /// far as somebody asks.
+    pub(crate) fn ranges<'a>(&'a self, term: &str) -> impl Iterator<Item = Range<usize>> + 'a {
         let term: Vec<char> = term.chars().collect();
-        let mut found = Vec::new();
-        if term.is_empty() {
-            return found;
-        }
         let mut at = 0;
-        while at + term.len() <= self.folded.len() {
-            if self.folded[at..at + term.len()] == term[..] {
-                found.push(self.origin(at..at + term.len()));
-                at += term.len();
-            } else {
+        std::iter::from_fn(move || {
+            while !term.is_empty() && at + term.len() <= self.folded.len() {
+                if self.folded[at..at + term.len()] == term[..] {
+                    let found = self.origin(at..at + term.len());
+                    at += term.len();
+                    return Some(found);
+                }
                 at += 1;
             }
-        }
-        found
+            None
+        })
     }
 
     /// Every word of the text, folded, and where it stands.
@@ -132,8 +134,8 @@ mod tests {
         let text = Folded::new("Die U\u{308}berweisung, straße.");
         let shown =
             |range: &Range<usize>| -> String { text.characters[range.clone()].iter().collect() };
-        assert_eq!(shown(&text.ranges("u")[0]), "U\u{308}");
-        assert_eq!(shown(&text.ranges("strasse")[0]), "straße");
+        assert_eq!(shown(&text.ranges("u").next().unwrap()), "U\u{308}");
+        assert_eq!(shown(&text.ranges("strasse").next().unwrap()), "straße");
         let words: Vec<String> = text.words().iter().map(|(_, at)| shown(at)).collect();
         assert_eq!(words, ["Die", "U\u{308}berweisung", "straße"]);
     }
