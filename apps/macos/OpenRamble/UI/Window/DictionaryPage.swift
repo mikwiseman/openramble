@@ -404,8 +404,9 @@ private struct DictionaryRow: View {
 struct DictionaryColumns: Layout {
     static let arrow: CGFloat = 20
     private static let gap: CGFloat = 12
-    /// The written side is wider: it can be a whole address.
-    private static let share: CGFloat = 1.2
+    /// The written side is wider: it can be a whole address, and what ends the
+    /// line stands in it.
+    private static let share: CGFloat = 1.4
 
     /// The form grows downward and keeps its button beside the first line.
     var isTop = false
@@ -415,12 +416,16 @@ struct DictionaryColumns: Layout {
         let size: CGSize
     }
 
+    /// Add is wider than the cross of a row, so the columns do not ask about it.
+    static func widths(in width: CGFloat, end: CGFloat) -> [CGFloat] {
+        let free = max(0, width - arrow - gap * 3)
+        let said = free / (1 + share)
+        return [said, arrow, max(0, free - said - end), end]
+    }
+
     private func arrange(_ subviews: Subviews, in width: CGFloat) -> [Part] {
         guard subviews.count == 4 else { return [] }
-        let end = subviews[3].sizeThatFits(.unspecified).width
-        let free = max(0, width - Self.arrow - end - Self.gap * 3)
-        let said = free / (1 + Self.share)
-        let widths = [said, Self.arrow, free - said, end]
+        let widths = Self.widths(in: width, end: subviews[3].sizeThatFits(.unspecified).width)
         var parts: [Part] = []
         var x: CGFloat = 0
         for (view, width) in zip(subviews, widths) {

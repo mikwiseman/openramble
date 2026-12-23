@@ -204,4 +204,20 @@ final class WindowDictionaryStoreTests: XCTestCase {
         XCTAssertEqual(state.snippets, before)
         XCTAssertNotNil(state.dictionaryProblem, "the words stay as they are")
     }
+
+    // MARK: Columns
+
+    /// The arrow and the written words of a row stand under those of the form,
+    /// however wide the word on its button is.
+    func testTheFormAndTheRowsHaveTheSameColumns() {
+        for width: CGFloat in [548, 688, 748] {
+            let row = DictionaryColumns.widths(in: width, end: WindowSize.pill)
+            for button: CGFloat in [70, 130] {
+                let form = DictionaryColumns.widths(in: width, end: button)
+                XCTAssertEqual(form.prefix(2), row.prefix(2), "\(width), \(button)")
+                XCTAssertEqual(form.reduce(0, +) + 36, width, accuracy: 0.01, "the button ends where the page ends")
+                XCTAssertGreaterThan(form[2], 120, "room to write in")
+            }
+        }
+    }
 }
