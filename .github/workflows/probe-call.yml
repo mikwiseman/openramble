@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [before, now]
+        app: [now]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -62,34 +62,6 @@ jobs:
           cd apps/android
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew -PopenramblePhoneTest=RealMicrophone assembleDebug assembleDebugAndroidTest --no-daemon --quiet
-      - name: A room that can be heard
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils > /dev/null
-          pulseaudio --start --exit-idle-time=-1
-          python3 -m venv room && room/bin/pip install -q grpcio-tools
-          # A tone that rises by 10 Hz every second from 400 Hz: how high it is tells the second.
-          cat > room/tone.py <<'PY'
-          import array, math, sys, time
-          import grpc
-          import emulator_controller_pb2 as e, emulator_controller_pb2_grpc as g
-          rate = int(sys.argv[1]); step = rate // 50
-          def packets():
-              kind = e.AudioFormat(samplingRate=rate, channels=e.AudioFormat.Mono, format=e.AudioFormat.AUD_FMT_S16)
-              n = 0
-              while True:
-                  sound = array.array('h', (int(9000 * math.sin(2 * math.pi * (400 * t + 5 * t * t))) for t in ((n * step + i) / rate for i in range(step)))).tobytes()
-                  n += 1
-                  if n % 250 == 0: print(time.time(), n / 50, flush=True)
-                  yield e.AudioPacket(format=kind, timestamp=int(time.time() * 1e6), audio=sound)
-          with grpc.insecure_channel('localhost:8554') as line:
-              g.EmulatorControllerStub(line).injectAudio(packets())
-          PY
-          cat > room/watch.sh <<'SH'
-          while sleep 2; do
-            adb shell 'date +%T.%3N; (dumpsys power; dumpsys input_method; dumpsys window) 2> /dev/null | grep -E "mWakefulness=|mStayOn=|mInputShown=|mDecorViewVisible=|mWindowVisible=|mCurrentFocus=|isKeyguardShowing=|mDreamingLockscreen=|SCREEN_BRIGHT_WAKE_LOCK"; dumpsys audio | grep -o "pack:.*dictation.dev \|silenced:[a-z]*"' | tr -s '\r\n ' ' '
-            echo
-          done
-          SH
       - name: The phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -101,29 +73,18 @@ jobs:
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name call --package "$image" --device pixel_6
-          sed -i 's/hw.audioInput.*/hw.audioInput=yes/' "$ANDROID_AVD_HOME/call.avd/config.ini"
-          QEMU_AUDIO_DRV=pa nohup emulator -avd call -no-window -audio pa -allow-host-audio -grpc 8554 -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
+          nohup emulator -avd call -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 -memory 3072 > emulator.txt 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           sleep 20
-          find "$ANDROID_HOME/emulator" -name 'emulator_controller.proto'
-          room/bin/python -m grpc_tools.protoc -I "$ANDROID_HOME/emulator/lib" --python_out=room --grpc_python_out=room emulator_controller.proto
       - name: Calls
         run: |
           mkdir -p out
-          room/bin/python room/tone.py ${{ matrix.app == 'now' && 44100 || 16000 }} > out/room.txt 2>&1 &
-          for name in typed lock pin short long; do
-            [ "$name" = "short" ] && [ "${{ matrix.app }}" = before ] && break
-            case="$name"
-            [ "$name" != pin ] || { case=lock; adb shell locksettings set-pin 1234; }
-            bash room/watch.sh > "out/$name-watch.txt" 2>&1 & watch=$!
-            KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$case" 2>&1 | tee "out/$name.txt" || true
-            kill $watch 2> /dev/null || true
-            adb shell dumpsys audio | sed -n '/recording activity/,/^$/p' | tail -40 > "out/$name-audio.txt" || true
-            adb exec-out run-as is.waiwai.dictation.dev tar c cache/microphone-test > "out/$name.tar" || true
-            [ "$name" != pin ] || { adb shell locksettings clear --old 1234; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; }
-          done
-          tail -5 out/room.txt
-          grep -h "FAIL\|: ok\|failed:" out/*.txt || true
+          set -o pipefail
+          date
+          ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk taps short other long during killed 2>&1 | tee out/ci.txt
+          date
+          ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk declined dark lock back home 2>&1 | tee out/more.txt
+          date
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
