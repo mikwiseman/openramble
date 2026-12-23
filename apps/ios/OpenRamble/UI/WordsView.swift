@@ -38,6 +38,7 @@ struct WordsView: View {
     }
 
     var body: some View {
+        let _ = Drawn.note("dictionary page")
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -90,7 +91,7 @@ struct WordsView: View {
                     Button { choosesFile = true } label: {
                         Label { Text("Add from a File") } icon: { Image("il-folder") }
                     }
-                    if let file = try? book.exported(), !book.entries.isEmpty || !book.snippets.isEmpty {
+                    if let file = try? exported(), !book.entries.isEmpty || !book.snippets.isEmpty {
                         ShareLink(
                             item: WordsFile(data: file),
                             preview: SharePreview("Ramble dictionary")
@@ -112,6 +113,11 @@ struct WordsView: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.entries)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.snippets)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: tab)
+    }
+
+    private func exported() throws -> Data {
+        Drawn.note("dictionary file")
+        return try book.exported()
     }
 
     private var wordsEditor: some View {
@@ -288,6 +294,7 @@ private struct ListRow<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
+        let _ = Drawn.note("dictionary row")
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)

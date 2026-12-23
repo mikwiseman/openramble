@@ -106,6 +106,7 @@ struct VoiceLockTeachingView: View {
     }
 
     var body: some View {
+        let _ = Drawn.note("lesson")
         Group {
             if embeddedInOnboarding {
                 teachingContent
@@ -245,6 +246,7 @@ struct VoiceLockTeachingView: View {
 
     private var levelBars: some View {
         let weights: [CGFloat] = [0.45, 0.72, 0.92, 1.0, 0.92, 0.72, 0.45]
+        Drawn.note("level bars")
         return HStack(spacing: 5) {
             ForEach(0..<weights.count, id: \.self) { index in
                 let height = isListening ? max(6, 6 + CGFloat(level) * 20 * weights[index]) : 6
