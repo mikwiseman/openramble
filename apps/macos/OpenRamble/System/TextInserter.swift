@@ -398,25 +398,25 @@ public struct SystemInput: InputSystem {
         guard !app.isActive else { return true }
 
         app.activate()
-        if await isInFront(app, within: .milliseconds(120)) { return true }
-        // Since macOS 14 an app may only ask, and the system may let the one in
-        // front stay. Accessibility does not ask.
-        let element = AXUIElementCreateApplication(target.processIdentifier)
-        AXUIElementSetMessagingTimeout(element, 0.2)
-        AXUIElementSetAttributeValue(element, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-        _ = await isInFront(app, within: .milliseconds(400))
-        return !Task.isCancelled
+        // A short pause: switching focus is not instantaneous, but pressing,
+        // sent ahead of time will go to the wrong place.
+        do {
+            try await Task.sleep(for: .milliseconds(120))
+            guard !isInFront(app) else { return true }
+            // Since macOS 14 an app may only ask, and the system may let the
+            // one in front stay. Accessibility does not ask.
+            let element = AXUIElementCreateApplication(target.processIdentifier)
+            AXUIElementSetMessagingTimeout(element, 0.2)
+            AXUIElementSetAttributeValue(element, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+            for _ in 0..<40 where !isInFront(app) { try await Task.sleep(for: .milliseconds(10)) }
+        } catch {
+            return false
+        }
+        return true
     }
 
-    /// Changing the app in front is not instantaneous, and a key sent ahead of
-    /// it goes to the wrong place.
-    private func isInFront(_ app: NSRunningApplication, within limit: Duration) async -> Bool {
-        let end = ContinuousClock.now + limit
-        repeat {
-            try? await Task.sleep(for: .milliseconds(5))
-            if frontmostApplication()?.processIdentifier == app.processIdentifier { return true }
-        } while ContinuousClock.now < end && !Task.isCancelled
-        return false
+    private func isInFront(_ app: NSRunningApplication) -> Bool {
+        frontmostApplication()?.processIdentifier == app.processIdentifier
     }
 
     public func pasteKeyCode() async -> CGKeyCode {

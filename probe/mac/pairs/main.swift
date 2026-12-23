@@ -249,3 +249,4 @@ setvbuf(stdout, nil, _IOLBF, 0)
 NSApplication.shared.setActivationPolicy(.accessory)
 Task { @MainActor in await work() }
 NSApplication.shared.run()
+// Second run: with the pause that main has.
