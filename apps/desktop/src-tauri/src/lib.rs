@@ -6,6 +6,7 @@
 
 pub mod adapters;
 pub mod appearance;
+pub mod cafe;
 pub mod commands;
 pub mod devices;
 pub mod dictation;
@@ -270,6 +271,8 @@ pub fn run() {
             commands::reset_voice_lock,
             commands::start_voice_lock_teaching,
             commands::stop_voice_lock_teaching,
+            commands::lesson_in_a_cafe,
+            commands::forget_lesson,
             commands::meeting_status,
             commands::start_meeting,
             commands::stop_meeting,

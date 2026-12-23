@@ -527,6 +527,7 @@ pub fn reset_voice_lock(
         .voice_lock()
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.cafe().forget();
     let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
@@ -592,6 +593,9 @@ pub fn start_voice_lock_teaching(
             let voice_lock = dictation.voice_lock();
             let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
             let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
+            dictation.cafe().forget();
+            // What was read, for the café after it.
+            let mut read: Vec<f32> = Vec::new();
             let initial_status = status();
             let required_seconds = initial_status.required_seconds;
             let _ = tx.send(Ok(initial_status));
@@ -649,6 +653,11 @@ pub fn start_voice_lock_teaching(
                         }
                         match taught {
                             Ok(done) => {
+                                read.extend_from_slice(&samples_16k);
+                                if done {
+                                    let read = std::mem::take(&mut read);
+                                    dictation.cafe().remember(read, device_uid.clone());
+                                }
                                 event.enrolled_seconds = lesson.seconds();
                                 event.accepted = true;
                                 event.done = done;
@@ -690,6 +699,24 @@ pub fn start_voice_lock_teaching(
 #[tauri::command]
 pub fn stop_voice_lock_teaching() {
     LESSON.fetch_add(1, Ordering::SeqCst);
+}
+
+/// The lesson that was just read, as Ramble writes it in a café: see `cafe.rs`.
+/// `None` when there is none, or nothing to show of it.
+#[tauri::command]
+pub fn lesson_in_a_cafe(
+    dictation: State<'_, Arc<Dictation>>,
+    l10n: State<'_, Words>,
+) -> Result<Option<crate::cafe::Words>, Line> {
+    dictation
+        .write_in_the_cafe(l10n.language().code)
+        .map_err(|error| action_error("error.voiceLock", &error))
+}
+
+/// The page of the lesson is left, and with it goes its sound.
+#[tauri::command]
+pub fn forget_lesson(dictation: State<'_, Arc<Dictation>>) {
+    dictation.cafe().forget();
 }
 
 /// Current live state of the local dual-track meeting recorder.

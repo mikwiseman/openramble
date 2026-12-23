@@ -112,6 +112,40 @@ test("when the voice is known it says so, and from then on hears only that voice
   await isOn(page, "home");
 });
 
+/** Reads the lesson to its end. */
+const teach = async (page) => {
+  await page.click(does("start"));
+  await stage(page, "listening");
+  await heard(page, { accepted: true, enrolledSeconds: 12, done: true, status: TAUGHT });
+  await stage(page, "taught");
+};
+
+test("a voice that was just taught hears itself in a café, and the sound goes with the page", { skip }, async () => {
+  const page = await inLesson("voicelock=off");
+  await teach(page);
+  await page.waitForSelector(".cafe-with");
+  assert.match(await page.textContent(".lesson-lead"), /Ramble knows your voice.*café/);
+  assert.match(await page.textContent(".cafe-without"), /And of having nothing to do/);
+  assert.equal(await asked(page, "lesson_in_a_cafe"), 1);
+  assert.equal(await asked(page, "play_dictation"), 0, "no sound by itself");
+  assert.equal(await focused(page), "done");
+  await page.click(does("play-cafe"));
+  await says(page, does("play-cafe"), "Pause");
+  assert.equal((await page.evaluate(() => window.__preview.played)).id, "cafe");
+  await page.click(does("done"));
+  await isOn(page, "home");
+  assert.equal(await asked(page, "forget_lesson"), 1);
+});
+
+test("without an answer from the café the page stays as it is", { skip }, async () => {
+  const page = await inLesson("voicelock=off&cafe=none");
+  await teach(page);
+  await page.waitForFunction(() => window.__preview.asked.lesson_in_a_cafe === 1);
+  assert.equal(await page.$(".cafe-with"), null);
+  assert.ok(await page.isVisible(".lesson-line"));
+  assert.equal(await page.$(does("play-cafe")), null);
+});
+
 test("what is wrong is said over the line and moves nothing", { skip }, async () => {
   const page = await inLesson("voicelock=off", { width: 700, height: 600 });
   await page.click(does("start"));
@@ -313,6 +347,25 @@ test("the voice can be taught in the middle, and the way back leads to the list"
   await heard(page, { accepted: true, enrolledSeconds: 12, done: true, status: TAUGHT });
   await page.click(does("done"));
   await isTicked(page, "voice");
+});
+
+test("a voice taught during the download can go to the café when the model is there", { skip }, async () => {
+  const page = await open("first=1&voicelock=off");
+  await page.click(does("teach"));
+  await teach(page);
+  assert.equal(await asked(page, "lesson_in_a_cafe"), 0, "nothing can be written yet");
+  await page.click(does("done"));
+  await isTicked(page, "voice");
+  assert.equal(await page.$(does("visit-cafe")), null);
+  await page.click(does("download"));
+  await page.click(does("visit-cafe"), { timeout: 20_000 });
+  await page.waitForSelector(".cafe-with");
+  await page.click(does("done"));
+  await page.waitForSelector(step("voice"));
+  assert.equal(await asked(page, "forget_lesson"), 0, "it can be opened once more");
+  await page.click(does("leave"));
+  await isOn(page, "home");
+  assert.equal(await asked(page, "forget_lesson"), 1);
 });
 
 test("opened again from Settings it leads back there and forgets nothing", { skip }, async () => {

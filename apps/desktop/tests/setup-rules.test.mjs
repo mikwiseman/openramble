@@ -273,3 +273,13 @@ test("what comes back does not write over what was taught meanwhile", () => {
   const gone = [{ spoken: "century", written: "Sentry" }, { spoken: "fig ma", written: "Figma" }];
   assert.deepEqual(dictionary.missing(gone, [{ spoken: "Century", written: "Centaury" }]), [gone[1]]);
 });
+
+test("the café is for a voice that was just read, a model that is there, and a language it writes", () => {
+  const visit = { stage: "taught", wasRead: true, canWrite: true, language: "de" };
+  assert.ok(voice.canVisitCafe(visit));
+  // Taught another day, still reading, still downloading, and Hebrew, which it does not write.
+  for (const other of [{ wasRead: false }, { stage: "listening" }, { canWrite: false }, { language: "he" }]) assert.ok(!voice.canVisitCafe({ ...visit, ...other }));
+  const lesson = voice.fresh({ enrolledSeconds: 0 });
+  assert.equal(voice.leadOf("taught", lesson).id, "teach.known");
+  assert.equal(voice.leadOf("taught", lesson, { withVoice: "", without: "" }).id, "cafe.lead");
+});

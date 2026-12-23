@@ -92,14 +92,21 @@ export function stageOf(lesson, { modelReady, isComing, isKnown }) {
 /** The microphone is open. Red is shown only then. */
 export const isListening = (stage) => stage === "listening";
 
+/**
+ * What was just read can be heard once more in a café, with a stranger beside
+ * the person, to see what the voice is good for. It needs the speech model,
+ * and a language that this one understands.
+ */
+export const canVisitCafe = ({ stage, wasRead, canWrite, language }) => stage === "taught" && wasRead && canWrite && language !== "he";
+
 /** The sentence over the line: what to do, what went wrong, or that it is done. */
-export function leadOf(stage, lesson) {
+export function leadOf(stage, lesson, cafe = null) {
   if (stage === "stopped") return lesson.problem;
   if (stage === "listening" && lesson.advice) return { id: ADVICE[lesson.advice] };
-  return { id: stage === "taught" ? "teach.known" : "teach.lead" };
+  return { id: stage !== "taught" ? "teach.lead" : cafe ? "cafe.lead" : "teach.known" };
 }
 /** Every sentence that can stand there while it goes on: the page keeps room for the longest, so nothing under it moves. */
-export const LEADS = ["teach.lead", "teach.known", ...Object.values(ADVICE)];
+export const LEADS = ["teach.lead", "teach.known", "cafe.lead", ...Object.values(ADVICE)];
 
 /**
  * What a screen reader is told, and only with the microphone closed: what is

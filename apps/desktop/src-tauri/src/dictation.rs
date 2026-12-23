@@ -8,6 +8,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
 use crate::adapters::media::MediaPauseController;
 use crate::adapters::player::Sound;
+use crate::cafe::{self, Cafe};
 use crate::engine_use::EngineUse;
 use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::{NextPart, RoadmapService};
@@ -314,6 +315,8 @@ pub struct Dictation {
     roadmap: Arc<RoadmapService>,
     dictionary_directory: PathBuf,
     voice_lock: Arc<VoiceLockService>,
+    /// The last lesson of the voice, while its page is open.
+    cafe: Cafe,
     media: MediaPauseController,
     pub(crate) delivery: Delivery,
     /// Words that could not land. In memory only: they are in History as
@@ -414,6 +417,7 @@ impl Dictation {
             roadmap,
             dictionary_directory: root,
             voice_lock,
+            cafe: Cafe::default(),
             media: MediaPauseController::system(),
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
@@ -490,6 +494,7 @@ impl Dictation {
             roadmap: Arc::new(RoadmapService::open(&root)),
             dictionary_directory: root.clone(),
             voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
+            cafe: Cafe::default(),
             media: MediaPauseController::noop(),
             delivery,
             waiting: Mutex::new(None),
@@ -759,6 +764,44 @@ impl Dictation {
 
     pub fn voice_lock(&self) -> &Arc<VoiceLockService> {
         &self.voice_lock
+    }
+
+    pub fn cafe(&self) -> &Cafe {
+        &self.cafe
+    }
+
+    /// What Ramble writes of the last lesson in a café, with the voice and
+    /// without it.
+    pub fn write_in_the_cafe(&self, language: &str) -> Result<Option<cafe::Words>, String> {
+        let written = self.cafe.visit(language, |mix, device_uid| {
+            // Somebody waits for it: with every thread.
+            let awaited = None;
+            let (_, with_voice, suppressed) = self
+                .engine_use
+                .when_free(|watch| self.write_down(mix, device_uid, Watch { awaited, ..watch }))?;
+            let directory = self.active_store().engine_directory();
+            let (everybody, _) = self.engine_use.when_free(|watch| {
+                let watch = Watch { awaited, ..watch };
+                let nobody = None;
+                Self::recognize_slot(
+                    &self.engine,
+                    &self.vocabulary,
+                    &directory,
+                    mix,
+                    nobody,
+                    false,
+                    watch,
+                )
+            })?;
+            let without = self.pipeline_for_current_prefs(None);
+            let with_voice = if suppressed {
+                String::new()
+            } else {
+                with_voice
+            };
+            Ok((with_voice, without.process(&everybody.text).text))
+        });
+        written.map_err(|error: EngineError| error.to_string())
     }
 
     pub fn roadmap(&self) -> &Arc<RoadmapService> {
@@ -1863,6 +1906,10 @@ impl Dictation {
         if let Some((samples, rate)) = self.held.sound(id) {
             return Ok(Sound::held(samples, rate));
         }
+        if id == cafe::ID {
+            let sound = self.cafe.sound().ok_or("The recording is gone.")?;
+            return Ok(Sound::held(sound, ramble_audio::ENGINE_SAMPLE_RATE));
+        }
         let file = self.sound_file(id).ok_or("The recording is gone.")?;
         Sound::open(&file).map_err(|error| error.to_string())
     }
@@ -2623,6 +2670,7 @@ pub(crate) mod tests {
             roadmap: Arc::new(RoadmapService::open(root)),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
+            cafe: Cafe::default(),
             media: MediaPauseController::noop(),
             delivery: typing(pastes),
             waiting: Mutex::new(None),

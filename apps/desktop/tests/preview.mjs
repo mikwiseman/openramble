@@ -196,7 +196,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   }
   /** How long it took to say a dictation. */
   const lasts = ({ text }) => Math.max(2, text.length / 14);
-  const secondsOf = (id) => lasts(history.find((row) => row.id === id));
+  const secondsOf = (id) => (id === "cafe" ? 13 : lasts(history.find((row) => row.id === id)));
   /** What a computer says that cannot do it. */
   const refused = (id, detail) => {
     if (asked.has("broken")) throw { id, with: { detail } };
@@ -406,6 +406,22 @@ function standIn(languages, tables, manifestTotalBytes) {
       }, 60);
       return voiceLock;
     },
+    // What Ramble writes in the café, a moment after the lesson.
+    lesson_in_a_cafe: () =>
+      asked.get("cafe") === "none"
+        ? null
+        : new Promise((write) =>
+            setTimeout(
+              () =>
+                write({
+                  withVoice: "Coffee machines, open offices, trains: none of it bothers me. I say my prompt the way I would say it to a friend.",
+                  without: "Coffee machines, open offices, trains: none of it bothers me. And of having nothing to do. I say my prompt the way I would say it to a friend. Once or twice she had peeped into the book.",
+                  seconds: 13,
+                }),
+              500,
+            ),
+          ),
+    forget_lesson: () => {},
     stop_voice_lock_teaching: () => {
       clearInterval(teachTimer);
       teachTimer = null;
