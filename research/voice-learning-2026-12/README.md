@@ -267,6 +267,11 @@ is, and that is what the other six people are for. The better ways are put toget
 
 The six decide; all eleven stand beside them, and so does today's way with three trainings on the same people. GigaAM as the teacher of Russian is one line at the end and decides nothing.
 
+**What the texts can show.** Added at 23:00, when some ways had been read for the people to choose on and before anything of tonight was read for the people to confirm on. The teachers themselves, by
+the same texts, against 5.1: to choose on, Cohere -20.9% and *small* -17.5%; to confirm on, Cohere -25.5% and *small* **-2.3%** (R3 -8.0%, R4 +12.0%, M2 -24.5%). R3 and R4 have captions, which leave words out.
+So in Russian a pupil that wrote exactly what its teacher writes would fail the 8% here. The verdict stays as it is written above. Beside it stands `score.py --two` for the four with captions: only the
+wrong words count that GigaAM-v4, which teaches nobody here, does not write either; and M2 alone, whose text was typed by people.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.

@@ -33,10 +33,14 @@ WAY = {"fold": 32,          # a scale and a shift of what enters the last so man
        "kl": 0,             # the joint network's chances stay near the base model's there, along what the base model writes
        "quiet": 1,
        "text": "teacher",   # teacher, second, agreed, human, or own
-       "hard": 0}           # so many more passes over the pieces where the teacher hears other words than 5.1
+       "hard": 0,           # so many more passes over the pieces where the teacher hears other words than 5.1
+       "others": 0,         # the lessons of so many other people of the same language beside one's own
+       "mask": 0,           # so many more bands and moments of a lesson are hidden each time it is heard
+       "drop": 0}           # share of what enters the small matrices that is left out each time
 BLOCKS, D, STEPS = 32, 1024, 5          # five durations at the end of the joint network's answer
 MATRICES = ("self_attn.linear_q", "self_attn.linear_k", "self_attn.linear_v", "self_attn.linear_out", "self_attn.linear_pos", "feed_forward1.linear1", "feed_forward1.linear2",
             "conv.pointwise_conv1", "conv.pointwise_conv2", "feed_forward2.linear1", "feed_forward2.linear2")
+OTHERS = {w: ring[k + 1:] + ring[:k] for ring in (["E1", "E2", "E3", "E4", "E5"], ["R1", "R2", "R3", "R4", "M1", "M2"]) for k, w in enumerate(ring)}
 FEW = 800                               # clips with Voice Lock on while choosing: all with strangers alone and as many of the owner
 
 
@@ -142,7 +146,7 @@ class Numbers:
         dev = c.lab.dev
         at = [("encoder.pre_encode.out", model.encoder.pre_encode.out)] + [(f"encoder.layers.{i}.norm_out", l.norm_out) for i, l in enumerate(model.encoder.layers[:-1])]
         assert len(at) == BLOCKS
-        self.fold, self.low, self.head = {}, {}, {}
+        self.fold, self.low, self.head, self.drop = {}, {}, {}, way["drop"]
         for n, (name, m) in enumerate(at[BLOCKS - way["fold"]:]):
             self.fold[name] = (m, torch.zeros(2, D, device=dev, requires_grad=True), sizes[name] if way["sized"] else 1.0)
         if way["low"]:
@@ -164,7 +168,7 @@ class Numbers:
         return sum(p.numel() for g in self.groups for p in g["params"])
 
     def attach(self):
-        F = self.torch.nn.functional
+        F, drop = self.torch.nn.functional, self.drop
 
         def fold(p, size):
             return lambda m, inp, out: out.float() * (1 + p[0]) + p[1] * size
@@ -172,7 +176,7 @@ class Numbers:
         def low(a, b):
             def h(m, inp, out):
                 x = inp[0].transpose(1, 2) if m.weight.dim() == 3 else inp[0]
-                y = F.linear(F.linear(x, a), b)
+                y = F.linear(F.linear(F.dropout(x, drop) if drop else x, a), b)
                 return out + (y.transpose(1, 2) if m.weight.dim() == 3 else y).to(out.dtype)
             return h
         self.hooks = [m.register_forward_hook(fold(p, s)) for m, p, s in self.fold.values()] + [m.register_forward_hook(low(a, b)) for m, a, b in self.low.values()]
@@ -306,12 +310,14 @@ class Across:
 
     def teach(self, who, way, seed):
         torch, b, lab, rng = self.torch, self.bench, self.lab, random.Random(seed)
-        lessons = self.lessons(who, way)
+        lessons = own = self.lessons(who, way)
+        for other in OTHERS[who][:way["others"]]:
+            lessons = lessons + self.lessons(other, way)
         items = [(r, i) for r, t in lessons if (i := b.ids(t))]
         p = self.person(who)
         hard = [it for it in items if score.words(p["own"][it[0]["id"]]) != score.words(p["texts"][p["teacher"]].get(it[0]["id"], ""))] if way["hard"] else []
-        public = self.public(sum(r["duration"] for r, _ in lessons) / 60)
-        sizes = self.size(who, lessons) if way["sized"] else None
+        public = self.public(sum(r["duration"] for r, _ in own) / 60)
+        sizes = self.size(who, own) if way["sized"] else None
         torch.cuda.synchronize(), torch.cuda.empty_cache(), torch.cuda.reset_peak_memory_stats()
         before, begin = torch.cuda.memory_allocated(), time.time()
         add = Numbers(self.c, way, seed, sizes).attach()
@@ -320,6 +326,7 @@ class Across:
             for turn in range(way["passes"] + way["hard"]):
                 for now in learn.batches(items if turn < way["passes"] else hard, rng):
                     x, n = b.batch([r for r, _ in now], rng)
+                    self.hide(x, n, way["mask"], rng)
                     long = torch.tensor([len(i) for _, i in now], device=x.device)
                     t = torch.nn.utils.rnn.pad_sequence([torch.tensor(i, device=x.device) for _, i in now], batch_first=True)
                     for g in opt.param_groups:
@@ -345,6 +352,18 @@ class Across:
                 "minutes": round(sum(r["duration"] for r, _ in lessons) / 60, 1), "loss": round(sum(last) / len(last), 4), "hard": len(hard)}
         assert b.fingerprint() == b.first, "the model changed"
         return out, cost
+
+    @staticmethod
+    def hide(x, n, times, rng):
+        """More of the masks that run_people.Bench.batch lays over a lesson."""
+        for i, long in enumerate(n.tolist()):
+            for _ in range(times):
+                w = rng.randrange(0, 21)
+                a = rng.randrange(0, x.shape[1] - w)
+                x[i, a:a + w] = 0
+                w = rng.randrange(0, max(1, long // 15))
+                a = rng.randrange(0, max(1, long - w))
+                x[i, :, a:a + w] = 0
 
     def hold(self, way, o, was, long, path, chances, still):
         """What it costs to move on a batch of public clips."""
