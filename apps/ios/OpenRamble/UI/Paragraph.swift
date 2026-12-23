@@ -190,7 +190,7 @@ struct Piece: Identifiable {
 /// Puts the next piece where the next line of one `Text` would stand. The
 /// height of a `Text` is rounded up to a pixel; with the air under them, the
 /// lines of a piece come to whole points.
-private struct JoinsTheNext: Layout {
+struct JoinsTheNext: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

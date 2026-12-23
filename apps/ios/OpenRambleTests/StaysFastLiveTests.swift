@@ -65,4 +65,122 @@ final class StaysFastLiveTests: XCTestCase {
         Stage.wait { await dictation.finish() }
         return cost
     }
+
+    /// The page as it was, one text, beside the one that keeps its lines:
+    /// while words come, are cleaned up anew, and while the person reads back.
+    func testTheWordsLookAsOneText() throws {
+        let words = StaysFastTakeTests.made("the a we it is about river forest morning because however together", 1_400)
+        func said(_ range: Range<Int>) -> String { words[range].joined(separator: " ") }
+        let hebrew = StaysFastTakeTests.texts[2].1.joined(separator: " ")
+        let russian = StaysFastTakeTests.texts[1].1.joined(separator: " ")
+        let changes: [(settled: String, tentative: String)] = [
+            ("", said(0..<9)), (said(0..<30), ""), (said(0..<30), said(30..<44)), (said(0..<200), said(200..<230)),
+            (said(0..<700), said(700..<760)), (said(0..<760), said(760..<764)),
+            // An earlier word is written another way.
+            (said(0..<300) + " changed " + said(301..<800), said(800..<820)), (said(0..<150), ""),
+            (russian + "\n\n" + hebrew + "\n" + said(0..<250) + "\n\n\nShort.\n\n" + said(300..<500), said(500..<520)),
+            (hebrew + " " + said(0..<40) + " " + hebrew, said(40..<50)), (" two  spaces " + said(0..<300) + "\n", said(300..<310)),
+            (russian + "\n\n", ""),
+        ]
+        for size in [DynamicTypeSize.large, .accessibility1] {
+            let old = Stage(), new = Stage()
+            let live = Live()
+            for (stage, keeps) in [(old, false), (new, true)] {
+                stage.show(LivePageHost(live: live, keepsLines: keeps).environment(\.dynamicTypeSize, size))
+            }
+            for (index, change) in changes.enumerated() {
+                live.settled = change.settled
+                live.tentative = change.tentative
+                // In the fifth the person has scrolled back to read.
+                let back = index == 5
+                var pictures: [CGImage] = []
+                var places: [CGPoint] = []
+                for stage in [old, new] {
+                    stage.bringForward()
+                    Stage.run(0.2)
+                    let scroll = try XCTUnwrap(stage.find(UIScrollView.self))
+                    if index == 4 { scroll.contentOffset.y -= 700; stage.draw(); Stage.run(0.1) }
+                    places.append(scroll.contentOffset)
+                    pictures.append(try XCTUnwrap(stage.picture()))
+                }
+                XCTAssertEqual(places[0], places[1], "\(size), change \(index)\(back ? ", reading back" : "")")
+                XCTAssertNil(StaysFastTakeTests.difference(pictures[0], pictures[1]), "\(size), change \(index)")
+            }
+            old.close()
+            new.close()
+        }
+    }
+
+    func testSettledWordsAreNotDrawnAgain() throws {
+        let words = StaysFastTakeTests.made("the a we it is about river forest morning because", 3_000)
+        let live = Live(), page = Stage()
+        defer { page.close() }
+        live.settled = words[0..<2_000].joined(separator: " ")
+        page.show(LivePageHost(live: live, keepsLines: true))
+        Stage.run(0.3)
+        for end in [2_005, 2_010, 2_030] {
+            live.tentative = words[2_000..<end].joined(separator: " ")
+            Drawn.startOver()
+            page.draw(); Stage.run(0.1)
+            XCTAssertNil(Drawn.counts["settled"], "only the end is laid out for words still heard")
+        }
+        live.settled = words[0..<2_100].joined(separator: " ")
+        live.tentative = ""
+        Drawn.startOver()
+        page.draw(); Stage.run(0.1)
+        XCTAssertLessThanOrEqual(Drawn.counts["settled", default: 0], 3, "and what is new, once it is settled")
+    }
+
+    func testTheSettledPiecesAreTheWholeText() {
+        let setting = SettledLines.Setting(
+            font: CTFontCreateWithName("Onest-Regular" as CFString, 20, nil), lineSpacing: 3, width: 349, direction: .leftToRight
+        )
+        let lines = SettledLines()
+        let words = StaysFastTakeTests.made("the a we it is about river forest", 2_000).joined(separator: " ")
+        for text in [
+            "", "a", "\n", "a\n\n", String(words.prefix(3_000)), words, String(words.prefix(5_000)) + "X" + String(words.dropFirst(5_000)),
+            words + "\n\n" + words, "a  b\n" + words + "\r\n" + words + "\n\nend", words + "\n",
+        ] {
+            let kept = lines.kept(of: text, as: setting)
+            XCTAssertEqual(kept.map(\.source).joined() + lines.end, text, "every letter, once")
+            if text == words { XCTAssertLessThan(lines.end.count, 1_500, "of ten thousand") }
+            XCTAssertEqual(kept.map(\.id), Array(kept.indices))
+        }
+    }
+}
+
+@MainActor
+@Observable
+private final class Live {
+    var settled = ""
+    var tentative = ""
+}
+
+/// The words as `ListeningPage` sets them, and as it set them before.
+private struct LivePageHost: View {
+    let live: Live
+    let keepsLines: Bool
+
+    var body: some View {
+        GeometryReader { page in
+            ScrollView {
+                Group {
+                    if keepsLines {
+                        LiveWords(settled: live.settled, tentative: live.tentative, width: page.size.width - 44)
+                    } else {
+                        Text(LivePage.words(settled: live.settled, tentative: live.tentative))
+                    }
+                }
+                .typeset(Bauspiel.Typography.words)
+                .inItsOwnDirection(live.settled + live.tentative)
+                .privacySensitive()
+                .padding(.vertical, 20)
+            }
+            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, 22)
+        }
+    }
 }

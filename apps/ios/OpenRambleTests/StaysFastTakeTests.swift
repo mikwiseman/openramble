@@ -378,7 +378,7 @@ private struct Opened {
     }
 }
 
-private extension Stage {
+extension Stage {
     func bringForward() { find(UIScrollView.self)?.window?.makeKeyAndVisible() }
 
     /// What the window shows.
