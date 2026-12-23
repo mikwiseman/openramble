@@ -1,8 +1,11 @@
 package com.waiwai.openramble.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +15,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,140 +72,127 @@ fun WordsScreen(
     ) {
         PageBar(onBack) { PageTitle(labelResource(R.string.words_title)) }
 
-        Column(
+        LazyColumn(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = PAGE_EDGE, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            BauspielSegment(
-                options = listOf(stringResource(R.string.words_tab_words), stringResource(R.string.words_tab_snippets)),
-                selectedIndex = tab,
-                onSelect = { tab = it },
-            )
-
-            if (tab == 0) {
-                NewEntry(
-                    first = written,
-                    onFirst = { written = it },
-                    firstHint = stringResource(R.string.words_written_placeholder),
-                    second = spoken,
-                    onSecond = { spoken = it },
-                    secondHint = stringResource(R.string.words_spoken_placeholder),
-                    action = stringResource(R.string.words_add_word),
-                    enabled = written.isNotBlank(),
-                    onAdd = {
-                        if (wordBook.add(spoken = spoken, written = written)) {
-                            written = ""
-                            spoken = ""
-                        }
-                    },
-                )
-            } else {
-                NewEntry(
-                    first = trigger,
-                    onFirst = { trigger = it },
-                    firstHint = stringResource(R.string.words_trigger_placeholder),
-                    second = expansion,
-                    onSecond = { expansion = it },
-                    secondHint = stringResource(R.string.words_expansion_placeholder),
-                    secondLines = 4,
-                    action = stringResource(R.string.words_add_snippet),
-                    enabled = trigger.isNotBlank() && expansion.isNotEmpty(),
-                    onAdd = {
-                        if (wordBook.addSnippet(trigger = trigger, expansion = expansion)) {
-                            trigger = ""
-                            expansion = ""
-                        }
-                    },
+            item(key = "tabs") {
+                BauspielSegment(
+                    options = listOf(stringResource(R.string.words_tab_words), stringResource(R.string.words_tab_snippets)),
+                    selectedIndex = tab,
+                    onSelect = { tab = it },
                 )
             }
 
             if (tab == 0) {
-                if (entries.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.words_empty_words),
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                    )
-                } else {
-                    entries.asReversed().forEach { entry ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                WholeWords(
-                                    text = entry.written,
-                                    style = Bauspiel.Typography.words.contentStyle(),
-                                    color = palette.ink,
-                                )
-                                if (!entry.spoken.equals(entry.written, ignoreCase = true)) {
-                                    Text(
-                                        text = stringResource(R.string.words_heard_as, isolated(entry.spoken)),
-                                        style = Bauspiel.Typography.note.textStyle(),
-                                        color = palette.grey,
-                                    )
-                                }
+                item(key = "new-word") {
+                    NewEntry(
+                        first = written,
+                        onFirst = { written = it },
+                        firstHint = stringResource(R.string.words_written_placeholder),
+                        second = spoken,
+                        onSecond = { spoken = it },
+                        secondHint = stringResource(R.string.words_spoken_placeholder),
+                        action = stringResource(R.string.words_add_word),
+                        enabled = written.isNotBlank(),
+                        onAdd = {
+                            if (wordBook.add(spoken = spoken, written = written)) {
+                                written = ""
+                                spoken = ""
                             }
-                            IconBlock(
-                                iconRes = R.drawable.bs_il_close,
-                                contentDesc = stringResource(R.string.words_remove, entry.written),
-                                tint = palette.grey,
-                                onClick = { wordBook.removeWord(entry.id) },
-                                modifier = Modifier.endsAtEdge(),
+                        },
+                    )
+                }
+                if (entries.isEmpty()) item(key = "no-words") { NoneYet(R.string.words_empty_words) }
+                items(entries.asReversed(), key = { it.id }, contentType = { "word" }) { entry ->
+                    Entry(contentDesc = stringResource(R.string.words_remove, entry.written), onRemove = { wordBook.removeWord(entry.id) }) {
+                        WholeWords(
+                            text = entry.written,
+                            style = Bauspiel.Typography.words.contentStyle(),
+                            color = palette.ink,
+                        )
+                        if (!entry.spoken.equals(entry.written, ignoreCase = true)) {
+                            Text(
+                                text = stringResource(R.string.words_heard_as, isolated(entry.spoken)),
+                                style = Bauspiel.Typography.note.textStyle(),
+                                color = palette.grey,
                             )
                         }
-                        HorizontalDivider(thickness = 1.dp, color = palette.divider)
                     }
                 }
             } else {
-                if (snippets.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.words_empty_snippets),
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                    )
-                } else {
-                    snippets.asReversed().forEach { snippet ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                WholeWords(
-                                    text = stringResource(R.string.words_snippet_phrase, isolated(snippet.trigger)),
-                                    style = Bauspiel.Typography.words.textStyle(),
-                                    color = palette.ink,
-                                )
-                                Text(
-                                    text = snippet.expansion,
-                                    style = Bauspiel.Typography.note.contentStyle(),
-                                    color = palette.grey,
-                                    maxLines = 3,
-                                )
+                item(key = "new-snippet") {
+                    NewEntry(
+                        first = trigger,
+                        onFirst = { trigger = it },
+                        firstHint = stringResource(R.string.words_trigger_placeholder),
+                        second = expansion,
+                        onSecond = { expansion = it },
+                        secondHint = stringResource(R.string.words_expansion_placeholder),
+                        secondLines = 4,
+                        action = stringResource(R.string.words_add_snippet),
+                        enabled = trigger.isNotBlank() && expansion.isNotEmpty(),
+                        onAdd = {
+                            if (wordBook.addSnippet(trigger = trigger, expansion = expansion)) {
+                                trigger = ""
+                                expansion = ""
                             }
-                            IconBlock(
-                                iconRes = R.drawable.bs_il_close,
-                                contentDesc = stringResource(R.string.words_remove, snippet.trigger),
-                                tint = palette.grey,
-                                onClick = { wordBook.removeSnippet(snippet.id) },
-                                modifier = Modifier.endsAtEdge(),
-                            )
-                        }
-                        HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                        },
+                    )
+                }
+                if (snippets.isEmpty()) item(key = "no-snippets") { NoneYet(R.string.words_empty_snippets) }
+                items(snippets.asReversed(), key = { it.id }, contentType = { "snippet" }) { snippet ->
+                    Entry(contentDesc = stringResource(R.string.words_remove, snippet.trigger), onRemove = { wordBook.removeSnippet(snippet.id) }) {
+                        WholeWords(
+                            text = stringResource(R.string.words_snippet_phrase, isolated(snippet.trigger)),
+                            style = Bauspiel.Typography.words.textStyle(),
+                            color = palette.ink,
+                        )
+                        Text(
+                            text = snippet.expansion,
+                            style = Bauspiel.Typography.note.contentStyle(),
+                            color = palette.grey,
+                            maxLines = 3,
+                        )
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }
     }
+}
+
+@Composable
+private fun NoneYet(@StringRes text: Int) = Text(
+    text = stringResource(text),
+    style = Bauspiel.Typography.note.textStyle(),
+    color = BauspielPaletteCurrent.grey,
+)
+
+/** One word or snippet, the mark that removes it, and the line under it. */
+@Composable
+private fun Entry(contentDesc: String, onRemove: () -> Unit, words: @Composable ColumnScope.() -> Unit) = Column(
+    verticalArrangement = Arrangement.spacedBy(16.dp),
+) {
+    val palette = BauspielPaletteCurrent
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), content = words)
+        IconBlock(
+            iconRes = R.drawable.bs_il_close,
+            contentDesc = contentDesc,
+            tint = palette.grey,
+            onClick = onRemove,
+            modifier = Modifier.endsAtEdge(),
+        )
+    }
+    HorizontalDivider(thickness = 1.dp, color = palette.divider)
 }
 
 /** The two lines of a new word or snippet, and the button that keeps it. */

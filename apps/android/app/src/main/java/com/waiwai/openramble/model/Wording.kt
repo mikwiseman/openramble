@@ -74,7 +74,7 @@ object Wording {
         is DayLabel.OnDate -> {
             val skeleton = if (label.withYear) DateFormat.YEAR_MONTH_DAY else DateFormat.MONTH_DAY
             val start = label.date.atStartOfDay(ZoneId.systemDefault()).toInstant()
-            DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context)).format(Date.from(start))
+            write(context, skeleton, Date.from(start))
         }
     }
 
@@ -85,13 +85,22 @@ object Wording {
     fun longDay(context: Context, day: LocalDate): String = day(context, day, DateFormat.WEEKDAY + DateFormat.MONTH_DAY)
 
     private fun day(context: Context, day: LocalDate, skeleton: String): String =
-        DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context))
-            .format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+        write(context, skeleton, Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+
+    /** Making one takes far longer than writing with it, and a list that scrolls needs the same few over and over. */
+    private val formats = HashMap<List<Any>, DateFormat>()
+
+    private fun write(context: Context, skeleton: String, date: Date): String = synchronized(formats) {
+        val locale = AppLanguage.locale(context)
+        formats.getOrPut(listOf(skeleton, locale, ZoneId.systemDefault())) {
+            DateFormat.getInstanceForSkeleton(skeleton, locale)
+        }.format(date)
+    }
 
     /** "Dec 3, 14:05", with the clock as the person set it, 12 or 24 hours. */
     fun moment(context: Context, atMs: Long): String {
         val time = if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "hm"
-        return DateFormat.getInstanceForSkeleton(DateFormat.ABBR_MONTH_DAY + time, AppLanguage.locale(context)).format(Date(atMs))
+        return write(context, DateFormat.ABBR_MONTH_DAY + time, Date(atMs))
     }
 
     /** "87,290". */
@@ -112,8 +121,7 @@ object Wording {
     /** When a take was made and how long it runs: the clock as the person set it, 12 or 24 hours. */
     fun takeMeta(context: Context, take: Take): String {
         val skeleton = if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "hm"
-        val time = DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context))
-            .format(Date(take.createdAtMs))
+        val time = write(context, skeleton, Date(take.createdAtMs))
         return if (take.durationSec >= 0.5) {
             "$time · ${TimeFormatting.duration(take.durationSec)}"
         } else {

@@ -287,7 +287,7 @@ fun VoiceLockTeachingScreen(
 
         Reeds(
             phase = if (isListening) ReedField.Phase.LISTENING else ReedField.Phase.RESTING,
-            level = teaching.level,
+            level = { dictation.sound.value.level },
             size = ReedField.Size.CAPSULE,
             modifier = Modifier.width(120.dp).height(32.dp),
         )
