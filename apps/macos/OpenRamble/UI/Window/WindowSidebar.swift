@@ -52,26 +52,26 @@ private struct TakesTheKeyboard: ViewModifier {
     let list: ListModel
     let focus: FocusState<ListFocus?>.Binding
 
-    /// The last call that was answered. It outlives the list, which a narrow
-    /// window builds anew each time.
-    @MainActor private static var answered = 0
-
     func body(content: Content) -> some View {
         content
             .onAppear {
-                let isAsked = window.searchCalls > Self.answered
-                Self.answered = window.searchCalls
-                // A field takes the caret only once it is in the window.
-                Task { @MainActor in focus.wrappedValue = isAsked ? .search : .list }
+                let answered = window.answeredSearchCalls
+                // A field takes the caret only once it is in the window. By
+                // then a window that was closed has also been told what it was
+                // opened for.
+                Task { @MainActor in
+                    focus.wrappedValue = window.searchCalls > answered ? .search : .list
+                    window.answeredSearchCalls = window.searchCalls
+                }
             }
             .onChange(of: focus.wrappedValue) { _, now in window.isTypingSearch = now == .search }
             .onDisappear { window.isTypingSearch = false }
             .onChange(of: window.searchCalls) { _, calls in
-                Self.answered = calls
+                window.answeredSearchCalls = calls
                 focus.wrappedValue = .search
             }
             // The field for a name is gone, and the arrows work on.
-            .onChange(of: list.naming) { _, id in if id == nil { focus.wrappedValue = .list } }
+            .onChange(of: list.naming) { _, id in if id == nil { list.keyboard.giveToList() } }
     }
 }
 
