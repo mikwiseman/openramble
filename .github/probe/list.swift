@@ -119,12 +119,21 @@ struct Rows: View {
     let model: Model
 
     var body: some View {
-        #if FLAT
-        // One run of rows, the headings among them.
-        ForEach(model.parts.flatMap { part in [Entry.heading(part.id, part.title)] + part.items.map(Entry.item) }) { entry in
-            EntryRow(entry: entry, model: model)
-                .selectionDisabled(entry.isHeading)
+        #if FLATSWITCH
+        ForEach(lines) { line in
+            switch line {
+            case let .heading(_, title): Heading(title: title).selectionDisabled().listRowSeparator(.hidden)
+            case let .item(item): row(item)
+            }
+        }
+        #elseif FLAT
+        // One run of rows, the headings among them. Each is one view, whatever it holds.
+        ForEach(lines) { line in
+            LineRow(line: line, model: model)
+                .tag(line.tag)
+                .selectionDisabled(line.isHeading)
                 .listRowSeparator(.hidden)
+                .listRowBackground(LineGround(line: line, model: model))
         }
         #elseif NOSECTION
         ForEach(model.parts.flatMap(\.items)) { item in row(item) }
@@ -138,6 +147,8 @@ struct Rows: View {
         }
         #endif
     }
+
+    private var lines: [Entry] { model.parts.flatMap { part in [Entry.heading(part.id, part.title)] + part.items.map(Entry.item) } }
 
     private func row(_ item: Item) -> some View {
         Row(item: item, model: model)
@@ -153,32 +164,42 @@ struct Rows: View {
     }
 }
 
-#if FLAT
 enum Entry: Identifiable {
+    enum ID: Hashable { case heading(Int), item(UUID) }
     case heading(Int, String)
     case item(Item)
-    var id: AnyHashable {
+    static let none = UUID()
+
+    var id: ID {
         switch self {
-        case let .heading(id, _): AnyHashable(id)
-        case let .item(item): AnyHashable(item.id)
+        case let .heading(id, _): .heading(id)
+        case let .item(item): .item(item.id)
         }
     }
+    var tag: UUID { if case let .item(item) = self { item.id } else { Self.none } }
     var isHeading: Bool { if case .heading = self { true } else { false } }
 }
 
-struct EntryRow: View {
-    let entry: Entry
+struct LineRow: View {
+    let line: Entry
     let model: Model
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            switch entry {
+            switch line {
             case let .heading(_, title): Heading(title: title)
-            case let .item(item): Row(item: item, model: model).background(Ground(id: item.id, model: model))
+            case let .item(item): Row(item: item, model: model)
             }
         }
     }
 }
-#endif
+
+struct LineGround: View {
+    let line: Entry
+    let model: Model
+    var body: some View {
+        if case let .item(item) = line { Ground(id: item.id, model: model) } else { Color.clear }
+    }
+}
 
 struct Whole: View {
     @Bindable var model: Model
@@ -186,11 +207,7 @@ struct Whole: View {
     var body: some View {
         HStack(spacing: 0) {
             ScrollViewReader { reader in
-                #if FLAT
-                List { Rows(model: model) }.modifier(Dress(model: model))
-                #else
                 List(selection: $model.chosen) { Rows(model: model) }.modifier(Dress(model: model))
-                #endif
             }
             .frame(width: 288)
             Text("Page").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -305,11 +322,36 @@ struct Dress: ViewModifier {
         then("a few only") { model.parts = Array(all.prefix(1)) }
         then("all again") { model.parts = all }
         then("a day more") { model.parts.insert(Part(id: -1, title: "New", items: [Item(id: UUID(), text: "New", time: "1:15", place: "Notes")]), at: 0) }
+        if let table = tables(in: window.contentView).first {
+            window.makeFirstResponder(table)
+            func select(_ row: Int) { table.selectRowIndexes([row], byExtendingSelection: false); RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1)) }
+            var first = 0
+            while first < 6, table.delegate?.tableView?(table, shouldSelectRow: first) == false { first += 1 }
+            select(1)
+            var path = [table.selectedRow]
+            for _ in 0..<4 {
+                let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function], timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: "\u{F701}", charactersIgnoringModifiers: "\u{F701}", isARepeat: false, keyCode: 125)!
+                table.keyDown(with: key)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+                path.append(table.selectedRow)
+            }
+            line += " | table \(type(of: table)) \(table.numberOfRows) rows, heights \((0..<min(6, table.numberOfRows)).map { Int(table.rect(ofRow: $0).height) }), down \(path)"
+            if rows < 2_000 {
+                table.selectAll(nil)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+                line += ", all \(model.chosen.count) of \(model.parts.flatMap(\.items).count) none \(model.chosen.contains(Entry.none))"
+            }
+        }
         print("rows \(rows) days \(days) \(words[3]): \(line)")
         fflush(stdout)
         sample?.waitUntilExit()
         withExtendedLifetime((window, warm)) {}
         exit(0)
+    }
+
+    static func tables(in view: NSView?) -> [NSTableView] {
+        guard let view else { return [] }
+        return ((view as? NSTableView).map { [$0] } ?? []) + view.subviews.flatMap { tables(in: $0) }
     }
 
     static func open(_ model: Model) -> NSWindow {
