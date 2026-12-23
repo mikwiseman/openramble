@@ -1100,10 +1100,44 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
 
     # --- the rest
 
-    def test_setup_writes_the_daily_job_and_does_not_load_it(self):
+    def mac(self):
+        """A pretend launchctl, and this home as the usual one. Without both nothing here can reach the real daily run."""
+        (self.d / "launchctl").write_text(f"""#!/bin/sh
+echo "$@" >> {self.d}/launch.log
+case $1 in print) test -e {self.d}/loaded;; bootout) rm {self.d}/loaded;; bootstrap) cp "$3" {self.d}/loaded;; esac
+""")
+        (self.d / "launchctl").chmod(0o755)
+        for k, v in {"USUAL": teach.HOME, "AGENTS": self.d / "LaunchAgents", "LAUNCHCTL": str(self.d / "launchctl")}.items():
+            self.addCleanup(setattr, teach, k, getattr(teach, k))
+            setattr(teach, k, v)
+        return self.d / "LaunchAgents/is.waiwai.ramble-teach.plist"
+
+    def test_the_daily_run_is_switched_on_and_off(self):
+        f = self.mac()
+        (self.d / "loaded").write_text("an older one")      # loaded from another place, as until 23 December 2026
+        self.assertIn("only until this Mac restarts", self.teach("status")[1])
+        self.assertIn("Daily run: on, every night", self.teach("setup")[1])
+        self.assertEqual((self.d / "loaded").read_bytes(), f.read_bytes())
+        code, out = self.teach("off")
+        self.assertEqual((code, f.exists(), (self.d / "loaded").exists()), (0, False, False), out)
+        self.assertIn("Daily run: off", self.teach("status")[1])
+        self.assertIn("Daily run: off", self.teach("setup")[1])     # a new version never switches it on again
+        self.assertFalse(f.exists())
+        self.assertIn("Daily run: on, every night", self.teach("on")[1])
+        self.assertTrue(f.exists() and (self.d / "loaded").exists())
+
+    def test_a_home_for_trials_has_no_daily_run(self):
+        f = self.mac()
+        teach.USUAL = self.d / "elsewhere"
+        self.assertEqual((self.teach("setup")[0], self.teach("on")[0], self.teach("off")[0]), (0, 1, 1))
+        self.assertNotIn("Daily run", self.teach("status")[1])
+        self.assertFalse(f.exists() or (self.d / "launch.log").exists())
+
+    def test_setup_writes_the_program_and_the_daily_run(self):
+        f = self.mac()
         self.assertEqual(self.teach("setup")[0], 0)
         self.assertEqual({p.name for p in (self.d / "Teaching").iterdir()}, {"Owner", "Friend", "Together"})
-        job = plistlib.loads((teach.HOME / "is.waiwai.ramble-teach.plist").read_bytes())
+        job = plistlib.loads(f.read_bytes())
         self.assertEqual(job["StartCalendarInterval"], {"Hour": 4, "Minute": 30})
         self.assertEqual(job["ProcessType"], "Background")
         self.assertTrue((teach.HOME / "app/server/ask.py").exists())

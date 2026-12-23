@@ -42,10 +42,11 @@ class Check(unittest.TestCase):
         self.texts, self.n = {}, 0
         os.environ.update(TEXTS=str(self.d / "texts"), PLAIN=str(self.d / "m"))
         sets = {"known": [self.clip("mozilla", lang, i) for lang in ("en", "ru") for i in range(12)], "cafe": [self.clip("cafe", lang, i) for lang in ("en", "ru") for i in range(12)],
-                "lock": [self.clip(g, ("en", "ru")[i % 2], i, owner="o") for g in ("strangers", "cafe") for i in range(12)]}
+                "lock": [self.clip(g, ("en", "ru")[i % 2], i, owner="o") for g in ("strangers", "cafe") for i in range(12)],
+                "lock-large": [dict(r, id="large" + r["id"]) for r in (self.clip("cafe", ("en", "ru")[i % 2], i, owner="o") for i in range(12))]}
         self.sets = sets
         for n, rs in sets.items():
-            self.write(f"sets/{n}/clips.jsonl", rs)
+            self.write(f"sets/{n}/clips.jsonl", rs + ([dict(sets["lock"][0], id="a stranger", path="/not/read")] if n == "lock-large" else []))
         self.write("sets/known/training.jsonl", [{"id": r["id"], "text": r["text"]} for r in sets["known"]])
         takes, judged = {}, {"en": {}, "ru": {}}
         for i in range(24):
@@ -128,10 +129,20 @@ class Check(unittest.TestCase):
         self.assertIn("at strength 1", out)
         first = sum(check.half(r) == 0 for n in ("cafe", "lock") for r in self.sets[n])
         known, before = len(self.sets["known"]), asked()
-        self.assertEqual(before, len(sum(self.sets.values(), [])) + first + 5 * known)      # 5.1, then the average at 0.5 and at 1, and the three
+        large, small = len(self.sets["lock-large"]), [r for r in self.sets["cafe"] + self.sets["lock"] if check.half(r)]
+        self.assertEqual(before, len(sum(self.sets.values(), [])) - large + first + 5 * known)      # 5.1, then the average at 0.5 and at 1, and the three
         code, out = self.check("0.5", "--public")
         self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 12, False, True), out)
-        self.assertEqual(asked() - before, len(self.sets["cafe"] + self.sets["lock"]) - first, "only the other half is new")
+        last = sum(not (r.get("owner") and r["group"] == "cafe") for r in small)
+        self.assertEqual(asked() - before, large + last + large, "new are the other half and the larger cafe with the lock on, there also for 5.1")
+
+    def test_the_larger_cafe_has_the_last_word_with_the_lock_on(self):
+        self.said(lambda r: r["id"].startswith("large"), lambda t: "")
+        code, out = self.check("1", "--choose")
+        self.assertEqual((code, self.verdict()["lock off only"]), (0, []), out)
+        code, out = self.check("1", "--public")
+        self.assertEqual((code, self.verdict()["lock off only"]), (0, ["cafe with Voice Lock"]), out)
+        self.assertIn("left empty with Voice Lock, though the owner speaks: 12 of these 12 clips, 0 with 5.1", out)
 
     def test_a_sentence_is_on_one_side_only(self):
         self.assertEqual(check.half({"id": "a", "text": "x y"}), check.half({"id": "b", "text": "x y"}))

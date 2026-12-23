@@ -6,7 +6,8 @@
     teach run --dry-run    the same without a rented machine
     teach judge            independent texts for the test-only takes, made on this Mac by the judges of config.json
     teach import FOLDER    texts the teachers of config.json already wrote for these takes elsewhere become lessons (--dry-run only counts)
-    teach setup            the folders, the program's own copy and the daily job (written, not loaded)
+    teach setup            the folders, the program's own copy and the daily run (it stays off if it was switched off)
+    teach on | teach off   the daily run at 04:30; it survives a restart of the Mac, and off takes it out whole
 
 Everything private stays in ~/.openramble/teach. Prints counts, never words and never names of files.
 """
@@ -39,6 +40,7 @@ USUAL = Path("~/.openramble/teach").expanduser()
 HOME = Path(os.environ.get("TEACH_HOME", USUAL)).expanduser()
 APPLE = 978307200       # History counts seconds from 2001
 KINDS = (".wav", ".m4a", ".mp3")
+LABEL, AGENTS, LAUNCHCTL = "is.waiwai.ramble-teach", Path("~/Library/LaunchAgents").expanduser(), "/bin/launchctl"
 TOGETHER = "Together"
 SEALED = "(version 1)(allow default)(deny network*)"        # for models on this Mac: they hear private sound, so they get no network
 DEFAULTS = {"history": "~/Library/Application Support/OpenRamble/History", "folder": "~/Ramble teaching",
@@ -626,6 +628,7 @@ def status(c, people, state, unread):
             say(f"Staying on this Mac: {len(n)} takes ({minutes(n):.1f} min), {words}")
     not_read(unread)
     ru, en = (f"{t['name'].split('/')[-1] or 'not named yet'} on {'the server' if t['place'] == 'server' else 'this Mac'}" for t in (rules.teacher(lang, c) for lang in ("ru", "en")))
+    nightly()
     say(f"Teacher: {ru}" if ru == en else f"Teachers: Russian {ru}, English {en}")
     book = load("money.json", [])
     say(f"Money: ${rules.month(book, today):.2f} of ${c['limits']['month']:.2f} this month, runs so far: {len(book)}"
@@ -824,12 +827,43 @@ def setup(c, people):
             shutil.copyfile(HERE / f, app / f)
     save("teach", f'#!/bin/sh\nexec /usr/bin/python3 "{app}/teach.py" "$@"\n')
     os.chmod(HOME / "teach", 0o700)
-    label = "is.waiwai.ramble-teach"
-    job = {"Label": label, "ProgramArguments": ["/usr/bin/python3", str(app / "teach.py"), "run"], "StartCalendarInterval": {"Hour": 4, "Minute": 30},
-           "ProcessType": "Background", "LowPriorityIO": True, "Nice": 15, "StandardOutPath": str(HOME / "log.txt"), "StandardErrorPath": str(HOME / "log.txt"),
-           "EnvironmentVariables": {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}}
-    save(f"{label}.plist", plistlib.dumps(job).decode())
-    say("Folders, program and the daily job are in place. The job is written, not loaded.")
+    say("Folders and program are in place.")
+    if HOME == USUAL and not (HOME / "off").exists():
+        daily(True)
+    nightly()
+
+
+def launchctl(*args):
+    return subprocess.run([LAUNCHCTL, *map(str, args)], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
+
+
+def daily(on):
+    """Switches the daily run on or off. It is a job of this user, not of the system. Nobody calls this while a run is going: the lock is taken."""
+    if HOME != USUAL:
+        raise machine.Stop("only the usual home has a daily run")
+    me, f = f"gui/{os.getuid()}", AGENTS / f"{LABEL}.plist"
+    launchctl("bootout", f"{me}/{LABEL}")           # the one before, wherever it was loaded from
+    (HOME / f.name).unlink(missing_ok=True)         # where it lay until 23 December 2026
+    if not on:
+        f.unlink(missing_ok=True)
+        save("off", "")
+        return
+    save(f, plistlib.dumps({
+        "Label": LABEL, "ProgramArguments": ["/usr/bin/python3", str(HOME / "app/teach.py"), "run"], "StartCalendarInterval": {"Hour": 4, "Minute": 30},
+        "ProcessType": "Background", "LowPriorityIO": True, "Nice": 15, "StandardOutPath": str(HOME / "log.txt"), "StandardErrorPath": str(HOME / "log.txt"),
+        "EnvironmentVariables": {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}}).decode())
+    (HOME / "off").unlink(missing_ok=True)
+    if not any(launchctl("bootstrap", me, f) or time.sleep(1) for _ in range(5)):       # the one before may need a moment to go
+        raise machine.Stop("macOS did not take the daily run")
+
+
+def nightly():
+    """The line about the daily run, as macOS sees it now."""
+    if HOME == USUAL:
+        loaded, stays = launchctl("print", f"gui/{os.getuid()}/{LABEL}"), (AGENTS / f"{LABEL}.plist").exists()
+        me = "~/.openramble/teach/teach"
+        say(f"Daily run: on, every night at 04:30. To switch it off: {me} off" if loaded and stays else
+            f"Daily run: on, but only until this Mac restarts. To make it stay: {me} on" if loaded else f"Daily run: off. To switch it on: {me} on")
 
 
 def room():
@@ -842,7 +876,7 @@ def room():
 def main(args):
     os.umask(0o077)
     dry = args[-1:] == ["--dry-run"]
-    if args not in (["status"], ["run"], ["run", "--dry-run"], ["judge"], ["setup"]) and not (args[:1] == ["import"] and len(args) == 2 + dry):
+    if args not in (["status"], ["run"], ["run", "--dry-run"], ["judge"], ["setup"], ["on"], ["off"]) and not (args[:1] == ["import"] and len(args) == 2 + dry):
         say(__doc__)
         return 2
     HOME.mkdir(parents=True, exist_ok=True)
@@ -856,6 +890,10 @@ def main(args):
             if args[0] == "run":
                 say(f"--- {datetime.now():%Y-%m-%d %H:%M}")
             shutil.rmtree(HOME / "tmp", ignore_errors=True)         # what a run left behind that was cut off
+            if args[0] in ("on", "off"):
+                daily(args[0] == "on")
+                nightly()
+                return 0
             if args[0] not in ("status", "setup"):
                 room()
             c, people = settings()

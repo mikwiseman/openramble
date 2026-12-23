@@ -7,7 +7,11 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach run --dry-run    everything except the rented machine
     teach judge            independent texts for the test-only takes, made on this Mac
     teach import FOLDER    texts the teachers already wrote for these takes elsewhere become lessons (--dry-run only counts)
-    teach setup            folders, the program's own copy, the daily job (written, not loaded)
+    teach setup            folders, the program's own copy, the daily run (it stays off if it was switched off)
+    teach on | teach off   the daily run at 04:30
+
+**The daily run** is a job of this user in `~/Library/LaunchAgents`, so it survives a restart. `teach off` takes it out whole, `teach status` says how
+macOS sees it now. If the Mac sleeps at 04:30, the run starts when it wakes; if it is switched off, that night is left out. A home for trials has no daily run.
 
 **What it does.** Reads Ramble's History (never writes there) and one folder per person, `~/Ramble teaching/<Name>` (not in Documents: macOS
 hides that from a daily job). Single recordings work there, and so does the whole History folder of another Mac, whose list gives the dates and
@@ -178,7 +182,9 @@ It goes in three steps and stops at the first one that is not good enough:
 
 1. The public clips, but only one fixed half of the cafe and Voice Lock clips, divided by sentence. Versions and strengths are chosen here (`--choose` stops here).
    The strength is the largest one that passes.
-2. The other half, for the one candidate and strength that was chosen. It has the last word (`--public` stops here).
+2. The other half, for the one candidate and strength that was chosen. It has the last word (`--public` stops here). The cafe with the lock on is here not the
+   small set but the 1,600 clips of `sets/lock-large` (see "The larger test" above), all of them. That adds about nine minutes. How many clips the engine
+   leaves empty with the lock on although the owner speaks is told beside it, for 5.1 and the candidate. No rule rests on it.
 3. The person's own test-only takes, once for a candidate; `own-scored.jsonl` keeps every time. They never choose anything.
 
 The verdict is "good enough" or "good enough with Voice Lock off". The second one means that only the rules with the lock on fail: the app would
@@ -188,7 +194,7 @@ have to open the original model file while the lock is on. `verdict.json` keeps 
 | rule | limit |
 |---|---|
 | the engine writes what the training wrote, always at strength 1 | at most 0.5 words of 100 more apart than for 5.1 itself |
-| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (320) | at most 0.3 more wrong words of 100, each |
+| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (166, then 1,600) | at most 0.3 more wrong words of 100, each |
 | strangers with Voice Lock (320) | at most 0.5 more words a minute |
 | no runaway, with the lock on and off, the three trainings one by one | not one clip with far more words than were said |
 | own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
