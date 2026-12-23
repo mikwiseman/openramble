@@ -14,6 +14,7 @@ Ramble is one window now, and your words are there when you let go of the key.
 Repaired:
 
 - If a microphone is unplugged in the middle of a dictation, Ramble keeps what it heard and says so. Before, the rest was lost without a word.
+- A Russian name from your dictionary no longer swallows the "с" before it: "поговори с Сергеем" keeps every word.
 - A long silence at the end no longer turns into words nobody said.
 
 On Wayland the dictation key does not work yet, and Home says so. Record in the window works there.
