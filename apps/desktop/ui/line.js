@@ -1,112 +1,110 @@
-// The line a voice leaves: a small row of reeds that keeps the wind of one
-// recording. Every reed stands for its own moment and leans as the living field
-// leaned then, so what one sees is how it was said, and never what was said.
+// The line a voice leaves: a small row of reeds for one recording. Every reed
+// is its own moment, as tall as the voice was loud then, so what one sees is how
+// it was said, and never what was said.
 //
 // As in reeds.js everything here is plain numbers: no clock and no page, and the
-// same loudness gives the same line on every platform.
+// same wind gives the same line on every platform.
 
-import { blade, clamp, ease, mix, MOTION, pose, random, rgba } from "./reeds.js";
+import { blade, clamp, ease, random, rgba } from "./reeds.js";
 
 export const LINE = {
   gap: 3, // points between two reeds
-  short: 12, // reeds in the shortest line: less than that is no line
-  long: 100, // reeds in the longest one
-  lie: 1.4, // how much deeper than in the living field a reed leans: it lies down as writing
+  height: 22, // points, and no reed is taller
+  short: 12, // reeds in the shortest line: with fewer it is no line
+  long: 100, // reeds in the longest one, from 39 seconds on
 };
 
 /**
- * How many reeds a recording of `seconds` leaves. Twice as long is not twice as
- * wide, or an hour would leave a dictation nothing: 5 seconds are 22 reeds, a
- * minute is 77, and from two minutes on the line is full. A narrow row has room
- * for only `most` of them.
+ * How many reeds a recording of `seconds` leaves: 36 for five seconds, 51 for
+ * ten. Twice as long is not twice as wide, or an hour would leave a dictation
+ * nothing.
  */
-export function reedsIn(seconds, most = LINE.long) {
-  return Math.round(clamp(10 * Math.sqrt(Math.max(0, seconds)), LINE.short, Math.min(most, LINE.long)));
+export const reedsIn = (seconds) => Math.floor(clamp(16 * Math.sqrt(Math.max(0, seconds)), LINE.short, LINE.long) + 0.5);
+
+/** The value that `share` of all `values` lie below. */
+function below(values, share) {
+  const sorted = Float64Array.from(values).sort();
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
 }
 
-/**
- * The wind in `count` equal parts of a recording, 0...1. `loudness` is the real
- * one, 0...1, at equal steps. As in the living field only what rises above the
- * room is wind. A loud word in a quiet part counts for more than its share.
- */
-export function windOf(loudness, count) {
-  if (!loudness.length) return new Array(count).fill(0);
-  const quiet = Float64Array.from(loudness).sort()[Math.floor(loudness.length * 0.1)] * 0.6;
+/** `wind` in `count` parts, where a row has no room for all of it. */
+function fewer(wind, count) {
+  if (wind.length <= count) return wind;
   return Array.from({ length: count }, (_, at) => {
-    const from = Math.floor((at * loudness.length) / count);
-    const to = Math.max(from + 1, Math.floor(((at + 1) * loudness.length) / count));
-    let sum = 0;
-    for (let one = from; one < to; one += 1) sum += clamp((loudness[one] - quiet) / (1 - quiet), 0, 1) ** 2;
-    return Math.sqrt(sum / (to - from));
+    const from = Math.floor((at * wind.length) / count);
+    const to = Math.floor(((at + 1) * wind.length) / count);
+    let power = 0;
+    for (let one = from; one < to; one += 1) power += 10 ** (-wind[one] / 20);
+    return -20 * Math.log10(power / (to - from));
   });
 }
 
-/** The line of a recording: its `loudness`, 0...1 at equal steps, over `seconds`. */
-export function plantLine({ loudness, seconds, height = 22, most = LINE.long, seed = 7 }) {
-  const next = random(seed);
-  const wind = windOf(loudness, reedsIn(seconds, most));
-  const reeds = wind.map((gust, at) => ({
-    x: (at + 0.5) * LINE.gap,
-    // Silence is a stub and a voice is a reed: the louder, the longer and the deeper.
-    length: height * (0.1 + 1.1 * Math.tanh(gust * gust * 1.9)) * (0.88 + 0.24 * next()),
-    width: LINE.gap * 0.42 * (0.85 + 0.3 * next()),
-    lean: (Math.tanh(gust * 1.35) * MOTION.lean + (next() - 0.5) * 0.08) * LINE.lie,
-    ink: 0.34 + 0.62 * clamp(gust * 1.3, 0, 1),
-  }));
-  return { width: wind.length * LINE.gap, height, reeds };
+/**
+ * How far each moment stands out of its recording, 0 to a little over 1. The
+ * loud part of a recording is its own measure, so a quiet microphone leaves as
+ * clear a line as a close one. A sound that never changes, such as a fan, does
+ * not stand out of itself: it leaves none.
+ */
+export function gusts(wind) {
+  const loudness = wind.map((one) => 10 ** (-one / 40));
+  const loud = below(loudness, 0.95);
+  const quiet = below(loudness, 0.1);
+  const changes = Math.min(1, 2 * (1 - quiet / loud));
+  return loudness.map((one) => changes * clamp((one - quiet * 0.8) / (loud - quiet * 0.8), 0, 1.15) ** 0.6);
 }
 
-/** Where a reed of the line stands: foot, belly and tip. */
-function stand(line, { x, length, lean }) {
-  const y = line.height * 0.92;
-  const low = lean * 0.26;
+/**
+ * The line of a recording. `wind` is its loudness in equal parts, first to last,
+ * in half decibels below the loudest a file can hold: 0 is that, 255 is silence.
+ * A row with less `room` than the line is long gets one of fewer reeds.
+ */
+export function plantLine({ wind, room = Infinity, height = LINE.height, seed = 7 }) {
+  const next = random(seed);
+  const parts = fewer(wind, Math.max(LINE.short, Math.floor(room / LINE.gap)));
+  const reeds = gusts(parts).map((gust, at) => ({
+    x: (at + 0.5) * LINE.gap,
+    // Silence is a stub and a voice is a reed: the louder, the taller, the darker and the deeper.
+    length: height * (0.1 + 0.9 * gust) * (0.92 + 0.16 * next()),
+    width: 1.5 * (0.7 + 0.5 * gust) * (0.9 + 0.2 * next()),
+    lean: 0.12 + 0.55 * gust + (next() - 0.5) * 0.1,
+    ink: Math.min(1, 0.35 + 0.65 * gust),
+  }));
+  return { width: reeds.length * LINE.gap, height, reeds };
+}
+
+/**
+ * Where reed `at` stands: foot, belly and tip. While the line plays, `played` of
+ * it has been heard, 0...1, and a gust goes through the reeds at that place. The
+ * line of a new recording grows, `grown` 0...1, from its first reed to its last.
+ */
+export function stand(line, at, { played = null, grown = 1 } = {}) {
+  const { x, length, lean } = line.reeds[at];
+  const turn = (at + 0.5) / line.reeds.length;
+  const long = length * ease(clamp((grown * 1.25 - turn) * 5, 0, 1));
+  const away = played === null ? Infinity : ((turn - played) * line.reeds.length) / 1.8;
+  const high = lean + 0.34 * Math.exp(-away * away);
+  const low = high * 0.3;
+  const y = line.height - 1;
   return {
     foot: [x, y],
-    belly: [x + Math.sin(low) * length * 0.52, y - Math.cos(low) * length * 0.52],
-    tip: [x + Math.sin(lean) * length, y - Math.cos(lean) * length],
+    belly: [x + Math.sin(low) * long * 0.52, y - Math.cos(low) * long * 0.52],
+    tip: [x + Math.sin(high) * long, y - Math.cos(high) * long],
   };
 }
 
 /**
- * Paints the line, its left end at the origin. `ink` is [red, green, blue].
- * While it plays, `played` is the part that has been heard, 0...1: that part is
- * dark and the rest is pale.
+ * Paints the line, its left end at the origin. `ink` is [red, green, blue]. What
+ * has been heard is dark and the rest is pale. With `isStill`, for Reduce
+ * Motion, no reed moves.
  */
-export function drawLine(context, line, { ink, played = null }) {
+export function drawLine(context, line, { ink, played = null, grown = 1, isStill = false }) {
   for (const [at, reed] of line.reeds.entries()) {
-    const heard = played === null ? 1 : (at + 0.5) / line.reeds.length <= played ? 1.25 : 0.42;
-    const { foot, belly, tip } = stand(line, reed);
+    const { foot, belly, tip } = stand(line, at, isStill ? {} : { played, grown });
+    if (tip[1] === foot[1]) continue; // not out of the ground yet
     const path = new Path2D();
-    blade(path, foot, belly, tip, reed.width, 0.45);
-    context.fillStyle = rgba(ink, Math.min(1, reed.ink * heard));
-    context.fill(path);
-  }
-}
-
-/**
- * The end of a recording: the reeds of `field`, lying as writing, get up again
- * as its `line`, whose left end is `at` = [x, y] on the field. `amount` goes from 0,
- * lines of writing, to 1, the line. The first reed is the first moment in both.
- */
-export function gather(context, field, line, at, amount, { ink }) {
-  const count = line.reeds.length;
-  const led = new Set();
-  for (const reed of [...field.reeds].sort((one, two) => one.turn - two.turn)) {
-    const own = Math.min(count - 1, Math.floor(reed.turn * count));
-    // Many reeds become one: the first of them stays, the others go into it.
-    const leads = !led.has(own);
-    led.add(own);
-    const part = ease(clamp(amount * 1.7 - reed.turn * 0.7, 0, 1));
-    const from = pose(field, reed);
-    const goal = line.reeds[own];
-    const to = stand(line, goal);
-    const [foot, belly, tip] = ["foot", "belly", "tip"].map((name) => [
-      mix(from[name][0], at[0] + to[name][0], part),
-      mix(from[name][1], at[1] + to[name][1], part),
-    ]);
-    const path = new Path2D();
-    blade(path, foot, belly, tip, mix(5, goal.width, part), mix(1, 0.45, part));
-    context.fillStyle = rgba(ink, leads ? mix(from.ink, goal.ink, part) : from.ink * (1 - part));
+    blade(path, foot, belly, tip, reed.width, 0.35);
+    const isHeard = played === null || (at + 0.5) / line.reeds.length <= played;
+    context.fillStyle = rgba(ink, isHeard ? reed.ink : reed.ink * 0.36);
     context.fill(path);
   }
 }

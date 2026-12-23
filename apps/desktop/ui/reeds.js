@@ -17,7 +17,7 @@ export function random(seed) {
 }
 
 export const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-export const mix = (from, to, amount) => from + (to - from) * amount;
+const mix = (from, to, amount) => from + (to - from) * amount;
 export const ease = (amount) => amount * amount * (3 - 2 * amount);
 
 export const MOTION = {
@@ -272,7 +272,7 @@ export function pose(field, reed) {
 }
 
 /** Steps of ink between nothing and full: finer than an eye can tell. */
-export const SHADES = 48;
+const SHADES = 48;
 
 /** Paints the field. `paint` holds ink, sun and sunHigh as [red, green, blue]; `sun` null draws none. */
 export function draw(context, field, paint) {

@@ -4,73 +4,97 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { LINE, plantLine, reedsIn, windOf } from "../ui/line.js";
-import { dayAt, plantYear } from "../ui/poster.js";
+import { gusts, LINE, plantLine, reedsIn, stand } from "../ui/line.js";
+import { plantYear } from "../ui/poster.js";
 
-/** A made-up recording, a value for every tenth of a second: a quiet phrase, a pause, a loud one. */
-const phrases = [...new Array(40).fill(0.35), ...new Array(30).fill(0.03), ...new Array(40).fill(0.9)];
+/** A quiet phrase, a pause and a loud phrase, in half decibels below full scale. */
+const phrases = [...new Array(12).fill(70), ...new Array(9).fill(140), ...new Array(15).fill(36)];
 const mean = (values) => values.reduce((sum, one) => sum + one, 0) / values.length;
 
 test("a longer recording leaves a longer line, and an hour still fits a row", () => {
-  const lengths = [1, 5, 20, 60, 3600].map((seconds) => reedsIn(seconds));
+  const lengths = [1, 5, 20, 39, 3600].map(reedsIn);
   assert.deepEqual(lengths, [...lengths].sort((one, two) => one - two));
-  assert.equal(lengths[0], LINE.short);
-  assert.equal(lengths[4], LINE.long);
-  assert.equal(reedsIn(3600, 40), 40, "a narrow row has room for fewer");
+  assert.equal(reedsIn(0), LINE.short);
+  assert.equal(reedsIn(3600), LINE.long);
 });
 
-test("the loud part is long, deep and dark, and a pause is a stub", () => {
-  const { reeds } = plantLine({ loudness: phrases, seconds: 11 });
-  const part = (from, to, name) => mean(reeds.slice(Math.round(from * reeds.length), Math.round(to * reeds.length)).map((reed) => reed[name]));
-  for (const name of ["length", "lean", "ink"]) {
-    assert.ok(part(0.7, 1, name) > part(0, 0.33, name), `loud over quiet: ${name}`);
-    assert.ok(part(0, 0.33, name) > part(0.4, 0.6, name), `quiet over silent: ${name}`);
+test("the loud part is tall, deep and dark, and a pause is a stub", () => {
+  const { reeds } = plantLine({ wind: phrases });
+  const part = (from, to, name) => mean(reeds.slice(from, to).map((reed) => reed[name]));
+  for (const name of ["length", "lean", "ink", "width"]) {
+    assert.ok(part(21, 36, name) > part(0, 12, name), `loud over quiet: ${name}`);
+    assert.ok(part(0, 12, name) > part(12, 21, name), `quiet over silent: ${name}`);
   }
-  assert.ok(part(0.4, 0.6, "length") < 4);
+  assert.ok(part(12, 21, "length") < 3);
+});
+
+test("a quiet microphone leaves the same line as a close one", () => {
+  const far = gusts(phrases.map((one) => one + 80));
+  for (const [at, gust] of gusts(phrases).entries()) assert.ok(Math.abs(gust - far[at]) < 1e-9);
 });
 
 test("silence and a fan that never stops leave no wind", () => {
-  assert.ok(Math.max(...windOf([], 12)) === 0);
-  assert.ok(Math.max(...windOf(new Array(100).fill(0), 12)) === 0);
-  const fan = Math.max(...windOf(new Array(100).fill(0.4), 12));
-  assert.ok(fan < 0.25, String(fan));
+  assert.ok(Math.max(...gusts(new Array(40).fill(255))) === 0);
+  const fan = Array.from({ length: 40 }, (_, at) => 80 + (at % 2));
+  assert.ok(Math.max(...gusts(fan)) < 0.3, String(Math.max(...gusts(fan))));
 });
 
-test("the same recording leaves the same line, and no reed falls over", () => {
-  const recording = { loudness: phrases.map((one) => Math.min(1, one * 1.4)), seconds: 11, seed: 3 };
-  assert.deepEqual(plantLine(recording), plantLine(recording));
-  assert.ok(plantLine(recording).reeds.every(({ lean }) => Math.abs(lean) < Math.PI / 2));
-});
-
-/** A made-up year: 2026, on which the 100th day is the best and Sundays are silent. */
-const year = Array.from({ length: 365 }, (_, at) => {
-  const date = new Date(Date.UTC(2026, 0, 1 + at));
-  const weekday = (date.getUTCDay() + 6) % 7;
-  return { words: at === 99 ? 4000 : weekday === 6 ? 0 : 300 + ((at * 37) % 900), wind: ((at * 13) % 100) / 100, month: date.getUTCMonth(), weekday };
-});
-
-test("every day of a year has its reed, on the line of its month", () => {
-  for (const [width, height, lines] of [[400, 500, 12], [800, 450, 6]]) {
-    const { reeds, sun } = plantYear({ days: year, width, height });
-    assert.equal(reeds.length, 365);
-    assert.equal(new Set(reeds.map(({ y }) => y)).size, lines);
-    assert.equal(Math.max(...reeds.map(({ length }) => length)), reeds[99].length);
-    assert.equal(sun.turn, reeds[99].turn, "the sun is with the best day");
-    for (const { x, y, length, lean } of reeds) {
-      assert.ok(x > 0 && x + Math.sin(lean) * length < width && y - length > 0 && y < height, "nothing leaves the page");
+test("no reed leaves the row, also when a narrow row has fewer of them", () => {
+  for (const room of [Infinity, 60]) {
+    const line = plantLine({ wind: phrases, room });
+    assert.ok(line.width <= room);
+    for (const at of line.reeds.keys()) {
+      const { tip } = stand(line, at);
+      assert.ok(tip[1] >= 0 && tip[1] < line.height, `reed ${at}: ${tip}`);
     }
   }
 });
 
-test("a month is one line, and a year without a word has no sun", () => {
-  const month = plantYear({ days: year.slice(31, 59), width: 400, height: 500 });
-  assert.equal(new Set(month.reeds.map(({ y }) => y)).size, 1);
-  assert.equal(plantYear({ days: year.map((day) => ({ ...day, words: 0 })), width: 400, height: 500 }).sun, undefined);
+test("a gust goes through the line where it plays, and nowhere else", () => {
+  const line = plantLine({ wind: phrases });
+  const moved = (at) => stand(line, at, { played: 0.5 }).tip[0] - stand(line, at).tip[0];
+  assert.ok(moved(18) > 0.2, String(moved(18)));
+  assert.ok(Math.abs(moved(2)) < 1e-6 && Math.abs(moved(34)) < 1e-6);
 });
 
-test("a hand finds the day it is on", () => {
-  const page = plantYear({ days: year, width: 400, height: 500 });
-  const { x, y } = page.reeds[200];
-  assert.equal(dayAt(page, x, y - 2), 200);
-  assert.equal(dayAt(page, 2, 498), null);
+test("a new line grows from its first reed to its last", () => {
+  const line = plantLine({ wind: phrases });
+  const tall = (at, grown) => line.height - 1 - stand(line, at, { grown }).tip[1];
+  assert.equal(tall(0, 0), 0);
+  assert.ok(tall(0, 0.5) > 0 && tall(35, 0.5) === 0);
+  assert.equal(tall(35, 1), tall(35));
+});
+
+/** Every day of `months` months of 2026: the 20th is the best, and on Sundays nothing is said. */
+const year = (months) =>
+  Array.from({ length: Math.round((Date.UTC(2026, months, 1) - Date.UTC(2026, 0, 1)) / 86_400_000) }, (_, at) => {
+    const date = new Date(Date.UTC(2026, 0, 1 + at));
+    const takes = date.getUTCDay() === 0 ? 0 : 1 + ((at * 7) % 9);
+    return { day: 20260000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate(), words: at === 19 ? 4000 : takes * (12 + ((at * 37) % 90)), takes };
+  });
+
+test("every day has its reed, on the line of its month, and nothing leaves the page", () => {
+  for (const months of [1, 2, 7, 12]) {
+    const days = year(months);
+    const { reeds, sun, width, height, base } = plantYear({ days });
+    assert.equal(reeds.length, days.length);
+    assert.equal(new Set(reeds.map(({ y }) => y)).size, months);
+    assert.equal(sun.turn, reeds[19].turn, "the sun is with the best day");
+    assert.ok(sun.x + sun.radius < width && sun.y - sun.radius > 0);
+    for (const { x, y, length, lean } of reeds) {
+      assert.ok(x > 0 && x + Math.sin(lean) * length < width && y - Math.cos(lean) * length > 0, "nothing leaves the page");
+      assert.ok(y < base - height * 0.03, "the words under it stay free");
+    }
+  }
+});
+
+test("a day of long breaths bends deeper than one of many short ones", () => {
+  const days = year(1).map((day) => ({ ...day, words: 400, takes: 10 }));
+  days[5].takes = 1;
+  const { reeds } = plantYear({ days });
+  assert.ok(reeds[5].lean > reeds[4].lean + 0.3);
+});
+
+test("a year without a word has no sun", () => {
+  assert.equal(plantYear({ days: year(2).map((day) => ({ ...day, words: 0, takes: 0 })) }).sun, null);
 });
