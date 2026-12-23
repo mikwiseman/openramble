@@ -343,7 +343,7 @@ class RealMicrophone : Instrumentation() {
             }
             "typed" -> {
                 one()
-                check(!endedItself && abs(lengths[0] - clock / 1e3) < 4) { "the dark ended it" }
+                check(!endedItself) { "the dark ended it" }
             }
             "hidden" -> {
                 one()

@@ -511,9 +511,6 @@ open class AudioRecorder {
         /** So many empty answers in a row, 20 ms apart, are a microphone that is gone. */
         private const val EMPTY_READS = 50
 
-        /** As much silence stays where the microphone was away as [WavFile.join] puts between two recordings. */
-        private const val SEAM = WavFile.SAMPLE_RATE * 2 / 5
-
         /**
          * Writes what [read] hears into [destination] while [running], and says why it ended. However it
          * ends, the file is a whole recording of everything heard until then. While the microphone [isAway]
@@ -533,8 +530,6 @@ open class AudioRecorder {
             val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
             var end = CaptureEnd.STOPPED
             var empty = 0
-            var isEmpty = previousBytes == 0L
-            var silence = 0
             try {
                 FileOutputStream(destination, previousBytes > 0).use { out ->
                     if (previousBytes == 0L) WavFile.writeHeader(out, 0L)
@@ -550,13 +545,7 @@ open class AudioRecorder {
                             break
                         }
                         empty = 0
-                        if (away && (0 until count).all { samples[it] == 0.toShort() }) {
-                            silence += count
-                            if (isEmpty || silence > SEAM) continue
-                        } else {
-                            silence = 0
-                        }
-                        isEmpty = false
+                        if (away && (0 until count).all { samples[it] == 0.toShort() }) continue
                         bytes.clear()
                         for (i in 0 until count) bytes.putShort(samples[i])
                         out.write(bytes.array(), 0, count * 2)

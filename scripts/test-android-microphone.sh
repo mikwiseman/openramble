@@ -84,14 +84,14 @@ try() {
       adb shell wm dismiss-keyguard
       return "$result"
       ;;
-    back | home | lock)
+    back | home)
       to_our_keyboard
-      case "$1" in back) KEY=KEYCODE_BACK ;; home) KEY=KEYCODE_HOME ;; lock) KEY=KEYCODE_SLEEP ;; esac
-      local result=0
-      while_it hidden -e only hidden -e seconds 15 || result=1
-      adb shell input keyevent KEYCODE_WAKEUP
-      adb shell wm dismiss-keyguard
-      return "$result"
+      case "$1" in back) KEY=KEYCODE_BACK ;; home) KEY=KEYCODE_HOME ;; esac
+      while_it hidden -e only hidden -e seconds 15
+      ;;
+    lock)
+      to_our_keyboard
+      while_it dark -e only typed -e seconds 85
       ;;
     killed)
       while_it killed -e only killed -e seconds 60 || true

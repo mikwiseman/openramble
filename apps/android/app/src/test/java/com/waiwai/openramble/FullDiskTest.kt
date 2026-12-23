@@ -211,7 +211,7 @@ class FullDiskTest {
         for (late in 0..3) {
             val moments = duringACall(from = 31, until = 70, late)
             assertEquals("said $late late", (1..30) + (71..100), moments.filter { it != 0 })
-            assertTrue("a seam between them: $moments", moments.subList(30, moments.size - 30).size in 4..4 + late)
+            assertTrue("only what was said: $moments", moments.size in 60..60 + late)
         }
     }
 
