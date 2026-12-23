@@ -286,6 +286,17 @@ fewer differences, *today* 23%) and still learns only a third of the places on n
 
 The rule for them is the same, and a mixture may take from both rounds.
 
+**Together**, written at 00:20 after both rounds were read for the five and before any of these was. By the rule two are better than *today* (-6.7%): *passes-10* and *low-8-slow*, both -10.1%. *low-32* (-11.2%),
+*last8-low-32* (-10.7%) and *low-8-others* (-11.5%) take more across and fail with Voice Lock: 5 to 6 of the owner's 400 clips more are empty, 4 are allowed. The slow rate had 2. So, one seed each:
+
+| | |
+|---|---|
+| head+ | as said above, with *low-32* |
+| mix-1 | *low-32*, the rate .0003, the lessons of two others |
+| mix-2 | *low-32*, the rate .0003, hidden, 6 passes |
+| mix-3 | *passes-10* and *low-8-slow* in one training, 10 passes |
+| mix-4 | *mix-1*, hidden |
+
 **Twice the speech**, to understand and not to choose, written at 23:15 before it was read: *today* and *low-8* for E1, E2, R1, R2 with 45 minutes of lessons in place of 21, the 21 among them, on the same
 held-back clips. A person who goes on dictating gives more lessons every day. Does the version go on getting better?
 

@@ -312,7 +312,7 @@ class Across:
     def teach(self, who, way, seed):
         torch, b, lab, rng = self.torch, self.bench, self.lab, random.Random(seed)
         lessons = own = self.lessons(who, way)
-        for other in OTHERS[who][:way["others"]]:
+        for other in OTHERS.get(who, [])[:way["others"]]:
             lessons = lessons + self.lessons(other, way)
         items = [(r, i) for r, t in lessons if (i := b.ids(t))]
         p = self.person(who)
