@@ -192,6 +192,20 @@ the same 41.7 minutes of lessons, three trainings each, their average at strengt
    (12,203 words; no more unused Russian people were to be had) and 400 clips of strangers.
 3. *The person's own 268 test-only takes*, once for this version. They were read for one version before, on 23 December at 05:07 and 05:28, and choose nothing.
 
+What the choosing gave, 09:44, all on the card and by the training code. That code leaves about twice as many clips empty as the app's engine does (47 against 23 for 5.1),
+so only the changes count here:
+
+| lock on, `sets/lock-large` | owner's clips left empty, of 1,600 | of 100 more than 5.1 | wrong words of 100 | strangers, words a minute |
+|---|---|---|---|---|
+| Voice 5.1 | 47 | | 12.78 | 11.6 |
+| `QUIET` 0 | 44 | -0.19 | 12.78, -0.00 [-0.22, +0.20] | **12.8** |
+| **`QUIET` 1** | 53 | +0.38 | 12.90, +0.12 [-0.06, +0.32] | 11.5 |
+| `QUIET` 3 | 58 | **+0.69** | 13.04, +0.26 [+0.07, +0.49] | 10.0 |
+| `QUIET` 10 | 70 | **+1.44** | 13.34, +0.56 [+0.29, +0.89] | 8.3 |
+
+Bold is over a limit. The more a stranger's word costs, the more often the owner is silenced, step by step, so `QUIET` 1 is taken. A training takes 54 to 62 seconds on
+an L40S and 16 GB at its peak, 5.5 GB of them the models; the public clips beside the lessons are 42 minutes of sound, 114 MB as features.
+
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.
 
