@@ -250,6 +250,8 @@ impl Drop for BpeLm {
 struct Watched<'a> {
     watch: Watch<'a>,
     session: *mut RawSession,
+    /// The engine asks again on its way out, and by then the flag may be down.
+    is_over: AtomicBool,
 }
 
 /// Whether the recognition is to end now.
@@ -262,7 +264,10 @@ extern "C" fn look(watched: *mut c_void) -> c_int {
         // each of its steps.
         unsafe { ore_session_set_active_threads(watched.session, ALL_THREADS) };
     }
-    c_int::from(is_set(watched.watch.stop))
+    if is_set(watched.watch.stop) {
+        watched.is_over.store(true, Ordering::Relaxed);
+    }
+    c_int::from(watched.is_over.load(Ordering::Relaxed))
 }
 
 const ALL_THREADS: c_int = 0;
@@ -416,6 +421,7 @@ impl Recognizer {
         let watched = Watched {
             watch,
             session: self.session,
+            is_over: AtomicBool::new(false),
         };
         let threads = match watch.awaited {
             Some(_) => threads_while_nobody_waits(&self.kernels()),
@@ -885,5 +891,29 @@ fn c_path(path: &Path) -> Option<CString> {
     #[cfg(not(unix))]
     {
         CString::new(path.to_str()?).ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A dictation asks for the recognizer and is over before the engine is out
+    /// of the piece it stops: the piece was cut short all the same.
+    #[test]
+    fn a_stop_that_is_taken_back_still_stops() {
+        let stop = AtomicBool::new(true);
+        let watched = Watched {
+            watch: Watch {
+                stop: Some(&stop),
+                awaited: None,
+            },
+            session: std::ptr::null_mut(),
+            is_over: AtomicBool::new(false),
+        };
+        let asked = || look(std::ptr::from_ref(&watched).cast_mut().cast());
+        assert_eq!(asked(), 1);
+        stop.store(false, Ordering::Relaxed);
+        assert_eq!(asked(), 1);
     }
 }
