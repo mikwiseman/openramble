@@ -23,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -48,7 +49,11 @@ class WordsEarlyTest {
         override var isRecording = false
         override val durationSeconds get() = sound.size.toDouble() / RATE
         override var brokenOff: CaptureEnd? = null
-        override fun recentSamples(maxSeconds: Int) = FloatArray(0)
+
+        /** Without it there is no preview. */
+        @Volatile
+        var isPreviewed = false
+        override fun recentSamples(maxSeconds: Int) = FloatArray(if (isPreviewed) 2 * RATE else 0) { 0.3f }
 
         override fun start(destination: File, append: Boolean, onFrame: ((FloatArray) -> Unit)?) {
             file = destination
@@ -74,6 +79,9 @@ class WordsEarlyTest {
         val done = CopyOnWriteArrayList<Int>()
         val judged = CopyOnWriteArrayList<Pair<Int, Int>>()
 
+        /** How each preview ended: cut short, or not. */
+        val previews = CopyOnWriteArrayList<CompletableDeferred<Boolean>>()
+
         @Volatile
         var waitsFor: CompletableDeferred<Unit>? = null
 
@@ -81,7 +89,7 @@ class WordsEarlyTest {
         var hearsAWhisper = false
         override val isReady = true
         override fun abortWorkOf(owner: Any) {
-            if (owner is EngineWork) waitsFor?.complete(Unit)
+            if (owner is EngineWork) waitsFor?.complete(Unit) else previews.lastOrNull()?.complete(true)
         }
 
         /** The word it hears says how long the sound was. */
@@ -92,6 +100,10 @@ class WordsEarlyTest {
             owner: Any?,
             marks: Boolean,
         ): RecognizeResult {
+            if (!marks) {
+                val preview = CompletableDeferred<Boolean>().also { previews += it }
+                return if (preview.await()) RecognizeResult("aborted") else RecognizeResult("ok", "Previewed.")
+            }
             asked += samples.size
             waitsFor?.await()
             done += samples.size
@@ -301,6 +313,39 @@ class WordsEarlyTest {
         runs.complete(Unit)
         until("written") { drafts += app.ui.value.liveDraft; app.store.takes.value.firstOrNull()?.hasWords == true }
         assertEquals(setOf(""), drafts.toSet())
+        onMain { app.discardRecording() }
+    }
+
+    // ---- And the preview --------------------------------------------------------------
+
+    @Test
+    fun atAPauseThePreviewHasNothingToAdd() {
+        microphone.isPreviewed = true
+        onMain { app.startRecording() }
+        says(4.0)
+        isQuiet(0.5)
+        until("seen") { app.ui.value.liveDraft == "Word4.4" }
+        Thread.sleep(2_200)
+        assertTrue("nobody has spoken since", engine.previews.isEmpty())
+        onMain { app.discardRecording() }
+    }
+
+    /** On a slow phone every preview could be cut short by the next pause, and nobody would see a word. */
+    @Test
+    fun aPreviewMakesRoomAndTheNextOneIsLetThrough() {
+        microphone.isPreviewed = true
+        engine.waitsFor = CompletableDeferred()
+        onMain { app.startRecording() }
+        says(4.0)
+        until("the preview runs") { engine.previews.size == 1 }
+        isQuiet(0.5)
+        assertTrue("it is cut short", engine.previews[0].isCompleted)
+        says(6.0)
+        until("the next one runs") { engine.previews.size == 2 }
+        isQuiet(0.5)
+        assertFalse("and is waited for", engine.previews[1].isCompleted)
+        engine.previews[1].complete(false)
+        until("seen") { app.ui.value.liveDraft == "Previewed." }
         onMain { app.discardRecording() }
     }
 
