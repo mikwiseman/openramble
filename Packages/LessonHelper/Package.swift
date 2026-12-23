@@ -21,6 +21,8 @@ let package = Package(
         .package(name: "ORE", path: "../../engine"),
         // Without JACCL, its way to other computers.
         .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.33.1", traits: []),
+        // Only MLX uses it, and leaves its version open. scripts/build-lesson-helper.sh knows this one by its commit.
+        .package(url: "https://github.com/apple/swift-numerics", exact: "1.1.1"),
     ],
     targets: [
         // Ramble's own speech model with a way back, and the lesson itself.
