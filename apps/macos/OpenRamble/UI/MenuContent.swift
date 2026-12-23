@@ -11,7 +11,7 @@ import SwiftUI
 /// Which rows appear when is decided by `MenuSections`, a pure type with its
 /// own tests; this view only knows how each row looks and what it calls.
 struct MenuContent: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let showOnboarding: () -> Void
     @Environment(\.openWindow) private var openWindow
 
@@ -147,22 +147,7 @@ struct MenuContent: View {
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
 
         case .microphonePicker:
-            Menu {
-                Picker(L10n.tr("Microphone"), selection: $state.inputDeviceUID) {
-                    Text(L10n.tr("System default")).tag(String?.none)
-                    ForEach(state.availableInputDevices) { device in
-                        Text(device.name).tag(String?.some(device.uid))
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                // The one being heard now, by name: a wrong input is the
-                // usual reason a take comes out empty.
-                Self.label(state.activeMicrophoneDisplayName, asset: "il-microphone-16")
-            }
-            .accessibilityLabel(L10n.tr("Microphone"))
-            .accessibilityValue(state.activeMicrophoneDisplayName)
+            MicrophoneMenu(state: state)
 
         case .onlyMyVoice:
             Toggle(isOn: writesOnlyMe) {
@@ -347,6 +332,41 @@ struct MenuContent: View {
                 }
             }
         }
+    }
+}
+
+/// The microphones of this Mac. The system is asked when the menu is first
+/// opened, and then when one is plugged in or taken out: nobody waits for it
+/// each time the menu changes.
+private struct MicrophoneMenu: View {
+    @Bindable var state: AppState
+    @State private var microphones = Microphones()
+
+    var body: some View {
+        Menu {
+            Picker(L10n.tr("Microphone"), selection: $state.inputDeviceUID) {
+                Text(L10n.tr("System default")).tag(String?.none)
+                ForEach(all) { device in
+                    Text(device.name).tag(String?.some(device.uid))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            // The one being heard now, by name: a wrong input is the usual
+            // reason a take comes out empty.
+            MenuContent.label(name, asset: "il-microphone-16")
+        }
+        .accessibilityLabel(L10n.tr("Microphone"))
+        .accessibilityValue(name)
+        .onAppear { microphones.start(for: state) }
+        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+    }
+
+    private var name: String { microphones.name ?? state.activeMicrophoneDisplayName }
+
+    private var all: [AudioInputDevice] {
+        microphones.all.isEmpty ? state.availableInputDevices : microphones.all
     }
 }
 

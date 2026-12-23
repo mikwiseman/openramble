@@ -35,10 +35,10 @@ private enum MacGlossary {
     private final class Anchor {}
     private static let missing = "\u{0}"
 
+    private static let words = LanguageBundles(in: Bundle(for: Anchor.self))
+
     static func format(for key: String, language: AppLanguage) -> String? {
-        let resources = Bundle(for: Anchor.self)
-        guard let path = resources.path(forResource: language.rawValue, ofType: "lproj"),
-              let bundle = Bundle(path: path) else { return nil }
+        guard let bundle = words[language] else { return nil }
         let value = bundle.localizedString(forKey: key, value: missing, table: "Glossary")
         return value == missing ? nil : value
     }

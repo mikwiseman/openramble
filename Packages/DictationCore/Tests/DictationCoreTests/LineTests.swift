@@ -192,6 +192,14 @@ final class LineTests: XCTestCase {
         XCTAssertNil(ReedLine.wind(of: try wav([], rate: 16_000)))
     }
 
+    /// Where it fills a row, a short dictation leaves more reeds, and a long one its own.
+    func testALineCanBeAskedForMoreReeds() throws {
+        let golden = try golden()
+        let file = try wav(samples(golden.sound), rate: golden.sound.rate)
+        XCTAssertEqual(ReedLine.wind(of: file, atLeast: golden.wind.count + 30)?.count, golden.wind.count + 30)
+        XCTAssertEqual(ReedLine.wind(of: file, atLeast: golden.wind.count - 5), golden.wind)
+    }
+
     /// An hour is 115 MB. It is heard in blocks, and quickly.
     func testAnHourIsReadWithoutBeingLoaded() throws {
         let file = folder.appending(path: "hour.wav")

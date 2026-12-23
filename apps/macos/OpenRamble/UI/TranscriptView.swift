@@ -353,7 +353,7 @@ struct ImportStatusLine: View {
 }
 
 struct TranscriptStatusLine: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         if let line {

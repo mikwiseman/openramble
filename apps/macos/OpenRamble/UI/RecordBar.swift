@@ -4,7 +4,7 @@ import SwiftUI
 /// The toolbar starts a recording. This transport appears only while
 /// capturing or saving, with a second line for meters in narrow windows.
 struct RecordBar: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var paused: Bool { state.meetingState == .paused }

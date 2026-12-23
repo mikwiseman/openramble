@@ -222,14 +222,17 @@ extension ReedLine {
     /// Read in blocks and not mapped: a file that is cut short, or a disk that
     /// is pulled out, while it is being read then only costs the line. In a
     /// mapping it would end the app.
-    public static func wind(of file: URL) -> [UInt8]? {
+    ///
+    /// A line that fills its row asks for `least` reeds, however short the sound.
+    public static func wind(of file: URL, atLeast least: Int = short) -> [UInt8]? {
         guard file.isFileURL, let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         guard let sound = Sound(handle) else { return nil }
         let frames = sound.bytes / 2 / sound.channels
         guard frames > 0, (try? handle.seek(toOffset: UInt64(sound.start))) != nil else { return nil }
 
-        var meter = WindMeter(frames: frames, channels: sound.channels, reeds: reeds(in: Double(frames) / Double(sound.rate)))
+        let reeds = max(least, Self.reeds(in: Double(frames) / Double(sound.rate)))
+        var meter = WindMeter(frames: frames, channels: sound.channels, reeds: reeds)
         var left = frames * sound.channels * 2
         while left > 0 {
             guard !Task.isCancelled else { return nil }

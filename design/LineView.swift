@@ -37,9 +37,13 @@ struct LineView: View {
     /// How long the line is where it has the room.
     var width: Double { Double(wind.count) * gap + reach }
 
+    /// The part of a row of `width` in which reeds stand. A thousandth more, or
+    /// a line that fits exactly loses a reed to the rounding.
+    private func ground(in width: Double) -> Double { width - reach + 0.001 }
+
     /// How long its reeds are in a row of `room`, first to last.
     func length(in room: Double) -> Double {
-        Double(min(wind.count, max(ReedLine.short, Int((room - reach) / gap)))) * gap
+        Double(min(wind.count, max(ReedLine.short, Int(ground(in: room) / gap)))) * gap
     }
 
     /// With fewer reeds than this it is no line.
@@ -54,7 +58,7 @@ struct LineView: View {
             guard width >= Self.least(gap: gap, height: height) else { return nil }
             if !grows || still { growth.finish() }
             return Moment(
-                line: planted.line(wind, room: width - reach, height: height, gap: gap, thickness: thickness),
+                line: planted.line(wind, room: ground(in: width), height: height, gap: gap, thickness: thickness),
                 played: played(), grown: growth.amount(at: time, seconds: Self.growing), isStill: still
             )
         }
@@ -151,24 +155,27 @@ final class LineShelf {
 
     /// One sound after the other, and never on the main actor.
     private actor Ear {
-        func hear(_ file: URL, unless known: Sound?) -> Sound? {
+        func hear(_ file: URL, atLeast least: Int, unless known: Sound?) -> Sound? {
             guard !Task.isCancelled, let stamp = Stamp(file) else { return nil }
             if let known, known.stamp == stamp { return known }
-            let wind = SoundFile.wind(of: file)
+            let wind = SoundFile.wind(of: file, atLeast: least)
             return Task.isCancelled ? nil : Sound(stamp: stamp, wind: wind)
         }
     }
 
     private let ear = Ear()
-    private var sounds: [UUID: Sound] = [:]
+    /// A dictation can stand in a list and fill a row on its own page.
+    private struct Place: Hashable { let id: UUID, least: Int }
+    private var sounds: [Place: Sound] = [:]
 
     /// The line that this dictation had when it was last on the screen.
-    func known(_ id: UUID) -> [UInt8]? { sounds[id]?.wind }
+    func known(_ id: UUID, atLeast least: Int = ReedLine.short) -> [UInt8]? { sounds[Place(id: id, least: least)]?.wind }
 
     /// The wind of a dictation's sound, and `nil` when it leaves no line.
-    func wind(of id: UUID, in file: URL) async -> [UInt8]? {
-        let sound = await ear.hear(file, unless: sounds[id])
-        if !Task.isCancelled { sounds[id] = sound }
+    func wind(of id: UUID, in file: URL, atLeast least: Int = ReedLine.short) async -> [UInt8]? {
+        let place = Place(id: id, least: least)
+        let sound = await ear.hear(file, atLeast: least, unless: sounds[place])
+        if !Task.isCancelled { sounds[place] = sound }
         return sound?.wind
     }
 }
@@ -179,13 +186,13 @@ enum SoundFile {
     /// of an hour would take many times longer than a glance at a list.
     private static let part = 2.0
 
-    static func wind(of file: URL) -> [UInt8]? {
+    static func wind(of file: URL, atLeast least: Int = ReedLine.short) -> [UInt8]? {
         // What the microphone recorded is a WAV file. What came from the watch,
         // or from a file, may be any other.
-        ReedLine.wind(of: file) ?? unpacked(file)
+        ReedLine.wind(of: file, atLeast: least) ?? unpacked(file, atLeast: least)
     }
 
-    private static func unpacked(_ file: URL) -> [UInt8]? {
+    private static func unpacked(_ file: URL, atLeast least: Int) -> [UInt8]? {
         guard !Task.isCancelled,
               let sound = try? AVAudioFile(forReading: file, commonFormat: .pcmFormatInt16, interleaved: true) else { return nil }
         let format = sound.processingFormat
@@ -194,7 +201,7 @@ enum SoundFile {
         guard frames > 0, format.sampleRate > 0,
               let block = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1 << 14) else { return nil }
 
-        let reeds = ReedLine.reeds(in: Double(frames) / format.sampleRate)
+        let reeds = max(least, ReedLine.reeds(in: Double(frames) / format.sampleRate))
         var wind: [UInt8] = []
         for reed in 0..<reeds {
             let start = reed * frames / reeds

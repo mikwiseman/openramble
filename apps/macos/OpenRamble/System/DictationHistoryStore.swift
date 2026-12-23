@@ -122,9 +122,47 @@ public struct DictationHistoryStore: Sendable {
     public static let maximumLimit = 50
 
     private let directory: URL
+    private let lastSeen = LastSeen()
 
     public init(directory: URL) {
         self.directory = directory
+    }
+
+    /// The list as it was last read or written here, and the file it was.
+    ///
+    /// Every take changes the list, and reading it back from the file first
+    /// cost more than writing it. A file that is still the same one holds what
+    /// is known already; any other is read.
+    private final class LastSeen: @unchecked Sendable {
+        struct File: Equatable {
+            let number: UInt64
+            let bytes: UInt64
+            let written: Date
+
+            init?(_ url: URL) {
+                guard let facts = try? FileManager.default.attributesOfItem(atPath: url.path) as NSDictionary,
+                      let written = facts.fileModificationDate()
+                else { return nil }
+                number = UInt64(facts.fileSystemFileNumber())
+                bytes = facts.fileSize()
+                self.written = written
+            }
+        }
+
+        private let lock = NSLock()
+        private var file: File?
+        private var entries: [HistoryEntry] = []
+
+        func list(in file: File?) -> [HistoryEntry]? {
+            lock.withLock { file != nil && file == self.file ? entries : nil }
+        }
+
+        func remember(_ entries: [HistoryEntry], in file: File?) {
+            lock.withLock {
+                self.file = file
+                self.entries = file == nil ? [] : entries
+            }
+        }
     }
 
     /// `FileManager.default` is documented thread-safe for these operations and
@@ -225,6 +263,9 @@ public struct DictationHistoryStore: Sendable {
     /// others: they can be recognized again.
     private func loadToChange() throws -> [HistoryEntry] {
         guard fileManager.fileExists(atPath: indexURL.path) else { return [] }
+        // Asked before the file is read: one that changes meanwhile is another.
+        let file = LastSeen.File(indexURL)
+        if let known = lastSeen.list(in: file) { return known }
         guard let data = fileManager.contents(atPath: indexURL.path) else { throw CocoaError(.fileReadNoPermission) }
         let list = entries(in: data)
         if !list.isWhole {
@@ -234,6 +275,7 @@ public struct DictationHistoryStore: Sendable {
             try write(mended)
             return mended
         }
+        lastSeen.remember(list.entries, in: file)
         return list.entries
     }
 
@@ -595,6 +637,7 @@ public struct DictationHistoryStore: Sendable {
         // history that reads back as empty — every entry silently lost at the
         // next launch, with no error anywhere.
         try encoder.encode(entries).write(to: indexURL, options: .atomic)
+        lastSeen.remember(entries, in: LastSeen.File(indexURL))
     }
 }
 

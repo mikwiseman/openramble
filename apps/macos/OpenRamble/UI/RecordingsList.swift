@@ -7,7 +7,7 @@ import SwiftUI
 /// above the archive. Dictations lead with their own words; recordings
 /// wear a quiet rounded-square type emblem and tabular duration.
 struct RecordingsList: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Binding var selection: Set<UUID>
     let days: [LibraryDay]
     /// What comes close to a search, the closest first.
@@ -94,45 +94,74 @@ struct RecordingsList: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder
+    /// One view for each item, whatever its kind: the list then knows its
+    /// length without making every row. A row reads for itself, so an import
+    /// that goes on is drawn in its own row.
     private func row(_ item: LibraryItem, in day: LibraryDay?) -> some View {
-        switch item {
-        case let .dictation(entry): dictationRow(entry)
-        case let .recording(recording):
-            recordingRow(recording, showsSeconds: day?.needsSeconds(for: recording) == true)
+        VStack(alignment: .leading, spacing: 0) {
+            Apart {
+                switch item {
+                case let .dictation(entry):
+                    DictationRow(
+                        entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id],
+                        sound: { state.historyAudioURL(for: entry) }
+                    )
+                case let .recording(recording):
+                    recordingRow(recording, showsSeconds: day?.needsSeconds(for: recording) == true)
+                }
+            }
+        }
+        .tag(item.id)
+        .listRowSeparator(.hidden)
+        .selectionBlock(selection.contains(item.id))
+        .contextMenu {
+            switch item {
+            case let .dictation(entry): dictationMenu(entry)
+            case let .recording(recording): recordingMenu(recording)
+            }
         }
     }
 
-    private func dictationRow(_ entry: HistoryEntry) -> some View {
-        DictationRow(entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id])
-            .tag(entry.id)
-            .listRowSeparator(.hidden)
-            .selectionBlock(selection.contains(entry.id))
-            .contextMenu {
-                Button {
-                    state.copyHistoryEntry(entry)
-                } label: {
-                    MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
-                }
-                .disabled(entry.text.isEmpty)
+    @ViewBuilder
+    private func dictationMenu(_ entry: HistoryEntry) -> some View {
+        Button {
+            state.copyHistoryEntry(entry)
+        } label: {
+            MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
+        }
+        .disabled(entry.text.isEmpty)
 
-                Button {
-                    state.setHistoryEntryKept(!entry.isKept, for: entry)
-                } label: {
-                    MenuLabel(
-                        entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"),
-                        symbol: "tray"
-                    )
-                }
+        Button {
+            state.setHistoryEntryKept(!entry.isKept, for: entry)
+        } label: {
+            MenuLabel(
+                entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"),
+                symbol: "tray"
+            )
+        }
 
-                Divider()
+        Divider()
 
-                Button(role: .destructive) {
-                    onDelete([entry.id])
-                } label: {
-                    MenuLabel(L10n.tr("Delete"), symbol: "trash")
-                }
-            }
+        Button(role: .destructive) {
+            onDelete([entry.id])
+        } label: {
+            MenuLabel(L10n.tr("Delete"), symbol: "trash")
+        }
+    }
+
+    @ViewBuilder
+    private func recordingMenu(_ recording: MeetingRecordingMetadata) -> some View {
+        Button {
+            beginRenaming(recording)
+        } label: {
+            MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
+        }
+        Divider()
+        Button(role: .destructive) {
+            onDelete([recording.id])
+        } label: {
+            MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
+        }
     }
 
     private func recordingRow(_ recording: MeetingRecordingMetadata, showsSeconds: Bool) -> some View {
@@ -162,28 +191,12 @@ struct RecordingsList: View {
                 ? state.importActivity.fraction
                 : nil
         )
-            .tag(recording.id)
-            .listRowSeparator(.hidden)
-            .selectionBlock(selection.contains(recording.id))
             .contentShape(Rectangle())
             .onTapGesture(count: 2) {
                 guard editingID == nil else { return }
                 beginRenaming(recording)
             }
             .accessibilityAction(named: L10n.tr("Rename")) { beginRenaming(recording) }
-            .contextMenu {
-                Button {
-                    beginRenaming(recording)
-                } label: {
-                    MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
-                }
-                Divider()
-                Button(role: .destructive) {
-                    onDelete([recording.id])
-                } label: {
-                    MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
-                }
-            }
     }
 
     private func beginRenaming(_ recording: MeetingRecordingMetadata) {
@@ -289,6 +302,8 @@ struct DictationRow: View {
     var isTextCovered: Bool = true
     /// Where a search found its words.
     var passage: RecallPassage?
+    /// Asked only by a row that is on the screen: it looks for a file.
+    var sound: () -> URL? = { nil }
 
     private var time: String {
         entry.date.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale))
@@ -313,46 +328,75 @@ struct DictationRow: View {
         return (min(0.92, first), min(0.72, second))
     }
 
+    /// When, how long and where to. Over covered words the time leads.
+    private var facts: some View {
+        HStack(spacing: 5) {
+            Text(time)
+                .bauspiel(isTextCovered ? Bauspiel.Typography.label : Bauspiel.Typography.meta)
+                .foregroundStyle(isTextCovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                .fixedSize()
+            if let duration {
+                Text("·")
+                Text(RecordingTime.brief(duration))
+                    .fixedSize()
+            }
+            if entry.isKept {
+                ToolIcon(symbol: "tray", size: 12)
+            }
+            if let appName {
+                Text("·")
+                Text(appName)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(-1)
+            }
+        }
+        .bauspiel(Bauspiel.Typography.meta)
+        .foregroundStyle(Bauspiel.Palette.grey)
+    }
+
+    /// The line stands on the ground of the letters and adds no height. All
+    /// lines begin at one edge, and where the name of the app would be cut the
+    /// line gives way.
+    private func facts(beside sound: URL) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                facts
+                Spacer(minLength: 10)
+                Color.clear
+                    .frame(width: Self.lineWidth, height: 0)
+                    .overlay(alignment: .bottomLeading) {
+                        LineSignature(id: entry.id, file: sound, height: 14).frame(width: Self.lineWidth).opacity(0.5)
+                    }
+            }
+            facts
+        }
+    }
+
+    static let lineWidth = 70.0
+
+    private var coveredBars: some View {
+        GeometryReader { proxy in
+            let bars = coveredBarFractions
+            VStack(alignment: .leading, spacing: 5) {
+                Capsule()
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: max(48, proxy.size.width * bars.0), height: 8)
+                Capsule()
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: max(32, proxy.size.width * bars.1), height: 8)
+            }
+        }
+        .frame(height: 22)
+        .accessibilityHidden(true)
+    }
+
     var body: some View {
+        let sound = sound()
         VStack(alignment: .leading, spacing: 5) {
             if isTextCovered {
-                HStack(spacing: 5) {
-                    Text(time)
-                        .bauspiel(Bauspiel.Typography.label)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .fixedSize()
-                    if let duration {
-                        Text("·")
-                        Text(RecordingTime.brief(duration))
-                            .fixedSize()
-                    }
-                    if entry.isKept {
-                        ToolIcon(symbol: "tray", size: 12)
-                    }
-                    if let appName {
-                        Text("·")
-                        Text(appName)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .layoutPriority(-1)
-                    }
-                }
-                .bauspiel(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-
-                GeometryReader { proxy in
-                    let bars = coveredBarFractions
-                    VStack(alignment: .leading, spacing: 5) {
-                        Capsule()
-                            .fill(Bauspiel.Palette.soft3)
-                            .frame(width: max(48, proxy.size.width * bars.0), height: 8)
-                        Capsule()
-                            .fill(Bauspiel.Palette.soft3)
-                            .frame(width: max(32, proxy.size.width * bars.1), height: 8)
-                    }
-                }
-                .frame(height: 22)
-                .accessibilityHidden(true)
+                facts
+                if let sound { LineSignature(id: entry.id, file: sound, height: 22) } else { coveredBars }
             } else {
                 if let passage {
                     FoundWords(passage: passage)
@@ -362,28 +406,7 @@ struct DictationRow: View {
                         .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
                         .lineLimit(1)
                 }
-
-                HStack(spacing: 5) {
-                    Text(time)
-                        .fixedSize()
-                    if let duration {
-                        Text("·")
-                        Text(RecordingTime.brief(duration))
-                            .fixedSize()
-                    }
-                    if entry.isKept {
-                        ToolIcon(symbol: "tray", size: 12)
-                    }
-                    if let appName {
-                        Text("·")
-                        Text(appName)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .layoutPriority(-1)
-                    }
-                }
-                .bauspiel(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                if let sound { facts(beside: sound) } else { facts }
             }
         }
         .padding(.vertical, 6)
@@ -564,7 +587,7 @@ struct RecordingRow: View {
 }
 
 struct LiveRecordingRow: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         HStack(spacing: 9) {
