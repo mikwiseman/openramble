@@ -58,3 +58,11 @@ A held take isn't lost: the apps already keep such takes in History with their w
 Chosen on 1,107 clips of set A and on 38 people of Speech-MASSIVE. Tried there: 9 constant blends of the two readings, 8 likeness numbers, 10 numbers from comparing with a crowd of other voices, and a table of 32 pairs of likeness and spread. At this pair 2 of 1,099 owner takes with words were held, and 13 of 31 Russian, 11 of 27 English and 26 of 77 Speech-MASSIVE takes of a stranger alone. Under 0.36 more strangers would be stopped (16, 15, 32) for one owner take more. The lower number was taken because holding the owner back is the worse mistake, and because in real meeting recordings of 22 December 2 to 3 of 100 owner takes of three seconds and more lay under it.
 
 Set B is read as written above: quiet takes with the lock on and off, all others with the lock on, once.
+
+## A third set, added on 24 December, 01:00 Moscow, before it was read
+
+Another thread of the night found that in real meetings (AMI, everybody with a headset, English) Voice 5.1 writes a stranger who speaks alone in 144 of 160 pieces, far more than on read sentences. So the same form, unchanged, is also read on such meetings. Set B still gives the verdict; this set says whether the rule holds outside read sentences.
+
+- **Set C:** AMI headset recordings, test and validation part, people with at least 50 pieces of 3 to 8 seconds and 8 words. For each: a voice sample of 12 seconds and more from the first half of their pieces, 12 takes of their own and 10 strangers from the second half, by one seed.
+- **It holds** if at least a quarter of today's written strangers are gone, and at most 1 in 200 of the owner's takes is held.
+- Shown beside it, deciding nothing: the line that the app already has and doesn't use with this model, likeness of the whole take under 0.20. On set A it would hold 18 of 882 owner takes, almost all of them with other people talking, so it isn't a candidate as it is.
