@@ -121,6 +121,18 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertLessThanOrEqual(LiveField.height(in: 4_000, hasTrouble: true), 480)
     }
 
+    /// The three lines of a low window all fit, and no window shows a part of a
+    /// line below the fade.
+    func testTheWordsWhileRecordingAreWholeLines() {
+        XCTAssertLessThan(LiveField.rest(under: 164), 1, "three lines in the lowest window")
+        for height in stride(from: CGFloat(80), through: 900, by: 7) {
+            let lines = (height - LiveField.rest(under: height) - LiveField.start - LiveField.end) / LiveField.line
+            XCTAssertEqual(lines, lines.rounded(), accuracy: 0.001, "\(height)")
+            XCTAssertGreaterThanOrEqual(lines, 1)
+        }
+        XCTAssertEqual(LiveField.rest(under: 40), 0, "no room for a line: nothing is taken from it")
+    }
+
     func testRedIsThereOnlyWhileTheMicrophoneIsOpen() {
         XCTAssertEqual(LiveField.phase(.recording), .listening)
         for closed in [AppState.MeetingState.idle, .starting, .paused, .stopping] {

@@ -109,6 +109,8 @@ private struct LiveWordsColumn: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     private static let end = "end of the words"
+    /// Between two who speak.
+    private static let gap: CGFloat = 14
 
     var body: some View {
         if state.coverHistoryText {
@@ -120,34 +122,36 @@ private struct LiveWordsColumn: View {
                 .padding(.top, 20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            ScrollViewReader { reader in
-                column(reader)
+            GeometryReader { place in
+                ScrollViewReader { reader in
+                    column(reader).padding(.bottom, LiveField.rest(under: place.size.height))
+                }
             }
         }
     }
 
     private func column(_ reader: ScrollViewProxy) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: Self.gap) {
                 if words.parts.isEmpty {
                     Text(RecordingsPlaceholder.listening.detail)
                         .written(WindowType.words, Bauspiel.Palette.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(words.parts) { LiveParagraph(part: $0) }
-                Color.clear.frame(height: 1).id(Self.end)
+                Color.clear.frame(height: LiveField.end - Self.gap).id(Self.end)
             }
             .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, shape.side)
-            .padding(.top, 10)
+            .padding(.top, LiveField.start)
             .background { HeightWatch { showNewest(reader) } }
         }
         // A warning or a lower window takes some of the height, and the newest
         // words stay in sight.
         .background { HeightWatch { showNewest(reader) } }
         .modifier(TranscriptScrollTracking { follow.userScrolled(distanceFromBottom: $0) })
-        .overlay(alignment: .top) { SheetFade(edge: .top, height: 34) }
+        .overlay(alignment: .top) { SheetFade(edge: .top, height: LiveField.fade, closed: 0.55) }
         .overlay(alignment: .bottom) {
             if !follow.followsLatest { toNewest(reader) }
         }

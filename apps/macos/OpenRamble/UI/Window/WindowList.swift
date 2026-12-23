@@ -377,12 +377,15 @@ private struct ListHeading: View {
     }
 }
 
-/// The rows go away under the tabs without a hard edge. At rest nothing stands
-/// there.
+/// The rows go away under the tabs without a hard edge, and before they touch
+/// the line of the chosen tab. At rest nothing stands there.
 private struct ListStart: View {
     var body: some View {
         LinearGradient(
-            colors: [Bauspiel.Palette.ground, Bauspiel.Palette.ground.opacity(0)],
+            stops: [
+                .init(color: Bauspiel.Palette.ground, location: 0.5),
+                .init(color: Bauspiel.Palette.ground.opacity(0), location: 1),
+            ],
             startPoint: .top, endPoint: .bottom
         )
         .frame(height: 12)

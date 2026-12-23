@@ -250,17 +250,23 @@ struct RecordingFilm: View {
 
 // MARK: - Summary, moments and notes
 
+private enum NamedSize {
+    static let name: CGFloat = 92
+    static let gap: CGFloat = 16
+    static let around: CGFloat = 10
+}
+
 /// A name at the side and what belongs to it, as the words of a talk stand.
 private struct NamedRow<Name: View, Content: View>: View {
     @ViewBuilder let name: () -> Name
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            name().frame(width: 92, alignment: .leading)
+        HStack(alignment: .firstTextBaseline, spacing: NamedSize.gap) {
+            name().frame(width: NamedSize.name, alignment: .leading)
             content().frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, NamedSize.around)
     }
 }
 
@@ -274,9 +280,13 @@ struct RecordingSummary: View {
                 if !summary.overview.isEmpty {
                     line(summary.overview).padding(.vertical, 10)
                 }
-                part(L10n.mac("Decided"), summary.decisions)
-                part(L10n.mac("To do"), summary.actionItems)
-                part(L10n.tr("Open questions"), summary.openQuestions)
+                // The names stand on one line each, and their column is as wide
+                // as the longest of them.
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: NamedSize.gap, verticalSpacing: 0) {
+                    part(L10n.mac("Decided"), summary.decisions)
+                    part(L10n.mac("To do"), summary.actionItems)
+                    part(L10n.tr("Open questions"), summary.openQuestions)
+                }
             }
         } else {
             Button(L10n.mac("Make a summary")) { state.summarizeRecording(recording.id) }
@@ -290,13 +300,17 @@ struct RecordingSummary: View {
     @ViewBuilder
     private func part(_ name: String, _ items: [String]) -> some View {
         if !items.isEmpty {
-            NamedRow {
-                Text(name).written(WindowType.button)
-            } content: {
+            GridRow {
+                Text(name)
+                    .written(WindowType.button)
+                    .fixedSize()
+                    .frame(minWidth: NamedSize.name, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, item in line(item) }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.vertical, NamedSize.around)
         }
     }
 

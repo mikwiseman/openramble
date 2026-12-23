@@ -205,6 +205,23 @@ enum LiveField {
         min(WindowSize.live, max(160, sheet - (hasTrouble ? 404 : 264)))
     }
 
+    /// From one line of the words to the next.
+    static let line: CGFloat = 43.5
+    /// Over the first line that is whole. Its capitals begin ten points lower,
+    /// where the fade ends.
+    static let start: CGFloat = 18
+    static let fade: CGFloat = start + 10
+    /// Under the newest line.
+    static let end: CGFloat = 15
+
+    /// What stays free above the reeds, so that whole lines are in sight and
+    /// the one that goes away at the top is under the fade. `height` is all the
+    /// room of the words.
+    static func rest(under height: CGFloat) -> CGFloat {
+        let lines = height - start - end
+        return lines < line ? 0 : lines.truncatingRemainder(dividingBy: line)
+    }
+
     static func phase(_ meeting: AppState.MeetingState) -> ReedField.Phase {
         switch meeting {
         case .recording: .listening
