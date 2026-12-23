@@ -54,9 +54,7 @@ struct WindowReader {
 
     func read() -> Reading {
         var reading = Reading()
-        let app = AXUIElementCreateApplication(pid)
-        // One answer may not eat the whole time.
-        AXUIElementSetMessagingTimeout(app, 0.1)
+        let app = Self.patient(AXUIElementCreateApplication(pid))
         guard !IsSecureEventInputEnabled(), !WindowPrivacy.isNeverRead(bundleIdentifier),
               WindowPrivacy.browser(bundleIdentifier) != nil || !Self.isBrowser(bundleIdentifier)
         else { reading.end = .isPrivate; return reading }
@@ -74,7 +72,6 @@ struct WindowReader {
            let text = Self.writing(in: field) { reading.pieces.append(WindowPiece(.field, text)) }
 
         let frame = Self.frame(of: window)
-        // Nearest first is not needed: the picker orders by place.
         var waiting: [(element: AXUIElement, isRow: Bool)] = [(window, false)]
         while let next = waiting.popLast() {
             guard reading.elements < Self.mostElements else { reading.end = .tooMany; break }
@@ -109,12 +106,12 @@ struct WindowReader {
         private static let attributes = [
             kAXRoleAttribute, kAXSubroleAttribute, kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute,
             "AXFrame", kAXVisibleRowsAttribute, kAXChildrenAttribute,
-        ] as CFArray
+        ]
 
         init?(_ element: AXUIElement) {
             var answer: CFArray?
-            guard AXUIElementCopyMultipleAttributeValues(element, Self.attributes, [], &answer) == .success,
-                  let values = answer as? [CFTypeRef], values.count == 8 else { return nil }
+            guard AXUIElementCopyMultipleAttributeValues(element, Self.attributes as CFArray, [], &answer) == .success,
+                  let values = answer as? [CFTypeRef], values.count == Self.attributes.count else { return nil }
             role = values[0] as? String ?? ""
             isSecret = values[1] as? String == kAXSecureTextFieldSubrole
             let isText = role == kAXStaticTextRole || role == "AXHeading" || role == kAXTextFieldRole
@@ -171,19 +168,26 @@ struct WindowReader {
     private static func element(_ from: AXUIElement, _ attribute: String) -> AXUIElement? {
         // Another application names the type, so it is checked, as in
         // `SystemFocusedFieldReader`.
-        guard let value = value(from, attribute), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return (value as! AXUIElement)
+        guard let found = Self.value(from, attribute), CFGetTypeID(found) == AXUIElementGetTypeID() else { return nil }
+        return patient(found as! AXUIElement)
+    }
+
+    /// One answer may not eat the whole time. The limit belongs to the
+    /// reference, so every one gets it.
+    private static func patient(_ element: AXUIElement) -> AXUIElement {
+        AXUIElementSetMessagingTimeout(element, 0.1)
+        return element
     }
 
     private static func elements(_ value: CFTypeRef) -> [AXUIElement] {
         guard CFGetTypeID(value) == CFArrayGetTypeID(), let all = value as? [CFTypeRef] else { return [] }
-        return all.filter { CFGetTypeID($0) == AXUIElementGetTypeID() }.map { $0 as! AXUIElement }
+        return all.filter { CFGetTypeID($0) == AXUIElementGetTypeID() }.map { patient($0 as! AXUIElement) }
     }
 
     private static func frame(of window: AXUIElement) -> CGRect? {
         var place = CGRect.zero
-        guard let value = value(window, "AXFrame"), CFGetTypeID(value) == AXValueGetTypeID(),
-              AXValueGetValue(value as! AXValue, .cgRect, &place), !place.isEmpty else { return nil }
+        guard let found = Self.value(window, "AXFrame"), CFGetTypeID(found) == AXValueGetTypeID(),
+              AXValueGetValue(found as! AXValue, .cgRect, &place), !place.isEmpty else { return nil }
         return place
     }
 

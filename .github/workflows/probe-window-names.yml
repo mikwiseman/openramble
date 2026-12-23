@@ -75,6 +75,29 @@ jobs:
           open -a "Visual Studio Code" "$W/en-code1.txt"; sleep 20; see vscode 5 tree
           ./bin/probe electron 1; sleep 3; see vscode-asked 5 tree
           exit 0
+      - name: Words of another app, and an agent that teaches
+        if: matrix.os == 'macos-26-intel'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set +e; cd "$RUNNER_TEMP"; mkdir -p other; cd other
+          soon() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          echo "== Superwhisper"; soon 120 brew install --cask superwhisper 2>&1 | tail -2
+          soon 60 curl -fsSL https://superwhisper.com/install-cli.sh -o cli.sh; wc -c cli.sh; soon 90 bash cli.sh 2>&1 | tail -5
+          export PATH="$PATH:$HOME/.local/bin:/usr/local/bin:$HOME/bin"; open -a superwhisper; sleep 12; screencapture -x ../out/superwhisper.png
+          for w in Quintero Larkfield "Osprey Nine"; do soon 15 superwhisper vocab add "$w"; done
+          soon 15 superwhisper snippets set "wai wai" "WaiWai"; soon 15 superwhisper vocab --json; soon 15 superwhisper snippets --json; soon 15 superwhisper vocab list --json; soon 15 superwhisper doctor | head -30
+          for d in "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper"; do echo "-- $d"; find "$d" -type f 2>/dev/null | grep -v -i model | head -20; done
+          find "$HOME/superwhisper" "$HOME/Documents/superwhisper" "$HOME/Library/Application Support/superwhisper" -name "*.json" -path "*setting*" 2>/dev/null | while read -r f; do echo "== $f"; head -c 3000 "$f"; echo; done
+          echo "== VoiceInk"; soon 150 brew install --cask voiceink 2>&1 | tail -2; open -a VoiceInk; sleep 10; screencapture -x ../out/voiceink.png; find "$HOME/Library/Application Support" -maxdepth 2 -iname "*voiceink*" | head
+          echo "== Ramble, taught from outside while it is open"
+          soon 120 gh release download --pattern '*.dmg' --dir get; ls get; hdiutil attach -nobrowse -mountpoint "$PWD/dmg" get/*.dmg > /dev/null; cp -R dmg/OpenRamble.app /Applications/
+          cli=/Applications/OpenRamble.app/Contents/MacOS/openramble-cli; open /Applications/OpenRamble.app; sleep 10
+          for w in Quintero Larkfield Rehnquist Szymanski Caoimhe Dijkstra Zeynep Белокопытова Тухватуллина useAuthToken; do soon 10 $cli dictionary add "$w"; done
+          soon 10 $cli dictionary list --json | head -c 1500; soon 10 $cli dictionary remove Larkfield; soon 20 osascript -e 'tell application id "is.waiwai.dictation" to quit'; sleep 4; pgrep -x OpenRamble
+          echo "after the app has ended:"; soon 10 $cli dictionary list
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
