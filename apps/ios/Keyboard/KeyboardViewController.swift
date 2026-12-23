@@ -75,15 +75,18 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // Only what the first picture shows. The rest waits for it.
         refreshBridgeState()
-        if hasFullAccess { dictation.arrive(in: view) }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        guard hasFullAccess else { return }
+        dictation.getReady()
+        KeyboardBridge.noteKeyboardArrived()
         // During preloading the proxy has no document identifier yet. Wait for
         // the host field before claiming the one-shot handoff or recording undo.
-        guard hasFullAccess, composing == nil, dictation.phase == .idle,
+        guard composing == nil, dictation.phase == .idle,
               let pending = KeyboardBridge.claimPendingInsertion() else { return }
         if pending.field == place.field {
             insert(pending.text)
@@ -134,13 +137,14 @@ final class KeyboardViewController: UIInputViewController {
             overrideUserInterfaceStyle = .unspecified
             return
         }
-        state.hasVoice = InPlaceDictation.hasVoice
+        let models = InPlaceDictation.models()
+        state.hasVoice = !models.isEmpty
         let savedStyle = KeyboardBridge.loadToneProfile().flatMap(ToneProfile.init(rawValue:))
         if let savedStyle, KeyboardState.quickStyles.contains(savedStyle) {
             state.toneProfile = savedStyle
         }
         dictation.setToneProfile(state.toneProfile)
-        KeyboardBridge.noteKeyboardArrived()
+        dictation.arrive(in: view, models: models)
         refreshTakes()
     }
 
@@ -223,7 +227,10 @@ final class KeyboardViewController: UIInputViewController {
         state.statusBanner = nil
         state.confirmWithoutLock = false
         state.hasFullAccess = hasFullAccess
-        state.hasVoice = hasFullAccess && InPlaceDictation.hasVoice
+        // Not what was found when the keyboard came up: the app may have
+        // installed or removed a model since.
+        let models = hasFullAccess ? InPlaceDictation.models() : []
+        state.hasVoice = !models.isEmpty
         let route = KeyboardStart(
             fullAccess: state.hasFullAccess, model: state.hasVoice,
             locked: hasFullAccess && KeyboardBridge.loadSnapshot().requiresHostDictation == true
@@ -242,7 +249,7 @@ final class KeyboardViewController: UIInputViewController {
         composing = take
         Task { [weak self] in
             guard let self, composing?.id == take.id else { return }
-            if await dictation.start() { return }
+            if await dictation.start(with: models) { return }
             guard let current = composing, current.id == take.id else { return }
             composing = nil
             guard !current.moved, current.place == place else { return }

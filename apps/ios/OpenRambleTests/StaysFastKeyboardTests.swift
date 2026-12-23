@@ -124,4 +124,45 @@ final class StaysFastKeyboardTests: XCTestCase {
         guard single.count > 34 else { return single }
         return String(single.prefix(33)) + "…"
     }
+
+    // MARK: - The person's words
+
+    func testTheWordsAreReadOnceForAllTheTakesAndStylesOfAVisit() throws {
+        let replacements = [DictionaryReplacement(spoken: "century", written: "Sentry")]
+        let snippets = [VoiceSnippet(trigger: "my address", expansion: "12 Long Street")]
+        let file = try DictionaryTransfer.export(replacements, snippets: snippets)
+        var reads = 0
+        let load = { () -> Data? in
+            reads += 1
+            return file
+        }
+
+        var words = VisitWords()
+        words.choose(.casual)
+        words.arrive()
+        XCTAssertEqual(reads, 0, "not before they are needed")
+        let heard = "um we deploy with century on monday. send it to my address"
+        for style in [ToneProfile.casual, .prose, .literal, .casual] {
+            words.choose(style)
+            let polish = words.polish(from: load)
+            let plain = Polish(replacements: replacements, snippets: snippets, toneProfile: style)
+            XCTAssertEqual(polish.toneProfile, style)
+            XCTAssertEqual(polish(heard), plain(heard))
+            XCTAssertEqual(polish.vocabulary, plain.vocabulary)
+        }
+        XCTAssertEqual(reads, 1)
+        words.arrive()
+        XCTAssertEqual(words.polish(from: load).toneProfile, .casual, "the style stays")
+        XCTAssertEqual(reads, 2, "the app may have learned a word in between")
+    }
+
+    func testWithoutAFileOfWordsTheStyleStillHolds() {
+        var words = VisitWords()
+        words.choose(.literal)
+        XCTAssertEqual(words.polish(from: { nil }), Polish(toneProfile: .literal))
+        words.arrive()
+        XCTAssertEqual(words.polish(from: { Data("not ours".utf8) }), Polish(toneProfile: .literal))
+        words.choose(.prose)
+        XCTAssertEqual(words.polish(from: { nil }), Polish(toneProfile: .prose))
+    }
 }
