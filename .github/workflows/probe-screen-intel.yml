@@ -1,12 +1,7 @@
-name: Window on screen, macOS 26 on Intel
+name: Why it ends on macOS 15
 
-# Opens a finished Ramble on GitHub's Macs and photographs its screen, page by
-# page. The unit tests draw the window into a picture themselves, and a macOS
-# can leave things out of such a picture. Here nothing is drawn by us: this is
-# what a person sees.
-#
-# Macs are scarce, so a machine that was given tries itself out on 0.66.0 first
-# and then waits for the 0.67.0 that is being built.
+# Not to be merged. Opens a finished Ramble on macOS 15 as a person does and
+# keeps the system's report when it ends by itself.
 
 on:
   push:
@@ -18,104 +13,68 @@ permissions:
   contents: write
 
 jobs:
-  look:
-    name: Look (${{ matrix.os }})
+  end:
+    name: End (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
+        os: [macos-15-intel, macos-15]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: How to look
+      - name: Open it
         run: |
-          sw_vers; sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | tail -20
-          cat > "$RUNNER_TEMP/press.swift" <<'S'
-          import CoreGraphics
-          import Foundation
-          let words = CommandLine.arguments
-          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
-          for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-              CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
-              usleep(120_000)
+          sw_vers; sysctl -n machdep.cpu.brand_string
+          cd "$RUNNER_TEMP"; mkdir out
+          reports() { find "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports -name '*Ramble*' 2>/dev/null; }
+          try() { # try NAME TAG with|without a library
+            local tag=$2 app id
+            mkdir -p "get/$tag"
+            [[ -e "get/$tag/done" ]] || { gh release download "$tag" --pattern '*.dmg' --pattern world.zip --dir "get/$tag" || gh release download "$tag" --pattern '*.dmg' --dir "get/$tag"; touch "get/$tag/done"; }
+            hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "get/$tag"/*.dmg > /dev/null
+            rm -rf /Applications/OpenRamble.app; cp -R dmg/OpenRamble.app /Applications/; hdiutil detach dmg > /dev/null
+            app=/Applications/OpenRamble.app; id=is.waiwai.dictation
+            defaults delete "$id" 2>/dev/null; rm -rf "$HOME/Library/Application Support/OpenRamble"
+            for key in onboardingCompleted systemAudioIntroShown; do defaults write "$id" "$key" -bool YES; done
+            for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write "$id" "$key" -bool NO; done
+            settings=()
+            if [[ $3 = with ]]; then
+              rm -rf world; ditto -xk "get/$tag/world.zip" world
+              root=$(dirname "$(find world -name arguments -maxdepth 3 | head -1)")
+              mkdir -p "$HOME/Library/Application Support"; cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
+              while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+            fi
+            echo "== $1: $(defaults read $app/Contents/Info CFBundleShortVersionString), $3 a library"
+            "$app/Contents/MacOS/OpenRamble" ${settings[@]+"${settings[@]}"} > "out/$1.txt" 2>&1 & pid=$!
+            sleep 7; kill -0 $pid 2>/dev/null && echo "runs after 7 s" || echo "ENDED before a window was asked for"
+            open "$app"; sleep 7
+            screencapture -x "out/$1.png"
+            if kill -0 $pid 2>/dev/null; then echo "runs with its window"; kill $pid; else wait $pid; echo "ENDED with $?"; fi
+            wait $pid 2>/dev/null; tail -c 1500 "out/$1.txt"
+            sleep 6; reports | while read -r report; do echo "report: $report"; mv "$report" "out/$1-$(basename "$report")" || cp "$report" "out/$1-$(basename "$report")"; done
           }
-          S
-          swiftc -o "$RUNNER_TEMP/press" "$RUNNER_TEMP/press.swift"
-          cat > "$RUNNER_TEMP/look.sh" <<'S'
-          #!/bin/bash
-          # look.sh TAG: the app of that release, page by page, into look/TAG
-          tag=$1
-          cd "$RUNNER_TEMP"
-          mkdir -p "get/$tag" "look/$tag"
-          gh release download "$tag" --pattern '*.dmg' --dir "get/$tag" || exit 1
-          gh release download "$tag" --pattern world.zip --dir "get/$tag" 2>/dev/null
-          shasum -a 256 "get/$tag"/*.dmg
-          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg-$tag" "get/$tag"/*.dmg > /dev/null || exit 1
-          rm -rf /Applications/OpenRamble.app /Applications/Ramble.app
-          cp -R "dmg-$tag"/*.app /Applications/
-          app=/Applications/$(basename "$(ls -d "dmg-$tag"/*.app | head -1)")
-          hdiutil detach "$RUNNER_TEMP/dmg-$tag" > /dev/null
-          codesign --verify --strict "$app" && spctl --assess --type execute -v "$app"
-          id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
-          echo "$app $id $(defaults read "$app/Contents/Info" CFBundleShortVersionString) ($(defaults read "$app/Contents/Info" CFBundleVersion)) SDK $(defaults read "$app/Contents/Info" DTSDKName)"
-
-          settings=()
-          for key in onboardingCompleted systemAudioIntroShown; do defaults write "$id" "$key" -bool YES; done
-          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write "$id" "$key" -bool NO; done
-          if [[ -e "get/$tag/world.zip" ]]; then
-            # The made-up library of scripts/show-window.sh, where the app keeps its own.
-            ditto -xk "get/$tag/world.zip" "world-$tag"
-            root=$(dirname "$(find "world-$tag" -name arguments -maxdepth 3 | head -1)")
-            mkdir -p "$HOME/Library/Application Support"
-            cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
-            while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
-          fi
-
-          ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")' -e "$1" -e 'end tell' 2>&1; }
-          photo() { sleep 3; screencapture -x "look/$tag/$1.png"; echo "$1: $(ask 'get {name, position, size} of windows')"; }
-          open "$app" --args ${settings[@]+"${settings[@]}"}; sleep 8; open "$app"; sleep 5
-          ask 'set frontmost to true'
-          ask 'set position of window 1 to {0, 30}'
-          ask 'set size of window 1 to {1000, 700}'
-          photo 1-home
-          sleep 0.5; screencapture -x "look/$tag/1-home-half-a-second-later.png"
-          osascript -e 'tell application "System Events" to keystroke "," using command down'
-          photo 2-settings
-          ./press 110 176; photo 3-dictionary
-          ./press 110 140; photo 4-home-again
-          ./press 110 440; photo 5-said
-          ./press 110 560; photo 6-further-down
-          ask 'set size of window 1 to {760, 640}'
-          photo 7-narrow
-          log show --last 4m --predicate 'processImagePath CONTAINS "'"$(basename "$app")"'" AND messageType >= error' --style compact 2>/dev/null | tail -25 | cut -c1-260
-          ask 'get value of attribute "AXRole" of UI elements of window 1' | head -5
-          pkill -f "$app/Contents/MacOS" ; sleep 2
-          S
-          chmod +x "$RUNNER_TEMP/look.sh"
-
-      - name: 0.66.0
-        timeout-minutes: 8
-        run: '"$RUNNER_TEMP/look.sh" v0.66.0 || true'
+          set +e
+          try new-library probe-0.67.0 with
+          try new-empty probe-0.67.0 without
+          try old v0.66.0 without
+          for report in out/*.ips; do [[ -e $report ]] && { echo "== $report"; python3 - "$report" <<'P'
+          import json, sys
+          lines = open(sys.argv[1]).read().split('\n', 1); body = json.loads(lines[1])
+          print(body.get('exception'), body.get('termination'), body.get('asi'))
+          images = body['usedImages']
+          for thread in body['threads']:
+              if thread.get('triggered'):
+                  for frame in thread['frames'][:60]:
+                      image = images[frame['imageIndex']]
+                      print(image.get('name'), hex(frame['imageOffset']), frame.get('symbol', ''))
+          P
+          }; done
+          true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: look-0.66.0-${{ matrix.os }}
-          path: ${{ runner.temp }}/look/v0.66.0
-
-      - name: 0.67.0, as soon as it is there
-        timeout-minutes: 75
-        run: |
-          for _ in $(seq 140); do
-            names=$(gh release view probe-0.67.0 --json assets --jq '[.assets[]|select(.state=="uploaded")|.name]|join(" ")' 2>/dev/null || true)
-            [[ "$names" == *.dmg* && "$names" == *world.zip* ]] && break
-            sleep 30
-          done
-          "$RUNNER_TEMP/look.sh" probe-0.67.0
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: look-0.67.0-${{ matrix.os }}
-          path: ${{ runner.temp }}/look/probe-0.67.0
+          name: end-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
