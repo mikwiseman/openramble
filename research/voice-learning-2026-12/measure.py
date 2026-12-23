@@ -8,6 +8,7 @@ DIR/<person>/learn.jsonl {"id", "audio", "duration", "text"}, the newest piece l
   own:4   the last 4 blocks (or own:32) with other texts for the same 40 minutes: the teacher's again, 5.1's own, 5.1's own where it is sure, and
           5.1's own with cafe noise added to the lesson. Test in quiet and with the noise of another cafe
   human   lessons with the text people wrote, 40, 10 and 5 minutes of <person>/human.jsonl, and the same lessons with the teacher's text (same.jsonl)
+  stage   20 minutes as in "little", with the texts of stage.py
   lock    the versions of "help" on DIR/lock/dev.jsonl, clips with Voice Lock on
 Texts go to DIR/out, numbers of the trainings too. Prints counts, seconds and memory, never words.
 """
@@ -166,6 +167,10 @@ class Measure:
                 self.own(who, whole, test, ("blocks", int(w[4:])))
         if "human" in what:
             self.human(who, test, ("blocks", BLOCKS))
+        if "stage" in what:
+            theirs = {r["id"]: r["text"] for r in learn.rows(d / "stage.jsonl")}
+            some = [(r, t) for r, _ in newest(lessons, 20) if (t := self.c.form(theirs.get(r["id"], ""), r["duration"])[0])]
+            self.read(who, "stage-20", [self.version(who, "stage-20", some, 1, ("blocks", BLOCKS))], ("blocks", BLOCKS), test)
         self.c.bench.feats.clear()
 
     def human(self, who, test, kind):
