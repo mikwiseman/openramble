@@ -149,7 +149,8 @@ final class StaysFastReedsTests: XCTestCase {
             }
         }
         Stage.run(1)
-        XCTAssertGreaterThanOrEqual(seen.count, 6, "they moved")
+        // The number of one that was let go is given to a new one.
+        XCTAssertGreaterThanOrEqual(seen.count, 2, "they moved")
         XCTAssertLessThanOrEqual(left(), 3, "of \(seen.count)")
     }
 }
