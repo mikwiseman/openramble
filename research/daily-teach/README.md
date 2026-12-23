@@ -148,7 +148,15 @@ Limits and versions were written down before each reading; two versions with the
 Bold is over the limit. The last row was read once on 268 test-only takes of that person that taught nothing: **16.1% fewer wrong words** [11.2, 21.3], 17.1 to 14.3 of 100
 (English against Apple's text, Russian against Whisper's); on the 122 English takes that also have Whisper's text 23.9% [19.5, 30.2]. English -2.96 and Russian
 -1.64 wrong words of 100. The verdict by the rules is "good enough with Voice Lock off": 0.40 where 0.30 is allowed, on 154 clips, with an interval of -0.18 to
-+1.11. Both halves together give +0.27 [-0.34, +1.02], so this test is too small to say more; a larger one with the lock on is the next thing to make.
++1.11. Both halves together give +0.27 [-0.34, +1.02], so this test is too small to say more.
+
+**The larger test** (`lock_cafe.py`), written down before anything was read with it: 1,600 new clips, 800 English and 800 Russian, mixed by the code of the small
+set, with new people and new sentences. It decides the rule "cafe with Voice Lock" for the version in the last row, once, with the same limit: at most 0.3 more
+wrong words of 100 than Voice 5.1, whatever comes out. 400 more clips, where another person speaks and the owner is silent, are counted and told beside it; they
+decide nothing.
+
+**Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
+clips among those that hold.
 
 **After the night** the newest candidate of each person is checked with `check.py`, at strength 1, then 0.75, then 0.5, until one passes all
 public rules. This happens only on mains power and when nobody has touched the Mac for ten minutes; otherwise the check stops at once and goes
