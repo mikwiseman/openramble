@@ -261,9 +261,17 @@ extension ReedField {
     /// Reduce Motion: the reeds stand still, the days where they rest, and only
     /// the sun says how loud it is. Growing and lying down are a change without a movement.
     public mutating func stand(level: Double, phase: Phase) {
-        for _ in 0..<12 { step(0.1, level: 0, phase: phase) }
+        // Asked for with every loudness: once all is where the phase wants it,
+        // there is nothing to move.
+        if !hasTurned(to: phase) { for _ in 0..<12 { step(0.1, level: 0, phase: phase) } }
         for index in reeds.indices { (reeds[index].lean, reeds[index].speed) = (reeds[index].rest, 0) }
         self.level = phase == .listening ? clamped(level) : 0
+    }
+
+    /// All that a phase changes has changed.
+    private func hasTurned(to phase: Phase) -> Bool {
+        if phase == .resting { return grown == 0 }
+        return grown == 1 && down == (phase == .listening ? 0 : 1) && lying == (phase == .writing ? 1 : 0)
     }
 
     /// The wind on a field that hears nothing: a light gust every eight seconds.
