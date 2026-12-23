@@ -1,7 +1,9 @@
 import DictationCore
 import SwiftUI
 
-/// Teaches Ramble one voice: a line to read, and at the foot the voice as wind.
+/// Teaches Ramble one voice: from the dictations this Mac keeps, where they
+/// agree on one, and otherwise with a line to read, and at the foot the voice as
+/// wind.
 /// The microphone is open only between Start and Stop, and closes when the page
 /// is left in any way.
 struct VoicePage: View {
@@ -105,6 +107,7 @@ struct VoicePage: View {
         // Known already, and only the model has to come: there is nothing to
         // read then.
         isKnown = state.knowsVoice && !isReady
+        state.learnVoiceFromDictations()
     }
 
     private func hear(_ teaching: AppState.VoiceLockTeachingState, isModelReady: Bool) {
@@ -119,6 +122,8 @@ struct VoicePage: View {
         if now != stage {
             // The model has come for a voice that is known.
             if now == .taught, isKnown { _ = state.writeOnlyMe(true) }
+            // It has come, and the dictations are already here.
+            if now == .ready, stage == .needsModel { state.learnVoiceFromDictations() }
             stage = now
         }
         let read = pace.value.words(of: ReadLine.count(lineToRead(now.line)))
