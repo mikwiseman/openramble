@@ -2,7 +2,7 @@
 
 DIR/<person>/test.jsonl has the texts people wrote ("human"), DIR/out/<person>-<version>.jsonl what each version wrote. Prints counts, never words.
 Um and uh, capitals and marks do not count, nor words somebody broke off. A number counts as one thing, however it is written, because the teachers
-write digits and people write words. Everything is counted the same way for every version.
+write digits and people write words, and letters said one by one are one word. Everything is counted the same way for every version.
 """
 import json
 import random
@@ -28,6 +28,7 @@ def words(text, human=False):
     text = re.sub(r"(?<!\S)[\w']+-(?=[\s.,?!]|$)", " ", text) if human else text        # "wh-"
     text = re.sub(r"\b(uh|mm)[- ]?(huh|hmm)\b", " ", text.lower())
     text = re.sub(r"(?<=\d)[.,:](?=\d)|(?<=\d)(st|nd|rd|th|s|-?(й|я|е|го|му|м|х|ти|и))\b", "", text)
+    text = re.sub(r"(?<![\w'])(?:[a-z][ .-]+)+[a-z](?![\w'])", lambda m: m[0] if set(m[0]) <= set("ai .-") else re.sub("[ .-]", "", m[0]), text)     # "p. c. a" is PCA
     out = []
     for w in rules.words(text):
         for x in SAME.get(w.strip("'"), w).split():

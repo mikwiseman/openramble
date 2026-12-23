@@ -31,6 +31,10 @@ said. This is decided with 5.1 as it is, before a taught version is looked at.
 **Counting.** Wrong, missing and extra words against the text people wrote, as in `daily-teach`. Um and uh, marks, capitals and broken-off words do not
 count, and a number counts as one thing whether it is written in digits or words. See `score.py`.
 
+**A change after the first reading.** The corpus writes PCA as `P_C_A`, and the first count made three words of it. So "PCA" cost three mistakes, and "p. c. a.", as
+5.1 likes to write it, none. That was seen when the first three people had been read (+3.8% wrong words for A, which made no sense beside their texts). Since then letters said
+one by one are one word for every version, in any case and with any dots, as the rule on capitals and marks asks. No other rule was changed after a reading.
+
 **A.** Today's recipe on the newest 40 minutes: all 32 blocks, HOLD 3, QUIET 1, rate 0.001, three passes, three seeds and their average. It is useful for
 people if
 
