@@ -56,6 +56,41 @@ final class ListHeightsTests: XCTestCase {
         }
     }
 
+    /// Before macOS 27 the table opens each section by itself, and a year of days
+    /// held the window back for seconds. So a heading is a row, and only what
+    /// was said can be chosen.
+    func testAHeadingIsARowThatNobodyChooses() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        state.history = (0..<3).flatMap { said(2, daysAgo: $0) }
+        let window = shown(state, model)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let table = try XCTUnwrap(self.table(in: window.contentView))
+        XCTAssertEqual(table.numberOfRows, 9)
+        if let outline = table as? NSOutlineView {
+            XCTAssertEqual((0..<9).filter { outline.isExpandable(outline.item(atRow: $0)) }, [], "nothing to open")
+        }
+
+        table.selectAll(nil)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(table.selectedRowIndexes, IndexSet([1, 2, 4, 5, 7, 8]))
+        XCTAssertEqual(model.page.chosen, Set(state.history.map(\.id)))
+
+        // The arrows go over the heading, down and up.
+        table.selectRowIndexes([2], byExtendingSelection: false)
+        try await Task.sleep(for: .milliseconds(200))
+        for (key, letter, row) in [(125, NSDownArrowFunctionKey, 4), (126, NSUpArrowFunctionKey, 2)] {
+            let arrow = String(UnicodeScalar(UInt32(letter))!)
+            table.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                characters: arrow, charactersIgnoringModifiers: arrow, isARepeat: false, keyCode: UInt16(key)
+            )))
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(table.selectedRowIndexes, IndexSet(integer: row))
+        }
+    }
+
     private func said(_ count: Int, daysAgo: Int) -> [HistoryEntry] {
         (0..<count).map {
             HistoryEntry(date: noon.addingTimeInterval(-86_400 * Double(daysAgo) - 60 * Double($0)), text: "Words \($0).", audioFileName: nil)
@@ -84,8 +119,8 @@ final class ListHeightsTests: XCTestCase {
     }
 
     /// One point of it is on the screen, at the edge: elsewhere macOS lays out nothing.
-    private func shown(_ state: AppState) -> NSWindow {
-        let window = Seen(contentViewController: NSHostingController(rootView: RambleWindow(state: state, window: WindowModel())))
+    private func shown(_ state: AppState, _ model: WindowModel = WindowModel()) -> NSWindow {
+        let window = Seen(contentViewController: NSHostingController(rootView: RambleWindow(state: state, window: model)))
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 1_000, height: 700))
         window.ignoresMouseEvents = true

@@ -10,6 +10,9 @@ import SwiftUI
 @Observable
 final class ListModel {
     private(set) var contents = ListContents()
+    /// The rows of it, kept because the rows are asked for more often than the
+    /// list is sorted.
+    private(set) var lines: [ListLine] = []
     /// Where a search found its words, by item.
     private(set) var passages: [UUID: RecallPassage] = [:]
     private(set) var finds: [ListFind] = []
@@ -35,6 +38,7 @@ final class ListModel {
 
     func sort(_ state: AppState, _ window: WindowModel) {
         contents = window.listContents(of: state.history, state.recordings)
+        lines = contents.lines
         let results = window.search.results
         let matches = (results?.exact ?? []) + (results?.related ?? [])
         passages = Dictionary(matches.map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
@@ -240,7 +244,7 @@ struct WindowList: View {
         guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }),
               list.contents.order.contains(id)
         else { return false }
-        reader.scrollTo(id)
+        reader.scrollTo(ListLine.ID.item(id))
         list.beginNaming(recording, in: state)
         return true
     }
@@ -257,7 +261,7 @@ struct WindowList: View {
     private func show(_ id: UUID?, _ reader: ScrollViewProxy) {
         guard let id else { return }
         // The rows are there after this turn.
-        Task { @MainActor in reader.scrollTo(id) }
+        Task { @MainActor in reader.scrollTo(ListLine.ID.item(id)) }
     }
 }
 
@@ -318,28 +322,22 @@ private struct ListRows: View {
                 .selectionDisabled()
                 .listRowSeparator(.hidden)
         }
-        ForEach(list.contents.parts) { part in
-            Section {
-                ForEach(part.items) { item in row(item) }
-            } header: {
-                ListHeading(title: part.title)
-            }
-        }
+        ForEach(list.lines) { line in row(line) }
     }
 
     /// Settings and words of the dictionary that the search holds.
     @ViewBuilder
     private var found: some View {
         if !list.finds.isEmpty {
-            Section {
-                ForEach(list.finds) { find in
-                    FindRow(find: find, window: window, list: list)
-                        .selectionDisabled()
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(FindGround(find: find, list: list))
-                }
-            } header: {
-                ListHeading(title: L10n.mac("Settings and dictionary"))
+            ListHeading(title: L10n.mac("Settings and dictionary"))
+                .selectionDisabled()
+                .listRowInsets(ListHeading.room)
+                .listRowSeparator(.hidden)
+            ForEach(list.finds) { find in
+                FindRow(find: find, window: window, list: list)
+                    .selectionDisabled()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(FindGround(find: find, list: list))
             }
         }
     }
@@ -354,17 +352,26 @@ private struct ListRows: View {
         }
     }
 
-    private func row(_ item: LibraryItem) -> some View {
-        ListRow(
-            item: item,
-            passage: list.passages[item.id],
-            saysSeconds: list.contents.saysSeconds.contains(item.id),
+    /// A heading has everything that a row has, so that every line is a view of
+    /// one kind and the table can count them without making them. It just can't
+    /// be chosen.
+    private func row(_ line: ListLine) -> some View {
+        let item = line.item
+        return LineRow(
+            line: line,
+            passage: item.flatMap { list.passages[$0.id] },
+            saysSeconds: item.map { list.contents.saysSeconds.contains($0.id) } ?? false,
             state: state, window: window, player: player, list: list
         )
-        .tag(item.id)
+        .tag(item?.id ?? Self.nothing)
+        .selectionDisabled(item == nil)
+        .listRowInsets(item == nil ? ListHeading.room : nil)
         .listRowSeparator(.hidden)
-        .listRowBackground(RowGround(id: item.id, window: window, list: list))
+        .listRowBackground(LineGround(id: item?.id, window: window, list: list))
     }
+
+    /// What a heading stands for in the choice, where it never comes.
+    private static let nothing = UUID()
 
     private var note: String? {
         let isSearching = !window.search.isBlank
@@ -379,15 +386,53 @@ private struct ListRows: View {
     }
 }
 
+/// A heading or something that was said, in one container for both.
+private struct LineRow: View {
+    let line: ListLine
+    let passage: RecallPassage?
+    let saysSeconds: Bool
+    var state: AppState
+    let window: WindowModel
+    let player: RecordingPlayer
+    let list: ListModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch line {
+            case let .heading(kind):
+                ListHeading(title: kind.title)
+            case let .item(item):
+                ListRow(
+                    item: item, passage: passage, saysSeconds: saysSeconds,
+                    state: state, window: window, player: player, list: list
+                )
+            }
+        }
+    }
+}
+
+private struct LineGround: View {
+    let id: UUID?
+    let window: WindowModel
+    let list: ListModel
+
+    var body: some View {
+        if let id { RowGround(id: id, window: window, list: list) } else { Color.clear }
+    }
+}
+
 private struct ListHeading: View {
+    /// The table gives a row some room of its own above and below. A heading
+    /// brings what it needs.
+    static let room = EdgeInsets()
+
     let title: String
 
     var body: some View {
         Text(title)
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
-            // The table begins a heading two points before its rows.
-            .padding(.leading, ListRow.inset + 2)
+            .padding(.leading, ListRow.inset)
             .padding(.top, 8)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
