@@ -90,7 +90,7 @@ final class FilmPicturesTests: XCTestCase {
     func testForAnAIAppTheWordsComeAtOnceAndThePicturesJoinThem() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
-        let store = MeetingStore(root: AppPaths(root: harness.root).recordings())
+        let store = try MeetingStore(root: AppPaths(root: harness.root).recordings())
         let screen = MeetingRecordingMetadata(
             startedAt: Date(timeIntervalSince1970: 1_756_900_000), duration: 8,
             systemAudio: SystemAudioSummary(wasRequested: false, everDeliveredBuffers: false, everDeliveredAudio: false),
