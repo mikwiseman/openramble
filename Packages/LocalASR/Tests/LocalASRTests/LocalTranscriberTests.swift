@@ -74,6 +74,16 @@ private actor WarmupGateEngine: ASREngineAdapting {
     }
 
     func unload() async {}
+
+    /// Waits until the engine was asked so many times. A busy machine may begin
+    /// a task late, and a dictation that comes before the warm-up does not wait
+    /// for it, so a test that only gave way a few times saw one call too many.
+    func isAsked(_ times: Int) async throws {
+        for _ in 0..<4_000 where callCount < times { try await Task.sleep(for: .milliseconds(5)) }
+        guard callCount >= times else { throw NeverAsked() }
+    }
+
+    private struct NeverAsked: Error {}
 }
 
 
@@ -233,9 +243,7 @@ final class LocalTranscriberTests: XCTestCase {
         try await transcriber.prepare(modelDirectory: directory)
 
         let warmup = Task { try await transcriber.warmUpInference() }
-        for _ in 0..<100 where await engine.callCount == 0 {
-            await Task.yield()
-        }
+        try await engine.isAsked(1)
         let recognition = Task {
             try await transcriber.transcribe(samples: [0.25, -0.25])
         }
@@ -258,9 +266,7 @@ final class LocalTranscriberTests: XCTestCase {
         try await transcriber.prepare(modelDirectory: directory)
 
         let warmup = Task { try await transcriber.warmUpInference() }
-        for _ in 0..<100 where await engine.callCount == 0 {
-            await Task.yield()
-        }
+        try await engine.isAsked(1)
         let recognition = Task {
             try await transcriber.transcribe(samples: [0.25, -0.25])
         }
@@ -285,12 +291,12 @@ final class LocalTranscriberTests: XCTestCase {
         try await transcriber.prepare(modelDirectory: directory)
 
         let oldWarmup = Task { try await transcriber.warmUpInference() }
-        for _ in 0..<100 where await engine.callCount < 1 { await Task.yield() }
+        try await engine.isAsked(1)
 
         await transcriber.unload()
         try await transcriber.prepare(modelDirectory: directory)
         let newWarmup = Task { try await transcriber.warmUpInference() }
-        for _ in 0..<100 where await engine.callCount < 2 { await Task.yield() }
+        try await engine.isAsked(2)
 
         await engine.openCall(1)
         do {
