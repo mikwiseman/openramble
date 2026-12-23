@@ -22,6 +22,11 @@ final class ListModel {
     var hovered: UUID?
     var hoveredFind: ListFind?
 
+    func forgetThePointer() {
+        hovered = nil
+        hoveredFind = nil
+    }
+
     /// The item the list itself opened: it is in sight already.
     @ObservationIgnored var openedHere: UUID?
 
@@ -30,10 +35,14 @@ final class ListModel {
         let results = window.search.results
         let matches = (results?.exact ?? []) + (results?.related ?? [])
         passages = Dictionary(matches.map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
+        // A row that a search took away is not told that the pointer left it,
+        // and it would come back lit.
+        if let hovered, !contents.order.contains(hovered) { self.hovered = nil }
     }
 
     func lookBesideTheList(_ state: AppState, _ window: WindowModel) {
         finds = ListFind.matching(window.search.query, words: state.replacements, snippets: state.snippets)
+        if let hoveredFind, !finds.contains(hoveredFind) { self.hoveredFind = nil }
     }
 
     func beginNaming(_ recording: MeetingRecordingMetadata, in state: AppState) {
@@ -177,6 +186,10 @@ struct WindowList: View {
             }
             .overlay(alignment: .top) { ListStart() }
             .overlay(alignment: .bottom) { ListEnd() }
+            // A row that goes away with the list is not told that the pointer
+            // left it.
+            .onHover { isOver in if !isOver { list.forgetThePointer() } }
+            .onDisappear { list.forgetThePointer() }
             .focused(focus, equals: .list)
             .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
                 // Held down it is still one press, and no letter to search by.

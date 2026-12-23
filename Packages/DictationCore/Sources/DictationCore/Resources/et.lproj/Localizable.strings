@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Lõpetage või tühistage esmalt praegune dikteerimine";
 "Finish the current recording first. Relaunching now would end it." = "Lõpetage esmalt praegune salvestamine. Taaskäivitamine katkestaks selle.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Vabastab kettaruumi. Dikteerimine ei tööta, kuni mudel on uuesti alla laaditud.";
-"Grant" = "Luba";
-"Grant access: %@" = "Luba juurdepääs: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Kõrvaklapid hoiavad Maci heli mikrofonist eemal ja aitavad kahte poolt eristada.";
 "Hears your voice during dictation and recordings you start." = "Kuuleb teie häält dikteerimise ja teie alustatud salvestamise ajal.";
 "Hide camera bubble" = "Peida kaameramull";

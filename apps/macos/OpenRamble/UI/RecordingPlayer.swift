@@ -361,8 +361,11 @@ final class RecordingPlayer: ObservableObject {
     }
 
     private func updateTime() {
-        guard let file, let renderTime = player.lastRenderTime,
-              let time = player.playerTime(forNodeTime: renderTime) else { return }
+        // Until the output has asked for its first sound, the node has a time
+        // without a number in it, and turning that into the player's time
+        // throws an Objective-C exception, which Swift cannot catch.
+        guard let file, let renderTime = player.lastRenderTime, renderTime.isSampleTimeValid,
+              let time = player.playerTime(forNodeTime: renderTime), time.isSampleTimeValid else { return }
         currentTime = min(duration, Double(startFrame) / file.processingFormat.sampleRate
             + Double(time.sampleTime) / time.sampleRate)
     }

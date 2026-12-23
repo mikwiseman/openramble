@@ -440,7 +440,7 @@ private final class WindowStage {
     /// clock never does, and the fields are asked here.
     func settle(for picture: Bool) async throws {
         var turn = 0
-        while turn < (!picture ? 6 : growing.isEmpty ? 10 : 40) {
+        while turn < (!picture ? 6 : !growing.isEmpty ? 40 : hasVoice ? 30 : 10) {
             if isSpoken { world.hearBothSides(loud: turn % 5 == 4 ? 0.02 : 0.32) }
             if picture { NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window) }
             try await Task.sleep(for: .milliseconds(50))
@@ -529,6 +529,12 @@ private final class WindowStage {
 
     /// The fields that grow when their page comes. The line of a row stands.
     private var growing: [FieldLayer] { fields.filter { $0.bounds.height > RowLine.height } }
+
+    /// The line of the player grows too, for a second once its sound is read.
+    private var hasVoice: Bool {
+        guard let content = window.contentView else { return false }
+        return Self.views(in: content).contains { $0 is VoiceReedsView && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 }
+    }
 
     /// The fields of reeds that can be seen.
     private var fields: [FieldLayer] {

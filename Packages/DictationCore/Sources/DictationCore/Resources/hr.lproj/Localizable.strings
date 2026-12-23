@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Najprije završite trenutačni diktat ili odustanite od njega";
 "Finish the current recording first. Relaunching now would end it." = "Najprije završite trenutačno snimanje. Ponovno pokretanje sada bi ga prekinulo.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Oslobađa prostor na disku. Diktat ne radi dok se model ponovno ne preuzme.";
-"Grant" = "Dozvoli";
-"Grant access: %@" = "Dozvoli: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Slušalice sprječavaju da zvuk Maca uđe u mikrofon i pomažu razdvojiti vas i sugovornike.";
 "Hears your voice during dictation and recordings you start." = "Čuje vaš glas tijekom diktiranja i snimanja koja sami pokrenete.";
 "Hide camera bubble" = "Sakrij kružić kamere";

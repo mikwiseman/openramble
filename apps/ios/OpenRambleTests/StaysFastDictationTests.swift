@@ -147,7 +147,7 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(setup.phase, last, "the network stopped here, and the page says so")
         let seconds = Double(began.duration(to: .now).components.seconds) + 1
         let progress = told.filter { if case .downloading = $0 { true } else { false } }
-        XCTAssertLessThan(Double(progress.count), 5 * seconds + 5, "of 900 calls")
+        XCTAssertLessThan(Double(progress.count), 5 * seconds + 5, "of 890 calls")
 
         arrive.finish()
         try await until { setup.isReady }
@@ -802,7 +802,9 @@ private struct Trickle: ModelDownloading {
     func download(
         from url: URL, expectedBytes: Int64, onProgress: @escaping @Sendable (Int64) -> Void
     ) async throws -> URL {
-        for received in 1..<900 {
+        // The store tells only steps of a five hundredth, and the last one here
+        // is larger than that.
+        for received in 1..<890 {
             onProgress(Int64(received))
             if received % 100 == 0 { try await Task.sleep(for: .milliseconds(30)) }
         }

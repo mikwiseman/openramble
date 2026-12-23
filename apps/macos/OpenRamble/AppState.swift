@@ -6612,7 +6612,7 @@ public final class AppState {
             do {
                 try await accessibilityManager.resetAccess()
                 // After reset, the lack of grant is expected: the new process
-                // shows the normal "Grant" button again.
+                // shows the normal "Allow" button again.
                 try await accessibilityManager.relaunchApplication()
             } catch {
                 accessibilityState = .failed(error.localizedDescription)

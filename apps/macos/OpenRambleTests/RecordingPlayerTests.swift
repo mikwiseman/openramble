@@ -148,6 +148,24 @@ final class RecordingPlayerTests: XCTestCase {
         XCTAssertEqual(player.currentTime, 1.5, accuracy: 0.07)
     }
 
+    /// Headphones can take a moment to wake up. Until they ask for sound the
+    /// player has no time to show, and asking for it threw an exception.
+    func testPausingBeforeTheFirstSoundWasAskedFor() async throws {
+        player.load(id: UUID(), url: try recording())
+        player.toggle()
+        XCTAssertTrue(player.isPlaying)
+        // Longer than a tick of its clock.
+        try await Task.sleep(for: .milliseconds(250))
+        player.pause()
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertEqual(player.currentTime, 0)
+
+        player.toggle()
+        _ = try render(seconds: 1)
+        player.pause()
+        XCTAssertEqual(player.currentTime, 1, accuracy: 0.15)
+    }
+
     func testSeekingWhilePlayingAndPlayingAgainAtTheEnd() throws {
         player.load(id: UUID(), url: try recording())
         player.toggle()

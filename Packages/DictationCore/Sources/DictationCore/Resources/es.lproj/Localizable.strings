@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Primero termina o cancela el dictado actual";
 "Finish the current recording first. Relaunching now would end it." = "Primero termina la grabación actual. Si reinicias ahora, se detendrá.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Libera espacio en el disco. El dictado dejará de funcionar hasta que vuelvas a descargar el modelo.";
-"Grant" = "Permitir";
-"Grant access: %@" = "Permitir acceso: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Con auriculares, el sonido del Mac no se cuela en tu micrófono y tu voz se separa mejor de la de los demás.";
 "Hears your voice during dictation and recordings you start." = "Oye tu voz durante el dictado y en las grabaciones que inicies.";
 "Hide camera bubble" = "Ocultar burbuja de cámara";

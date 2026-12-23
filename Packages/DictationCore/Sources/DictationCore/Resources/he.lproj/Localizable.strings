@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "יש לסיים או לבטל קודם את ההכתבה הנוכחית";
 "Finish the current recording first. Relaunching now would end it." = "יש לסיים קודם את ההקלטה הנוכחית. הפעלה מחדש עכשיו תעצור אותה.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "מפנה מקום בדיסק. ההכתבה לא תעבוד עד להורדה חוזרת של המודל.";
-"Grant" = "אישור";
-"Grant access: %@" = "מתן גישה: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "אוזניות מונעות משמע ה-Mac להגיע למיקרופון ועוזרות להפריד בין שני הצדדים.";
 "Hears your voice during dictation and recordings you start." = "שומע את הקול שלך בזמן הכתבה ובהקלטות שהתחלת.";
 "Hide camera bubble" = "הסתרת בועת המצלמה";

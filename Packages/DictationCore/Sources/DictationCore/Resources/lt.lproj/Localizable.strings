@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Pirmiausia baikite arba atšaukite dabartinį diktavimą";
 "Finish the current recording first. Relaunching now would end it." = "Pirmiausia baikite dabartinį įrašymą. Paleidus iš naujo jis nutrūktų.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Atlaisvina vietos diske. Diktavimas neveiks, kol modelis nebus atsisiųstas iš naujo.";
-"Grant" = "Suteikti";
-"Grant access: %@" = "Suteikti prieigą: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Ausinės neleidžia Mac garsui patekti į mikrofoną ir padeda atskirti jūsų ir pašnekovų balsus.";
 "Hears your voice during dictation and recordings you start." = "Girdi jūsų balsą diktuojant ir jūsų pradėtų įrašų metu.";
 "Hide camera bubble" = "Slėpti kameros langelį";

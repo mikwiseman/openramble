@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Előbb fejezze be vagy szakítsa meg az aktuális diktálást";
 "Finish the current recording first. Relaunching now would end it." = "Előbb fejezze be az aktuális felvételt. Az újraindítás most leállítaná.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Helyet szabadít fel a lemezen. A diktálás nem működik, amíg újra le nem tölti a modellt.";
-"Grant" = "Engedélyezés";
-"Grant access: %@" = "Hozzáférés engedélyezése: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "A fejhallgató megakadályozza, hogy a Mac hangja a mikrofonba jusson, és segít szétválasztani a két felet.";
 "Hears your voice during dictation and recordings you start." = "Hallja a hangját diktáláskor és az Ön által indított felvételek alatt.";
 "Hide camera bubble" = "Kamerabuborék elrejtése";

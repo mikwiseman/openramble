@@ -27,8 +27,9 @@ struct RowLine: View {
         ZStack(alignment: .leading) {
             Color.clear
             if let wind {
-                LineView(wind: wind, height: Self.height, gap: Self.gap, grows: item.isJustMade)
-                    .transition(.opacity)
+                LineView(
+                    wind: wind, height: Self.height, gap: Self.gap, grows: item.isJustMade, fadesIn: measured != nil
+                )
             }
         }
         .frame(maxWidth: Self.room(for: item.seconds ?? 0) + LineView.reach(Self.height))
@@ -39,7 +40,7 @@ struct RowLine: View {
             guard let voice = item.voice(in: state), let found = await VoiceWinds.shared.wind(of: voice),
                   !Task.isCancelled, found != wind
             else { return }
-            withAnimation(item.isJustMade ? nil : .easeOut(duration: 0.2)) { measured = found }
+            measured = found
         }
     }
 }

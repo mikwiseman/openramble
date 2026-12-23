@@ -20,6 +20,9 @@ struct LineView: View {
     var thickness = ReedLine.thickness
     /// Grows from its first reed to its last, once.
     var grows = false
+    /// Fades in, where its row was on the screen before it. One that grows does
+    /// not.
+    var fadesIn = false
     /// Its sound goes on now, so the place that is heard moves.
     var isPlaying = false
     /// How much of the sound has been heard, 0 to 1, and `nil` while none of it
@@ -55,7 +58,7 @@ struct LineView: View {
     }
 
     var body: some View {
-        FieldSurface(ink: Bauspiel.Palette.ink) {
+        FieldSurface(ink: Bauspiel.Palette.ink, fadesIn: fadesIn && !grows) {
             isPlaying || grows && !still && !growth.isDone ? 60 : 0
         } picture: { width, height, time in
             // A row too narrow for a line has nothing that could grow.
@@ -124,7 +127,7 @@ struct LineSignature: View {
         let wind = measured ?? LineShelf.shared.known(id)
         ZStack(alignment: .leading) {
             Color.clear
-            if let wind { LineView(wind: wind, height: height, grows: isNew).transition(.opacity) }
+            if let wind { LineView(wind: wind, height: height, grows: isNew, fadesIn: measured != nil) }
         }
         .frame(height: height)
         .allowsHitTesting(false)
@@ -132,7 +135,7 @@ struct LineSignature: View {
         .task(id: file) {
             let found = await LineShelf.shared.wind(of: id, in: file)
             guard !Task.isCancelled, found != wind else { return }
-            withAnimation(isNew ? nil : .easeOut(duration: 0.2)) { measured = found }
+            measured = found
         }
     }
 }
