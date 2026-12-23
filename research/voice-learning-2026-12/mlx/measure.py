@@ -15,6 +15,7 @@ from pathlib import Path
 import mlx.core as mx
 
 import teach
+from loss import chance
 from model import Model
 
 
@@ -102,7 +103,7 @@ def crowd(pupil, p, clips):
             wrote = bool(pupil.model.write(enc))
             silent += not c.empty and not wrote
         if c.empty:
-            cost, frames, speak = cost + pupil.words(enc)[1], frames + len(enc), speak + wrote
+            cost, frames, speak = cost - chance(pupil.model, enc, pupil.nothing, []), frames + len(enc), speak + wrote
     out = "public clips moved by " + " and ".join(f"{far[k] / size[k]:.4f} (lock {k})" for k in sorted(far))
     if frames:
         out += (f"; words where only strangers speak: cost {cost / frames:.4f} a frame, in {speak} of {sum(c.empty for c in clips)} clips; "

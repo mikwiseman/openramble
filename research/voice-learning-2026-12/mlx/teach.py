@@ -84,8 +84,10 @@ class Pupil:
         return xs
 
     def lessons(self, rows, folder):
-        """[(row, ids)] in the form batches() takes; the row also holds what the model needs. A text it cannot write teaches nothing."""
+        """[(row, ids)] in the form batches() takes; the row also holds what the model needs. A text it cannot write teaches nothing, nor does a clip that is too long."""
         rows = [(r, i) for r in rows if (i := self.model.ids(r["text"])) and r["duration"] <= 30]
+        if not rows:
+            raise SystemExit("no lesson can be used")
         for (r, ids), x in zip(rows, self.ready([sound(folder / r["audio"]) for r, _ in rows])):
             r["x"], r["past"], r["near"] = x, self.model.past(ids), None
             mx.eval(r["past"])
@@ -124,7 +126,7 @@ class Pupil:
         return g
 
     def words(self, enc):
-        """What it costs that words can be written at all: a number with the gradient, and the cost itself, minus the log chance of writing nothing."""
+        """What it costs that words can be written at all: the loss of the empty text, as a number with its gradient and as it is."""
         return tdt(self.model, enc, self.nothing, [])[:2]
 
 
@@ -188,7 +190,7 @@ def training(pupil, lessons, public, seed, tell=print):
                 g, loss, size = add(g, slope, 1 / pieces), loss + one, size + len(ids)
             held = next(deck, [])
             whole, silent = sum(float((c.was.astype(mx.float32) ** 2).sum()) for c in held), sum(len(c.x) for c in held if c.empty)
-            for c in held:      # words are paid for by the frame, as in our training code
+            for c in held:      # words are paid for by the frame of the silent clips, as in our training code (row_normalized_empty_label_loss)
                 g = add(g, pupil.moved(p, c, QUIET / silent * whole / HOLD if c.empty else 0), HOLD / whole)
             p = step(p, g)
         tell(f"training {seed}, pass {turn + 1}: {loss / size:.4f} a piece of text")
@@ -241,19 +243,22 @@ def main():
         a.add_argument(name, type=Path)
     a.add_argument("--blocks", type=int, default=4)
     a.add_argument("--public", type=Path)
+    a.add_argument("--exact", action="store_true", help="float32 also on a graphics processor, to see what half floats change")
     a = a.parse_args()
     began = time.time()
-    pupil = Pupil(Model(a.model, device()), a.blocks)
-    lessons = pupil.lessons([json.loads(x) for x in a.lessons.read_text(encoding="utf-8").splitlines()], a.wavs)
-    if not lessons:
-        raise SystemExit("no lesson can be used")
+    files = sorted(a.public.glob("*.wav")) if a.public else []
+    if a.public and not files:
+        raise SystemExit("no WAV files in the folder of public clips; without them a lesson can break Voice Lock")
+    pupil = Pupil(Model(a.model, mx.float32 if a.exact else device()), a.blocks)
+    rows = [json.loads(x) for x in a.lessons.read_text(encoding="utf-8").splitlines()]
+    lessons = pupil.lessons(rows, a.wavs)
     seconds, paths = sum(r["duration"] for r, _ in lessons), []
-    for f in random.Random(0).sample(files := sorted(a.public.glob("*.wav")) if a.public else [], len(files)):
+    for f in random.Random(0).sample(files, len(files)):
         paths.append(f)
         if sum(p.stat().st_size for p in paths) / 32000 >= seconds:       # as much as there are lessons
             break
     public = pupil.public(paths) if paths else []
-    print(f"{len(lessons)} lessons, {seconds / 60:.1f} min; {len(public)} public clips, {sum(c.who is not None for c in public)} with the lock on; "
+    print(f"{len(lessons)} lessons of {len(rows)}, {seconds / 60:.1f} min; {len(public)} public clips, {sum(c.who is not None for c in public)} with the lock on; "
           f"ready after {time.time() - began:.0f} s")
     os.umask(0o077)         # what is learned from a voice is for its owner's eyes only
     a.out.mkdir(parents=True, exist_ok=True)
