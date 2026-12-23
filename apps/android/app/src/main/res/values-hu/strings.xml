@@ -297,6 +297,7 @@
     <string name="stats_days">Egymást követő napok</string>
     <string name="stats_note">Csak számok, a saját eszközein.</string>
     <string name="stats_typing">A megtakarított idő percenként %1$s szó begépeléséhez képest.</string>
+    <string name="stats_picture">Az éve egy képen</string>
     <string name="action_save">Mentés</string>
     <string name="state_paused">Szüneteltetve</string>
     <string name="voice_note_title">Hangjegyzet</string>

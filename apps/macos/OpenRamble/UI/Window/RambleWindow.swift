@@ -80,6 +80,7 @@ struct RambleWindow: View {
         case .settings: SettingsPage(state: state, window: window)
         case .recordScreen: ScreenPage(state: state, window: window)
         case .teachVoice: VoicePage(state: state, window: window)
+        case .year: SpokenYearPage(state: state, window: window)
         case .welcome: WelcomePage(state: state, window: window)
         case let .said(ids): said(ids)
         }

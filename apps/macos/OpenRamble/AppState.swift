@@ -595,7 +595,7 @@ public final class AppState {
     ///
     /// Readiness arrives from more places than the two that used to start a
     /// warm-up: a finished install, yes, but also a plain look at the disk —
-    /// the Settings window refreshes on open, and a run that begins before the
+    /// the Settings page refreshes on open, and a run that begins before the
     /// download re-reads the result afterwards. Readiness discovered that way
     /// used to start nothing, and the app sat on a ready model with a cold
     /// engine that had never once been loaded, which is the one cold engine a
@@ -694,9 +694,8 @@ public final class AppState {
     public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
     public private(set) var activeModelName = ""
     public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
-    public private(set) var isUsingPreviousModel = false
     public private(set) var isVoiceUpgradeOfferPresented = false { didSet { ask(upgradeRequest) } }
-    var requestedSettingsPane: SettingsView.Pane? { didSet { ask(settingsRequest) } }
+    var requestedPlace: WindowRequest? { didSet { ask(requestedPlace) } }
     public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest? { didSet { ask(welcomeRequest) } }
     /// Recording currently being diarized on-device, if any.
     public private(set) var diarizingRecordingID: UUID?
@@ -707,7 +706,7 @@ public final class AppState {
     public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
-    /// Active Voice Lock teaching UI state (used in Settings and First Run).
+    /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
     public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
@@ -758,10 +757,8 @@ public final class AppState {
     /// Whether the person has taught Ramble their voice.
     var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
-    var showsHistoryVoiceTeaching = false
-
     /// Only promise speaker filtering when the voice is known.
-    /// Otherwise the caller presents teaching in its own window.
+    /// Otherwise the caller opens the page that teaches it.
     func writeOnlyMe(_ onlyMe: Bool) -> Bool {
         if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
@@ -841,8 +838,6 @@ public final class AppState {
     public private(set) var recordingRecoveryStorageFaulted = false
     /// Whether recording occurs without holding down a key is shown in the menu.
     public private(set) var isHandsFreeActive = false
-    /// Only a successful insertion is considered a passed test in onboarding.
-    public private(set) var successfulDictationCount = 0
 
     /// The last successful dictation is only in the process memory. There is a window from it
     /// edits are taught by the dictionary; The text never gets to disk.
@@ -934,7 +929,7 @@ public final class AppState {
     /// What the importer is doing: files being read in, the recording being
     /// transcribed and how far, and the ones waiting behind it.
     private(set) var importActivity = RecordingImporter.Activity()
-    /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
+    /// Files opened from Finder ("Open With") waiting for the window to receive them.
     private(set) var pendingOpenedFiles: [URL] = []
     /// What a command asked of the window and the window has not done yet.
     var historyRequest: HistoryRequest?
@@ -3349,7 +3344,6 @@ public final class AppState {
     private func recordSuccessfulDictation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        successfulDictationCount += 1
         recoveredText = nil
     }
 
@@ -3648,7 +3642,8 @@ public final class AppState {
             }
             do {
                 let inserter = inserter
-                try await withTranscriptionDeadline(recoveryInsertionDeadline) {
+                let deadline = recoveryInsertionDeadline + inserter.extraTime(for: text, into: target)
+                try await withTranscriptionDeadline(deadline) {
                     try await inserter.insert(text, into: target)
                 }
                 landed = true
@@ -3658,7 +3653,6 @@ public final class AppState {
                     // provenance slot is cleared too: it still holds the
                     // PREVIOUS dictation, and correction learning may not act
                     // on it once these words have landed over it.
-                    self.successfulDictationCount += 1
                     // It is no longer the last take, and it is still a take
                     // the menu offers.
                     self.rememberAsEarlierTake(self.lastDictation)
@@ -4056,13 +4050,15 @@ public final class AppState {
     /// Test-only idle-unload countdown override (see AppEnvironment).
     private let idleUnloadDelayOverride: Duration?
 
-    /// The onboarding window owns this flag; the engine only reads it, to know
+    /// The Welcome page owns this flag; the engine only reads it, to know
     /// whether the person has finished setting the app up.
     private var hasCompletedOnboarding: Bool {
         defaults.bool(forKey: Self.onboardingCompletedKey)
     }
 
     nonisolated static let onboardingCompletedKey = "onboardingCompleted"
+    /// How far the first run had come, saved by earlier versions. Welcome is one
+    /// page and removes it.
     nonisolated static let onboardingSavedStepKey = "onboardingSavedStep"
 
     /// Does the app currently want a ready engine?
@@ -4794,17 +4790,6 @@ public final class AppState {
         openSystemAudioSettingsPane()
     }
 
-    /// A grant made in System Settings reaches a process only when it starts.
-    public func relaunchForSystemAudio() {
-        Task {
-            do {
-                try await accessibilityManager.relaunchApplication()
-            } catch {
-                notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t relaunch Ramble: %@", String(describing: error.localizedDescription)), reason: .relaunch))
-            }
-        }
-    }
-
     /// The Settings row's one action, by what it found.
     public func performSystemAudioAction() {
         switch systemAudioPermission {
@@ -5219,7 +5204,7 @@ public final class AppState {
     }
 
     /// Files opened from Finder, AirDrop, or another app. A dictionary file
-    /// merges directly into the dictionary; audio and video files wait until the Library window takes them.
+    /// merges directly into the dictionary; audio and video files wait until the window takes them.
     func receiveOpenedFiles(_ files: [URL]) {
         var seen = Set(pendingOpenedFiles.map(\.standardizedFileURL))
         for url in files {
@@ -5359,11 +5344,6 @@ public final class AppState {
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't rename the recording."), reason: .fileOperation))
         }
-    }
-
-    /// To the Trash — the person's own, where it can come back from.
-    public func trashRecording(_ id: UUID) {
-        trashRecordings([id])
     }
 
     /// Move a selection as one library operation. Reloading once matters: a
@@ -6318,7 +6298,7 @@ public final class AppState {
         if accessibility {
             // The person turned it on in the System Settings window we opened.
             // Bring ours back, as the microphone grant does: they should not
-            // have to find the setup window behind System Settings.
+            // have to find Ramble behind System Settings.
             if !previousAccessibility, accessibilityState == .waitingForSettings {
                 activateApplication()
             }
@@ -6337,7 +6317,7 @@ public final class AppState {
 
         if !didCompleteInitialPermissionRefresh {
             didCompleteInitialPermissionRefresh = true
-            // First launch already presents the setup window. A status-bar HUD on
+            // First launch already shows Welcome. A status-bar HUD on
             // top of it duplicates the same work and competes for attention.
             if defaults.bool(forKey: "onboardingCompleted"), !accessibility || !microphone {
                 let missingAccess: String
@@ -6577,7 +6557,6 @@ public final class AppState {
                 modelSwitchPending = true
                 let servingPrevious = activeModel.current == previousEngineDirectory
                 activeModelName = servingPrevious ? previousModelName : currentModelName
-                isUsingPreviousModel = servingPrevious
                 upgradeState = lineup.recognizer == .current ? nil : combinedUpgradeState(current: current, speaker: diarizationModelState)
                 return servingPrevious ? previous : current
             }
@@ -6591,17 +6570,14 @@ public final class AppState {
         switch lineup.recognizer {
         case .previous:
             activeModelName = previousModelName
-            isUsingPreviousModel = true
             upgradeState = combinedUpgradeState(current: current, speaker: diarizationModelState)
             return previous
         case .current:
             activeModelName = currentModelName
-            isUsingPreviousModel = false
             upgradeState = nil
             return current
         case .none:
             activeModelName = ""
-            isUsingPreviousModel = false
             upgradeState = nil
             if lineup.removesPrevious { removePreviousModel() }
             return current
@@ -6681,7 +6657,7 @@ public final class AppState {
     }
 
     func openSetupSettings() {
-        requestedSettingsPane = (!microphoneGranted || !accessibilityGranted) ? .privacy : .about
+        requestedPlace = .setup(microphoneGranted: microphoneGranted, accessibilityGranted: accessibilityGranted)
     }
 
     public func startOnboardingReplay() {
@@ -6689,12 +6665,7 @@ public final class AppState {
     }
 
     func openOnboardingSetup() {
-        let saved = defaults.object(forKey: Self.onboardingSavedStepKey) as? Int
-        onboardingLaunchRequest = .setup(
-            savedRawValue: saved,
-            microphoneGranted: microphoneGranted,
-            accessibilityGranted: accessibilityGranted
-        )
+        onboardingLaunchRequest = .setup()
     }
 
     func consumeOnboardingLaunchRequest() {
@@ -6880,7 +6851,6 @@ public final class AppState {
                 }
                 modelState = finalMain
                 activeModelName = finalMain.isReady ? currentModelName : ""
-                isUsingPreviousModel = false
                 diarizationModelState = latestSpeaker
                 publishRemainingDownload(main: finalMain, speaker: latestSpeaker)
                 if transcriber == nil {
@@ -7059,18 +7029,6 @@ public final class AppState {
     public func cancelDiarizationModelInstall() {
         guard isDiarizationStoreBusy else { return }
         Task { await diarizationStore?.cancelInstall() }
-    }
-
-    public func deleteDiarizationModel() {
-        guard let diarizationStore, !isDiarizationStoreBusy else { return }
-        isDiarizationStoreBusy = true
-        diarizationModelState = .deleting
-        Task {
-            await speakerDiarizer.unload()
-            await diarizationStore.delete()
-            isDiarizationStoreBusy = false
-            await refreshDiarizationModel()
-        }
     }
 
     /// Runs on-device CoreML speaker diarization on a finished recording and
@@ -8167,40 +8125,6 @@ public final class AppState {
             )
         }
         return proposals.count
-    }
-
-    public func learnCorrections(editedText: String) -> Int {
-        guard let lastDictation else { return 0 }
-        let proposals = CorrectionLearning.propose(
-            original: lastDictation.insertedText,
-            edited: editedText,
-            existing: replacements,
-            protecting: lastDictation.provenance.spans
-        )
-        for proposal in proposals {
-            addReplacement(spoken: proposal.spoken, written: proposal.written)
-        }
-        if !proposals.isEmpty {
-            notify(
-                DictationNotice(
-                    kind: .info,
-                    message: proposals.count == 1
-                        ? L10n.tr("Learned 1 replacement for future dictations.")
-                        : L10n.tr("Learned %@ replacements for future dictations.", String(describing: proposals.count))
-                )
-            )
-        }
-        return proposals.count
-    }
-
-    /// The edit did not provide a single replacement - say it directly, and not close the window silently.
-    public func notifyNothingLearned() {
-        notify(
-            DictationNotice(
-                kind: .info,
-                message: L10n.tr("No new terms to learn. Only term-like corrections become replacements.")
-            )
-        )
     }
 
     public func addReplacement(spoken: String, written: String) {

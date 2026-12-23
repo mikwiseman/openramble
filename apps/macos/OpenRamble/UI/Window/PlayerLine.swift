@@ -142,6 +142,7 @@ private struct VoiceLine: View {
 
     var body: some View {
         GeometryReader { space in
+            let wind = wind ?? VoiceWinds.shared.known(voice.id, across: voice.fills)
             let parts = wind?.count ?? voice.parts
             let measure = LineMeasure(parts: parts, room: space.size.width - LineMeasure.tail, fills: voice.fills)
             VoiceHandle(player: player, length: length, width: measure.width)
@@ -413,58 +414,53 @@ final class VoiceReedsView: NSView {
 
 // MARK: - How loud it was
 
-/// How loud each part of a sound was, as `ReedLine` takes it. The foot of a
-/// page asks here and nowhere else.
+/// How loud each part of a sound was, as `ReedLine` takes it. The rows of the
+/// list and the foot of a page ask here and nowhere else.
 @MainActor
 final class VoiceWinds {
     static let shared = VoiceWinds()
     /// A few hundred bytes each, and this many are what a person goes back to.
-    private static let kept = 64
+    private static let most = 512
 
-    private var known: [SaidVoice: [UInt8]] = [:]
-    private var order: [SaidVoice] = []
+    private struct Line: Hashable {
+        let id: UUID
+        let isAcross: Bool
+    }
+
+    private var known: [Line: (voice: SaidVoice, wind: [UInt8])] = [:]
+    private var order: [Line] = []
+
+    /// The line it had when it was last on the screen.
+    func known(_ id: UUID, across: Bool = false) -> [UInt8]? {
+        known[Line(id: id, isAcross: across)]?.wind ?? LineShelf.shared.known(id)
+    }
 
     /// `nil` only when the task that asks was cancelled. A sound that cannot be
     /// measured is a line of stubs, on which its places can still be found.
     func wind(of voice: SaidVoice) async -> [UInt8]? {
-        if let wind = known[voice] { return wind }
-        let work = Task.detached(priority: .userInitiated) { Self.measure(voice) }
-        let found = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-        guard !Task.isCancelled else { return nil }
-        let wind = found ?? [UInt8](repeating: 255, count: voice.parts)
-        if known.updateValue(wind, forKey: voice) == nil { order.append(voice) }
-        if order.count > Self.kept { known[order.removeFirst()] = nil }
-        return wind
+        let line = Line(id: voice.id, isAcross: voice.fills)
+        if let known = known[line], known.voice == voice { return known.wind }
+        var found: [UInt8]?
+        if let peaks = voice.peaks {
+            let parts = voice.parts
+            found = await Task.detached(priority: .userInitiated) { Self.wind(written: peaks, parts: parts) }.value
+            if let found {
+                if known.updateValue((voice, found), forKey: line) == nil { order.append(line) }
+                if order.count > Self.most { known[order.removeFirst()] = nil }
+            }
+        }
+        // The shelf keeps what it measures, and sees when a file has changed.
+        if found == nil, let sound = voice.sound {
+            found = await LineShelf.shared.wind(of: voice.id, in: sound)
+        }
+        return Task.isCancelled ? nil : found ?? [UInt8](repeating: 255, count: voice.parts)
     }
 
-    private nonisolated static func measure(_ voice: SaidVoice) -> [UInt8]? {
-        if let peaks = voice.peaks, let written = try? PeakFile.read(url: peaks) {
-            let wind = PeakWind.wind(of: written.channels, parts: voice.parts)
-            // A recording of a few seconds has too few peaks for a line.
-            if wind.count >= ReedLine.short * 2 { return wind }
-        }
-        guard let sound = voice.sound else { return nil }
-        return ReedLine.wind(of: sound) ?? decoded(sound, reeds: voice.fills ? LineMeasure.across : nil)
-    }
-
-    /// A sound that is kept in fewer bytes than a WAV. Read a second at a time,
-    /// so an hour of it is never in memory.
-    private nonisolated static func decoded(_ sound: URL, reeds: Int?) -> [UInt8]? {
-        guard let file = try? AVAudioFile(forReading: sound, commonFormat: .pcmFormatInt16, interleaved: true),
-              file.length > 0
-        else { return nil }
-        let format = file.processingFormat
-        let channels = Int(format.channelCount)
-        guard let block = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(format.sampleRate)) else { return nil }
-        var meter = WindMeter(
-            frames: Int(file.length), channels: channels,
-            reeds: reeds ?? ReedLine.reeds(in: Double(file.length) / format.sampleRate)
-        )
-        while file.framePosition < file.length {
-            guard !Task.isCancelled else { return nil }
-            guard (try? file.read(into: block)) != nil, block.frameLength > 0, let samples = block.int16ChannelData else { break }
-            meter.hear(UnsafeBufferPointer(start: samples[0], count: Int(block.frameLength) * channels))
-        }
-        return meter.wind
+    /// From the peaks that were written while it was recorded.
+    private nonisolated static func wind(written peaks: URL, parts: Int) -> [UInt8]? {
+        guard let peaks = try? PeakFile.read(url: peaks) else { return nil }
+        let wind = PeakWind.wind(of: peaks.channels, parts: parts)
+        // A recording of a few seconds has too few peaks for a line.
+        return wind.count >= ReedLine.short * 2 ? wind : nil
     }
 }

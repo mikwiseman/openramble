@@ -1152,7 +1152,7 @@ def tool_listen(args: dict[str, Any]) -> dict[str, Any]:
     cli = _find_openramble_cli()
     if not cli:
         raise RuntimeError(
-            "OpenRamble CLI not found. Install it from Settings → Integrations."
+            "OpenRamble CLI not found. Install it from Settings → Ramble."
         )
     raw_timeout = args.get("timeout_seconds", 120)
     timeout_seconds = max(1, min(int(round(float(raw_timeout))), 600))

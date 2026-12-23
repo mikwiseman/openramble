@@ -9,44 +9,315 @@
 "not your microphone" = "bez vašeg mikrofona";
 "nothing arriving" = "zvuk ne stiže";
 "Pasted" = "Zalijepljeno";
-"Press Escape to cancel" = "Pritisnite Escape za odustajanje";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Preuzmi · %@ MB";
 "Retry · %@ MB" = "Pokušaj ponovno · %@ MB";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "Filtriraj riječi ili varijante…";
-"No matching words" = "Nema odgovarajućih riječi";
-"Clear filter" = "Očisti filtar";
 "The file is copied into your history. Nothing leaves this Mac." = "Datoteka se kopira u Povijest. Ništa ne napušta ovaj Mac.";
 "Couldn't add “%@” to history." = "Nije moguće dodati „%@” u Povijest.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Vaši su diktati u Povijesti, uz vaše snimke. Zakvačeni ostaju bez obzira na ograničenje.";
-"History, audio files, and Spotlight" = "Povijest, zvučne datoteke i Spotlight";
 "The active app changed." = "Aktivna se aplikacija promijenila.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Postavite prečac u odjeljku %@.";
 "Audio unavailable" = "Zvuk nije dostupan";
-"Try another search or filter." = "Pokušajte s drugim pojmom za pretraživanje ili filtrom.";
-"Allow “%@” to access your microphone?" = "Dozvoliti “%@“ pristup vašem mikrofonu?";
-"Allow" = "Dozvoli";
-"Don’t Allow" = "Nemoj dozvoliti";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Mali model za govornike, preuzet s govornim modelom, razlikuje glasove na ovom Macu.";
 "Download again · %@ MB" = "Preuzmi ponovno · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Izdvaja vaš glas. Isključite kad govorite s drugima.";
-"Runs on this Mac. No connection needed." = "Radi na ovom Macu. Veza nije potrebna.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "U prozoru Povijest držite crveni gumb za snimanje. Pustite za pauzu, kliknite za kraj.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Ako kursor nije u polju za tekst, Ramble kopira diktat ravno u međuspremnik ovog Maca i prikazuje diskretan pregled. Samo kliknite u bilo koje polje i pritisnite ⌘V ili ga kasnije pronađite u Povijesti.";
 "Learning your voice: %@ of %@ seconds." = "Učenje vašeg glasa: %@ od %@ sekundi.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otvorite Povijest da biste prečacem %@ pretražili sve diktate i snimke, klikom na riječ skočili na taj trenutak u snimci, zakvačili diktate koje želite ili ispustili datoteke M4A, MP3, WAV, MP4 i MOV za transkripciju bez interneta. Lokalno pretraživanje u Spotlightu po želji možete uključiti u Postavkama.";
-"Screen recording, History, and file imports" = "Snimanje zaslona, Povijest i importiranje datoteka";
-"Search History" = "Pretraži Povijest";
-"Text and audio stay on this Mac." = "Tekst i zvuk ostaju na ovom Macu.";
 "Think out loud in a loud room." = "Razmišljajte naglas u bučnoj prostoriji.";
 "Only me" = "Samo ja";
 "Everyone here" = "Svi ovdje";
 "Appearance" = "Izgled";
-"System" = "Sustav";
 "Light" = "Svijetlo";
 "Dark" = "Tamno";
+
+/* OpenRambleApp */
+"Open Ramble" = "Otvori Ramble";
+"Record the screen…" = "Snimi zaslon…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Skica je opet u Rambleu.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka s vašim diktatima bila je oštećena. Ramble je vratio što je mogao. Diktati bez teksta mogu se ponovno prepoznati.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vaš se glas nije čuo. Snimka će nestati kad zatvorite Ramble.";
+"This dictation couldn’t be saved." = "Ovaj diktat nije moguće spremiti.";
+"Saved in Ramble." = "Spremljeno u Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Rambleu prvo treba govorni model. Naći ćete ga u Postavkama.";
+
+/* MenuContent */
+"Only my voice" = "Samo moj glas";
+"Mark this moment" = "Označi ovaj trenutak";
+"Quit" = "Zatvori Ramble";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Snimi sa zvukom ovog Maca";
+"Search" = "Pretraži";
+"Home" = "Početna";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Čuva riječi u međuspremniku i u Rambleu";
+"Keeps the words in Ramble" = "Čuva riječi u Rambleu";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Spremno · Samo vaš glas · Držite %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Diktat treba dozvolu za Pristupačnost. Otvorite Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Govorni model još nije preuzet. Otvorite Ramble.";
+"The speech model needs repair. Open Ramble." = "Govorni model treba popraviti. Otvorite Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Spremljeno u Ramble. %@ ga lijepi.";
+
+/* ListIndex */
+"No recordings yet" = "Još nema snimaka";
+
+/* SettingsShortcuts */
+"Both" = "Oboje";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up na daljinskom pokreće diktat bez držanja. Za kraj ga pritisnite ponovno.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble zapisuje ono što kažete. Sve se događa na ovom Macu.";
+"Hear you" = "Da vas čuje";
+"Type for you" = "Da tipka umjesto vas";
+"Know the words" = "Da zna riječi";
+
+/* HomePage */
+"Press %@ when you are done. Escape throws it away." = "Kad završite, pritisnite %@. Escape sve odbacuje.";
+"Let go when you are done. Escape throws it away." = "Kad završite, pustite tipku. Escape sve odbacuje.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Riječi stižu na mjesto kursora, u svakoj aplikaciji. Pritisnite dvaput za govor bez držanja.";
+
+/* WindowSidebar */
+"Clear search" = "Očisti pretragu";
+
+/* SettingsPage */
+"Only with your hands free" = "Samo u načinu bez držanja";
+"Sound in a browser keeps playing" = "Zvuk u pregledniku i dalje svira";
+"Even if you look at another window" = "Čak i ako gledate drugi prozor";
+"Nothing is recorded until you press Record" = "Ništa se ne snima dok ne pritisnete „Snimi”";
+"Only on this Mac" = "Samo na ovom Macu";
+"Never your words" = "Bez vaših riječi";
+
+/* RecordingTalk */
+"Play from %@" = "Reproduciraj od %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Idi na trenutak %@";
+"Remove this moment" = "Ukloni ovaj trenutak";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Obrisati starije diktate?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Svi diktati i njihov zvuk uklanjaju se s ovog Maca, čak i zakvačeni. Novi se neće čuvati.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktati stariji od %@ i njihov zvuk uklanjaju se s ovog Maca. Zakvačeni ostaju.";
+"On this Mac" = "Na ovom Macu";
+"Nothing yet" = "Još ništa";
+"Something is missing" = "Nešto nedostaje";
+"macOS asks about its sound when you record for the first time" = "macOS će za svoj zvuk pitati pri prvom snimanju";
+"Add a device nearby…" = "Dodaj uređaj u blizini…";
+"Show my devices…" = "Prikaži moje uređaje…";
+"Remove %@" = "Ukloni %@";
+"The same dictionary and numbers, without the internet" = "Isti rječnik i iste brojke, bez interneta";
+
+/* RecordingParts */
+"Telling the voices apart" = "Razlikovanje glasova";
+"Decided" = "Dogovoreno";
+"To do" = "Treba učiniti";
+"Make a summary" = "Izradi sažetak";
+"Nobody spoke at this moment." = "U ovom trenutku nitko nije govorio.";
+
+/* DictionaryPage */
+"Find a word" = "Pronađi riječ";
+"Bring in words from a file…" = "Dodaj riječi iz datoteke…";
+"Save the words to a file…" = "Spremi riječi u datoteku…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Naučite Ramble neko ime ili kratku frazu za dugačak tekst: recite „moj e-mail” i napisat će vašu adresu.";
+"Undo" = "Poništi";
+"Removed “%@”." = "Uklonjeno: „%@”.";
+"Ramble writes" = "Ramble piše";
+"Write what you say and what Ramble should write for it." = "Upišite što kažete i što Ramble treba napisati.";
+"What should Ramble write for it?" = "Što Ramble treba napisati?";
+"What do you say for it?" = "Što kažete da se to napiše?";
+"Ramble will listen for this word and spell it this way." = "Ramble će osluškivati ovu riječ i pisati je ovako.";
+"This is already in the dictionary." = "To je već u rječniku.";
+"Ramble writes “%@” for it now. Add changes that." = "Ramble sada piše „%@”. Gumb „Dodaj” to mijenja.";
+"Takes back what you just said" = "Briše ono što ste upravo rekli";
+"Goes on in the next line" = "Nastavlja u novom retku";
+"Starts a paragraph" = "Započinje novi odlomak";
+"Starts a point of a list" = "Započinje stavku popisa";
+"Presses Return, where you allow it" = "Pritišće Return, ondje gdje dopustite";
+"Learn the words I fix by hand" = "Zapamti riječi koje ispravim ručno";
+"Read the field I dictate into, to spell its names right" = "Čitaj polje u koje diktiram, da imena budu točno napisana";
+
+/* RambleWindow */
+"Show or hide the list" = "Prikaži ili sakrij popis";
+
+/* SettingsRamble */
+"Like the Mac" = "Kao na Macu";
+"Connect your AI apps?" = "Povezati vaše AI aplikacije?";
+"Turn off publishing after every recording" = "Isključi objavljivanje nakon svake snimke";
+"Copy a prompt that fills my dictionary" = "Kopiraj upit koji popunjava moj rječnik";
+"Every finished recording is published by itself" = "Svaka dovršena snimka objavljuje se sama";
+"Installed" = "Instalirano";
+"How to use it…" = "Kako se koristi…";
+"Remove…" = "Ukloni…";
+"Remove the command line tool?" = "Ukloniti alat za naredbeni redak?";
+"Terminals and AI apps that call openramble will not find it any more." = "Terminali i AI aplikacije koje pozivaju openramble više ga neće pronaći.";
+"25 languages" = "25 jezika";
+"Newer speech model" = "Noviji govorni model";
+"Remove Hebrew…" = "Ukloni hebrejski…";
+"Ready" = "Spremno";
+"You choose when to install" = "Vi odlučujete kada instalirati";
+"Never your words. It goes nowhere until you send it" = "Bez vaših riječi. Ne ide nikamo dok ga ne pošaljete";
+"Save a report" = "Spremi izvješće";
+"Show me" = "Pokaži mi";
+"Credits" = "Zasluge";
+"Models and libraries…" = "Modeli i biblioteke…";
+"All licences…" = "Sve licence…";
+"Source code on GitHub" = "Izvorni kod na GitHubu";
+"The typeface is Onest, under the SIL Open Font License." = "Font je Onest, pod licencom SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "ovaj zaslon";
+"my voice" = "s mojim glasom";
+"no voice" = "bez glasa";
+"the Mac’s sound" = "sa zvukom Maca";
+"no sound" = "bez zvuka";
+"my camera" = "s mojom kamerom";
+"no camera" = "bez kamere";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Dotad diktati čekaju na popisu.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Snimi %@ %@, %@ i %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Vaše su riječi skrivene";
+
+/* ShapeTabs */
+"Ways to read it" = "Načini čitanja";
+
+/* SaidWords */
+"Hear it" = "Poslušaj";
+"Fix it, and remember…" = "Ispravi i zapamti…";
+
+/* WelcomeRules */
+"The microphone" = "Mikrofon";
+"macOS calls it Accessibility" = "macOS to zove Pristupačnost";
+"The speech model is here" = "Govorni model je tu";
+"The speech model. One download, no account." = "Govorni model. Jedno preuzimanje, bez računa.";
+"The speech model, %@" = "Govorni model, %@";
+
+/* RecordPill */
+"What to record" = "Što snimiti";
+"Sound" = "Zvuk";
+"With this Mac’s sound" = "Sa zvukom ovog Maca";
+"The screen…" = "Zaslon…";
+"From a file…" = "Iz datoteke…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble snima vaš glas i zvuk ovog Maca, na primjer sugovornike u pozivu. macOS će prvi put zatražiti dozvolu.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Sve ostaje na ovom Macu. Pitajte druge prije nego što ih snimite: na mnogim mjestima to traži zakon.";
+
+/* Setting */
+"Key to hold" = "Tipka za diktat";
+"Ramble hears" = "Ramble čuje";
+"My voice" = "Moj glas";
+"Where the words show" = "Gdje prikazati riječi";
+"Finish when I stop talking" = "Završi kad prestanem govoriti";
+"Pause music while I talk" = "Pauziraj glazbu dok govorim";
+"Write in the app I started in" = "Piši u aplikaciju u kojoj počnem";
+"Space after each dictation" = "Razmak nakon svakog diktata";
+"Sound when words did not land" = "Zvuk kad riječi ne stignu na mjesto";
+"“Send it” presses Return" = "„Send it” pritišće Return";
+"Offer to record when a call starts" = "Ponudi snimanje kad počne poziv";
+"Voices Ramble knows" = "Glasovi koje Ramble poznaje";
+"Record the screen" = "Snimi zaslon";
+"Paste the last dictation" = "Zalijepi zadnji diktat";
+"Edit selected text by voice" = "Uredi odabrani tekst glasom";
+"Keep my dictations" = "Čuvaj moje diktate";
+"Cover the text in this window" = "Sakrij tekst u ovom prozoru";
+"Find my words in Spotlight" = "Pronađi moje riječi u Spotlightu";
+"Everything I have said" = "Sve moje riječi";
+"Microphone, typing and Mac sound" = "Mikrofon, tipkanje i zvuk Maca";
+"My devices" = "Moji uređaji";
+"Language" = "Jezik";
+"Start at login" = "Pokreni pri prijavi";
+"Work with AI apps" = "Rad s AI aplikacijama";
+"Look for updates" = "Provjeravaj ažuriranja";
+"Version" = "Verzija";
+"Keep a problem log on this Mac" = "Vodi zapisnik problema na ovom Macu";
+"Something is wrong" = "Nešto nije u redu";
+"Made with" = "Izrađeno pomoću";
+
+/* VoicePage */
+"Read it again" = "Pročitaj ponovno";
+
+/* SettingsRecordings */
+"None yet" = "Još nijedan";
+"Forget %@" = "Zaboravi glas: %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Imenujte osobu u snimci i Ramble će moći zapamtiti njezin glas";
+"Kept only on this Mac" = "Samo na ovom Macu";
+"The voice of %@ was not deleted. Try again." = "Glas „%@” nije obrisan. Pokušajte ponovno.";
+
+/* SettingsRules */
+"In terminals and other apps" = "U terminalima i drugim aplikacijama";
+"In terminals" = "U terminalima";
+"In terminals and %@" = "U terminalima i aplikaciji %@";
+"In terminals, %@ and %@" = "U terminalima i aplikacijama %@ i %@";
+"%@, and only the last %@" = "%@, i samo zadnjih %@";
+
+/* SaidRules */
+"%lld people" = "Ljudi: %lld";
+"As said" = "Doslovno";
+"Shorter" = "Kraće";
+"Moments, %lld" = "Trenuci, %lld";
+"The sound could not be played." = "Zvuk nije moguće reproducirati.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Recite nešto i ovdje će izrasti vaša prva trska.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Držite %@ i govorite.";
+"%@ hears %@." = "%@ čuje %@.";
+"only you" = "samo vas";
+"everyone" = "svakoga";
+"Teach it my voice…" = "Nauči Ramble moj glas…";
+"This Mac cannot tell voices apart." = "Ovaj Mac ne može razlikovati glasove.";
+
+/* RecordedPage */
+"Share" = "Dijeli";
+"Tell the voices apart" = "Razlikuj glasove";
+"A page with words and sound" = "Stranica s riječima i zvukom";
+"Film" = "Video";
+"For an AI app" = "Za AI aplikaciju";
+
+/* SettingsDictation */
+"everyone here" = "svakoga ovdje";
+"Forget my voice" = "Zaboravi moj glas";
+"Ramble hears everyone again until you teach it your voice." = "Ramble će opet čuti svakoga dok ga ne naučite svoj glas.";
+"Ramble knows it" = "Ramble ga poznaje";
+"Teach again…" = "Nauči ponovno…";
+"Forget my voice…" = "Zaboravi moj glas…";
+"Getting what tells voices apart" = "Preuzima se model za razlikovanje glasova";
+"Telling voices apart needs one more small download" = "Za razlikovanje glasova treba još jedno malo preuzimanje";
+"The download for telling voices apart failed" = "Preuzimanje modela za razlikovanje glasova nije uspjelo";
+"They stay hidden while Ramble hears only you." = "Ostaju skrivene dok Ramble čuje samo vas.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble poznaje vaš glas. U bučnoj prostoriji sada čuje samo vas.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Pročitajte ovo naglas, onako kako inače govorite. Traje oko 15 sekundi, samo jednom.";
+
+/* HomeRules */
+"%@ saved over typing" = "%@ ušteđeno na tipkanju";
+"%@ in a row" = "%@ zaredom";
+
+/* ChosenPage */
+"%lld chosen" = "Odabrano: %lld";
+
+/* WindowList */
+"Everything you have said" = "Sve što ste rekli";
+"Settings and dictionary" = "Postavke i rječnik";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ i zvuk ovog Maca";
+"This Mac’s sound" = "Zvuk ovog Maca";
+"The screen, without sound" = "Zaslon, bez zvuka";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "U macOS-u 15 prevodite u prozoru Ramblea.";

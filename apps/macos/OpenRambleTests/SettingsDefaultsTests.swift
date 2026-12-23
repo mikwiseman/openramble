@@ -86,11 +86,11 @@ final class SettingsDefaultsTests: XCTestCase {
         let state = harness.makeState()
         XCTAssertTrue(state.writeOnlyMe(true), "the voice is still to be taught")
         XCTAssertFalse(state.voiceLockEnabled, "The lock stays off until teaching succeeds")
-        XCTAssertNil(state.requestedSettingsPane, "The menu must go straight to teaching")
+        XCTAssertNil(state.requestedPlace, "The menu must go straight to teaching")
 
         XCTAssertFalse(state.writeOnlyMe(false))
         XCTAssertFalse(state.voiceLockEnabled)
-        XCTAssertNil(state.requestedSettingsPane)
+        XCTAssertNil(state.requestedPlace)
     }
 
     func testExistingDiagnosticsOptOutIsRespectedAtLaunch() {

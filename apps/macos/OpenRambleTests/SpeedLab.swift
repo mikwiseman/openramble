@@ -97,16 +97,16 @@ final class SpeedLab: XCTestCase {
 
         // Opening the window.
         var window: NSWindow!
-        try await each("Open History", times: 3) {
+        try await each("Open the window", times: 3) {
             window?.close()
-            window = self.show(RecordingsWindow(state: state), size: NSSize(width: 1370, height: 900))
+            window = self.show(state)
         }
         defer { windows.forEach { $0.close() }; windows = [] }
 
         guard let table = descendant(NSTableView.self, of: window.contentView) else {
-            return XCTFail("the sidebar has no table")
+            return XCTFail("the list has no table")
         }
-        // Rows of a sidebar: a heading for each day stands between them.
+        // A heading for each day stands between the rows.
         let rows = (0..<table.numberOfRows).filter { table.delegate?.tableView?(table, isGroupRow: $0) != true }
 
         var next = 1
@@ -139,7 +139,8 @@ final class SpeedLab: XCTestCase {
         try await each("Open an hour's transcript", times: 3) {
             page?.close()
             page = self.show(
-                RecordingDetail(state: state, recording: recording, player: player), size: NSSize(width: 1000, height: 800)
+                RecordedPage(state: state, window: WindowModel(), recording: recording, player: player),
+                size: NSSize(width: 1000, height: 800)
             )
         }
         player.toggle()
@@ -194,30 +195,24 @@ final class SpeedLab: XCTestCase {
         for _ in 0..<500 where state.meetingState != .idle { try await Task.sleep(for: .milliseconds(10)) }
         window.close()
 
-        // The other windows.
-        for pane in SettingsView.Pane.allCases {
-            var settings: NSWindow?
-            try await each("Open Settings, \(pane.rawValue)", times: 3) {
-                settings?.close()
-                settings = self.show(SettingsView(state: state, pane: pane), size: NSSize(width: 930, height: 640))
-            }
-            settings?.close()
+        // The other pages, each in a window that opens on it.
+        for group in SettingsGroup.allCases {
+            try await open("Open Settings, \(group.rawValue)", state) { $0.openSettings(group) }
         }
-        for step in OnboardingStep.allCases {
-            var welcome: NSWindow?
-            try await each("Open Welcome, \(step)", times: 3) {
-                welcome?.close()
-                welcome = self.show(OnboardingView(state: state, step: step, onFinish: {}), size: NSSize(width: 720, height: 600))
-            }
-            if step == OnboardingStep.allCases.first { try await going("Look at Welcome", seconds: 3) }
-            welcome?.close()
+        try await open("Open the dictionary", state) { $0.go(to: .dictionary) }
+        try await open("Open Welcome", state, thenLook: "Look at Welcome") { $0.go(to: .welcome) }
+    }
+
+    private func open(
+        _ scenario: String, _ state: AppState, thenLook look: String? = nil, _ turn: (WindowModel) -> Void
+    ) async throws {
+        var window: NSWindow?
+        try await each(scenario, times: 3) {
+            window?.close()
+            window = self.show(state, turn)
         }
-        var numbers: NSWindow?
-        try await each("Open the numbers", times: 3) {
-            numbers?.close()
-            numbers = self.show(NumbersSheet(stats: state.allNumbers), size: NSSize(width: 560, height: 520))
-        }
-        numbers?.close()
+        if let look { try await going(look, seconds: 3) }
+        window?.close()
     }
 
     /// What each finished dictation costs before its words can appear.
@@ -308,6 +303,12 @@ final class SpeedLab: XCTestCase {
     }
 
     // MARK: - The window
+
+    private func show(_ state: AppState, _ turn: (WindowModel) -> Void = { _ in }) -> NSWindow {
+        let model = WindowModel()
+        turn(model)
+        return show(RambleWindow(state: state, window: model), size: NSSize(width: 1370, height: 900))
+    }
 
     private func show(_ view: some View, size: NSSize) -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))

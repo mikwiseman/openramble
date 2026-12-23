@@ -2,20 +2,18 @@ import DictationCore
 import SwiftUI
 
 /// The small line of reeds in a row of the list: how it was said, and by its
-/// length how long. It stands still, and until its loudness is known there is
-/// nothing to see.
+/// length how long. It is measured when its row comes onto the screen, away
+/// from the thread that draws. Its room is there from the start, so nothing
+/// moves when it arrives.
 struct RowLine: View {
     static let height: CGFloat = 18
     /// Points between two reeds.
     static let gap = 3.4
-    /// The last reed leans over the end of the line.
-    private static let lean = 10.0
 
-    /// How loud each part was, first to last, as `ReedLine` takes it.
-    let wind: [UInt8]?
-    let seconds: Double
-    /// Another number, another small lean of the reeds.
-    var seed: UInt32 = 7
+    let item: LibraryItem
+    var state: AppState
+    /// What came while this row is on the screen.
+    @State private var measured: [UInt8]?
 
     /// The width of the reeds. Longer is wider, though not in step, and an hour
     /// still leaves room for the time and the app.
@@ -24,42 +22,66 @@ struct RowLine: View {
         return gap * min(32, max(Double(ReedLine.short), reeds))
     }
 
-    /// The same for the same item, today and after the next launch.
-    static func seed(of id: UUID) -> UInt32 {
-        let bytes = id.uuid
-        return UInt32(bytes.0) << 24 | UInt32(bytes.1) << 16 | UInt32(bytes.2) << 8 | UInt32(bytes.3)
-    }
-
     var body: some View {
-        if let wind, !wind.isEmpty {
-            Canvas { context, size in
-                let line = ReedLine(
-                    wind: wind, room: Double(size.width) - Self.lean, height: Double(size.height), gap: Self.gap, seed: seed
-                )
-                let ink = Bauspiel.Palette.ink.resolve(in: context.environment).cgColor
-                context.withCGContext { line.draw(in: $0, ink: ink) }
+        let wind = measured ?? VoiceWinds.shared.known(item.id)
+        ZStack(alignment: .leading) {
+            Color.clear
+            if let wind {
+                LineView(wind: wind, height: Self.height, gap: Self.gap, grows: item.isJustMade)
+                    .transition(.opacity)
             }
-            .frame(maxWidth: CGFloat(Self.room(for: seconds) + Self.lean))
-            .frame(height: Self.height)
-            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: Self.room(for: item.seconds ?? 0) + LineView.reach(Self.height))
+        .frame(height: Self.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task(id: item.soundName) {
+            guard let voice = item.voice(in: state), let found = await VoiceWinds.shared.wind(of: voice),
+                  !Task.isCancelled, found != wind
+            else { return }
+            withAnimation(item.isJustMade ? nil : .easeOut(duration: 0.2)) { measured = found }
         }
     }
 }
 
 extension LibraryItem {
-    /// How loud each part of it was, or `nil` while that is not known. The list
-    /// asks here and nowhere else, so this is the one line to change when the
-    /// loudness has a store. Every row in sight asks each time it is drawn: the
-    /// answer has to come from memory.
-    @MainActor
-    func wind(in state: AppState) -> [UInt8]? {
-        nil
-    }
-
     var seconds: Double? {
         switch self {
         case let .dictation(entry): RowWords.length(entry.durationSeconds)
         case let .recording(recording): recording.duration
         }
     }
+
+    /// It came a moment ago, so its line grows in front of the person.
+    var isJustMade: Bool {
+        guard case let .dictation(entry) = self else { return false }
+        return entry.isJustMade
+    }
+
+    /// Another name is another sound.
+    fileprivate var soundName: String? {
+        switch self {
+        case let .dictation(entry): entry.audioFileName
+        case let .recording(recording): recording.id.uuidString
+        }
+    }
+
+    /// Its sound, or `nil` where none was kept. This asks the disk.
+    @MainActor
+    fileprivate func voice(in state: AppState) -> SaidVoice? {
+        let voice = switch self {
+        case let .dictation(entry):
+            SaidVoice(id: entry.id, sound: state.historyAudioURL(for: entry), seconds: entry.durationSeconds ?? 0)
+        case let .recording(recording):
+            SaidVoice(
+                id: recording.id, sound: state.recordingAudioURL(recording.id),
+                peaks: state.recordingPeaksURL(recording.id), seconds: recording.duration
+            )
+        }
+        return voice.sound == nil && voice.peaks == nil ? nil : voice
+    }
+}
+
+extension HistoryEntry {
+    var isJustMade: Bool { abs((continuedAt ?? date).timeIntervalSinceNow) < 4 }
 }

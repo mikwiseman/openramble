@@ -299,6 +299,7 @@
     <string name="stats_days">Dana zaredom</string>
     <string name="stats_note">Samo brojke, na vašim uređajima.</string>
     <string name="stats_typing">Ušteđeno vrijeme u usporedbi s tipkanjem od %1$s riječi u minuti.</string>
+    <string name="stats_picture">Godina kao slika</string>
     <string name="action_save">Spremi</string>
     <string name="state_paused">Pauzirano</string>
     <string name="voice_note_title">Glasovna bilješka</string>

@@ -109,6 +109,12 @@ final class RambleNumbersTests: XCTestCase {
         XCTAssertEqual(days.count, 365)
     }
 
+    func testNothingSaidInTwelveMonthsIsNoYear() {
+        let stats = said([("2023-03-01", 7)])
+        XCTAssertEqual(year(stats, "2024-03-01"), [])
+        XCTAssertEqual(year(stats, "2024-02-29").count, 366, "the month of it is still on the page")
+    }
+
     func testNothingSaidIsNoYear() {
         XCTAssertEqual(year(RambleStatsSnapshot(), "2026-12-23"), [])
         // A dictation in which nobody spoke says nothing either.
@@ -124,7 +130,7 @@ final class RambleNumbersTests: XCTestCase {
 
     func testTheFirstOfJanuaryBeginsALineOfItsOwn() {
         XCTAssertEqual(year(said([("2027-01-01", 4)]), "2027-01-01"), [YearDay(day: 2027_01_01, words: 4, takes: 1)])
-        let days = year(said([("2025-06-01", 4)]), "2027-01-01")
+        let days = year(said([("2025-06-01", 4), ("2026-06-01", 4)]), "2027-01-01")
         XCTAssertEqual(days.first?.day, 2026_02_01)
         XCTAssertEqual(days.last?.day, 2027_01_01)
         XCTAssertEqual(days.first?.noon(timeZone: utc), day("2026-02-01"))

@@ -116,4 +116,16 @@ final class PosterTests: XCTestCase {
         let points = stride(from: 0, to: bytes.count, by: 4)
         return (points.filter { bytes[$0 + 3] > 0 }.count, points.filter { bytes[$0] > 200 && bytes[$0 + 1] < 90 }.count)
     }
+
+    func testAYearThatBothMonthsShareIsSaidOnce() {
+        XCTAssertEqual(YearPage.yearOnce("янв. 2026 г. – дек. 2026 г.", year: 2026), "янв. – дек. 2026 г.")
+        XCTAssertEqual(YearPage.yearOnce("янв. 2026\u{202F}г. – дек. 2026\u{202F}г.", year: 2026), "янв. – дек. 2026\u{202F}г.")
+        XCTAssertEqual(YearPage.yearOnce("Jan 2026 – Dec 2026", year: 2026), "Jan – Dec 2026")
+        for span in [
+            "Jan – Dec 2026", "Dec 2025 – Nov 2026", "дек. 2025 г. – нояб. 2026 г.", "2026-01 – 2026-12", "2026. jan.–dec.",
+            "December 2026", "",
+        ] {
+            XCTAssertEqual(YearPage.yearOnce(span, year: 2026), span)
+        }
+    }
 }

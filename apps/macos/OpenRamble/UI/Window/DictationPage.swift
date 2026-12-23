@@ -53,7 +53,7 @@ struct DictationPage: View {
             guard let problem, problem.entryID == entry.id else { return }
             AccessibilityNotification.Announcement(problem.message).post()
         }
-        .onKeyPress(.space) {
+        .onKeyPress(keys: [.space], phases: .down) { _ in
             player.toggle()
             return .handled
         }

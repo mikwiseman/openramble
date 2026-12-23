@@ -19,19 +19,6 @@ extension WindowRequest {
     static func setup(microphoneGranted: Bool, accessibilityGranted: Bool) -> WindowRequest {
         microphoneGranted && accessibilityGranted ? .setting(.speechModel) : .setting(.permissions)
     }
-
-    /// Where the pages of the old Settings window are now.
-    init(_ pane: SettingsView.Pane) {
-        switch pane {
-        case .general: self = .settings(.dictation)
-        case .voiceLock: self = .setting(.voice)
-        case .dictionary: self = .page(.dictionary)
-        case .shortcuts: self = .settings(.shortcuts)
-        case .integrations: self = .setting(.aiApps)
-        case .privacy: self = .settings(.privacy)
-        case .about: self = .setting(.version)
-        }
-    }
 }
 
 extension WindowModel {
@@ -56,7 +43,7 @@ extension AppState {
     /// set again asks again, so the second press of the same keys is answered
     /// too.
     func windowRequests() -> AnyPublisher<WindowRequest, Never> {
-        let waiting = [screenRequest, recordRequest, upgradeRequest, welcomeRequest, settingsRequest]
+        let waiting = [screenRequest, recordRequest, upgradeRequest, welcomeRequest, requestedPlace]
         return requests.prepend(waiting.compactMap { $0 }).eraseToAnyPublisher()
     }
 
@@ -64,7 +51,6 @@ extension AppState {
     var recordRequest: WindowRequest? { isSystemAudioIntroPresented ? .recordButton : nil }
     var upgradeRequest: WindowRequest? { isVoiceUpgradeOfferPresented ? .page(.home) : nil }
     var welcomeRequest: WindowRequest? { onboardingLaunchRequest == nil ? nil : .page(.welcome) }
-    var settingsRequest: WindowRequest? { requestedSettingsPane.map { WindowRequest($0) } }
 
     func ask(_ request: WindowRequest?) {
         if let request { requests.send(request) }

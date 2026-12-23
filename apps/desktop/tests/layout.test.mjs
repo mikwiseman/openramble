@@ -67,7 +67,8 @@ function troubles() {
   const shown = (node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 
   const lines = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  // Behind an open dialog nothing is read.
+  const walk = document.createTreeWalker(document.querySelector("dialog[open]") ?? document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const text = walk.currentNode;
     const owner = text.parentElement;
@@ -175,6 +176,10 @@ const recording = async (page) => {
   await page.click("#nav-history");
   await page.locator(".meeting-head").first().click();
 };
+const numbers = async (page) => {
+  await page.click("#nav-history");
+  await page.click("#open-numbers");
+};
 const tryIt = async (page) => {
   await page.click("#welcome-start");
   await page.click("#wizard-voice-skip");
@@ -200,6 +205,13 @@ const screens = [
   ["history", "model=ready&failed=1&never=1&window=20", (page) => page.click("#nav-history")],
   ["history, empty", "model=ready&empty=1", (page) => page.click("#nav-history")],
   ["history, a damaged file", "model=ready&notices=notice.historyDamaged", (page) => page.click("#nav-history")],
+  ["the numbers", "model=ready", numbers],
+  ["the picture of a year", "model=ready&broken=1", async (page) => {
+    await numbers(page);
+    await page.click('[data-part="year"]');
+    await page.click('[data-part="save"]');
+    await page.waitForSelector('[data-part="news"]');
+  }],
   ["history, open recording", "model=ready", recording],
   ["history, failed recording", "model=ready&recording=failed", recording],
   ["history, partial recording", "model=ready&recording=partial", recording],

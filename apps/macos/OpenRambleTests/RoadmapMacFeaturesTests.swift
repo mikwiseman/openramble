@@ -628,11 +628,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(positions[0].position, 0.25, accuracy: 0.001)
         XCTAssertEqual(positions[1].position, 0.75, accuracy: 0.001)
 
-        // Waveform layout helper converts positions cleanly
-        let xs = RecordingWaveformLayout.markerXPositions(normalizedPositions: positions.map(\.position), width: 200)
-        XCTAssertEqual(xs[0], 50, accuracy: 0.5)
-        XCTAssertEqual(xs[1], 150, accuracy: 0.5)
-
         // Persistence survives relaunch
         let relaunched = harness.makeState()
         XCTAssertEqual(relaunched.momentFlags(for: recordingID).count, 2)

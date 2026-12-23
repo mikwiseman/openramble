@@ -40,7 +40,7 @@ struct ListRow: View {
             } else {
                 RowHead(words: words, covered: entry.text)
             }
-            RowFoot(words: words, isPlaceWhole: false, wind: item.wind(in: state), item: item)
+            RowFoot(words: words, isPlaceWhole: false, item: item, state: state)
         }
         .modifier(RowFrame(id: entry.id, date: entry.date, list: list))
         .contextMenu {
@@ -91,7 +91,7 @@ struct ListRow: View {
                     BlockProgress(fraction: state.importActivity.fraction)
                 }
             } else {
-                RowFoot(words: words, isPlaceWhole: true, wind: item.wind(in: state), item: item)
+                RowFoot(words: words, isPlaceWhole: true, item: item, state: state)
             }
             if let warning = words.warning { RowWarning(text: warning) }
         }
@@ -175,15 +175,15 @@ private struct RowFoot: View {
     let words: RowWords
     /// A length says nothing when its end is cut off. The name of an app does.
     let isPlaceWhole: Bool
-    let wind: [UInt8]?
     let item: LibraryItem
+    var state: AppState
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
             Text(words.time)
                 .fixedSize()
                 .frame(minWidth: 64, alignment: .leading)
-            RowLine(wind: wind, seconds: item.seconds ?? 0, seed: RowLine.seed(of: item.id))
+            RowLine(item: item, state: state)
                 .layoutPriority(1)
             Text(words.place ?? "")
                 .lineLimit(1)

@@ -255,7 +255,7 @@ final class AppStateTranscriptTests: XCTestCase {
         state.stopRecording()
         try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
         let id = try XCTUnwrap(state.recordings.first?.id)
-        state.trashRecording(id)
+        state.trashRecordings([id])
         XCTAssertNil(state.transcribingRecordingID)
         XCTAssertTrue(state.recordings.isEmpty)
         try await Task.sleep(for: .milliseconds(200))

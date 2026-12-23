@@ -354,6 +354,10 @@ public protocol InputSystem: Sendable {
     /// front right before each press. Our own key monitors see the press too,
     /// and pass over it as this process's.
     func post(keyCode: CGKeyCode, flags: CGEventFlags) throws
+    /// The keys that type a text, with the layout in use right now.
+    func typedKeys(for text: String) async -> [TypedKey]
+    /// Press one of them, and Shift around it as a key of its own.
+    func type(_ key: TypedKey) async throws
 }
 
 public struct SystemInput: InputSystem {
@@ -411,6 +415,109 @@ public struct SystemInput: InputSystem {
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
     }
+
+    public func typedKeys(for text: String) async -> [TypedKey] {
+        let places = await MainActor.run { TypedKey.currentPlaces() }
+        return TypedKey.keys(for: text, places: places)
+    }
+
+    public func type(_ key: TypedKey) async throws {
+        guard let source = CGEventSource(stateID: .combinedSessionState),
+              let keyDown = CGEvent(keyboardEventSource: source, virtualKey: key.keyCode, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: key.keyCode, keyDown: false)
+        else {
+            throw TextInsertionError.targetUnavailable
+        }
+        if let text = key.text {
+            let units = Array(text.utf16)
+            keyDown.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            keyUp.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+        }
+        var events = [keyDown, keyUp]
+        if key.shift {
+            let shiftKey = CGKeyCode(kVK_Shift)
+            guard let shiftDown = CGEvent(keyboardEventSource: source, virtualKey: shiftKey, keyDown: true),
+                  let shiftUp = CGEvent(keyboardEventSource: source, virtualKey: shiftKey, keyDown: false)
+            else {
+                throw TextInsertionError.targetUnavailable
+            }
+            shiftDown.type = .flagsChanged
+            shiftUp.type = .flagsChanged
+            events = [shiftDown, keyDown, keyUp, shiftUp]
+        }
+        for event in events {
+            event.flags = key.shift && event !== events.last ? .maskShift : []
+            event.post(tap: .cghidEventTap)
+            // A key that went down has to come up, so a cancelled task finishes
+            // this one; the caller asks before the next.
+            try? await Task.sleep(for: Self.typingPause)
+        }
+    }
+
+    /// Between two events of a typed text, for a client that sends each one on
+    /// to another computer.
+    static let typingPause = Duration.milliseconds(4)
+}
+
+/// One key of a text that is typed instead of pasted.
+public struct TypedKey: Sendable, Equatable {
+    /// Where the key is. A remote desktop that forwards positions rather than
+    /// characters goes by this alone.
+    public let keyCode: CGKeyCode
+    public let shift: Bool
+    /// What it types whatever the layout says; `nil` leaves it to the key.
+    public let text: String?
+
+    public struct Place: Sendable, Equatable {
+        public let keyCode: CGKeyCode
+        public let shift: Bool
+    }
+
+    /// One key for each Unicode scalar. A scalar the layout does not have still
+    /// goes out as itself, on the first key. A line break is ⇧Return: Return
+    /// alone sends the message in most chats.
+    static func keys(for text: String, places: [String: Place]) -> [TypedKey] {
+        text.replacingOccurrences(of: "\r\n", with: "\n").unicodeScalars.map { scalar in
+            if scalar == "\n" || scalar == "\r" {
+                return TypedKey(keyCode: CGKeyCode(kVK_Return), shift: true, text: nil)
+            }
+            let place = places[String(scalar)]
+            return TypedKey(keyCode: place?.keyCode ?? 0, shift: place?.shift ?? false, text: String(scalar))
+        }
+    }
+
+    /// Where each character of a layout is, plain keys before shifted ones.
+    /// The number pad is left out: what it types depends on Num Lock over there.
+    static func places(in layoutData: CFData) -> [String: Place] {
+        var places: [String: Place] = [:]
+        for shift in [false, true] {
+            let characterFor = PasteKey.characters(in: layoutData, holding: shift ? shiftKey : 0)
+            for keyCode in CGKeyCode(0)...CGKeyCode(kVK_ANSI_Grave) {
+                guard let character = characterFor(keyCode), places[character] == nil else { continue }
+                places[character] = Place(keyCode: keyCode, shift: shift)
+            }
+        }
+        return places
+    }
+
+    @MainActor
+    static func currentPlaces() -> [String: Place] {
+        PasteKey.currentLayoutData().map(places(in:)) ?? [:]
+    }
+}
+
+/// Apps that show the screen of another computer.
+///
+/// Their client learns about modifiers from the modifier keys themselves and
+/// misses the ⌘ of a posted ⌘V, so the field over there gets a bare "v"
+/// (issue 236). It also reads the clipboard on its own to carry it across, so
+/// a read is no receipt. Typed text does arrive.
+enum RemoteDesktop {
+    private static let clients: Set<String> = ["com.microsoft.rdc.macos", "com.microsoft.windowsapp"]
+
+    static func isShown(by target: TargetApplication?) -> Bool {
+        target?.bundleIdentifier.map(clients.contains) ?? false
+    }
 }
 
 /// Which key pastes.
@@ -426,8 +533,9 @@ enum PasteKey {
         return (0..<128).map { CGKeyCode($0) }.first { characterFor($0) == "v" } ?? ansiV
     }
 
-    /// What each key types with ⌘ held, from a layout's `uchr` data.
-    static func characters(in layoutData: CFData) -> (CGKeyCode) -> String? {
+    /// What each key types with ⌘ held, or other modifiers, from a layout's
+    /// `uchr` data.
+    static func characters(in layoutData: CFData, holding modifiers: Int = cmdKey) -> (CGKeyCode) -> String? {
         { keyCode in
             guard let bytes = CFDataGetBytePtr(layoutData) else { return nil }
             let layout = UnsafeRawPointer(bytes).assumingMemoryBound(to: UCKeyboardLayout.self)
@@ -438,7 +546,7 @@ enum PasteKey {
                 layout,
                 keyCode,
                 UInt16(kUCKeyActionDown),
-                UInt32((cmdKey >> 8) & 0xFF),
+                UInt32((modifiers >> 8) & 0xFF),
                 UInt32(LMGetKbdType()),
                 OptionBits(kUCKeyTranslateNoDeadKeysBit),
                 &deadKeyState,
@@ -453,11 +561,16 @@ enum PasteKey {
 
     @MainActor
     static func current() -> CGKeyCode {
+        guard let layoutData = currentLayoutData() else { return CGKeyCode(kVK_ANSI_V) }
+        return keyCode(translating: characters(in: layoutData))
+    }
+
+    @MainActor
+    static func currentLayoutData() -> CFData? {
         guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
               let pointer = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
-        else { return CGKeyCode(kVK_ANSI_V) }
-        let layoutData = Unmanaged<CFData>.fromOpaque(pointer).takeUnretainedValue()
-        return keyCode(translating: characters(in: layoutData))
+        else { return nil }
+        return Unmanaged<CFData>.fromOpaque(pointer).takeUnretainedValue()
     }
 }
 
@@ -538,6 +651,7 @@ final class TextInsertionLane: @unchecked Sendable {
 ///
 /// Works via the clipboard and synthetic pressing ⌘V: this is the only one
 /// a way to insert text into an arbitrary application without knowing its device.
+/// A remote desktop loses that ⌘, so there the text is typed.
 public struct TextInserter: TextInserting {
     /// Modifiers, the release of which we wait for before ⌘V.
     ///
@@ -666,6 +780,7 @@ public struct TextInserter: TextInserting {
         try Task.checkCancellation()
         try await validateTarget(target)
         try validateAccessibility()
+        if RemoteDesktop.isShown(by: target) { return try await type(text, into: target) }
         // Read once the target is in front: the layout follows the document.
         let pasteKey = await system.pasteKeyCode()
         try Task.checkCancellation()
@@ -735,6 +850,38 @@ public struct TextInserter: TextInserting {
         operationLane.notePressedAgain()
     }
 
+    /// Twice what typing a letter takes: Shift down, the key, Shift up, with a
+    /// pause after each.
+    static let typedLetterLimit = SystemInput.typingPause * 8
+
+    public func extraTime(for text: String, into target: TargetApplication?) -> Duration {
+        RemoteDesktop.isShown(by: target) ? Self.typedLetterLimit * text.unicodeScalars.count : .zero
+    }
+
+    /// Type the text key by key. The clipboard is not touched.
+    ///
+    /// Every key goes to whatever is in front, so each one asks first: a
+    /// person who switched away gets no letters in the other window, and the
+    /// whole text waits for them. A modifier they hold would turn the letters
+    /// into shortcuts, so typing waits for that too.
+    private func type(_ text: String, into target: TargetApplication) async throws -> InsertionMarks {
+        let keys = await system.typedKeys(for: text)
+        try await waitForModifiersRelease()
+        try await validateTarget(target)
+        for key in keys {
+            try Task.checkCancellation()
+            if !system.heldModifiers().intersection(Self.modifiersOfShortcuts).isEmpty {
+                try await waitForModifiersRelease()
+            }
+            guard isInFront(target) else { throw TextInsertionError.targetChanged }
+            try await system.type(key)
+        }
+        return InsertionMarks(pasteDispatchedAt: .now)
+    }
+
+    /// Without Shift, which typing presses itself.
+    private static let modifiersOfShortcuts = watchedModifiers.subtracting(.maskShift)
+
     public func pressReturn() async throws {
         try await pressReturn(into: nil)
     }
@@ -769,12 +916,14 @@ public struct TextInserter: TextInserting {
         if let matches = target.hasOriginalFocus, !(await matches()) {
             throw TextInsertionError.targetChanged
         }
+        guard isInFront(target) else { throw TextInsertionError.targetChanged }
+    }
+
+    private func isInFront(_ target: TargetApplication) -> Bool {
         // A process identifier can be reused after the original app exits.
-        guard let active = system.frontmostApplication(),
-              active.processIdentifier == target.processIdentifier,
-              target.bundleIdentifier == nil || active.bundleIdentifier == target.bundleIdentifier else {
-            throw TextInsertionError.targetChanged
-        }
+        guard let active = system.frontmostApplication() else { return false }
+        return active.processIdentifier == target.processIdentifier
+            && (target.bundleIdentifier == nil || active.bundleIdentifier == target.bundleIdentifier)
     }
 
     private func validateAccessibility() throws {

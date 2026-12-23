@@ -71,25 +71,3 @@ final class PlayerLayerView: NSView {
         layer?.frame = bounds
     }
 }
-
-struct LocalRecordingVideoPlaceholder: View {
-    let title: String
-    let detail: String
-
-    var body: some View {
-        VStack(spacing: (3 * Bauspiel.grid)) {
-            ToolIcon(symbol: "video.slash", size: 24)
-                .foregroundStyle(Bauspiel.Palette.grey)
-            Text(title)
-                .font(.headline)
-            Text(detail)
-                .font(.callout)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, minHeight: 180)
-        .padding((6 * Bauspiel.grid))
-        .contentSurface(RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}

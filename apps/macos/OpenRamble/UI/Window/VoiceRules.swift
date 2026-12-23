@@ -128,6 +128,13 @@ struct ReadingPace: Equatable {
 
 /// A line to read, parted where the voice is.
 struct ReadLine: Equatable {
+    static let readAloudLines: [String] = [
+        "Coffee machines, open offices and trains are all fine by me.",
+        "I talk, Ramble types, and the room stays out of it.",
+        "This is my voice on an ordinary day, at an ordinary pace.",
+        "When someone else speaks, leave their words where they are.",
+    ]
+
     let read: String
     let rest: String
 

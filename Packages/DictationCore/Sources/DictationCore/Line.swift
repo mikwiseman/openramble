@@ -16,6 +16,8 @@ public struct ReedLine: Equatable, Sendable {
     public static let gap = 3.0
     /// Points, and no reed is taller.
     public static let height = 22.0
+    /// Points, the thickness of a reed.
+    public static let thickness = 1.5
     /// Reeds in the shortest line: with fewer it is no line.
     public static let short = 12
     /// Reeds in the longest one, from 39 seconds on.
@@ -27,9 +29,10 @@ public struct ReedLine: Equatable, Sendable {
     /// The line of a dictation. `wind` is its loudness in equal parts, first to
     /// last, in half decibels below the loudest a file can hold: 0 is that, 255
     /// is silence. A row with less `room` than the line is long gets one of
-    /// fewer reeds.
+    /// fewer reeds. A much taller line asks for thicker ones.
     public init(
-        wind: [UInt8], room: Double = .infinity, height: Double = height, gap: Double = gap, seed: UInt32 = 7
+        wind: [UInt8], room: Double = .infinity, height: Double = height, gap: Double = gap,
+        thickness: Double = thickness, seed: UInt32 = 7
     ) {
         var chance = ReedField.Chance(seed: seed)
         let most = min(Double(wind.count), max(0, room / gap))
@@ -39,7 +42,7 @@ public struct ReedLine: Equatable, Sendable {
             // the darker and the deeper. The order of the random numbers is part
             // of the drawing.
             let length = height * (0.1 + 0.9 * gust) * (0.92 + 0.16 * chance.next())
-            let width = 1.5 * (0.7 + 0.5 * gust) * (0.9 + 0.2 * chance.next())
+            let width = thickness * (0.7 + 0.5 * gust) * (0.9 + 0.2 * chance.next())
             let lean = 0.12 + 0.55 * gust + (chance.next() - 0.5) * 0.1
             return Reed(
                 x: (Double(at) + 0.5) * gap, length: length, width: width, lean: lean, ink: min(1, 0.35 + 0.65 * gust)

@@ -69,7 +69,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] request in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
-                    if self.state?.requestedSettingsPane != nil { self.state?.requestedSettingsPane = nil }
+                    if self.state?.requestedPlace != nil { self.state?.requestedPlace = nil }
                     self.show(request)
                 }
             }
