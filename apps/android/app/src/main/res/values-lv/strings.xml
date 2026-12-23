@@ -104,6 +104,8 @@
     <string name="settings_clear_all">Dzēst visu</string>
     <string name="settings_clear_title">Vai dzēst visus diktātus?</string>
     <string name="settings_clear_body">Visi diktāti un to audio tiks dzēsti neatgriezeniski.</string>
+    <string name="settings_clear_older_title">Vai dzēst vecākus diktātus?</string>
+    <string name="settings_clear_older_body">To nevar atsaukt.</string>
     <string name="settings_remove_model_title">Vai dzēst runas modeli?</string>
     <string name="settings_remove_model_body">Tiks atbrīvoti %1$d MB. Modeli jebkurā laikā var lejupielādēt vēlreiz.</string>
     <string name="settings_section_language">Lietotnes valoda</string>

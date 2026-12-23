@@ -602,18 +602,36 @@ mod tests {
             "key.paste",
             "bg cs da el es et fi fr he hr hu it lt lv mt nl pl pt ro ru sk sl sv uk",
         ),
+        ("length.hours", "cs es et hr it lv mt pt ro sk sl sv"),
+        (
+            "length.hoursAndMinutes",
+            "cs es et hr it lv mt pt ro sk sl sv",
+        ),
+        (
+            "length.minutes",
+            "cs da es et fi hr it lt lv mt nl pl pt ro sk sl sv",
+        ),
+        (
+            "length.seconds",
+            "cs da de es et fi hr it lt lv mt nl pl pt ro sk sl sv",
+        ),
         ("meetings.stop", "da"),
         ("page.pause", "da de fr"),
         ("quote", "it mt nl pt"),
+        (
+            "said.when",
+            "bg cs da de el es et fr he hr it lt lv mt nl pl pt ro ru sk sl uk",
+        ),
+        ("settings.general", "es ro"),
+        ("settings.privacy", "it nl"),
+        ("settings.version", "da de fr sv"),
         ("shape.email", "el it mt"),
         ("shape.original", "da de es fr pt ro sv"),
         ("shape.post", "fr it mt pl pt"),
         ("shape.spec", "fr"),
-        ("stage.microphone", "fr"),
         ("teach.start", "da nl"),
         // Hebrew speech is not recognized here, so a Hebrew page asks for English.
         ("terms.heardExample", "he"),
-        ("try.sentencePhrase", "he"),
         (
             "tone.auto",
             "cs da de es et fi fr hr hu it nl pl pt ro sk sv",
@@ -621,6 +639,9 @@ mod tests {
         ("tone.code", "de fr nl"),
         ("tone.literal", "es pt ro"),
         ("tone.prose", "fr"),
+        ("try.sentencePhrase", "he"),
+        ("window.home", "it nl"),
+        ("window.pause", "da de fr"),
     ];
 
     /// A string added in English and copied into the other tables passes for

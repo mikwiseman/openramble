@@ -32,7 +32,6 @@ data class SettingsState(
     val historyCoverNoteDismissed: Boolean = false,
     val keyboardCardDismissed: Boolean = false,
     val blockScreenshots: Boolean = false,
-    val maxTakesLimit: Int = 0, // 0 = keep all
     val toneStyle: ToneStyle = ToneStyle.AUTO,
 )
 
@@ -55,7 +54,6 @@ class AppSettings(context: Context) {
         historyCoverNoteDismissed = prefs.getBoolean(KEY_COVER_NOTE_DISMISSED, false),
         keyboardCardDismissed = prefs.getBoolean(KEY_KEYBOARD_CARD_DISMISSED, false),
         blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
-        maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
         toneStyle = ToneStyle.fromKey(prefs.getString(KEY_TONE_STYLE, null)),
     )
 
@@ -116,11 +114,6 @@ class AppSettings(context: Context) {
         it.copy(blockScreenshots = enabled)
     }
 
-    fun setMaxTakesLimit(limit: Int) = update {
-        prefs.edit().putInt(KEY_MAX_TAKES, limit).apply()
-        it.copy(maxTakesLimit = limit)
-    }
-
     fun setToneStyle(style: ToneStyle) = update {
         prefs.edit().putString(KEY_TONE_STYLE, style.key).apply()
         it.copy(toneStyle = style)
@@ -142,7 +135,6 @@ class AppSettings(context: Context) {
         private const val KEY_COVER_NOTE_DISMISSED = "history_cover_note_dismissed"
         private const val KEY_KEYBOARD_CARD_DISMISSED = "keyboard_card_dismissed"
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
-        private const val KEY_MAX_TAKES = "max_takes_limit"
         private const val KEY_TONE_STYLE = "tone_style"
     }
 }

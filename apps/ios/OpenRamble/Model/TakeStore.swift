@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 import Observation
 import os
 
@@ -25,6 +26,9 @@ final class TakeStore {
     /// Dictations whose sound was found after the list was damaged. They are
     /// written again, and take no part in what the person is doing now.
     private(set) var found: Set<Take.ID> = []
+
+    /// Sounds that cannot be packed. They are not tried again before the next launch.
+    @ObservationIgnored private var soundsLeftAlone: Set<String> = []
 
     private static let asidePrefix = "takes-unreadable-"
 
@@ -60,8 +64,12 @@ final class TakeStore {
 
     func audioURL(for take: Take) -> URL? {
         guard let name = take.audioFileName else { return nil }
-        let url = audioFolder.appending(path: name)
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        // The second name for a take from before its sound was packed.
+        for name in [name, SoundPacking.name(for: name)] {
+            let url = audioFolder.appending(path: name)
+            if FileManager.default.fileExists(atPath: url.path) { return url }
+        }
+        return nil
     }
 
     func pendingAudioURL(for take: Take) -> URL? {
@@ -218,12 +226,76 @@ final class TakeStore {
 
     private func removeFiles(for take: Take) {
         if let name = take.audioFileName {
-            try? FileManager.default.removeItem(at: audioFolder.appending(path: name))
+            for name in Set([name, SoundPacking.name(for: name)]) { removeSound(name) }
         }
         if let pending = take.pendingContinuation?.audioFileName {
             try? FileManager.default.removeItem(at: audioFolder.appending(path: pending))
         }
         try? FileManager.default.removeItem(at: timesURL(for: take.id))
+    }
+
+    private func removeSound(_ name: String) {
+        try? FileManager.default.removeItem(at: audioFolder.appending(path: name))
+    }
+
+    // MARK: - Less space for the same sound
+
+    /// Every dictation stays, so from the day after its sound is stored in
+    /// less than half the space, sample for sample the same. The old file goes
+    /// once the list names the new one. It ends early when `mayGoOn` says so.
+    func packSounds(now: Date = .now, while mayGoOn: () -> Bool = { true }) async {
+        forgetPackingLeftovers()
+        let cutoff = now.addingTimeInterval(-86_400)
+        var waiting = takes.filter { Self.isAtRest($0) && $0.agesFrom < cutoff }.compactMap(\.audioFileName)
+            .filter { $0.hasSuffix(".wav") && !soundsLeftAlone.contains($0) }
+        let folder = audioFolder
+        while !waiting.isEmpty, !Task.isCancelled, mayGoOn(), !isUnread {
+            // The list is written once for each lot.
+            let lot = Array(waiting.prefix(16))
+            waiting.removeFirst(lot.count)
+            let packed = await Task.detached(priority: .utility) {
+                Set(lot.filter { name in
+                    let file = folder.appending(path: SoundPacking.name(for: name))
+                    guard (try? SoundPacking.pack(folder.appending(path: name), to: file)) != nil else { return false }
+                    try? FileManager.default.setAttributes([
+                        .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+                    ], ofItemAtPath: file.path)
+                    return true
+                })
+            }.value
+            soundsLeftAlone.formUnion(lot.filter { !packed.contains($0) })
+            adopt(packed: packed)
+        }
+    }
+
+    /// One that is being written again, or continued, keeps the file it has.
+    private static func isAtRest(_ take: Take) -> Bool {
+        take.state != .writing && take.pendingContinuation == nil
+    }
+
+    private func adopt(packed names: Set<String>) {
+        update(takes.compactMap { take in
+            guard let name = take.audioFileName, names.contains(name), Self.isAtRest(take) else { return nil }
+            var take = take
+            take.audioFileName = SoundPacking.name(for: name)
+            return take
+        })
+        // A list that could not be saved still names the old files.
+        guard saveFailure == nil else { return }
+        let named = Set(takes.compactMap(\.audioFileName))
+        for name in names.flatMap({ [$0, SoundPacking.name(for: $0)] }) where !named.contains(name) { removeSound(name) }
+    }
+
+    /// What is left when the app ends in the middle: an old file beside the
+    /// packed one that the list names, or a half-written one.
+    private func forgetPackingLeftovers() {
+        guard !isUnread, saveFailure == nil else { return }
+        let named = Set(takes.compactMap(\.audioFileName))
+        for name in names(in: audioFolder)
+        where name.hasSuffix(SoundPacking.draftSuffix)
+            || (name.hasSuffix(".wav") && !named.contains(name) && named.contains(SoundPacking.name(for: name))) {
+            removeSound(name)
+        }
     }
 
     /// Keeps when each word of a take was spoken, replacing what was kept.
@@ -295,15 +367,18 @@ final class TakeStore {
     /// The sounds no take in the list names. Every file name ends in an
     /// identifier: the take's, or that of the addition or of the joined sound.
     private func unnamedSounds() -> [Take] {
-        let named = Set(takes.flatMap { [$0.audioFileName, $0.pendingContinuation?.audioFileName] }.compactMap { $0 })
-        return names(in: audioFolder).filter { !named.contains($0) }.compactMap { name in
+        var named = Set(takes.flatMap { [$0.audioFileName, $0.pendingContinuation?.audioFileName] }.compactMap { $0 }
+            .map(SoundPacking.name(for:)))
+        // One that is here in both forms is one dictation.
+        return names(in: audioFolder).filter { named.insert(SoundPacking.name(for: $0)).inserted }.compactMap { name in
             let file = audioFolder.appending(path: name)
             guard let id = UUID(uuidString: String(file.deletingPathExtension().lastPathComponent.suffix(36))) else { return nil }
             let made = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.creationDate] as? Date
             return Take(
                 id: id, recordedAt: made ?? .now, duration: 0, audioFileName: name,
-                // A dictation from the watch is AAC, and Voice Lock counts for it.
-                source: ["wav", "aac"].contains(file.pathExtension) ? .microphone : .file
+                // A dictation from the watch is AAC, an older one is packed,
+                // and Voice Lock counts for both.
+                source: ["wav", "aac", "flac"].contains(file.pathExtension) ? .microphone : .file
             )
         }
     }

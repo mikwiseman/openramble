@@ -332,3 +332,6 @@
 "Deleted." = "Kustutatud.";
 "Deleted %lld items." = "Kustutatud: %lld.";
 "Your correction was kept." = "Teie parandus jäi alles.";
+"Not written down yet" = "Veel kirja panemata";
+"An unfinished dictation is in your list again, with its sound." = "Lõpetamata dikteerimine on koos heliga taas teie loendis.";
+"Unfinished dictations in your list again, with their sound: %@" = "Lõpetamata dikteerimisi, mis on koos heliga taas teie loendis: %@";

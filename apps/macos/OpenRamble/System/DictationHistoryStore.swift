@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 
 /// One finished dictation, kept so it can be heard and reused.
 public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
@@ -9,7 +10,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// The take's audio, if it is still on disk. A file can go missing — the
     /// person may have deleted it, or a crash may have left the record without
     /// it — and an entry whose text is intact is still worth showing.
-    public let audioFileName: String?
+    public fileprivate(set) var audioFileName: String?
     /// Kept regardless of the retention limit.
     ///
     /// Decoded with a default rather than required, so histories written by
@@ -46,10 +47,9 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// `DictationHistoryStore.words(for:)` finds them wherever they are.
     public let words: [WordTimestamp]?
 
-    /// What stands where the words would be when the take has none.
-    public var wordlessTitle: String {
-        voiceLockDeviceKey == nil ? L10n.tr("Nothing recognized") : L10n.tr("Your voice wasn’t heard")
-    }
+    /// Set while nobody has written this take down yet: Ramble was closed in
+    /// the middle of it, or could not finish it. Its sound is all there is.
+    public let isUnfinished: Bool?
 
     public init(
         id: UUID = UUID(),
@@ -62,7 +62,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         language: String? = nil,
         appName: String? = nil,
         voiceLockDeviceKey: String? = nil,
-        words: [WordTimestamp]? = nil
+        words: [WordTimestamp]? = nil,
+        isUnfinished: Bool? = nil
     ) {
         self.id = id
         self.date = date
@@ -75,6 +76,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.appName = appName
         self.voiceLockDeviceKey = voiceLockDeviceKey
         self.words = words
+        self.isUnfinished = isUnfinished
     }
 
     public init(from decoder: any Decoder) throws {
@@ -91,6 +93,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         appName = try container.decodeIfPresent(String.self, forKey: .appName)
         voiceLockDeviceKey = try container.decodeIfPresent(String.self, forKey: .voiceLockDeviceKey)
         words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
+        isUnfinished = try container.decodeIfPresent(Bool.self, forKey: .isUnfinished)
     }
 }
 
@@ -170,8 +173,10 @@ public struct DictationHistoryStore: Sendable {
 
     public func audioURL(for entry: HistoryEntry) -> URL? {
         guard let name = entry.audioFileName else { return nil }
-        let url = directory.appending(path: name, directoryHint: .notDirectory)
-        return fileManager.fileExists(atPath: url.path) ? url : nil
+        // The second name for an entry from before its sound was packed.
+        return [name, SoundPacking.name(for: name)].lazy
+            .map { directory.appending(path: $0, directoryHint: .notDirectory) }
+            .first { fileManager.fileExists(atPath: $0.path) }
     }
 
     /// When each word was said.
@@ -274,12 +279,13 @@ public struct DictationHistoryStore: Sendable {
     /// Recordings here that no entry names, as takes without words. The list
     /// is damaged, so nobody can say which microphone Voice Lock knew them by.
     private func soundWithoutEntry(in entries: [HistoryEntry]) -> [HistoryEntry] {
-        let named = Set(entries.compactMap(\.audioFileName))
+        var named = Set(entries.compactMap(\.audioFileName).map(SoundPacking.name(for:)))
         return ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [])
-            .filter { $0.hasSuffix(".wav") && !named.contains($0) }
+            // One that is here in both forms is one dictation.
+            .filter { Self.isSound($0) && named.insert(SoundPacking.name(for: $0)).inserted }
             .compactMap { name in
                 let file = directory.appending(path: name, directoryHint: .notDirectory)
-                guard let seconds = Self.wavDurationSeconds(at: file) else { return nil }
+                guard let seconds = Self.wavDurationSeconds(at: file) ?? SoundPacking.seconds(of: file) else { return nil }
                 let made = (try? fileManager.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
                 return HistoryEntry(date: made ?? Date(), text: "", audioFileName: name, durationSeconds: seconds)
             }
@@ -354,6 +360,43 @@ public struct DictationHistoryStore: Sendable {
             throw error
         }
         removeAudio(of: entries, except: kept)
+        return kept
+    }
+
+    /// Take up the sound of a dictation that never got its words, at its place
+    /// by date. The file itself stays where it is.
+    ///
+    /// It keeps its name here. So a second look at the same file finds that it
+    /// is in the list already, should the app have ended before the file was
+    /// gone from where it waited.
+    @discardableResult
+    public func takeUp(_ sound: URL, limit: Int) throws -> [HistoryEntry] {
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let entries = try loadToChange()
+        let name = sound.lastPathComponent
+        guard !entries.contains(where: { $0.audioFileName == name }) else { return entries }
+        guard let seconds = Self.wavDurationSeconds(at: sound) else { throw CocoaError(.fileReadCorruptFile) }
+
+        // A copy no entry names is one that was not finished.
+        removeAudio(named: name)
+        try fileManager.copyItem(at: sound, to: directory.appending(path: name, directoryHint: .notDirectory))
+        // Made when the person began to speak. Mending the file after a crash
+        // changes when it was last written.
+        let file = try? fileManager.attributesOfItem(atPath: sound.path)
+        let began = (file?[.creationDate] ?? file?[.modificationDate]) as? Date ?? Date()
+        let take = HistoryEntry(
+            date: began, text: "", audioFileName: name, durationSeconds: seconds, isUnfinished: true
+        )
+        var all = entries
+        all.insert(take, at: all.firstIndex { $0.date < take.date } ?? all.endIndex)
+        let kept = trimmed(all, to: limit)
+        do {
+            try write(kept)
+        } catch {
+            removeAudio(named: name)
+            throw error
+        }
+        removeAudio(of: all, except: kept)
         return kept
     }
 
@@ -451,12 +494,10 @@ public struct DictationHistoryStore: Sendable {
     private func sweep(besides entries: [HistoryEntry], writtenBefore cutoff: Date) {
         // A damaged list set aside holds words too, and so does what no list
         // names any more. Each keeps the time it was last written.
-        let named = Set(entries.compactMap(\.audioFileName).flatMap {
-            [$0, wordsURL(besideAudio: $0)?.lastPathComponent ?? $0]
-        })
+        let named = Set(entries.flatMap(files))
         for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
         where name.hasPrefix(Self.asidePrefix)
-            || (!named.contains(name) && (name.hasSuffix(".wav") || name.hasSuffix(Self.wordsSuffix))) {
+            || (!named.contains(name) && (Self.isSound(name) || name.hasSuffix(Self.wordsSuffix))) {
             let file = directory.appending(path: name, directoryHint: .notDirectory)
             let written = try? fileManager.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
             if let written, written < cutoff { try? fileManager.removeItem(at: file) }
@@ -532,9 +573,15 @@ public struct DictationHistoryStore: Sendable {
         let existing = entries[index]
         let name = "\(UUID().uuidString).wav"
         let joined = directory.appending(path: name, directoryHint: .notDirectory)
-        let before = directory.appending(path: old, directoryHint: .notDirectory)
+        var before = directory.appending(path: old, directoryHint: .notDirectory)
+        let unpacked = directory.appending(path: "\(UUID().uuidString)\(SoundPacking.draftSuffix)", directoryHint: .notDirectory)
+        defer { try? fileManager.removeItem(at: unpacked) }
         let base: Double
         do {
+            if old.hasSuffix(SoundPacking.suffix) {
+                try SoundPacking.unpack(before, to: unpacked)
+                before = unpacked
+            }
             base = try WAVJoin.join(before, audio, into: joined)
             entries[index] = HistoryEntry(
                 id: existing.id,
@@ -606,9 +653,11 @@ public struct DictationHistoryStore: Sendable {
     /// that looks for takes here looks into it.
     private var deletedURL: URL { directory.appending(path: "Deleted", directoryHint: .isDirectory) }
 
-    /// The files of a take: its sound, and the word times beside it.
+    /// The files of a take: its sound, under the name it has once it is packed
+    /// too, and the word times beside it.
     private func files(of entry: HistoryEntry) -> [String] {
-        [entry.audioFileName, wordsURL(besideAudio: entry.audioFileName)?.lastPathComponent].compactMap { $0 }
+        [entry.audioFileName, entry.audioFileName.map(SoundPacking.name(for:)),
+         wordsURL(besideAudio: entry.audioFileName)?.lastPathComponent].compactMap { $0 }
     }
 
     private func layAside(_ entry: HistoryEntry) {
@@ -656,7 +705,7 @@ public struct DictationHistoryStore: Sendable {
     /// list set aside, or words and sound no list names.
     var holdsMoreThanItsList: Bool {
         ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []).contains {
-            $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix) || $0.hasSuffix(".wav")
+            $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix) || Self.isSound($0)
         }
     }
 
@@ -673,7 +722,7 @@ public struct DictationHistoryStore: Sendable {
         forgetDeleted()
         // Words and sound no list names any more are the person's all the same.
         for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
-        where name.hasSuffix(Self.wordsSuffix) || name.hasSuffix(".wav") {
+        where name.hasSuffix(Self.wordsSuffix) || Self.isSound(name) || name.hasSuffix(SoundPacking.draftSuffix) {
             try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
         }
     }
@@ -690,12 +739,71 @@ public struct DictationHistoryStore: Sendable {
         removeAudio(named: name)
     }
 
-    /// A take's sound, and the word times beside it.
+    /// A take's sound, packed or not, and the word times beside it.
     private func removeAudio(named name: String) {
         if let words = wordsURL(besideAudio: name) { try? fileManager.removeItem(at: words) }
-        try? fileManager.removeItem(
-            at: directory.appending(path: name, directoryHint: .notDirectory)
-        )
+        for name in Set([name, SoundPacking.name(for: name)]) { removeFile(name) }
+    }
+
+    private func removeFile(_ name: String) {
+        try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
+    }
+
+    private static func isSound(_ name: String) -> Bool {
+        name.hasSuffix(".wav") || name.hasSuffix(SoundPacking.suffix)
+    }
+
+    // MARK: - Less space for the same sound
+
+    /// The sounds that wait to be packed: of dictations to which nobody has
+    /// added anything since `cutoff`.
+    static func unpacked(in entries: [HistoryEntry], before cutoff: Date) -> [String] {
+        entries.filter { $0.agesFrom < cutoff }.compactMap(\.audioFileName).filter { $0.hasSuffix(".wav") }
+    }
+
+    /// Writes the packed form beside each of these sounds, and returns those
+    /// where it is the very same sound. The list still names the old files.
+    ///
+    /// Slow, so never on the main actor. `adopt` is the part that is not.
+    func pack(_ names: [String]) -> Set<String> {
+        Set(names.filter { name in
+            let sound = directory.appending(path: name, directoryHint: .notDirectory)
+            return (try? SoundPacking.pack(sound, to: directory.appending(path: SoundPacking.name(for: name)))) != nil
+        })
+    }
+
+    /// The list names the packed sounds, and then the old files go. Whatever
+    /// was deleted or continued meanwhile stays as the person left it.
+    func adopt(packed names: Set<String>) throws -> [HistoryEntry] {
+        let before = try loadToChange()
+        var entries = before
+        for index in entries.indices {
+            guard let name = entries[index].audioFileName, names.contains(name) else { continue }
+            entries[index].audioFileName = SoundPacking.name(for: name)
+        }
+        func clear(besides list: [HistoryEntry]) {
+            let named = Set(list.compactMap(\.audioFileName))
+            for name in names.flatMap({ [$0, SoundPacking.name(for: $0)] }) where !named.contains(name) { removeFile(name) }
+        }
+        do {
+            if entries != before { try write(entries) }
+        } catch {
+            clear(besides: before)
+            throw error
+        }
+        clear(besides: entries)
+        return entries
+    }
+
+    /// What is left when Ramble ends in the middle: an old file beside the
+    /// packed one that the list names, or a half-written one.
+    func forgetPackingLeftovers(_ entries: [HistoryEntry]) {
+        let named = Set(entries.compactMap(\.audioFileName))
+        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
+        where name.hasSuffix(SoundPacking.draftSuffix)
+            || (name.hasSuffix(".wav") && !named.contains(name) && named.contains(SoundPacking.name(for: name))) {
+            removeFile(name)
+        }
     }
 
     private func write(_ entries: [HistoryEntry]) throws {

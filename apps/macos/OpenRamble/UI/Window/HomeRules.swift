@@ -251,11 +251,13 @@ struct LiveTail: Equatable {
 /// How much of the sheet the voice has at the foot of Home.
 enum HomeLayout {
     /// The days. Under a card they are lower, and in a low window they give way
-    /// to the words.
-    static func days(in sheet: CGFloat, hasCard: Bool) -> CGFloat {
+    /// to the words. `words` is how tall those are, once that is known.
+    static func days(in sheet: CGFloat, hasCard: Bool, words: CGFloat? = nil) -> CGFloat {
         let most: CGFloat = hasCard ? 236 : WindowSize.days
-        let words: CGFloat = hasCard ? 440 : 250
-        return min(most, max(120, (sheet - words - numbers) / share))
+        // A little more than they need: a scroll bar that takes room makes them
+        // taller, and rounding alone may not bring one.
+        let words = (words ?? (hasCard ? 440 : 250)) + 2
+        return min(most, max(120, ((sheet - words - numbers - gap) / share).rounded(.down)))
     }
 
     /// The days and the numbers over them. Only the tallest reeds reach up to
@@ -271,7 +273,8 @@ enum HomeLayout {
 
     private static let share: CGFloat = 0.86
     private static let gap: CGFloat = 28
-    private static let numbers: CGFloat = 62
+    /// As tall as the small picture of the year beside them.
+    private static let numbers: CGFloat = 80
 }
 
 /// The way from a day in the field to what was said on it.

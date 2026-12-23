@@ -6,6 +6,21 @@ import DictationCore
 import SwiftUI
 import XCTest
 
+/// Stays where it is put, in the size it is given. AppKit brings a titled window
+/// onto the screen even when it is ordered to the back, and cuts it to the
+/// height of the screen. There it would lie behind the windows of whoever runs
+/// the tests, and a slow Mac would draw it again and again.
+private class SizedWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+/// Says that it is in front, where a test never brings a window: anywhere else a
+/// list may take the first click without choosing.
+private final class FrontWindow: SizedWindow {
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
+}
+
 /// The keys that work while the window is in front. Each one does something a
 /// person can see, or says why it does not.
 @MainActor
@@ -191,11 +206,12 @@ final class HistoryCommandTests: XCTestCase {
     /// The window with one thing open in it, or on Home.
     private func open(
         _ state: AppState, at id: UUID? = nil, player: RecordingPlayer = RecordingPlayer(),
-        model: WindowModel = WindowModel(), size: NSSize = NSSize(width: 1000, height: 660)
+        model: WindowModel = WindowModel(), size: NSSize = NSSize(width: 1000, height: 660),
+        inFront: Bool = false
     ) async throws -> NSWindow {
         if let id { model.open(id) }
         let content = NSHostingController(rootView: RambleWindow(state: state, window: model, player: player))
-        let window = NSWindow(contentViewController: content)
+        let window = inFront ? FrontWindow(contentViewController: content) : SizedWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
         window.setContentSize(size)
@@ -203,6 +219,13 @@ final class HistoryCommandTests: XCTestCase {
         window.orderBack(nil)
         self.window = window
         try await Task.sleep(for: .milliseconds(400))
+        // The list or the search has the keyboard some 40 ms after the window is
+        // there. On a Mac that stands still it took up to five seconds, and a key
+        // pressed before that went nowhere. The first page has neither.
+        if !model.page.isAlone {
+            try await waitUntil({ window.firstResponder is NSTableView || window.firstResponder is NSTextView }, "the keyboard")
+        }
+        XCTAssertEqual(window.contentView?.frame.size, size, "on \(NSScreen.screens.map(\.frame))")
         return window
     }
 
@@ -219,31 +242,56 @@ final class HistoryCommandTests: XCTestCase {
         }
     }
 
-    /// An ordinary click in the middle of a row. Through this program's own
-    /// queue, as AppKit reads it: a click handed to the window chooses nothing.
+    /// An ordinary click in the middle of a row, given to the view that lies
+    /// there: before macOS 27 one through the queue chooses nothing in a window
+    /// that is not really in front.
     private func click(_ row: Int, of table: NSTableView, in window: NSWindow) throws {
-        let place = table.rect(ofRow: row)
-        try click(at: table.convert(NSPoint(x: place.midX, y: place.midY), to: nil), in: window)
+        let area = table.rect(ofRow: row)
+        let place = table.convert(NSPoint(x: area.midX, y: area.midY), to: nil)
+        let view = try XCTUnwrap(window.contentView?.superview?.hitTest(place))
+        // The table reads the end of the click from the queue.
+        NSApp.postEvent(try mouse(.leftMouseUp, at: place, in: window), atStart: false)
+        view.mouseDown(with: try mouse(.leftMouseDown, at: place, in: window))
     }
 
+    /// An ordinary click through this program's own queue, as AppKit reads it.
     private func click(at place: NSPoint, in window: NSWindow) throws {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            NSApp.postEvent(try XCTUnwrap(NSEvent.mouseEvent(
-                with: type, location: place, modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-                eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
-            )), atStart: false)
+            NSApp.postEvent(try mouse(type, at: place, in: window), atStart: false)
         }
-        // The first click of a program is in the queue a moment later.
-        while let event = NSApp.nextEvent(
-            matching: .any, until: Date(timeIntervalSinceNow: 0.3), inMode: .default, dequeue: true
-        ) {
+        // Waits for the end of the click and not for a pause: a slow Mac draws
+        // the page for longer than any pause, and the click stayed in the queue.
+        let end = try XCTUnwrap(NSEvent.otherEvent(
+            with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, subtype: 0, data1: 0x636C_6963, data2: 0
+        ))
+        NSApp.postEvent(end, atStart: false)
+        let limit = Date(timeIntervalSinceNow: 20)
+        while let event = NSApp.nextEvent(matching: .any, until: limit, inMode: .default, dequeue: true) {
+            if event.type == end.type, event.data1 == end.data1 { return }
             NSApp.sendEvent(event)
         }
+        XCTFail("the click was not read in 20 seconds")
     }
 
-    /// A click opens a recording as it opens a dictation. A gesture on the row,
-    /// also one for a double click, can take it away from the list.
+    private func mouse(_ type: NSEvent.EventType, at place: NSPoint, in window: NSWindow) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.mouseEvent(
+            with: type, location: place, modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
+        ))
+    }
+
+    /// Before macOS 27 a gesture on a row, also one for a double click, takes the
+    /// ordinary click from the list, and the recording stays shut. The click of a
+    /// test does not go that way, so this looks at what a row is made of.
+    func testNoGestureStandsOnARow() {
+        let row = String(reflecting: ListRow.Body.self)
+        XCTAssertTrue(row.contains("ContextMenu"), "the whole row is named here, down to its menu: \(row)")
+        XCTAssertFalse(row.contains("Gesture"), row)
+    }
+
+    /// A click opens a recording as it opens a dictation.
     func testAClickOpensWhateverTheRowHolds() async throws {
         let newer = try recording("We ship on Friday.", before: 2)
         let older = try recording("The older one.", before: 4)
@@ -252,7 +300,7 @@ final class HistoryCommandTests: XCTestCase {
         state.coverHistoryText = false
         state.reloadHistoryForTests()
         let model = WindowModel()
-        let window = try await open(state, at: newer, model: model)
+        let window = try await open(state, at: newer, model: model, inFront: true)
         let list = try XCTUnwrap(window.firstResponder as? NSTableView)
         let row = list.selectedRow
 

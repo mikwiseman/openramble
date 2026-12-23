@@ -9,11 +9,12 @@
   "app": {
     "windows": [
       {
+        "create": false,
         "title": "Ramble",
-        "width": 800,
-        "height": 590,
-        "minWidth": 520,
-        "minHeight": 480,
+        "width": 1080,
+        "height": 760,
+        "minWidth": 620,
+        "minHeight": 560,
         "resizable": true,
         "visible": false,
         "decorations": true,

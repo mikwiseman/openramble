@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Slet alle</string>
     <string name="settings_clear_title">Slet alle dikteringer?</string>
     <string name="settings_clear_body">Alle dikteringer og deres lyd slettes for altid.</string>
+    <string name="settings_clear_older_title">Slet ældre dikteringer?</string>
+    <string name="settings_clear_older_body">Dette kan ikke fortrydes.</string>
     <string name="settings_remove_model_title">Slet talemodellen?</string>
     <string name="settings_remove_model_body">Frigør %1$d MB. Du kan hente den igen når som helst.</string>
     <string name="settings_section_language">Appens sprog</string>
