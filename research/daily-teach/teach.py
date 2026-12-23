@@ -880,7 +880,7 @@ def setup(c, people):
     app = HOME / "app"
     if HERE != app:
         app.mkdir(parents=True, exist_ok=True)
-        for f in ("teach.py", "rules.py", "machine.py", "check.py", "fold.py", "server/run.sh", "server/ask.py", "server/small.py", "server/train.sh", "server/learn.py", "judges/gigaam.py"):
+        for f in ("teach.py", "rules.py", "machine.py", "check.py", "fold.py", "server/run.sh", "server/ask.py", "server/small.py", "server/train.sh", "server/learn.py", "judges/gigaam.py", "judges/whisper.py"):
             (app / f).parent.mkdir(exist_ok=True)
             shutil.copyfile(HERE / f, app / f)
     save("teach", f'#!/bin/sh\nexec /usr/bin/python3 "{app}/teach.py" "$@"\n')

@@ -344,10 +344,12 @@ class TeacherAndJudge(unittest.TestCase):
         self.assertFalse(R.same("GigaAM-v4", "cohere") or R.same("Whisper large-v3", "Whisper large-v2"))
 
     def test_of_several_judges_the_first_that_is_not_the_teacher(self):
-        two = [{"name": "GigaAM-v4", "run": ["g"]}, {"name": "Apple", "run": ["a"]}]
+        two = [{"name": "GigaAM-v4", "run": ["g"]}, {"name": "Whisper", "run": ["a"]}]
         self.assertEqual(R.judge("ru", {**self.SMALL, "judges": {"ru": two}})["name"], "GigaAM-v4")
         small = {**self.SMALL, "teachers": {"ru": {"name": "GigaAM-v4"}, "en": {"name": "cohere-transcribe-2.0"}}}
-        self.assertEqual(R.judge("ru", {**small, "judges": {"ru": two}})["name"], "Apple")
+        self.assertEqual(R.judge("ru", {**small, "judges": {"ru": two}})["name"], "Whisper")
+        with self.assertRaisesRegex(ValueError, "Apple"):
+            R.judge("ru", {"judges": {"ru": [*two, {"name": "Apple dictation", "run": ["a"]}]}})
         with self.assertRaises(ValueError):
             R.judge("ru", {**small, "judges": {"ru": two[:1]}})
 

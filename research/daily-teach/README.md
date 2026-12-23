@@ -57,14 +57,15 @@ English one if it comes back in Latin letters alone.
 
 **Judges** write independent texts for the test-only takes, always on this Mac, so no such take leaves it and a score is possible:
 
-    "judges": {"ru": {"name": "...", "run": [...]}, "en": {"name": "...", "run": ["<apple-transcribe>", "run", "en-US"]}}
+    "judges": {"ru": {"name": "...", "run": [...]}, "en": {"name": "...", "run": ["<python>", "<app>/judges/whisper.py", "en", "<model folder>"]}}
 
 `run` is any program that takes a list of WAV files (at most 20 seconds each) as its last argument and prints a line
 `{"n" or "file", "text"}` for each. Models on this Mac run without a network. A judge is never the teacher of its language. A language can name several in a list, and
 the first that is not the teacher is taken, so a new teacher needs no other change.
-`judges/gigaam.py` runs GigaAM v4 (10 minutes of speech in 13 seconds with 2 GB of memory on an M4 Pro). Apple's own recognizer needs no
-download: `research/voice-2026-11/teachers/apple/main.swift` for English, the same program with `DictationTranscriber` for Russian. On 10 public
-minutes of each language they had 5.9 (GigaAM, Russian), 5.6 (Apple, English) and 18.2 (Apple, Russian) wrong words of 100.
+`judges/gigaam.py` runs GigaAM v4 (10 minutes of speech in 13 seconds with 2 GB of memory on an M4 Pro). On 10 public
+minutes it had 5.9 wrong words of 100. `judges/whisper.py` runs a Whisper model for either language; it was written for TheStageAI/thewhisper-large-v3-turbo
+(CC BY 4.0, 39 languages, 3.2 GB as published), which has not been downloaded yet, so it has never run. Apple's recognizer was the English judge until 23 December 2026.
+It neither teaches nor judges any more, and texts of it that are still in `judged/` are passed over: Apple's developer licence, section 3.2, speaks against using them.
 
 **Rules**, each a small function in `rules.py` with its tests:
 
@@ -273,8 +274,8 @@ it: it did not pass this rule, the rule did not exist yet.
 The small set `sets/lock` (640 clips) that both halves used until then is no longer read: 154 clips cannot show how often the owner is silenced.
 
 The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...); the others are told beside it. Since
-GigaAM teaches Russian, Whisper's 42 texts are the judge there, before Apple's dictation, which on public clips gets 18.2 of 100 words wrong where GigaAM gets 5.9.
-Whisper's model is not on this Mac, so `judges` in `config.json` names nobody for Russian, and the night lets nobody hear new Russian test-only takes. `config.json` needs
+GigaAM teaches Russian, Whisper's texts are the judge there (42 takes) and since 23 December in English, too (122 takes). The model that wrote them is not on this Mac, so
+`judges` in `config.json` names nobody for now, and nobody hears new test-only takes. `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
 put before the command (a queue for heavy work). The file `<engine>.commit` beside the tool names what it was built from. With `"public only": true` nobody's own takes are read.
 
