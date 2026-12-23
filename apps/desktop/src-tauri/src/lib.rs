@@ -49,6 +49,7 @@ fn spawn_hotkey_listener(
         let mut finished_at = origin;
         let mut bound = hotkey_store.current();
         let mut tracker = HotkeyTracker::new(bound);
+        let window = app.clone();
         let key_event = move |key, pressed, at: Instant| {
             let wanted = hotkey_store.current();
             if wanted != bound {
@@ -67,12 +68,26 @@ fn spawn_hotkey_listener(
                 tracker.key_up(key, elapsed)
             };
 
+            #[cfg(windows)]
+            if bound == adapters::hotkey::Hotkey::RightAlt
+                && matches!(
+                    action,
+                    Action::Press | Action::DoubleTap | Action::StopHandsFree
+                )
+            {
+                adapters::windows_paste::keep_menu_closed();
+            }
+
             match action {
                 Action::Press | Action::DoubleTap => {
                     // A press queued during recognition cannot authorize a paste
                     // into the *current* window, including a retry of newly waiting words.
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
-                    runner.key_down(action == Action::DoubleTap, target);
+                    let hands_free = action == Action::DoubleTap;
+                    runner.key_down(hands_free, target, at);
+                    if hands_free && runner.needs_model() {
+                        say_no_model(&window);
+                    }
                 }
                 // `after` is what is left of the moment in which a second
                 // press makes a tap hands-free. After a hold it is zero.
@@ -80,6 +95,10 @@ fn spawn_hotkey_listener(
                     let began = Instant::now();
                     runner.key_up(after);
                     finished_at = runner.finished_since(began);
+                    // A tap says nothing, so it is not answered either.
+                    if after.is_zero() && runner.needs_model() {
+                        say_no_model(&window);
+                    }
                 }
                 Action::StopHandsFree => {
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
@@ -190,6 +209,16 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_opener::init())
+        // F5, Ctrl+R and "Reload" in the menu of the right button belong to the
+        // web view, and it asks here before it loads anything.
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("reload")
+                .on_navigation(|webview, _| {
+                    let recorder = webview.try_state::<commands::LibraryRecorder>();
+                    recorder.is_none_or(|recorder| recorder.lets_the_page_reload())
+                })
+                .build(),
+        )
         .manage(Arc::clone(&dictation))
         .manage(Arc::clone(&meetings))
         .manage(Arc::clone(&hotkey_store))
@@ -389,13 +418,15 @@ pub fn run() {
                 // more than one way.
                 .show_menu_on_left_click(true)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "copy_last" => {
-                        if let Some(text) = dictation.last_dictation_text() {
+                    "copy_last" => match dictation.last_dictation_text() {
+                        Some(text) => {
                             if let Err(error) = crate::adapters::inject::copy(&text) {
                                 say_in_window(app, commands::action_error("error.copy", &error));
                             }
                         }
-                    }
+                        // Nothing to copy: the window shows that there is nothing.
+                        None => present_settings(app),
+                    },
                     "record_meeting" => {
                         let result = if meetings_for_tray.status().state == "recording" {
                             meetings_for_tray
@@ -608,6 +639,14 @@ fn tell_open_window(app: &tauri::AppHandle) {
 fn say_in_window(app: &tauri::AppHandle, problem: l10n::Line) {
     present_settings(app);
     let _ = app.emit_to("main", "tray-problem", problem);
+}
+
+/// The dictation key was used and there is no speech model to hear with. The
+/// window that opens at the start may have been closed long ago, and a key
+/// that does nothing looks broken.
+fn say_no_model(app: &tauri::AppHandle) {
+    let missing = commands::model_report(app.state()).detail;
+    say_in_window(app, missing.unwrap_or(l10n::Line::new("voice.missing")));
 }
 
 /// Leave, with everything that was being said kept.

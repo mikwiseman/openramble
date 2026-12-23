@@ -171,7 +171,33 @@ test("Ctrl+F and Ctrl+K search History, on a Russian keyboard too", { skip }, as
     await page.waitForFunction(() => document.activeElement.id === "history-search");
   }
   assert.ok(await chord("f", "KeyF"), "the browser's own search stays closed");
-  assert.ok(!await chord("j", "KeyJ"), "other chords are left alone");
+  assert.ok(!await chord("b", "KeyB"), "other chords are left alone");
+  await page.context().close();
+});
+
+test("the web view's own keys and menu do not reach a recording", { skip }, async () => {
+  const page = await open("model=ready");
+  const refused = (kind, init, where = "body") => page.evaluate(([kind, init, where]) => {
+    const Kind = kind === "contextmenu" ? MouseEvent : KeyboardEvent;
+    return !document.querySelector(where).dispatchEvent(new Kind(kind, { bubbles: true, cancelable: true, ...init }));
+  }, [kind, init, where]);
+  for (const init of [
+    { key: "F5", code: "F5" },
+    { key: "r", code: "KeyR", ctrlKey: true },
+    { key: "к", code: "KeyR", ctrlKey: true },
+    { key: "R", code: "KeyR", ctrlKey: true, shiftKey: true },
+    { key: "p", code: "KeyP", ctrlKey: true },
+    { key: "ArrowLeft", code: "ArrowLeft", altKey: true },
+  ]) assert.ok(await refused("keydown", init), JSON.stringify(init));
+  for (const init of [
+    { key: "r", code: "KeyR" },
+    { key: "ArrowLeft", code: "ArrowLeft" },
+    { key: "a", code: "KeyA", ctrlKey: true },
+    { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true },
+    { key: "Control", code: "ControlLeft", ctrlKey: true },
+  ]) assert.ok(!await refused("keydown", init), JSON.stringify(init));
+  assert.ok(await refused("contextmenu", {}));
+  assert.ok(!await refused("contextmenu", {}, "#history-search"), "a field keeps its menu");
   await page.context().close();
 });
 
@@ -632,5 +658,13 @@ test("a copy from the tray that failed is said in the window", { skip }, async (
   const page = await open("model=ready");
   await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));
   await page.waitForFunction(() => document.body.innerText.includes("Couldn’t copy the text: no clipboard"));
+  await page.context().close();
+});
+
+test("a dictation key without a model shows where to get it", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  await page.evaluate(() => window.__preview.emit("tray-problem", { id: "voice.missing" }));
+  await page.waitForFunction(() => !document.querySelector("#view-stage").hidden);
   await page.context().close();
 });

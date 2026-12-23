@@ -2005,11 +2005,12 @@
       const onboarding = () => !el("view-onboarding").hidden;
 
       // ---------- the keys ----------
-      /** The letter pressed with Ctrl alone. By the key and not by what it types: on a Russian keyboard Ctrl+F is Ctrl+А. */
-      function letterOf(event) {
-        if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return "";
-        return (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
-      }
+      /** The letter of a key, and not what it types: on a Russian keyboard Ctrl+F is Ctrl+А. */
+      const latinLetter = (event) =>
+        (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
+      /** The letter pressed with Ctrl alone. */
+      const letterOf = (event) =>
+        event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey ? latinLetter(event) : "";
       /** A new recording, the one the red button starts. One that runs is shown, and not ended. */
       function startNewTake() {
         showMode("stage");
@@ -2022,7 +2023,20 @@
         el("history-search").focus();
       }
       const chords = { n: startNewTake, f: openSearch, k: openSearch };
+      // The web view has keys of its own: load again, print, find the next one,
+      // save, tools. None of them belongs to Ramble, and loading again would
+      // hide a recording that goes on.
+      const isWebViewKey = (event) =>
+        ["F3", "F5", "F7", "F12"].includes(event.key)
+        || (event.altKey && !event.ctrlKey && ["ArrowLeft", "ArrowRight"].includes(event.key))
+        || (event.ctrlKey && !event.altKey && !event.metaKey
+          && [...(event.shiftKey ? "rgij" : "rpgsuj")].includes(latinLetter(event)));
+      document.addEventListener("contextmenu", (event) => {
+        // Its menu too, except where there is something to copy or to paste.
+        if (getSelection().isCollapsed && !event.target.closest("input, textarea")) event.preventDefault();
+      });
       document.addEventListener("keydown", (event) => {
+        if (isWebViewKey(event)) return event.preventDefault();
         const act = chords[letterOf(event)];
         if (!act) return;
         event.preventDefault(); // the web view would open its own search
@@ -3611,6 +3625,8 @@
       // The tray could not do what was asked of it.
       listen("tray-problem", ({ payload }) => {
         if (onboarding()) return;
+        // The button that downloads the model is on the first page.
+        if (["voice.missing", "voice.damaged"].includes(payload.id)) return showMode("stage");
         showMode("history");
         historySays(payload);
       });
