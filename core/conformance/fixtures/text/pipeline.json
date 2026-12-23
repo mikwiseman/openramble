@@ -19700,6 +19700,148 @@
     "text" : "Обнови Gradle, потом Jenkins и Mixpanel"
   },
   {
+    "afterDictionary" : "Yandex не видит Samsung",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Yandex",
+        "written" : "Yandex"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Samsung",
+        "written" : "Samsung"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Avito",
+        "written" : "Avito"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Ozon",
+        "written" : "Ozon"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Uber",
+        "written" : "Uber"
+      }
+    ],
+    "input" : "яндекс не видит самсунг",
+    "name" : "heard name: a brand Russians write in their own letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Yandex не видит Samsung"
+  },
+  {
+    "afterDictionary" : "закажи на Ozon или в Uber, оплати в Yandex",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Yandex",
+        "written" : "Yandex"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Samsung",
+        "written" : "Samsung"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Avito",
+        "written" : "Avito"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Ozon",
+        "written" : "Ozon"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Uber",
+        "written" : "Uber"
+      }
+    ],
+    "input" : "закажи на озоне или в убере, оплати в яндексе",
+    "name" : "heard name: a brand in a case, and one of four letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Закажи на Ozon или в Uber, оплати в Yandex"
+  },
+  {
+    "afterDictionary" : "яндекс и озон привезли айфон",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Bitrise",
+        "written" : "Bitrise"
+      }
+    ],
+    "input" : "яндекс и озон привезли айфон",
+    "name" : "heard name: a brand nobody taught stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Яндекс и озон привезли айфон"
+  },
+  {
+    "afterDictionary" : "убери это, кроме кодекса, фамилия та же",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Uber",
+        "written" : "Uber"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Chrome",
+        "written" : "Chrome"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Codex",
+        "written" : "Codex"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Familia",
+        "written" : "Familia"
+      }
+    ],
+    "input" : "убери это, кроме кодекса, фамилия та же",
+    "name" : "heard name: words beside a brand stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Убери это, кроме кодекса, фамилия та же"
+  },
+  {
     "afterDictionary" : "файл прислал Kowalski утром",
     "allowPressReturnCommand" : false,
     "dictionary" : [
