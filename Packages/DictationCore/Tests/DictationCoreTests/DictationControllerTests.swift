@@ -306,13 +306,16 @@ private final class HeldPipeline: TextProcessing, @unchecked Sendable {
     private let lock = NSLock()
     private let gate = DispatchSemaphore(value: 0)
     private var begun = false
+    private var ended = false
 
     var hasBegun: Bool { lock.withLock { begun } }
+    var hasEnded: Bool { lock.withLock { ended } }
     func goOn() { gate.signal() }
 
     func run(_ recognized: String) -> TextPipeline.Run {
         lock.withLock { begun = true }
         gate.wait()
+        defer { lock.withLock { ended = true } }
         return TextPipeline().run(recognized)
     }
 }
@@ -850,6 +853,9 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(controller.state, .idle)
         controller.transformBeforeInsert = { text, _ in text }
         pipeline.goOn()
+        // The first cleaning of a process takes longer than the ones after it.
+        for _ in 0..<2_000 where !pipeline.hasEnded { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(pipeline.hasEnded)
         await settle(40)
 
         XCTAssertNotNil(controller.transformBeforeInsert, "it waits for the next take")
