@@ -393,15 +393,15 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
         return [x.split()[1:-1] for x in (self.d / "asked").read_text().splitlines()] if (self.d / "asked").exists() else []
 
     def test_the_largest_strength_that_passes(self):
-        self.checks(s10={"failed": ["cafe"], "own": False, "done": False}, s075={"failed": [], "own": True, "done": True})
+        self.checks(s10={"failed": ["cafe"], "done": False}, s075={"failed": [], "done": True, "lock off only": True, "read": "the person's own takes"})
         with unittest.mock.patch.object(teach, "calm", return_value=""):
             self.teach("run")
             self.teach("run")           # a finished check is not made again
         self.assertEqual(self.asked(), [["1.0"], ["0.75"]])
-        self.assertIn("Newest candidate, Owner, 2026-12-23: trained on 42 min, passed at strength 0.75. It is not in the app", self.teach("status")[1])
+        self.assertIn("Newest candidate, Owner, 2026-12-23: trained on 42 min, passed at strength 0.75, but only with Voice Lock off, read as far as the person's own takes. It is not in the app", self.teach("status")[1])
 
     def test_a_check_gives_way_and_goes_on_another_night(self):
-        self.checks(s10={"failed": ["cafe"], "own": False, "done": False})
+        self.checks(s10={"failed": ["cafe"], "done": False})
         with unittest.mock.patch.object(teach, "calm", return_value="the Mac is not on mains power"):
             self.assertIn("Not now, the Mac is not on mains power. It goes on another night", self.teach("run")[1])
         self.assertEqual(self.asked(), [])
@@ -411,12 +411,12 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
         self.assertIn("failed so far at strength 1: cafe", self.teach("status")[1])
 
     def test_own_takes_are_read_for_one_candidate_a_week(self):
-        self.checks(s10={"failed": [], "own": False, "done": True})
+        self.checks(s10={"failed": [], "done": True, "lock off only": False, "read": "the half with the last word"})
         teach.save("own-scored.jsonl", json.dumps({"person": "P1", "time": f"{date.today().isoformat()} 05:00"}) + "\n")
         with unittest.mock.patch.object(teach, "calm", return_value=""):
             self.teach("run")
         self.assertEqual(self.asked(), [["1.0", "--public"]])
-        self.assertIn("public clips only", self.teach("status")[1])
+        self.assertIn("passed at strength 1, read as far as the half with the last word", self.teach("status")[1])
 
     def test_when_the_mac_is_calm(self):
         for power, idle, why in (("AC Power", 700e9, ""), ("AC Power", 5e9, "somebody is using the Mac"), ("Battery Power", 700e9, "the Mac is not on mains power"), ("AC Power", None, "somebody is using the Mac")):

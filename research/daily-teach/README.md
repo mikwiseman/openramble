@@ -117,23 +117,31 @@ bit for bit. Inside the engine a block hears the scaled and shifted values to wi
 rounded, to within 1 part in 300 of the typical value). Over 820 public clips the engine's words differ from the training code's in 1.32 of 100
 for plain Voice 5.1, and in 1.03 to 1.29 with an add-on, while an add-on itself changes about 4.5.
 
-**`check.py CANDIDATE STRENGTH [--public]`** decides with the app's own engine, prints PASS or FAIL for each rule and one plain line at the end. The public rules
-come first. Only a candidate that passes all of them is read on the person's own test-only takes, once; `own-scored.jsonl` keeps every time.
-The strength is the largest one that passes all public rules (`--public` stops there); the own takes never choose it.
+**`check.py CANDIDATE STRENGTH [--choose | --public]`** decides with the app's own engine, prints PASS or FAIL for each rule and one plain line at the end.
+It goes in three steps and stops at the first one that is not good enough:
+
+1. The public clips, but only one fixed half of the cafe and Voice Lock clips, divided by sentence. Versions and strengths are chosen here (`--choose` stops here).
+   The strength is the largest one that passes.
+2. The other half, for the one candidate and strength that was chosen. It has the last word (`--public` stops here).
+3. The person's own test-only takes, once for a candidate; `own-scored.jsonl` keeps every time. They never choose anything.
+
+The verdict is "good enough" or "good enough with Voice Lock off". The second one means that only the rules with the lock on fail: the app would
+have to open the original model file while the lock is on. `verdict.json` keeps it, with the commit of the engine that read everything. The tool of
+23 December 2026 is the engine of 583c83df, the same as main's, which puts lost marks and capitals back. Before and after are always read with one build.
 
 | rule | limit |
 |---|---|
 | the engine writes what the training wrote, always at strength 1 | at most 0.5 words of 100 more apart than for 5.1 itself |
 | public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (320) | at most 0.3 more wrong words of 100, each |
 | strangers with Voice Lock (320) | at most 0.5 more words a minute |
-| no runaway, the three trainings one by one | not one clip with far more words than were said |
+| no runaway, with the lock on and off, the three trainings one by one | not one clip with far more words than were said |
 | own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
 | neither language worse on the own takes | at most 0.3 more wrong words of 100, each |
 | each of the three trainings helps on the own takes | any gain |
 
-The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...). `config.json` needs
+The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...); the others are told beside it. `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
-put before the command (a queue for heavy work). With `"public only": true` nobody's own takes are read.
+put before the command (a queue for heavy work). The file `<engine>.commit` beside the tool names what it was built from. With `"public only": true` nobody's own takes are read.
 
 **`cafe.py`** makes the large cafe test on the Mac from public sound: 1,029 clips of the FLEURS test (CC BY 4.0) with four other people behind the
 speaker, each once in the cafeteria and once in the restaurant of DEMAND (zenodo.org/records/1227121; its data field says CC BY 4.0, its text

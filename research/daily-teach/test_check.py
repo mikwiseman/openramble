@@ -38,10 +38,11 @@ class Check(unittest.TestCase):
         test_fold.model(self.d / "m")
         (self.d / "engine").write_text(ENGINE)
         (self.d / "engine").chmod(0o755)
+        (self.d / "engine.commit").write_text("abc123\n")
         self.texts, self.n = {}, 0
         os.environ.update(TEXTS=str(self.d / "texts"), PLAIN=str(self.d / "m"))
         sets = {"known": [self.clip("mozilla", lang, i) for lang in ("en", "ru") for i in range(12)], "cafe": [self.clip("cafe", lang, i) for lang in ("en", "ru") for i in range(12)],
-                "lock": [self.clip(g, "en", i, owner="o") for g in ("strangers", "cafe") for i in range(12)]}
+                "lock": [self.clip(g, ("en", "ru")[i % 2], i, owner="o") for g in ("strangers", "cafe") for i in range(12)]}
         self.sets = sets
         for n, rs in sets.items():
             self.write(f"sets/{n}/clips.jsonl", rs)
@@ -56,6 +57,7 @@ class Check(unittest.TestCase):
             judged[lang][f"T{i}"] = r["text"]
         teach.save("state.json", {"takes": takes})
         teach.save("judged/en.json", {"name": "judge E", "texts": judged["en"]})
+        teach.save("judged/en-2.json", {"name": "judge F", "texts": dict(list(judged["en"].items())[:3])})
         teach.save("judged/ru.json", {"name": "teacher R", "texts": {}})
         teach.save("judged/ru-2.json", {"name": "judge R", "texts": judged["ru"]})
         teach.save("people.json", [{"code": "P1", "name": "Owner", "owner": True, "own_yes": "2026-12-22"}])
@@ -75,7 +77,7 @@ class Check(unittest.TestCase):
             w.setparams((1, 2, 16000, 0, "NONE", ""))
             w.writeframes(struct.pack("h", self.n) * 48000)
         word = {"en": "word", "ru": "слово"}[lang]
-        text = " ".join(f"{word}{j}" for j in range(20)) + (f" {SECRET}" if lang == "en" else "") if group != "strangers" else ""
+        text = " ".join(f"{word}{j}" for j in range(19)) + f" {chr(97 + i) * 3}" + (f" {SECRET}" if lang == "en" else "") if group != "strangers" else ""
         self.texts[self.n] = {"plain": text.replace(f"{word}1 ", "x ").replace(f"{word}2 ", "y ") if wrong else text, "new": text}
         return {"id": f"{group}{lang}{i}", "path": str(p), "lang": lang, "text": text, "who": f"{lang}{i // 2}", "group": group, "seconds": 3, **({"owner": owner} if owner else {})}
 
@@ -97,16 +99,21 @@ class Check(unittest.TestCase):
         self.assertEqual(list((teach.HOME / "tmp-check").iterdir()), [])
         return code, out.getvalue()
 
+    def verdict(self):
+        return teach.load("candidates/A/verdict.json", {})
+
     def touched(self):
         return (teach.HOME / "own-scored.jsonl").exists()
 
     def test_a_good_candidate_passes_and_is_read_once(self):
         code, out = self.check()
-        self.assertEqual((code, out.count("PASS"), out.count("FAIL")), (0, 10, 0), out)
+        self.assertEqual((code, out.count("PASS"), out.count("FAIL")), (0, 16, 0), out)
         self.assertIn("100.0% fewer wrong words", out)
         self.assertIn("judges judge E and judge R", out)
         self.assertIn("(24 takes, 24 sittings", out)
-        self.assertTrue(out.splitlines()[-1].startswith("Good enough: 100% fewer"))
+        self.assertIn("by judge F: 100.0% [100.0, 100.0] (3 takes)", out)
+        self.assertEqual(out.splitlines()[-1], "Good enough, read as far as the person's own takes")
+        self.assertEqual(self.verdict(), {"strength": 1.0, "failed": [], "lock off only": False, "read": "the person's own takes", "engine": "abc123", "done": True})
         book = check.rows(teach.HOME / "own-scored.jsonl")
         self.assertEqual([(r["takes"], r["strength"]) for r in book], [(24, 1.0)])
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):
@@ -114,19 +121,27 @@ class Check(unittest.TestCase):
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):      # nor at another strength
             self.check("0.5")
 
-    def test_public_stops_before_the_own_takes(self):
-        code, out = self.check("0.5", "--public")
-        self.assertEqual((code, out.count("PASS"), self.touched()), (0, 6, False), out)
-        self.assertIn("own takes were not touched", out)
+    def test_the_first_half_chooses_and_the_second_has_the_last_word(self):
+        asked = lambda: (self.d / "texts.asked").read_text().count("\n")
+        code, out = self.check("0.5", "--choose")
+        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 7, False, False), out)
         self.assertIn("at strength 1", out)
-        asked = (self.d / "texts.asked").read_text().count("\n")
-        self.check("1", "--public")         # the reading at strength 1 of the known clips was kept
-        self.assertEqual((self.d / "texts.asked").read_text().count("\n") - asked, sum(len(self.sets[n]) for n in ("cafe", "lock")) + 3 * len(self.sets["known"]))
+        first = sum(check.half(r) == 0 for n in ("cafe", "lock") for r in self.sets[n])
+        known, before = len(self.sets["known"]), asked()
+        self.assertEqual(before, len(sum(self.sets.values(), [])) + first + 5 * known)      # 5.1, then the average at 0.5 and at 1, and the three
+        code, out = self.check("0.5", "--public")
+        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 12, False, True), out)
+        self.assertEqual(asked() - before, len(self.sets["cafe"] + self.sets["lock"]) - first, "only the other half is new")
+
+    def test_a_sentence_is_on_one_side_only(self):
+        self.assertEqual(check.half({"id": "a", "text": "x y"}), check.half({"id": "b", "text": "x y"}))
+        self.assertEqual({check.half(r) for r in self.sets["cafe"]}, {0, 1})
 
     def test_one_failed_public_rule_leaves_the_own_takes_alone(self):
-        every = lambda group: lambda r: r["group"] == group
-        cases = {"cafe": (every("cafe"), lambda t: t.replace("3 ", "three ")), "public speech": (every("mozilla"), lambda t: t.replace("3 ", "three ")),
-                 "strangers with Voice Lock": (every("strangers"), lambda t: "I am not the owner"), "no runaway": (lambda r: r["id"] == "mozillaen0", lambda t: "so " * 12 + t)}
+        every = lambda group, last=False: lambda r: r["group"] == group and check.half(r) == last
+        three = lambda t: t.replace("3 ", "three ")
+        cases = {"cafe": (every("cafe"), three), "public speech": (lambda r: r["group"] == "mozilla", three), "no runaway": (lambda r: r["id"] == "mozillaen0", lambda t: "so " * 12 + t),
+                 "cafe, on the second half": (every("cafe", True), three)}
         clean = json.loads(json.dumps(self.texts))
         for name, (pick, change) in cases.items():
             self.texts = {int(i): dict(t) for i, t in clean.items()}
@@ -135,9 +150,18 @@ class Check(unittest.TestCase):
                 f.unlink()
             code, out = self.check()
             self.assertEqual(code, 1)
-            self.assertIn(f"FAIL {name}:", out)
-            self.assertIn("own takes were not touched", out)
+            self.assertIn(f"FAIL {name.split(',')[0]}:", out)
+            self.assertEqual("last word" in out, "second" in name)
+            self.assertEqual(self.verdict()["done"], "second" in name, "the last word is final, nothing may be chosen there")
             self.assertFalse(self.touched())
+
+    def test_good_with_the_lock_off_only(self):
+        self.said(lambda r: r["group"] == "strangers", lambda t: "I am not the owner")
+        code, out = self.check("1", "--public")
+        self.assertEqual(code, 0)
+        self.assertIn("FAIL strangers with Voice Lock:", out)
+        self.assertEqual(out.splitlines()[-1], "Good enough with Voice Lock off, read as far as the half with the last word")
+        self.assertEqual((self.verdict()["lock off only"], self.verdict()["failed"]), (True, []))
 
     def test_what_counts_as_a_runaway(self):
         w = lambda n: " ".join(f"w{i}" for i in range(n))
@@ -148,7 +172,8 @@ class Check(unittest.TestCase):
         self.assertFalse(check.runs_away(w(18), "", w(18)))                 # 5.1 wrote nothing at all
 
     def test_new_numbers_or_new_clips_are_read_anew(self):
-        self.said(lambda r: r["group"] == "cafe", lambda t: t.replace("3 ", "three "))
+        self.said(lambda r: r["group"] == "cafe", lambda t: t.replace("3 ", "three "))         # not good enough: read as far as the first half
+        first_half = lambda: sum(check.half(r) == 0 for n in ("cafe", "lock") for r in check.rows(teach.HOME / f"sets/{n}/clips.jsonl")) + len(self.sets["known"])
         read = lambda: (self.d / "texts.asked").read_text().count("\n")
         self.check()
         first = read()
@@ -156,11 +181,11 @@ class Check(unittest.TestCase):
         self.assertEqual(read(), first, "nothing changed, nothing is read again")
         (teach.HOME / "candidates/A/s2.f16").write_bytes((teach.HOME / "candidates/A/s1.f16").read_bytes())
         self.check()
-        clips = len(sum(self.sets.values(), []))
-        self.assertEqual(read() - first, clips + 3 * len(self.sets["known"]), "the candidate, not 5.1")
+        self.assertEqual(read() - first, first_half(), "the candidate, not 5.1")
         self.write("sets/cafe/clips.jsonl", self.sets["cafe"][1:])
+        first = read()
         self.check()
-        self.assertEqual(read() - first, clips + 3 * len(self.sets["known"]) + 2 * (len(self.sets["cafe"]) - 1))
+        self.assertEqual(read() - first, len(self.sets["cafe"]) - 1 + sum(check.half(r) == 0 for r in self.sets["cafe"][1:]))
 
     def test_without_the_trainings_own_texts_it_does_not_pass(self):
         (teach.HOME / "candidates/A/known.jsonl").unlink()
@@ -185,7 +210,7 @@ class Check(unittest.TestCase):
                 t["new"] = t["new"].replace("слово1 ", "x ").replace("слово2 ", "y ").replace("слово3 ", "z ")
         code, out = self.check()
         self.assertIn("FAIL neither language worse: en -9.52, ru +5.00 wrong words of 100", out)
-        self.assertTrue(out.splitlines()[-1].startswith("Not good enough: "))
+        self.assertTrue(out.splitlines()[-1].startswith("Not good enough, read as far as the person's own takes: "))
         self.assertTrue(self.touched())
 
     def test_no_judge_but_the_teacher_no_number(self):

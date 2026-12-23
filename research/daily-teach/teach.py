@@ -810,7 +810,7 @@ def newest(people):
         elif v["failed"]:
             yield what + ("failed" if v["done"] else "failed so far") + f" at strength {v['strength']:g}: {', '.join(v['failed'])}"
         else:
-            yield what + f"passed at strength {v['strength']:g}" + ("" if v["own"] else ", public clips only; the person's own takes were not read") + ". It is not in the app"
+            yield what + f"passed at strength {v['strength']:g}" + (", but only with Voice Lock off" if v["lock off only"] else "") + f", read as far as {v['read']}. It is not in the app"
 
 
 def setup(c, people):
