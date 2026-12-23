@@ -279,6 +279,11 @@ struct SpeechModelRow: View {
                     openKeyboard: {}
                 )
             }
+            // Only a Mac that holds a version taught on its owner has this row.
+            if let detail = PersonalModelRow.detail(for: state.personalModel) {
+                SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
+                    .disabled(state.personalModel.directory == nil)
+            }
         }
         .task { await state.refreshModelState() }
         .confirmationDialog(

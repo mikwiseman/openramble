@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Στο macOS 15, μεταφράστε στο παράθυρο του Ramble.";
+
+/* PersonalModelRow */
+"Your voice" = "Η φωνή σας";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Αυτή η έκδοση του μοντέλου ομιλίας έμαθε από τις δικές σας υπαγορεύσεις. Όταν είναι απενεργοποιημένη, το Ramble χρησιμοποιεί το τυπικό μοντέλο.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Φτιάχτηκε για παλαιότερο μοντέλο ομιλίας, γι’ αυτό το Ramble χρησιμοποιεί το τυπικό.";
+"This version is damaged, so Ramble uses the standard one." = "Αυτή η έκδοση έχει καταστραφεί, γι’ αυτό το Ramble χρησιμοποιεί το τυπικό μοντέλο.";

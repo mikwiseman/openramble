@@ -168,13 +168,32 @@ public final class L10n: Observable, Sendable {
         ])
     }
 
+    private static let words = LanguageBundles(in: .module)
+
     public static func tr(_ key: String, _ arguments: CVarArg..., language: AppLanguage? = nil) -> String {
         let selected = language ?? shared.language
-        let resources = Bundle.module
-        let bundle = resources.path(forResource: selected.rawValue, ofType: "lproj")
-            .flatMap(Bundle.init(path:)) ?? resources
-        let format = bundle.localizedString(forKey: key, value: key, table: nil)
+        let format = (words[selected] ?? .module).localizedString(forKey: key, value: key, table: nil)
         return selected.inItsDirection(
             arguments.isEmpty ? format : String(format: format, locale: selected.locale, arguments: arguments))
+    }
+}
+
+/// The folder with the words of each language. A screen asks for a hundred
+/// words each time it is drawn, so a folder is looked for once and kept.
+public final class LanguageBundles: @unchecked Sendable {
+    private let resources: Bundle
+    private let lock = NSLock()
+    private var found: [AppLanguage: Bundle?] = [:]
+
+    public init(in resources: Bundle) { self.resources = resources }
+
+    /// `nil` where these resources do not speak the language.
+    public subscript(language: AppLanguage) -> Bundle? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let known = found[language] { return known }
+        let bundle = resources.path(forResource: language.rawValue, ofType: "lproj").flatMap(Bundle.init(path:))
+        found[language] = .some(bundle)
+        return bundle
     }
 }

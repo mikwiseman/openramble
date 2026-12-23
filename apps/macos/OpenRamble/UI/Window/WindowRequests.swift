@@ -39,23 +39,20 @@ extension AppState {
     /// that failed, a new speech model. A click in a menu, a file and a find in
     /// Spotlight do not wait for this: they open the window directly.
     ///
-    /// One line for each value that is watched. A value that is set again asks
-    /// again, so the second press of the same keys is answered too.
+    /// First what waits already, then each value as it is set. A value that is
+    /// set again asks again, so the second press of the same keys is answered
+    /// too.
     func windowRequests() -> AnyPublisher<WindowRequest, Never> {
-        let asked: [AnyPublisher<WindowRequest, Never>] = [
-            Self.asks($isScreenRecordingSetupPresented) { $0 ? .page(.recordScreen) : nil },
-            Self.asks($isSystemAudioIntroPresented) { $0 ? .recordButton : nil },
-            Self.asks($isVoiceUpgradeOfferPresented) { $0 ? .page(.home) : nil },
-            Self.asks($onboardingLaunchRequest) { $0 == nil ? nil : .page(.welcome) },
-            Self.asks($requestedPlace) { $0 },
-        ]
-        return Publishers.MergeMany(asked).eraseToAnyPublisher()
+        let waiting = [screenRequest, recordRequest, upgradeRequest, welcomeRequest, requestedPlace]
+        return requests.prepend(waiting.compactMap { $0 }).eraseToAnyPublisher()
     }
 
-    private static func asks<Value>(
-        _ value: Published<Value>.Publisher,
-        _ request: @escaping (Value) -> WindowRequest?
-    ) -> AnyPublisher<WindowRequest, Never> {
-        value.compactMap(request).eraseToAnyPublisher()
+    var screenRequest: WindowRequest? { isScreenRecordingSetupPresented ? .page(.recordScreen) : nil }
+    var recordRequest: WindowRequest? { isSystemAudioIntroPresented ? .recordButton : nil }
+    var upgradeRequest: WindowRequest? { isVoiceUpgradeOfferPresented ? .page(.home) : nil }
+    var welcomeRequest: WindowRequest? { onboardingLaunchRequest == nil ? nil : .page(.welcome) }
+
+    func ask(_ request: WindowRequest?) {
+        if let request { requests.send(request) }
     }
 }

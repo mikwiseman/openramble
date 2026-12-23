@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "ב-macOS 15 מתרגמים בחלון של Ramble.";
+
+/* PersonalModelRow */
+"Your voice" = "הקול שלך";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "הגרסה הזאת של מודל הדיבור למדה מההכתבות שלך. כשהיא כבויה, Ramble משתמש במודל הרגיל.";
+"It was made for an older speech model, so Ramble uses the standard one." = "היא נוצרה עבור מודל דיבור ישן יותר, ולכן Ramble משתמש במודל הרגיל.";
+"This version is damaged, so Ramble uses the standard one." = "הגרסה הזאת פגומה, ולכן Ramble משתמש במודל הרגיל.";

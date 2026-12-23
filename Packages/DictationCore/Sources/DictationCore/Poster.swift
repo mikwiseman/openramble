@@ -162,10 +162,11 @@ public struct YearPage: Equatable, Sendable {
 extension YearPage {
     /// The months under the page say a year that both share once: "янв. 2026 г. –
     /// дек. 2026 г.", as newer systems write it, becomes "янв. – дек. 2026 г.".
+    /// The dash between them is short or long, as the system has it.
     /// `year` is that of the last month. Every other text stays as it is.
     public static func yearOnce(_ span: String, year: Int) -> String {
         span.replacingOccurrences(
-            of: #"^(\p{L}+\.?)[\s\p{Z}]\#(year)[^–]*?([\s\p{Z}]*–.*\#(year))"#,
+            of: #"^(\p{L}+\.?)[\s\p{Z}]\#(year)[^–—]*?([\s\p{Z}]*[–—].*\#(year))"#,
             with: "$1$2", options: .regularExpression
         )
     }

@@ -168,4 +168,15 @@ final class ReedMotionTests: XCTestCase {
         motion.brush(at: 200, speed: 900)
         XCTAssertEqual(motion.pace(), .full)
     }
+
+    func testASlowProcessorIsAskedForFewerPictures() {
+        XCTAssertEqual(ReedMotion.affordable(60, at: 0), 60)
+        XCTAssertEqual(ReedMotion.affordable(60, at: 0.005), 60)
+        XCTAssertEqual(ReedMotion.affordable(60, at: 0.008), 40)
+        XCTAssertEqual(ReedMotion.affordable(60, at: 0.011), 30)
+        XCTAssertEqual(ReedMotion.affordable(60, at: 0.016), 20)
+        XCTAssertEqual(ReedMotion.affordable(60, at: 0.2), 15, "it still moves")
+        XCTAssertEqual(ReedMotion.affordable(20, at: 0.001), 20, "a calm field needs no more")
+        XCTAssertEqual(ReedMotion.affordable(20, at: 0.2), 15)
+    }
 }

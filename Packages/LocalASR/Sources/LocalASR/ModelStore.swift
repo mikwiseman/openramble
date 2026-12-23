@@ -732,8 +732,16 @@ public actor ModelStore {
     }
 
     private func reportDownloadProgress(_ received: Int64, total: Int64) {
-        guard case .downloading = state else { return }
+        guard case let .downloading(said, _) = state, Self.isWorthSaying(received, after: said, total: total)
+        else { return }
         setState(.downloading(receivedBytes: received, totalBytes: total))
+    }
+
+    /// The network hands bytes over many hundred times a second, and each word
+    /// about them draws a window again. Nobody sees less than a five hundredth
+    /// of the bar. A step back and the last byte are always said.
+    static func isWorthSaying(_ received: Int64, after said: Int64, total: Int64) -> Bool {
+        received < said || received >= total || received - said >= total / 500
     }
 
     private func verifyAll(inside staging: URL) throws {

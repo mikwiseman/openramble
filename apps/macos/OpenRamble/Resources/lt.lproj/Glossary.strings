@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15 sistemoje verskite Ramble lange.";
+
+/* PersonalModelRow */
+"Your voice" = "Jūsų balsas";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ši kalbos modelio versija mokėsi iš jūsų diktavimų. Kai ji išjungta, „Ramble“ naudoja standartinį modelį.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Ji sukurta senesniam kalbos modeliui, todėl „Ramble“ naudoja standartinį.";
+"This version is damaged, so Ramble uses the standard one." = "Ši versija sugadinta, todėl „Ramble“ naudoja standartinį modelį.";

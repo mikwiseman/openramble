@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "I macOS 15 oversætter du i Rambles vindue.";
+
+/* PersonalModelRow */
+"Your voice" = "Din stemme";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Denne version af talemodellen har lært af dine egne diktater. Når den er slået fra, bruger Ramble standardmodellen.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Den er lavet til en ældre talemodel, så Ramble bruger standardmodellen.";
+"This version is damaged, so Ramble uses the standard one." = "Denne version er beskadiget, så Ramble bruger standardmodellen.";

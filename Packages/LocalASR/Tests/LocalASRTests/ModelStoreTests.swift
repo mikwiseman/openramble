@@ -129,6 +129,21 @@ final class ModelStoreTests: XCTestCase {
         return (store, layout)
     }
 
+    func testProgressIsSaidInStepsAPersonCanSee() {
+        let total: Int64 = 483_000_000
+        var said: Int64 = 0, times = 0
+        for received in stride(from: Int64(16_384), through: total, by: 16_384)
+        where ModelStore.isWorthSaying(received, after: said, total: total) {
+            said = received
+            times += 1
+        }
+        XCTAssertLessThanOrEqual(times, 500)
+        XCTAssertGreaterThan(times, 450)
+        XCTAssertTrue(ModelStore.isWorthSaying(total, after: total - 1, total: total), "The end is said")
+        XCTAssertTrue(ModelStore.isWorthSaying(100, after: 200, total: total), "A failed attempt goes back")
+        XCTAssertTrue(ModelStore.isWorthSaying(1, after: 0, total: 10), "A tiny file has no steps to skip")
+    }
+
     func testInstallsAndBecomesReady() async throws {
         let manifest = makeManifest()
         let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])

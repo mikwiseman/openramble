@@ -44,6 +44,7 @@ public struct MeetingStore: Sendable {
     /// second store to build and no sweep to run. Injectable so a test can
     /// remove rather than fill the developer's Trash.
     private let trasher: Trasher
+    private let lastSeen = LastSeen()
 
     public init(
         root: URL,
@@ -108,8 +109,9 @@ public struct MeetingStore: Sendable {
             includingPropertiesForKeys: nil,
             options: [.skipsHiddenFiles]
         ) else { return [] }
-        return entries
-            .compactMap { UUID(uuidString: $0.lastPathComponent) }
+        let ids = entries.compactMap { UUID(uuidString: $0.lastPathComponent) }
+        lastSeen.keepOnly(ids)
+        return ids
             .compactMap { metadata(for: $0) }
             .sorted { $0.startedAt > $1.startedAt }
     }
@@ -120,8 +122,33 @@ public struct MeetingStore: Sendable {
     }
 
     public func metadata(for id: UUID) -> MeetingRecordingMetadata? {
-        read(MeetingRecordingMetadata.self, at: directory(for: id).appending(path: Self.metadataFileName))
-            ?? rebuiltMetadata(for: id)
+        let url = directory(for: id).appending(path: Self.metadataFileName)
+        // Asked before the file is read: one that changes meanwhile is another.
+        let file = FileStamp(url)
+        if let file, let known = lastSeen.metadata(of: id, in: file) { return known }
+        guard let metadata = read(MeetingRecordingMetadata.self, at: url) else { return rebuiltMetadata(for: id) }
+        if let file { lastSeen.remember(metadata, of: id, in: file) }
+        return metadata
+    }
+
+    /// What the descriptions said when they were read, and the files they were.
+    /// The whole list is read whenever one recording changes, and it only grows.
+    private final class LastSeen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var all: [UUID: (file: FileStamp, metadata: MeetingRecordingMetadata)] = [:]
+
+        func metadata(of id: UUID, in file: FileStamp) -> MeetingRecordingMetadata? {
+            lock.withLock { all[id].flatMap { $0.file == file ? $0.metadata : nil } }
+        }
+
+        func remember(_ metadata: MeetingRecordingMetadata, of id: UUID, in file: FileStamp) {
+            lock.withLock { all[id] = (file, metadata) }
+        }
+
+        func keepOnly(_ ids: [UUID]) {
+            let listed = Set(ids)
+            lock.withLock { all = all.filter { listed.contains($0.key) } }
+        }
     }
 
     /// For sound whose description is damaged or gone. The recording is there
