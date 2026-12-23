@@ -108,7 +108,7 @@ class Check(unittest.TestCase):
 
     def test_a_good_candidate_passes_and_is_read_once(self):
         code, out = self.check()
-        self.assertEqual((code, out.count("PASS"), out.count("FAIL")), (0, 16, 0), out)
+        self.assertEqual((code, out.count("PASS"), out.count("FAIL")), (0, 17, 0), out)
         self.assertIn("100.0% fewer wrong words", out)
         self.assertIn("judges judge E and judge R", out)
         self.assertIn("(24 takes, 24 sittings", out)
@@ -132,7 +132,7 @@ class Check(unittest.TestCase):
         large, small = len(self.sets["lock-large"]), [r for r in self.sets["cafe"] + self.sets["lock"] if check.half(r)]
         self.assertEqual(before, len(sum(self.sets.values(), [])) - large + first + 5 * known)      # 5.1, then the average at 0.5 and at 1, and the three
         code, out = self.check("0.5", "--public")
-        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 12, False, True), out)
+        self.assertEqual((code, out.count("PASS"), self.touched(), self.verdict()["done"]), (0, 13, False, True), out)
         last = sum(not (r.get("owner") and r["group"] == "cafe") for r in small)
         self.assertEqual(asked() - before, large + last + large, "new are the other half and the larger cafe with the lock on, there also for 5.1")
 
@@ -141,8 +141,14 @@ class Check(unittest.TestCase):
         code, out = self.check("1", "--choose")
         self.assertEqual((code, self.verdict()["lock off only"]), (0, []), out)
         code, out = self.check("1", "--public")
-        self.assertEqual((code, self.verdict()["lock off only"]), (0, ["cafe with Voice Lock"]), out)
-        self.assertIn("left empty with Voice Lock, though the owner speaks: 12 of these 12 clips, 0 with 5.1", out)
+        self.assertEqual((code, self.verdict()["lock off only"]), (0, ["cafe with Voice Lock", "owner heard with Voice Lock"]), out)
+        self.assertIn("FAIL owner heard with Voice Lock: 12 of these 12 clips are left empty though the owner speaks, 0 with 5.1", out)
+
+    def test_an_owner_the_lock_silences_is_seen_in_the_first_half_and_judged_in_the_last(self):
+        self.said(lambda r: r["group"] == "cafe" and r.get("owner") and not r["id"].startswith("large"), lambda t: "")
+        n = sum(r["group"] == "cafe" and not check.half(r) for r in self.sets["lock"])
+        self.assertIn(f"     with Voice Lock {n} of these {n} clips are left empty though the owner speaks, 0 with 5.1", self.check("1", "--choose")[1])
+        self.assertNotIn("owner heard with Voice Lock", self.verdict()["lock off only"])
 
     def test_a_sentence_is_on_one_side_only(self):
         self.assertEqual(check.half({"id": "a", "text": "x y"}), check.half({"id": "b", "text": "x y"}))

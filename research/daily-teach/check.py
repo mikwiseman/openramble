@@ -40,9 +40,10 @@ RULES = {"helps": 8.0,      # at least so many percent fewer wrong words on the 
          "harm": 0.3,       # at most so many more wrong words of 100 on public clips, in the cafe, with Voice Lock on, and in each language
                             # of the person's own takes (one language alone is a small test: "none at all" would fail harmless models by chance)
          "strangers": 0.5,  # at most so many more words a minute from other people while Voice Lock is on
+         "empty": 0.5,      # at most so many of 100 clips more in which the owner speaks and nothing is written, with Voice Lock on, in the larger cafe test
          "engine": 0.5}     # at most so many words of 100 more between the engine and the training code than there are for 5.1 itself
 THREE = ("s1", "s2", "s3")
-LOCKED = ("cafe with Voice Lock", "strangers with Voice Lock", "no runaway with Voice Lock")
+LOCKED = ("cafe with Voice Lock", "owner heard with Voice Lock", "strangers with Voice Lock", "no runaway with Voice Lock")
 
 
 def rows(path):
@@ -173,7 +174,11 @@ def public(k, folder, strength, table, last=False):
             each = ", ".join(f"{lang} {more(cells([r for r in clips if r['lang'] == lang], base[n], new[n])):+.2f}" for lang in ("en", "ru"))
             table.add(name, d <= RULES["harm"], f"{d:+.2f} wrong words of 100 [{lo:+.2f}, {hi:+.2f}], {each} ({len(clips)} clips)")
     a, b = (sum(not rules.words(t[crowd][r["id"]]) for r in clips) for t in (base, new))
-    print(f"     left empty with Voice Lock, though the owner speaks: {b} of these {len(clips)} clips, {a} with 5.1")         # told, not judged
+    text = f"{b} of these {len(clips)} clips are left empty though the owner speaks, {a} with 5.1"
+    if last:
+        table.add("owner heard with Voice Lock", 100 * (b - a) / len(clips) <= RULES["empty"], text)
+    else:
+        print(f"     with Voice Lock {text}")           # told, not judged: too few clips
     clips = [r for r in sets["lock"] if r["group"] == "strangers"]
     a, b = (60 * sum(len(rules.words(t["lock"][r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
     table.add("strangers with Voice Lock", b <= a + RULES["strangers"], f"{b:.1f} words a minute, {a:.1f} with 5.1 ({len(clips)} clips)")

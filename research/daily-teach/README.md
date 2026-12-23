@@ -163,6 +163,24 @@ Read once, 05:53 of the same day, engine 583c83df: **+0.10** [-0.08, +0.30], 12.
 enough with the lock on, too. English -0.02 [-0.18, +0.14], Russian alone +0.37 [-0.10, +0.90]. Strangers 18.9 to 10.9 words a minute, clips with a stranger's
 words 84 to 50 of 400. The price: 33 of the owner's 1,600 clips are left empty, with 5.1 it is 23. No runaway.
 
+**Where the empty clips come from.** A diagnosis, read at 06:29 of the same day on the same 2,000 clips, strength 1: the version without the cost for strangers'
+words (`QUIET` 0), otherwise the same recipe. It changes no verdict and chooses nothing, because this set has already had its one say.
+
+| lock on | 5.1 | held only | held, strangers' words cost 10 |
+|---|---|---|---|
+| owner's clips left empty, of 1,600 | 23 | 21 | **33** |
+| English, Russian (800 each) | 3, 20 | 3, 18 | 5, 28 |
+| crowd 5 dB under the owner, just as loud (800 each) | 2, 21 | 2, 19 | 4, 29 |
+| empty clips of 100 more than 5.1 | | -0.12 [-0.39, +0.11] | +0.62 [+0.26, +1.04] |
+| wrong words of 100 | 12.24 | 12.10, -0.13 [-0.33, +0.04] | 12.34, +0.10 [-0.08, +0.30] |
+| strangers, words a minute | 18.9 | 20.2 | 10.9 |
+| clips with a stranger's words, of 400 | 84 | 90 | 50 |
+
+20 clips are empty in all three. The last version leaves 12 empty that the held one does not, and none the other way round. So the cost for strangers' words is what
+silences the owner, nearly always in Russian and where the crowd is as loud as the owner. Without it strangers get 1.3 words a minute more than with 5.1, over the
+limit of 0.5. **The next version to try**, on another night: `QUIET` 1 or 3, chosen on the first half, with the owner's empty clips counted there as well. Until
+then the tool still trains with 10.
+
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.
 
@@ -184,7 +202,7 @@ It goes in three steps and stops at the first one that is not good enough:
    The strength is the largest one that passes.
 2. The other half, for the one candidate and strength that was chosen. It has the last word (`--public` stops here). The cafe with the lock on is here not the
    small set but the 1,600 clips of `sets/lock-large` (see "The larger test" above), all of them. That adds about nine minutes. How many clips the engine
-   leaves empty with the lock on although the owner speaks is told beside it, for 5.1 and the candidate. No rule rests on it.
+   leaves empty with the lock on although the owner speaks is told in the first half and a rule here.
 3. The person's own test-only takes, once for a candidate; `own-scored.jsonl` keeps every time. They never choose anything.
 
 The verdict is "good enough" or "good enough with Voice Lock off". The second one means that only the rules with the lock on fail: the app would
@@ -195,11 +213,15 @@ have to open the original model file while the lock is on. `verdict.json` keeps 
 |---|---|
 | the engine writes what the training wrote, always at strength 1 | at most 0.5 words of 100 more apart than for 5.1 itself |
 | public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (166, then 1,600) | at most 0.3 more wrong words of 100, each |
+| the owner's clips left empty with Voice Lock (1,600) | at most 0.5 of 100 clips more |
 | strangers with Voice Lock (320) | at most 0.5 more words a minute |
 | no runaway, with the lock on and off, the three trainings one by one | not one clip with far more words than were said |
 | own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
 | neither language worse on the own takes | at most 0.3 more wrong words of 100, each |
 | each of the three trainings helps on the own takes | any gain |
+
+The limit for the owner's empty clips was set on 23 December 2026 after the version above had been read. That version, 33 against 23, is 0.6 of 100 and would fail
+it: it did not pass this rule, the rule did not exist yet.
 
 The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...); the others are told beside it. `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
