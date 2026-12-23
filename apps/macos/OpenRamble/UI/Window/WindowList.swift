@@ -188,6 +188,9 @@ struct WindowList: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
+            // The table makes no row lower than 32 points, or 40 where the icons
+            // of sidebars are large in System Settings. A heading is 26.
+            .environment(\.sidebarRowSize, .small)
             .background(TendsTheTable(list: list))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
@@ -273,8 +276,14 @@ struct WindowList: View {
     /// down the list.
     private func show(_ id: UUID?, _ reader: ScrollViewProxy) {
         guard let id else { return }
-        // The rows are there after this turn.
-        Task { @MainActor in reader.scrollTo(ListLine.ID.item(id)) }
+        // The rows are there after this turn. In a new list the table has only
+        // guessed how high they are, so the first jump ends too far up. By the
+        // second one it has measured those around the row.
+        Task { @MainActor in
+            reader.scrollTo(ListLine.ID.item(id))
+            await Task.yield()
+            reader.scrollTo(ListLine.ID.item(id))
+        }
     }
 }
 
@@ -382,7 +391,7 @@ private struct ListRows: View {
     @ViewBuilder
     private var found: some View {
         if !list.finds.isEmpty {
-            ListHeading(title: L10n.mac("Settings and dictionary"))
+            ListHeading(title: L10n.mac("Settings and dictionary"), isFirst: true)
                 .selectionDisabled()
                 .listRowInsets(ListHeading.room)
                 .listRowSeparator(.hidden)
@@ -414,6 +423,7 @@ private struct ListRows: View {
             line: line,
             passage: item.flatMap { list.passages[$0.id] },
             saysSeconds: item.map { list.contents.saysSeconds.contains($0.id) } ?? false,
+            isFirst: line.id == list.lines.first?.id && list.finds.isEmpty && state.liveRecording == nil,
             state: state, window: window, player: player, list: list
         )
         .tag(item?.id ?? Self.nothing)
@@ -444,6 +454,8 @@ private struct LineRow: View {
     let line: ListLine
     let passage: RecallPassage?
     let saysSeconds: Bool
+    /// Nothing stands above it in the list.
+    let isFirst: Bool
     var state: AppState
     let window: WindowModel
     let player: RecordingPlayer
@@ -453,7 +465,7 @@ private struct LineRow: View {
         VStack(alignment: .leading, spacing: 0) {
             switch line {
             case let .heading(kind):
-                ListHeading(title: kind.title)
+                ListHeading(title: kind.title, isFirst: isFirst)
             case let .item(item):
                 ListRow(
                     item: item, passage: passage, saysSeconds: saysSeconds,
@@ -475,18 +487,18 @@ private struct LineGround: View {
 }
 
 private struct ListHeading: View {
-    /// The table gives a row some room of its own above and below. A heading
-    /// brings what it needs.
     static let room = EdgeInsets()
 
     let title: String
+    /// Every other one keeps a distance from the part above it.
+    let isFirst: Bool
 
     var body: some View {
         Text(title)
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, 8)
+            .padding(.top, isFirst ? 8 : 21)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }

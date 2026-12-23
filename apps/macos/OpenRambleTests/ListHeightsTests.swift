@@ -56,6 +56,41 @@ final class ListHeightsTests: XCTestCase {
         }
     }
 
+    /// A heading is as high as its words need, and all but the first keep 13
+    /// points from the part above. The table would make no row lower than 32, or
+    /// 40 for a person who has large icons in sidebars.
+    func testAHeadingIsNoHigherThanItsWords() async throws {
+        let state = harness.makeState()
+        state.history = said(2, daysAgo: 0) + said(1, daysAgo: 1)
+        for icons in [SidebarRowSize.small, .medium, .large] {
+            let window = shown(state, icons: icons)
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(900))
+            let table = try XCTUnwrap(self.table(in: window.contentView))
+            XCTAssertEqual(heights(in: table), [26, 62, 62, 39, 62], "\(icons) icons")
+        }
+    }
+
+    /// The table guesses how high a row is that it never made, and a jump down a
+    /// new list ended above the row that is open.
+    func testAWindowThatOpensShowsWhatIsOpenInIt() async throws {
+        let state = harness.makeState(), all = said(300, daysAgo: 0)
+        state.history = all
+        for index in [0, 40, 150, 299] {
+            let model = WindowModel()
+            model.open(all[index].id)
+            let window = shown(state, model)
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(900))
+            let table = try XCTUnwrap(self.table(in: window.contentView))
+            let list = try XCTUnwrap(table.enclosingScrollView)
+            let sight = table.convert(list.contentView.bounds, from: list.contentView), row = table.rect(ofRow: table.selectedRow)
+            XCTAssertEqual(table.selectedRow, index + 1)
+            XCTAssertGreaterThanOrEqual(row.minY, sight.minY + list.contentInsets.top - 1, "\(index) is above the list")
+            XCTAssertLessThanOrEqual(row.maxY, sight.maxY - list.contentInsets.bottom + 1, "\(index) is below the list")
+        }
+    }
+
     /// Before macOS 27 the table opens each section by itself, and a year of days
     /// held the window back for seconds. So a heading is a row, and only what
     /// was said can be chosen.
@@ -114,13 +149,18 @@ final class ListHeightsTests: XCTestCase {
             state.history = next
             try await Task.sleep(for: .milliseconds(700))
         }
-        let table = try XCTUnwrap(self.table(in: window.contentView))
-        return (0..<table.numberOfRows).map { Int(table.rect(ofRow: $0).height.rounded()) }
+        return heights(in: try XCTUnwrap(self.table(in: window.contentView)))
+    }
+
+    private func heights(in table: NSTableView) -> [Int] {
+        (0..<table.numberOfRows).map { Int(table.rect(ofRow: $0).height.rounded()) }
     }
 
     /// One point of it is on the screen, at the edge: elsewhere macOS lays out nothing.
-    private func shown(_ state: AppState, _ model: WindowModel = WindowModel()) -> NSWindow {
-        let window = Seen(contentViewController: NSHostingController(rootView: RambleWindow(state: state, window: model)))
+    private func shown(_ state: AppState, _ model: WindowModel = WindowModel(), icons: SidebarRowSize? = nil) -> NSWindow {
+        let view = RambleWindow(state: state, window: model)
+            .transformEnvironment(\.sidebarRowSize) { if let icons { $0 = icons } }
+        let window = Seen(contentViewController: NSHostingController(rootView: view))
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 1_000, height: 700))
         window.ignoresMouseEvents = true
