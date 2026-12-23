@@ -11,9 +11,6 @@ name: Window on screen
 # with a made-up library; without it the app is as on the first day.
 
 on:
-  push:
-    branches: [claude/project-thread-qifoog]
-    paths: [.github/workflows/window-on-screen.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -28,10 +25,11 @@ jobs:
   look:
     name: Look (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 95
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        # These two are given within minutes, macos-26 and macos-15 can take an hour.
         os: [macos-26-intel, macos-15-intel]
     env:
       GH_TOKEN: ${{ github.token }}
@@ -102,7 +100,7 @@ jobs:
           ./press 110 140; photo 4-home-again
           ./press 110 440; sleep 1; what 5-said; photo 5-said
           ./press 110 560; photo 6-further-down
-          ./press 172 272; ./press 110 350; photo 7-recording
+          ./press 172 272; sleep 2; ./press 110 350; photo 7-recording
           ask 'set size of window 1 to {760, 640}'
           photo 8-narrow
           log show --last 4m --predicate 'processImagePath CONTAINS "'"$(basename "$app")"'" AND messageType >= error' --style compact 2>/dev/null | tail -25 | cut -c1-260
@@ -122,16 +120,8 @@ jobs:
 
       - name: Open it and look
         env:
-          TAG: ${{ inputs.tag || 'probe-0.67.0' }}
-        run: |
-          # Until the draft holds the build after the one that froze.
-          for _ in $(seq 150); do
-            now=$(gh api "repos/$GH_REPO/releases?per_page=5" --jq '.[]|select(.tag_name=="probe-0.67.0")|.assets[]|select(.name|endswith(".dmg"))|select(.state=="uploaded")|.digest')
-            [[ -n "$now" && "$now" != sha256:94c37225* ]] && break
-            sleep 30
-          done
-          echo "$now"
-          for tag in $TAG; do "$RUNNER_TEMP/look.sh" "$tag"; done
+          TAG: ${{ inputs.tag }}
+        run: '"$RUNNER_TEMP/look.sh" "$TAG"'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
