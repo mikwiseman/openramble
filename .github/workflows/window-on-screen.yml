@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, macos-15-intel]
+        os: [macos-15-intel, macos-15]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -101,14 +101,24 @@ jobs:
           photo 8-narrow
           log show --last 4m --predicate 'processImagePath CONTAINS "'"$(basename "$app")"'" AND messageType >= error' --style compact 2>/dev/null | tail -25 | cut -c1-260
           ask 'get value of attribute "AXRole" of UI elements of window 1' | head -5
-          pkill -f "$app/Contents/MacOS" ; sleep 2
+          if ! pgrep -f "$app/Contents/MacOS" > /dev/null; then
+            echo "It is not running any more. Once more, from here:"
+            "$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" ${settings[@]+"${settings[@]}"} > "look/$tag/said.txt" 2>&1 &
+            sleep 12; open "$app"; sleep 6; screencapture -x "look/$tag/9-from-here.png"; tail -20 "look/$tag/said.txt"
+          fi
+          pkill -f "$app/Contents/MacOS" ; sleep 4
+          mkdir -p "look/$tag/reports"
+          cp ~/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips "look/$tag/reports/" 2>/dev/null
+          ls "look/$tag/reports"
+          true
           S
           chmod +x "$RUNNER_TEMP/look.sh"
 
       - name: Open it and look
         env:
-          TAG: ${{ inputs.tag || 'probe-0.67.0' }}
-        run: '"$RUNNER_TEMP/look.sh" "$TAG"'
+          TAG: ${{ inputs.tag || 'v0.66.0 probe-0.67.0' }}
+        run: |
+          for tag in $TAG; do "$RUNNER_TEMP/look.sh" "$tag"; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
