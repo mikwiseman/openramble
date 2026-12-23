@@ -1,17 +1,21 @@
 name: Window on screen
 
-# Opens a finished Ramble on GitHub's Macs and photographs its screen, page by
-# page. The unit tests draw the window into a picture themselves, and a macOS
-# can leave things out of such a picture. Here nothing is drawn by us: this is
-# what a person sees.
+# Opens a finished Ramble on GitHub's Macs and photographs the screen, page by
+# page: the very DMG a person would download, before or after it is published.
+# The unit tests draw the window into a picture themselves, and macOS 26 leaves
+# out of such a picture what lies in a scroll view. Here nothing is drawn by us.
 #
-# The photographs of macOS 26 were taken by an earlier run. This one is for the
-# macOS before it, which has no glass and so another set of blocks.
+# For a build that is not out yet, put its DMG into a draft release and name the
+# draft's tag. A `world.zip` beside the DMG, the folder that
+# `SHOW_WINDOW_LAY_ONLY=1 scripts/show-window.sh <folder>` lays, fills the window
+# with a made-up library; without it the app is as on the first day.
 
 on:
-  push:
-    branches: [claude/project-thread-qifoog]
-    paths: [.github/workflows/window-on-screen.yml]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to open, a draft too
+        required: true
 
 permissions:
   # A draft release is seen only by a token that may write.
@@ -21,11 +25,11 @@ jobs:
   look:
     name: Look (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel]
+        os: [macos-26, macos-15-intel]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -96,17 +100,12 @@ jobs:
           S
           chmod +x "$RUNNER_TEMP/look.sh"
 
-      - name: 0.67.0, as soon as it is there
-        timeout-minutes: 75
-        run: |
-          for _ in $(seq 140); do
-            names=$(gh release view probe-0.67.0 --json assets --jq '[.assets[]|select(.state=="uploaded")|.name]|join(" ")' 2>/dev/null || true)
-            [[ "$names" == *.dmg* && "$names" == *world.zip* ]] && break
-            sleep 30
-          done
-          "$RUNNER_TEMP/look.sh" probe-0.67.0
+      - name: Open it and look
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '"$RUNNER_TEMP/look.sh" "$TAG"'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: look-0.67.0-${{ matrix.os }}
-          path: ${{ runner.temp }}/look/probe-0.67.0
+          name: look-${{ matrix.os }}
+          path: ${{ runner.temp }}/look
