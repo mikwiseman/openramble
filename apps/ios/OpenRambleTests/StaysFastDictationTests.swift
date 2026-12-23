@@ -207,6 +207,47 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(rig.store.takes, notes.map(filed))
     }
 
+    /// Somebody who dictates only into the keyboard comes back to weeks of
+    /// them. The page goes on being drawn while they arrive.
+    func testManyDictationsFromTheKeyboardDoNotHoldUpThePage() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let notes = try leave(60, in: folder)
+        let turns = Tally()
+        let page = Task { while !Task.isCancelled { turns.add(); await Task.yield() } }
+        defer { page.cancel() }
+        try await until { turns.count > 0 }
+
+        let before = turns.count
+        await rig.dictation.importKeyboardTakes()
+        XCTAssertGreaterThan(turns.count - before, 3, "the main thread did other things meanwhile")
+        XCTAssertEqual(rig.store.takes, notes.map(filed))
+    }
+
+    /// "Delete all" while they arrive: none is left in the list without its
+    /// sound, and none that has not arrived is lost.
+    func testDeletingAllWhileTheyArriveLeavesNothingHalf() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let notes = try leave(60, in: folder)
+        let app = rig.dictation
+        let sounds = rig.store.audioFolder.path
+        let arriving = Task { await app.importKeyboardTakes() }
+        try await until { !((try? FileManager.default.contentsOfDirectory(atPath: sounds)) ?? []).isEmpty }
+        let here = Set(rig.store.takes.map(\.id))
+        app.deleteAllTakes()
+        // Asked for again before the first time is over.
+        await app.importKeyboardTakes()
+        await arriving.value
+
+        XCTAssertTrue(rig.store.takes.allSatisfy { rig.store.audioURL(for: $0) != nil })
+        await app.importKeyboardTakes()
+        XCTAssertEqual(rig.store.takes, notes.filter { !here.contains($0.id) }.map(filed))
+        XCTAssertTrue(rig.store.takes.allSatisfy { rig.store.audioURL(for: $0) != nil })
+    }
+
     /// Under "Never" they are saved and let go of, once each, and the words
     /// that stand nowhere else are shown in the order they were said.
     func testUnderNeverDictationsFromTheKeyboardGoTogether() async throws {
