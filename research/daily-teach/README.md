@@ -188,7 +188,8 @@ the same 41.7 minutes of lessons, three trainings each, their average at strengt
    fresh judge any more; from now on it only chooses. Of the versions that leave at most 0.5 of 100 owner's clips more empty than 5.1 does, and write at most 0.5 words
    a minute more of strangers, the one with fewer wrong words in the owner's clips is taken. If neither does both, that is the answer, and it stops there.
 2. *The last word.* `check.py` in the app's own engine, with the rules below. With the lock on, a new set decides, `sets/lock-fresh` (`lock_cafe.py`): the same kind
-   of clips from people who are in no other test of ours, read once by 5.1 and once by the chosen version.
+   of clips from people who are in no other test of ours, read once by 5.1 and once by the chosen version. It has 800 English and 669 Russian clips of 410 owners
+   (12,203 words; no more unused Russian people were to be had) and 400 clips of strangers.
 3. *The person's own 268 test-only takes*, once for this version. They were read for one version before, on 23 December at 05:07 and 05:28, and choose nothing.
 
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
@@ -221,7 +222,7 @@ have to open the original model file while the lock is on. `verdict.json` keeps 
 | rule | limit |
 |---|---|
 | the engine writes what the training wrote, always at strength 1 | at most 0.5 words of 100 more apart than for 5.1 itself |
-| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (1,600, then up to 1,600 others) | at most 0.3 more wrong words of 100, each |
+| public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (1,600, then 1,469 others) | at most 0.3 more wrong words of 100, each |
 | the owner's clips left empty with Voice Lock (the same clips) | at most 0.5 of 100 clips more |
 | strangers with Voice Lock (400, then 400 others) | at most 0.5 more words a minute |
 | no runaway, with the lock on and off, the three trainings one by one | not one clip with far more words than were said |
