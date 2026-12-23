@@ -250,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Erġa’ aqrah";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble jaf leħnek. F’kafetterija, b’barrani jitkellem ħdejk, jikteb dan:";
+"Without your voice it would write this:" = "Mingħajr leħnek kien jikteb dan:";
+"Without your voice it would write nothing." = "Mingħajr leħnek ma kien jikteb xejn.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Magħmul fuq dan il-Mac minn dak li għadek kif qrajt. Jisparixxi meta titlaq minn din il-paġna.";
+"Try it in a café" = "Ipprova f’kafetterija";
 
 /* SettingsRecordings */
 "None yet" = "S’issa xejn";

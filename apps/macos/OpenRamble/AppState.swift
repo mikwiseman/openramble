@@ -718,7 +718,14 @@ public final class AppState {
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
-    public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    /// A test can put one here.
+    public internal(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+
+    /// The sound of the lesson that was just read, while its page or the first
+    /// run is open. It is in memory only.
+    private var lessonSound: [Float]?
+    /// What Ramble writes of it in a café. A test can put one here.
+    var cafeVisit: CafeVisit?
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
     public enum VoiceLockTeachingFeedback: Sendable, Equatable {
@@ -7461,6 +7468,7 @@ public final class AppState {
     /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
         stopVoiceLockTeaching()
+        forgetLesson()
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
@@ -7480,6 +7488,51 @@ public final class AppState {
         }
     }
 
+    /// The lesson can be heard once more in a café, with a stranger beside the
+    /// person, to see what it was good for. That needs the speech model, and a
+    /// language that this one understands.
+    var canVisitCafe: Bool {
+        lessonSound != nil && knowsVoice && modelState.isReady && diarizationModelState.isReady
+            && L10n.shared.language != .hebrew
+    }
+
+    /// Write the lesson as it would have sounded in the café, with the voice
+    /// and without it. Nothing comes of it where Ramble writes nothing there.
+    func visitCafe() async {
+        guard canVisitCafe, cafeVisit == nil, let lesson = lessonSound, let visit = await cafe(around: lesson),
+              // The page was left meanwhile, or the voice is read once more.
+              !visit.withVoice.isEmpty, lessonSound == lesson
+        else { return }
+        cafeVisit = visit
+    }
+
+    /// Both texts of one lesson. `nil` where there is no voice to follow.
+    func cafe(around lesson: [Float]) async -> CafeVisit? {
+        let language = L10n.shared.language
+        let mix = await Task.detached(priority: .userInitiated) {
+            VoiceInACafe.mix(lesson: lesson, cafe: CafeSound.recording(for: language))
+        }.value
+        if !isEngineReady { await warmUpEngine() }
+        guard let mix, let transcriber, isEngineReady, transcriber.hasSpeakerConditioning,
+              let voice = await prepareSpeakerConditioningForCurrentTake(samples: mix)
+        else { return nil }
+        let pipeline = makePipeline(for: ApplicationCategory.unknown)
+        func write(_ voice: SpeakerConditioning?) async -> String? {
+            let heard = try? await transcriber.transcribeTimed(
+                samples: mix, speakerConditioning: voice, marks: true, shouldYield: { false }
+            )
+            return heard.map { pipeline.run($0.text).output.text }
+        }
+        guard let own = await write(voice), let all = await write(nil) else { return nil }
+        return CafeVisit(withVoice: own, without: all, sound: mix)
+    }
+
+    /// The page of the lesson is left, or the voice is taught anew or deleted.
+    func forgetLesson() {
+        lessonSound = nil
+        cafeVisit = nil
+    }
+
     public func resetVoiceLockTeachingUI() {
         voiceLockTeachingTask?.cancel()
         voiceLockTeachingTask = nil
@@ -7495,6 +7548,7 @@ public final class AppState {
     /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
         stopVoiceLockTeaching()
+        forgetLesson()
         voiceLockTeachingTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let auth = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -7556,6 +7610,8 @@ public final class AppState {
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
+            // What counted, for the café.
+            var read: [Float] = []
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -7634,10 +7690,12 @@ public final class AppState {
                     }
                     taught = updated
                     enrolled = updated.enrolledSeconds
+                    read += chunk
                     feedback = nil
                     promptIndex = (promptIndex + 1) % 4
                     if ready {
                         self.voiceLockEnabled = true
+                        self.lessonSound = read
                         self.voiceLockTeachingState = .completed
                         return
                     }

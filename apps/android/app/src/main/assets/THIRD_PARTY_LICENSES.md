@@ -382,16 +382,17 @@ taught Latin name never replaces one. It holds hashed word stems and no text:
 of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
 Russian LibriSpeech, OpenSLR 96 (US Public Domain).
 
-The Windows and Linux apps carry two sounds of 13 seconds, a café with a person
-talking in it (`apps/desktop/src-tauri/sounds`), to show what a taught voice is
+The Mac, Windows and Linux apps carry two sounds of 13 seconds, a café with a
+person talking in it (`apps/desktop/src-tauri/sounds`, and the same in AAC in
+`apps/macos/OpenRamble/Resources`), to show what a taught voice is
 good for. Each was cut and mixed from:
 
 - the recording PCAFETER of the [DEMAND](https://zenodo.org/records/1227121)
   corpus by Joachim Thiemann, Nobutaka Ito and Emmanuel Vincent, CC BY 4.0;
-- in `cafe-en.opus`, chapter 1 of
+- in `cafe-en`, chapter 1 of
   [Alice's Adventures in Wonderland](https://archive.org/details/alice_in_wonderland_librivox)
   read for LibriVox, public domain;
-- in `cafe-ru.opus`, [Конёк-Горбунок](https://archive.org/details/konekgorbunok_1603_librivox)
+- in `cafe-ru`, [Конёк-Горбунок](https://archive.org/details/konekgorbunok_1603_librivox)
   read by Mark Chulsky for LibriVox, public domain.
 
 ## Fonts bundled with the applications

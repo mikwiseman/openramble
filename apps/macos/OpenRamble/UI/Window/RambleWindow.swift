@@ -103,7 +103,8 @@ struct RambleWindow: View {
         case .dictionary: DictionaryPage(state: state, window: window)
         case .settings: SettingsPage(state: state, window: window)
         case .recordScreen: ScreenPage(state: state, window: window)
-        case .teachVoice: VoicePage(state: state, window: window, leave: window.leave)
+        case .teachVoice:
+            VoicePage(state: state, window: window, leave: window.leave).onDisappear { state.forgetLesson() }
         case .year: SpokenYearPage(state: state, window: window)
         case .welcome: WelcomePage(state: state, window: window)
         case let .said(ids): said(ids)

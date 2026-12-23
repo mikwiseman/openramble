@@ -95,6 +95,31 @@ enum VoiceStage: Equatable {
     }
 }
 
+/// What Ramble writes of the lines that were just read, in a café with a
+/// stranger beside the person.
+struct CafeVisit: Equatable, Sendable {
+    let withVoice: String
+    let without: String
+    /// 16 kHz mono, for whoever wants to hear it.
+    let sound: [Float]
+
+    static var lead: String {
+        L10n.mac("Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:")
+    }
+
+    /// The sentence under it and the text written without the voice. Nothing
+    /// where that is word for word the same.
+    var other: (title: String, text: String)? {
+        let words = Self.words(without)
+        if words.isEmpty { return (L10n.mac("Without your voice it would write nothing."), "") }
+        return words == Self.words(withVoice) ? nil : (L10n.mac("Without your voice it would write this:"), without)
+    }
+
+    private static func words(_ text: String) -> [Substring] {
+        text.lowercased().split { !$0.isLetter && !$0.isNumber }
+    }
+}
+
 /// Which words of the line have been read. Ramble does not know the words here,
 /// it only hears that somebody speaks, so they turn to ink at the pace of the
 /// voice and wait when it waits.

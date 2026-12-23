@@ -250,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Rileggi";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble conosce la tua voce. In un bar, con uno sconosciuto che parla accanto a te, scrive questo:";
+"Without your voice it would write this:" = "Senza la tua voce scriverebbe questo:";
+"Without your voice it would write nothing." = "Senza la tua voce non scriverebbe nulla.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Fatto su questo Mac con quello che hai appena letto. Sparisce quando lasci questa pagina.";
+"Try it in a café" = "Prova in un bar";
 
 /* SettingsRecordings */
 "None yet" = "Ancora nessuna";

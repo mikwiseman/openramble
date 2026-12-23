@@ -250,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Citiți din nou";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble vă cunoaște vocea. Într-o cafenea, cu un străin care vorbește lângă dvs., scrie asta:";
+"Without your voice it would write this:" = "Fără vocea dvs. ar scrie asta:";
+"Without your voice it would write nothing." = "Fără vocea dvs. n-ar scrie nimic.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Făcut pe acest Mac din ce tocmai ați citit. Dispare când părăsiți această pagină.";
+"Try it in a café" = "Încercați într-o cafenea";
 
 /* SettingsRecordings */
 "None yet" = "Niciuna încă";

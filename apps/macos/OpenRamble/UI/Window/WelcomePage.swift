@@ -11,12 +11,14 @@ struct WelcomePage: View {
     /// Opened from Settings, by a person who has all of this already.
     @State private var isAgain = false
     @State private var isTeaching = false
+    /// The voice is known, and the speech model came after the lesson.
+    @State private var isInCafe = false
 
     var body: some View {
         // One page, so what it does when it comes and goes happens once.
         ZStack {
             if isTeaching {
-                VoicePage(state: state, window: window) { isTeaching = false }
+                VoicePage(state: state, window: window, leave: { isTeaching = false }, isOver: isInCafe)
             } else {
                 steps
             }
@@ -26,6 +28,7 @@ struct WelcomePage: View {
         }
         // Whoever has all three and goes another way has finished as well.
         .onDisappear {
+            state.forgetLesson()
             if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady { state.finishOnboarding() }
         }
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
@@ -80,7 +83,12 @@ struct WelcomePage: View {
             MicrophoneStep(state: state)
             TypingStep(state: state)
             ModelStep(state: state)
-            if let voice { VoiceStep(step: voice) { isTeaching = true } }
+            if let voice {
+                VoiceStep(step: voice, offersCafe: voice.isDone && state.canVisitCafe) {
+                    isInCafe = voice.isDone
+                    isTeaching = true
+                }
+            }
             MoreModels(state: state)
             WayOut(state: state, isAgain: isAgain, leave: leave).padding(.top, 14)
         }
@@ -112,6 +120,8 @@ private struct StepRow<Control: View>: View {
     let title: String
     let hint: String
     let isDone: Bool
+    /// The button stays beside the check mark: there is one more thing to do.
+    var keepsControl = false
     @ViewBuilder let control: () -> Control
 
     var body: some View {
@@ -126,13 +136,12 @@ private struct StepRow<Control: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(isDone ? L10n.tr("Done") : "")
             HStack(spacing: 8) {
+                if keepsControl || !isDone { control() }
                 if isDone {
                     ToolIcon(symbol: "checkmark", size: 22)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .padding(.trailing, 14)
                         .accessibilityHidden(true)
-                } else {
-                    control()
                 }
             }
         }
@@ -241,15 +250,19 @@ private struct ModelStep: View {
 
 private struct VoiceStep: View {
     let step: WelcomeVoice
-    let teach: () -> Void
+    /// The lesson can be heard in a café now.
+    let offersCafe: Bool
+    /// Opens the page of the lesson, to read or to see the café.
+    let open: () -> Void
 
     var body: some View {
         let title = L10n.mac("Know your voice")
-        StepRow(title: title, hint: step.hint, isDone: step.isDone) {
-            Button(L10n.tr("Teach"), action: teach)
+        let act = offersCafe ? L10n.mac("Try it in a café") : L10n.tr("Teach")
+        StepRow(title: title, hint: step.hint, isDone: step.isDone, keepsControl: offersCafe) {
+            Button(act, action: open)
                 .buttonStyle(.pill)
                 .disabled(!step.canTeach)
-                .accessibilityLabel("\(L10n.tr("Teach")), \(title)")
+                .accessibilityLabel("\(act), \(title)")
         }
     }
 }

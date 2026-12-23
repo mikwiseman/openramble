@@ -250,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Lue uudelleen";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble tuntee äänesi. Kahvilassa, jossa tuntematon puhuu vieressäsi, se kirjoittaa näin:";
+"Without your voice it would write this:" = "Ilman ääntäsi se kirjoittaisi näin:";
+"Without your voice it would write nothing." = "Ilman ääntäsi se ei kirjoittaisi mitään.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Tehty tällä Macilla siitä, mitä juuri luit. Se katoaa, kun poistut tältä sivulta.";
+"Try it in a café" = "Kokeile kahvilassa";
 
 /* SettingsRecordings */
 "None yet" = "Ei vielä yhtään";

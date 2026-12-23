@@ -250,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Nolasīt vēlreiz";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pazīst jūsu balsi. Kafejnīcā, kur blakus runā svešinieks, tas pieraksta šo:";
+"Without your voice it would write this:" = "Bez jūsu balss tas pierakstītu šo:";
+"Without your voice it would write nothing." = "Bez jūsu balss tas nepierakstītu neko.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Izveidots šajā Mac no tā, ko tikko izlasījāt. Pazūd, kad aizverat šo lapu.";
+"Try it in a café" = "Izmēģināt kafejnīcā";
 
 /* SettingsRecordings */
 "None yet" = "Vēl nav";

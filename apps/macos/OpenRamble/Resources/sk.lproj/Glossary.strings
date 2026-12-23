@@ -250,6 +250,11 @@
 
 /* VoicePage */
 "Read it again" = "Prečítať znova";
+"Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble pozná váš hlas. V kaviarni, kde vedľa vás hovorí cudzí človek, napíše toto:";
+"Without your voice it would write this:" = "Bez vášho hlasu by napísal toto:";
+"Without your voice it would write nothing." = "Bez vášho hlasu by nenapísal nič.";
+"Made on this Mac from what you just read. It is gone when you leave this page." = "Vzniklo na tomto Macu z toho, čo ste práve čítali. Zmizne, keď túto stránku opustíte.";
+"Try it in a café" = "Vyskúšať v kaviarni";
 
 /* SettingsRecordings */
 "None yet" = "Zatiaľ žiadne";
