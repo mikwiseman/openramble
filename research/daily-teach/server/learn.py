@@ -18,6 +18,7 @@ from pathlib import Path
 
 RATE, PASSES, SEEDS = .001, 3, (1, 2, 3)        # the gentle setting the training code's own tests of 22 December 2026 ended with
 HOLD = 3                                        # chosen on 23 December 2026 among 0, 1, 3, 10, 30 and 300, see README.md
+QUIET = 10                                      # among 0, 1 and 10
 
 
 def rows(path):
@@ -78,13 +79,16 @@ class Class:
         return out
 
     def away(self, o, was, long):
-        """How far the encoder's output has moved, as a share of its size."""
+        """How far the encoder's output has moved, as a share of its size, and how likely words are where the right answer is none: strangers with the lock on."""
         e, _ = self.heard(o)
         was = was.to(e.device).float()
         real = (self.torch.arange(e.shape[1], device=e.device)[None] < long.to(e.device)[:, None])[..., None]
-        return (((e - was) ** 2) * real).sum() / ((was ** 2) * real).sum()
+        none = [k for k, (empty, lock) in enumerate(zip(o["b"]["is_empty"], o["b"]["has_owner"].tolist())) if empty and lock]
+        with self.lab.amp():
+            words = self.lab.T.row_normalized_empty_label_loss(self.lab.model, e, long, none, [1.0] * len(none))
+        return (((e - was) ** 2) * real).sum() / ((was ** 2) * real).sum(), words
 
-    def teach(self, lessons, public, seed, hold=HOLD):
+    def teach(self, lessons, public, seed, hold=HOLD, quiet=QUIET):
         """One training. Gives for each block (scale, shift), in the order of fold.py."""
         torch, b, rng = self.torch, self.bench, random.Random(seed)
         items = [(r, i) for r, t in lessons if (i := b.ids(t))]
@@ -108,7 +112,8 @@ class Class:
                     loss.backward()
                     if hold:
                         deck = deck or rng.sample(public, len(public))
-                        (hold * self.away(*deck.pop())).backward()
+                        far, words = self.away(*deck.pop())
+                        (hold * far + quiet * words).backward()
                     torch.nn.utils.clip_grad_norm_(ps, 1.0)
                     opt.step()
                     step += 1

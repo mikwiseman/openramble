@@ -41,7 +41,8 @@ class Holding(unittest.TestCase):
             return last(torch.tanh(y + (0 if owner_emb is None else owner_emb[:, None] * has_owner[:, None, None]))), n
         c = self.c = learn.Class.__new__(learn.Class)
         c.torch, c.small = torch, types.SimpleNamespace(Small=Small)
-        lab = types.SimpleNamespace(model=None, wrapper=types.SimpleNamespace(encode=encode), amp=contextlib.nullcontext,
+        quiet = types.SimpleNamespace(row_normalized_empty_label_loss=lambda model, e, long, rows, weights: sum(((e[k] ** 2).mean() for k in rows), e.sum() * 0))     # silence is 0 here
+        lab = types.SimpleNamespace(model=None, T=quiet, wrapper=types.SimpleNamespace(encode=encode), amp=contextlib.nullcontext,
                                     on=lambda o: (o["x"], o["n"], o["b"], None), load=lambda name, limit: [self.clip(i) for i in range(limit)])
         bench = types.SimpleNamespace(first="same", fingerprint=lambda: "same", amp=contextlib.nullcontext, ids=lambda t: [1] * len(t.split()),
                                       batch=lambda rs, rng: (torch.ones(len(rs), 4, 5), torch.full((len(rs),), 5)),
@@ -53,31 +54,32 @@ class Holding(unittest.TestCase):
 
     def clip(self, i):
         r = torch.Generator().manual_seed(i)
-        return {"x": torch.randn(3, 4, 7, generator=r), "n": torch.tensor([7, 5, 6]), "b": {"owner_emb": torch.randn(3, 4, generator=r), "fddt": None, "has_owner": torch.tensor([True, False, True])}}
+        return {"x": torch.randn(3, 4, 7, generator=r), "n": torch.tensor([7, 5, 6]), "b": {"is_empty": [False, False, True], "owner_emb": torch.randn(3, 4, generator=r), "fddt": None, "has_owner": torch.tensor([True, False, True])}}
 
     def test_public_clips_hold_the_model_where_it_was(self):
         public = self.c.public(1)
         self.assertEqual(len(public), 4)
-        self.assertLess(float(self.c.away(*public[0])), 1e-6)
+        self.assertLess(float(self.c.away(*public[0])[0]), 1e-6)
 
-        def moved(hold):
-            numbers = self.c.teach(self.lessons, public, 1, hold)
+        def moved(hold, quiet=0, n=0):
+            numbers = self.c.teach(self.lessons, public, 1, hold, quiet)
             with torch.no_grad():
                 [v.copy_(x) for v, x in zip(self.numbers.values(), numbers)]
             add = self.c.small.Small
             hook = add.attach(types.SimpleNamespace(p=self.numbers))
             with torch.no_grad():
-                far = sum(float(self.c.away(*p)) for p in public)
+                far = sum(float(self.c.away(*p)[n]) for p in public)
             hook.hook.remove()
             return far
         free, held = moved(0), moved(300)
         self.assertGreater(free, .01)
         self.assertLess(held, free / 3)
+        self.assertLess(moved(1, 100, 1), moved(1, 0, 1), "strangers stay silent")
 
     def test_what_lies_behind_a_clips_end_does_not_count(self):
         (o, was, long), = self.c.public(1)[:1]
         was[1, 5:] = 100
-        self.assertLess(float(self.c.away(o, was, long)), 1e-6)
+        self.assertLess(float(self.c.away(o, was, long)[0]), 1e-6)
 
     def test_a_training_is_the_same_twice_and_the_average_is_worn(self):
         public = self.c.public(1)
