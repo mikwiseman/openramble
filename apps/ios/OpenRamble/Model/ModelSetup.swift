@@ -198,7 +198,7 @@ final class ModelSetup {
             // a download that went on while the app was not running. If the
             // app was ended during a download the person started, carry on
             // with it, or install the file that arrived meanwhile.
-            let carryOn: @MainActor () async -> Void = {
+            let carryOn: @MainActor () async -> Void = { [weak self] in
                 let pending = await pendingDownload()
                 guard let self, !found.isReady, !locked, pending, !self.cancelRequested else { return }
                 self.download()

@@ -246,7 +246,7 @@ final class StaysFastDictationTests: XCTestCase {
         let written = try (0..<20).map { try insertWritten(in: rig.store, number: $0) }
         let waiting = try unfinished(in: rig.store)
         try app.crashRecoveryStore.saveCheckpoint(CrashRecoveryDraft(
-            id: written[3], startedAt: .now, lastCheckpointAt: .now, partialTranscript: "Number 3."
+            id: written[3], startedAt: .now, lastCheckpointAt: .now, activeSpeechDuration: 1, partialTranscript: "Number 3."
         ))
         await app.spotlightSettled()
         XCTAssertEqual(rig.spotlight.texts.count, written.count)
@@ -545,8 +545,9 @@ final class StaysFastDictationTests: XCTestCase {
         }
         let plain = try LocalFile.read(try XCTUnwrap(rig.dictation.dictationsAsMarkdown()))
 
-        async let first = rig.dictation.exportAllDictations()
-        async let second = rig.dictation.exportAllDictations()
+        let app = rig.dictation
+        async let first = app.exportAllDictations()
+        async let second = app.exportAllDictations()
         let files = await [first, second].compactMap { $0 }
         XCTAssertEqual(files.count, 1, "one tap, one file")
         XCTAssertEqual(try LocalFile.read(try XCTUnwrap(files.first)), plain)
@@ -579,12 +580,12 @@ final class StaysFastDictationTests: XCTestCase {
     }
 
     /// Spotlight that takes many at once, as the system's does.
-    private final class SystemIndex {
+    @MainActor private final class SystemIndex {
         var texts: [Take.ID: String] = [:]
         var calls = 0
         var afterFirstCall: (() -> Void)?
 
-        @MainActor var shelf: SpotlightShelf {
+        var shelf: SpotlightShelf {
             SpotlightShelf(index: .init(
                 put: { id, shown in
                     self.calls += 1

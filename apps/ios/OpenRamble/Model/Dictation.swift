@@ -2201,8 +2201,8 @@ final class Dictation {
             unwritten.append(take.id)
         }
         if !written.isEmpty {
-            let ids = Set(written.map(\.take.id))
-            store.insert(written.map(\.take))
+            let ids = Set(written.map { $0.take.id })
+            store.insert(written.map { $0.take })
             if store.saveFailure != nil {
                 // Only the copies go; the dictations wait for next time.
                 store.delete(ids)
