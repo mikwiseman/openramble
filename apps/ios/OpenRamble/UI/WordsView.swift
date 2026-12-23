@@ -71,10 +71,11 @@ struct WordsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                // Views of their own: a letter typed above works out neither.
                 if tab == .words {
-                    wordsList
+                    WordsList()
                 } else {
-                    snippetsList
+                    SnippetsList()
                 }
             }
             .padding(.horizontal, 20)
@@ -91,9 +92,9 @@ struct WordsView: View {
                     Button { choosesFile = true } label: {
                         Label { Text("Add from a File") } icon: { Image("il-folder") }
                     }
-                    if let file = try? exported(), !book.entries.isEmpty || !book.snippets.isEmpty {
+                    if !book.entries.isEmpty || !book.snippets.isEmpty {
                         ShareLink(
-                            item: WordsFile(data: file),
+                            item: WordsFile(entries: book.entries, snippets: book.snippets),
                             preview: SharePreview("Ramble dictionary")
                         ) {
                             Label { Text("Share as a File") } icon: { Tool.image("il-share") }
@@ -113,11 +114,6 @@ struct WordsView: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.entries)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.snippets)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: tab)
-    }
-
-    private func exported() throws -> Data {
-        Drawn.note("dictionary file")
-        return try book.exported()
     }
 
     private var wordsEditor: some View {
@@ -146,7 +142,8 @@ struct WordsView: View {
             let spelling = written.trimmingCharacters(in: .whitespacesAndNewlines)
             let heard = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
             let phrase = heard.isEmpty ? spelling : heard
-            let current = book.entries.first { $0.spoken.lowercased() == phrase.lowercased() }
+            let key = phrase.lowercased()
+            let current = book.entries.first { $0.spoken.lowercased() == key }
             saveButton(existing: current?.written,
                        unchanged: current?.spoken == phrase && current?.written == spelling,
                        empty: spelling.isEmpty, action: addWord)
@@ -204,52 +201,6 @@ struct WordsView: View {
             .disabled(empty || unchanged)
     }
 
-    @ViewBuilder
-    private var wordsList: some View {
-        let groups = Array(DictionaryWordGroup.group(book.entries).reversed())
-        if !groups.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(groups) { group in
-                    ListRow(
-                        remove: "Remove \(group.written)",
-                        action: { book.remove(ids: Set(group.entries.map(\.id))) }
-                    ) {
-                        Text(group.written)
-                            .typeset(Bauspiel.Typography.words)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                        if !group.variants.isEmpty {
-                            let heard = group.variants.map { String(localized: "“\($0.spoken)”") }
-                                .joined(separator: ", ")
-                            Text("Heard as \(heard)")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var snippetsList: some View {
-        if !book.snippets.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(book.snippets.reversed()) { snippet in
-                    ListRow(remove: "Remove \(snippet.trigger)", action: { book.removeSnippet(snippet.id) }) {
-                        Text("“\(snippet.trigger)”")
-                            .typeset(Bauspiel.Typography.label)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                        Text(snippet.expansion)
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .lineLimit(3)
-                    }
-                }
-            }
-        }
-    }
-
     private func addWord() {
         guard book.add(spoken: spoken, written: written) else { return }
         written = ""
@@ -287,8 +238,62 @@ struct WordsView: View {
     }
 }
 
+/// The words, the newest first. Only the rows on the screen are made.
+struct WordsList: View {
+    @Environment(WordBook.self) private var book
+
+    var body: some View {
+        let groups = Array(DictionaryWordGroup.group(book.entries).reversed())
+        if !groups.isEmpty {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                ForEach(groups) { group in
+                    ListRow(
+                        remove: "Remove \(group.written)",
+                        action: { book.remove(ids: Set(group.entries.map(\.id))) }
+                    ) {
+                        Text(group.written)
+                            .typeset(Bauspiel.Typography.words)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        if !group.variants.isEmpty {
+                            let heard = group.variants.map { String(localized: "“\($0.spoken)”") }
+                                .joined(separator: ", ")
+                            Text("Heard as \(heard)")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The voice snippets, the newest first.
+struct SnippetsList: View {
+    @Environment(WordBook.self) private var book
+
+    var body: some View {
+        if !book.snippets.isEmpty {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                ForEach(book.snippets.reversed()) { snippet in
+                    ListRow(remove: "Remove \(snippet.trigger)", action: { book.removeSnippet(snippet.id) }) {
+                        Text("“\(snippet.trigger)”")
+                            .typeset(Bauspiel.Typography.label)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Text(snippet.expansion)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .lineLimit(3)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// One entry: its words, and a grey cross that removes it.
-private struct ListRow<Content: View>: View {
+struct ListRow<Content: View>: View {
     let remove: LocalizedStringKey
     let action: () -> Void
     @ViewBuilder let content: Content
@@ -311,12 +316,16 @@ private struct ListRow<Content: View>: View {
     }
 }
 
-/// The dictionary and snippets as a file another OpenRamble can open.
+/// The dictionary and snippets as a file another OpenRamble can open, written
+/// when it is shared and not whenever the page is drawn.
 struct WordsFile: Transferable {
-    let data: Data
+    let entries: [DictionaryReplacement]
+    let snippets: [VoiceSnippet]
 
     static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .json) { $0.data }
+        DataRepresentation(exportedContentType: .json) { file in
+            try DictionaryTransfer.export(file.entries, snippets: file.snippets)
+        }
             .suggestedFileName("Ramble Dictionary.json")
     }
 }
