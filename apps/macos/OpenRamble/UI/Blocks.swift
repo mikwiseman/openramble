@@ -14,51 +14,9 @@ extension Bundle {
 
 private final class AppBundleAnchor {}
 
-// MARK: - Surface Palette
-
-/// The page and its blocks, by the names the windows were written with.
-enum SurfacePalette {
-    /// The window's page.
-    static func canvas(for scheme: ColorScheme) -> Color { Bauspiel.Palette.page }
-
-    /// Where the person's words are read.
-    static func paper(for scheme: ColorScheme) -> Color { Bauspiel.Palette.page }
-
-    /// A soft block resting on the page: a group of rows.
-    static func card(for scheme: ColorScheme) -> Color { Bauspiel.Palette.card }
-
-    /// A soft block under the pointer.
-    static func cardHover(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft2 }
-
-    /// A soft block on the page: chips, wells, tracks.
-    static func recessed(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft }
-
-    /// What a quiet control shows under the pointer.
-    static func hoverFill(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft }
-
-    /// A rule between rows.
-    static func hairline(for scheme: ColorScheme, increasedContrast: Bool) -> Color {
-        increasedContrast ? Bauspiel.Palette.edge : Bauspiel.Palette.divider
-    }
-
-    /// A block's edge: only under Increase Contrast.
-    static func cardStroke(for scheme: ColorScheme, increasedContrast: Bool) -> LinearGradient {
-        let color = increasedContrast ? Bauspiel.Palette.edge : Color.clear
-        return LinearGradient(colors: [color, color], startPoint: .top, endPoint: .bottom)
-    }
-
-    /// Blocks rest flat on the page.
-    static func cardShadow(for scheme: ColorScheme) -> Color { .clear }
-}
-
 // MARK: - Type
 
 extension Font {
-    /// What the person said: the system face, regular.
-    static func words(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .regular)
-    }
-
     /// A section's name in a system-owned window.
     static let sectionTitle = Font.system(size: 12, weight: .semibold)
 
@@ -76,11 +34,6 @@ extension View {
     /// `.fontWeight` would leave at the role's weight.
     func bauspiel(_ role: Bauspiel.Typography.Role, weight: Font.Weight? = nil) -> some View {
         modifier(RoleType(role: role, emphasis: weight))
-    }
-
-    /// A page's one title, in the label face. `size` picks the nearest role.
-    func displayHeading(_ size: CGFloat) -> some View {
-        bauspiel(size >= 26 ? Bauspiel.Typography.display : Bauspiel.Typography.title)
     }
 }
 
@@ -482,22 +435,13 @@ struct StateGlyphView: View {
     }
 }
 
-/// The leading sign of a setup row: done, needs you, working, or the row's tool.
+/// The leading sign of a row: needs you, or working.
 struct SetupStateBadge: View {
     let glyph: StateGlyph
-    var symbol: String? = nil
 
     var body: some View {
-        Group {
-            switch glyph {
-            case .pasted, .attention, .working, .copied, .kept, .waiting:
-                StateGlyphView(glyph: glyph, size: 20)
-                    .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
-            default:
-                RowIconBadge(symbol: symbol ?? "circle")
-            }
-        }
-        .accessibilityHidden(true)
+        StateGlyphView(glyph: glyph, size: 20)
+            .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
     }
 }
 
@@ -522,24 +466,6 @@ struct RowIconBadge: View {
     }
 }
 
-/// A short state beside a thing: its sign, then its word in ink ("allowed",
-/// "ready"). Never a coloured word or a tinted pill.
-struct StatusPill: View {
-    let title: String
-    var role: StatusColorRole? = nil
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let role {
-                SignView(sign: role.sign, size: 16)
-            }
-            LabelText(title)
-                .foregroundStyle(role == nil ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
-        }
-        .fixedSize()
-    }
-}
-
 // MARK: - Key cap
 
 /// A key: the picture of the key you hold to talk, not a button.
@@ -548,85 +474,33 @@ struct StatusPill: View {
 /// it is how far the key goes down. Reduce Motion keeps it still and swaps
 /// the face to the rim colour instead.
 struct KeyCap: View {
-    enum Size {
-        /// In a line of text or a button: the Mac's key.
-        case inline
-        /// A setting's current value.
-        case large
-        /// The one thing on the screen: onboarding.
-        case hero
-
-        var height: CGFloat {
-            switch self {
-            case .inline: return Bauspiel.Size.keyCap
-            case .large: return 40
-            case .hero: return 64
-            }
-        }
-
-        var radius: CGFloat {
-            switch self {
-            case .inline: return 6
-            case .large: return Bauspiel.Radius.block
-            case .hero: return Bauspiel.Radius.pane
-            }
-        }
-
-        /// How far the cap travels, and how much rim shows at rest.
-        var travel: CGFloat {
-            switch self {
-            case .inline: return Bauspiel.Size.keyCapRim
-            case .large: return 3
-            case .hero: return 4
-            }
-        }
-
-        /// The keys no longer sit in a well; kept for layouts that reserve room.
-        var wellInset: CGFloat { 0 }
-
-        var role: Bauspiel.Typography.Role {
-            switch self {
-            case .inline, .large: return Bauspiel.Typography.label
-            case .hero: return Bauspiel.Typography.title
-            }
-        }
-
-        var padding: CGFloat {
-            switch self {
-            case .inline: return Bauspiel.Size.keyCapPadding
-            case .large: return 12
-            case .hero: return 20
-            }
-        }
-    }
-
     let title: String
-    var size: Size = .inline
     var isPressed = false
     /// Drawn on an ink button: the rim would vanish into the ink, so it goes.
     var onInk = false
-    /// The cap acts as a control: the face steps toward the page's soft.
-    var isHovered = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
-        let rim = onInk ? 0 : size.travel
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        // How far the cap travels, and how much rim shows at rest.
+        let rim = onInk ? 0 : Bauspiel.Size.keyCapRim
         let travels = isPressed && !reduceMotion
         let swaps = isPressed && reduceMotion
 
-        LabelText(title, role: size.role)
+        LabelText(title)
             .foregroundStyle(swaps ? Bauspiel.Palette.onKeyEdge : Bauspiel.Palette.ink)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, size.padding)
+            .padding(.horizontal, Bauspiel.Size.keyCapPadding)
             .padding(.bottom, 1)
-            .frame(minWidth: size.height, minHeight: size.height, maxHeight: size.height)
+            .frame(
+                minWidth: Bauspiel.Size.keyCap, minHeight: Bauspiel.Size.keyCap, maxHeight: Bauspiel.Size.keyCap
+            )
             // Offered too little room, a cap that shrank would leave its own
             // name hanging over both edges.
             .fixedSize(horizontal: true, vertical: false)
-            .background(swaps ? Bauspiel.Palette.keyEdge : (isHovered ? Bauspiel.Palette.soft : Bauspiel.Palette.keyFace), in: shape)
+            .background(swaps ? Bauspiel.Palette.keyEdge : Bauspiel.Palette.keyFace, in: shape)
             .overlay { shape.strokeBorder(Bauspiel.Palette.keyEdge, lineWidth: 1) }
             .background {
                 shape.fill(Bauspiel.Palette.keyEdge).offset(y: travels ? 0 : rim)
@@ -636,69 +510,6 @@ struct KeyCap: View {
             .animation(isPressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isPressed)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
-    }
-}
-
-// MARK: - Switcher
-
-/// One tray; the chosen part is a page block with an ink edge that slides.
-/// Every part is a label sized by its word, so the tray reads as the app
-/// talking and never cuts a word short.
-struct BlockSwitcher<Option: Hashable>: View {
-    let options: [Option]
-    @Binding var selection: Option
-    let title: (Option) -> String
-    var segmentPadding: CGFloat = Bauspiel.Size.segmentPadding
-    var onChoose: () -> Void = {}
-
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isEnabled) private var isEnabled
-    @Namespace private var chosenBlock
-
-    var body: some View {
-        let tray = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-        let part = RoundedRectangle(cornerRadius: Bauspiel.Radius.block - Bauspiel.Size.trayInset, style: .continuous)
-        HStack(spacing: 0) {
-            ForEach(options, id: \.self) { option in
-                let chosen = option == selection
-                Button {
-                    withAnimation(reduceMotion ? nil : Bauspiel.Motion.slide) { selection = option }
-                    onChoose()
-                } label: {
-                    Text(title(option))
-                        .font(.body.weight(chosen ? .medium : .regular))
-                        .foregroundStyle(isEnabled && chosen ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, segmentPadding)
-                        .frame(height: Bauspiel.Size.segment)
-                        .background {
-                            if chosen {
-                                part.fill(Bauspiel.Palette.page)
-                                    .overlay {
-                                        part.strokeBorder(
-                                            contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider,
-                                            lineWidth: Bauspiel.Line.segmentEdge
-                                        )
-                                    }
-                                    .matchedGeometryEffect(id: "chosen", in: chosenBlock)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-            }
-        }
-        .padding(Bauspiel.Size.trayInset)
-        .background(Bauspiel.Palette.soft, in: tray)
-        .overlay {
-            if contrast == .increased {
-                tray.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-            }
-        }
-        .fixedSize()
     }
 }
 
@@ -842,31 +653,6 @@ struct IconBlockButtonStyle: ButtonStyle {
     }
 }
 
-/// A push's word with its tool before it. `done` shows the done sign in the
-/// tool's place for a moment after copying or keeping a take.
-struct ToolLabel: View {
-    let title: String
-    var symbol: String?
-    var done = false
-
-    init(_ title: String, symbol: String? = nil, done: Bool = false) {
-        self.title = title
-        self.symbol = symbol
-        self.done = done
-    }
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if done {
-                SignView(sign: .done, size: 16)
-            } else if let symbol {
-                ToolIcon(symbol: symbol)
-            }
-            LabelText(title)
-        }
-    }
-}
-
 /// Use the library control in the floating transport, screen HUD and call banner.
 struct RecordButtonStyle: ButtonStyle {
     var isOn = false
@@ -894,134 +680,33 @@ private struct RecordBlock: View {
     }
 }
 
-/// A recording's kind in a list: its tool in a small soft square.
-struct RowDisc: View {
-    let symbol: String
+// MARK: - Rows
 
-    var body: some View {
-        ToolIcon(symbol: symbol, size: Bauspiel.Size.icon)
-            .foregroundStyle(Bauspiel.Palette.ink)
-            .frame(width: 24, height: 24)
-            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Labels
-
-/// A quiet name above a tile or section, with its tool.
-struct BlockLabel: View {
-    let text: String
-    var symbol: String? = nil
-
-    init(_ text: String, symbol: String? = nil) {
-        self.text = text
-        self.symbol = symbol
-    }
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let symbol {
-                ToolIcon(symbol: symbol, size: 16)
-            }
-            Text(text)
-                .font(.sectionTitle)
-        }
-        .foregroundStyle(Bauspiel.Palette.grey)
-    }
-}
-
-// MARK: - A page
-
-/// A page of settings: one reading column on the page.
-struct BlockPage<Content: View>: View {
+/// A grouped section: its name above, a soft block holding its rows.
+struct BlockSection<Content: View>: View {
+    let title: String
     @ViewBuilder var content: () -> Content
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 7 * Bauspiel.grid) {
-                content()
-            }
-            .frame(maxWidth: 620, alignment: .leading)
-            .padding(.horizontal, 10 * Bauspiel.grid)
-            .padding(.vertical, 8 * Bauspiel.grid)
-            .frame(maxWidth: .infinity)
-        }
-    }
-}
-
-/// A grouped section: its name above, a soft block holding its rows, a
-/// sentence beneath.
-struct BlockSection<Content: View, Accessory: View>: View {
-    let title: String?
-    let footer: String?
-    @ViewBuilder var accessory: () -> Accessory
-    @ViewBuilder var content: () -> Content
-
-    init(
-        _ title: String? = nil,
-        footer: String? = nil,
-        @ViewBuilder content: @escaping () -> Content,
-        @ViewBuilder accessory: @escaping () -> Accessory
-    ) {
+    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
-        self.footer = footer
         self.content = content
-        self.accessory = accessory
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if title != nil || Accessory.self != EmptyView.self {
-                HStack(alignment: .firstTextBaseline) {
-                    if let title {
-                        Text(title)
-                            .font(.sectionTitle)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    Spacer(minLength: 8)
-                    accessory()
-                }
+            Text(title)
+                .font(.sectionTitle)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 4)
                 .padding(.bottom, 8)
-            }
 
             VStack(alignment: .leading, spacing: 0) {
                 content()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .groupedCardSurface()
-
-            if let footer {
-                Text(footer)
-                    .font(.detail)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
-                    .padding(.top, 8)
-            }
         }
-    }
-}
-
-extension BlockSection where Accessory == EmptyView {
-    init(
-        _ title: String? = nil,
-        footer: String? = nil,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.init(title, footer: footer, content: content, accessory: { EmptyView() })
-    }
-}
-
-/// Rows with no heading.
-struct BlockRows<Content: View>: View {
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(spacing: 0) { content() }
     }
 }
 
@@ -1135,74 +820,6 @@ struct BlockRow<Control: View>: View {
     }
 }
 
-/// One line of a setup list: its sign, title and sentence, and its action.
-struct SetupRow<Action: View, Below: View>: View {
-    let glyph: StateGlyph
-    let title: String
-    var detail: String?
-    var symbol: String? = nil
-    var spoken: (label: String, value: String)?
-    @ViewBuilder var action: () -> Action
-    @ViewBuilder var below: () -> Below
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            SetupStateBadge(glyph: glyph, symbol: symbol)
-
-            VStack(alignment: .leading, spacing: 0) {
-                RowLayout {
-                    words
-                    action()
-                }
-                .frame(minHeight: Bauspiel.Size.iconBlock)
-                below()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(minHeight: 52)
-    }
-}
-
-extension SetupRow {
-    @ViewBuilder
-    private var words: some View {
-        let text = VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.system(size: 13, weight: .medium))
-                .fixedSize(horizontal: false, vertical: true)
-            if let detail {
-                Text(detail)
-                    .font(.detail)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        if let spoken {
-            text
-                .accessibilityLabel(spoken.label)
-                .accessibilityValue(spoken.value)
-        } else {
-            text
-        }
-    }
-}
-
-/// What went wrong, in the group where it did.
-struct ProblemRow: View {
-    let text: String
-
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        SetupRow(glyph: .attention, title: text, action: { EmptyView() }, below: { EmptyView() })
-            .textSelection(.enabled)
-    }
-}
-
 /// A rule between rows inside a group.
 struct BlockDivider: View {
     /// Where the words of a row with a tool begin.
@@ -1221,63 +838,12 @@ struct BlockDivider: View {
     }
 }
 
-/// Free-form content inside a group, on the rows' insets.
-struct BlockCell<Content: View>: View {
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content() }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(minHeight: 48)
-    }
-}
-
-// MARK: - The dictation key, as a control
-
-/// The dictation key drawn as its key cap, opening the list of keys.
-struct DictationKeyMenu: View {
-    @Binding var hotkey: DictationHotkey
-    var size: KeyCap.Size = .large
-    var isPressed = false
-
-    @State private var isHovered = false
-
-    var body: some View {
-        Menu {
-            Picker(L10n.tr("Dictation key"), selection: $hotkey) {
-                ForEach(DictationHotkey.allCases, id: \.self) { key in
-                    Text(key.title).tag(key)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            KeyCap(
-                title: hotkey.shortTitle,
-                size: size,
-                isPressed: isPressed,
-                isHovered: isHovered
-            )
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .onHover { isHovered = $0 }
-        .accessibilityLabel(L10n.tr("Dictation key"))
-        .accessibilityValue(hotkey.title)
-        .accessibilityHint(L10n.tr("The key you hold down while dictating"))
-    }
-}
+// MARK: - The dictation key, pressed
 
 /// Whether the dictation key is down, heard through this app's own windows.
 @MainActor
 final class KeyEcho: ObservableObject {
     @Published private(set) var isDown = false
-    /// The key was pressed at least once since this started listening.
-    @Published private(set) var wasPressed = false
 
     private var monitor: Any?
 
@@ -1289,9 +855,7 @@ final class KeyEcho: ObservableObject {
             MainActor.assumeIsolated {
                 let key = hotkey()
                 guard keyCode == key.keyCode else { return }
-                let down = flags & key.sideMask != 0
-                self?.isDown = down
-                if down { self?.wasPressed = true }
+                self?.isDown = flags & key.sideMask != 0
             }
             return event
         }

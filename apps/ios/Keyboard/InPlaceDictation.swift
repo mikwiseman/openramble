@@ -58,13 +58,21 @@ final class InPlaceDictation {
     static let shortestTake: TimeInterval = 0.5
     /// The engine's threads: the two fast cores, and room left for the page.
     static let threads = 2
+    /// The keyboard may be told that it appeared before its first picture is
+    /// on the screen. This long after, the picture is.
+    private static let firstPicture: Duration = .milliseconds(50)
 
     @ObservationIgnored private let microphone = WebMicrophone()
     @ObservationIgnored private let writer = Writer(
         transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false))
     )
-    @ObservationIgnored private var polish = Polish()
-    @ObservationIgnored private var toneProfile: ToneProfile = .prose
+    /// The person's dictionary and snippets, as the app last saved them.
+    @ObservationIgnored private var book = VisitWords()
+    private var polish: Polish { book.polish(from: { KeyboardBridge.loadWords() }) }
+    /// Where the page goes, and the models found when the keyboard came up.
+    @ObservationIgnored private weak var home: UIView?
+    @ObservationIgnored private var modelsAtArrival: [URL] = []
+    @ObservationIgnored private var gettingReady: Task<Void, Never>?
     /// The model being opened, or open. Once for all the takes of one visit.
     @ObservationIgnored private var opening: Task<Void, any Error>?
     @ObservationIgnored private var idleMonitor: Task<Void, Never>?
@@ -86,25 +94,38 @@ final class InPlaceDictation {
         microphone.onEnd = { [weak self] in self?.onLost?() }
     }
 
-    /// Whether the voice model is on this iPhone, where the keyboard can open it.
-    static var hasVoice: Bool { !models().isEmpty }
-
-    /// The keyboard came up in `view`. The model is opened now, while the
-    /// keyboard slides in, so the first take of a visit shows its words as
-    /// soon as the next one does.
-    func arrive(in view: UIView) {
+    /// The keyboard is coming up in `view`, with these models on the iPhone.
+    /// Nothing is opened yet: the keys come first (`getReady`). A press that
+    /// is quicker than that opens what it needs itself (`start`).
+    func arrive(in view: UIView, models: [URL]) {
         isAway = false
-        microphone.attach(to: view)
-        polish = Self.book(toneProfile: toneProfile)
+        home = view
+        modelsAtArrival = models
+        book.arrive()
         #if DEBUG
         microphone.replay = KeyboardBridge.bridgeDirectory()
             .flatMap { FileManager.default.contents(atPath: $0.appending(path: "replay.wav").path) }
         #endif
-        let models = Self.models()
-        if !models.isEmpty, opening == nil,
-           let seconds = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory())) {
-            windowSeconds = seconds
-            _ = open(models)
+    }
+
+    /// The keyboard appeared. As soon as its keys are on the screen, the page
+    /// and the model are opened, so the first take of a visit shows its words
+    /// as soon as the next one does. Without a model neither is of any use.
+    func getReady() {
+        gettingReady?.cancel()
+        let models = modelsAtArrival
+        guard !isAway, !models.isEmpty else { return }
+        gettingReady = Task { [weak self] in
+            try? await Task.sleep(for: Self.firstPicture)
+            guard !Task.isCancelled, let self, !isAway, let home else { return }
+            microphone.attach(to: home)
+            // Read now, so that no press waits for it.
+            _ = polish
+            if opening == nil,
+               let seconds = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory())) {
+                windowSeconds = seconds
+                _ = open(models)
+            }
         }
     }
 
@@ -112,6 +133,7 @@ final class InPlaceDictation {
     /// model is put down.
     func leave() {
         isAway = true
+        gettingReady?.cancel()
         // A new field can appear before this task runs. Stop only the
         // departing take, even when the new keyboard is already visible.
         if phase == .starting { letGo = true }
@@ -127,18 +149,20 @@ final class InPlaceDictation {
         }
     }
 
-    /// Starts a take. False when the keyboard cannot listen here: there is no
-    /// model, too little memory, or no microphone.
-    func start() async -> Bool {
+    /// Starts a take with one of `models`, looked up for this press. False
+    /// when the keyboard cannot listen here: there is no model, too little
+    /// memory, or no microphone.
+    func start(with models: [URL]) async -> Bool {
         startProblem = nil
         idleMonitor?.cancel()
         idleMonitor = nil
         guard phase == .idle, !isAway else { return false }
-        let models = Self.models()
         guard !models.isEmpty else {
             startProblem = String(localized: "Open Ramble once to download the speech model.")
             return false
         }
+        // The press may be quicker than `getReady`.
+        if let home { microphone.attach(to: home) }
         if opening == nil { windowSeconds = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory())) }
         guard let folder = KeyboardTakes.folder(), let seconds = windowSeconds else {
             startProblem = String(localized: "Not enough memory. Close other apps and try again.")
@@ -189,15 +213,19 @@ final class InPlaceDictation {
         }
         let writer = writer
         let quiet = QuietTake()
+        // The marks the engine adds afterwards would come and go in a look.
+        let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
+            marks, samples, shouldYield in
+            try await ready.value
+            return try await Stretches.hear(
+                quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
+            ) {
+                try await writer.hear($0, marks: marks, shouldYield: $1)
+            }
+        }
         let live = LiveWriting(
-            listen: { samples, shouldYield in
-                try await ready.value
-                return try await Stretches.hear(
-                    quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
-                ) {
-                    try await writer.hear($0, shouldYield: $1)
-                }
-            },
+            listen: { try await hear(true, $0, $1) },
+            look: { try await hear(false, $0, $1) },
             polish: polish
         )
         self.live = live
@@ -311,7 +339,7 @@ final class InPlaceDictation {
     /// The installed model's folder, in the container the app shares.
     /// Prefers the current manifest and falls back to any verified previous
     /// mobile model so offline keyboard dictation survives an app upgrade.
-    private static func models() -> [URL] {
+    static func models() -> [URL] {
         guard let current = try? ModelManifest.bundled(),
               let root = SharedModel.root()
         else { return [] }
@@ -323,16 +351,7 @@ final class InPlaceDictation {
 
     /// Updates the Quick Style profile immediately for the next/live keyboard take.
     func setToneProfile(_ profile: ToneProfile) {
-        toneProfile = profile
-        polish = Self.book(toneProfile: profile)
-    }
-
-    /// The person's dictionary and snippets, as the app last saved them.
-    private static func book(toneProfile: ToneProfile = .prose) -> Polish {
-        guard let file = KeyboardBridge.loadWords(), let book = try? DictionaryTransfer.readBundle(file) else {
-            return Polish(toneProfile: toneProfile)
-        }
-        return Polish(replacements: book.replacements, snippets: book.snippets, toneProfile: toneProfile)
+        book.choose(profile)
     }
 
     /// Opens the model while the microphone opens, so neither waits for the other.

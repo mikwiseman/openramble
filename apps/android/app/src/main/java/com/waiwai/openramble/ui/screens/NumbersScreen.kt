@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -27,14 +28,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -45,11 +41,8 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -59,17 +52,23 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.Numbers
 import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.model.plantYear
 import com.waiwai.openramble.ui.components.DayField
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PageBar
 import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.WholeWords
+import com.waiwai.openramble.ui.components.YearPage
+import com.waiwai.openramble.ui.components.YearPainter
+import com.waiwai.openramble.ui.components.YearPicture
 import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
+import com.waiwai.openramble.ui.theme.BauspielPalette
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -93,8 +92,11 @@ internal fun NumbersScreen(stats: RambleStats, onBack: () -> Unit) {
     val numbers = remember(stats) { stats.numbers(LocalDate.now()) }
     var day by rememberSaveable { mutableStateOf<Int?>(null) }
     val all = wordCount(numbers.words)
-    val picture = rememberGraphicsLayer()
+    val page = yearPage(stats)
     val scope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf<Job?>(null) }
+    // The picture is large and takes a moment: a second tap in it is not a second share.
+    val onShare = { if (sharing?.isActive != true) sharing = scope.launch { share(context, palette, page, all) } }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -106,7 +108,7 @@ internal fun NumbersScreen(stats: RambleStats, onBack: () -> Unit) {
                 IconBlock(
                     iconRes = R.drawable.bs_il_share,
                     contentDesc = stringResource(R.string.action_share),
-                    onClick = { scope.launch { share(context, picture, all) } },
+                    onClick = onShare,
                     modifier = Modifier.endsAtEdge(),
                 )
             },
@@ -122,19 +124,32 @@ internal fun NumbersScreen(stats: RambleStats, onBack: () -> Unit) {
             } ?: PageTitle(stringResource(R.string.stats_title))
         }
         Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            NumbersPage(numbers, day, onDay = { day = it }, modifier = Modifier.signedPicture(picture))
+            NumbersPage(numbers, page, day, onDay = { day = it }, onShare)
         }
     }
 }
 
+/** The picture of the last months, or null when nothing was said in them. */
 @Composable
-private fun NumbersPage(numbers: Numbers, day: Int?, onDay: (Int?) -> Unit, modifier: Modifier) {
+private fun yearPage(stats: RambleStats): YearPage? {
+    val context = LocalContext.current
+    val days = remember(stats) { stats.year(LocalDate.now()) }
+    if (days.isEmpty()) return null
+    val words = wordCount(days.sumOf { it.words })
+    val isMirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return remember(days, words, isMirrored) {
+        YearPage(plantYear(days), words, Wording.months(context, days.first().date, days.last().date), isMirrored)
+    }
+}
+
+@Composable
+private fun NumbersPage(numbers: Numbers, page: YearPage?, day: Int?, onDay: (Int?) -> Unit, onShare: () -> Unit) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
     val title = stringResource(R.string.stats_title)
     val shown = day ?: numbers.days.lastIndex
     val spoken = "${Wording.longDay(context, numbers.dateOf(shown))}, ${wordCount(numbers.days[shown])}"
-    Column(modifier.padding(horizontal = PAGE_EDGE, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = PAGE_EDGE, vertical = 8.dp)) {
         BigCount(day?.let { numbers.days[it] } ?: numbers.words)
         DayField(
             words = numbers.days,
@@ -169,6 +184,16 @@ private fun NumbersPage(numbers: Numbers, day: Int?, onDay: (Int?) -> Unit, modi
             color = palette.grey,
             modifier = Modifier.padding(top = 16.dp),
         )
+        if (page != null) {
+            YearPicture(
+                painter = remember(page, palette) { YearPainter(context, palette, page) },
+                onShare = onShare,
+                modifier = Modifier
+                    .padding(top = 32.dp, bottom = 16.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = 520.dp),
+            )
+        }
     }
 }
 
@@ -204,43 +229,22 @@ private fun Fact(name: String, value: String) {
     }
 }
 
-/** Keeps in [layer] what is drawn here, as a picture on paper that says where it is from. */
-@Composable
-private fun Modifier.signedPicture(layer: GraphicsLayer): Modifier {
-    val palette = BauspielPaletteCurrent
-    val name = rememberTextMeasurer().measure("ramble.is", Bauspiel.Typography.label.textStyle().copy(color = palette.ink))
-    return drawWithContent {
-        // Everything is measured before the recording, which has a size of its own.
-        val margin = PAGE_EDGE.toPx()
-        val dot = 5.dp.toPx()
-        val gap = 8.dp.toPx()
-        val start = if (layoutDirection == LayoutDirection.Rtl) size.width - margin - name.size.width - gap - dot * 2 else margin
-        val top = size.height + gap
-        layer.record(IntSize(size.width.roundToInt(), (top + name.size.height + margin).roundToInt())) {
-            drawRect(palette.page)
-            this@drawWithContent.drawContent()
-            drawCircle(Bauspiel.Brand.dot, dot, Offset(start + dot, top + name.size.height / 2f))
-            drawText(name, topLeft = Offset(start + dot * 2 + gap, top))
-        }
-        clipRect { drawLayer(layer) }
-    }
-}
-
-/** Hands the page to the system's share sheet: as a picture, or, with no room to keep one, in [words]. */
-private suspend fun share(context: Context, picture: GraphicsLayer, words: String) {
+/** Hands the picture to the system's share sheet, or, with none or no room to keep it, the [words]. */
+private suspend fun share(context: Context, palette: BauspielPalette, page: YearPage?, words: String) {
     val file = File(context.cacheDir, "exports/ramble.png")
-    val send = Intent(Intent.ACTION_SEND)
-    runCatching {
-        val bitmap = picture.toImageBitmap().asAndroidBitmap()
-        withContext(Dispatchers.IO) {
+    val isKept = withContext(Dispatchers.Default) {
+        runCatching {
+            val picture = YearPainter(context, palette, checkNotNull(page)).picture(paper = palette.page.toArgb())
             file.parentFile?.mkdirs()
-            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-        }
-    }.onSuccess {
+            file.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        }.isSuccess
+    }
+    val send = Intent(Intent.ACTION_SEND)
+    if (isKept) {
         send.type = "image/png"
         send.putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file))
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }.onFailure {
+    } else {
         send.type = "text/plain"
         send.putExtra(Intent.EXTRA_TEXT, "$words, ramble.is")
     }

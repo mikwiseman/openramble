@@ -120,6 +120,16 @@ pub fn aside(path: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// How a file is told from the one that takes its place: every one that is
+/// written is a new file. For whoever remembers what was in it.
+pub type Seen = (u64, SystemTime);
+
+/// Nothing when there is no such file.
+pub fn seen(path: &Path) -> Option<Seen> {
+    let there = std::fs::metadata(path).ok().filter(|it| it.is_file())?;
+    Some((there.len(), there.modified().ok()?))
+}
+
 /// Remove a file. One that is not there is removed already.
 pub fn remove(path: &Path) -> Result<()> {
     match patiently(|| std::fs::remove_file(path)) {

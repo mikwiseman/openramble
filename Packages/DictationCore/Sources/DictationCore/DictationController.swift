@@ -296,6 +296,11 @@ public final class DictationController {
     /// Live words recognized so far while a take is still running, or `nil`
     /// once the take ends or resets.
     public var onLivePreviewChange: (@MainActor (String?) -> Void)?
+    /// Asked at every key press: how to show the words of this take while it is
+    /// spoken, or `nil` to show none, which costs nothing.
+    public var liveWordsSource: (@MainActor () -> LiveWords.Source?)?
+    /// The words to show right now, and `nil` when the take is over.
+    public var onLiveWordsChange: (@MainActor (String?) -> Void)?
     /// Optional one-shot transform applied to recognized text before insertion
     /// (used by on-device Edit Mode to rewrite selected text by spoken command).
     /// Cleared automatically when consumed or when the session ends.
@@ -348,6 +353,8 @@ public final class DictationController {
     /// capture willing to segment. Absent means the old behaviour exactly: one
     /// decode of the whole take once the key comes up.
     private var streamedSegments: StreamedSegmentRecognizer?
+    /// Shows the words of the running take, if anybody wants to see them.
+    private var liveWords: LiveWords?
     /// Sample rate every part of this app agrees on. Named rather than spelled
     /// out at the three places below that need it.
     private nonisolated static let sampleRate = 16_000
@@ -627,8 +634,18 @@ public final class DictationController {
         // One stream per take. Built here rather than lazily so the sink is in
         // place before the first frame: a segment cut before anybody was
         // listening would be audio nobody ever recognizes.
+        let source = transcribeSamples == nil ? nil : liveWordsSource?()
+        let live = source.map { source in
+            LiveWords(source: source) { [weak self] text in
+                guard let self, self.isCurrent(session), self.state == .listening else { return }
+                self.onLiveWordsChange?(text)
+            }
+        }
+        let onHeard: (@Sendable (ASRResult, [Float], Int) -> Void)? = live.map { live in
+            { @Sendable result, samples, baseOffset in live.heard(result, in: samples, baseOffset: baseOffset) }
+        }
         let streamed = transcribeSamples.map { transcribe in
-            StreamedSegmentRecognizer(transcribe: transcribe) { [weak self] partial in
+            StreamedSegmentRecognizer(transcribe: transcribe, onPartialText: { [weak self] partial in
                 Task { @MainActor [weak self] in
                     guard let self, self.isCurrent(session),
                           self.state == .listening || self.state == .transcribing,
@@ -636,17 +653,24 @@ public final class DictationController {
                     else { return }
                     self.onLivePreviewChange?(partial)
                 }
-            }
+            }, onHeard: onHeard)
         }
+        liveWords = live
         streamedSegments = streamed
         onLivePreviewChange?(nil)
+        onLiveWordsChange?(nil)
         Task.detached(priority: .userInitiated) { [weak self] in
             // The sink hops nothing and holds nothing: `submit` is safe from
             // the capture's own queue and returns at once.
             let sink: (@Sendable (LiveSegmentEvent) -> Void)? = streamed.map { recognizer in
-                { @Sendable event in recognizer.submit(event) }
+                { @Sendable event in
+                    // First, so that a look in flight lets go of the engine.
+                    live?.submit(event)
+                    recognizer.submit(event)
+                }
             }
             await capture.setLiveSegmentSink(sink)
+            await capture.setLiveLooks(source?.looks)
             let outcome: CaptureStartOutcome
             do {
                 outcome = .started(
@@ -850,6 +874,7 @@ public final class DictationController {
         // One input for all four stop paths: stop, stopHandsFree,
         // and delayed release - everyone comes here.
         markStopRequested()
+        liveWords?.stop()
         cancelMicrophoneStartWatchdog()
         guard let session = currentSession else { return }
         let task = Task { [weak self] in
@@ -1074,7 +1099,7 @@ public final class DictationController {
                 saved == nil
                     ? L10n.tr(" The recording couldn’t be kept.")
                     : L10n.tr(" The recording is kept on this Mac for a few days")
-                        + L10n.tr(" (Settings → Privacy → Show support folder).")
+                        + L10n.tr(" (Settings → General → Show support folder).")
             )
         } catch is RecordingFinalizationTimeout {
             return (
@@ -1214,14 +1239,14 @@ public final class DictationController {
                 return
             }
             let why = lockCouldNotCheck
-                ? L10n.tr("Voice Lock is unavailable. Check Voice Lock in Settings.")
+                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
             let message: String
             switch kept {
             case true? where !lockCouldNotCheck:
                 message = historyEndsWithApp?() == true
-                    ? L10n.tr("Nothing was recognized. The recording stays in History only until you quit Ramble.")
-                    : L10n.tr("Nothing was recognized. The recording is in History.")
+                    ? L10n.tr("Nothing was recognized. The recording stays only until you quit Ramble.")
+                    : L10n.tr("Nothing was recognized. The recording is in Ramble.")
             case false?:
                 message = why + L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             case true?, nil:
@@ -1827,7 +1852,7 @@ public final class DictationController {
             }
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("The speech model is still getting ready; this take was not discarded.") + suffix,
+                message: L10n.tr("The speech model is still getting ready. This dictation was kept.") + suffix,
                 recoveryAudio: saved,
                 reason: .modelNotReady
             )
@@ -2072,8 +2097,19 @@ public final class DictationController {
             run = await Task.detached(priority: .userInitiated) {
                 activePipeline.run(marked, timedWords: timedWords, scoreSpan: scoreSpan)
             }.value
+        } else if marked.utf8.count > Self.longText {
+            // The longer the take the longer this is, and meanwhile the window
+            // and the capsule have to answer.
+            run = await Task.detached(priority: .userInitiated) { activePipeline.run(marked) }.value
         } else {
             run = activePipeline.run(marked)
+        }
+        // Meanwhile the take may have been cancelled, and what waits to change
+        // the text may belong to the next one.
+        guard shouldContinue(session) else {
+            await discard(recording.url, session: session)
+            await finishWithoutInsertion(session: session)
+            return
         }
         let processed = run.output
         if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -2253,7 +2289,8 @@ public final class DictationController {
         let marks: InsertionMarks
         do {
             let inserter = inserter
-            marks = try await withTranscriptionDeadline(insertionDeadline) {
+            let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
+            marks = try await withTranscriptionDeadline(deadline) {
                 try await inserter.insertReportingMarks(output.text, into: target)
             }
         } catch is TranscriptionTimeout {
@@ -2368,6 +2405,12 @@ public final class DictationController {
 
     // MARK: - Cancel
 
+    private func endLiveWords() {
+        liveWords?.stop()
+        liveWords = nil
+        onLiveWordsChange?(nil)
+    }
+
     /// Cancel dictation.
     public func cancel() {
         // A press that waits for the paste is no take yet, so cancelling it
@@ -2376,6 +2419,7 @@ public final class DictationController {
         pressDuringInsertion = nil
         guard DictationStopPolicy.canCancel(state: state) else { return }
         streamedSegments?.cancel()
+        endLiveWords()
         onLivePreviewChange?(nil)
 
         // The order is important: first the flag, then cancel the task. Canceling a task does not
@@ -2568,6 +2612,10 @@ public final class DictationController {
     /// Is the session for which the wait began still ongoing?
     private func isCurrent(_ session: DictationSessionID) -> Bool { session == currentSession }
 
+    /// Bytes of a text that is cleaned beside the main thread: about two minutes
+    /// of talk.
+    private static let longText = 2_000
+
     private func shouldContinue(_ session: DictationSessionID) -> Bool {
         guard isCurrent(session) else { return false }
         return DictationFinalizationPolicy.shouldContinue(
@@ -2603,6 +2651,7 @@ public final class DictationController {
         guard isCurrent(session) else { return }
         streamedSegments?.cancel()
         streamedSegments = nil
+        endLiveWords()
         onLivePreviewChange?(nil)
         transformBeforeInsert = nil
 

@@ -40,7 +40,9 @@
 //                                    wrong)
 //             &recording=failed      where the words of the recording stand:
 //                                    live, partial, failed, waitingForModel
-//             &many=2000             that many dictations more
+//             &many=2000             that many dictations more, short and long
+//             &recordings=50         that many recordings more
+//             &hour=1                an hour of a recording, with its 9,000 words
 //             &broken=1              no clipboard, no speakers, and a disk
 //                                    nothing can be written to
 //             &notray=1              a desktop without a tray, as GNOME
@@ -56,7 +58,9 @@
 //                                    waiting, waitingCopied, waitingUnkept
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
-// in `__preview.emit("take-phase", "listening")`.
+// in `__preview.emit("take-phase", "listening")`. `__preview.asked` counts the
+// commands the page has sent, and a promise in `__preview.holds` keeps the
+// answer to a command back until it resolves.
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -150,9 +154,14 @@ function standIn(languages, tables, manifestTotalBytes) {
     history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: false, flags: [], hasAudio: true, held: asked.has("never") });
   }
   if (asked.has("empty")) history = [];
+  // Most dictations are a sentence or two, and some are half a page.
+  const long = (at) => (at % 9 === 4 ? 9 : at % 4);
   for (let at = 0; at < Number(asked.get("many")); at++) {
-    history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.`, voiceLockSuppressed: false, flags: [] });
+    const more = " The train leaves at six, and we meet at the third carriage.".repeat(long(at));
+    history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.${more}`, voiceLockSuppressed: false, flags: [] });
   }
+  /** How long it took to say a dictation. */
+  const secondsOf = (id) => Math.max(2, history.find((row) => row.id === id).text.length / 14);
   /** What a computer says that cannot do it. */
   const refused = (id, detail) => {
     if (asked.has("broken")) throw { id, with: { detail } };
@@ -261,6 +270,19 @@ function standIn(languages, tables, manifestTotalBytes) {
           ],
         },
       ];
+  /** Two people who talk by turns for `seconds`, 150 words a minute. */
+  const talk = (seconds) =>
+    Array.from({ length: seconds / 8 }, (_, at) => ({
+      id: `line-${at}`,
+      channel: at % 3 ? "system" : "microphone",
+      start: at * 8,
+      end: at * 8 + 7.5,
+      text: `${at}. Then the office in Madrid reads the contract once more, and we meet on Wednesday at ten to sign it.`,
+      isFailed: false,
+    }));
+  const recorded = (id, startedAtUnix, duration) => ({ ...meetings[0], id, startedAtUnix, duration, title: null, transcriptionState: "complete", utterances: talk(duration) });
+  if (asked.has("hour")) meetings.unshift(recorded("hour", nowUnix - 4000, 3600));
+  for (let at = 0; at < Number(asked.get("recordings")); at++) meetings.push(recorded(`recording-${at}`, nowUnix - 300_000 - at * 90_000, 600));
   const answers = {
     l10n: page,
     set_language: ({ code }) => {
@@ -368,11 +390,29 @@ function standIn(languages, tables, manifestTotalBytes) {
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
     recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
+    // Words with a breath between them, as loud as chance has it.
+    voice_of: ({ id }) => {
+      const seconds = secondsOf(id);
+      const count = Math.round(Math.min(100, Math.max(12, 16 * Math.sqrt(seconds))));
+      let state = [...id].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 2147483647;
+      const chance = () => (state = (state * 48271) % 2147483647) / 2147483647;
+      let left = 0;
+      let loud = 0;
+      const wind = Array.from({ length: count }, () => {
+        if (left-- <= 0) [left, loud] = chance() < 0.25 ? [Math.floor(chance() * 4), 110] : [2 + Math.floor(chance() * 7), 34 + chance() * 24];
+        return Math.round(loud + chance() * 14);
+      });
+      return { seconds, wind };
+    },
+    save_picture: (png) => {
+      refused("error.picture", "There is not enough space on the disk. (os error 112)");
+      window.__preview.picture = png;
+    },
     play_recording: ({ id, from }) => {
       refused("error.play", "no speakers");
       clearInterval(playing);
       let at = from;
-      const { duration } = meetings.find((one) => one.id === id) ?? { duration: 14 };
+      const duration = meetings.find((one) => one.id === id)?.duration ?? secondsOf(id);
       const tell = (more) => {
         window.__preview.sounds = more?.playing ?? true;
         emit("recording-plays", { id, at, level: 0.4 + 0.3 * Math.sin(at * 9), playing: true, ended: false, ...more });
@@ -387,7 +427,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     play_dictation: ({ id, from, share }) => {
       window.__preview.played = { id, from, share };
-      return answers.play_recording({ id, from: share === null ? from : Math.max(0, share * 14 - 1) });
+      return answers.play_recording({ id, from: share === null ? from : Math.max(0, share * secondsOf(id) - 1) });
     },
     is_ordinary_word: ({ word }) => word.length <= 4 || ["meet", "wednesday", "bring", "contract", "встретимся"].includes(word.toLowerCase()),
     fix_word: ({ id, index, written, always }) => {
@@ -585,7 +625,13 @@ function standIn(languages, tables, manifestTotalBytes) {
       });
       const words = asked.get("numbers") === "few" ? 34 : days.reduce((sum, one) => sum + one, 0);
       const shown = asked.get("numbers") === "few" ? [...Array(27).fill(0), 34] : days;
-      return { words, wordsPerMinute: 148.4, minutesSaved: words / 53 - words / 148.4, daysInARow: 5, today: day(0), days: shown };
+      // The picture of a year begins with the first of a month, eleven months ago.
+      const first = new Date(new Date().getFullYear(), new Date().getMonth() - (asked.get("numbers") === "few" ? 0 : 11), 1, 12);
+      const year = Array.from({ length: Math.round((new Date().setHours(12) - first) / 86_400_000) + 1 }, (_, at, whole = Math.round((new Date().setHours(12) - first) / 86_400_000)) => {
+        const words = shown.at(at - whole - 1) ?? days[(at * 5) % 84];
+        return { day: day(whole - at), words, takes: words && Math.ceil(words / (60 + 45 * Math.sin(at * 1.7))) };
+      });
+      return { words, wordsPerMinute: 148.4, minutesSaved: words / 53 - words / 148.4, daysInARow: 5, today: day(0), days: shown, year };
     },
     add_moment_flag: ({ entryId, offsetMs, label }) => {
       const flag = { id: `flag-${Date.now()}`, offset_ms: offsetMs || 0, label: label || null, created_at_ms: Date.now() };
@@ -613,6 +659,8 @@ function standIn(languages, tables, manifestTotalBytes) {
 
   window.__preview = {
     emit,
+    asked: {},
+    holds: {},
     fits: null,
     notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
   };
@@ -620,7 +668,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     core: {
       invoke: async (command, values = {}) => {
         if (!(command in answers)) throw new Error(`the stand-in has no answer for ${command}`);
-        return answers[command](values);
+        window.__preview.asked[command] = (window.__preview.asked[command] ?? 0) + 1;
+        await window.__preview.holds[command];
+        // The app answers in JSON: what comes back is always a new object.
+        return JSON.parse(JSON.stringify((await answers[command](values)) ?? null));
       },
     },
     event: {

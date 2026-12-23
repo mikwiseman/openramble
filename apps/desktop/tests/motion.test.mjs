@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { golden } from "../../../design/motion/golden.mjs";
-import { isMoving, MOTION, plant, replant, step } from "../ui/reeds.js";
+import { draw, isMoving, MOTION, plant, replant, step } from "../ui/reeds.js";
 
 const stage = () => plant({ width: 640, height: 320, seed: 7 });
 const farthest = (field) => Math.max(...field.reeds.map((reed) => Math.abs(reed.lean)));
@@ -62,4 +62,37 @@ test("a field of another size keeps the moment, and its reeds keep their lean", 
   const wider = replant(field, { width: 900, height: 320 });
   assert.equal(wider.grown, field.grown);
   assert.ok(farthest(field) > 0.4 && Math.abs(farthest(wider) - farthest(field)) < 0.05);
+});
+
+test("a picture is a few shapes, and none as wide as the window", () => {
+  // Without a graphics chip a shape costs as much as the box around it.
+  const shapes = [];
+  let given = 0;
+  globalThis.Path2D = class {
+    left = Infinity;
+    right = -Infinity;
+    constructor() { given += 1; }
+    moveTo(x) { this.left = Math.min(this.left, x); this.right = Math.max(this.right, x); }
+    quadraticCurveTo(_x, _y, x) { this.moveTo(x); }
+    arc(x) { this.moveTo(x); }
+    ellipse(x) { this.moveTo(x); }
+    closePath() {}
+  };
+  const context = {
+    clearRect() {},
+    save() {},
+    restore() {},
+    fillRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    fill: (path) => shapes.push(path.right - path.left),
+  };
+  try {
+    const field = move(plant({ width: 1920, height: 1080, seed: 7 }), 2, (time) => (time % 0.3 < 0.15 ? 0.8 : 0.1));
+    draw(context, field, { ink: [0, 0, 0], sun: null, sunHigh: null });
+    assert.ok(Math.max(...shapes) < 1920 / 3, `the widest is ${Math.max(...shapes)} points`);
+    assert.ok(shapes.length < field.reeds.length, `${shapes.length} shapes for ${field.reeds.length} reeds`);
+    assert.equal(shapes.length, given, "each is painted once");
+  } finally {
+    delete globalThis.Path2D;
+  }
 });

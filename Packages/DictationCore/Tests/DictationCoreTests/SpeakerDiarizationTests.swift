@@ -58,6 +58,25 @@ final class SpeakerDiarizationTests: XCTestCase {
         XCTAssertTrue(formatted.contains("Grisha · 00:00:11"))
     }
 
+    /// The voices are heard in the sound, and the words may change while that
+    /// goes on. A voice finds its words by their time alone, so they can be
+    /// other words, cut at other places.
+    func testAssignSpeakersGoesByTimeAndLeavesTheWordsAlone() {
+        let segments = [
+            DiarizationSegment(start: 0, end: 4, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 4, end: 9, speakerID: "Speaker 2"),
+        ]
+        let now = [
+            MeetingUtterance(channel: .microphone, start: 0, end: 1.5, text: "I talked to GitHub."),
+            MeetingUtterance(channel: .microphone, start: 1.5, end: 3.8, text: "They were kind.", speakerID: "Speaker 2"),
+            MeetingUtterance(channel: .microphone, start: 4.2, end: 9, text: "And what did they say?"),
+        ]
+        let assigned = SpeakerClustering.assignSpeakers(to: now, segments: segments)
+        XCTAssertEqual(assigned.map(\.speakerID), ["Speaker 1", "Speaker 1", "Speaker 2"])
+        XCTAssertEqual(assigned.map(\.text), now.map(\.text))
+        XCTAssertEqual(assigned.map(\.id), now.map(\.id))
+    }
+
     func testVoiceprintMatchingIsOneToOneAndStorePersists() throws {
         let dir = URL.temporaryDirectory.appending(path: "vp-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: dir) }

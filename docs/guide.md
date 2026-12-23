@@ -14,7 +14,9 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | Windows, Linux | right Ctrl | press it twice, then once to stop, or click the red button in the window |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
-You can choose another key in Settings. On the Mac, Escape throws the dictation away.
+You can choose another key in Settings. On the Mac, Escape cancels the dictation.
+
+Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.
 
 More shortcuts on the Mac, all of which you can change:
 
@@ -24,7 +26,21 @@ More shortcuts on the Mac, all of which you can change:
 | ⌃⌘R | Starts and stops a recording |
 | ⌃⇧⌘R | Records the screen |
 | ⌃⌘E | Changes selected text by voice, with Apple Intelligence on macOS 26 |
-| ⌃⌘M | Flags this moment in a recording |
+| ⌃⌘M | Flags this moment in a recording: the one that runs, or the one you are listening to |
+
+In Ramble's window:
+
+| Key | What it does |
+|---|---|
+| ⌘N | Starts a voice note, like the Record button |
+| ⌘F | Searches everything you have said, and the settings and the dictionary |
+| ⌘O | Opens an audio or video file to transcribe |
+| ⌘C | Copies what is chosen, one item or several |
+| Space | Plays and pauses it |
+| Return | Renames a recording |
+| Delete | Deletes what is chosen. For ten seconds Undo or ⌘Z brings a dictation back; a recording is in the Trash |
+
+In the window on Windows and Linux: Ctrl+N starts a recording, Ctrl+F searches History, and on a chosen row Ctrl+C copies, Space plays and Delete deletes. On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches, and on the page of a dictation C copies and Space plays.
 
 ## Voice commands and terminal behavior
 
@@ -42,7 +58,7 @@ Every dictation starts with a capital letter, in every app. Fillers and repeats 
 | "new line", "новая строка" or "с новой строки" at the end | Ends the text with a line break | Any app |
 | "New paragraph." or "Новый абзац." | Starts a new paragraph | Writing apps |
 | "bullet point", "new bullet", "новый пункт" or "буллет" | Makes a list | Writing apps |
-| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On the Mac: terminals, and the apps you turn on in Settings, Integrations |
+| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On the Mac: terminals, and the apps you turn on in Settings, beside "Send it" presses Return |
 
 You can also just correct yourself. "Let's meet Tuesday, no, Wednesday" becomes "Let's meet Wednesday". It works for one day, month or number at a time. If you correct a whole range such as "from 3 to 5", or it is not clear what you changed, Ramble keeps every word.
 
@@ -50,28 +66,34 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Voice Lock
 
-Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down.
+Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down. On the Mac it is **Only my voice** in the menu and **Ramble hears** in Settings.
 
 Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
-When Ramble hears only another voice, it usually types nothing, and the sound stays in History, in case it was you. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
+When Ramble hears only another voice, it usually types nothing, and the sound stays in the list of your dictations, in case it was you. It is not perfect: a few words of another voice can still get through, most often while you say nothing yourself.
 
 [How well it works, with numbers](../research/crowded-rooms-2026-12/results/voice-v5.1.md)
 
 ## Recordings and files
 
-- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Identify speakers** tells the others apart, and you can name them. On macOS 26 with Apple Intelligence, **Summarize** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
+- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Tell the voices apart** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
 - **Meetings on Windows and Linux.** "Start recording" records your microphone and the computer's sound, and labels You and Them.
-- **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Integrations. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
+- **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
 - **Screen (⌃⇧⌘R, Mac).** Records the screen into an MP4 on the Mac, with your microphone, the Mac's sound and a camera bubble if you want them.
-- **Files.** On the Mac, drop audio or video onto the History window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
-- **Make a page** (new in 0.66, on Mac, Windows and Linux). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
+- **Files.** On the Mac, drop audio or video onto Ramble's window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
+- **Make a page** (new in 0.66, on Mac, Windows and Linux; on the Mac choose Share, "A page with words and sound"). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
 
   An hour takes 14 to 19 MB. Most mail stops at 20 to 25 MB, and an attachment grows by about a third on its way. So send a page of more than 45 minutes with a messenger or a shared folder. `openramble meetings page latest --without-sound` on the Mac makes a page with the words only.
 
+## History and your numbers
+
+- **The line of a dictation** (new in 0.67). Beside each dictation in History stands a small row of reeds: a tall one where you were loud, a stub where you paused. While you listen, the reeds bend where the sound is. On Windows and Linux, press on the line to play from there. On the Mac and Android, do it in the opened dictation. A dictation without its sound has no line.
+- **Your numbers.** On the Mac they stand on Home. In the other apps the word count beside the title of History opens them. Move along the field to read each day.
+- **Your year as a picture** (new in 0.67). At the end of your numbers: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On a computer, **Save picture** puts it into Downloads.
+
 ## Command-line tool (`openramble`)
 
-On the Mac, install it in Settings, Integrations. It appears as `~/.local/bin/openramble`.
+On the Mac, install it in Settings, beside Command line. It appears as `~/.local/bin/openramble`.
 
 ```bash
 openramble interview.m4a > transcript.txt
@@ -131,7 +153,7 @@ Ramble also runs inside a browser tab, at [ramble.is/talk](https://ramble.is/tal
 
 Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. Speak one language per dictation.
 
-**Hebrew** has a speech model of its own, on the Mac only. Download it in Settings, About. When your keyboard is set to Hebrew, Ramble listens in Hebrew. It is [`parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0.
+**Hebrew** has a speech model of its own, on the Mac only. Download it in Settings, under General. When your keyboard is set to Hebrew, Ramble listens in Hebrew. It is [`parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0.
 
 The app itself is in 26 languages: the 25 above and Hebrew.
 

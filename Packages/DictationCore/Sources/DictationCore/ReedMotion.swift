@@ -68,6 +68,13 @@ public final class ReedMotion {
         return field?.isBreathing(phase) == true ? .slow : .full
     }
 
+    /// How many of the `wanted` pictures a second a processor is asked for that
+    /// needs `cost` seconds to paint one. It should have two thirds of its time
+    /// for everything else, and fewer pictures move as fast.
+    public nonisolated static func affordable(_ wanted: Int, at cost: TimeInterval) -> Int {
+        [60, 40, 30, 20].first { $0 <= wanted && Double($0) * cost <= 1.0 / 3 } ?? min(wanted, 15)
+    }
+
     public func turn(to next: ReedField.Phase) {
         guard next != phase else { return }
         // The last field is gone: a new recording starts from bare ground.

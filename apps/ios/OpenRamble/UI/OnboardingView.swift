@@ -437,16 +437,9 @@ struct IOSFeatureGuideSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("How Ramble works on this \(DeviceName.current).")
-                        .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .padding(.horizontal, Page.margin)
-
-                    IOSFeatureGuideContent(selectedTopic: $selectedTopic)
-                }
-                .padding(.top, 8)
-                .padding(.bottom, 32)
+                IOSFeatureGuideContent(selectedTopic: $selectedTopic)
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
             }
             .background(Bauspiel.Palette.page)
             .toolbar {

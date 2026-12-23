@@ -1,67 +1,41 @@
 import DictationCore
 import Foundation
 
-/// Every empty, waiting and degraded state of the Recordings window, as data.
+/// Every empty, waiting and degraded state of a recording, as data.
 ///
 /// Held in one place so the strings can be read together and tested
 /// together, the way `ModelStatus` does it: a placeholder decided inside a
 /// view is a placeholder nobody proofreads.
 struct RecordingsPlaceholder: Equatable {
-    let symbol: String
     let title: String
     let detail: String
 
-    static var emptyLibrary: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "mic",
-        title: L10n.tr("No dictations yet"),
-        detail: L10n.mac("Text and audio stay on this Mac.")
-    ) }
-
-    static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "eye.slash",
-        title: L10n.tr("Nothing is shown."),
-        detail: L10n.mac("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
-    ) }
-
-    /// The search, or the scope, leaves nothing to show.
-    static var nothingFound: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "magnifyingglass",
-        title: L10n.tr("Nothing found"),
-        detail: L10n.mac("Try another search or filter.")
-    ) }
-
     static var listening: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "text.alignleft",
         title: L10n.tr("Listening"),
         detail: L10n.tr("Your transcript appears here as you speak.")
     ) }
 
     static var stillTranscribing: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "text.alignleft",
         title: L10n.tr("Still transcribing"),
         detail: L10n.tr("The rest of this recording is being transcribed. The audio is complete.")
     ) }
 
     static var noSpeech: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "text.alignleft",
         title: L10n.tr("Nothing to transcribe"),
         detail: L10n.tr("No speech was heard in this recording.")
     ) }
 
     static var transcriptionDidNotFinish: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "text.alignleft",
         title: L10n.tr("Transcription didn't finish"),
         detail: L10n.tr("The audio is complete; the transcript is not.")
     ) }
 
     static var waitingForModel: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "clock",
         title: L10n.tr("Waiting for the speech model"),
         detail: L10n.tr("Transcription starts once the model is downloaded and ready.")
     ) }
 
     static var notTranscribed: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "text.alignleft",
         title: L10n.tr("Not transcribed"),
         detail: L10n.tr("This recording was interrupted before it could be transcribed.")
     ) }
@@ -78,15 +52,8 @@ struct RecordingsPlaceholder: Equatable {
     }
 
     static var audioMissing: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "waveform.slash",
         title: L10n.tr("Recording no longer on disk"),
         detail: L10n.tr("Its audio file was moved or deleted outside Ramble. The entry can be removed.")
-    ) }
-
-    static var recovered: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "waveform.badge.exclamationmark",
-        title: L10n.tr("Recovered after an interruption"),
-        detail: L10n.tr("Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept.")
     ) }
 
     /// A one-line explanation of how a recording ended, when it did not end
@@ -135,13 +102,11 @@ struct RecordingsPlaceholder: Equatable {
     }
 
     static var importTranscribing: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "text.alignleft",
         title: L10n.tr("Transcribing"),
         detail: L10n.tr("The words appear here as they are read.")
     ) }
 
     static var importWaiting: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "clock",
         title: L10n.tr("Waiting its turn"),
         detail: L10n.tr("Another file is being transcribed first. You can already play this one.")
     ) }

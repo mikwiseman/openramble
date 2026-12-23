@@ -9,44 +9,326 @@
 "not your microphone" = "микрофонът ви не се записва";
 "nothing arriving" = "не пристига звук";
 "Pasted" = "Поставено";
-"Press Escape to cancel" = "Натиснете Escape за отмяна";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Изтегли · %@ МБ";
 "Retry · %@ MB" = "Опитай отново · %@ МБ";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "Филтър по думи или „чува се като“…";
-"No matching words" = "Няма съвпадащи думи";
-"Clear filter" = "Изчисти филтъра";
 "The file is copied into your history. Nothing leaves this Mac." = "Файлът се копира в историята ви. Нищо не напуска този Mac.";
 "Couldn't add “%@” to history." = "„%@“ не можа да се добави в историята.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Диктовките ви са в историята, до записите ви. Закачените остават и над лимита.";
-"History, audio files, and Spotlight" = "История, аудиофайлове и Spotlight";
 "The active app changed." = "Активното приложение се смени.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Задайте клавишна комбинация в %@.";
 "Audio unavailable" = "Аудиото не е налично";
-"Try another search or filter." = "Опитайте друго търсене или филтър.";
-"Allow “%@” to access your microphone?" = "Да се позволи ли достъп на „%@“ до вашия микрофон?";
-"Allow" = "Позволи";
-"Don’t Allow" = "Не позволявай";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Малък модел за говорещи, изтеглен заедно с модела за реч, различава гласовете на този Mac.";
 "Download again · %@ MB" = "Изтегли отново · %@ МБ";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Съсредоточава се върху вашия глас. Изключете Voice Lock, когато говорите заедно с други.";
-"Runs on this Mac. No connection needed." = "Работи на този Mac. Не е нужен интернет.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "В прозореца „История“ задръжте червения бутон за запис. Пуснете за пауза, щракнете за спиране.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Ако курсорът не е в текстово поле, Ramble копира диктовката направо в клипборда на този Mac и показва дискретен преглед. Щракнете в някое поле и натиснете ⌘V или я намерете по-късно в историята.";
 "Learning your voice: %@ of %@ seconds." = "Изучаване на гласа ви: %@ от %@ секунди.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Отворете историята, за да търсите във всички диктовки и записи с %@, да щракнете върху дума и да чуете точно този момент, да закачите диктовките, които искате, или да плъзнете файлове M4A, MP3, WAV, MP4 и MOV и да ги транскрибирате офлайн. По желание в Настройки можете да включите локално търсене през Spotlight.";
-"Screen recording, History, and file imports" = "Запис на екрана, история и импортиране на файлове";
-"Search History" = "Търсене в История";
-"Text and audio stay on this Mac." = "Текстът и аудиото остават на този Mac.";
 "Think out loud in a loud room." = "Мислете на глас в шумна стая.";
 "Only me" = "Само аз";
 "Everyone here" = "Всички тук";
 "Appearance" = "Изглед";
-"System" = "Системен";
 "Light" = "Светъл";
 "Dark" = "Тъмен";
+
+/* OpenRambleApp */
+"Open Ramble" = "Отвори Ramble";
+"Record the screen…" = "Запиши екрана…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Черновата отново е в Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Файлът с диктовките ви беше повреден. Ramble върна каквото можа. Диктовките без текст могат да се разпознаят отново.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Гласът ви не беше чут. Записът ще изчезне, когато излезете от Ramble.";
+"This dictation couldn’t be saved." = "Тази диктовка не можа да се запази.";
+"Saved in Ramble." = "Запазено в Ramble.";
+"It is no longer in Ramble." = "Това вече го няма в Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Първо Ramble има нужда от модела за реч. Ще го намерите в Настройки.";
+
+/* MenuContent */
+"Only my voice" = "Само моят глас";
+"Mark this moment" = "Отбележи този момент";
+"Quit" = "Изход";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Запиши със звука на този Mac";
+"Search" = "Търсене";
+"Home" = "Начало";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Оставя думите в клипборда и в Ramble";
+"Keeps the words in Ramble" = "Запазва думите в Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Готово · Само вашият глас · Задръжте %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "За диктовката е нужен достъп до Accessibility. Отворете Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Моделът за реч още не е изтеглен. Отворете Ramble.";
+"The speech model needs repair. Open Ramble." = "Моделът за реч трябва да се поправи. Отворете Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Запазено в Ramble. %@ го поставя.";
+
+/* ListIndex */
+"No recordings yet" = "Още няма записи";
+
+/* SettingsShortcuts */
+"Both" = "И двете";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up на дистанционното започва диктовка без задържане. Натиснете го отново, за да завършите.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble пише каквото кажете. Всичко става на този Mac.";
+"Hear you" = "Да ви чува";
+"Type for you" = "Да пише вместо вас";
+"Know the words" = "Да знае думите";
+
+/* HomePage */
+"Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";
+"Let go when you are done. Escape cancels it." = "Когато свършите, пуснете клавиша. Escape отменя диктовката.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Думите ви се появяват при курсора, във всяко приложение. Натиснете два пъти, за да говорите без задържане.";
+
+/* WindowSidebar */
+"Clear search" = "Изчисти търсенето";
+
+/* SettingsPage */
+"Only with your hands free" = "Само в режим без задържане";
+"Sound in a browser keeps playing" = "Звукът в браузъра не спира";
+"Even if you look at another window" = "Дори да гледате друг прозорец";
+"Nothing is recorded until you press Record" = "Нищо не се записва, докато не натиснете „Запиши“";
+"Only on this Mac" = "Само на този Mac";
+"Never your words" = "Без вашите думи";
+
+/* RecordingTalk */
+"Play from %@" = "Пусни от %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Към момента на %@";
+"Remove this moment" = "Премахни този момент";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Да се изтрият ли по-старите диктовки?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Всички диктовки и звукът им се премахват от този Mac, също и закачените. Новите няма да се пазят.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Диктовките, по-стари от %@, и звукът им се премахват от този Mac. Закачените остават.";
+"On this Mac" = "На този Mac";
+"Nothing yet" = "Още нищо";
+"Something is missing" = "Нещо липсва";
+"macOS asks about its sound when you record for the first time" = "macOS ще попита за своя звук при първия запис";
+"Add a device nearby…" = "Добави устройство наблизо…";
+"Show my devices…" = "Покажи моите устройства…";
+"Remove %@" = "Премахни %@";
+"The same dictionary and numbers, without the internet" = "Същият речник и същата статистика, без интернет";
+
+/* RecordingParts */
+"Telling the voices apart" = "Различавам гласовете";
+"Decided" = "Решено";
+"To do" = "Да се направи";
+"Make a summary" = "Направи обобщение";
+"Nobody spoke at this moment." = "В този момент никой не е говорил.";
+
+/* DictionaryPage */
+"Find a word" = "Намери дума";
+"Bring in words from a file…" = "Добави думи от файл…";
+"Save the words to a file…" = "Запази думите във файл…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Научете Ramble на име или на кратка фраза за дълъг текст: кажете „моят имейл“ и той ще напише адреса ви.";
+"Undo" = "Отмени";
+"Removed “%@”." = "Премахнато: „%@“.";
+"Ramble writes" = "Ramble пише";
+"Write what you say and what Ramble should write for it." = "Напишете какво казвате и какво да напише Ramble.";
+"What should Ramble write for it?" = "Какво да напише Ramble?";
+"What do you say for it?" = "Какво казвате, за да се появи това?";
+"Ramble will listen for this word and spell it this way." = "Ramble ще се ослушва за тази дума и ще я пише така.";
+"This is already in the dictionary." = "Това вече е в речника.";
+"Ramble writes “%@” for it now. Add changes that." = "Сега Ramble пише „%@“. Бутонът „Добави“ ще го промени.";
+"Takes back what you just said" = "Премахва току-що казаното";
+"Goes on in the next line" = "Продължава на нов ред";
+"Starts a paragraph" = "Започва нов абзац";
+"Starts a point of a list" = "Започва точка от списък";
+"Presses Return, where you allow it" = "Натиска Return там, където сте разрешили";
+"Learn the words I fix by hand" = "Запомняй думите, които поправям ръчно";
+"Read the field I dictate into, to spell its names right" = "Чети полето, в което диктувам, за да са верни имената";
+
+/* RambleWindow */
+"Show or hide the list" = "Покажи или скрий списъка";
+
+/* SettingsRamble */
+"Like the Mac" = "Като на Mac";
+"Connect your AI apps?" = "Да се свържат ли ИИ приложенията ви?";
+"Turn off publishing after every recording" = "Изключи публикуването след всеки запис";
+"Copy a prompt that fills my dictionary" = "Копирай подкана, която попълва речника ми";
+"Every finished recording is published by itself" = "Всеки завършен запис се публикува сам";
+"Installed" = "Инсталирано";
+"How to use it…" = "Как се използва…";
+"Remove…" = "Премахни…";
+"Remove the command line tool?" = "Да се премахне ли инструментът за команден ред?";
+"Terminals and AI apps that call openramble will not find it anymore." = "Терминалите и ИИ приложенията, които извикват openramble, вече няма да го намират.";
+"25 languages" = "25 езика";
+"Newer speech model" = "По-нов модел за реч";
+"Remove Hebrew…" = "Премахни иврита…";
+"Ready" = "Готово";
+"You choose when to install" = "Вие решавате кога да се инсталират";
+"Never your words. It goes nowhere until you send it" = "Без вашите думи. Не отива никъде, докато не го изпратите";
+"Save a report" = "Запази отчет";
+"Show me" = "Покажи ми";
+"Credits" = "Автори";
+"Models and libraries…" = "Модели и библиотеки…";
+"All licenses…" = "Всички лицензи…";
+"Source code on GitHub" = "Изходен код в GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "Шрифтът е Onest, с лиценз SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "този екран";
+"my voice" = "с моя глас";
+"no voice" = "без глас";
+"the Mac’s sound" = "със звука на Mac";
+"no sound" = "без звук";
+"my camera" = "с моята камера";
+"no camera" = "без камера";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Дотогава диктовките чакат в списъка.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Запиши %@ %@, %@ и %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Думите ви са скрити";
+
+/* ShapeTabs */
+"Ways to read it" = "Начини за четене";
+
+/* SaidWords */
+"Hear it" = "Чуй думата";
+"Fix it, and remember…" = "Поправи и запомни…";
+
+/* WelcomeRules */
+"The microphone" = "Микрофонът";
+"macOS calls it Accessibility" = "macOS нарича това Accessibility";
+"The speech model is here" = "Моделът за реч е тук";
+"The speech model. One download, no account." = "Моделът за реч. Едно изтегляне, без акаунт.";
+"The speech model, %@" = "Моделът за реч, %@";
+
+/* RecordPill */
+"What to record" = "Какво да се запише";
+"Sound" = "Звук";
+"With this Mac’s sound" = "Със звука на този Mac";
+"The screen…" = "Екранът…";
+"From a file…" = "От файл…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble записва гласа ви и всичко, което звучи на този Mac, например другите в разговора. Първия път macOS ще поиска разрешение.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Всичко остава на този Mac. Попитайте другите, преди да ги запишете: на много места законът го изисква.";
+
+/* Setting */
+"Key to hold" = "Клавиш за диктовка";
+"Ramble hears" = "Ramble чува";
+"My voice" = "Моят глас";
+"Where the words show" = "Къде да се виждат думите";
+"Finish when I stop talking" = "Завършвай, когато спра да говоря";
+"Pause music while I talk" = "Спирай музиката, докато говоря";
+"Write in the app I started in" = "Пиши в приложението, в което започвам";
+"Space after each dictation" = "Интервал след всяка диктовка";
+"Sound when words did not land" = "Звук, когато думите не се поставят";
+"“Send it” presses Return" = "„Send it“ натиска Return";
+"Offer to record when a call starts" = "Предлагай запис, когато започне разговор";
+"Voices Ramble knows" = "Гласове, които Ramble познава";
+"Record the screen" = "Запиши екрана";
+"Paste the last dictation" = "Постави последната диктовка";
+"Edit selected text by voice" = "Редактирай избрания текст с глас";
+"Keep my dictations" = "Пази диктовките ми";
+"Cover the text in this window" = "Скривай текста в този прозорец";
+"Find my words in Spotlight" = "Намирай думите ми в Spotlight";
+"Everything I have said" = "Всичко, казано от мен";
+"Microphone, typing and Mac sound" = "Микрофон, писане и звук от Mac";
+"My devices" = "Моите устройства";
+"Language" = "Език";
+"Start at login" = "Стартиране при влизане";
+"Work with AI apps" = "Работа с ИИ приложения";
+"Look for updates" = "Проверявай за актуализации";
+"Version" = "Версия";
+"Keep a problem log on this Mac" = "Води дневник на проблемите на този Mac";
+"Something is wrong" = "Нещо не е наред";
+"Made with" = "Направено с";
+
+/* VoicePage */
+"Read it again" = "Прочети отново";
+
+/* SettingsRecordings */
+"None yet" = "Още няма";
+"Forget %@" = "Забрави %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Дайте име на човек в запис и Ramble ще може да запомни гласа му";
+"Kept only on this Mac" = "Само на този Mac";
+"The voice of %@ was not deleted. Try again." = "Гласът на %@ не беше изтрит. Опитайте отново.";
+
+/* SettingsRules */
+"In terminals and other apps" = "В терминали и други приложения";
+"In terminals" = "В терминали";
+"In terminals and %@" = "В терминали и %@";
+"In terminals, %@ and %@" = "В терминали, %@ и %@";
+"%@, and only the last %@" = "%@, и само последните %@";
+
+/* SaidRules */
+"%lld people" = "Хора: %lld";
+"As said" = "Дословно";
+"Shorter" = "По-кратко";
+"Moments, %lld" = "Моменти, %lld";
+"The sound could not be played." = "Звукът не можа да се възпроизведе.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Кажете нещо и тук ще поникне първата ви тръстика.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Задръжте %@ и говорете.";
+"%@ hears %@." = "%@ чува %@.";
+"only you" = "само вас";
+"everyone" = "всички";
+"Teach it my voice…" = "Научи Ramble на гласа ми…";
+"This Mac cannot tell voices apart." = "Този Mac не може да различава гласове.";
+
+/* RecordedPage */
+"Share" = "Сподели";
+"Tell the voices apart" = "Различи гласовете";
+"A page with words and sound" = "Страница с думи и звук";
+"Film" = "Видео";
+"For an AI app" = "За ИИ приложение";
+
+/* SettingsDictation */
+"Forget my voice" = "Забрави гласа ми";
+"Ramble hears everyone again until you teach it your voice." = "Ramble отново ще чува всички, докато не го научите на гласа си.";
+"Ramble knows it" = "Ramble го познава";
+"Teach again…" = "Обучи отново…";
+"Forget my voice…" = "Забрави гласа ми…";
+"Getting what tells voices apart" = "Изтегля се моделът, който различава гласовете";
+"Telling voices apart needs one more small download" = "За различаване на гласовете е нужно още едно малко изтегляне";
+"The download for telling voices apart failed" = "Моделът, който различава гласовете, не можа да се изтегли";
+"They stay hidden while Ramble hears only you." = "Остават скрити, докато Ramble чува само вас.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble познава гласа ви. В шумна стая вече чува само вас.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Прочетете това на глас, както говорите обикновено. Отнема около 15 секунди, само веднъж.";
+
+/* HomeRules */
+"%@ saved over typing" = "Спестени %@ писане";
+"%@ in a row" = "%@ поред";
+
+/* ChosenPage */
+"%lld chosen" = "Избрани: %lld";
+
+/* WindowList */
+"Everything you have said" = "Всичко, което сте казали";
+"Settings and dictionary" = "Настройки и речник";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ и звукът на този Mac";
+"This Mac’s sound" = "Звукът на този Mac";
+"The screen, without sound" = "Екранът, без звук";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "В macOS 15 превеждайте в прозореца на Ramble.";
+
+/* PersonalModelRow */
+"Your voice" = "Вашият глас";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Тази версия на модела за реч се е учила от вашите диктовки. Когато е изключена, Ramble използва стандартния модел.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Направена е за по-стар модел за реч, затова Ramble използва стандартния.";
+"This version is damaged, so Ramble uses the standard one." = "Тази версия е повредена, затова Ramble използва стандартния модел.";
+"That is how it works. Now click into any app and hold %@." = "Ето така работи. Сега щракнете в което и да е приложение и задръжте %@.";
+"Cover the text" = "Скрий текста";
+"Deleted." = "Изтрито.";
+"Deleted %lld items." = "Изтрити: %lld.";
+"Your correction was kept." = "Вашата поправка е запазена.";

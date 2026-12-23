@@ -75,9 +75,12 @@ final class AppStateWaitingWordsTests: XCTestCase {
     }
 
     /// A take whose paste fails with `failure`, at rest again.
-    private func takeThatCannotLand(_ failure: TextInsertionError) async throws -> AppState {
+    private func takeThatCannotLand(
+        _ failure: TextInsertionError, inRamble: Bool = false
+    ) async throws -> AppState {
         try harness.installModelMarker()
         let state = harness.makeState()
+        state.isHistoryInFront = { inRamble }
         await state.refreshModelState()
         await harness.inserter.setError(failure)
         harness.monitor.onPress?()
@@ -161,7 +164,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Your voice wasn’t heard. The recording stays in History only until you quit Ramble."
+            "Your voice wasn’t heard. The recording stays only until you quit Ramble."
         )
         let held = try XCTUnwrap(state.history.first)
         XCTAssertEqual(state.history.map(\.text), [""])
@@ -234,6 +237,20 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertEqual(harness.copied, ["Ping test"], "auto-copied straight to this Mac's clipboard")
         XCTAssertEqual(state.lastTakeText, "Ping test")
         XCTAssertEqual(state.history.first?.text, "Ping test", "and already in History")
+    }
+
+    /// The key tried out in Ramble's own window. The words are kept and copied
+    /// as ever; only what is said about them is different.
+    func testAFirstTryInRambleSaysHowToGoOn() async throws {
+        let state = try await takeThatCannotLand(.pasteNotRead, inRamble: true)
+
+        XCTAssertEqual(
+            state.waitingWords,
+            WaitingWords(words: "Ping test", cause: .triedInRamble, isCopied: true)
+        )
+        XCTAssertEqual(block.shown.last, state.waitingWords)
+        XCTAssertEqual(harness.copied, ["Ping test"])
+        XCTAssertEqual(state.history.first?.text, "Ping test")
     }
 
     func testProtectedTypingAutoCopiesToClipboardImmediately() async throws {
@@ -629,7 +646,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let state = try await takeThatWaitsUncopied(.pasteNotRead)
 
         XCTAssertEqual(state.waitingWords?.isKeptNowhereElse, true)
-        XCTAssertEqual(state.waitingWords?.note, "This dictation couldn't be saved to History.")
+        XCTAssertEqual(state.waitingWords?.note, "This dictation couldn’t be saved.")
 
         state.keepWaitingWordsForLater()
         XCTAssertEqual(block.outcomes, [.kept(inHistory: false, chord: "⌃⌘V")])

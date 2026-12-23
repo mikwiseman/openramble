@@ -9,44 +9,326 @@
 "not your microphone" = "be jūsų mikrofono";
 "nothing arriving" = "garso negaunama";
 "Pasted" = "Įklijuota";
-"Press Escape to cancel" = "Paspauskite Escape, kad atšauktumėte";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Atsisiųsti · %@ MB";
 "Retry · %@ MB" = "Kartoti · %@ MB";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "Filtruoti žodžius ar „girdima kaip“…";
-"No matching words" = "Nėra atitinkančių žodžių";
-"Clear filter" = "Išvalyti filtrą";
 "The file is copied into your history. Nothing leaves this Mac." = "Failas nukopijuojamas į istoriją. Viskas lieka šiame Mac kompiuteryje.";
 "Couldn't add “%@” to history." = "Nepavyko įtraukti „%@“ į istoriją.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Jūsų diktavimai laikomi istorijoje, šalia įrašų. Prisegtieji lieka ir viršijus ribą.";
-"History, audio files, and Spotlight" = "Istorija, garso failai ir Spotlight";
 "The active app changed." = "Aktyvi programa pasikeitė.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Nustatykite spartųjį klavišą skiltyje „%@“.";
 "Audio unavailable" = "Garsas nepasiekiamas";
-"Try another search or filter." = "Pabandykite kitą paieškos užklausą arba filtrą.";
-"Allow “%@” to access your microphone?" = "Leisti „%@“ pasiekti mikrofoną?";
-"Allow" = "Leisti";
-"Don’t Allow" = "Neleisti";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Mažas kalbėtojų modelis, atsisiunčiamas su kalbos modeliu, skiria balsus šiame Mac.";
 "Download again · %@ MB" = "Atsisiųsti iš naujo · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.";
-"Runs on this Mac. No connection needed." = "Veikia šiame Mac. Ryšys nereikalingas.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "Istorijoje laikykite raudoną mygtuką, kad įrašytumėte. Atleiskite, kad pristabdytumėte, spustelėkite, kad sustabdytumėte.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Jei žymeklis ne teksto lauke, Ramble nukopijuoja diktavimą tiesiai į šio Mac kompiuterio iškarpinę ir parodo neįkyrią peržiūrą. Tiesiog spustelėkite bet kurį lauką ir paspauskite ⌘V arba vėliau raskite jį istorijoje.";
 "Learning your voice: %@ of %@ seconds." = "Mokosi atpažinti jūsų balsą: %@ iš %@ sekundžių.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Atidarykite istoriją: ieškokite visuose diktavimuose ir įrašuose paspaudę %@, spustelėkite bet kurį žodį, kad perklausa peršoktų į tą vietą, prisekite reikalingus diktavimus arba nutempkite M4A, MP3, WAV, MP4 ir MOV failus, kad transkribuotumėte juos be interneto. Jei norite, Nustatymuose įjunkite vietinę Spotlight paiešką.";
-"Screen recording, History, and file imports" = "Ekrano įrašymas, istorija ir failų importas";
-"Search History" = "Ieškoti istorijoje";
-"Text and audio stay on this Mac." = "Tekstas ir garsas lieka šiame Mac.";
 "Think out loud in a loud room." = "Mąstykite garsiai triukšmingoje patalpoje.";
 "Only me" = "Tik aš";
 "Everyone here" = "Visi esantieji";
 "Appearance" = "Išvaizda";
-"System" = "Sistema";
 "Light" = "Šviesi";
 "Dark" = "Tamsi";
+
+/* OpenRambleApp */
+"Open Ramble" = "Atidaryti Ramble";
+"Record the screen…" = "Įrašyti ekraną…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Juodraštis vėl yra programoje Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Failas su jūsų diktavimais buvo sugadintas. Ramble atkūrė, ką galėjo. Diktavimus be teksto galima atpažinti iš naujo.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Jūsų balso nesigirdėjo. Įrašas liks tik tol, kol išeisite iš Ramble.";
+"This dictation couldn’t be saved." = "Šio diktavimo išsaugoti nepavyko.";
+"Saved in Ramble." = "Išsaugota programoje Ramble.";
+"It is no longer in Ramble." = "Programoje Ramble to nebėra.";
+"Ramble needs its speech model first. It is in Settings." = "Pirmiausia Ramble reikia kalbos modelio. Jį rasite Nustatymuose.";
+
+/* MenuContent */
+"Only my voice" = "Tik mano balsas";
+"Mark this moment" = "Pažymėti šią akimirką";
+"Quit" = "Išeiti";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Įrašyti su šio Mac garsu";
+"Search" = "Ieškoti";
+"Home" = "Pradžia";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Palieka žodžius iškarpinėje ir programoje Ramble";
+"Keeps the words in Ramble" = "Išsaugo žodžius programoje Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Paruošta · Tik jūsų balsas · Laikykite klavišą %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Diktavimui reikia „Accessibility“ leidimo. Atidarykite Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Kalbos modelis dar neatsisiųstas. Atidarykite Ramble.";
+"The speech model needs repair. Open Ramble." = "Kalbos modelį reikia pataisyti. Atidarykite Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Išsaugota programoje Ramble. %@ įklijuoja.";
+
+/* ListIndex */
+"No recordings yet" = "Įrašų dar nėra";
+
+/* SettingsShortcuts */
+"Both" = "Abu";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Pultelio mygtukas Page Up pradeda diktavimą laisvomis rankomis. Paspauskite dar kartą, kad baigtumėte.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble užrašo tai, ką sakote. Viskas vyksta šiame Mac.";
+"Hear you" = "Girdėti jus";
+"Type for you" = "Rašyti už jus";
+"Know the words" = "Suprasti žodžius";
+
+/* HomePage */
+"Press %@ when you are done. Escape cancels it." = "Baigę paspauskite klavišą %@. Escape atšaukia diktavimą.";
+"Let go when you are done. Escape cancels it." = "Baigę atleiskite klavišą. Escape atšaukia diktavimą.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Žodžiai atsiras ties žymekliu, bet kurioje programoje. Paspauskite du kartus ir kalbėkite laisvomis rankomis.";
+
+/* WindowSidebar */
+"Clear search" = "Išvalyti paiešką";
+
+/* SettingsPage */
+"Only with your hands free" = "Tik kai diktuojate laisvomis rankomis";
+"Sound in a browser keeps playing" = "Garsas naršyklėje skamba toliau";
+"Even if you look at another window" = "Net jei pažvelgsite į kitą langą";
+"Nothing is recorded until you press Record" = "Niekas neįrašoma, kol nepaspaudžiate „Įrašyti“";
+"Only on this Mac" = "Tik šiame Mac";
+"Never your words" = "Jūsų žodžių jame nebūna";
+
+/* RecordingTalk */
+"Play from %@" = "Paleisti nuo %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Eiti į akimirką %@";
+"Remove this moment" = "Pašalinti šią akimirką";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Ištrinti senesnius diktavimus?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Visi diktavimai, net ir prisegti, bei jų garsas bus ištrinti iš šio Mac. Nauji nebus saugomi.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktavimai, laikomi ilgiau nei %@, ir jų garsas bus ištrinti iš šio Mac. Prisegti liks.";
+"On this Mac" = "Šiame Mac";
+"Nothing yet" = "Dar nieko nėra";
+"Something is missing" = "Kai ko trūksta";
+"macOS asks about its sound when you record for the first time" = "Dėl Mac garso macOS paklaus, kai įrašysite pirmą kartą";
+"Add a device nearby…" = "Pridėti netoliese esantį įrenginį…";
+"Show my devices…" = "Rodyti mano įrenginius…";
+"Remove %@" = "Pašalinti „%@“";
+"The same dictionary and numbers, without the internet" = "Tas pats žodynas ir skaičiai, be interneto";
+
+/* RecordingParts */
+"Telling the voices apart" = "Atskiriami balsai";
+"Decided" = "Nuspręsta";
+"To do" = "Padaryti";
+"Make a summary" = "Sukurti santrauką";
+"Nobody spoke at this moment." = "Tą akimirką niekas nekalbėjo.";
+
+/* DictionaryPage */
+"Find a word" = "Ieškoti žodžio";
+"Bring in words from a file…" = "Importuoti žodžius iš failo…";
+"Save the words to a file…" = "Išsaugoti žodžius į failą…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Išmokykite Ramble vardo arba trumpos frazės ilgam tekstui: pasakysite „mano paštas“, ir atsiras jūsų adresas.";
+"Undo" = "Anuliuoti";
+"Removed “%@”." = "Pašalinta: „%@“.";
+"Ramble writes" = "Ramble rašo";
+"Write what you say and what Ramble should write for it." = "Įrašykite, ką sakote ir ką Ramble turėtų parašyti.";
+"What should Ramble write for it?" = "Ką Ramble turėtų parašyti?";
+"What do you say for it?" = "Kaip tai sakote?";
+"Ramble will listen for this word and spell it this way." = "Ramble klausysis šio žodžio ir rašys jį būtent taip.";
+"This is already in the dictionary." = "Tai jau yra žodyne.";
+"Ramble writes “%@” for it now. Add changes that." = "Dabar Ramble vietoj to rašo „%@“. Paspaudus „Pridėti“, tai pasikeis.";
+"Takes back what you just said" = "Panaikina ką tik pasakytus žodžius";
+"Goes on in the next line" = "Tęsia naujoje eilutėje";
+"Starts a paragraph" = "Pradeda naują pastraipą";
+"Starts a point of a list" = "Pradeda sąrašo punktą";
+"Presses Return, where you allow it" = "Paspaudžia Return ten, kur leidžiate";
+"Learn the words I fix by hand" = "Mokytis žodžių, kuriuos pataisau ranka";
+"Read the field I dictate into, to spell its names right" = "Skaityti lauką, į kurį diktuoju, kad vardai būtų parašyti teisingai";
+
+/* RambleWindow */
+"Show or hide the list" = "Rodyti arba slėpti sąrašą";
+
+/* SettingsRamble */
+"Like the Mac" = "Kaip Mac";
+"Connect your AI apps?" = "Prijungti jūsų DI programas?";
+"Turn off publishing after every recording" = "Išjungti publikavimą po kiekvieno įrašo";
+"Copy a prompt that fills my dictionary" = "Kopijuoti užklausą mano žodynui užpildyti";
+"Every finished recording is published by itself" = "Kiekvienas baigtas įrašas publikuojamas automatiškai";
+"Installed" = "Įdiegta";
+"How to use it…" = "Kaip naudotis…";
+"Remove…" = "Pašalinti…";
+"Remove the command line tool?" = "Pašalinti komandų eilutės įrankį?";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminalai ir DI programos, kurios kviečia openramble, jo neberas.";
+"25 languages" = "25 kalbos";
+"Newer speech model" = "Naujesnis kalbos modelis";
+"Remove Hebrew…" = "Pašalinti hebrajų kalbą…";
+"Ready" = "Paruošta";
+"You choose when to install" = "Kada įdiegti, sprendžiate jūs";
+"Never your words. It goes nowhere until you send it" = "Be jūsų žodžių. Ataskaita niekur nekeliauja, kol jos neišsiunčiate";
+"Save a report" = "Išsaugoti ataskaitą";
+"Show me" = "Parodyti";
+"Credits" = "Autoriai";
+"Models and libraries…" = "Modeliai ir bibliotekos…";
+"All licenses…" = "Visos licencijos…";
+"Source code on GitHub" = "Šaltinio kodas GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "Šriftas: Onest, licencija: SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "šį ekraną";
+"my voice" = "su mano balsu";
+"no voice" = "be balso";
+"the Mac’s sound" = "su Mac garsu";
+"no sound" = "be garso";
+"my camera" = "su mano kamera";
+"no camera" = "be kameros";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Iki tol diktavimai laukia sąraše.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Įrašyti %@ %@, %@ ir %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Jūsų žodžiai uždengti";
+
+/* ShapeTabs */
+"Ways to read it" = "Kaip skaityti";
+
+/* SaidWords */
+"Hear it" = "Paklausyti";
+"Fix it, and remember…" = "Pataisyti ir įsiminti…";
+
+/* WelcomeRules */
+"The microphone" = "Mikrofonas";
+"macOS calls it Accessibility" = "macOS tai vadina „Accessibility“";
+"The speech model is here" = "Kalbos modelis jau čia";
+"The speech model. One download, no account." = "Kalbos modelis. Vienas atsisiuntimas, be paskyros.";
+"The speech model, %@" = "Kalbos modelis, %@";
+
+/* RecordPill */
+"What to record" = "Ką įrašyti";
+"Sound" = "Garsas";
+"With this Mac’s sound" = "Su šio Mac garsu";
+"The screen…" = "Ekranas…";
+"From a file…" = "Iš failo…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble įrašo jūsų balsą ir tai, ką groja šis Mac, pavyzdžiui, kitus skambučio dalyvius. Pirmą kartą macOS paprašys jūsų leidimo.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Viskas lieka šiame Mac. Prieš įrašydami kitus, jų atsiklauskite: daug kur to reikalauja įstatymai.";
+
+/* Setting */
+"Key to hold" = "Laikomas klavišas";
+"Ramble hears" = "Ramble girdi";
+"My voice" = "Mano balsas";
+"Where the words show" = "Kur rodomi žodžiai";
+"Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
+"Pause music while I talk" = "Pristabdyti muziką, kol kalbu";
+"Write in the app I started in" = "Rašyti į programą, kurioje pradėjau";
+"Space after each dictation" = "Tarpas po kiekvieno diktavimo";
+"Sound when words did not land" = "Garso signalas, kai žodžiai neįterpti";
+"“Send it” presses Return" = "„Send it“ paspaudžia Return";
+"Offer to record when a call starts" = "Siūlyti įrašyti, kai prasideda skambutis";
+"Voices Ramble knows" = "Balsai, kuriuos Ramble pažįsta";
+"Record the screen" = "Įrašyti ekraną";
+"Paste the last dictation" = "Įklijuoti paskutinį diktavimą";
+"Edit selected text by voice" = "Redaguoti pažymėtą tekstą balsu";
+"Keep my dictations" = "Saugoti mano diktavimus";
+"Cover the text in this window" = "Uždengti tekstą šiame lange";
+"Find my words in Spotlight" = "Rasti mano žodžius per Spotlight";
+"Everything I have said" = "Viskas, ką pasakiau";
+"Microphone, typing and Mac sound" = "Mikrofonas, rašymas ir Mac garsas";
+"My devices" = "Mano įrenginiai";
+"Language" = "Kalba";
+"Start at login" = "Paleisti prisijungus";
+"Work with AI apps" = "Dirbti su DI programomis";
+"Look for updates" = "Ieškoti naujinių";
+"Version" = "Versija";
+"Keep a problem log on this Mac" = "Saugoti problemų žurnalą šiame Mac";
+"Something is wrong" = "Kažkas negerai";
+"Made with" = "Iš ko sukurta";
+
+/* VoicePage */
+"Read it again" = "Perskaityti dar kartą";
+
+/* SettingsRecordings */
+"None yet" = "Dar nėra";
+"Forget %@" = "Pamiršti „%@“";
+"Name a person in a recording, and Ramble can remember their voice" = "Įraše nurodykite žmogaus vardą, ir Ramble galės įsiminti jo balsą";
+"Kept only on this Mac" = "Saugoma tik šiame Mac";
+"The voice of %@ was not deleted. Try again." = "Balso „%@“ ištrinti nepavyko. Bandykite dar kartą.";
+
+/* SettingsRules */
+"In terminals and other apps" = "Terminaluose ir kitose programose";
+"In terminals" = "Terminaluose";
+"In terminals and %@" = "Terminaluose ir %@";
+"In terminals, %@ and %@" = "Terminaluose, %@ ir %@";
+"%@, and only the last %@" = "%@, tik paskutiniai %@";
+
+/* SaidRules */
+"%lld people" = "Balsų: %lld";
+"As said" = "Kaip pasakyta";
+"Shorter" = "Trumpiau";
+"Moments, %lld" = "Akimirkos, %lld";
+"The sound could not be played." = "Garso paleisti nepavyko.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Pasakykite ką nors, ir čia išaugs pirmoji jūsų nendrė.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Laikykite klavišą %@ ir kalbėkite.";
+"%@ hears %@." = "%@ girdi %@.";
+"only you" = "tik jus";
+"everyone" = "visus";
+"Teach it my voice…" = "Išmokyti Ramble mano balso…";
+"This Mac cannot tell voices apart." = "Šis Mac negali atskirti balsų.";
+
+/* RecordedPage */
+"Share" = "Bendrinti";
+"Tell the voices apart" = "Atskirti balsus";
+"A page with words and sound" = "Puslapis su žodžiais ir garsu";
+"Film" = "Vaizdo įrašas";
+"For an AI app" = "DI programai";
+
+/* SettingsDictation */
+"Forget my voice" = "Pamiršti mano balsą";
+"Ramble hears everyone again until you teach it your voice." = "Kol iš naujo neišmokysite Ramble savo balso, bus girdimi visi.";
+"Ramble knows it" = "Ramble jį pažįsta";
+"Teach again…" = "Mokyti dar kartą…";
+"Forget my voice…" = "Pamiršti mano balsą…";
+"Getting what tells voices apart" = "Atsisiunčiamas balsų atskyrimo modelis";
+"Telling voices apart needs one more small download" = "Kad balsai būtų atskirti, reikia atsisiųsti dar vieną mažą modelį";
+"The download for telling voices apart failed" = "Nepavyko atsisiųsti balsų atskyrimo modelio";
+"They stay hidden while Ramble hears only you." = "Jie lieka paslėpti, kol Ramble girdi tik jus.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble pažįsta jūsų balsą. Triukšmingoje patalpoje dabar girdės tik jus.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Perskaitykite tai garsiai, taip, kaip paprastai kalbate. Užtruks apie 15 sekundžių, tik vieną kartą.";
+
+/* HomeRules */
+"%@ saved over typing" = "Nerašydami sutaupėte %@";
+"%@ in a row" = "%@ iš eilės";
+
+/* ChosenPage */
+"%lld chosen" = "Pasirinkta: %lld";
+
+/* WindowList */
+"Everything you have said" = "Viskas, ką pasakėte";
+"Settings and dictionary" = "Nustatymai ir žodynas";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ ir šio Mac garsas";
+"This Mac’s sound" = "Šio Mac garsas";
+"The screen, without sound" = "Ekranas be garso";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "macOS 15 sistemoje verskite Ramble lange.";
+
+/* PersonalModelRow */
+"Your voice" = "Jūsų balsas";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ši kalbos modelio versija mokėsi iš jūsų diktavimų. Kai ji išjungta, Ramble naudoja standartinį modelį.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Ji sukurta senesniam kalbos modeliui, todėl Ramble naudoja standartinį.";
+"This version is damaged, so Ramble uses the standard one." = "Ši versija sugadinta, todėl Ramble naudoja standartinį modelį.";
+"That is how it works. Now click into any app and hold %@." = "Taip tai veikia. Dabar spustelėkite bet kurioje programoje ir laikykite klavišą %@.";
+"Cover the text" = "Uždengti tekstą";
+"Deleted." = "Ištrinta.";
+"Deleted %lld items." = "Ištrinta: %lld.";
+"Your correction was kept." = "Jūsų pataisymas išliko.";

@@ -178,7 +178,7 @@ enum MenuBarStatus {
             // alone told a new person nothing about what to do next.
             guard isDictationReady else { return L10n.tr("Setup needed") }
             if voiceLockActive {
-                return L10n.mac("Ready · Voice Lock on · Hold %@", String(describing: hotkeyTitle))
+                return L10n.mac("Ready · Only your voice · Hold %@", String(describing: hotkeyTitle))
             }
             return L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
         case .preparing: return L10n.tr("Turning on the microphone")

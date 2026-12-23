@@ -139,7 +139,11 @@ impl MeetingStore {
         if !is_valid_uuid(id) {
             return None;
         }
-        read_json(&self.directory(id).join(TRANSCRIPT_FILE_NAME))
+        read_json(&self.transcript_path(id))
+    }
+
+    pub fn transcript_path(&self, id: &str) -> PathBuf {
+        self.directory(id).join(TRANSCRIPT_FILE_NAME)
     }
 
     /// Write `meta.json` atomically into either `.incomplete/<id>/` or `<id>/`.
@@ -265,6 +269,11 @@ impl MeetingStore {
             let Ok(frames) = MeetingWriter::repair_wav_header(&audio) else {
                 continue;
             };
+            if frames == 0 {
+                // Its microphone never opened: there is nothing in it to hear.
+                let _ = fs::remove_dir_all(&dir);
+                continue;
+            }
             let peaks = dir.join(PEAKS_FILE_NAME);
             if peaks.is_file() {
                 let _ = MeetingWriter::repair_peaks_header(&peaks);
@@ -487,6 +496,32 @@ mod tests {
         assert!(store.incomplete_directory(&active_id).exists());
 
         let _ = active_writer.finish();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Ramble was quit while the sound system had still not opened a microphone.
+    #[test]
+    fn a_recording_that_never_heard_anything_does_not_come_back() {
+        let (dir, store) = temp_store("never-heard");
+        let id = new_uuid_v4();
+        let meta = MeetingRecordingMetadata::new(
+            id.clone(),
+            system_time_from_unix_secs(1_756_900_000),
+            SystemAudioSummary::default(),
+        );
+        store.write_metadata(&meta, true).unwrap();
+        let mut writer = MeetingWriter::new(&store.incomplete_directory(&id));
+        writer.open().unwrap();
+        writer.abandon();
+        assert!(store
+            .incomplete_directory(&id)
+            .join(AUDIO_FILE_NAME)
+            .is_file());
+
+        let recovered = store.recover_incomplete();
+        assert!(recovered.is_empty(), "{recovered:?}");
+        assert!(store.list().is_empty());
+        assert!(!store.incomplete_directory(&id).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 

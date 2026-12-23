@@ -9,8 +9,8 @@ import XCTest
 /// permissions, and whatever the residency policy decides about memory while
 /// they are away in System Settings.
 ///
-/// So at every instant the setup step is allowed to be in exactly two
-/// conditions:
+/// So with everything given, the page is at every instant allowed to be in
+/// exactly two conditions:
 ///
 ///   A. it can advance, or
 ///   B. it is blocked by something genuinely in motion, which will finish on
@@ -25,9 +25,9 @@ import XCTest
 /// ready…", with the Continue button greyed out and only ⌘Q to fix it.
 ///
 /// Nothing here mocks the thing under test. The screen is assembled from the
-/// same two calls `OnboardingView` makes — `ModelStatus.make` for the card and
-/// `OnboardingGate.blockReason` for the footer and the button — over a real
-/// `AppState` driven through the real first-run sequence.
+/// same calls `WelcomePage` makes — `WelcomeModel` for the row of the speech
+/// model and `WelcomeExit` for Start — over a real `AppState` driven through
+/// the real first-run sequence.
 @MainActor
 final class SetupScreenBarTests: XCTestCase {
     private var harness: AppHarness!
@@ -202,53 +202,7 @@ final class SetupScreenBarTests: XCTestCase {
         )
     }
 
-    // MARK: - The card and the footer describe one instant
-
-    /// Two views of one moment must not say opposite things about it.
-    ///
-    /// The card and the gate used to be handed the same two facts and reach
-    /// opposite conclusions from them: with a ready model, a cold engine and no
-    /// preparation running, the card said the model is ready and resting, and
-    /// the footer said the model is being got ready. Both cannot be true, and
-    /// the person is looking at both at once. The card still reads the engine —
-    /// it is describing the model, and a resting engine is worth saying — while
-    /// the gate no longer does, so whatever the card reports, the footer has
-    /// nothing to contradict it with.
-    func testTheCardNeverCallsTheModelReadyWhileTheFooterAsksToWaitForIt() {
-        let ready = ModelState.ready(directory: URL(fileURLWithPath: "/tmp/model"))
-        for engineReady in [false, true] {
-            for enginePreparing in [false, true] {
-                let card = ModelStatus.make(
-                    state: ready,
-                    preparation: .make(phase: .idle, elapsed: 0),
-                    place: .onboarding,
-                    isEngineReady: engineReady,
-                    isPreparingEngine: enginePreparing
-                )
-                let footer = OnboardingGate.blockReason(
-                    step: .tryIt,
-                    conditions: OnboardingConditions(
-                        microphoneGranted: true,
-                        accessibilityGranted: true,
-                        modelState: ready
-                    )
-                )
-                let footerWaitsOnTheEngine = footer.map(
-                    SetupScreen.engineWaitSentences.contains
-                ) ?? false
-
-                XCTAssertFalse(
-                    card.tone == .success && footerWaitsOnTheEngine,
-                    """
-                    isEngineReady=\(engineReady) isPreparingEngine=\(enginePreparing): \
-                    the card says “\(card.title)” — “\(card.detail ?? "")” while the \
-                    footer says “\(footer ?? "")” and Continue is disabled. \
-                    One screen, one instant, two opposite claims.
-                    """
-                )
-            }
-        }
-    }
+    // MARK: - The menu says the same
 
     /// The menu is a first-run surface too, and it must not contradict the card.
     ///
@@ -321,7 +275,7 @@ final class SetupScreenBarTests: XCTestCase {
         while clock.now < deadline {
             // Both, in one wait. The screen can open the way through the instant
             // the files become usable while the first engine load is still
-            // running — which is legitimate, the try-out says so in words and it
+            // running — which is legitimate, the menu says so in words and it
             // ends by itself — so waiting only for the button would time the two
             // halves of the first run against different clocks.
             if screen.canAdvance, screen.state.isDictationReady { break }
@@ -340,10 +294,10 @@ final class SetupScreenBarTests: XCTestCase {
             line: line
         )
 
-        XCTAssertFalse(
-            screen.cardAndFooterContradict,
+        XCTAssertTrue(
+            screen.model.isDone,
             """
-            The card and the footer describe the same instant and disagree about it.
+            Start is open and the row of the speech model above it is not ticked.
             \(screen.report)
             """,
             file: file,
@@ -357,7 +311,7 @@ final class SetupScreenBarTests: XCTestCase {
         XCTAssertTrue(
             screen.state.isDictationReady,
             """
-            The setup screen let them through to a try-out that will refuse the key press.
+            The setup screen let them through to a key press that will be refused.
             \(screen.report)
             """,
             file: file,
@@ -403,10 +357,10 @@ final class SetupScreenBarTests: XCTestCase {
     }
 }
 
-/// The setup step as the person sees it: one card, one footer, one button.
+/// Welcome as the person sees it: the row of the speech model, and Start.
 ///
-/// Built from the two calls `OnboardingView` makes, so the test cannot pass on
-/// a screen the app would not actually draw.
+/// Built from the calls `WelcomePage` makes, so the test cannot pass on a
+/// screen the app would not actually draw.
 @MainActor
 private struct SetupScreen {
     let state: AppState
@@ -422,43 +376,23 @@ private struct SetupScreen {
         )
     }
 
-    /// Read off the app by the app's own reader, never assembled here.
-    ///
-    /// This is the whole difference between a bar and a decoration. When the
-    /// test filled in the gate's arguments itself, the engine requirement that
-    /// stranded 0.8.1 and 0.8.2 could sit in a defaulted parameter the test
-    /// never passed — and all six scenarios below passed against the very build
-    /// that produced the screenshot. Going through `OnboardingConditions`
-    /// means a fact the app consults is a fact this test consults.
-    var footer: String? {
-        OnboardingGate.blockReason(
-            step: .tryIt,
-            conditions: OnboardingConditions(state: state, trialSucceeded: true)
-        )
-    }
+    var model: WelcomeModel { WelcomeModel(state.modelState, status: card) }
 
-    /// The Continue button is `.disabled(navigationBlockReason != nil)`.
-    var canAdvance: Bool { footer == nil }
-
-    /// The two sentences that waited on the app rather than on the person.
-    ///
-    /// The gate no longer has an engine to wait for, so these are kept as the
-    /// shape of the failure: if a footer ever says one of them again, the
-    /// requirement has come back.
-    static let engineWaitSentences: Set<String> = [
-        "Getting the model ready…",
-        "The model is getting ready for this Mac — this happens once."
-    ]
-
-    var cardAndFooterContradict: Bool {
-        let waitsOnTheEngine = footer.map(Self.engineWaitSentences.contains) ?? false
-        return card.tone == .success && waitsOnTheEngine
+    /// Start waits for what the person gives and for the files, and never for
+    /// the engine: waiting for it is what stranded 0.8.1 and 0.8.2.
+    var canAdvance: Bool {
+        WelcomeExit(
+            isAgain: false,
+            hearsYou: state.microphoneGranted,
+            typesForYou: state.accessibilityGranted,
+            knowsTheWords: state.modelState.isReady
+        ) == .start
     }
 
     var report: String {
         """
-        card:   “\(card.title)” — “\(card.detail ?? "")”
-        footer: “\(footer ?? "nil")”  Continue \(canAdvance ? "enabled" : "disabled")
+        model:  “\(model.hint)”  \(model.isDone ? "done" : "not done")
+        Start \(canAdvance ? "enabled" : "disabled")
         modelState=\(String(describing: state.modelState)) \
         isEngineReady=\(state.isEngineReady) \
         isPreparingEngine=\(state.isPreparingEngine) \

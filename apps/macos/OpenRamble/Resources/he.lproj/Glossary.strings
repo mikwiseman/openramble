@@ -9,44 +9,326 @@
 "not your microphone" = "המיקרופון שלך לא מוקלט";
 "nothing arriving" = "לא מתקבל שמע";
 "Pasted" = "הודבק";
-"Press Escape to cancel" = "לביטול לוחצים על Escape";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "הורדה · %@ מ״ב";
 "Retry · %@ MB" = "ניסיון חוזר · %@ מ״ב";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "סינון לפי מילה או ״נשמע כמו״…";
-"No matching words" = "אין מילים מתאימות";
-"Clear filter" = "ניקוי הסינון";
 "The file is copied into your history. Nothing leaves this Mac." = "הקובץ מועתק להיסטוריה שלך. שום דבר לא יוצא מ-Mac זה.";
 "Couldn't add “%@” to history." = "לא ניתן היה להוסיף את ״%@״ להיסטוריה.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "ההכתבות שלך נמצאות בהיסטוריה, לצד ההקלטות. הכתבות מוצמדות נשארות גם מעבר למגבלה.";
-"History, audio files, and Spotlight" = "היסטוריה, קובצי שמע ו-Spotlight";
 "The active app changed." = "היישום הפעיל השתנה.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "אפשר להגדיר קיצור מקלדת תחת %@.";
 "Audio unavailable" = "השמע אינו זמין";
-"Try another search or filter." = "כדאי לנסות חיפוש או מסנן אחר.";
-"Allow “%@” to access your microphone?" = "לאפשר גישה של ״%@״ למיקרופון?";
-"Allow" = "אישור";
-"Don’t Allow" = "סירוב";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "מודל דוברים קטן, שמורד יחד עם מודל הדיבור, מבחין בין קולות ב-Mac הזה.";
 "Download again · %@ MB" = "הורדה מחדש · %@ מ״ב";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.";
-"Runs on this Mac. No connection needed." = "פועל ב-Mac הזה. אין צורך בחיבור.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "בהיסטוריה, יש להחזיק את הכפתור האדום כדי להקליט. שחרור משהה, לחיצה עוצרת.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "אם הסמן לא נמצא בשדה טקסט, Ramble מעתיק את ההכתבה ישר ללוח ההעתקה של Mac זה ומציג תצוגה מקדימה שקטה. אפשר פשוט ללחוץ על שדה כלשהו ואז על ‎⌘V, או למצוא אותה מאוחר יותר בהיסטוריה.";
 "Learning your voice: %@ of %@ seconds." = "לומד את הקול שלך: %@ מתוך %@ שניות.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "בהיסטוריה אפשר לחפש בכל ההכתבות וההקלטות עם %@, ללחוץ על מילה כדי לקפוץ לאותו רגע בניגון, להצמיד את ההכתבות הרצויות, או לגרור קובצי M4A, MP3, WAV, MP4 ו-MOV כדי לתמלל אותם בלי אינטרנט. אם רוצים, אפשר להפעיל בהגדרות חיפוש מקומי ב-Spotlight.";
-"Screen recording, History, and file imports" = "הקלטת מסך, היסטוריה וייבוא קבצים";
-"Search History" = "חיפוש בהיסטוריה";
-"Text and audio stay on this Mac." = "הטקסט והשמע נשארים ב-Mac הזה.";
 "Think out loud in a loud room." = "לחשוב בקול בחדר רועש.";
 "Only me" = "רק אני";
 "Everyone here" = "כל מי שכאן";
 "Appearance" = "מראה";
-"System" = "מערכת";
 "Light" = "בהיר";
 "Dark" = "כהה";
+
+/* OpenRambleApp */
+"Open Ramble" = "פתיחת Ramble";
+"Record the screen…" = "הקלטת המסך…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "הטיוטה חזרה ל-Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "הקובץ עם ההכתבות שלך נפגם. Ramble שחזר את מה שאפשר. הכתבות בלי טקסט ניתן לזהות שוב.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "הקול שלך לא נשמע. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
+"This dictation couldn’t be saved." = "לא ניתן היה לשמור את ההכתבה הזו.";
+"Saved in Ramble." = "נשמר ב-Ramble.";
+"It is no longer in Ramble." = "זה כבר לא נמצא ב-Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "קודם Ramble צריך את מודל הדיבור שלו. הוא נמצא בהגדרות.";
+
+/* MenuContent */
+"Only my voice" = "רק הקול שלי";
+"Mark this moment" = "סימון הרגע הזה";
+"Quit" = "יציאה";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "הקלטה עם השמע של ה-Mac הזה";
+"Search" = "חיפוש";
+"Home" = "בית";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "שומר את המילים בלוח ההעתקה וב-Ramble";
+"Keeps the words in Ramble" = "שומר את המילים ב-Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "מוכן · רק הקול שלך · מחזיקים את %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "להכתבה נדרשת הרשאת ״נגישות״. יש לפתוח את Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "מודל הדיבור עוד לא הורד. יש לפתוח את Ramble.";
+"The speech model needs repair. Open Ramble." = "מודל הדיבור דורש תיקון. יש לפתוח את Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "נשמר ב-Ramble. %@ מדביק אותו.";
+
+/* ListIndex */
+"No recordings yet" = "אין עדיין הקלטות";
+
+/* SettingsShortcuts */
+"Both" = "שניהם";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "כפתור Page Up בשלט מתחיל הכתבה ללא ידיים. לחיצה נוספת מסיימת.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble כותב את מה שאומרים לו. הכול קורה ב-Mac הזה.";
+"Hear you" = "לשמוע אותך";
+"Type for you" = "להקליד בשבילך";
+"Know the words" = "להכיר את המילים";
+
+/* HomePage */
+"Press %@ when you are done. Escape cancels it." = "בסיום לוחצים על %@. Escape מבטל את ההכתבה.";
+"Let go when you are done. Escape cancels it." = "בסיום משחררים. Escape מבטל את ההכתבה.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "המילים שלך מופיעות במקום הסמן, בכל יישום. לחיצה כפולה מאפשרת לדבר ללא ידיים.";
+
+/* WindowSidebar */
+"Clear search" = "ניקוי החיפוש";
+
+/* SettingsPage */
+"Only with your hands free" = "רק בהכתבה ללא ידיים";
+"Sound in a browser keeps playing" = "שמע בדפדפן ממשיך להתנגן";
+"Even if you look at another window" = "גם אם מסתכלים בחלון אחר";
+"Nothing is recorded until you press Record" = "שום דבר לא מוקלט עד שלוחצים על ״הקלטה״";
+"Only on this Mac" = "רק ב-Mac הזה";
+"Never your words" = "אף פעם לא המילים שלך";
+
+/* RecordingTalk */
+"Play from %@" = "ניגון מהנקודה %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "מעבר לרגע %@";
+"Remove this moment" = "הסרת הרגע הזה";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "למחוק את ההכתבות הישנות יותר?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "כל ההכתבות והשמע שלהן יוסרו מה-Mac הזה, כולל המוצמדות. הכתבות חדשות לא יישמרו.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "הכתבות מלפני יותר מ-%@ והשמע שלהן יוסרו מה-Mac הזה. המוצמדות נשארות.";
+"On this Mac" = "ב-Mac הזה";
+"Nothing yet" = "עוד אין כלום";
+"Something is missing" = "משהו חסר";
+"macOS asks about its sound when you record for the first time" = "על השמע של ה-Mac, macOS תשאל בהקלטה הראשונה";
+"Add a device nearby…" = "הוספת מכשיר קרוב…";
+"Show my devices…" = "הצגת המכשירים שלי…";
+"Remove %@" = "הסרת %@";
+"The same dictionary and numbers, without the internet" = "אותו מילון ואותם מספרים, בלי אינטרנט";
+
+/* RecordingParts */
+"Telling the voices apart" = "מבחין בין הקולות";
+"Decided" = "הוחלט";
+"To do" = "לביצוע";
+"Make a summary" = "יצירת סיכום";
+"Nobody spoke at this moment." = "אף אחד לא דיבר ברגע הזה.";
+
+/* DictionaryPage */
+"Find a word" = "חיפוש מילה";
+"Bring in words from a file…" = "ייבוא מילים מקובץ…";
+"Save the words to a file…" = "שמירת המילים בקובץ…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "אפשר ללמד את Ramble שם, או ביטוי קצר במקום טקסט ארוך: אומרים ״האימייל שלי״ והכתובת שלך נכתבת.";
+"Undo" = "ביטול פעולה";
+"Removed “%@”." = "הוסר: ״%@״.";
+"Ramble writes" = "Ramble כותב";
+"Write what you say and what Ramble should write for it." = "כאן כותבים מה אומרים ומה Ramble צריך לכתוב.";
+"What should Ramble write for it?" = "מה Ramble צריך לכתוב?";
+"What do you say for it?" = "איך אומרים את זה?";
+"Ramble will listen for this word and spell it this way." = "Ramble יקשיב למילה הזו ויכתוב אותה בדיוק כך.";
+"This is already in the dictionary." = "זה כבר נמצא במילון.";
+"Ramble writes “%@” for it now. Add changes that." = "כרגע Ramble כותב כאן ״%@״. ״הוספה״ תשנה את זה.";
+"Takes back what you just said" = "מוחק את מה שנאמר זה עתה";
+"Goes on in the next line" = "ממשיך בשורה הבאה";
+"Starts a paragraph" = "מתחיל פסקה חדשה";
+"Starts a point of a list" = "מתחיל סעיף ברשימה";
+"Presses Return, where you allow it" = "לוחץ על Return, היכן שאישרת";
+"Learn the words I fix by hand" = "לימוד המילים שתיקנתי ידנית";
+"Read the field I dictate into, to spell its names right" = "קריאת השדה שבו מופיעה ההכתבה שלי, כדי לאיית נכון את השמות";
+
+/* RambleWindow */
+"Show or hide the list" = "הצגה או הסתרה של הרשימה";
+
+/* SettingsRamble */
+"Like the Mac" = "כמו ה-Mac";
+"Connect your AI apps?" = "לחבר את יישומי ה-AI שלך?";
+"Turn off publishing after every recording" = "כיבוי הפרסום אחרי כל הקלטה";
+"Copy a prompt that fills my dictionary" = "העתקת הנחיה שממלאת את המילון שלי";
+"Every finished recording is published by itself" = "כל הקלטה שהסתיימה מתפרסמת מעצמה";
+"Installed" = "מותקן";
+"How to use it…" = "איך משתמשים…";
+"Remove…" = "הסרה…";
+"Remove the command line tool?" = "להסיר את כלי שורת הפקודה?";
+"Terminals and AI apps that call openramble will not find it anymore." = "טרמינלים ויישומי AI שמפעילים את openramble לא ימצאו אותו יותר.";
+"25 languages" = "25 שפות";
+"Newer speech model" = "מודל דיבור חדש יותר";
+"Remove Hebrew…" = "הסרת העברית…";
+"Ready" = "מוכן";
+"You choose when to install" = "ההחלטה מתי להתקין היא שלך";
+"Never your words. It goes nowhere until you send it" = "אף פעם לא המילים שלך. הדוח נשאר כאן עד שבוחרים לשלוח אותו";
+"Save a report" = "שמירת דוח";
+"Show me" = "הצגה";
+"Credits" = "תודות";
+"Models and libraries…" = "מודלים וספריות…";
+"All licenses…" = "כל הרישיונות…";
+"Source code on GitHub" = "קוד המקור ב-GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "הגופן הוא Onest, ברישיון SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "המסך הזה";
+"my voice" = "עם הקול שלי";
+"no voice" = "בלי הקול שלי";
+"the Mac’s sound" = "עם השמע של ה-Mac";
+"no sound" = "בלי שמע";
+"my camera" = "עם המצלמה שלי";
+"no camera" = "בלי מצלמה";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "עד אז ההכתבות ממתינות ברשימה.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "הקלטה של %@ %@, %@ ו%@.";
+
+/* CoveredPage */
+"Your words are covered" = "המילים שלך מכוסות";
+
+/* ShapeTabs */
+"Ways to read it" = "דרכים לקרוא";
+
+/* SaidWords */
+"Hear it" = "לשמוע";
+"Fix it, and remember…" = "לתקן ולזכור…";
+
+/* WelcomeRules */
+"The microphone" = "המיקרופון";
+"macOS calls it Accessibility" = "ב-macOS זה נקרא ״נגישות״";
+"The speech model is here" = "מודל הדיבור כבר כאן";
+"The speech model. One download, no account." = "מודל הדיבור. הורדה אחת, בלי חשבון.";
+"The speech model, %@" = "מודל הדיבור, %@";
+
+/* RecordPill */
+"What to record" = "מה להקליט";
+"Sound" = "שמע";
+"With this Mac’s sound" = "עם השמע של ה-Mac הזה";
+"The screen…" = "המסך…";
+"From a file…" = "מקובץ…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble מקליט את הקול שלך ואת מה שה-Mac הזה משמיע, למשל את האחרים בשיחה. בפעם הראשונה macOS תבקש אישור.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "הכול נשאר ב-Mac הזה. לפני שמקליטים אחרים צריך לשאול אותם: במקומות רבים החוק דורש זאת.";
+
+/* Setting */
+"Key to hold" = "המקש שמחזיקים";
+"Ramble hears" = "Ramble שומע";
+"My voice" = "הקול שלי";
+"Where the words show" = "איפה המילים מופיעות";
+"Finish when I stop talking" = "סיום כשהדיבור שלי נפסק";
+"Pause music while I talk" = "השהיית מוזיקה בזמן הדיבור";
+"Write in the app I started in" = "כתיבה ביישום שבו התחלתי";
+"Space after each dictation" = "רווח אחרי כל הכתבה";
+"Sound when words did not land" = "צליל כשהמילים לא הגיעו למקומן";
+"“Send it” presses Return" = "“Send it” לוחץ על Return";
+"Offer to record when a call starts" = "הצעה להקליט כששיחה מתחילה";
+"Voices Ramble knows" = "קולות ש-Ramble מכיר";
+"Record the screen" = "הקלטת המסך";
+"Paste the last dictation" = "הדבקת ההכתבה האחרונה";
+"Edit selected text by voice" = "עריכת טקסט נבחר בקול";
+"Keep my dictations" = "שמירת ההכתבות שלי";
+"Cover the text in this window" = "כיסוי הטקסט בחלון הזה";
+"Find my words in Spotlight" = "מציאת המילים שלי ב-Spotlight";
+"Everything I have said" = "כל מה שאמרתי";
+"Microphone, typing and Mac sound" = "מיקרופון, הקלדה ושמע ה-Mac";
+"My devices" = "המכשירים שלי";
+"Language" = "שפה";
+"Start at login" = "הפעלה בכניסה למערכת";
+"Work with AI apps" = "עבודה עם יישומי AI";
+"Look for updates" = "חיפוש עדכונים";
+"Version" = "גרסה";
+"Keep a problem log on this Mac" = "שמירת יומן תקלות ב-Mac הזה";
+"Something is wrong" = "משהו לא בסדר";
+"Made with" = "נוצר בעזרת";
+
+/* VoicePage */
+"Read it again" = "לקרוא שוב";
+
+/* SettingsRecordings */
+"None yet" = "עדיין אין";
+"Forget %@" = "לשכוח את %@";
+"Name a person in a recording, and Ramble can remember their voice" = "נותנים שם לדובר בהקלטה, ו-Ramble יוכל לזכור את הקול";
+"Kept only on this Mac" = "נשמר רק ב-Mac הזה";
+"The voice of %@ was not deleted. Try again." = "הקול של %@ לא נמחק. אפשר לנסות שוב.";
+
+/* SettingsRules */
+"In terminals and other apps" = "בטרמינלים וביישומים אחרים";
+"In terminals" = "בטרמינלים";
+"In terminals and %@" = "בטרמינלים וב-%@";
+"In terminals, %@ and %@" = "בטרמינלים, ב-%@ וב-%@";
+"%@, and only the last %@" = "%@, ורק %@ האחרונות";
+
+/* SaidRules */
+"%lld people" = "דוברים: %lld";
+"As said" = "כמו שנאמר";
+"Shorter" = "קצר יותר";
+"Moments, %lld" = "רגעים, %lld";
+"The sound could not be played." = "לא ניתן היה לנגן את השמע.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "מספיק לומר משהו, והקנה הראשון שלך יצמח כאן.";
+
+/* SentenceView */
+"Hold %@ and speak." = "מחזיקים את %@ ומדברים.";
+"%@ hears %@." = "%@ שומע %@.";
+"only you" = "רק אותך";
+"everyone" = "את כולם";
+"Teach it my voice…" = "ללמד את Ramble את הקול שלי…";
+"This Mac cannot tell voices apart." = "ה-Mac הזה לא יכול להבחין בין קולות.";
+
+/* RecordedPage */
+"Share" = "שיתוף";
+"Tell the voices apart" = "הבחנה בין הקולות";
+"A page with words and sound" = "דף עם מילים ושמע";
+"Film" = "סרטון";
+"For an AI app" = "ליישום AI";
+
+/* SettingsDictation */
+"Forget my voice" = "לשכוח את הקול שלי";
+"Ramble hears everyone again until you teach it your voice." = "Ramble ישמע שוב את כולם, עד שילמד מחדש את הקול שלך.";
+"Ramble knows it" = "Ramble מכיר אותו";
+"Teach again…" = "לימוד מחדש…";
+"Forget my voice…" = "לשכוח את הקול שלי…";
+"Getting what tells voices apart" = "מוריד את המודל שמבחין בין קולות";
+"Telling voices apart needs one more small download" = "כדי להבחין בין קולות נדרשת עוד הורדה קטנה אחת";
+"The download for telling voices apart failed" = "הורדת המודל שמבחין בין קולות נכשלה";
+"They stay hidden while Ramble hears only you." = "הן מוסתרות כל עוד Ramble שומע רק אותך.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble מכיר את הקול שלך. בחדר רועש הוא שומע עכשיו רק אותך.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "קוראים את זה בקול, כמו בדיבור רגיל. זה לוקח בערך 15 שניות, פעם אחת בלבד.";
+
+/* HomeRules */
+"%@ saved over typing" = "חסכת %@ של הקלדה";
+"%@ in a row" = "%@ ברצף";
+
+/* ChosenPage */
+"%lld chosen" = "נבחרו: %lld";
+
+/* WindowList */
+"Everything you have said" = "כל מה שאמרת";
+"Settings and dictionary" = "הגדרות ומילון";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ והשמע של ה-Mac הזה";
+"This Mac’s sound" = "השמע של ה-Mac הזה";
+"The screen, without sound" = "המסך, בלי שמע";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "ב-macOS 15 מתרגמים בחלון של Ramble.";
+
+/* PersonalModelRow */
+"Your voice" = "הקול שלך";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "הגרסה הזאת של מודל הדיבור למדה מההכתבות שלך. כשהיא כבויה, Ramble משתמש במודל הרגיל.";
+"It was made for an older speech model, so Ramble uses the standard one." = "היא נוצרה עבור מודל דיבור ישן יותר, ולכן Ramble משתמש במודל הרגיל.";
+"This version is damaged, so Ramble uses the standard one." = "הגרסה הזאת פגומה, ולכן Ramble משתמש במודל הרגיל.";
+"That is how it works. Now click into any app and hold %@." = "ככה זה עובד. עכשיו לוחצים בתוך כל יישום שרוצים ומחזיקים את %@.";
+"Cover the text" = "כיסוי הטקסט";
+"Deleted." = "נמחק.";
+"Deleted %lld items." = "נמחקו: %lld.";
+"Your correction was kept." = "התיקון שלך נשמר.";

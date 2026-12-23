@@ -36,10 +36,7 @@ final class InterfaceDirectionTests: XCTestCase {
         XCTAssertEqual(arguments["NSForceRightToLeftWritingDirection"] as? String, "NO")
     }
 
-    func testTheFrameKeepsItsDirectionWhileTheContentFollowsTheLanguage() {
-        // English at launch, Hebrew chosen while running: the frame stays.
-        XCTAssertEqual(InterfaceDirection.ofFrames(appKit: .leftToRight), .leftToRight)
-        XCTAssertEqual(InterfaceDirection.ofFrames(appKit: .rightToLeft), .rightToLeft)
+    func testTheContentFollowsTheLanguage() {
         XCTAssertEqual(InterfaceDirection.ofContent(in: .hebrew), .rightToLeft)
         XCTAssertEqual(InterfaceDirection.ofContent(in: .english), .leftToRight)
     }

@@ -42,9 +42,21 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     /// simply part of the tail.
     private var unshownCount = 0
     private var unshownPeak: Float = 0
+    /// When to offer the last seconds to be read, and what counts as speech
+    /// there: a whisper too. The pieces keep the fixed limit of `segmenter`,
+    /// so a take is cut in the same places whether anybody reads it or not.
+    private var looks: LiveLooks?
+    private var voice: QuietVoice
+    /// How much of the take a look hears. What is shown already stays as it
+    /// is, so only the end matters, and a look costs the same in a long take.
+    static let lookReach = 10 * 16_000
 
-    init(segmenter: SpeechSegmenter = SpeechSegmenter()) {
+    init(segmenter: SpeechSegmenter = SpeechSegmenter(), looks: LiveLooks.Parameters? = nil) {
         self.segmenter = segmenter
+        self.looks = looks.map { LiveLooks(parameters: $0) }
+        voice = QuietVoice(
+            ordinary: segmenter.parameters.speechPeak, faintest: segmenter.parameters.speechPeak / 10
+        )
     }
 
     /// Where completed segments go. Absent means "do not segment at all", which
@@ -81,7 +93,10 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         let count = unshownCount
         unshownCount = 0
         unshownPeak = 0
-        switch segmenter.observeEvent(peak: peak, count: count) {
+        let paused = segmenter.isSpeculativeActive
+        let event = segmenter.observeEvent(peak: peak, count: count)
+        offerLook(peak: peak, count: count, unless: event, paused: paused)
+        switch event {
         case .none:
             return
         case let .startSpeculative(endOffset):
@@ -105,6 +120,26 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             let (sink, liveSink) = lock.withLock { (self.sink, self.liveSink) }
             sink?(segment)
             liveSink?(.commit(segment))
+        }
+    }
+
+    /// Offers the last seconds of unbroken speech to be read. A pause and a
+    /// piece are read from what the take recognizes for itself.
+    ///
+    /// Nothing is offered while the answer of a pause stands. The take may end
+    /// with that answer, and the engine is then asked how single words of it
+    /// sounded: after a look it would answer about other sound.
+    private func offerLook(peak: Float, count: Int, unless event: SpeechSegmenter.Event, paused: Bool) {
+        guard looks != nil else { return }
+        let limit = voice.limit(hearing: peak, for: Double(count) / 16_000)
+        switch event {
+        case .startSpeculative, .commit:
+            looks?.spent()
+        case .none, .cancelSpeculative:
+            let isTime = looks?.hear(speech: peak >= limit, count: count, waiting: pending.count, allowed: !paused)
+            guard isTime == true, let liveSink = lock.withLock({ self.liveSink }) else { return }
+            let start = max(0, pending.count - Self.lookReach)
+            liveSink(.look(samples: Array(pending[start...]), baseOffset: consumed + start))
         }
     }
 

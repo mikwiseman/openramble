@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -37,6 +39,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /** However a recording ends, its words reach the person: in the field they were for, or in the app. */
 class WordsArriveTest {
@@ -46,7 +49,8 @@ class WordsArriveTest {
     private class Microphone : AudioRecorder() {
         private var file: File? = null
         override var isRecording = false
-        override val durationSeconds = 2.0
+        @Volatile
+        override var durationSeconds = 2.0
         override var brokenOff: CaptureEnd? = null
 
         override fun start(destination: File, append: Boolean, onFrame: ((FloatArray) -> Unit)?) {
@@ -368,6 +372,44 @@ class WordsArriveTest {
                 assertEquals(listOf(joined), app().texts())
             }
         }
+    }
+
+    // ---- What a recording costs ----------------------------------------------------
+
+    @Test
+    fun aSoundChangesOnlyWhatShowsIt() {
+        val app = app()
+        onMain { app.startRecording() }
+        val pages = AtomicInteger()
+        val meters = AtomicInteger()
+        val watching = scope.launch {
+            launch { app.ui.drop(1).collect { pages.incrementAndGet() } }
+            launch { app.sound.drop(1).collect { meters.incrementAndGet() } }
+        }
+        val end = System.nanoTime() + 10_000_000_000
+        while (meters.get() < 10 && System.nanoTime() < end) {
+            microphone.durationSeconds += 0.05
+            Thread.sleep(10)
+        }
+        onMain { watching.cancel() }
+        assertTrue("the time goes on", meters.get() >= 10)
+        assertEquals("and no page is composed for it", 0, pages.get())
+    }
+
+    @Test
+    fun aRecordingNobodySeesIsLookedAtFourTimesASecond() {
+        val app = app()
+        val asked = AtomicInteger()
+        onMain { app.startRecording(); app.isOnScreen = false }
+        val watching = scope.launch { app.sound.drop(1).collect { asked.incrementAndGet() } }
+        val start = System.nanoTime()
+        while (asked.get() < 5 && System.nanoTime() - start < 10_000_000_000) {
+            microphone.durationSeconds += 0.05
+            Thread.sleep(5)
+        }
+        val passed = (System.nanoTime() - start) / 1_000_000
+        onMain { watching.cancel() }
+        assertTrue("$passed ms", passed >= 900)
     }
 
     // ---- What Android and the person do meanwhile ----------------------------------

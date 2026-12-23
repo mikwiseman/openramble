@@ -1,0 +1,4 @@
+# What Android compiles when it installs the app, so that the first days are as fast as the later ones.
+# All of the app's own code, which is small beside Compose, and Compose brings its own list.
+HSPLcom/waiwai/openramble/**;->**(**)**
+Lcom/waiwai/openramble/**;

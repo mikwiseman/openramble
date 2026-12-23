@@ -25,7 +25,15 @@ extension Take {
         } else {
             .dateTime.year().month(.abbreviated).day().hour().minute()
         }
-        return recordedAt.formatted(format.locale(locale).startingALine)
+        // Beside a weekday the system writes "01:05" where its short time, the
+        // list's, says "1:05". One dictation has one time: the list's.
+        var moment = recordedAt.formatted(format.locale(locale).startingALine.attributedStyle)
+        let time = recordedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale).attributedStyle)
+        if let there = moment.runs.first(where: { $0.dateField == .hour })?.range,
+           let here = time.runs.first(where: { $0.dateField == .hour })?.range {
+            moment.characters.replaceSubrange(there, with: time.characters[here])
+        }
+        return String(moment.characters)
     }
 
     var wordCount: Int {
@@ -123,7 +131,8 @@ enum WordsSize: Equatable {
     case small
 
     static func `for`(_ text: String) -> WordsSize {
-        switch text.count {
+        // Counted only as far as it matters: an hour has 60,000 characters.
+        switch text.prefix(601).count {
         case ...140: .large
         case ...600: .medium
         default: .small

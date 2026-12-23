@@ -20,6 +20,7 @@ struct DevicesContent: View {
     let tell: (DeviceEvent) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -88,25 +89,30 @@ struct DevicesContent: View {
     }
 
     private func row(_ device: DevicesView.Device) -> some View {
-        HStack(spacing: 12) {
-            Image(["iphone", "ipad", "android"].contains(device.kind) ? "il-phone" : "il-device")
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: device.name)
-                    .typeset(Bauspiel.Typography.label)
+        // The button goes under the name at the largest text.
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        return row {
+            HStack(spacing: 12) {
+                Image(["iphone", "ipad", "android"].contains(device.kind) ? "il-phone" : "il-device")
                     .foregroundStyle(Bauspiel.Palette.ink)
-                if let date = device.lastSynced {
-                    // Every minute, so that "a minute ago" stays true.
-                    TimelineView(.everyMinute) { _ in
-                        Text("Last synced: \(Self.moment(date))")
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: device.name)
+                        .typeset(Bauspiel.Typography.label)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                    if let date = device.lastSynced {
+                        // Every minute, so that "a minute ago" stays true.
+                        TimelineView(.everyMinute) { _ in
+                            Text("Last synced: \(Self.moment(date))")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if view.adding {
                 Button("Connect") { tell(.add(id: device.id)) }
                     .buttonStyle(.ink)

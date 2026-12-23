@@ -85,7 +85,17 @@ export function words(page) {
   const say = (id, values) => fill(text(id), values, isolate);
   const label = (id, values) => fill(labelCase(text(id)), values, isolate);
 
-  const number = (value, options) => new Intl.NumberFormat(locale, options).format(value);
+  // To make a format takes far longer than to write a thousand times with it,
+  // so each is made once. This page lives all day: a computer that moves to
+  // another time zone gets new ones.
+  const formats = new Map();
+  const format = (Kind, options, tag = locale) => {
+    const key = `${Kind.name} ${tag} ${JSON.stringify(options)} ${new Date().getTimezoneOffset()}`;
+    if (!formats.has(key)) formats.set(key, new Kind(tag, options));
+    return formats.get(key);
+  };
+
+  const number = (value, options) => format(Intl.NumberFormat, options).format(value);
   const megabytes = (bytes) => Math.round(bytes / 1e6);
   const gigabytes = (bytes) => bytes / 1e9;
   const inGigabytes = (bytes) => bytes >= 1e9;
@@ -107,13 +117,14 @@ export function words(page) {
       : number(Math.round(value), { style: "unit", unit: "minute" });
   };
 
-  const known = (format) => format.supportedLocalesOf([locale]).length > 0;
+  const knows = (Kind) => Kind.supportedLocalesOf([locale]).length > 0;
+  const hasDates = knows(Intl.DateTimeFormat);
   const capital = (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   // Numbers where the browser has no dates for the language, as in `when`.
-  const inNumbers = (date) => new Intl.DateTimeFormat("sv").format(date);
+  const inNumbers = (date) => format(Intl.DateTimeFormat, undefined, "sv").format(date);
   /** "Today" and, with -1, "Yesterday". */
   const near = (days) => {
-    if (known(Intl.RelativeTimeFormat)) return capital(new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day"));
+    if (knows(Intl.RelativeTimeFormat)) return capital(format(Intl.RelativeTimeFormat, { numeric: "auto" }).format(days, "day"));
     const date = new Date();
     date.setDate(date.getDate() + days);
     return inNumbers(date);
@@ -150,9 +161,20 @@ export function words(page) {
 
     /** A day: "Dec 3", or with `length` "long", "Thursday, December 3". */
     day: (date, length) => {
-      if (!known(Intl.DateTimeFormat)) return inNumbers(date);
+      if (!hasDates) return inNumbers(date);
       const parts = length === "long" ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" };
-      return capital(new Intl.DateTimeFormat(locale, parts).format(date));
+      return capital(format(Intl.DateTimeFormat, parts).format(date));
+    },
+
+    /** From the month of one day to that of another: "Jan – Dec 2026", or one alone, "December 2026". */
+    months: (from, to) => {
+      const [first, last] = [from, to].map((date) => inNumbers(date).slice(0, 7));
+      if (!hasDates) return first === last ? last : `${first} – ${last}`;
+      const parts = { year: "numeric", month: first === last ? "long" : "short" };
+      const written = format(Intl.DateTimeFormat, parts).formatRange(from, to);
+      // "янв. 2026 г. – дек. 2026 г.": a year that both share is said once.
+      const year = to.getFullYear();
+      return capital(written.replace(new RegExp(`^(\\p{L}+\\.?)[\\s\\p{Z}]${year}[^–—]*?([\\s\\p{Z}]*[–—].*${year})`, "u"), "$1$2"));
     },
 
     /** Over a day in History: "Today", "Yesterday", "Thursday, December 3", and last year "December 3, 2025". */
@@ -161,14 +183,13 @@ export function words(page) {
       for (const ago of [0, 1]) {
         if (date.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago).toDateString()) return near(-ago);
       }
-      if (!known(Intl.DateTimeFormat)) return inNumbers(date);
+      if (!hasDates) return inNumbers(date);
       const parts = date.getFullYear() === now.getFullYear() ? { weekday: "long" } : { year: "numeric" };
-      return capital(new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", ...parts }).format(date));
+      return capital(format(Intl.DateTimeFormat, { day: "numeric", month: "long", ...parts }).format(date));
     },
 
     /** "5:30 PM". */
-    time: (seconds) =>
-      new Intl.DateTimeFormat(known(Intl.DateTimeFormat) ? locale : "sv", { timeStyle: "short" }).format(new Date(seconds * 1000)),
+    time: (seconds) => format(Intl.DateTimeFormat, { timeStyle: "short" }, hasDates ? locale : "sv").format(new Date(seconds * 1000)),
 
     /**
      * A date and a time, from seconds since 1970. Where the browser has no
@@ -177,9 +198,7 @@ export function words(page) {
      */
     when: (seconds) => {
       const date = new Date(seconds * 1000);
-      if (known(Intl.DateTimeFormat)) {
-        return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
-      }
+      if (hasDates) return format(Intl.DateTimeFormat, { dateStyle: "medium", timeStyle: "short" }).format(date);
       const two = (part) => String(part).padStart(2, "0");
       return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
     },

@@ -36,13 +36,16 @@ import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.AppContainer
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.FirstRun
 import com.waiwai.openramble.model.FirstRunStep
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Notice
+import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.NoticeCapsule
+import com.waiwai.openramble.ui.components.OnShortcut
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.components.rememberGlassAccessibility
@@ -65,6 +68,16 @@ sealed interface Screen {
     data class VoiceLockTeaching(val returnToSettings: Boolean) : Screen
     data object WalkMode : Screen
     data object Stats : Screen
+}
+
+/**
+ * The page to be on once a recording has begun. The tile, the widget and a key begin one from any page, and
+ * a person has to see that the microphone is open. The voice keyboard shows its own recording.
+ */
+internal fun Screen.onceRecording(ui: DictationUiState): Screen = when {
+    !ui.isRecording || ui.fromKeyboard -> this
+    this == Screen.WalkMode || this == Screen.Walkthrough -> this
+    else -> Screen.Home
 }
 
 /**
@@ -138,6 +151,7 @@ fun RootScreen(
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
+    var asksForSearch by remember { mutableStateOf(false) }
     val modelMegabytes = DownloadPace.megabytes(activeManifest.totalBytes + container.modelSetup.speakerByteCount)
 
     val modelReady = modelPhase is ModelPhase.Ready
@@ -174,6 +188,34 @@ fun RootScreen(
                 }
                 onConsumeRoute()
             }
+        }
+    }
+
+    LaunchedEffect(ui.isRecording) {
+        if (!ui.isRecording || ui.fromKeyboard) return@LaunchedEffect
+        // Of the first run and its replay only the last page shows a recording.
+        if (firstRun || screen == Screen.Walkthrough) requestedFirstRunStep = FirstRunStep.TRY_IT
+        screen = screen.onceRecording(ui)
+        // The sheet lies over the record button. One whose words are kept nowhere else stays.
+        if (ui.pendingVoiceNoteTakeId?.let(container.takeStore::isTemporary) == false) container.dictation.dismissVoiceNoteSheet()
+    }
+
+    // From every page, as on a computer: Ctrl+N begins a recording and never ends one, Ctrl+F searches History.
+    OnShortcut { asked ->
+        when {
+            firstRun || !modelReady || screen == Screen.Walkthrough -> false
+            asked == Shortcut.RECORD -> {
+                val now = container.dictation.ui.value
+                if (now.paused) container.dictation.resumeRecording() else if (!now.isRecording) onRequestRecordToggle()
+                screen = screen.onceRecording(now)
+                true
+            }
+            asked == Shortcut.SEARCH && takes.isNotEmpty() && !ui.isRecording -> {
+                screen = Screen.Home
+                asksForSearch = true
+                true
+            }
+            else -> false
         }
     }
 
@@ -246,6 +288,8 @@ fun RootScreen(
                         Screen.Walkthrough -> OnboardingScreen(
                             container = container,
                             isReplay = true,
+                            requestedStep = requestedFirstRunStep,
+                            onConsumeRequestedStep = { requestedFirstRunStep = null },
                             onRequestRecordToggle = onRequestRecordToggle,
                             onOpenAppSettings = onOpenAppSettings,
                             onFinish = { screen = Screen.Settings },
@@ -266,6 +310,8 @@ fun RootScreen(
                             },
                             totalWords = container.numbers.collectAsState().value.totalWords,
                             onOpenStats = { screen = Screen.Stats },
+                            asksForSearch = asksForSearch,
+                            onSearchOpened = { asksForSearch = false },
                         )
                         is Screen.TakeDetail -> TakeScreen(
                             takeId = current.takeId,

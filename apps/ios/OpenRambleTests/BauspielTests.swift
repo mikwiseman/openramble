@@ -1,3 +1,4 @@
+import DictationCore
 import UIKit
 import XCTest
 @testable import OpenRamble
@@ -45,6 +46,27 @@ final class TakeFactsTests: XCTestCase {
         XCTAssert(moment(daysAgo: 7).hasPrefix("Dec 15"), moment(daysAgo: 7))
         XCTAssertFalse(moment(daysAgo: 7).contains("2026"), moment(daysAgo: 7))
         XCTAssert(moment(daysAgo: 365).contains("2025"), moment(daysAgo: 365))
+    }
+
+    /// The list said "1:05" and the page "01:05" in most languages.
+    func testTheListAndThePageSayTheSameTime() throws {
+        let day = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 1, minute: 5)))
+        for language in Bundle.main.localizations where language != "Base" {
+            let locale = Locale(identifier: language)
+            let time = day.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+            for later in [0.0, 30, 400] {
+                let page = Take(recordedAt: day, duration: 6).moment(now: day.addingTimeInterval(later * 86_400), locale: locale)
+                XCTAssert(page.contains(time) && !page.contains("0" + time), "\(language): \(page), not \(time)")
+            }
+        }
+    }
+
+    /// Our sentence and the system's said the same thing one after the other.
+    @MainActor func testAFileThatDoesNotOpenIsExplainedOnce() {
+        let system = CocoaError(.fileReadNoPermission)
+        XCTAssertEqual(Dictation.couldNotOpen(system), system.localizedDescription)
+        let silent = Dictation.couldNotOpen(ASREngineError.unsupportedAudioFormat("emptyFile"))
+        XCTAssert(silent.hasSuffix("This file has no sound in it.") && silent != "This file has no sound in it.", silent)
     }
 
     func testTheTimeComesFirstThenTheLength() {

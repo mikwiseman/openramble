@@ -234,7 +234,7 @@ final class LocalizationTests: XCTestCase {
     /// `String(localized: "…")`.
     static func visibleLiterals(in source: String) -> [String] {
         let calls = "Text|Button|Label|Toggle|Picker|TextField|Section|Menu|LabeledContent|LocalizedStringKey|LocalizedStringResource|IntentDescription|header|note|row|modePill|filterChip|navigationTitle|confirmationDialog|alert|accessibilityLabel|accessibilityHint|accessibilityValue"
-        let names = #"localized:|label:|shortTitle:|LocalizedStringResource\s*=|LocalizedStringKey\s*="#
+        let names = #"localized:|(?<!DispatchQueue\()label:|shortTitle:|LocalizedStringResource\s*=|LocalizedStringKey\s*="#
         let shows = #"\b(?:(?:"# + calls + #")\s*\(|"# + names + #")\s*"#
         let regex = try! NSRegularExpression(pattern: shows)
         let whole = source as NSString
@@ -299,6 +299,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(Self.visibleLiterals(in: #"Text(verbatim: "Name")"#), [])
         XCTAssertEqual(Self.visibleLiterals(in: #"// Text("Name")"#), [])
         XCTAssertEqual(Self.visibleLiterals(in: #"block(label: "Days in a row", size: 2)"#), ["Days in a row"])
+        XCTAssertEqual(Self.visibleLiterals(in: #"DispatchQueue(label: "app.queue")"#), [])
         XCTAssertEqual(Self.withoutArguments("%1$lld of %2$@ · 5%%"), "% of % · 5%")
     }
 

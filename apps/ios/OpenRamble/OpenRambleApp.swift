@@ -24,6 +24,7 @@ struct OpenRambleApp: App {
                     .environment(app.dictation.store)
                     .environment(app.words)
                     .environment(app.devices)
+                    .environment(app.keys)
                 if scenePhase != .active || isSceneCaptured {
                     ZStack {
                         Bauspiel.Palette.page.ignoresSafeArea()
@@ -89,6 +90,7 @@ struct OpenRambleApp: App {
                     app.dictation.pendingSpotlightTakeID = id
                 }
         }
+        .commands { KeyCommands(keys: app.keys, dictation: app.dictation) }
     }
 }
 
@@ -104,6 +106,8 @@ final class AppModel {
     let words: WordBook
     /// The person's other devices, with the same dictionary and numbers.
     let devices: Devices
+    /// What the keys of an attached keyboard ask of Home.
+    let keys = HomeKeys()
     @ObservationIgnored private let deviceBook: DeviceBook
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
@@ -258,7 +262,10 @@ final class AppModel {
     static func follow(_ phase: ModelSetup.Phase, dictation: Dictation) async throws {
         switch phase {
         case let .ready(directory):
-            guard await dictation.modelBecameReady(at: directory) else { throw Writer.Failure.notReady }
+            guard await dictation.openModel(at: directory) else { throw Writer.Failure.notReady }
+            // Not waited for: an hour-long file is minutes of writing, and the
+            // page says there is no model until this returns.
+            Task { await dictation.writeUnfinished() }
         case .absent, .removing:
             if dictation.isModelOpen { await dictation.modelWasRemoved() }
         default:

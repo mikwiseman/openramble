@@ -10,7 +10,7 @@ final class PermissionStatusTests: XCTestCase {
     func testScenario001() {
         let status = microphone(granted: false)
 
-        XCTAssertEqual(status.actionTitle, "Grant")
+        XCTAssertEqual(status.actionTitle, "Allow")
         XCTAssertEqual(status.accessibilityValue, "Permission not granted")
     }
 
@@ -44,18 +44,10 @@ final class PermissionStatusTests: XCTestCase {
         )
 
         XCTAssertEqual(microphone.actionTitle, accessibility.actionTitle)
-        XCTAssertEqual(microphone.actionAccessibilityLabel, "Grant access: Microphone")
-        XCTAssertEqual(accessibility.actionAccessibilityLabel, "Grant access: Accessibility")
+        XCTAssertEqual(microphone.actionAccessibilityLabel, "Allow: Microphone")
+        XCTAssertEqual(accessibility.actionAccessibilityLabel, "Allow: Accessibility")
         XCTAssertNotEqual(microphone.actionAccessibilityLabel, accessibility.actionAccessibilityLabel)
     }
-
-    func testScenario005() {
-        XCTAssertEqual(
-            microphone(granted: false).accessibilityLabel,
-            "Microphone. To hear your speech."
-        )
-    }
-
 
     /// Waiting keeps sending the person to System Settings; it never asks
     /// for a relaunch.

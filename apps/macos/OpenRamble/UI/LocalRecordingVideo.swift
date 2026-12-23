@@ -6,6 +6,9 @@ import SwiftUI
 /// action mean two different things and exposes no useful extra capability.
 struct LocalRecordingVideo: NSViewRepresentable {
     let player: AVPlayer
+    /// Where the film stands. A recording that a search found opens at its
+    /// words and not at its start.
+    let place: @MainActor () -> TimeInterval
 
     func makeNSView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()
@@ -15,7 +18,7 @@ struct LocalRecordingVideo: NSViewRepresentable {
 
     func updateNSView(_ view: PlayerLayerView, context: Context) {
         view.player = player
-        view.primeFirstFrame()
+        view.primeFirstFrame(at: place)
     }
 }
 
@@ -45,14 +48,16 @@ final class PlayerLayerView: NSView {
     /// AVPlayerLayer stays black until it receives a decoded sample. The
     /// player is often loaded just before SwiftUI attaches this view, so the
     /// controller's initial seek can happen too early. Repeat that harmless
-    /// zero-time seek after the layer has a real output attached.
-    func primeFirstFrame() {
+    /// seek to the same place after the layer has a real output attached. A
+    /// film that plays already has its picture.
+    func primeFirstFrame(at place: @escaping @MainActor () -> TimeInterval) {
         guard !didPrimeFirstFrame, let player else { return }
         didPrimeFirstFrame = true
         DispatchQueue.main.async {
             Task { @MainActor in
-                player.pause()
-                _ = await player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+                guard player.rate == 0 else { return }
+                let time = CMTime(seconds: place(), preferredTimescale: 600)
+                _ = await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
             }
         }
     }
@@ -69,27 +74,5 @@ final class PlayerLayerView: NSView {
     override func layout() {
         super.layout()
         layer?.frame = bounds
-    }
-}
-
-struct LocalRecordingVideoPlaceholder: View {
-    let title: String
-    let detail: String
-
-    var body: some View {
-        VStack(spacing: (3 * Bauspiel.grid)) {
-            ToolIcon(symbol: "video.slash", size: 24)
-                .foregroundStyle(Bauspiel.Palette.grey)
-            Text(title)
-                .font(.headline)
-            Text(detail)
-                .font(.callout)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, minHeight: 180)
-        .padding((6 * Bauspiel.grid))
-        .contentSurface(RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 }

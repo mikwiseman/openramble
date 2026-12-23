@@ -59,7 +59,7 @@ final class ScreenRecordingHUD {
 /// The glass capsule of a screen recording: the voice sign, what it is doing,
 /// the clock, and its transport. Stop is the stop block, on its rim.
 struct ScreenRecordingHUDView: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

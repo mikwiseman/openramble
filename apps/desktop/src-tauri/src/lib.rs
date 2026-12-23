@@ -8,6 +8,7 @@ pub mod adapters;
 pub mod commands;
 pub mod devices;
 pub mod dictation;
+pub mod engine_use;
 pub mod l10n;
 pub mod meetings;
 pub mod on_disk;
@@ -19,21 +20,24 @@ pub mod session;
 pub mod stream;
 pub mod take;
 pub mod tray;
+pub mod turns;
 pub mod unfinished;
 pub mod voice_lock;
 
 use adapters::block_window;
 use adapters::hotkey::{HotkeyStore, HotkeyTracker};
 use dictation::Dictation;
+use meetings::format::MeetingEndReason;
 use ramble_core::hotkey::Action;
 use runner::Runner;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use take::TakeBlock;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
+use turns::{Line, Turns};
 
 /// Listen for the dictation key and run a take for each gesture.
 ///
@@ -49,6 +53,7 @@ fn spawn_hotkey_listener(
         let mut finished_at = origin;
         let mut bound = hotkey_store.current();
         let mut tracker = HotkeyTracker::new(bound);
+        let window = app.clone();
         let key_event = move |key, pressed, at: Instant| {
             let wanted = hotkey_store.current();
             if wanted != bound {
@@ -67,12 +72,26 @@ fn spawn_hotkey_listener(
                 tracker.key_up(key, elapsed)
             };
 
+            #[cfg(windows)]
+            if bound == adapters::hotkey::Hotkey::RightAlt
+                && matches!(
+                    action,
+                    Action::Press | Action::DoubleTap | Action::StopHandsFree
+                )
+            {
+                adapters::windows_paste::keep_menu_closed();
+            }
+
             match action {
                 Action::Press | Action::DoubleTap => {
                     // A press queued during recognition cannot authorize a paste
                     // into the *current* window, including a retry of newly waiting words.
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
-                    runner.key_down(action == Action::DoubleTap, target);
+                    let hands_free = action == Action::DoubleTap;
+                    runner.key_down(hands_free, target, at);
+                    if hands_free && runner.needs_model() {
+                        say_no_model(&window);
+                    }
                 }
                 // `after` is what is left of the moment in which a second
                 // press makes a tap hands-free. After a hold it is zero.
@@ -80,6 +99,10 @@ fn spawn_hotkey_listener(
                     let began = Instant::now();
                     runner.key_up(after);
                     finished_at = runner.finished_since(began);
+                    // A tap says nothing, so it is not answered either.
+                    if after.is_zero() && runner.needs_model() {
+                        say_no_model(&window);
+                    }
                 }
                 Action::StopHandsFree => {
                     let target = (at >= finished_at).then(adapters::inject::target).flatten();
@@ -138,12 +161,11 @@ pub fn run() {
         words.clone(),
     ));
     let hotkey_store = Arc::new(HotkeyStore::open(&root));
+    let turns = Turns::default();
 
     let for_setup = Arc::clone(&dictation);
-    let for_exit = Arc::clone(&dictation);
     let hotkey_for_setup = Arc::clone(&hotkey_store);
     let meetings_for_setup = Arc::clone(&meetings);
-    let meetings_for_exit = Arc::clone(&meetings);
     let settings_requested = Arc::new(AtomicBool::new(false));
     let settings_on_setup = Arc::clone(&settings_requested);
 
@@ -190,13 +212,24 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_opener::init())
+        // F5, Ctrl+R and "Reload" in the menu of the right button belong to the
+        // web view, and it asks here before it loads anything.
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("reload")
+                .on_navigation(|webview, _| {
+                    let recorder = webview.try_state::<commands::LibraryRecorder>();
+                    recorder.is_none_or(|recorder| recorder.lets_the_page_reload())
+                })
+                .build(),
+        )
         .manage(Arc::clone(&dictation))
         .manage(Arc::clone(&meetings))
         .manage(Arc::clone(&hotkey_store))
         .manage(words)
         .manage(commands::LibraryRecorder::default())
         .manage(commands::KeyWatch::default())
-        .invoke_handler(tauri::generate_handler![
+        .manage(turns.clone())
+        .invoke_handler(turns.in_place(tauri::generate_handler![
             commands::l10n,
             commands::library_record,
             commands::retry_dictation,
@@ -238,8 +271,10 @@ pub fn run() {
             commands::get_meeting_transcript,
             commands::transcribe_meeting,
             commands::make_recording_page,
+            commands::save_picture,
             commands::delete_meeting,
             commands::play_recording,
+            commands::voice_of,
             commands::play_dictation,
             commands::fix_word,
             commands::is_ordinary_word,
@@ -267,14 +302,26 @@ pub fn run() {
             commands::add_moment_flag,
             commands::get_moment_flags,
             commands::shape_ramble,
-        ])
+        ]))
         .setup(move |app| {
             // Here, because a second copy has left by now.
             for_setup.settle();
+            // Asked before the key is watched: nothing of this run is there.
+            let left_behind = for_setup.left_behind();
+            // First in the line, so every look at History comes after it.
+            let (app_handle, dictation) = (app.handle().clone(), Arc::clone(&for_setup));
+            turns.take(Line::Files, move || {
+                dictation.settle_history();
+                commands::go_on_with_dictations(&app_handle, &dictation, left_behind);
+            });
+            let (line, writer) = (turns.clone(), Arc::clone(&for_setup));
+            for_setup.write_with(move |landed| {
+                let writer = Arc::clone(&writer);
+                line.take(Line::Files, move || writer.write_landed(landed));
+            });
             let (status_line, copy_last_line, meeting_line, open_line, leave) = {
                 let words = app.state::<l10n::Words>();
-                let vl = commands::current_voice_lock_status(&for_setup);
-                let status_key = if vl.enabled && vl.model_ready && vl.profile_ready {
+                let status_key = if for_setup.voice_lock().is_on() {
                     "tray.statusVoiceLock"
                 } else {
                     "tray.statusReady"
@@ -338,17 +385,17 @@ pub fn run() {
                 let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
-                    tell_open_window(&for_block);
-                    if let Some(devices) = for_block.try_state::<Arc<devices::Devices>>() {
-                        devices.touched();
-                    }
-                    if let Some(d) = for_block.try_state::<Arc<Dictation>>() {
-                        let _ = for_block.emit_to(
-                            "main",
-                            "voice-lock-changed",
-                            commands::current_voice_lock_status(&d),
-                        );
-                    }
+                    // Once History has it, and never on the thread of the key.
+                    let app = for_block.clone();
+                    let turns = app.state::<Turns>().inner().clone();
+                    turns.clone().take(Line::Files, move || {
+                        tell_open_window(&app);
+                        turns.take(Line::Devices, move || {
+                            if let Some(devices) = app.try_state::<Arc<devices::Devices>>() {
+                                devices.touched();
+                            }
+                        });
+                    });
                 }
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
@@ -367,10 +414,18 @@ pub fn run() {
             std::thread::spawn(move || devices.tell(ramble_sync::Event::Start));
             // Recover any incomplete meeting left behind by an earlier crash so
             // zero frames are ever lost on SIGKILL/power loss.
-            // Then every recording gets the words it still waits for.
-            meetings_for_setup.recover_incomplete();
-            meetings_for_setup.transcribe_waiting(commands::meetings_changed(&handle));
-            commands::go_on_with_dictations(&handle, &for_setup);
+            // Then every recording gets the words it still waits for. First in
+            // the line, so no recording of this run is there yet.
+            let (meetings, changed) = (
+                Arc::clone(&meetings_for_setup),
+                commands::meetings_changed(&handle),
+            );
+            turns.take(Line::Sound, move || {
+                if !meetings.recover_incomplete().is_empty() {
+                    changed();
+                }
+                meetings.transcribe_waiting(changed);
+            });
 
             let dictation = Arc::clone(&for_setup);
             let meetings_for_tray = Arc::clone(&meetings_for_setup);
@@ -390,28 +445,35 @@ pub fn run() {
                 .show_menu_on_left_click(true)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "copy_last" => {
-                        if let Some(text) = dictation.last_dictation_text() {
+                        let (app, dictation) = (app.clone(), Arc::clone(&dictation));
+                        turns.take(Line::Words, move || {
+                            let Some(text) = dictation.last_dictation_text() else {
+                                // Nothing to copy: the window shows that there is nothing.
+                                return present_settings(&app);
+                            };
                             if let Err(error) = crate::adapters::inject::copy(&text) {
-                                say_in_window(app, commands::action_error("error.copy", &error));
+                                say_in_window(&app, commands::action_error("error.copy", &error));
                             }
-                        }
+                        });
                     }
                     "record_meeting" => {
-                        let result = if meetings_for_tray.status().state == "recording" {
-                            meetings_for_tray
-                                .stop(
-                                    meetings::format::MeetingEndReason::StoppedByUser,
-                                    commands::meetings_changed(app),
-                                )
-                                .map(|_| ())
-                        } else {
-                            meetings_for_tray.start(true).map(|_| ())
-                        };
-                        let _ = app.emit("meetings-changed", ());
-                        tray::speak(app);
-                        if let Err(error) = result {
-                            say_in_window(app, commands::action_error("error.meeting", &error));
-                        }
+                        let (app, meetings) = (app.clone(), Arc::clone(&meetings_for_tray));
+                        turns.take(Line::Sound, move || {
+                            let result = if meetings.is_recording() {
+                                let changed = commands::meetings_changed(&app);
+                                meetings
+                                    .stop(MeetingEndReason::StoppedByUser, changed)
+                                    .map(|_| ())
+                            } else {
+                                meetings.start(true).map(|_| ())
+                            };
+                            let _ = app.emit("meetings-changed", ());
+                            tray::speak(&app);
+                            if let Err(error) = result {
+                                let problem = commands::action_error("error.meeting", &error);
+                                say_in_window(&app, problem);
+                            }
+                        });
                     }
                     "open" => present_settings(app),
                     "quit" => keep_and_quit(app),
@@ -486,12 +548,9 @@ pub fn run() {
         .build(context)
         .expect("the application could not start")
         .run(move |app, event| {
+            // Also when the session ends and nobody pressed Quit.
             if let tauri::RunEvent::Exit = event {
-                meetings_for_exit.shutdown();
-                // Also when the session ends and nobody pressed Quit.
-                app.state::<Arc<Runner>>().keep_running_take();
-                app.state::<commands::LibraryRecorder>().keep(&for_exit);
-                for_exit.shutdown();
+                keep_everything(app, Duration::from_secs(2));
             }
         });
 }
@@ -600,6 +659,12 @@ fn tell_open_window(app: &tauri::AppHandle) {
         let window = main_app.get_webview_window("main");
         if window.is_some_and(|window| window.is_visible().unwrap_or(true)) {
             let _ = main_app.emit_to("main", "history-changed", ());
+            // The sound system is asked which microphone it is.
+            tauri::async_runtime::spawn_blocking(move || {
+                let status =
+                    commands::current_voice_lock_status(&main_app.state::<Arc<Dictation>>());
+                let _ = main_app.emit_to("main", "voice-lock-changed", status);
+            });
         }
     });
 }
@@ -610,16 +675,52 @@ fn say_in_window(app: &tauri::AppHandle, problem: l10n::Line) {
     let _ = app.emit_to("main", "tray-problem", problem);
 }
 
-/// Leave, with everything that was being said kept.
+/// The dictation key was used and there is no speech model to hear with. The
+/// window that opens at the start may have been closed long ago, and a key
+/// that does nothing looks broken.
+fn say_no_model(app: &tauri::AppHandle) {
+    let missing = commands::model_report(app.state()).detail;
+    say_in_window(app, missing.unwrap_or(l10n::Line::new("voice.missing")));
+}
+
+/// Leave. Not on the thread of the windows: what is still being done may need
+/// it.
 fn keep_and_quit(app: &tauri::AppHandle) {
-    let dictation = app.state::<Arc<Dictation>>();
-    app.state::<Arc<meetings::MeetingService>>().shutdown();
-    app.state::<Arc<Runner>>().keep_running_take();
-    app.state::<commands::LibraryRecorder>().keep(&dictation);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        keep_everything(&app, Duration::from_secs(10));
+        app.exit(0);
+    });
+}
+
+/// Do what was asked for, and keep what is being said. What is stuck is left
+/// after `patience`: a sound system may never answer, and then neither the
+/// words nor the person who quits wait for it.
+fn keep_everything(app: &tauri::AppHandle, patience: Duration) {
+    let (turns, dictation) = (app.state::<Turns>(), app.state::<Arc<Dictation>>());
+    let nothing_is_stuck = turns.finish(patience);
+    let keepers: [fn(&tauri::AppHandle); 3] = [
+        |app| app.state::<Arc<Runner>>().keep_running_take(),
+        |app| {
+            let dictation = app.state::<Arc<Dictation>>();
+            app.state::<commands::LibraryRecorder>().keep(&dictation);
+        },
+        |app| app.state::<Arc<meetings::MeetingService>>().shutdown(),
+    ];
+    turns::side_by_side(
+        patience,
+        keepers.map(|keep| {
+            let app = app.clone();
+            Box::new(move || keep(&app)) as turns::Work
+        }),
+    );
+    // The words that landed while the running take was waited for.
+    if nothing_is_stuck {
+        turns.finish(patience);
+    }
     // Explicitly, before Tauri tears the process down: ggml aborts at exit()
     // with a model still loaded.
     dictation.shutdown();
-    app.exit(0);
 }
 
 fn show_settings_on_launch(requested: bool, watch_hotkey: bool, model_ready: bool) -> bool {

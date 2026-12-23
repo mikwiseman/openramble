@@ -299,6 +299,7 @@
     <string name="stats_days">Dienas pēc kārtas</string>
     <string name="stats_note">Tikai skaitļi, kas glabājas jūsu ierīcēs.</string>
     <string name="stats_typing">Ietaupītais laiks salīdzinājumā ar rakstīšanu: %1$s vārdi minūtē.</string>
+    <string name="stats_picture">Gads vienā attēlā</string>
     <string name="action_save">Saglabāt</string>
     <string name="state_paused">Pauzēts</string>
     <string name="voice_note_title">Balss piezīme</string>

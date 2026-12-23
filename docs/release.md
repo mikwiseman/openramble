@@ -160,7 +160,7 @@ See [support reports](diagnostics.md) for symbolication and privacy limits.
 Upload the exact verified image and use the matching English notes:
 
 ```bash
-VERSION=0.66.0
+VERSION=0.67.0
 gh release create "v$VERSION" \
   "artifacts/dmg/OpenRamble-$VERSION.dmg" \
   "$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip" \

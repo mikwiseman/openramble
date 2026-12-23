@@ -660,6 +660,35 @@ final class OreAdapterTests: XCTestCase {
         try out.write(to: url)
     }
 
+    /// A look at a running take leaves out the marks the engine adds to
+    /// spontaneous speech. The take that comes after it must not.
+    func testATakeAfterALookStillHasItsMarks() async throws {
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: modelDirectory())
+        let samples = try audioSamples()
+
+        func look() async throws -> String {
+            let read = try await adapter.transcribe(batch: [samples], speakerConditioning: nil, marks: false)
+            return try XCTUnwrap(read.first).get().text
+        }
+        func take() async throws -> String {
+            let read = try await adapter.transcribe(batch: [samples])
+            return try XCTUnwrap(read.first).get().text
+        }
+        func words(_ text: String) -> [String] {
+            text.lowercased().split { !($0.isLetter || $0.isNumber || $0 == "'") }.map(String.init)
+        }
+
+        let before = try await take()
+        let looked = try await look()
+        let after = try await take()
+        let whole = try await adapter.transcribe(samples: samples).text
+        XCTAssertEqual(after, before, "a take is the same whatever was looked at before it")
+        XCTAssertEqual(whole, before)
+        XCTAssertEqual(words(looked), words(before), "a look hears the same words")
+        try XCTSkipIf(looked == before, "this recording has marks of its own: use one of spontaneous English")
+    }
+
     private func modelDirectory() throws -> URL {
         guard let path = ProcessInfo.processInfo.environment["OPENRAMBLE_TEST_MODEL_DIR"], !path.isEmpty else {
             throw XCTSkip("set OPENRAMBLE_TEST_MODEL_DIR to run the live engine tests")

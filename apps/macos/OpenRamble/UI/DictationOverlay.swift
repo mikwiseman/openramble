@@ -89,10 +89,12 @@ protocol WaitingWordsPresenting: AnyObject {
 /// decoration: the application does not have its own window, and there is no other way to find out what
 /// the microphone is on, the blind person doesn’t have one either.
 @MainActor
-public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting, OverlayModePresenting {
+public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting, OverlayModePresenting, TakeShowing {
     private var panel: NSPanel?
     var activePanel: NSPanel? { panel }
     private let model: OverlayModel
+    /// Home shows the same dictation while it runs, words and voice.
+    var shownTake: OverlayModel { model }
     var onWaitingAction: (() -> Void)? {
         get { model.onWaitingAction }
         set { model.onWaitingAction = newValue }
@@ -949,14 +951,7 @@ struct OverlayView: View {
                     .padding(.horizontal, 16)
                     .accessibilityHidden(true)
 
-                LastLines(margin: 16) {
-                    Text(preview)
-                    Text(verbatim: "–\n–").hidden()
-                    Text(verbatim: "…").foregroundStyle(Bauspiel.Palette.grey).accessibilityHidden(true)
-                }
-                .bauspiel(Bauspiel.Typography.wordsSmall)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .clipped()
+                NewestWords(words: preview, margin: 16)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
             }
@@ -1003,7 +998,9 @@ struct OverlayView: View {
     @ViewBuilder
     private func waitingWords(_ waiting: WaitingWords) -> some View {
         Group {
-            if waiting.isCopied {
+            if waiting.isLesson {
+                lesson(waiting)
+            } else if waiting.isCopied {
                 copiedWords(waiting)
             } else {
                 uncopiedWaitingWords(waiting)
@@ -1013,6 +1010,36 @@ struct OverlayView: View {
             revealsWaitingWords = false
             showsAllWaitingWords = false
         }
+    }
+
+    /// Somebody tried the key out in Ramble's window. The words stand there
+    /// already, so the block only says how to go on.
+    private func lesson(_ waiting: WaitingWords) -> some View {
+        HStack(spacing: 8) {
+            SignView(sign: .done, size: 18)
+            Text(waiting.reason(key: model.key.shortTitle))
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            closesCopied(waiting)
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 12)
+        .frame(minHeight: Bauspiel.Size.capsuleHeight)
+        .onHover { model.setWaitingHovered($0) }
+    }
+
+    private func closesCopied(_ waiting: WaitingWords) -> some View {
+        Button {
+            model.onWaitingLater?()
+        } label: {
+            ToolIcon(symbol: "xmark", size: Bauspiel.Size.icon)
+        }
+        .buttonStyle(IconBlockButtonStyle())
+        .accessibilityLabel(L10n.tr("Dismiss"))
+        .accessibilityHint(waiting.isKeptNowhereElse ? "" : L10n.mac("Keeps the words on your clipboard and in Ramble"))
     }
 
     /// Copied, the key that pastes and a close button; dictated words stay hidden until Show.
@@ -1046,14 +1073,7 @@ struct OverlayView: View {
                 KeyCap(title: "⌘V")
                     .accessibilityHidden(true)
 
-                Button {
-                    model.onWaitingLater?()
-                } label: {
-                    ToolIcon(symbol: "xmark", size: Bauspiel.Size.icon)
-                }
-                .buttonStyle(IconBlockButtonStyle())
-                .accessibilityLabel(L10n.tr("Dismiss"))
-                .accessibilityHint(waiting.isKeptNowhereElse ? "" : L10n.tr("Keeps the words on your clipboard and in History"))
+                closesCopied(waiting)
             }
             .padding(.leading, 16)
             .padding(.trailing, 8)
@@ -1163,7 +1183,7 @@ struct OverlayView: View {
     private var laterButton: some View {
         Button(L10n.tr("Not now")) { model.onWaitingLater?() }
             .buttonStyle(QuietButtonStyle())
-            .accessibilityHint(L10n.tr("Keeps the words in History"))
+            .accessibilityHint(L10n.mac("Keeps the words in Ramble"))
     }
 }
 
@@ -1173,10 +1193,34 @@ extension DictationOverlay: RecordingFeedbackPresenting {
     }
 }
 
+/// The newest two lines of a take that is still being spoken. They run the way
+/// they are written, whatever the app itself speaks, so "…" stands where the
+/// first line begins: at the right in Hebrew.
+struct NewestWords: View {
+    let words: String
+    let margin: CGFloat
+
+    var body: some View {
+        LastLines(margin: margin) {
+            Text(words)
+            Text(verbatim: "–\n–").hidden()
+            // Small: at the size of the words it filled the margin and touched the edge.
+            Text(verbatim: "…")
+                .bauspiel(Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityHidden(true)
+        }
+        .bauspiel(Bauspiel.Typography.wordsSmall)
+        .foregroundStyle(Bauspiel.Palette.ink)
+        .clipped()
+        .environment(\.layoutDirection, words.runsRightToLeft ? .rightToLeft : .leftToRight)
+    }
+}
+
 /// The end of a text that grows, as tall as the sample beside it: the newest
 /// words are always whole, and the lines above them move up and out. What is
-/// left out is said by "…" in the margin of the first line, so that no word
-/// moves to make room for it.
+/// left out is said by "…" in the margin of the first line, close to it like
+/// any mark of the text, so that no word moves to make room for it.
 struct LastLines: Layout {
     var margin: CGFloat = 0
 
@@ -1193,8 +1237,13 @@ struct LastLines: Layout {
         let leavesOut = subviews[0].sizeThatFits(words).height > bounds.height + 1
         subviews[0].place(at: CGPoint(x: bounds.minX + margin, y: bounds.maxY), anchor: .bottomLeading, proposal: words)
         subviews[1].place(at: bounds.origin, proposal: .unspecified)
+        let line = subviews[1].dimensions(in: .unspecified)[VerticalAlignment.firstTextBaseline]
+        let dots = subviews[2].dimensions(in: .unspecified)
         subviews[2].place(
-            at: CGPoint(x: bounds.minX + margin - 2, y: leavesOut ? bounds.minY : bounds.maxY + 100),
+            at: CGPoint(
+                x: bounds.minX + margin - 2,
+                y: leavesOut ? bounds.minY + line - dots[VerticalAlignment.firstTextBaseline] : bounds.maxY + 100
+            ),
             anchor: .topTrailing,
             proposal: .unspecified
         )

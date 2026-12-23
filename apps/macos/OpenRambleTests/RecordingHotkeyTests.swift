@@ -83,14 +83,23 @@ final class RecordingHotkeyTests: XCTestCase {
         XCTAssertFalse(harness.recordingMonitor.isRunning)
     }
 
-    /// Without Accessibility there is nothing to listen with.
-    func testTheWatcherStaysDownWithoutAccessibility() async {
+    /// The system hands over a hot key without any permission, and a recording
+    /// needs only the microphone. The menu prints these keys either way.
+    func testTheChordsWorkWithoutAccessibility() async throws {
+        harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = false
+        harness.defaults.set(true, forKey: AppState.systemAudioDeclinedKey)
         let state = harness.makeState()
         state.refreshPermissions()
         await settle()
-        XCTAssertFalse(harness.recordingMonitor.isRunning)
-        XCTAssertEqual(state.recordingShortcut, SettingsDefaults.recordingShortcut)
+        XCTAssertTrue(harness.recordingMonitor.isRunning)
+        XCTAssertTrue(harness.screenRecordingMonitor.isRunning)
+        XCTAssertTrue(harness.momentFlagMonitor.isRunning)
+
+        harness.recordingMonitor.onPress?()
+        try await waitUntil { state.meetingState == .recording }
+        harness.recordingMonitor.onPress?()
+        try await waitUntil { state.meetingState == .idle }
     }
 
     /// Press starts a recording; press again stops it. The window is not
@@ -173,8 +182,8 @@ final class RecordingHotkeyTests: XCTestCase {
         XCTAssertEqual(harness.makeState().screenRecordingShortcut, SettingsDefaults.screenRecordingShortcut)
     }
 
-    /// The first recording still explains itself. The sheet lives on the
-    /// Recordings window, so that press is the one case that must open it.
+    /// The first recording still explains itself. The question stands
+    /// in the window, so that press is the one case that must open it.
     func testTheFirstPressPresentsTheIntroInsteadOfStarting() throws {
         harness.permissions.microphoneGranted = true
         let state = harness.makeState()

@@ -10,7 +10,6 @@ final class ScreenRecordingSetupIssueTests: XCTestCase {
 
         XCTAssertEqual(issue, .cameraPermission)
         XCTAssertEqual(issue.settingsTitle, "Camera Settings")
-        XCTAssertFalse(issue.canRequireRelaunch)
     }
 
     func testScreenCaptureTCCFailureOffersScreenRecovery() {
@@ -20,7 +19,6 @@ final class ScreenRecordingSetupIssueTests: XCTestCase {
 
         XCTAssertEqual(issue, .screenPermission)
         XCTAssertEqual(issue.settingsTitle, "Screen Recording Settings")
-        XCTAssertTrue(issue.canRequireRelaunch)
     }
 
     func testCameraAuthorizationNSErrorDoesNotBecomeScreenPermission() {
@@ -32,6 +30,5 @@ final class ScreenRecordingSetupIssueTests: XCTestCase {
         )
 
         XCTAssertEqual(issue, .cameraPermission)
-        XCTAssertFalse(issue.canRequireRelaunch)
     }
 }

@@ -274,7 +274,7 @@ impl Tray {
             .is_some_and(|dictation| dictation.model_is_ready());
         let recording_meeting = app
             .try_state::<std::sync::Arc<crate::meetings::MeetingService>>()
-            .is_some_and(|m| m.status().state == "recording");
+            .is_some_and(|m| m.is_recording());
         let (state, bar, tip) = {
             let mut memory = self
                 .memory
@@ -367,10 +367,7 @@ pub fn speak(app: &tauri::AppHandle) {
     ) {
         let vl_active = app
             .try_state::<std::sync::Arc<crate::dictation::Dictation>>()
-            .is_some_and(|d| {
-                let s = crate::commands::current_voice_lock_status(&d);
-                s.enabled && s.model_ready && s.profile_ready
-            });
+            .is_some_and(|dictation| dictation.voice_lock().is_on());
         let status_key = if vl_active {
             "tray.statusVoiceLock"
         } else {
@@ -378,7 +375,7 @@ pub fn speak(app: &tauri::AppHandle) {
         };
         let meeting_recording = app
             .try_state::<std::sync::Arc<crate::meetings::MeetingService>>()
-            .is_some_and(|m| m.status().state == "recording");
+            .is_some_and(|m| m.is_recording());
         let meeting_key = if meeting_recording {
             "meetings.stop"
         } else {

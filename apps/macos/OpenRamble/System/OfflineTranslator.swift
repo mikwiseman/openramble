@@ -94,7 +94,7 @@ public struct SystemOfflineTranslator: OfflineTranslating {
                 #endif
                 // On macOS 15, installed packs execute through SwiftUI `.translationTask`.
                 throw OfflineTranslationError.unavailable(
-                    L10n.tr("On macOS 15, translate from History.")
+                    L10n.mac("On macOS 15, translate in Ramble’s window.")
                 )
             case .supported:
                 throw OfflineTranslationError.unavailable(OfflineTranslationAvailability.languagePackRequired.userMessage)

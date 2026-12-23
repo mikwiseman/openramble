@@ -64,6 +64,53 @@ enum Spacing {
     }
 }
 
+/// A take on its chip: the start of its words, on one line.
+enum ChipLine {
+    private static let longest = 34
+
+    /// Reads no further than the chip shows, however long the take is.
+    static func of(_ text: some Sequence<Character>) -> String {
+        var line = ""
+        var space = false
+        for character in text {
+            guard !character.isWhitespace else {
+                space = !line.isEmpty
+                continue
+            }
+            if space { line.append(" ") }
+            space = false
+            line.append(character)
+            if line.count > longest { return String(line.prefix(longest - 1)) + "…" }
+        }
+        return line
+    }
+}
+
+/// The person's own words while the keyboard is up: read from their file once,
+/// when a take or the engine first needs them, and then only put in the style
+/// that is chosen.
+struct VisitWords {
+    private var style = ToneProfile.prose
+    private var read: Polish?
+
+    /// The keyboard came up. The app may have saved other words since.
+    mutating func arrive() { read = nil }
+
+    mutating func choose(_ style: ToneProfile) {
+        guard style != self.style else { return }
+        self.style = style
+        read = read.map { Polish(replacements: $0.replacements, snippets: $0.snippets, toneProfile: style) }
+    }
+
+    mutating func polish(from file: () -> Data?) -> Polish {
+        if let read { return read }
+        let book = file().flatMap { try? DictionaryTransfer.readBundle($0) }
+        let polish = Polish(replacements: book?.replacements ?? [], snippets: book?.snippets ?? [], toneProfile: style)
+        read = polish
+        return polish
+    }
+}
+
 /// The words the keyboard last put at the cursor, which the undo key takes back.
 ///
 /// It takes them back only while they still stand right before the cursor, in

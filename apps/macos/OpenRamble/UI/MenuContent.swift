@@ -10,10 +10,10 @@ import SwiftUI
 ///
 /// Which rows appear when is decided by `MenuSections`, a pure type with its
 /// own tests; this view only knows how each row looks and what it calls.
+/// The rows are words without pictures: the only sign beside them is the tick.
 struct MenuContent: View {
-    @ObservedObject var state: AppState
-    let showOnboarding: () -> Void
-    @Environment(\.openWindow) private var openWindow
+    var state: AppState
+    let show: @MainActor (WindowRequest) -> Void
 
     var body: some View {
         let sections = MenuSections.sections(for: state)
@@ -45,33 +45,20 @@ struct MenuContent: View {
             voiceUpgradeRow
 
         case .stopAndInsert:
-            Button { state.finishCurrentDictation() } label: {
-                MenuLabel(L10n.tr("Stop and insert"), symbol: "checkmark.circle")
-            }
+            Button(L10n.tr("Stop and insert")) { state.finishCurrentDictation() }
 
         case .cancelDictation:
             // Not destructive: red is your voice, and cancelling loses nothing
             // the person meant to keep.
-            Button {
-                state.cancelCurrentDictation()
-            } label: {
-                MenuLabel(L10n.tr("Cancel dictation"), symbol: "xmark")
-            }
+            Button(L10n.tr("Cancel dictation")) { state.cancelCurrentDictation() }
 
         case .setupHints:
             setupHints
 
         case .finishSetup:
-            Button {
-                showOnboarding()
+            Button(L10n.tr("Finish setup…")) {
                 state.openOnboardingSetup()
-                openWindow(id: "onboarding")
-                // Activation alone is not enough — the window does not exist
-                // yet at this point and would open behind whatever the person
-                // was working in. See `WindowFronting`.
-                WindowFronting.raiseOpenedWindow(id: "onboarding")
-            } label: {
-                MenuLabel(L10n.tr("Finish setup…"), symbol: "checklist")
+                show(.page(.welcome))
             }
 
         case let .take(index):
@@ -79,20 +66,16 @@ struct MenuContent: View {
             if takes.indices.contains(index) {
                 // One row with no quoted words: click pastes the last dictation,
                 // Option-click copies it.
-                Button {
+                Button(L10n.tr("Paste last dictation")) {
                     if NSEvent.modifierFlags.contains(.option) {
                         state.copyTake(at: index)
                     } else {
                         state.pasteTake(at: index)
                     }
-                } label: {
-                    MenuLabel(L10n.tr("Paste last dictation"), symbol: "doc.on.clipboard")
                 }
                 .shortcutColumn(index == 0 ? state.lastTakeShortcut : nil)
                 .optionAlternate {
-                    Button { state.copyTake(at: index) } label: {
-                        MenuLabel(L10n.tr("Copy last dictation"), symbol: "doc.on.doc")
-                    }
+                    Button(L10n.tr("Copy last dictation")) { state.copyTake(at: index) }
                 }
                 .disabled(state.dictationState != .idle)
                 .accessibilityLabel(L10n.tr("Paste last dictation"))
@@ -104,13 +87,12 @@ struct MenuContent: View {
             }
 
         case .revealRecoveredRecordings:
-            Button { state.revealRecoveredRecordings() } label: {
-                MenuLabel(
-                    state.recordingRecoveryStorageFaulted
-                        ? L10n.tr("Recovery is off: show files…")
-                        : L10n.tr("Recovered Recordings (%@)…", String(describing: state.recoveredRecordingCount)),
-                    symbol: "folder"
-                )
+            Button(
+                state.recordingRecoveryStorageFaulted
+                    ? L10n.tr("Recovery is off: show files…")
+                    : L10n.tr("Recovered Recordings (%@)…", String(describing: state.recoveredRecordingCount))
+            ) {
+                state.revealRecoveredRecordings()
             }
 
         case .recordingLine:
@@ -127,126 +109,78 @@ struct MenuContent: View {
             }
 
         case .startRecording:
-            Button { state.startRecording() } label: {
-                MenuLabel(L10n.tr("Start recording"), symbol: "record.circle")
-            }
-            .shortcutColumn(state.recordingShortcut)
-            .accessibilityHint(
-                state.systemAudioMode == .enabled
-                    ? L10n.tr("Records you and the other side until you stop")
-                    : L10n.tr("Records your microphone until you stop")
-            )
+            Button(L10n.tr("Record")) { state.startRecording() }
+                .shortcutColumn(state.recordingShortcut)
+                .accessibilityHint(
+                    state.systemAudioMode == .enabled
+                        ? L10n.tr("Records you and the other side until you stop")
+                        : L10n.tr("Records your microphone until you stop")
+                )
 
         case .startScreenRecording:
-            Button {
+            Button(L10n.mac("Record the screen…")) {
                 state.prepareScreenRecording()
-            } label: {
-                Self.label(L10n.tr("Record screen…"), asset: "il-screen-16")
+                show(.page(.recordScreen))
             }
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
 
         case .microphonePicker:
-            Menu {
-                Picker(L10n.tr("Microphone"), selection: $state.inputDeviceUID) {
-                    Text(L10n.tr("System default")).tag(String?.none)
-                    ForEach(state.availableInputDevices) { device in
-                        Text(device.name).tag(String?.some(device.uid))
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                // The one being heard now, by name: a wrong input is the
-                // usual reason a take comes out empty.
-                Self.label(state.activeMicrophoneDisplayName, asset: "il-microphone-16")
-            }
-            .accessibilityLabel(L10n.tr("Microphone"))
-            .accessibilityValue(state.activeMicrophoneDisplayName)
+            MicrophoneMenu(state: state)
 
         case .onlyMyVoice:
-            Toggle(isOn: writesOnlyMe) {
-                Self.label(L10n.tr("Voice Lock"), asset: "il-voice-lock-16")
-            }
+            Toggle(L10n.mac("Only my voice"), isOn: writesOnlyMe)
 
         case .recoverDrafts:
-            Button {
+            Button(L10n.tr("Restore an unfinished dictation")) {
                 if let draft = state.pendingRecoveryDrafts.first {
                     state.restoreRecoveryDraft(draft)
                 }
-            } label: {
-                MenuLabel(
-                    L10n.tr("Restore an unfinished dictation"),
-                    symbol: "arrow.uturn.backward"
-                )
             }
 
         case .pauseRecording:
-            Button { state.pauseRecording() } label: {
-                Self.label(L10n.tr("Pause recording"), asset: "il-pause-16")
-            }
+            Button(L10n.tr("Pause recording")) { state.pauseRecording() }
 
         case .resumeRecording:
-            Button { state.resumeRecording() } label: {
-                Self.label(L10n.tr("Resume recording"), asset: "il-play-16")
-            }
+            Button(L10n.tr("Resume recording")) { state.resumeRecording() }
+
+        case .markMoment:
+            Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+                .shortcutColumn(state.momentFlagShortcut)
 
         case .stopRecording:
-            Button { state.stopRecording() } label: {
-                Self.label(L10n.tr("Stop recording"), asset: "sg-stop-mono-16")
-            }
-            .shortcutColumn(state.recordingShortcut)
-            .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
+            Button(L10n.tr("Stop recording")) { state.stopRecording() }
+                .shortcutColumn(state.recordingShortcut)
+                .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
 
-        case .openRecordings:
-            Button {
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            } label: {
-                Self.label(L10n.mac("History"), asset: "il-history-16")
-            }
-            // No shortcut here or on the two rows below. A shortcut printed in
-            // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q
-            // work only while an OpenRamble window is in front, where ⌘, and
-            // ⌘Q still do.
+        case .openRamble:
+            // No shortcut here: one printed in this menu works from any app,
+            // and there is none that opens the window.
+            Button(L10n.mac("Open Ramble")) { show(.asItIs) }
 
         case .settings:
-            Button {
-                openWindow(id: "settings")
-                // The Settings window is created after this action returns, so
-                // it has to be raised once it exists. See `WindowFronting`.
-                WindowFronting.raiseOpenedWindow(id: "settings")
-            } label: {
-                Self.label(L10n.tr("Settings…"), asset: "il-settings-16")
-            }
+            Button(L10n.tr("Settings…")) { show(whereSetupIs) }
 
         case .quit:
-            Button { NSApplication.shared.terminate(nil) } label: {
-                MenuLabel(L10n.tr("Quit Ramble"), symbol: "power")
-            }
+            // The one key here that works only while this menu is open or
+            // Ramble is in front: every Mac menu prints it beside Quit.
+            Button(L10n.mac("Quit")) { NSApplication.shared.terminate(nil) }
+                .keyboardShortcut("q", modifiers: .command)
         }
     }
 
-    /// The tick is there only when it is true. Ticked
-    /// before Ramble knows the voice, it opens the page that teaches it.
+    private var whereSetupIs: WindowRequest {
+        .setup(microphoneGranted: state.microphoneGranted, accessibilityGranted: state.accessibilityGranted)
+    }
+
+    /// The tick is there only when it is true. Ticked before Ramble knows the
+    /// voice, it opens the page that teaches it.
     private var writesOnlyMe: Binding<Bool> {
         Binding {
             state.isVoiceLockActive
         } set: { onlyMe in
             guard state.writeOnlyMe(onlyMe) else { return }
-            state.showsHistoryVoiceTeaching = true
-            openWindow(id: RecordingsWindow.windowID)
-            WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-        }
-    }
-
-    /// A row with the family's drawing, one colour, as the menu draws text.
-    static func label(_ title: String, asset: String) -> some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(asset, bundle: .app)
-                .renderingMode(.template)
+            show(.page(.teachVoice))
         }
     }
 
@@ -255,13 +189,9 @@ struct MenuContent: View {
         if !state.accessibilityGranted {
             switch state.accessibilityState {
             case .denied:
-                Button { state.requestAccessibility() } label: {
-                    MenuLabel(L10n.tr("Allow typing…"), symbol: "accessibility")
-                }
+                Button(L10n.tr("Allow typing…")) { state.requestAccessibility() }
             case .waitingForSettings:
-                Button { state.openAccessibilitySettings() } label: {
-                    MenuLabel(L10n.tr("Open Accessibility settings"), symbol: "accessibility")
-                }
+                Button(L10n.tr("Open Accessibility settings")) { state.openAccessibilitySettings() }
             case .failed:
                 Text(L10n.tr("Accessibility access needs repair"))
             case .repairing:
@@ -271,9 +201,7 @@ struct MenuContent: View {
             }
         }
         if !state.microphoneGranted {
-            Button { state.requestMicrophone() } label: {
-                MenuLabel(L10n.tr("Allow microphone…"), symbol: "mic")
-            }
+            Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
         }
         // Via the same type as both screens. Previously, the menu knew one
         // boolean about the model and suggested "Download" even mid-download —
@@ -298,24 +226,14 @@ struct MenuContent: View {
             Text(line)
 
             ForEach(model.actions.filter { $0 != .delete }, id: \.self) { action in
-                Button {
+                Button(model.title(for: action)) {
                     switch action {
                     case .install, .upgrade, .retry, .repair: state.installModel()
                     case .cancel: state.cancelModelInstall()
                     case .delete, .keyboardSettings: break
                     }
-                } label: {
-                    MenuLabel(model.title(for: action), symbol: Self.symbol(for: action))
                 }
             }
-        }
-    }
-
-    private static func symbol(for action: ModelStatus.Action) -> String {
-        switch action {
-        case .retry, .repair: return "arrow.clockwise"
-        case .cancel: return "xmark"
-        case .install, .upgrade, .delete, .keyboardSettings: return "arrow.down.circle"
         }
     }
 
@@ -323,30 +241,42 @@ struct MenuContent: View {
     private var voiceUpgradeRow: some View {
         if let cue = state.voiceUpgradeMenuCue {
             switch cue {
-            case .available(let title):
-                Button {
-                    state.presentVoiceUpgradeOffer()
-                    openWindow(id: VoiceUpgradeView.windowID)
-                    WindowFronting.raiseOpenedWindow(id: VoiceUpgradeView.windowID)
-                } label: {
-                    MenuLabel(title, symbol: "sparkles")
-                }
-            case .updating(let title, _):
-                Button {
-                    state.openSetupSettings()
-                    openWindow(id: "settings")
-                    WindowFronting.raiseOpenedWindow(id: "settings")
-                } label: {
-                    Self.label(title, asset: "il-download-16")
-                }
+            case .available(let title), .updating(let title, _):
+                // To the row that has the button: Home shows one need at a time,
+                // and it may be another one.
+                Button(title) { show(.setting(.speechModel)) }
             case .failed(let title):
-                Button {
-                    state.installModel()
-                } label: {
-                    Self.label(title, asset: "sg-need-mono-16")
-                }
+                Button(title) { state.installModel() }
             }
         }
+    }
+}
+
+/// The microphones of this Mac. The system is asked when the menu is first
+/// opened, and then when one is plugged in or taken out: nobody waits for it
+/// each time the menu changes.
+private struct MicrophoneMenu: View {
+    var state: AppState
+    @State private var microphones = Microphones()
+
+    var body: some View {
+        Menu(L10n.tr("Microphone")) {
+            Picker(L10n.tr("Microphone"), selection: state.binding(\.inputDeviceUID)) {
+                Text(L10n.tr("System default")).tag(String?.none)
+                ForEach(all) { device in
+                    Text(device.name).tag(String?.some(device.uid))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+        .accessibilityValue(microphones.name ?? state.activeMicrophoneDisplayName)
+        .onAppear { microphones.start(for: state) }
+        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+    }
+
+    private var all: [AudioInputDevice] {
+        microphones.all.isEmpty ? state.availableInputDevices : microphones.all
     }
 }
 
@@ -389,6 +319,7 @@ extension MenuSections {
             isDictationReady: state.isDictationReady,
             wordsAreWaiting: state.waitingWords != nil,
             recoveryStorageFaulted: state.recordingRecoveryStorageFaulted,
+            recoveredRecordings: state.recoveredRecordingCount,
             takes: state.menuTakes.count,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,

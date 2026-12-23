@@ -44,6 +44,8 @@ final class LiveWriting {
     @ObservationIgnored var previewCheck: PreviewCheck?
     @ObservationIgnored private var visiblePieces: [Heard] = []
     @ObservationIgnored private let listen: Listen
+    /// The same for a look, whose words may still change.
+    @ObservationIgnored private let lookListen: Listen
     @ObservationIgnored private let polish: Polish
     @ObservationIgnored private var rule: LiveTake
     /// Audio heard and not yet kept as a piece.
@@ -64,8 +66,11 @@ final class LiveWriting {
     /// The engine is given at most this much per frame of loudness.
     private static let frame = 1_600
 
-    init(listen: @escaping Listen, polish: Polish = Polish(), rule: LiveTake = LiveTake()) {
+    init(
+        listen: @escaping Listen, look: Listen? = nil, polish: Polish = Polish(), rule: LiveTake = LiveTake()
+    ) {
         self.listen = listen
+        lookListen = look ?? listen
         self.polish = polish
         self.rule = rule
     }
@@ -161,7 +166,7 @@ final class LiveWriting {
         enqueue { [self] in
             defer { looking = false }
             guard !ended, !urgent.isRaised, epoch == self.epoch else { return }
-            guard let heard = try? await listen(snapshot, { [urgent] in urgent.isRaised }) else { return }
+            guard let heard = try? await lookListen(snapshot, { [urgent] in urgent.isRaised }) else { return }
             guard await previewCheck?(snapshot, heard.words) != false else {
                 if epoch == self.epoch { tentative = "" }
                 return

@@ -67,6 +67,38 @@ final class RecallSearchTests: XCTestCase {
         XCTAssertEqual(search.results?.exact.map(\.id), [document.id])
     }
 
+    /// Return pressed before the answer opened what had been found for fewer
+    /// letters, or something nobody had looked for.
+    func testReturnWaitsForTheAnswerToTheseWords() async {
+        let library = Library([document])
+        let search = RecallSearch(pause: .milliseconds(20)) { library.find($0) }
+        var opened: [Int] = []
+        search.query = "nothing like it"
+        await until { search.results != nil }
+        search.query = "platform"
+        search.whenAnswered { opened.append(search.results?.exact.count ?? 0) }
+        XCTAssertEqual(opened, [], "what is here is the answer to other words")
+        await until { !opened.isEmpty }
+        XCTAssertEqual(opened, [1])
+
+        search.whenAnswered { opened.append(2) }
+        XCTAssertEqual(opened, [1, 2], "the answer is here")
+    }
+
+    func testOtherWordsForgetTheReturn() async {
+        let search = RecallSearch(pause: .milliseconds(20)) { _ in RecallResults.none }
+        var isOpened = false
+        search.query = "plat"
+        search.whenAnswered { isOpened = true }
+        search.query = "platform"
+        await until { search.results != nil }
+        XCTAssertFalse(isOpened)
+
+        search.query = " "
+        search.whenAnswered { isOpened = true }
+        XCTAssertFalse(isOpened, "nothing was looked for")
+    }
+
     func testASearchThatWasStoppedKeepsWhatIsShown() async {
         let library = Library([document])
         let search = RecallSearch { library.find($0) }

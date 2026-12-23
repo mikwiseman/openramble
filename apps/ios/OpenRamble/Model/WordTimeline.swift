@@ -35,6 +35,33 @@ enum Reading {
         }
         return lines
     }
+
+    /// The word a number stands for.
+    static func word(_ index: Int, in lines: [Line]) -> String? {
+        guard index >= 0, let line = lines.last(where: { !$0.words.isEmpty && $0.first <= index }) else { return nil }
+        let offset = index - line.first
+        return offset < line.words.count ? line.words[offset] : nil
+    }
+
+    /// The first word of the first paragraph that says which way it runs.
+    static func opening(of lines: [Line]) -> String {
+        lines.first { !$0.words.isEmpty }?.words
+            .first { $0.unicodeScalars.contains(where: \.properties.isAlphabetic) } ?? ""
+    }
+
+    /// `WordFix.occurrenceCount` in a text that is cut into words already.
+    /// Only words that begin with the same letter are stripped and compared.
+    static func count(of spoken: String, in lines: [Line]) -> Int {
+        let needle = spoken.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return 0 }
+        return lines.reduce(0) { count, line in
+            line.words.reduce(count) { count, word in
+                guard let first = word.first(where: { $0.isLetter || $0.isNumber }),
+                      needle.hasPrefix(first.lowercased()) else { return count }
+                return WordFix.stripPunctuation(word).core.lowercased() == needle ? count + 1 : count
+            }
+        }
+    }
 }
 
 /// When each word a take shows was spoken.
@@ -87,6 +114,18 @@ struct WordTimeline: Equatable, Sendable {
             let nextStart = idx + 1 < filledStarts.count ? filledStarts[idx + 1] : lastEnd
             return max(filledStarts[idx], nextStart)
         }
+    }
+
+    /// The times of a take's words as they are on the page now, read from its
+    /// file in the store's folder and matched off the main thread.
+    static func of(_ text: String, heardIn folder: URL, take id: UUID) async -> WordTimeline? {
+        await Task.detached(priority: .userInitiated) {
+            // The file `TakeStore.setTimes` writes.
+            let file = folder.appending(path: "\(id.uuidString).json")
+            guard let data = FileManager.default.contents(atPath: file.path),
+                  let heard = try? JSONDecoder().decode([TimedWord].self, from: data) else { return nil }
+            return WordTimeline(shown: Reading.words(text), heard: heard)
+        }.value
     }
 
     /// How many of the shown words have begun by `time`.

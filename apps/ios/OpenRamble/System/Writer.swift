@@ -56,9 +56,8 @@ struct Polish: Sendable, Equatable {
         self.replacements = replacements
         self.snippets = snippets
         self.toneProfile = toneProfile
-        corrections = Self.builtIn.filter { entry in
-            !replacements.contains { $0.spoken.lowercased() == entry.spoken.lowercased() }
-        } + replacements
+        let own = Set(replacements.map { $0.spoken.lowercased() })
+        corrections = Self.builtIn.filter { !own.contains($0.spoken.lowercased()) } + replacements
     }
 
     /// One copy, so two books with the same words are equal.
@@ -205,12 +204,14 @@ actor Writer {
     func hear(
         _ samples: [Float],
         speakerConditioning: SpeakerConditioning? = nil,
+        marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool
     ) async throws -> ASRResult {
         guard isReady else { throw Failure.notReady }
         return try await transcriber.transcribeTimed(
             samples: samples,
             speakerConditioning: speakerConditioning,
+            marks: marks,
             shouldYield: shouldYield
         )
     }

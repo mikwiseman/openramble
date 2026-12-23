@@ -144,6 +144,7 @@ public actor LocalTranscriber {
         batch: [[Float]],
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
+        marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
@@ -159,11 +160,12 @@ public actor LocalTranscriber {
         guard generation == expectedGeneration, loadedDirectory != nil else { throw CancellationError() }
         defer { lastRunEnded = .now }
         let result: [Result<ASRResult, ASREngineError>]
-        if let speakerConditioning, let ore = engine as? OreAdapter {
+        if let ore = engine as? OreAdapter {
             result = try await ore.transcribe(
                 batch: batch,
                 timestamps: timestamps,
                 speakerConditioning: speakerConditioning,
+                marks: marks,
                 shouldYield: shouldYield
             )
         } else {
@@ -502,9 +504,12 @@ public actor LocalTranscriber {
         try await transcribeTimed(samples: samples, speakerConditioning: nil, shouldYield: shouldYield)
     }
 
+    /// `marks` false is for a look at a take that is still being spoken: the
+    /// commas and full stops the engine adds afterwards would come and go.
     public func transcribeTimed(
         samples: [Float],
         speakerConditioning: SpeakerConditioning?,
+        marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> ASRResult {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
@@ -519,6 +524,7 @@ public actor LocalTranscriber {
             batch: [Self.levelled(samples)],
             timestamps: true,
             speakerConditioning: speakerConditioning,
+            marks: marks,
             shouldYield: shouldYield
         )
         guard results.count == 1, let result = results.first else {

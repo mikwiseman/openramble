@@ -9,44 +9,326 @@
 "not your microphone" = "inte din mikrofon";
 "nothing arriving" = "inget ljud kommer in";
 "Pasted" = "Inklistrad";
-"Press Escape to cancel" = "Tryck på Escape för att avbryta";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Hämta · %@ MB";
 "Retry · %@ MB" = "Försök igen · %@ MB";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "Filtrera ord eller ”hörs som”…";
-"No matching words" = "Inga ord matchar";
-"Clear filter" = "Rensa filter";
 "The file is copied into your history. Nothing leaves this Mac." = "Filen kopieras till historiken. Inget lämnar den här Macen.";
 "Couldn't add “%@” to history." = "Kunde inte lägga till ”%@” i historiken.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Dina dikteringar finns i historiken, bredvid dina inspelningar. Fastnålade dikteringar finns kvar även när gränsen är nådd.";
-"History, audio files, and Spotlight" = "Historik, ljudfiler och Spotlight";
 "The active app changed." = "Den aktiva appen ändrades.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Ställ in ett kortkommando under %@.";
 "Audio unavailable" = "Ljudet är inte tillgängligt";
-"Try another search or filter." = "Prova ett annat sökord eller filter.";
-"Allow “%@” to access your microphone?" = "Tillåter du att ”%@” får tillgång till mikrofonen?";
-"Allow" = "Tillåt";
-"Don’t Allow" = "Tillåt inte";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "En liten talarmodell som hämtas med talmodellen skiljer röster åt på den här Macen.";
 "Download again · %@ MB" = "Hämta igen · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Fokuserar på din röst. Stäng av för att prata tillsammans med andra.";
-"Runs on this Mac. No connection needed." = "Körs på den här Macen. Ingen anslutning krävs.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "Håll ned den röda knappen i Historik för att spela in. Släpp för att pausa, klicka för att stoppa.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Om markören inte står i ett textfält kopierar Ramble dikteringen direkt till urklipp på den här Macen och visar en diskret förhandsvisning. Klicka bara i valfritt fält och tryck på ⌘V, eller hitta den senare i historiken.";
 "Learning your voice: %@ of %@ seconds." = "Lär sig din röst: %@ av %@ sekunder.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Öppna historiken för att söka bland alla dikteringar och inspelningar med %@, klicka på ett ord för att hoppa dit i uppspelningen, nåla fast de dikteringar du vill ha kvar eller släppa M4A-, MP3-, WAV-, MP4- och MOV-filer där för att transkribera dem offline. Valfri lokal sökning i Spotlight kan slås på i Inställningar.";
-"Screen recording, History, and file imports" = "Skärminspelning, historik och filimport";
-"Search History" = "Sök i Historik";
-"Text and audio stay on this Mac." = "Text och ljud stannar på den här Macen.";
 "Think out loud in a loud room." = "Tänk högt i ett bullrigt rum.";
 "Only me" = "Bara jag";
 "Everyone here" = "Alla här";
 "Appearance" = "Utseende";
-"System" = "System";
 "Light" = "Ljust";
 "Dark" = "Mörkt";
+
+/* OpenRambleApp */
+"Open Ramble" = "Öppna Ramble";
+"Record the screen…" = "Spela in skärmen…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Utkastet är tillbaka i Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Filen med dina dikteringar var skadad. Ramble tog tillbaka det som gick att rädda. Dikteringar utan text kan kännas igen på nytt.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Din röst hördes inte. Ljudet finns bara kvar tills du avslutar Ramble.";
+"This dictation couldn’t be saved." = "Dikteringen kunde inte sparas.";
+"Saved in Ramble." = "Sparat i Ramble.";
+"It is no longer in Ramble." = "Det finns inte längre i Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Ramble behöver sin talmodell först. Den finns i Inställningar.";
+
+/* MenuContent */
+"Only my voice" = "Bara min röst";
+"Mark this moment" = "Markera ögonblicket";
+"Quit" = "Avsluta";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Spela in med Macens ljud";
+"Search" = "Sök";
+"Home" = "Hem";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Lämnar orden i urklipp och i Ramble";
+"Keeps the words in Ramble" = "Sparar orden i Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Redo · Bara din röst · Håll ned %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Diktering kräver åtkomst till Hjälpmedel. Öppna Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Talmodellen är inte hämtad än. Öppna Ramble.";
+"The speech model needs repair. Open Ramble." = "Talmodellen behöver repareras. Öppna Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Sparat i Ramble. %@ klistrar in det.";
+
+/* ListIndex */
+"No recordings yet" = "Inga inspelningar än";
+
+/* SettingsShortcuts */
+"Both" = "Båda";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up på klickaren startar en handsfree-diktering. Tryck igen för att avsluta.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble skriver det du säger. Allt sker på den här Macen.";
+"Hear you" = "Höra dig";
+"Type for you" = "Skriva åt dig";
+"Know the words" = "Kunna orden";
+
+/* HomePage */
+"Press %@ when you are done. Escape cancels it." = "Tryck på %@ när du är klar. Escape avbryter dikteringen.";
+"Let go when you are done. Escape cancels it." = "Släpp när du är klar. Escape avbryter dikteringen.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Dina ord hamnar vid markören, i alla appar. Tryck två gånger för att prata handsfree.";
+
+/* WindowSidebar */
+"Clear search" = "Rensa sökning";
+
+/* SettingsPage */
+"Only with your hands free" = "Bara när du dikterar handsfree";
+"Sound in a browser keeps playing" = "Ljud i en webbläsare fortsätter";
+"Even if you look at another window" = "Även om du tittar i ett annat fönster";
+"Nothing is recorded until you press Record" = "Inget spelas in förrän du klickar på Spela in";
+"Only on this Mac" = "Bara på den här Macen";
+"Never your words" = "Aldrig dina ord";
+
+/* RecordingTalk */
+"Play from %@" = "Spela upp från %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Gå till ögonblicket vid %@";
+"Remove this moment" = "Ta bort ögonblicket";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Radera äldre dikteringar?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Alla dikteringar och deras ljud tas bort från den här Macen, även de fastnålade. Nya sparas inte.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dikteringar äldre än %@ och deras ljud tas bort från den här Macen. De fastnålade blir kvar.";
+"On this Mac" = "På den här Macen";
+"Nothing yet" = "Inget än";
+"Something is missing" = "Något saknas";
+"macOS asks about its sound when you record for the first time" = "macOS frågar om Macens ljud första gången du spelar in";
+"Add a device nearby…" = "Lägg till en enhet i närheten…";
+"Show my devices…" = "Visa mina enheter…";
+"Remove %@" = "Ta bort %@";
+"The same dictionary and numbers, without the internet" = "Samma ordlista och samma siffror, utan internet";
+
+/* RecordingParts */
+"Telling the voices apart" = "Skiljer rösterna åt";
+"Decided" = "Bestämt";
+"To do" = "Att göra";
+"Make a summary" = "Skapa en sammanfattning";
+"Nobody spoke at this moment." = "Ingen pratade i det här ögonblicket.";
+
+/* DictionaryPage */
+"Find a word" = "Sök ett ord";
+"Bring in words from a file…" = "Hämta ord från en fil…";
+"Save the words to a file…" = "Spara orden i en fil…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Lär Ramble ett namn, eller en kort fras för en lång text: säg ”min mejl”, så skrivs din adress.";
+"Undo" = "Ångra";
+"Removed “%@”." = "”%@” togs bort.";
+"Ramble writes" = "Ramble skriver";
+"Write what you say and what Ramble should write for it." = "Fyll i vad du säger och vad Ramble ska skriva i stället.";
+"What should Ramble write for it?" = "Vad ska Ramble skriva i stället?";
+"What do you say for it?" = "Och vad säger du?";
+"Ramble will listen for this word and spell it this way." = "Ramble lyssnar efter ordet och stavar det just så här.";
+"This is already in the dictionary." = "Det här finns redan i ordlistan.";
+"Ramble writes “%@” for it now. Add changes that." = "Hittills skriver Ramble ”%@”. ”Lägg till” ändrar det.";
+"Takes back what you just said" = "Tar tillbaka det du nyss sa";
+"Goes on in the next line" = "Fortsätter på nästa rad";
+"Starts a paragraph" = "Börjar ett nytt stycke";
+"Starts a point of a list" = "Börjar en punkt i en lista";
+"Presses Return, where you allow it" = "Trycker på Return, där du tillåter det";
+"Learn the words I fix by hand" = "Lär dig orden jag rättar för hand";
+"Read the field I dictate into, to spell its names right" = "Läs fältet jag dikterar i, så att namnen stavas rätt";
+
+/* RambleWindow */
+"Show or hide the list" = "Visa eller göm listan";
+
+/* SettingsRamble */
+"Like the Mac" = "Som Macen";
+"Connect your AI apps?" = "Ansluta dina AI-appar?";
+"Turn off publishing after every recording" = "Stäng av automatisk publicering";
+"Copy a prompt that fills my dictionary" = "Kopiera en prompt som fyller min ordlista";
+"Every finished recording is published by itself" = "Varje färdig inspelning publiceras av sig själv";
+"Installed" = "Installerat";
+"How to use it…" = "Så använder du det…";
+"Remove…" = "Ta bort…";
+"Remove the command line tool?" = "Ta bort kommandoradsverktyget?";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminaler och AI-appar som använder openramble hittar det inte längre.";
+"25 languages" = "25 språk";
+"Newer speech model" = "Nyare talmodell";
+"Remove Hebrew…" = "Ta bort hebreiska…";
+"Ready" = "Redo";
+"You choose when to install" = "Du väljer när du vill installera";
+"Never your words. It goes nowhere until you send it" = "Aldrig dina ord. Rapporten stannar här tills du skickar den";
+"Save a report" = "Spara en rapport";
+"Show me" = "Visa mig";
+"Credits" = "Erkännanden";
+"Models and libraries…" = "Modeller och bibliotek…";
+"All licenses…" = "Alla licenser…";
+"Source code on GitHub" = "Källkod på GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "Typsnittet är Onest, under SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "den här skärmen";
+"my voice" = "med min röst";
+"no voice" = "utan röst";
+"the Mac’s sound" = "med Macens ljud";
+"no sound" = "utan ljud";
+"my camera" = "med min kamera";
+"no camera" = "utan kamera";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Tills dess väntar dikteringarna i listan.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Spela in %@ %@, %@ och %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Dina ord är dolda";
+
+/* ShapeTabs */
+"Ways to read it" = "Sätt att läsa";
+
+/* SaidWords */
+"Hear it" = "Lyssna";
+"Fix it, and remember…" = "Rätta och kom ihåg…";
+
+/* WelcomeRules */
+"The microphone" = "Mikrofonen";
+"macOS calls it Accessibility" = "macOS kallar det Hjälpmedel";
+"The speech model is here" = "Talmodellen är på plats";
+"The speech model. One download, no account." = "Talmodellen. En hämtning, inget konto.";
+"The speech model, %@" = "Talmodellen, %@";
+
+/* RecordPill */
+"What to record" = "Vad du spelar in";
+"Sound" = "Ljud";
+"With this Mac’s sound" = "Med Macens ljud";
+"The screen…" = "Skärmen…";
+"From a file…" = "Från en fil…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble spelar in din röst och det som Macen spelar upp, till exempel de andra i ett samtal. macOS ber om lov första gången.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Allt stannar på den här Macen. Fråga de andra innan du spelar in dem: på många håll kräver lagen det.";
+
+/* Setting */
+"Key to hold" = "Dikteringstangent";
+"Ramble hears" = "Ramble hör";
+"My voice" = "Min röst";
+"Where the words show" = "Var orden visas";
+"Finish when I stop talking" = "Avsluta när jag slutar prata";
+"Pause music while I talk" = "Pausa musik medan jag pratar";
+"Write in the app I started in" = "Skriv i appen jag började i";
+"Space after each dictation" = "Mellanslag efter varje diktering";
+"Sound when words did not land" = "Ljud när orden inte kom fram";
+"“Send it” presses Return" = "”Send it” trycker på Return";
+"Offer to record when a call starts" = "Erbjud inspelning när ett samtal startar";
+"Voices Ramble knows" = "Röster som Ramble känner igen";
+"Record the screen" = "Spela in skärmen";
+"Paste the last dictation" = "Klistra in senaste dikteringen";
+"Edit selected text by voice" = "Redigera markerad text med rösten";
+"Keep my dictations" = "Behåll mina dikteringar";
+"Cover the text in this window" = "Dölj texten i det här fönstret";
+"Find my words in Spotlight" = "Hitta mina ord i Spotlight";
+"Everything I have said" = "Allt jag har sagt";
+"Microphone, typing and Mac sound" = "Mikrofon, textinmatning och Macens ljud";
+"My devices" = "Mina enheter";
+"Language" = "Språk";
+"Start at login" = "Öppna vid inloggning";
+"Work with AI apps" = "Arbeta med AI-appar";
+"Look for updates" = "Sök efter uppdateringar";
+"Version" = "Version";
+"Keep a problem log on this Mac" = "För problemlogg på den här Macen";
+"Something is wrong" = "Något är fel";
+"Made with" = "Gjord med";
+
+/* VoicePage */
+"Read it again" = "Läs igen";
+
+/* SettingsRecordings */
+"None yet" = "Inga än";
+"Forget %@" = "Glöm %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Namnge någon i en inspelning så kan Ramble komma ihåg rösten";
+"Kept only on this Mac" = "Sparas bara på den här Macen";
+"The voice of %@ was not deleted. Try again." = "Rösten som tillhör %@ raderades inte. Försök igen.";
+
+/* SettingsRules */
+"In terminals and other apps" = "I terminaler och andra appar";
+"In terminals" = "I terminaler";
+"In terminals and %@" = "I terminaler och %@";
+"In terminals, %@ and %@" = "I terminaler, %@ och %@";
+"%@, and only the last %@" = "%@ och bara de senaste %@";
+
+/* SaidRules */
+"%lld people" = "Personer: %lld";
+"As said" = "Som det sades";
+"Shorter" = "Kortare";
+"Moments, %lld" = "Ögonblick, %lld";
+"The sound could not be played." = "Ljudet kunde inte spelas upp.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Säg något, så växer ditt första vasstrå här.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Håll ned %@ och prata.";
+"%@ hears %@." = "%@ hör %@.";
+"only you" = "bara dig";
+"everyone" = "alla";
+"Teach it my voice…" = "Lär Ramble min röst…";
+"This Mac cannot tell voices apart." = "Den här Macen kan inte skilja röster åt.";
+
+/* RecordedPage */
+"Share" = "Dela";
+"Tell the voices apart" = "Skilj rösterna åt";
+"A page with words and sound" = "En sida med ord och ljud";
+"Film" = "Video";
+"For an AI app" = "För en AI-app";
+
+/* SettingsDictation */
+"Forget my voice" = "Glöm min röst";
+"Ramble hears everyone again until you teach it your voice." = "Ramble hör alla igen tills du lär den din röst.";
+"Ramble knows it" = "Ramble känner igen den";
+"Teach again…" = "Lär in igen…";
+"Forget my voice…" = "Glöm min röst…";
+"Getting what tells voices apart" = "Hämtar det som skiljer röster åt";
+"Telling voices apart needs one more small download" = "För att skilja röster åt behövs en liten hämtning till";
+"The download for telling voices apart failed" = "Kunde inte hämta det som skiljer röster åt";
+"They stay hidden while Ramble hears only you." = "Orden är dolda så länge Ramble bara hör dig.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble känner igen din röst. I ett bullrigt rum hör den nu bara dig.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Läs det här högt, så som du brukar prata. Det tar ungefär 15 sekunder, en enda gång.";
+
+/* HomeRules */
+"%@ saved over typing" = "%@ snabbare än att skriva själv";
+"%@ in a row" = "%@ i rad";
+
+/* ChosenPage */
+"%lld chosen" = "Markerade: %lld";
+
+/* WindowList */
+"Everything you have said" = "Allt du har sagt";
+"Settings and dictionary" = "Inställningar och ordlista";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ och Macens ljud";
+"This Mac’s sound" = "Macens ljud";
+"The screen, without sound" = "Skärmen, utan ljud";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "I macOS 15 översätter du i Rambles fönster.";
+
+/* PersonalModelRow */
+"Your voice" = "Din röst";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Den här versionen av talmodellen har lärt sig av dina egna dikteringar. När den är avstängd använder Ramble standardmodellen.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Den gjordes för en äldre talmodell, så Ramble använder standardmodellen.";
+"This version is damaged, so Ramble uses the standard one." = "Den här versionen är skadad, så Ramble använder standardmodellen.";
+"That is how it works. Now click into any app and hold %@." = "Så fungerar det. Klicka nu i valfri app och håll ned %@.";
+"Cover the text" = "Dölj text";
+"Deleted." = "Raderat.";
+"Deleted %lld items." = "Raderade: %lld.";
+"Your correction was kept." = "Din rättning finns kvar.";
