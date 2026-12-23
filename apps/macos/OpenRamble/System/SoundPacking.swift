@@ -12,6 +12,8 @@ enum SoundPacking {
         /// Not 16-bit sound, or a file that says less than it holds. Packing
         /// would lose something, so it stays as it is.
         case notWhole
+        /// Apple's encoder writes nothing for less than one block.
+        case tooShort
         /// What was written does not read back as what was there.
         case notTheSame
     }
@@ -26,6 +28,8 @@ enum SoundPacking {
     }
 
     private static let chunk: AVAudioFrameCount = 1 << 14
+    /// A block of Apple's FLAC encoder: 0.29 s of a dictation.
+    private static let block: AVAudioFramePosition = 4_608
 
     /// Writes `sound` packed to `destination` and reads it back. Only when
     /// every sample is the same does anything stay there. The sound itself is
@@ -96,6 +100,7 @@ enum SoundPacking {
               Int(input.length) * Int(format.channelCount) * 2 == bytes - WAVJoin.headerBytes,
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk)
         else { throw Failure.notWhole }
+        guard input.length >= block else { throw Failure.tooShort }
 
         let output = try AVAudioFile(
             forWriting: draft,

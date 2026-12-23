@@ -1757,6 +1757,8 @@ public final class AppState {
     @ObservationIgnored private var recordingRecovery: RecordingRecoveryStore?
     @ObservationIgnored private var recordingRecoveryMaintenanceTask: Task<Void, Never>?
     @ObservationIgnored private var soundPackingTask: Task<Void, Never>?
+    /// Sounds that cannot be packed. They are not tried again before the next launch.
+    @ObservationIgnored private var soundsLeftAlone: Set<String> = []
     /// Unfinished dictations that are in the list since this launch, by file name.
     @ObservationIgnored private var takenUp: Set<String> = []
     @ObservationIgnored private var engineReadinessTask: Task<Void, Never>?
@@ -3075,13 +3077,15 @@ public final class AppState {
         guard let historyStore, historyRetention != .never else { return }
         let known = history
         await Task.detached(priority: .utility) { historyStore.forgetPackingLeftovers(known) }.value
-        var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))[...]
+        var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
+            .filter { !soundsLeftAlone.contains($0) }[...]
         while !waiting.isEmpty, !Task.isCancelled {
             guard dictationState == .idle, liveRecording == nil, !isRetranscribing else { return }
             // The list is written once for each lot.
             let lot = Array(waiting.prefix(32))
             waiting = waiting.dropFirst(lot.count)
             let packed = await Task.detached(priority: .utility) { historyStore.pack(lot) }.value
+            soundsLeftAlone.formUnion(lot.filter { !packed.contains($0) })
             guard !packed.isEmpty else { continue }
             // It may be about to open one of these files.
             while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }

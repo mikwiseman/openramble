@@ -410,7 +410,7 @@ final class DictationHistoryStoreTests: XCTestCase {
         try handle.seek(toOffset: 40)
         try handle.write(contentsOf: Data([100, 0, 0, 0]))
         try handle.close()
-        for sound in [noSound, cut] {
+        for sound in [noSound, cut, try voice("blink.wav", seconds: 0.25)] {
             let entry = try XCTUnwrap(store.record(text: "said", audio: sound, limit: 0).first)
             XCTAssertEqual(store.pack([try XCTUnwrap(entry.audioFileName)]), [])
             XCTAssertNotNil(store.audioURL(for: entry))
