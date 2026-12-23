@@ -297,7 +297,7 @@ final class HistoryCommandTests: XCTestCase {
         let state = harness.makeState()
         state.reloadHistoryForTests()
         var played = 0
-        let window = try await open(RecordingsList(
+        let list = RecordingsList(
             state: state,
             selection: .constant(Set(entries.map(\.id))),
             days: LibraryIndex.days(dictations: state.history, recordings: [], scope: .all, found: nil),
@@ -307,7 +307,9 @@ final class HistoryCommandTests: XCTestCase {
                 played += 1
                 return true
             }
-        ))
+        )
+        // A sidebar, as in the window: alone, a list does not take the keyboard.
+        let window = try await open(NavigationSplitView { list } detail: { EmptyView() })
         XCTAssertTrue(window.firstResponder is NSTableView, "\(String(describing: window.firstResponder))")
         try press(" ", kVK_Space, in: window)
         try await waitUntil({ played == 1 }, "it plays")
