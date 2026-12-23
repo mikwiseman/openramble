@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Mai întâi încheiați sau anulați dictarea curentă";
 "Finish the current recording first. Relaunching now would end it." = "Mai întâi încheiați înregistrarea curentă. O repornire acum ar opri-o.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Eliberează spațiu pe disc. Dictarea nu va funcționa până când modelul nu este descărcat din nou.";
-"Grant" = "Acordați";
-"Grant access: %@" = "Acordați acces: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Căștile țin sunetul Mac-ului departe de microfon și ajută la separarea celor două părți.";
 "Hears your voice during dictation and recordings you start." = "Vă aude vocea în timpul dictării și al înregistrărilor pe care le porniți.";
 "Hide camera bubble" = "Ascundeți bula camerei";

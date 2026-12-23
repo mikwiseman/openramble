@@ -345,6 +345,21 @@ final class WindowDeleteTests: XCTestCase {
         XCTAssertEqual(state.recordings.first { $0.id == recordings[0].id }?.title, "Plans for the shop")
     }
 
+    /// The table does not say that the pointer left a row that is gone. Without
+    /// this the row came back lit, with the pointer elsewhere.
+    func testARowThatWentAwayIsNoLongerUnderThePointer() throws {
+        let state = try library(["one", "two"])
+        let window = WindowModel()
+        let list = ListModel()
+        list.sort(state, window)
+        list.hovered = state.history[0].id
+        list.sort(state, window)
+        XCTAssertEqual(list.hovered, state.history[0].id, "it is still there")
+        window.scope = .recordings
+        list.sort(state, window)
+        XCTAssertNil(list.hovered)
+    }
+
     func testWhatComesBackIsOpenAgain() throws {
         let state = try library(["one", "two", "three"])
         let window = WindowModel()

@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Vispirms pabeidziet vai atceliet pašreizējo diktēšanu";
 "Finish the current recording first. Relaunching now would end it." = "Vispirms pabeidziet pašreizējo ierakstu. Restartējot tagad, tas tiktu pārtraukts.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Atbrīvo vietu diskā. Diktēšana nedarbosies, līdz modelis tiks lejupielādēts vēlreiz.";
-"Grant" = "Atļaut";
-"Grant access: %@" = "Atļaut piekļuvi: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Austiņas neļauj Mac skaņai nokļūt mikrofonā un palīdz nošķirt abas sarunas puses.";
 "Hears your voice during dictation and recordings you start." = "Dzird jūsu balsi diktēšanas laikā un jūsu sāktajos ierakstos.";
 "Hide camera bubble" = "Paslēpt kameras apli";

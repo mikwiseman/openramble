@@ -77,6 +77,9 @@ struct SettingsPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // The rows go under it, with the ring of a row that has the keyboard.
         .background { Bauspiel.Palette.sheet.padding(.horizontal, -16) }
+        .overlay(alignment: .bottom) {
+            SheetFade(edge: .top, height: 12).padding(.horizontal, -16).offset(y: 12)
+        }
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { tabsHeight = $0 }
     }
 

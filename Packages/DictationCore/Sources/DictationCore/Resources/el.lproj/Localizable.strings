@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Ολοκληρώστε ή ακυρώστε πρώτα την τρέχουσα υπαγόρευση";
 "Finish the current recording first. Relaunching now would end it." = "Ολοκληρώστε πρώτα την τρέχουσα εγγραφή. Η επανεκκίνηση τώρα θα την τερματίσει.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Ελευθερώνει χώρο στον δίσκο. Η υπαγόρευση δεν θα λειτουργεί μέχρι να γίνει ξανά λήψη του μοντέλου.";
-"Grant" = "Να επιτραπεί";
-"Grant access: %@" = "Παραχώρηση πρόσβασης: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Τα ακουστικά κρατούν τον ήχο του Mac μακριά από το μικρόφωνό σας και βοηθούν να ξεχωρίζουν οι δύο πλευρές.";
 "Hears your voice during dictation and recordings you start." = "Ακούει τη φωνή σας κατά την υπαγόρευση και στις εγγραφές που ξεκινάτε.";
 "Hide camera bubble" = "Απόκρυψη κύκλου κάμερας";

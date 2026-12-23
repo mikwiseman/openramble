@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Avsluta eller avbryt den pågående dikteringen först";
 "Finish the current recording first. Relaunching now would end it." = "Avsluta den pågående inspelningen först. Om appen startas om nu avslutas den.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Frigör diskutrymme. Diktering fungerar inte förrän modellen har hämtats igen.";
-"Grant" = "Tillåt";
-"Grant access: %@" = "Tillåt åtkomst: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Hörlurar hindrar Macens ljud från att nå mikrofonen och gör det lättare att hålla isär de två sidorna.";
 "Hears your voice during dictation and recordings you start." = "Hör din röst när du dikterar och i inspelningar som du startar.";
 "Hide camera bubble" = "Göm kamerabubblan";

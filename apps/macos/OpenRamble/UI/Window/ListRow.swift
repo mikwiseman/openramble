@@ -392,8 +392,10 @@ struct RaisedGround: View {
         let shape = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
         // On a dark ground a shadow is not seen, and the raised colour says it.
         let shade = isChosen && scheme == .light ? 1.0 : 0
+        // There a whole well is as light as the chosen row.
+        let well = Bauspiel.Palette.well.opacity(scheme == .dark ? 0.6 : 1)
         shape
-            .fill(isChosen ? Bauspiel.Palette.raised : isHovered ? Bauspiel.Palette.well : .clear)
+            .fill(isChosen ? Bauspiel.Palette.raised : isHovered ? well : .clear)
             .shadow(color: .black.opacity((isInTable ? 0.1 : 0.06) * shade), radius: 1, y: isInTable ? 0.5 : 1)
             .shadow(color: .black.opacity(isInTable ? 0 : 0.05 * shade), radius: 5, y: 3)
             .overlay {

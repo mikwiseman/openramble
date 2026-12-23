@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Rond eerst het huidige dictaat af of annuleer het";
 "Finish the current recording first. Relaunching now would end it." = "Rond eerst de huidige opname af. Opnieuw starten zou die beëindigen.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Maakt schijfruimte vrij. Dicteren werkt pas weer als het model opnieuw is gedownload.";
-"Grant" = "Sta toe";
-"Grant access: %@" = "Geef toegang: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Met een koptelefoon komt het geluid van je Mac niet in je microfoon en blijven jij en de anderen beter gescheiden.";
 "Hears your voice during dictation and recordings you start." = "Hoort je stem tijdens het dicteren en tijdens opnamen die je zelf start.";
 "Hide camera bubble" = "Verberg camerabubbel";

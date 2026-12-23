@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Finish or cancel the current dictation first";
 "Finish the current recording first. Relaunching now would end it." = "Finish the current recording first. Relaunching now would end it.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Frees up disk space. Dictation stops working until the model is downloaded again.";
-"Grant" = "Grant";
-"Grant access: %@" = "Grant access: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart.";
 "Hears your voice during dictation and recordings you start." = "Hears your voice during dictation and recordings you start.";
 "Hide camera bubble" = "Hide camera bubble";

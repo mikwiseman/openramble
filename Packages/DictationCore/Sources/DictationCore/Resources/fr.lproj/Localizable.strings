@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Terminez ou annulez d’abord la dictée en cours";
 "Finish the current recording first. Relaunching now would end it." = "Terminez d’abord l’enregistrement en cours. Relancer maintenant y mettrait fin.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Libère de l’espace disque. La dictée ne fonctionnera plus tant que le modèle n’aura pas été retéléchargé.";
-"Grant" = "Autoriser";
-"Grant access: %@" = "Autoriser l’accès : %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Un casque empêche le son du Mac d’arriver dans votre micro et aide à bien séparer les deux côtés de l’appel.";
 "Hears your voice during dictation and recordings you start." = "Entend votre voix pendant la dictée et les enregistrements que vous lancez.";
 "Hide camera bubble" = "Masquer la bulle de caméra";
