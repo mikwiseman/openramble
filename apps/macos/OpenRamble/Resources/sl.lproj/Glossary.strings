@@ -159,7 +159,7 @@
 "How to use it…" = "Kako se uporablja …";
 "Remove…" = "Odstrani …";
 "Remove the command line tool?" = "Želite odstraniti orodje za ukazno vrstico?";
-"Terminals and AI apps that call openramble will not find it any more." = "Terminali in aplikacije UI, ki kličejo openramble, ga ne bodo več našli.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminali in aplikacije UI, ki kličejo openramble, ga ne bodo več našli.";
 "25 languages" = "25 jezikov";
 "Newer speech model" = "Novejši govorni model";
 "Remove Hebrew…" = "Odstrani hebrejščino …";
@@ -170,7 +170,7 @@
 "Show me" = "Pokaži mi";
 "Credits" = "Avtorji";
 "Models and libraries…" = "Modeli in knjižnice …";
-"All licences…" = "Vse licence …";
+"All licenses…" = "Vse licence …";
 "Source code on GitHub" = "Izvorna koda na GitHubu";
 "The typeface is Onest, under the SIL Open Font License." = "Pisava je Onest, pod licenco SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ta različica govornega modela se je učila iz vaših narekov. Ko je izklopljena, Ramble uporablja standardni model.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Narejena je bila za starejši govorni model, zato Ramble uporablja standardnega.";
 "This version is damaged, so Ramble uses the standard one." = "Ta različica je poškodovana, zato Ramble uporablja standardni model.";
+"That is how it works. Now click into any app and hold %@." = "Tako deluje. Zdaj kliknite v katero koli aplikacijo in držite %@.";
+"Cover the text" = "Skrij besedilo";
+"Deleted." = "Izbrisano.";
+"Deleted %lld items." = "Izbrisano: %lld.";
+"Your correction was kept." = "Vaš popravek je ohranjen.";

@@ -84,4 +84,13 @@ final class WordFixTests: XCTestCase {
         XCTAssertFalse(WordFix.teachesByDefault(heard: "githab", written: "githab", heardIsOrdinary: false))
         XCTAssertFalse(WordFix.teachesByDefault(heard: "githab", written: " ", heardIsOrdinary: false))
     }
+
+    /// A window for a correction can stay open while the take is recognized
+    /// again. The word it was opened on may be gone from its place.
+    func testAWordIsPutRightOnlyWhereItStillStands() {
+        XCTAssertTrue(WordFix.stands("their", at: 2, in: "Leave it their. It is their house."))
+        XCTAssertTrue(WordFix.stands("—", at: 1, in: "Leave — now"))
+        XCTAssertFalse(WordFix.stands("their", at: 2, in: "Leave it there. It is their house."))
+        XCTAssertFalse(WordFix.stands("their", at: 9, in: "Leave it their."))
+    }
 }

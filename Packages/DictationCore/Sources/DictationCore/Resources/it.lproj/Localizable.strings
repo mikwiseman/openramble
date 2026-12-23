@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Impossibile conservare l'audio.";
 " The recording is kept on this Mac for a few days" = " L'audio resta su questo Mac per qualche giorno";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Il microfono non ha registrato nulla. Controlla che sia scelto l'ingresso giusto e che non sia silenziato.";
-"The speech model is still getting ready; this take was not discarded." = "Il modello vocale si sta ancora preparando: questa dettatura non è stata scartata.";
+"The speech model is still getting ready. This dictation was kept." = "Il modello vocale si sta ancora preparando. Questa dettatura è stata salvata.";
 "Transcribing took too long and was stopped." = "La trascrizione ha richiesto troppo tempo ed è stata interrotta.";
 "Nothing was recognized, so nothing was inserted." = "Non è stato riconosciuto nulla, quindi non è stato inserito nulla.";
 "Nothing left to insert after cleanup." = "Dopo la pulizia non resta nulla da inserire.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Attiva Ramble nelle impostazioni Microfono o disattiva il microfono.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Attiva Ramble in “Registrazione schermo e audio di sistema”. Poi torna qui per controllare di nuovo.";
 "Finish setup…" = "Completa la configurazione…";
-"Getting Voice Lock ready…" = "Preparazione di Voice Lock…";
 "Getting ready · %@ s" = "Preparazione · %@ s";
 "How Ramble works" = "Come funziona Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Se l'accesso è attivo in Impostazioni ma “Riprova” continua a non funzionare, esci da Ramble e riaprilo una volta.";
@@ -568,8 +567,8 @@
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Disattivato a meno che non lo attivi. Ramble legge solo il campo di testo in cui detti, e solo su questo Mac.";
 "Open Accessibility settings" = "Apri impostazioni Accessibilità";
 "Open questions" = "Domande aperte";
-"Pin" = "Conserva";
-"Pinned" = "Conservata";
+"Pin" = "Fissa";
+"Pinned" = "Fissata";
 "Preparing the speech model" = "Preparazione del modello vocale";
 "Preparing the speech model for this Mac. This happens once." = "Preparazione del modello vocale per questo Mac. Avviene una sola volta.";
 "Preparing the speech model, step %@ of %@" = "Preparazione del modello vocale, passaggio %@ di %@";
@@ -626,7 +625,6 @@
 "Turn on" = "Attiva";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Attiva Ramble nella finestra di Impostazioni di Sistema appena aperta, poi torna qui.";
 "Update speech model" = "Aggiorna modello vocale";
-"Voice Lock download failed" = "Download di Voice Lock non riuscito";
 "You can keep working. The download won’t be interrupted." = "Puoi continuare a lavorare. Il download non verrà interrotto.";
 "Your last dictation was not pasted." = "La tua ultima dettatura non è stata incollata.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS rimuoverà solo gli elementi di Ramble in Accessibilità. Dopo la riapertura dovrai consentire di nuovo l'accesso.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Scrivi sempre così";
 "The draft was empty and was removed." = "La bozza era vuota ed è stata rimossa.";
 "There is no recent dictation to continue." = "Non c'è una dettatura recente da continuare.";
-"Flag added at %@." = "Contrassegno aggiunto a %@.";
+"Moment marked at %@." = "Momento contrassegnato a %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble ha recuperato %@ registrazione non completata dopo una sessione interrotta. Apri “Registrazioni recuperate” dal menu per ascoltare o eliminare l'audio; viene conservato al massimo per sette giorni.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble ha recuperato %@ registrazioni non completate dopo una sessione interrotta. Apri “Registrazioni recuperate” dal menu per ascoltare o eliminare l'audio; viene conservato al massimo per sette giorni.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "La traduzione avviene su questo Mac. Scarica le lingue una volta in Impostazioni di Sistema → Generali → Lingua e zona.";
@@ -724,12 +722,11 @@
 "This recording has no words yet." = "Questa registrazione non ha ancora parole.";
 "The page could not be drawn." = "Impossibile disegnare la pagina.";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Più preciso negli ambienti rumorosi (%@ MB). Si scarica in background mentre continui a dettare con il modello attuale.";
-"Unpin" = "Non conservare più";
+"Unpin" = "Non fissare più";
 "Couldn’t save the change." = "Impossibile salvare la modifica.";
 "Couldn’t delete the dictation." = "Impossibile eliminare la dettatura.";
 "Couldn’t delete the history." = "Impossibile eliminare la cronologia.";
-"The model is damaged or incomplete: %@. Download it again." = "Il modello è danneggiato o incompleto: %@. Scaricalo di nuovo.";
-"Voice Lock needs one more small download." = "Voice Lock richiede un altro piccolo download.";
+"The model is damaged or incomplete. Download it again." = "Il modello è danneggiato o incompleto. Scaricalo di nuovo.";
 "Words stay hidden while “%@” is on." = "Le parole restano nascoste finché “%@” è attivo.";
 "Connected" = "Collegato";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Fino ad allora le dettature aspettano nel menu, in “Registrazioni recuperate”.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e la stanza resta fuori.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Questa è la mia voce in un giorno normale, a un ritmo normale.";
 "When someone else speaks, leave their words where they are." = "Quando parla qualcun altro, lascia le sue parole dove sono.";
-" (Settings → Ramble → Show support folder)." = " (Impostazioni → Ramble → Mostra cartella di supporto).";
+" (Settings → General → Show support folder)." = " (Impostazioni → Generali → Mostra cartella di supporto).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ora Ramble non distingue la tua voce dalle altre. Controlla “La mia voce” in Impostazioni.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nessuna parola riconosciuta. L'audio resta solo finché non esci da Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nessuna parola riconosciuta. L'audio è in Ramble.";
+"General" = "Generali";

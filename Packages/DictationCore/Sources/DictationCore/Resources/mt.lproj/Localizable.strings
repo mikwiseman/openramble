@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
 " The recording is kept on this Mac for a few days" = " Ir-reġistrazzjoni tinżamm fuq dan il-Mac għal ftit jiem";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Il-mikrofonu ma rreġistra xejn. Iċċekkja li l-apparat tal-input it-tajjeb huwa magħżul u mhux imsikket.";
-"The speech model is still getting ready; this take was not discarded." = "Il-mudell tad-diskors għadu qed jitħejja; din id-dettatura ma ntremietx.";
+"The speech model is still getting ready. This dictation was kept." = "Il-mudell tad-diskors għadu qed jitħejja. Din id-dettatura nżammet.";
 "Transcribing took too long and was stopped." = "It-traskrizzjoni damet wisq u twaqqfet.";
 "Nothing was recognized, so nothing was inserted." = "Ma ngħaraf xejn, għalhekk ma ddaħħal xejn.";
 "Nothing left to insert after cleanup." = "Wara t-tindif ma baqa' xejn x'jiddaħħal.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Ippermetti lil Ramble fl-issettjar tal-mikrofonu, jew itfi l-mikrofonu.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Ippermetti lil Ramble f'“Screen & System Audio Recording”. Erġa' lura hawn biex terġa' tiċċekkja.";
 "Finish setup…" = "Lesti t-tħejjija…";
-"Getting Voice Lock ready…" = "Qed iħejji Voice Lock…";
 "Getting ready · %@ s" = "Qed jitħejja · %@ s";
 "How Ramble works" = "Kif jaħdem Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jekk l-aċċess huwa mixgħul f'System Settings u “Erġa' pprova” xorta ma jirnexxix, agħlaq Ramble u erġa' iftħu darba.";
@@ -626,7 +625,6 @@
 "Turn on" = "Ixgħel";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ixgħel Ramble fit-tieqa ta' System Settings li għadha kif infetħet, imbagħad erġa' lura hawn.";
 "Update speech model" = "Aġġorna l-mudell tad-diskors";
-"Voice Lock download failed" = "It-tniżżil ta' Voice Lock ma rnexxiex";
 "You can keep working. The download won’t be interrupted." = "Tista' tkompli taħdem. It-tniżżil mhux se jieqaf.";
 "Your last dictation was not pasted." = "L-aħħar dettatura tiegħek ma twaħħlitx.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS se jneħħi biss l-entrati ta' Ramble f'Accessibility. Wara li terġa' tiftaħ l-app, ikollok terġa' tagħti l-aċċess.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Iktibha dejjem hekk";
 "The draft was empty and was removed." = "L-abbozz kien vojt u tneħħa.";
 "There is no recent dictation to continue." = "M'hemmx dettatura riċenti x'tkompli.";
-"Flag added at %@." = "Marka miżjuda f'%@.";
+"Moment marked at %@." = "Il-mument immarkat: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble irkupra reġistrazzjonijiet mhux mitmuma wara sessjoni interrotta: %@. Iftaħ “Reġistrazzjonijiet irkuprati” mill-menu biex tisma' jew tħassar l-awdjo; dan jinżamm għal sebat ijiem biss.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble irkupra reġistrazzjonijiet mhux mitmuma wara sessjoni interrotta: %@. Iftaħ “Reġistrazzjonijiet irkuprati” mill-menu biex tisma' jew tħassar l-awdjo; dan jinżamm għal sebat ijiem biss.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "It-traduzzjoni ssir fuq dan il-Mac. Niżżel il-lingwi darba minn System Settings → General → Language & Region.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Il-bidla ma setgħetx tiġi ssejvjata.";
 "Couldn’t delete the dictation." = "Id-dettatura ma setgħetx titħassar.";
 "Couldn’t delete the history." = "L-istorja ma setgħetx titħassar.";
-"The model is damaged or incomplete: %@. Download it again." = "Il-mudell għandu ħsara jew mhux komplut: %@. Erġa' niżżlu.";
-"Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
+"The model is damaged or incomplete. Download it again." = "Il-mudell għandu ħsara jew mhux komplut. Erġa' niżżlu.";
 "Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";
 "Connected" = "Imqabbad";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Sa dakinhar id-dettaturi jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.";
 "When someone else speaks, leave their words where they are." = "Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.";
-" (Settings → Ramble → Show support folder)." = " (Issettjar → Ramble → Uri l-folder tal-appoġġ).";
+" (Settings → General → Show support folder)." = " (Issettjar → Ġenerali → Uri l-folder tal-appoġġ).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Bħalissa Ramble ma jistax jagħżel leħnek minn ta’ ħaddieħor. Ara “Leħni” fl-Issettjar.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tinsab f’Ramble.";
+"General" = "Ġenerali";

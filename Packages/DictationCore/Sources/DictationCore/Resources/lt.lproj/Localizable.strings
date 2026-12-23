@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Įrašo išsaugoti nepavyko.";
 " The recording is kept on this Mac for a few days" = " Įrašas kelias dienas saugomas šiame Mac kompiuteryje";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonas nieko neįrašė. Patikrinkite, ar pasirinktas tinkamas įvesties įrenginys ir ar jo garsas neišjungtas.";
-"The speech model is still getting ready; this take was not discarded." = "Kalbos modelis dar ruošiamas; šis diktavimas neišmestas.";
+"The speech model is still getting ready. This dictation was kept." = "Kalbos modelis dar ruošiamas. Šis diktavimas išsaugotas.";
 "Transcribing took too long and was stopped." = "Atpažinimas užtruko per ilgai ir buvo sustabdytas.";
 "Nothing was recognized, so nothing was inserted." = "Nieko neatpažinta, todėl nieko neįterpta.";
 "Nothing left to insert after cleanup." = "Po valymo nebeliko ką įterpti.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Įjunkite Ramble mikrofono nustatymuose arba išjunkite mikrofoną.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Įjunkite Ramble skiltyje „Screen & System Audio Recording“. Tada grįžkite čia ir patikrinkite dar kartą.";
 "Finish setup…" = "Užbaigti sąranką…";
-"Getting Voice Lock ready…" = "Ruošiamas Voice Lock…";
 "Getting ready · %@ s" = "Ruošiama · %@ s";
 "How Ramble works" = "Kaip veikia Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Jei prieiga nustatymuose leista, bet „Kartoti“ vis tiek nepadeda, vieną kartą uždarykite ir vėl atidarykite Ramble.";
@@ -626,7 +625,6 @@
 "Turn on" = "Įjungti";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ką tik atsidariusiame „System Settings“ lange įjunkite Ramble ir grįžkite čia.";
 "Update speech model" = "Atnaujinti kalbos modelį";
-"Voice Lock download failed" = "Nepavyko atsisiųsti Voice Lock";
 "You can keep working. The download won’t be interrupted." = "Galite dirbti toliau. Atsisiuntimas nenutrūks.";
 "Your last dictation was not pasted." = "Paskutinis diktavimas nebuvo įklijuotas.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS pašalins tik Ramble įrašus „Accessibility“ sąraše. Paleidus iš naujo, leidimą reikės suteikti dar kartą.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Visada rašyti taip";
 "The draft was empty and was removed." = "Juodraštis buvo tuščias ir pašalintas.";
 "There is no recent dictation to continue." = "Nėra neseno diktavimo, kurį būtų galima tęsti.";
-"Flag added at %@." = "Žyma pridėta ties %@.";
+"Moment marked at %@." = "Akimirka pažymėta: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po nutrūkusio seanso atkurta nebaigtų įrašų: %@. Meniu atidarykite „Atkurti įrašai“, kad peržiūrėtumėte ar ištrintumėte garsą; jis saugomas ne ilgiau kaip septynias dienas.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Po nutrūkusio seanso atkurta nebaigtų įrašų: %@. Meniu atidarykite „Atkurti įrašai“, kad peržiūrėtumėte ar ištrintumėte garsą; jis saugomas ne ilgiau kaip septynias dienas.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Vertimas vyksta šiame Mac. Atsisiųskite kalbas vieną kartą: System Settings → General → Language & Region.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Nepavyko išsaugoti pakeitimo.";
 "Couldn’t delete the dictation." = "Nepavyko ištrinti diktavimo.";
 "Couldn’t delete the history." = "Nepavyko ištrinti istorijos.";
-"The model is damaged or incomplete: %@. Download it again." = "Modelis pažeistas arba nepilnas: %@. Atsisiųskite jį iš naujo.";
-"Voice Lock needs one more small download." = "Voice Lock reikia dar vieno mažo atsisiuntimo.";
+"The model is damaged or incomplete. Download it again." = "Modelis pažeistas arba nepilnas. Atsisiųskite jį iš naujo.";
 "Words stay hidden while “%@” is on." = "Žodžiai lieka paslėpti, kol įjungta „%@“.";
 "Connected" = "Prijungta";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Iki tol diktavimai laukia meniu punkte „Atkurti įrašai“.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tai mano balsas paprastą dieną, įprastu tempu.";
 "When someone else speaks, leave their words where they are." = "Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra.";
-" (Settings → Ramble → Show support folder)." = " (Nustatymai → Ramble → Rodyti duomenų aplanką).";
+" (Settings → General → Show support folder)." = " (Nustatymai → Bendra → Rodyti duomenų aplanką).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Dabar Ramble negali atskirti jūsų balso nuo kitų. Nustatymuose žvilgtelėkite į „Mano balsas“.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nieko neatpažinta. Įrašas liks tik tol, kol išeisite iš Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nieko neatpažinta. Įrašą rasite programoje Ramble.";
+"General" = "Bendra";

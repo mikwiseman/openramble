@@ -1,7 +1,7 @@
 import DictationCore
 import SwiftUI
 
-/// The line of a dictation that can be listened along, on Mac and iPhone: a
+/// The line of a dictation that can be listened along, on the iPhone: a
 /// press or a drag plays from there, what was heard is dark, and a gust goes
 /// through the reeds at the place that is heard. It takes any width and any
 /// height, and knows nothing of the page around it: the sound is given to it,
@@ -143,7 +143,6 @@ struct LinePlayer: View {
                         .updating(hand) { drag, hand, _ in hand = share(drag.location.x) }
                         .onEnded { seek(share($0.location.x)) }
                 )
-                .help(L10n.tr("Play this audio"))
         }
     }
 }

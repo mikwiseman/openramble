@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Snimku nije moguće sačuvati.";
 " The recording is kept on this Mac for a few days" = " Snimka se čuva na ovom Macu nekoliko dana";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon nije ništa snimio. Provjerite je li odabran pravi ulazni uređaj i nije li utišan.";
-"The speech model is still getting ready; this take was not discarded." = "Govorni model još se priprema; ovaj diktat nije odbačen.";
+"The speech model is still getting ready. This dictation was kept." = "Govorni model još se priprema. Ovaj je diktat sačuvan.";
 "Transcribing took too long and was stopped." = "Transkripcija je trajala predugo i zaustavljena je.";
 "Nothing was recognized, so nothing was inserted." = "Ništa nije prepoznato pa ništa nije umetnuto.";
 "Nothing left to insert after cleanup." = "Nakon čišćenja nije ostalo ništa za umetanje.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Uključite Ramble u postavkama mikrofona ili isključite mikrofon.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Uključite Ramble u odjeljku „Snimanje zaslona i zvuka sustava”. Zatim se vratite ovamo radi ponovne provjere.";
 "Finish setup…" = "Dovrši postavljanje…";
-"Getting Voice Lock ready…" = "Priprema Voice Locka…";
 "Getting ready · %@ s" = "Priprema · %@ s";
 "How Ramble works" = "Kako Ramble radi";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ako je pristup uključen u Postavkama, a ponovni pokušaj ne pomaže, zatvorite i ponovno otvorite Ramble.";
@@ -626,7 +625,6 @@
 "Turn on" = "Uključi";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Uključite Ramble u prozoru Postavki sustava koji se upravo otvorio pa se vratite ovamo.";
 "Update speech model" = "Ažuriraj govorni model";
-"Voice Lock download failed" = "Preuzimanje za Voice Lock nije uspjelo";
 "You can keep working. The download won’t be interrupted." = "Možete nastaviti raditi. Preuzimanje se neće prekinuti.";
 "Your last dictation was not pasted." = "Vaš zadnji diktat nije zalijepljen.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS će ukloniti samo unose aplikacije Ramble u Pristupačnosti. Nakon ponovnog pokretanja morat ćete ponovno dati dozvolu.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Uvijek piši ovako";
 "The draft was empty and was removed." = "Skica je bila prazna i uklonjena je.";
 "There is no recent dictation to continue." = "Nema nedavnog diktata koji možete nastaviti.";
-"Flag added at %@." = "Oznaka dodana na %@.";
+"Moment marked at %@." = "Trenutak označen: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble je nakon prekinute sesije oporavio %@ nedovršenu snimku. Otvorite „Oporavljene snimke” u izborniku da biste preslušali ili obrisali zvuk; čuva se najviše sedam dana.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble je nakon prekinute sesije oporavio nedovršene snimke (%@). Otvorite „Oporavljene snimke” u izborniku da biste preslušali ili obrisali zvuk; čuva se najviše sedam dana.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Prijevod radi na ovom Macu. Jezike preuzmite jednom u Postavkama sustava → Općenito → Jezik i regija.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Nije moguće spremiti promjenu.";
 "Couldn’t delete the dictation." = "Nije moguće obrisati diktat.";
 "Couldn’t delete the history." = "Nije moguće obrisati povijest.";
-"The model is damaged or incomplete: %@. Download it again." = "Model je oštećen ili nepotpun: %@. Ponovno ga preuzmite.";
-"Voice Lock needs one more small download." = "Voice Lock treba još jedno malo preuzimanje.";
+"The model is damaged or incomplete. Download it again." = "Model je oštećen ili nepotpun. Ponovno ga preuzmite.";
 "Words stay hidden while “%@” is on." = "Riječi ostaju skrivene dok je uključeno „%@”.";
 "Connected" = "Povezano";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Dotad diktati čekaju u izborniku pod „Oporavljene snimke”.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Ja govorim, Ramble piše, a buka sobe ostaje po strani.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Ovo je moj glas u običan dan, u običnom tempu.";
 "When someone else speaks, leave their words where they are." = "Kad govori netko drugi, ostavi njegove riječi tamo gdje jesu.";
-" (Settings → Ramble → Show support folder)." = " (Postavke → Ramble → Prikaži mapu podrške).";
+" (Settings → General → Show support folder)." = " (Postavke → Općenito → Prikaži mapu podrške).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble sada ne može razlikovati vaš glas od drugih. Pogledajte „Moj glas” u Postavkama.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ništa nije prepoznato. Snimka će nestati kad zatvorite Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ništa nije prepoznato. Snimka je u Rambleu.";
+"General" = "Općenito";

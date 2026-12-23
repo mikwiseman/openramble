@@ -159,7 +159,7 @@
 "How to use it…" = "Kif tużaha…";
 "Remove…" = "Neħħi…";
 "Remove the command line tool?" = "Tneħħi l-għodda tal-linja tal-kmand?";
-"Terminals and AI apps that call openramble will not find it any more." = "It-terminals u l-apps AI li jsejħu openramble ma jsibuhx aktar.";
+"Terminals and AI apps that call openramble will not find it anymore." = "It-terminals u l-apps AI li jsejħu openramble ma jsibuhx aktar.";
 "25 languages" = "25 lingwa";
 "Newer speech model" = "Mudell tad-diskors aktar ġdid";
 "Remove Hebrew…" = "Neħħi l-Ebrajk…";
@@ -170,7 +170,7 @@
 "Show me" = "Urini";
 "Credits" = "Krediti";
 "Models and libraries…" = "Mudelli u libreriji…";
-"All licences…" = "Il-liċenzji kollha…";
+"All licenses…" = "Il-liċenzji kollha…";
 "Source code on GitHub" = "Il-kodiċi sors fuq GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Il-font huwa Onest, taħt is-SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Din il-verżjoni tal-mudell tad-diskors tgħallmet mid-dettaturi tiegħek. Meta tkun mitfija, Ramble juża l-mudell standard.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Saret għal mudell tad-diskors eqdem, għalhekk Ramble juża dak standard.";
 "This version is damaged, so Ramble uses the standard one." = "Din il-verżjoni għandha l-ħsara, għalhekk Ramble juża l-mudell standard.";
+"That is how it works. Now click into any app and hold %@." = "Hekk jaħdem. Issa kklikkja fi kwalunkwe app u żomm %@.";
+"Cover the text" = "Għatti t-test";
+"Deleted." = "Imħassar.";
+"Deleted %lld items." = "Imħassra: %lld.";
+"Your correction was kept." = "Il-korrezzjoni tiegħek inżammet.";

@@ -402,11 +402,13 @@ private final class Easel: @unchecked Sendable {
     /// to the screen, and the third is free.
     private var surfaces: [IOSurface] = []
 
-    func paint(_ sketch: Sketch) -> Picture? { queue.sync { painted(sketch) } }
+    /// One that is seen at once, so it never waits for the screen to let go of
+    /// a surface.
+    func paint(_ sketch: Sketch) -> Picture? { queue.sync { painted(sketch, isNeeded: true) } }
 
     func paint(_ sketch: Sketch, then show: @escaping @MainActor @Sendable (Picture?) -> Void) {
         queue.async { [self] in
-            let picture = painted(sketch)
+            let picture = painted(sketch, isNeeded: false)
             DispatchQueue.main.async { MainActor.assumeIsolated { show(picture) } }
         }
     }
@@ -414,9 +416,9 @@ private final class Easel: @unchecked Sendable {
     /// A field that stands needs one surface, and a list has many such fields.
     func rest() { queue.async { [self] in surfaces = surfaces.suffix(1) } }
 
-    private func painted(_ sketch: Sketch) -> Picture? {
+    private func painted(_ sketch: Sketch, isNeeded: Bool) -> Picture? {
         let start = CACurrentMediaTime()
-        guard let surface = free(sketch.size) else { return nil }
+        guard let surface = free(sketch.size, isNeeded: isNeeded) else { return nil }
         surface.lock(options: [], seed: nil)
         defer { surface.unlock(options: [], seed: nil) }
         if let field = sketch.drawing as? ReedField {
@@ -452,11 +454,12 @@ private final class Easel: @unchecked Sendable {
     }
 
     /// Takes out the surface that was painted longest ago, once the screen has
-    /// let go of it.
-    private func free(_ size: Size) -> IOSurface? {
+    /// let go of it. A picture that `isNeeded` gets one more when it has not.
+    private func free(_ size: Size, isNeeded: Bool) -> IOSurface? {
         surfaces.removeAll { $0.width != size.width || $0.height != size.height }
         if surfaces.count >= 3 {
-            return surfaces.dropLast().firstIndex { !$0.isInUse }.map { surfaces.remove(at: $0) }
+            if let index = surfaces.dropLast().firstIndex(where: { !$0.isInUse }) { return surfaces.remove(at: index) }
+            guard isNeeded else { return nil }
         }
         let surface = IOSurface(properties: [
             .width: size.width, .height: size.height, .bytesPerElement: 4,

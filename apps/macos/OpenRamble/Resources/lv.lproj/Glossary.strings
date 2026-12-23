@@ -159,7 +159,7 @@
 "How to use it…" = "Kā to lietot…";
 "Remove…" = "Noņemt…";
 "Remove the command line tool?" = "Vai noņemt komandrindas rīku?";
-"Terminals and AI apps that call openramble will not find it any more." = "Termināļi un MI lietotnes, kas izsauc openramble, to vairs neatradīs.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Termināļi un MI lietotnes, kas izsauc openramble, to vairs neatradīs.";
 "25 languages" = "25 valodas";
 "Newer speech model" = "Jaunāks runas modelis";
 "Remove Hebrew…" = "Noņemt ivritu…";
@@ -170,7 +170,7 @@
 "Show me" = "Parādīt";
 "Credits" = "Autori";
 "Models and libraries…" = "Modeļi un bibliotēkas…";
-"All licences…" = "Visas licences…";
+"All licenses…" = "Visas licences…";
 "Source code on GitHub" = "Pirmkods vietnē GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Fonts ir Onest ar licenci SIL Open Font License.";
 
@@ -325,6 +325,11 @@
 
 /* PersonalModelRow */
 "Your voice" = "Jūsu balss";
-"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktējumiem. Kad tā ir izslēgta, Ramble izmanto standarta modeli.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktātiem. Kad tā ir izslēgta, Ramble izmanto standarta modeli.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Tā veidota vecākam runas modelim, tāpēc Ramble izmanto standarta modeli.";
 "This version is damaged, so Ramble uses the standard one." = "Šī versija ir bojāta, tāpēc Ramble izmanto standarta modeli.";
+"That is how it works. Now click into any app and hold %@." = "Tā tas darbojas. Tagad noklikšķiniet jebkurā lietotnē un turiet taustiņu %@.";
+"Cover the text" = "Aizsegt tekstu";
+"Deleted." = "Izdzēsts.";
+"Deleted %lld items." = "Izdzēsti: %lld.";
+"Your correction was kept." = "Jūsu labojums ir saglabāts.";

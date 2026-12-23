@@ -159,7 +159,7 @@
 "How to use it…" = "Как се използва…";
 "Remove…" = "Премахни…";
 "Remove the command line tool?" = "Да се премахне ли инструментът за команден ред?";
-"Terminals and AI apps that call openramble will not find it any more." = "Терминалите и ИИ приложенията, които извикват openramble, вече няма да го намират.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Терминалите и ИИ приложенията, които извикват openramble, вече няма да го намират.";
 "25 languages" = "25 езика";
 "Newer speech model" = "По-нов модел за реч";
 "Remove Hebrew…" = "Премахни иврита…";
@@ -170,7 +170,7 @@
 "Show me" = "Покажи ми";
 "Credits" = "Автори";
 "Models and libraries…" = "Модели и библиотеки…";
-"All licences…" = "Всички лицензи…";
+"All licenses…" = "Всички лицензи…";
 "Source code on GitHub" = "Изходен код в GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Шрифтът е Onest, с лиценз SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Тази версия на модела за реч се е учила от вашите диктовки. Когато е изключена, Ramble използва стандартния модел.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Направена е за по-стар модел за реч, затова Ramble използва стандартния.";
 "This version is damaged, so Ramble uses the standard one." = "Тази версия е повредена, затова Ramble използва стандартния модел.";
+"That is how it works. Now click into any app and hold %@." = "Ето така работи. Сега щракнете в което и да е приложение и задръжте %@.";
+"Cover the text" = "Скрий текста";
+"Deleted." = "Изтрито.";
+"Deleted %lld items." = "Изтрити: %lld.";
+"Your correction was kept." = "Вашата поправка е запазена.";

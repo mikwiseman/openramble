@@ -1099,7 +1099,7 @@ public final class DictationController {
                 saved == nil
                     ? L10n.tr(" The recording couldn’t be kept.")
                     : L10n.tr(" The recording is kept on this Mac for a few days")
-                        + L10n.tr(" (Settings → Ramble → Show support folder).")
+                        + L10n.tr(" (Settings → General → Show support folder).")
             )
         } catch is RecordingFinalizationTimeout {
             return (
@@ -1852,7 +1852,7 @@ public final class DictationController {
             }
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("The speech model is still getting ready; this take was not discarded.") + suffix,
+                message: L10n.tr("The speech model is still getting ready. This dictation was kept.") + suffix,
                 recoveryAudio: saved,
                 reason: .modelNotReady
             )

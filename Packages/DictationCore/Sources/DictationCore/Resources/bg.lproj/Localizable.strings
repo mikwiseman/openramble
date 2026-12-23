@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Записът не можа да се запази.";
 " The recording is kept on this Mac for a few days" = " Записът се пази на този Mac няколко дни";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Микрофонът не записа нищо. Проверете дали е избран правилният вход и дали не е заглушен.";
-"The speech model is still getting ready; this take was not discarded." = "Моделът за реч още се подготвя; тази диктовка не е изхвърлена.";
+"The speech model is still getting ready. This dictation was kept." = "Моделът за реч още се подготвя. Тази диктовка е запазена.";
 "Transcribing took too long and was stopped." = "Транскрибирането отне твърде дълго и беше спряно.";
 "Nothing was recognized, so nothing was inserted." = "Нищо не беше разпознато, затова нищо не е поставено.";
 "Nothing left to insert after cleanup." = "След почистването не остана нищо за поставяне.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Разрешете Ramble в настройките на микрофона или изключете микрофона.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Разрешете Ramble в „Screen & System Audio Recording“. После се върнете тук, за да проверите отново.";
 "Finish setup…" = "Завърши настройването…";
-"Getting Voice Lock ready…" = "Подготовка на Voice Lock…";
 "Getting ready · %@ s" = "Подготовка · %@ сек";
 "How Ramble works" = "Как работи Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Ако достъпът е разрешен в настройките, а „Опитай отново“ пак не помага, затворете и отворете отново Ramble.";
@@ -626,7 +625,6 @@
 "Turn on" = "Включи";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Включете Ramble в току-що отворения прозорец на System Settings и се върнете тук.";
 "Update speech model" = "Актуализирай модела за реч";
-"Voice Lock download failed" = "Voice Lock не можа да се изтегли";
 "You can keep working. The download won’t be interrupted." = "Можете да продължите работа. Изтеглянето няма да прекъсне.";
 "Your last dictation was not pasted." = "Последната диктовка не бе поставена.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS ще премахне само разрешенията на Ramble в Accessibility. След рестартирането ще трябва да дадете достъп отново.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Винаги да се пише така";
 "The draft was empty and was removed." = "Черновата беше празна и е премахната.";
 "There is no recent dictation to continue." = "Няма скорошна диктовка, която да продължите.";
-"Flag added at %@." = "Отметката е добавена на %@.";
+"Moment marked at %@." = "Моментът е отбелязан: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble възстанови незавършени записи след прекъсната сесия: %@. Отворете „Възстановени записи“ от менюто, за да прегледате или изтриете звука. Той се пази до седем дни.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble възстанови незавършени записи след прекъсната сесия: %@. Отворете „Възстановени записи“ от менюто, за да прегледате или изтриете звука. Той се пази до седем дни.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Преводът работи на този Mac. Изтеглете езиците веднъж в System Settings → General → Language & Region.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Промяната не можа да се запази.";
 "Couldn’t delete the dictation." = "Диктовката не можа да се изтрие.";
 "Couldn’t delete the history." = "Историята не можа да се изтрие.";
-"The model is damaged or incomplete: %@. Download it again." = "Моделът е повреден или непълен: %@. Изтеглете го отново.";
-"Voice Lock needs one more small download." = "Voice Lock се нуждае от още едно малко изтегляне.";
+"The model is damaged or incomplete. Download it again." = "Моделът е повреден или непълен. Изтеглете го отново.";
 "Words stay hidden while “%@” is on." = "Думите остават скрити, докато „%@“ е включено.";
 "Connected" = "Свързано";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Дотогава диктовките чакат в менюто, в „Възстановени записи“.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Аз говоря, Ramble пише, а шумът в стаята остава навън.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Това е гласът ми в обикновен ден, с обикновено темпо.";
 "When someone else speaks, leave their words where they are." = "Когато говори някой друг, остави думите му настрана.";
-" (Settings → Ramble → Show support folder)." = " (Настройки → Ramble → Покажи папката за поддръжка).";
+" (Settings → General → Show support folder)." = " (Настройки → Общи → Покажи папката за поддръжка).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Сега Ramble не може да различи гласа ви от другите. Вижте „Моят глас“ в Настройки.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Нищо не беше разпознато. Записът ще изчезне, когато излезете от Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Нищо не беше разпознато. Записът е в Ramble.";
+"General" = "Общи";

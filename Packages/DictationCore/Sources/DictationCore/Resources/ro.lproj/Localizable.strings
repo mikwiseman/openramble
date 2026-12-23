@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " Înregistrarea nu a putut fi păstrată.";
 " The recording is kept on this Mac for a few days" = " Înregistrarea este păstrată pe acest Mac câteva zile";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă este selectat dispozitivul de intrare corect și dacă sunetul nu este dezactivat.";
-"The speech model is still getting ready; this take was not discarded." = "Modelul de vorbire încă se pregătește; această dictare nu a fost eliminată.";
+"The speech model is still getting ready. This dictation was kept." = "Modelul de vorbire încă se pregătește. Această dictare a fost păstrată.";
 "Transcribing took too long and was stopped." = "Transcrierea a durat prea mult și a fost oprită.";
 "Nothing was recognized, so nothing was inserted." = "Nu s-a recunoscut nimic, deci nu s-a inserat nimic.";
 "Nothing left to insert after cleanup." = "După curățare nu a mai rămas nimic de inserat.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "Activați Ramble în configurările pentru Microfon sau dezactivați microfonul.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "Activați Ramble în „Înregistrare ecran și audio sistem”. Reveniți aici pentru a verifica din nou.";
 "Finish setup…" = "Finalizați configurarea…";
-"Getting Voice Lock ready…" = "Se pregătește Voice Lock…";
 "Getting ready · %@ s" = "Se pregătește · %@ s";
 "How Ramble works" = "Cum funcționează Ramble";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Dacă accesul este permis în Configurări și „Reîncercați” tot nu funcționează, închideți și redeschideți Ramble o dată.";
@@ -626,7 +625,6 @@
 "Turn on" = "Activați";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activați Ramble în fereastra Configurări sistem care tocmai s-a deschis, apoi reveniți aici.";
 "Update speech model" = "Actualizați modelul de vorbire";
-"Voice Lock download failed" = "Descărcarea pentru Voice Lock a eșuat";
 "You can keep working. The download won’t be interrupted." = "Puteți lucra în continuare. Descărcarea nu va fi întreruptă.";
 "Your last dictation was not pasted." = "Ultima dictare nu a fost lipită.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS va elimina doar intrările Ramble din Accesibilitate. După repornire, va trebui să acordați din nou accesul.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "Scrieți mereu așa";
 "The draft was empty and was removed." = "Ciorna era goală și a fost eliminată.";
 "There is no recent dictation to continue." = "Nu există o dictare recentă de continuat.";
-"Flag added at %@." = "Marcaj adăugat la %@.";
+"Moment marked at %@." = "Moment marcat la %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble a recuperat înregistrări neterminate după o sesiune întreruptă: %@. Deschideți „Înregistrări recuperate” din meniu pentru a asculta sau a șterge sunetul; acesta se păstrează cel mult șapte zile.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble a recuperat înregistrări neterminate după o sesiune întreruptă: %@. Deschideți „Înregistrări recuperate” din meniu pentru a asculta sau a șterge sunetul; acesta se păstrează cel mult șapte zile.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Traducerea se face pe acest Mac. Descărcați limbile o singură dată din Configurări sistem → General → Limbă și regiune.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "Modificarea nu a putut fi salvată.";
 "Couldn’t delete the dictation." = "Dictarea nu a putut fi ștearsă.";
 "Couldn’t delete the history." = "Istoricul nu a putut fi șters.";
-"The model is damaged or incomplete: %@. Download it again." = "Modelul este deteriorat sau incomplet: %@. Descărcați-l din nou.";
-"Voice Lock needs one more small download." = "Voice Lock are nevoie de încă o mică descărcare.";
+"The model is damaged or incomplete. Download it again." = "Modelul este deteriorat sau incomplet. Descărcați-l din nou.";
 "Words stay hidden while “%@” is on." = "Cuvintele rămân ascunse cât timp „%@” este activat.";
 "Connected" = "Conectat";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Până atunci, dictările așteaptă în meniu, la „Înregistrări recuperate”.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.";
 "When someone else speaks, leave their words where they are." = "Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.";
-" (Settings → Ramble → Show support folder)." = " (Configurări → Ramble → Afișați dosarul de suport).";
+" (Settings → General → Show support folder)." = " (Configurări → General → Afișați dosarul de suport).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Acum Ramble nu vă poate deosebi vocea de celelalte. Vedeți „Vocea mea” în Configurări.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nu s-a recunoscut nimic. Înregistrarea rămâne doar până ieșiți din Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nu s-a recunoscut nimic. Înregistrarea este în Ramble.";
+"General" = "General";

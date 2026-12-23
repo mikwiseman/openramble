@@ -193,7 +193,7 @@ struct CommandLineRow: View {
             Button(L10n.tr("Remove"), role: .destructive, action: remove)
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac("Terminals and AI apps that call openramble will not find it any more."))
+            Text(L10n.mac("Terminals and AI apps that call openramble will not find it anymore."))
         }
         .sheet(isPresented: $showsHowTo) {
             SettingsSheet(title: Setting.commandLine.title) { CommandLineHowTo(link: link) }
@@ -554,7 +554,7 @@ struct CreditsRow: View {
         SettingRow(title: Setting.credits.title) {
             ChangeWord(value: L10n.mac("Credits"), name: Setting.credits.title) {
                 Button(L10n.mac("Models and libraries…")) { sheet = .credits }
-                Button(L10n.mac("All licences…")) { sheet = .licences }
+                Button(L10n.mac("All licenses…")) { sheet = .licences }
                 Divider()
                 Button(L10n.mac("Source code on GitHub")) { NSWorkspace.shared.open(RambleLinks.source) }
             }

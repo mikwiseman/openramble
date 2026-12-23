@@ -90,8 +90,8 @@ final class WindowHomeTests: XCTestCase {
             )
         }
         for state in [DictationState.transcribing, .inserting] {
-            XCTAssertEqual(line(state), "Writing…")
-            XCTAssertEqual(line(state, isHandsFree: true), "Writing…")
+            XCTAssertEqual(line(state), "Writing it down")
+            XCTAssertEqual(line(state, isHandsFree: true), "Writing it down")
         }
     }
 

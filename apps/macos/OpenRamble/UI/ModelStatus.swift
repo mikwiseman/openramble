@@ -480,8 +480,8 @@ struct ModelStatus: Equatable {
             return L10n.tr("The download didn't match its checksums: %@", String(describing: detail))
         case let .install(detail):
             return L10n.tr("Couldn't put the files in place: %@", String(describing: detail))
-        case let .repairRequired(detail):
-            return L10n.tr("The model is damaged or incomplete: %@. Download it again.", String(describing: detail))
+        case .repairRequired:
+            return L10n.tr("The model is damaged or incomplete. Download it again.")
         case let .manifest(detail):
             return L10n.tr("The model's file list is corrupted: %@", String(describing: detail))
         case let .importSource(detail):
@@ -500,7 +500,7 @@ struct ModelStatus: Equatable {
             return nil
         case .notInstalled:
             return Supplement(
-                title: L10n.tr("Voice Lock needs one more small download."),
+                title: L10n.mac("Telling voices apart needs one more small download"),
                 detail: L10n.tr("Separates your voice from others on this Mac."),
                 progress: nil,
                 progressLabel: nil,
@@ -510,7 +510,7 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: Self.megabytes(received)), String(describing: Self.megabytes(total)))
             return Supplement(
-                title: L10n.tr("Getting Voice Lock ready…"),
+                title: L10n.mac("Getting what tells voices apart"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: label,
@@ -519,7 +519,7 @@ struct ModelStatus: Equatable {
             )
         case .verifying:
             return Supplement(
-                title: L10n.tr("Getting Voice Lock ready…"),
+                title: L10n.mac("Getting what tells voices apart"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: nil,
@@ -528,7 +528,7 @@ struct ModelStatus: Equatable {
             )
         case .failed, .repairRequired:
             return Supplement(
-                title: L10n.tr("Voice Lock download failed"),
+                title: L10n.mac("The download for telling voices apart failed"),
                 detail: L10n.tr("Dictation keeps working without it."),
                 progress: nil,
                 progressLabel: nil,

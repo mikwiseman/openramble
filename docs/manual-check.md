@@ -98,7 +98,7 @@ for the check.
     verify the learned replacement. Disable the setting and confirm the field is
     no longer re-read. Add and delete a personal replacement using keyboard and
     VoiceOver, then confirm it survives relaunch.
-12. In Settings → Ramble, press Check now beside Version and verify that Sparkle
+12. In Settings → General, press Check now beside Version and verify that Sparkle
     offers the latest English release from
     `https://mikwiseman.github.io/openramble/appcast.xml`. Turn Look for updates
     off and confirm scheduled network access stops.
@@ -142,7 +142,7 @@ for the check.
 19. Force-quit during a recording. Confirm the next launch repairs the file,
     publishes it as recovered, plays it, and transcribes the untranscribed tail.
     Repeat with Command-Q and confirm the dialog and a sealed, playable file.
-20. Hebrew. On a Mac without a Hebrew keyboard, confirm Settings → Ramble has a
+20. Hebrew. On a Mac without a Hebrew keyboard, confirm Settings → General has a
     Hebrew row and Welcome shows nothing about Hebrew. Download it, cancel and
     resume once, and confirm dictation in another language keeps working
     meanwhile. Confirm the row then says to add the Hebrew keyboard, and that

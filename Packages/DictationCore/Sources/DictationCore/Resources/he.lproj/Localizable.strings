@@ -329,7 +329,7 @@
 " The recording couldn't be kept." = " לא ניתן היה לשמור את ההקלטה.";
 " The recording is kept on this Mac for a few days" = " ההקלטה נשמרת ב-Mac זה לכמה ימים";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "המיקרופון לא הקליט דבר. יש לוודא שנבחר התקן הקלט הנכון ושהוא לא מושתק.";
-"The speech model is still getting ready; this take was not discarded." = "מודל הדיבור עדיין מתכונן. ההכתבה הזו לא נמחקה.";
+"The speech model is still getting ready. This dictation was kept." = "מודל הדיבור עדיין מתכונן. ההכתבה הזו נשמרה.";
 "Transcribing took too long and was stopped." = "התמלול נמשך יותר מדי זמן ונעצר.";
 "Nothing was recognized, so nothing was inserted." = "שום דבר לא זוהה, ולכן שום דבר לא הוכנס.";
 "Nothing left to insert after cleanup." = "אחרי הניקוי לא נשאר מה להכניס.";
@@ -551,7 +551,6 @@
 "Enable Ramble in Microphone settings, or turn off the microphone." = "יש להפעיל את Ramble בהגדרות ״מיקרופון״, או לכבות את המיקרופון.";
 "Enable Ramble in Screen & System Audio Recording. Return here to check again." = "יש להפעיל את Ramble ב״הקלטת המסך ושמע המערכת״, ולחזור לכאן לבדיקה נוספת.";
 "Finish setup…" = "השלמת ההגדרה…";
-"Getting Voice Lock ready…" = "מכין את Voice Lock…";
 "Getting ready · %@ s" = "מתכונן · %@ שנ׳";
 "How Ramble works" = "איך Ramble עובד";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "אם הגישה מאושרת בהגדרות ו״ניסיון חוזר״ עדיין לא עוזר, יש לצאת מ-Ramble ולפתוח אותו שוב.";
@@ -626,7 +625,6 @@
 "Turn on" = "הפעלה";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "יש להפעיל את Ramble בחלון ״הגדרות המערכת״ שנפתח עכשיו, ואז לחזור לכאן.";
 "Update speech model" = "עדכון מודל הדיבור";
-"Voice Lock download failed" = "הורדת Voice Lock נכשלה";
 "You can keep working. The download won’t be interrupted." = "אפשר להמשיך לעבוד. ההורדה לא תיפסק.";
 "Your last dictation was not pasted." = "ההכתבה האחרונה לא הודבקה.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS תסיר רק את הרשומות של Ramble ב״נגישות״. אחרי ההפעלה מחדש יהיה צורך לאשר את הגישה שוב.";
@@ -661,7 +659,7 @@
 "Always write it this way" = "לכתוב כך תמיד";
 "The draft was empty and was removed." = "הטיוטה הייתה ריקה והוסרה.";
 "There is no recent dictation to continue." = "אין הכתבה אחרונה שאפשר להמשיך.";
-"Flag added at %@." = "נוסף סימון ב-%@.";
+"Moment marked at %@." = "הרגע סומן: %@.";
 "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble שחזר הקלטות שנקטעו: %@. אפשר לפתוח את ״הקלטות ששוחזרו״ בתפריט כדי להאזין לשמע או למחוק אותו. השמע נשמר עד שבעה ימים.";
 "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Ramble שחזר הקלטות שנקטעו: %@. אפשר לפתוח את ״הקלטות ששוחזרו״ בתפריט כדי להאזין לשמע או למחוק אותו. השמע נשמר עד שבעה ימים.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "התרגום נעשה ב-Mac הזה. את השפות מורידים פעם אחת: הגדרות המערכת ← כללי ← שפה ואזור.";
@@ -728,8 +726,7 @@
 "Couldn’t save the change." = "לא ניתן היה לשמור את השינוי.";
 "Couldn’t delete the dictation." = "לא ניתן היה למחוק את ההכתבה.";
 "Couldn’t delete the history." = "לא ניתן היה למחוק את ההיסטוריה.";
-"The model is damaged or incomplete: %@. Download it again." = "המודל פגום או לא שלם: %@. יש להוריד אותו מחדש.";
-"Voice Lock needs one more small download." = "Voice Lock צריך עוד הורדה קטנה אחת.";
+"The model is damaged or incomplete. Download it again." = "המודל פגום או לא שלם. יש להוריד אותו מחדש.";
 "Words stay hidden while “%@” is on." = "המילים מוסתרות כל עוד ״%@״ פועל.";
 "Connected" = "מחובר";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "עד אז ההכתבות ממתינות בתפריט, תחת ״הקלטות ששוחזרו״.";
@@ -741,7 +738,8 @@
 "I talk, Ramble types, and the room stays out of it." = "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ.";
 "This is my voice on an ordinary day, at an ordinary pace." = "זה הקול שלי ביום רגיל, בקצב רגיל.";
 "When someone else speaks, leave their words where they are." = "כשמישהו אחר מדבר, השאר את המילים שלו בצד.";
-" (Settings → Ramble → Show support folder)." = " (הגדרות ← Ramble ← הצגת תיקיית התמיכה).";
+" (Settings → General → Show support folder)." = " (הגדרות ← כללי ← הצגת תיקיית התמיכה).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble לא מצליח כרגע להבחין בין הקול שלך לקולות אחרים. כדאי להציץ ב״הקול שלי״ בהגדרות.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "שום דבר לא זוהה. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "שום דבר לא זוהה. ההקלטה נמצאת ב-Ramble.";
+"General" = "כללי";

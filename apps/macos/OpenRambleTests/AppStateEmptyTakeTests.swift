@@ -281,6 +281,26 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertNotNil(state.historyAudioURL(for: filled), "the audio stays for another try")
     }
 
+    /// A word put right while the take was recognized again was written over by
+    /// the words of that run, and nobody said so.
+    func testRecognizingAgainKeepsACorrectionMadeMeanwhile() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(ASRResult(text: "call jon today", audioDuration: 1, processingDuration: 0))
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake(text: "Call Jon today.")
+        try await waitUntil { state.isEngineReady }
+        let entry = try XCTUnwrap(state.history.first)
+
+        state.retranscribeHistoryEntry(entry)
+        state.fixWordInHistory(
+            entry: entry, WordCorrection(wordIndex: 1, spoken: "Jon", written: "John", replaceAll: false, always: false)
+        )
+        try await waitUntil { state.lastNotice != nil && !state.isRetranscribing }
+
+        XCTAssertEqual(state.history.first?.text, "Call John today.")
+        XCTAssertEqual(state.lastNotice?.message, "Your correction was kept.")
+    }
+
     /// Voice Lock kept part of this take. Its recording holds the rest too,
     /// and with no way to check the voice the text stays as it was.
     func testRecognizingATakeTheLockCutAgainKeepsItsWordsOnly() async throws {

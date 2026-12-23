@@ -139,7 +139,7 @@ enum HomeWords {
             isHandsFree
                 ? L10n.mac("Press %@ when you are done. Escape cancels it.", key)
                 : L10n.mac("Let go when you are done. Escape cancels it.")
-        case .transcribing, .inserting: L10n.mac("Writing…")
+        case .transcribing, .inserting: L10n.tr("Writing it down")
         }
     }
 

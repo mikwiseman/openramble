@@ -159,7 +159,7 @@
 "How to use it…" = "איך משתמשים…";
 "Remove…" = "הסרה…";
 "Remove the command line tool?" = "להסיר את כלי שורת הפקודה?";
-"Terminals and AI apps that call openramble will not find it any more." = "טרמינלים ויישומי AI שמפעילים את openramble לא ימצאו אותו יותר.";
+"Terminals and AI apps that call openramble will not find it anymore." = "טרמינלים ויישומי AI שמפעילים את openramble לא ימצאו אותו יותר.";
 "25 languages" = "25 שפות";
 "Newer speech model" = "מודל דיבור חדש יותר";
 "Remove Hebrew…" = "הסרת העברית…";
@@ -170,7 +170,7 @@
 "Show me" = "הצגה";
 "Credits" = "תודות";
 "Models and libraries…" = "מודלים וספריות…";
-"All licences…" = "כל הרישיונות…";
+"All licenses…" = "כל הרישיונות…";
 "Source code on GitHub" = "קוד המקור ב-GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "הגופן הוא Onest, ברישיון SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "הגרסה הזאת של מודל הדיבור למדה מההכתבות שלך. כשהיא כבויה, Ramble משתמש במודל הרגיל.";
 "It was made for an older speech model, so Ramble uses the standard one." = "היא נוצרה עבור מודל דיבור ישן יותר, ולכן Ramble משתמש במודל הרגיל.";
 "This version is damaged, so Ramble uses the standard one." = "הגרסה הזאת פגומה, ולכן Ramble משתמש במודל הרגיל.";
+"That is how it works. Now click into any app and hold %@." = "ככה זה עובד. עכשיו לוחצים בתוך כל יישום שרוצים ומחזיקים את %@.";
+"Cover the text" = "כיסוי הטקסט";
+"Deleted." = "נמחק.";
+"Deleted %lld items." = "נמחקו: %lld.";
+"Your correction was kept." = "התיקון שלך נשמר.";

@@ -72,7 +72,7 @@
 "No recordings yet" = "Записей пока нет";
 
 /* SettingsShortcuts */
-"Both" = "Оба";
+"Both" = "И то и другое";
 "Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up на пульте начинает диктовку без удержания. Нажмите ещё раз, чтобы закончить.";
 
 /* WelcomePage */
@@ -159,7 +159,7 @@
 "How to use it…" = "Как пользоваться…";
 "Remove…" = "Удалить…";
 "Remove the command line tool?" = "Удалить команду для терминала?";
-"Terminals and AI apps that call openramble will not find it any more." = "Терминалы и ИИ-приложения, которые вызывают openramble, больше его не найдут.";
+"Terminals and AI apps that call openramble will not find it anymore." = "Терминалы и ИИ-приложения, которые вызывают openramble, больше его не найдут.";
 "25 languages" = "25 языков";
 "Newer speech model" = "Новая речевая модель";
 "Remove Hebrew…" = "Удалить иврит…";
@@ -170,7 +170,7 @@
 "Show me" = "Показать";
 "Credits" = "Авторы";
 "Models and libraries…" = "Модели и библиотеки…";
-"All licences…" = "Все лицензии…";
+"All licenses…" = "Все лицензии…";
 "Source code on GitHub" = "Исходный код на GitHub";
 "The typeface is Onest, under the SIL Open Font License." = "Шрифт Onest, лицензия SIL Open Font License.";
 
@@ -328,3 +328,8 @@
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Эта версия речевой модели училась на ваших диктовках. Когда она выключена, Ramble использует обычную модель.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Она сделана для старой речевой модели, поэтому Ramble использует обычную.";
 "This version is damaged, so Ramble uses the standard one." = "Эта версия повреждена, поэтому Ramble использует обычную модель.";
+"That is how it works. Now click into any app and hold %@." = "Вот так это работает. Теперь щёлкните в любом приложении и держите %@.";
+"Cover the text" = "Скрыть текст";
+"Deleted." = "Удалено.";
+"Deleted %lld items." = "Удалено: %lld.";
+"Your correction was kept." = "Ваша правка сохранена.";
