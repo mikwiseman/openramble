@@ -451,6 +451,15 @@ enum CleanVerbatim {
         "couple", "few", "half",
     ]
 
+    /// More words that tell how much or how long, asked only after "like":
+    /// "for like a week", "or like sixteen people".
+    static let likeAmounts: Set<String> = [
+        "thirteen", "fourteen", "sixteen", "seventeen", "eighteen", "nineteen", "sixty", "seventy", "eighty",
+        "ninety", "billion", "second", "seconds", "minute", "minutes", "hour", "hours", "day", "days", "week",
+        "weeks", "month", "months", "year", "years", "decade", "decades", "mile", "miles", "meter", "meters", "metre",
+        "metres", "kilometer", "kilometers", "kilometre", "kilometres", "quarter", "third",
+    ]
+
     /// Words that need something after them, so "like" there is a filler: "we have
     /// like a button", "or like a shop".
     static let likeAfter: Set<String> = [
@@ -1688,8 +1697,12 @@ extension CleanVerbatim {
                         || CleanVerbatim.introWords.contains(items[start - 1].word)))
             case "like":
                 let next = end + 1 < items.count ? items[end + 1] : nil
-                let number = next.map { $0.hasDigit || CleanVerbatim.numberWords.contains($0.word) } ?? false
-                    || (["a", "an"].contains(after ?? "") && CleanVerbatim.numberWords.contains(word(at: end + 2) ?? ""))
+                func amount(_ word: String) -> Bool {
+                    let word = word.split(separator: "-", omittingEmptySubsequences: false).first.map(String.init) ?? word
+                    return CleanVerbatim.numberWords.contains(word) || CleanVerbatim.likeAmounts.contains(word)
+                }
+                let number = next.map { $0.hasDigit || amount($0.word) } ?? false
+                    || (["a", "an"].contains(after ?? "") && amount(word(at: end + 2) ?? ""))
                 // "about" before a number: "like, 10 minutes".
                 if commaAfter, (opens && rest >= 1) || afterComma { return !number }
                 if !number, start > 0, items[start - 1].punctuation.isEmpty, runsOn || commaAfter,
