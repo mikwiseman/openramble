@@ -3,7 +3,7 @@
 //
 //   microphone   `state` is off (a switch of Windows) or missing
 //   model        nothing can be recognized: `state` is missing, damaged or coming
-//   keyStopped   the dictation key fell silent
+//   keyStopped   the dictation key fell silent, until Ramble is opened again
 //   voiceModel   only the own voice is to be heard, and what tells voices apart
 //                is not here. `isComing`: it is on its way
 //   voice        the same, and the voice cannot be read
@@ -12,8 +12,8 @@
 //   noKey        this session cannot watch a key, and what to do about it
 //   newerModel   dictation works, and a newer model is missing, damaged or coming
 
-/** What was said about a file belongs beside what is in it. These two are about Home. */
-const FILES = ["notice.filesClosed", "notice.numbersDamaged"];
+/** What is said about a file belongs beside what is in it. These are about Home and the list next to it. */
+const FILES = ["notice.filesClosed", "notice.historyDamaged", "notice.numbersDamaged"];
 
 export function needs({ microphone, model, isDownloading, notices, hasKey, voiceLock, isVoiceLockComing, waiting = null, isNewerPutAway = false }) {
   const all = [];

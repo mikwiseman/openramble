@@ -4,6 +4,7 @@
 // hear of a change of its phase with everything else, as "recorder".
 
 import { app, complain, invoke, listen, on, refresh, tell } from "./app.js";
+import { noteOf } from "./live-rules.mjs";
 
 /** A recording of the microphone alone ends by itself after so many seconds. */
 export const LONGEST = 600;
@@ -15,6 +16,8 @@ let started = 0;
 let press = null;
 let clock = null;
 let chain = Promise.resolve();
+/** The id of the recording with the computer's sound that runs, as the app names it. */
+let running = null;
 
 export const recorder = {
   /** idle, starting, live, paused, or saving while the words are written. */
@@ -27,8 +30,10 @@ export const recorder = {
   startedAt: 0,
   /** Moments that were marked in it, in milliseconds. */
   flags: [],
-  /** Whether this computer's sound arrives, or null where nobody asked for it. */
+  /** Whether this computer's sound arrives, or null where nobody asked for it or it is not known. */
   hearsComputer: null,
+  /** The name of the microphone that hears it, or null while that is not known. */
+  microphone: null,
   /**
    * What the last recording left to say, or null: `words` that History does not
    * keep, and `note`, the id of a sentence. This window is the only place for them.
@@ -61,6 +66,7 @@ export const recorder = {
     run("starting", async () => {
       if (kind === "both") {
         const status = await invoke("start_meeting", { captureSystem: true });
+        running = status.activeId;
         recorder.hearsComputer = status.systemAudioActive;
       } else await invoke("library_record", { action: "start", continuing: continuing?.id ?? null });
       begin();
@@ -73,11 +79,20 @@ export const recorder = {
     turn("paused");
     ask(() => (recorder.kind === "both" ? invoke("pause_meeting") : invoke("library_record", { action: "pause" })));
   },
+  /** Stops hearing as soon as it can: a microphone that is still opening is closed once it is open. */
+  stopHearing() {
+    if (recorder.phase === "starting") ask(() => recorder.pause());
+    else recorder.pause();
+  },
   resume() {
     if (recorder.phase !== "paused") return;
     run("starting", async () => {
-      if (recorder.kind === "both") await invoke("resume_meeting");
-      else await invoke("library_record", { action: "start", continuing: recorder.continuing?.id ?? null });
+      if (recorder.kind === "both") {
+        const { state, systemAudioActive } = await invoke("resume_meeting");
+        // It has ended elsewhere, and there is nothing to go on with.
+        if (state !== "recording") throw { id: "error.meeting", with: { detail: state } };
+        recorder.hearsComputer = systemAudioActive;
+      } else await invoke("library_record", { action: "start", continuing: recorder.continuing?.id ?? null });
       begin();
     });
   },
@@ -93,7 +108,7 @@ export const recorder = {
         recorder.ended(id);
       } else {
         const taken = await invoke("library_record", { action: "finish" });
-        const note = taken.nothingToInsert ? "take.nothingToInsert" : taken.nothingRecognized ? "history.wordless" : taken.voiceLocked ? "take.voiceLocked" : taken.keptApart ? "history.keptApart" : null;
+        const note = noteOf(taken);
         recorder.left = taken.unkept || note ? { words: taken.unkept ?? "", note } : null;
         const isNowhere = Boolean(taken.unkept) || taken.nothingToInsert;
         const before = new Set(app.history.map(({ id }) => id));
@@ -148,7 +163,7 @@ export const recorder = {
     if (press === null) return;
     const held = at - press;
     press = null;
-    if (held >= HELD || isCancelled) ask(() => recorder.pause());
+    if (held >= HELD || isCancelled) recorder.stopHearing();
   },
 };
 
@@ -158,9 +173,10 @@ function turn(phase) {
   clock = phase === "live" && recorder.kind === "voice" ? setInterval(() => recorder.seconds() >= LONGEST && recorder.stop(), 500) : null;
   tell("recorder");
 }
-function begin() {
+function begin(phase = "live") {
   started = performance.now();
-  turn("live");
+  recorder.microphone = app.microphones.inUse;
+  turn(phase);
 }
 /** One thing after another: a pause that is asked for while the microphone opens waits for it. */
 function ask(work) {
@@ -169,43 +185,61 @@ function ask(work) {
 /** Shows `phase` while `work` is done. If it fails, `otherwise` stands. */
 function run(phase, work, otherwise = recorder.phase === "paused" ? "paused" : "idle") {
   complain(null);
+  if (phase === "starting") recorder.microphone = null;
   turn(phase);
-  chain = chain.then(work).catch((problem) => {
+  const failed = (problem) => {
     if (otherwise === "idle") recorder.continuing = null;
     turn(otherwise);
     complain(problem);
-  });
+  };
+  // The app has the last word on the other kind: one that could not be stopped
+  // does not run any more, and the tray may have begun one behind this one.
+  chain = chain.then(work).catch(failed).then(() => void follow());
 }
 
 /** The tray starts and stops a recording too, and one can run when the window opens. */
 async function follow() {
   const status = await invoke("meeting_status").catch(() => null);
   if (!status || ["starting", "saving"].includes(recorder.phase)) return;
-  const isRunning = ["recording", "paused"].includes(status.state);
+  const isPaused = status.state === "paused";
+  const isRunning = isPaused || status.state === "recording";
+  // In a pause the app hears neither side, which says nothing of this computer's sound.
+  const hearsComputer = isPaused ? null : status.systemAudioActive;
   if (isRunning && !recorder.isRunning) {
-    Object.assign(recorder, { kind: "both", flags: [], left: null, hearsComputer: status.systemAudioActive, startedAt: Date.now() / 1000 - status.elapsedSeconds });
+    // What the last one left to say stays: it stands nowhere else.
+    Object.assign(recorder, { kind: "both", flags: [], hearsComputer, startedAt: Date.now() / 1000 - status.elapsedSeconds });
+    running = status.activeId;
     elapsed = status.elapsedSeconds * 1000;
-    started = performance.now();
-    turn(status.state === "paused" ? "paused" : "live");
+    begin(isPaused ? "paused" : "live");
     recorder.began();
   } else if (isRunning && recorder.kind === "both") {
-    if (recorder.hearsComputer !== status.systemAudioActive) {
-      recorder.hearsComputer = status.systemAudioActive;
-      tell("recorder");
-    }
+    if (isPaused || recorder.hearsComputer === hearsComputer) return;
+    recorder.hearsComputer = hearsComputer;
+    tell("recorder");
   } else if (!isRunning && recorder.isRunning && recorder.kind === "both") {
     await refresh.recordings();
+    if (!["live", "paused"].includes(recorder.phase)) return;
     turn("idle");
-    recorder.ended(app.recordings[0]?.id ?? null);
+    // One that could not be put into the list is not there yet.
+    recorder.ended(app.recordings.some(({ id }) => id === running) ? running : null);
   }
 }
 listen("meetings-changed", follow);
+// The microphone was unplugged. The app keeps what it heard, and closed it
+// where nothing else is left to hear: the other side of a call goes on.
+listen("microphone-lost", ({ isPaused, problem }) => {
+  if (isPaused) recorder.stopHearing();
+  complain(problem);
+  // Another one hears when it goes on.
+  refresh.microphones();
+  refresh.microphone();
+});
 on((changed) => {
   if (changed.has("shown")) follow();
   // The window goes away: the red dot must not go on unseen. A recording with
   // the computer's sound is a call, and the tray shows it.
   if (changed.has("hidden")) {
-    if (recorder.kind === "voice") recorder.pause();
+    if (recorder.kind === "voice") recorder.stopHearing();
     recorder.left = null;
   }
 });

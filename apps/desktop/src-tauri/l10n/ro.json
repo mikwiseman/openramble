@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Versiuni noi",
-  "about.tagline": "Vă aude pe dvs., nu zgomotul din jur.",
   "about.title": "Despre",
   "appearance.dark": "Întunecat",
   "appearance.light": "Luminos",
@@ -148,7 +147,6 @@
   "live.marked": "Moment marcat la {time}.",
   "live.onlyMicrophone": "Se înregistrează doar microfonul dvs.",
   "live.unkept": "Ramble nu păstrează această înregistrare. Copiați textul dacă aveți nevoie de el.",
-  "meetings.copy": "Copiați transcrierea",
   "meetings.delete": "Ștergeți înregistrarea",
   "meetings.failed": "Transcrierea nu s-a terminat",
   "meetings.noTranscript": "În această înregistrare nu s-a auzit niciun cuvânt.",
@@ -456,6 +454,7 @@
   "window.deletedMany#other": "Șterse: {n}.",
   "window.dictations": "Dictări",
   "window.everything": "Tot ce ați spus",
+  "window.finds": "Configurări și dicționar",
   "window.flag": "Marcați acest moment",
   "window.fold": "Afișați sau ascundeți lista",
   "window.home": "Acasă",

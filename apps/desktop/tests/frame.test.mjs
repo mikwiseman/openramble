@@ -89,6 +89,9 @@ test("a search finds words, settings and the dictionary, wherever one is", { ski
   await page.waitForFunction(() => document.querySelector(".find")?.textContent.includes("Sentry"));
   await page.fill("#search", "keep");
   await page.waitForFunction(() => document.querySelector(".find")?.textContent.includes("Keep my dictations"));
+  // One heading stands over them, also while the answer to more letters is on its way.
+  await page.fill("#search", "keep m");
+  assert.deepEqual(await page.$$eval(".heading", (all) => all.map((one) => one.textContent).filter((text) => text === "Settings and dictionary")), ["Settings and dictionary"]);
   await page.keyboard.press("Enter");
   await isOn(page, "settings");
   await page.focus("#search");
@@ -408,4 +411,205 @@ test("everything is said again in another language, and right to left", { skip }
   const side = await page.$eval(".side", (node) => node.getBoundingClientRect().left);
   assert.ok(side > 700);
   assert.ok((await texts(page, ".place")).every((text) => text.length));
+});
+
+// ---------- moving by keys ----------
+
+/** The row or the find with the ring of the keyboard, by its first line, or null. */
+const ringed = (page) => page.evaluate(() => {
+  const all = [...document.querySelectorAll(".rows > *")].filter((one) => getComputedStyle(one).outlineStyle !== "none");
+  return all.length ? all.map((one) => one.firstElementChild.textContent).join(" | ") : null;
+});
+
+test("only whoever moves by keys sees the ring of the keyboard", { skip }, async () => {
+  const page = await open("model=ready");
+  await openRow(page, "take-3");
+  await isOn(page, "dictation");
+  assert.equal(await ringed(page), null, "a click");
+  await page.keyboard.press("ArrowDown");
+  assert.match(await ringed(page), /^Поезд/);
+  await page.click('.row[data-id="take-3"]', { button: "right" });
+  await page.waitForSelector(".menu");
+  await page.mouse.click(700, 500);
+  await page.waitForSelector(".menu", { state: "detached" });
+  await page.focus(".list");
+  assert.equal(await ringed(page), null, "the menu of a row");
+  await page.click(does("fold"));
+  await page.click(does("open-list"));
+  assert.equal(await ringed(page), null, "a button that gives the list the keyboard");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  assert.match(await ringed(page), /^Let’s meet on Wednesday/, "and Tab brings it back");
+});
+
+test("from the search the keyboard goes to what was found, settings and words too, and back", { skip }, async () => {
+  const page = await open("model=ready&terms=20");
+  await page.focus("#search");
+  await page.keyboard.press("ArrowDown");
+  assert.match(await ringed(page), /^Let’s meet on Wednesday/);
+  assert.equal(await page.$('.row[aria-selected="true"]'), null, "it is marked and not opened yet");
+  await page.keyboard.press("Enter");
+  await isOn(page, "dictation");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "search");
+
+  await page.keyboard.type("keep");
+  await page.waitForFunction(() => document.querySelector(".find")?.textContent.includes("Keep my dictations"));
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await ringed(page), "Keep my dictations");
+  assert.equal(await page.getAttribute(".list", "aria-activedescendant"), await page.getAttribute(".find", "id"));
+  // What is still open on the page is not what the ring stands on.
+  await page.keyboard.press("Delete");
+  assert.equal(await asked(page, "delete_said"), 0);
+  await page.keyboard.press("Enter");
+  await isOn(page, "settings");
+  await page.fill("#search", "e");
+  await page.waitForFunction(() => document.querySelectorAll(".find").length === 5 && document.querySelector(".row"));
+  await page.focus("#search");
+  for (let at = 0; at < 6; at += 1) await page.keyboard.press("ArrowDown");
+  await isOn(page, "dictation");
+  assert.ok(await page.$(".row.is-active[aria-selected=true]"), "under them the rows go on");
+});
+
+test("a screen reader hears the rows in their order, and how many there are", { skip }, async () => {
+  const page = await open("model=ready&many=3000&recordings=5");
+  const read = () => page.evaluate(() => [...document.querySelectorAll('.rows [role="option"]')].map((row) => [Number(row.getAttribute("aria-posinset")), row.getAttribute("aria-setsize"), Math.round(row.getBoundingClientRect().top)]));
+  for (const top of [0, 60_000, 58_000, 0, 1200]) {
+    await page.$eval(".list", (list, top) => (list.scrollTop = top), top);
+    await page.waitForTimeout(150);
+    const all = await read();
+    assert.ok(all.length > 5 && all.length < 30);
+    assert.deepEqual(all.map(([at]) => at), all.map((_, at) => all[0][0] + at), `at ${top}`);
+    assert.ok(all.every(([, of, y], at) => of === "3009" && (at === 0 || y > all[at - 1][2])), `at ${top}: ${all}`);
+  }
+});
+
+// ---------- what a row says ----------
+
+test("a recording without words says when it was, and trouble has the room of its line", { skip }, async () => {
+  const page = await open("model=ready&recording=failed&recordings=1");
+  const row = (id) => page.$eval(`.row[data-id="${id}"]`, (row) => ({ head: row.querySelector(".row-head").textContent, line: Boolean(row.querySelector(".row-line")), foot: row.querySelector(".row-place").textContent }));
+  for (const id of ["6F9619FF-8B86-4011-B42D-00C04FC964FF", "recording-0"]) assert.match((await row(id)).head, /2026.*[AP]M$/, id);
+  const failed = await row("6F9619FF-8B86-4011-B42D-00C04FC964FF");
+  assert.equal(failed.line, false);
+  assert.match(failed.foot, /Transcription/);
+  assert.equal((await row("recording-0")).line, true);
+});
+
+test("the list says that it is empty only when nothing stands in it", { skip }, async () => {
+  const page = await open("model=ready&empty=1&terms=20");
+  assert.equal(await page.$(".nothing") !== null, (await page.$(".row")) === null);
+  await page.fill("#search", "keep");
+  await page.waitForSelector(".find");
+  await page.waitForTimeout(300);
+  assert.equal(await page.$(".nothing"), null, "a setting is something");
+  await page.fill("#search", "zzzz");
+  await page.waitForFunction(() => document.querySelector(".nothing")?.textContent === "Nothing found.");
+  await page.fill("#search", "");
+  await page.click(does("scope-dictations"));
+  await page.click(does("record"));
+  await phase(page, "live");
+  await page.waitForSelector("#row-live");
+  assert.equal(await page.$(".nothing"), null, "and so is a recording that runs");
+});
+
+test("what became of a recording is said for a while, and a row is only for words that stand nowhere else", { skip }, async () => {
+  const page = await open("model=ready");
+  // It goes on with a dictation that is gone by the time it ends.
+  await page.evaluate(async () => (await import("/window/recorder.js")).recorder.start("voice", { continuing: { id: "gone" } }));
+  await phase(page, "live");
+  await page.click(does("stop"));
+  await phase(page, "idle");
+  await isOn(page, "dictation");
+  assert.equal(await page.textContent(".record-note"), "Saved as a new dictation.");
+  assert.equal(await page.$("#row-live"), null);
+  await page.click(does("record"));
+  await phase(page, "live");
+  assert.equal(await page.$(".record-note"), null, "the next one begins without it");
+
+  const unkept = await open("model=ready&never=1");
+  await unkept.click(does("record"));
+  await phase(unkept, "live");
+  await unkept.click(does("stop"));
+  await phase(unkept, "idle");
+  await isOn(unkept, "live");
+  assert.match(await unkept.textContent("#row-live"), /^Last recording/);
+  assert.equal(await unkept.$(".record-note"), null);
+});
+
+test("nothing disturbs whoever writes a name in the list", { skip }, async () => {
+  const page = await open("model=ready&recordings=2");
+  const head = () => page.textContent('.row[data-id="recording-0"] .row-head');
+  const begin = async (name) => {
+    await page.dblclick('.row[data-id="recording-0"]');
+    await page.waitForSelector(".row-name");
+    await page.keyboard.type(name);
+  };
+  await openRow(page, "recording-0");
+  await begin("Plans ");
+  // Its words change, a dictation arrives over it, and the list is scrolled away and back.
+  await page.evaluate(async () => {
+    const { app, tell } = await import("/window/app.js");
+    app.recordings = app.recordings.map((row) => (row.id === "recording-0" ? { ...row, transcriptionState: "partial", preview: "Other words" } : row));
+    tell("recordings");
+  });
+  await dictate(page);
+  await rest(page);
+  await page.keyboard.type("for the shop");
+  assert.equal(await page.inputValue(".row-name"), "Plans for the shop");
+  assert.equal(await asked(page, "rename_meeting"), 0);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector(".row-name", { state: "detached" });
+  assert.equal(await asked(page, "rename_meeting"), 0, "Escape leaves the old name");
+  assert.match(await head(), /^Other words/, "and the row says what is new");
+
+  await begin("Plans");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector('.row[data-id="recording-0"] .row-head').textContent === "Plans");
+  assert.equal(await asked(page, "rename_meeting"), 1);
+  await begin("Plans for the garden");
+  await page.click(does("place-home"));
+  await page.waitForFunction(() => document.querySelector('.row[data-id="recording-0"] .row-head').textContent === "Plans for the garden");
+  assert.equal(await asked(page, "rename_meeting"), 2, "a click elsewhere keeps it, once");
+});
+
+test("a note over the Record button hides no row", { skip }, async () => {
+  const page = await open("model=ready&many=300");
+  await page.focus(".list");
+  await page.keyboard.press("End");
+  await page.waitForSelector('.row[data-id="old-299"][aria-selected="true"]');
+  const free = () => page.evaluate(() => Math.round((document.querySelector(".record-note") ?? document.querySelector(".record-pill")).getBoundingClientRect().top - document.querySelector('.row[aria-selected="true"]').getBoundingClientRect().bottom));
+  const before = await free();
+  assert.ok(before >= 0);
+  await page.keyboard.press("Delete");
+  await page.waitForSelector(".record-note");
+  await page.waitForTimeout(400);
+  assert.equal(await page.getAttribute('.row[aria-selected="true"]', "data-id"), "old-298");
+  assert.ok(Math.abs((await free()) - before) <= 2, `${await free()} and ${before}`);
+});
+
+test("the line of a new dictation grows once, and the others stand", { skip }, async () => {
+  const page = await open("model=ready", {
+    before: () => {
+      window.pictures = {};
+      const clear = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
+      Object.defineProperty(HTMLCanvasElement.prototype, "width", { ...clear, set(value) {
+        const row = this.matches(".row-line") && this.closest(".row")?.dataset.id;
+        if (row) window.pictures[row] = (window.pictures[row] ?? 0) + 1;
+        clear.set.call(this, value);
+      } });
+    },
+  });
+  await page.waitForTimeout(500);
+  const pictures = () => page.evaluate(() => window.pictures);
+  assert.deepEqual([...new Set(Object.values(await pictures()))], [1], "nothing grows when the window opens");
+  await dictate(page);
+  await page.waitForTimeout(1500);
+  const [id, times] = Object.entries(await pictures()).find(([id]) => !["take-1", "take-2", "take-3"].includes(id) && id.startsWith("take-"));
+  assert.ok(times > 5, `${times} pictures`);
+  await page.click(does("scope-recordings"));
+  await page.click(does("scope-dictations"));
+  await page.waitForTimeout(400);
+  assert.equal((await pictures())[id], times + 1, "drawn again it stands at once");
+  assert.equal((await pictures())["take-3"], 2);
 });

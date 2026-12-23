@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nye versioner",
-  "about.tagline": "Hører dig, ikke rummet.",
   "about.title": "Om",
   "appearance.dark": "Mørk",
   "appearance.light": "Lys",
@@ -148,7 +147,6 @@
   "live.marked": "Øjeblikket markeret: {time}.",
   "live.onlyMicrophone": "Kun din mikrofon optages",
   "live.unkept": "Ramble gemmer ikke denne optagelse. Kopier teksten, hvis du skal bruge den.",
-  "meetings.copy": "Kopier transskription",
   "meetings.delete": "Slet optagelse",
   "meetings.failed": "Transskriptionen blev ikke færdig",
   "meetings.noTranscript": "Der blev ikke hørt nogen ord i denne optagelse.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "{n} slettet.",
   "window.dictations": "Dikteringer",
   "window.everything": "Alt, hvad du har sagt",
+  "window.finds": "Indstillinger og ordbog",
   "window.flag": "Marker dette øjeblik",
   "window.fold": "Vis eller skjul listen",
   "window.home": "Hjem",

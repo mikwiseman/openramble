@@ -26,8 +26,8 @@ const SILENCE = 255;
 
 /**
  * The line of `row`. `flags` are `{ id, at, label }`, `at` in seconds.
- * It fills the width it is given and is 152 high, and stands higher where the
- * Record button is over the page: see `.has-foot` in dictation.css.
+ * It fills the width it is given and is 152 high, less in a low window, and stands
+ * higher or shorter where the Record button is over the page: see `.has-foot` in dictation.css.
  *
  *   setFlags(flags)  other moments
  *   paint(row)       the same thing said something new: how long it is
@@ -212,6 +212,13 @@ export function footLine(frame, row, { flags = [] } = {}) {
     lay();
   });
   resized.observe(room);
+  // In a low window it stands beside the Record button, which is as wide as its
+  // words. Under the list that lies over the page nothing moves.
+  const beside = new ResizeObserver(([{ target }]) => {
+    if (!frame.shape.showsList) node.style.setProperty("--record", `${target.offsetWidth}px`);
+  });
+  const record = frame.host.querySelector(".record");
+  if (record) beside.observe(record);
   const calm = onColours(() => {
     ink = null;
     draw(drawn.part ?? null);
@@ -240,6 +247,7 @@ export function footLine(frame, row, { flags = [] } = {}) {
       clearTimeout(waits);
       cancelAnimationFrame(frameOf);
       resized.disconnect();
+      beside.disconnect();
       calm();
       quiet();
     },

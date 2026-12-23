@@ -85,7 +85,7 @@ export function needCard(frame, need) {
         acts(act(isMissing ? "voice.downloadNew" : "voice.retry", startDownload), quiet("take.later", putNewerAway)),
       );
     },
-    keyStopped: () => show(words(say.say("notice.keyStopped"))),
+    keyStopped: () => show(words(say.say("notice.keyStopped")), acts(act("tray.quit", () => attempt("quit")))),
     voiceModel() {
       show(
         words(need.isComing ? say.say("voiceLock.gettingReady") : say.say("voiceLock.modelMissing", { size: say.size(VOICE_LOCK_BYTES) })),

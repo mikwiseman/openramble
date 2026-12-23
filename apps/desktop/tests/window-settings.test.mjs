@@ -105,10 +105,12 @@ test("the key and the microphone are words that are changed", { skip }, async ()
   await says(page, does("microphone"), "Internal Microphone");
 
   const gone = await settings("model=ready&chosenMicrophone=gone&nokey=1");
-  await says(gone, row("microphone"), "isn't connected");
+  await says(gone, row("microphone"), "isn’t connected");
   await says(gone, does("microphone"), "USB-C Microphone");
+  assert.ok(await gone.$(`${row("microphone")} .sg.need`), "with the sign that Home has beside it");
   await gone.click(does("microphone"));
   assert.equal(await gone.textContent('.menu-item[aria-checked="true"]'), "Podcast Microphone");
+  assert.equal(await gone.textContent('.menu-item:has-text("System default")'), "System defaultUSB-C Microphone", "it hears meanwhile");
   await gone.keyboard.press("Escape");
   assert.equal(await gone.$(does("key")), null);
   await says(gone, row("key"), "Wayland");
@@ -334,6 +336,7 @@ test("a key that falls silent is said on the open page", { skip }, async () => {
 test("the version stands here and leads to new ones, and a refusal is said", { skip }, async () => {
   const page = await settings("model=ready&broken=1");
   await says(page, row("version"), "0.56.1");
+  assert.equal(await page.$(`${row("version")} small`), null);
   await page.click(does("version"));
   assert.match(await (await problem(page)).textContent(), /Couldn’t open ramble\.is: no browser/);
   await page.click(does("folder"));

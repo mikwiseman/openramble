@@ -15,6 +15,9 @@ export function hint(...all) {
   return said.length ? said.map((one) => make("span", { className: "hint" }, one)) : null;
 }
 
+/** What is wrong with it, with the sign that Home has beside such a sentence. */
+export const wrong = (text) => make("span", { className: "hint is-wrong" }, make("i", { className: "sg need", "aria-hidden": "true" }), make("span", {}, text));
+
 /** A row that `draw` makes again when one of the values that `from` gives has changed. */
 export function drawnRow(from, draw) {
   const drawn = part(make("div"));

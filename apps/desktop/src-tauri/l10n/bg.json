@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Нови версии",
-  "about.tagline": "Чува вас, не стаята.",
   "about.title": "Относно",
   "appearance.dark": "Тъмен",
   "appearance.light": "Светъл",
@@ -148,7 +147,6 @@
   "live.marked": "Моментът е отбелязан: {time}.",
   "live.onlyMicrophone": "Записва се само микрофонът ви",
   "live.unkept": "Ramble не пази този запис. Копирайте текста, ако ви трябва.",
-  "meetings.copy": "Копирай транскрипцията",
   "meetings.delete": "Изтрий записа",
   "meetings.failed": "Транскрибирането не завърши",
   "meetings.noTranscript": "В този запис не се чува реч.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "Изтрити: {n}.",
   "window.dictations": "Диктовки",
   "window.everything": "Всичко, което сте казали",
+  "window.finds": "Настройки и речник",
   "window.flag": "Отбележи този момент",
   "window.fold": "Покажи или скрий списъка",
   "window.home": "Начало",

@@ -33,6 +33,15 @@ export const WARNS = 60;
 /** The seconds until the page has to say it: 0 is now, null never. */
 export const warnsIn = ({ kind }, seconds, longest) => (kind === "voice" ? Math.max(0, longest - WARNS - seconds) : null);
 
+/** What a recording that ended has to say, as the id of a sentence, or null. There is room for one: the first is the news. */
+export function noteOf({ nothingToInsert, nothingRecognized, voiceLocked, keptApart, truncated }) {
+  if (nothingToInsert) return "take.nothingToInsert";
+  if (nothingRecognized) return "history.wordless";
+  if (voiceLocked) return "take.voiceLocked";
+  if (keptApart) return "history.keptApart";
+  return truncated ? "take.truncated" : null;
+}
+
 /** Marked moments that are shown: the last few of them, the newest at the end. */
 export const lastMarks = (flags, most = 6) => ({ marks: flags.slice(-most), isMore: flags.length > most });
 

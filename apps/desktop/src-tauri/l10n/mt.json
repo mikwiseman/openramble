@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Verżjonijiet ġodda",
-  "about.tagline": "Jisma’ lilek, mhux il-kamra.",
   "about.title": "Dwar",
   "appearance.dark": "Skura",
   "appearance.light": "Ċara",
@@ -148,7 +147,6 @@
   "live.marked": "Il-mument immarkat: {time}.",
   "live.onlyMicrophone": "Qed jiġi rreġistrat il-mikrofonu tiegħek biss",
   "live.unkept": "Ramble ma jżommx din ir-reġistrazzjoni. Ikkopja t-test jekk għandek bżonnu.",
-  "meetings.copy": "Ikkopja t-traskrizzjoni",
   "meetings.delete": "Ħassar ir-reġistrazzjoni",
   "meetings.failed": "It-traskrizzjoni ma spiċċatx",
   "meetings.noTranscript": "F’din ir-reġistrazzjoni ma nstema’ l-ebda taħdit.",
@@ -464,6 +462,7 @@
   "window.deletedMany#two": "Imħassra: {n}.",
   "window.dictations": "Dettaturi",
   "window.everything": "Dak kollu li għidt",
+  "window.finds": "Issettjar u dizzjunarju",
   "window.flag": "Immarka dan il-mument",
   "window.fold": "Uri jew aħbi l-lista",
   "window.home": "Bidu",

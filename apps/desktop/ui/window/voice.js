@@ -42,7 +42,7 @@ function steady(node, ids) {
 /** The lesson, on a page of its own or in the first run. `leave()` goes back from it. */
 export function theLesson({ leave }) {
   // One microphone, one job: a recording that runs waits.
-  if (recorder.phase === "live" && recorder.kind === "voice") recorder.pause();
+  if (recorder.kind === "voice") recorder.stopHearing();
   // Known already, and only the model has to come: there is nothing to read then.
   let isKnown = app.voiceLock.hasProfile && !app.voiceLock.unreadable && !app.voiceLock.modelReady;
 

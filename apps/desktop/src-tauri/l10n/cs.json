@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nové verze",
-  "about.tagline": "Slyší vás, ne místnost.",
   "about.title": "O aplikaci",
   "appearance.dark": "Tmavý",
   "appearance.light": "Světlý",
@@ -148,7 +147,6 @@
   "live.marked": "Okamžik označen: {time}.",
   "live.onlyMicrophone": "Nahrává se jen váš mikrofon",
   "live.unkept": "Ramble tuto nahrávku neuchovává. Pokud text potřebujete, zkopírujte si ho.",
-  "meetings.copy": "Zkopírovat přepis",
   "meetings.delete": "Smazat nahrávku",
   "meetings.failed": "Přepis se nedokončil",
   "meetings.noTranscript": "V této nahrávce nezazněla žádná řeč.",
@@ -460,6 +458,7 @@
   "window.deletedMany#other": "Smazáno: {n}.",
   "window.dictations": "Diktování",
   "window.everything": "Všechno, co od vás zaznělo",
+  "window.finds": "Nastavení a slovník",
   "window.flag": "Označit tento okamžik",
   "window.fold": "Zobrazit nebo skrýt seznam",
   "window.home": "Domů",

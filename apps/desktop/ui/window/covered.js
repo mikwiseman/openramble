@@ -3,16 +3,16 @@
 // was said looks itself whether it is covered.
 
 import { app, setPreference } from "./app.js";
-import { pageTitle, pill, scrollPage } from "./controls.js";
+import { pageTitle, peekPill, scrollPage } from "./controls.js";
 import { theDictation } from "./dictation.js";
 import { make } from "./dom.js";
 import { isRecording } from "./list-index.mjs";
 import { recordingPage } from "./recording.js";
 import { isCovered, sound } from "./sound.js";
 
-function theCover() {
+function theCover(peek) {
   const { say } = app;
-  const show = pill({ label: say.label("history.showText"), kind: "ink", does: "show-text", act: () => setPreference("set_cover_history", { enabled: false }) });
+  const show = peekPill({ label: say.label("history.showText"), kind: "ink", does: "show-text", peek, act: () => setPreference("set_cover_history", { enabled: false }) });
   const node = scrollPage("covered is-centred", pageTitle(say.say("said.covered")), show);
   return { node, land: () => show.focus({ preventScroll: true }) };
 }
@@ -23,6 +23,17 @@ export function unlessCovered(open) {
     const host = make("div", { className: "covers" });
     let wasCovered = null;
     let shown = null;
+    /** The page under the cover, while somebody holds the button to look at it. */
+    let peeked = null;
+    function peek(is) {
+      if (is === Boolean(peeked) || !wasCovered) return;
+      peeked?.close?.();
+      peeked?.node.remove();
+      // The cover stays over it and is only not seen: it has the button that is held.
+      peeked = is ? open(frame, page) : null;
+      if (is) host.prepend(peeked.node);
+      shown.node.classList.toggle("is-peeked", is);
+    }
     const name = () => (wasCovered ? "covered" : isRecording(frame.rowOf(page.ids[0]) ?? {}) ? "recording" : "dictation");
     function lay() {
       const hadKeyboard = host.contains(document.activeElement);
@@ -30,7 +41,9 @@ export function unlessCovered(open) {
       wasCovered = isCovered();
       // Nothing under the cover could stop it.
       if (wasCovered) sound.letGo();
-      shown = wasCovered ? theCover() : open(frame, page);
+      // Whoever looked under the cover already sees the page.
+      shown = wasCovered ? theCover(peek) : (peeked ?? open(frame, page));
+      peeked = null;
       host.replaceChildren(shown.node);
       host.closest(".sheet")?.setAttribute("data-page", name());
       if (hadKeyboard) land();
@@ -40,8 +53,15 @@ export function unlessCovered(open) {
     return {
       node: host,
       land,
-      paint: (changed) => (wasCovered === isCovered() ? shown.paint?.(changed) : lay()),
-      close: () => shown.close?.(),
+      paint(changed) {
+        if (wasCovered !== isCovered()) return lay();
+        shown.paint?.(changed);
+        peeked?.paint?.(changed);
+      },
+      close() {
+        peek(false);
+        shown.close?.();
+      },
     };
   };
 }

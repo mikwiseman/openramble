@@ -33,6 +33,40 @@ export function pill({ label, title, icon, kind = "soft", isLarge, isDanger, isD
   return button;
 }
 
+/** Held for so long, a button that shows something shows it only until it is let go. */
+const HELD = 400; // milliseconds
+
+/**
+ * A pill that shows something: with a click for good, which `act` does, and
+ * while it is held only until it is let go. `peek(true)` shows it and
+ * `peek(false)` hides it again. A key and a screen reader click.
+ */
+export function peekPill({ peek, act, ...more }) {
+  const button = pill({ ...more, act: (_, event) => event.detail || act() });
+  button.addEventListener("pointerdown", (press) => {
+    if (!press.isPrimary || press.button !== 0) return;
+    const box = button.getBoundingClientRect();
+    const isIn = ({ clientX: x, clientY: y }, { left, top, right, bottom }) => x >= left && x <= right && y >= top && y <= bottom;
+    // What it shows may push the button away from under the hand, and still hears of it.
+    button.setPointerCapture(press.pointerId);
+    const ends = new AbortController();
+    async function end(isKept) {
+      if (ends.signal.aborted) return;
+      ends.abort();
+      if (isKept) await act(); // what could not be kept is hidden again
+      peek(false);
+    }
+    const listen = (name, then) => addEventListener(name, then, { capture: true, signal: ends.signal });
+    listen("pointerup", (event) => end(event.timeStamp - press.timeStamp < HELD && isIn(event, box)));
+    // Nothing stays shown when nobody holds it any more, or looks at something else.
+    listen("pointermove", (event) => !isIn(event, new DOMRect(0, 0, innerWidth, innerHeight)) && end());
+    listen("blur", (event) => event.target === window && end()); // and not of a control
+    for (const name of ["pointercancel", "lostpointercapture"]) listen(name, () => end());
+    peek(true);
+  });
+  return button;
+}
+
 /** Copies what `text()` gives, and says for a moment that it did. `copy` does it and gives back whether it worked. */
 export function copyPill({ label, copied, kind = "ink", does = "copy", act }) {
   let calm = null;

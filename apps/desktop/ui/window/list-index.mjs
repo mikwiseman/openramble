@@ -7,6 +7,8 @@ export const isRecording = (row) => "startedAtUnix" in row;
 export const begun = (row) => row.startedAtUnix ?? row.at;
 /** How long it is in seconds, or nothing where no sound of it is kept. */
 export const lengthOf = (row) => (isRecording(row) ? row.duration : row.seconds) ?? null;
+/** A dictation that arrived a moment ago, while somebody could see the list: `since` and `now` are in seconds since 1970. */
+export const isJustMade = (row, { since, now }) => !isRecording(row) && begun(row) >= since && now - begun(row) < 4;
 /** A dictation that came to no words. Its sound is kept, so it can be tried again. */
 export const isWordless = (row) => !isRecording(row) && !row.text.trim();
 

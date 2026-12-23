@@ -64,9 +64,9 @@ pub fn recordings_root_from(override_root: Option<String>, support_root: &Path) 
 #[derive(Debug, Clone)]
 pub struct MeetingStore {
     root: PathBuf,
-    /// Held while the facts of a published recording are read, changed and
-    /// written. Its words are written down in the background, and the person can
-    /// give it a name in the middle of that.
+    /// Held while the files of a published recording are changed or removed. Its
+    /// words are written down in the background, and the person can give it a
+    /// name or delete it in the middle of that.
     changing: Arc<Mutex<()>>,
 }
 
@@ -193,7 +193,8 @@ impl MeetingStore {
         Ok(true)
     }
 
-    /// Write `transcript.json` atomically into either `.incomplete/<id>/` or `<id>/`.
+    /// Write `transcript.json` atomically into either `.incomplete/<id>/` or
+    /// `<id>/`. A published recording that was deleted meanwhile stays deleted.
     pub fn write_transcript(
         &self,
         id: &str,
@@ -206,13 +207,21 @@ impl MeetingStore {
                 "invalid recording id",
             ));
         }
+        let bytes = serde_json::to_vec_pretty(transcript).map_err(io::Error::other)?;
+        let _one_at_a_time = self.changing.lock().unwrap_or_else(|p| p.into_inner());
         let dir = if incomplete {
             self.incomplete_directory(id)
         } else {
             self.directory(id)
         };
-        fs::create_dir_all(&dir)?;
-        let bytes = serde_json::to_vec_pretty(transcript).map_err(io::Error::other)?;
+        if incomplete {
+            fs::create_dir_all(&dir)?;
+        } else if !dir.is_dir() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "the recording was deleted",
+            ));
+        }
         atomic_write(&dir.join(TRANSCRIPT_FILE_NAME), &bytes)
     }
 

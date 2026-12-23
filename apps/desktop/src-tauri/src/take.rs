@@ -301,6 +301,17 @@ impl Block {
         }
     }
 
+    /// The same after a take whose microphone was unplugged in the middle: what
+    /// was said after that is missing, and a block that only leaves would hide it.
+    pub fn without_its_microphone(self) -> Self {
+        match self {
+            Block::Hidden => Block::Ending {
+                ending: Ending::NoMicrophone,
+            },
+            says_something => says_something,
+        }
+    }
+
     /// What this state turns into on its own, and after how long.
     pub fn follows(&self) -> Option<(Duration, Block)> {
         match self {
@@ -619,6 +630,24 @@ mod tests {
         );
         assert_eq!(Block::refused(&Refusal::Busy), Block::Hidden);
         assert_eq!(Block::refused(&Refusal::NoModel), Block::Hidden);
+    }
+
+    /// The words that were heard have landed, and the others are missing. What
+    /// waits or failed is said first.
+    #[test]
+    fn a_take_that_lost_its_microphone_does_not_leave_in_silence() {
+        assert_eq!(
+            Block::Hidden.without_its_microphone(),
+            Block::Ending {
+                ending: Ending::NoMicrophone
+            }
+        );
+        let failed = Block::Ending {
+            ending: Ending::Failed,
+        };
+        for block in [waiting_block(false), failed] {
+            assert_eq!(block.clone().without_its_microphone(), block);
+        }
     }
 
     /// "Writing it down" appears only when it takes a while, and only after

@@ -44,7 +44,8 @@ export function livePage(frame) {
   const node = make("div", { className: "live" }, head, make("div", { className: "live-middle" }, scroller, latest), field);
 
   // ---------- which sounds, and what is wrong ----------
-  const microphone = () => app.microphones.inUse || say.label("settings.microphone");
+  /** The one that hears this recording. Another choice in the middle is for the next one. */
+  const microphone = () => recorder.microphone || app.microphones.inUse || say.label("settings.microphone");
   function soundLine() {
     if (recorder.phase === "paused") return say.label("take.paused");
     if (recorder.phase === "saving") return say.label("take.writing");

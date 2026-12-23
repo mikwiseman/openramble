@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nowe wersje",
-  "about.tagline": "Słyszy Ciebie, nie pokój.",
   "about.title": "Informacje",
   "appearance.dark": "Ciemny",
   "appearance.light": "Jasny",
@@ -148,7 +147,6 @@
   "live.marked": "Oznaczono moment: {time}.",
   "live.onlyMicrophone": "Nagrywany jest tylko Twój mikrofon",
   "live.unkept": "Ramble nie przechowuje tego nagrania. Skopiuj tekst, jeśli go potrzebujesz.",
-  "meetings.copy": "Kopiuj transkrypcję",
   "meetings.delete": "Usuń nagranie",
   "meetings.failed": "Transkrypcja nie została ukończona",
   "meetings.noTranscript": "W tym nagraniu nie usłyszano mowy.",
@@ -460,6 +458,7 @@
   "window.deletedMany#other": "Usunięto: {n}.",
   "window.dictations": "Dyktowania",
   "window.everything": "Wszystkie Twoje słowa",
+  "window.finds": "Ustawienia i słownik",
   "window.flag": "Oznacz ten moment",
   "window.fold": "Pokaż lub ukryj listę",
   "window.home": "Strona główna",

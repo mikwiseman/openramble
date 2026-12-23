@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nieuwe versies",
-  "about.tagline": "Hoort jou, niet de kamer.",
   "about.title": "Info",
   "appearance.dark": "Donker",
   "appearance.light": "Licht",
@@ -148,7 +147,6 @@
   "live.marked": "Moment gemarkeerd op {time}.",
   "live.onlyMicrophone": "Alleen je microfoon wordt opgenomen",
   "live.unkept": "Ramble bewaart deze opname niet. Kopieer de tekst als je hem nodig hebt.",
-  "meetings.copy": "Transcriptie kopiëren",
   "meetings.delete": "Opname verwijderen",
   "meetings.failed": "Transcriptie niet voltooid",
   "meetings.noTranscript": "In deze opname zijn geen woorden gehoord.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "{n} verwijderd.",
   "window.dictations": "Dictaten",
   "window.everything": "Alles wat je hebt gezegd",
+  "window.finds": "Instellingen en woordenboek",
   "window.flag": "Dit moment markeren",
   "window.fold": "Lijst tonen of verbergen",
   "window.home": "Home",

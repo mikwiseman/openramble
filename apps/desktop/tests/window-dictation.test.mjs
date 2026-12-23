@@ -405,6 +405,143 @@ test("covered words are shown again where they were", { skip }, async () => {
   await isOn(page, "recording");
 });
 
+/** The middle of a control on the screen. */
+const middle = async (page, selector) => {
+  const { x, y, width, height } = await page.locator(selector).boundingBox();
+  return [x + width / 2, y + height / 2];
+};
+const cover = (page) => page.evaluate(() => import("/window/app.js").then(({ setPreference }) => setPreference("set_cover_history", { enabled: true })));
+
+test("Show text shows covered words for as long as it is held", { skip }, async () => {
+  const page = await open("model=ready&othervoice=1");
+  const hold = async () => {
+    await page.mouse.move(...(await middle(page, at("show-text"))));
+    await page.mouse.down();
+    await page.waitForSelector(".said");
+    await page.waitForTimeout(450);
+    assert.ok(await page.$(".said"), "it is not over while it is held");
+  };
+  const isCovered = () => page.waitForSelector(".said", { state: "detached" });
+
+  await openRow(page, "take-3");
+  await cover(page);
+  await isOn(page, "covered");
+  await hold();
+  assert.match(await said(page), /^Let’s meet/);
+  await page.mouse.up();
+  await isCovered();
+  assert.equal(await text(page, ".sheet .title"), "Your words are covered");
+  // Nobody holds it any more: the pointer went out of the window, or another window came.
+  await hold();
+  await page.mouse.move(-20, 300);
+  await isCovered();
+  await page.mouse.up();
+  assert.equal(await page.$(".said"), null);
+  await hold();
+  await page.evaluate(() => dispatchEvent(new Event("blur")));
+  await isCovered();
+  await page.mouse.up();
+  assert.equal(await page.$(".said"), null);
+  assert.equal(await page.evaluate(() => window.__TAURI__.core.invoke("preferences").then(({ coverHistory }) => coverHistory)), true);
+  // Something else is opened under the hand.
+  await hold();
+  await page.evaluate(() => import("/window/app.js").then(({ tell }) => tell("hidden")));
+  await isOn(page, "home");
+  await page.mouse.up();
+  // A click shows them for good, and so does a key.
+  await openRow(page, "take-3");
+  await page.click(at("show-text"));
+  await isOn(page, "dictation");
+  await page.waitForTimeout(100);
+  assert.match(await said(page), /^Let’s meet/);
+  assert.equal(await page.$$eval(".sheet .page", (all) => all.length), 1);
+  await cover(page);
+  await isOn(page, "covered");
+  for (const key of ["Enter", "Space"]) {
+    await page.focus(at("show-text"));
+    await page.keyboard.press(key);
+    await isOn(page, "dictation");
+    await cover(page);
+    await isOn(page, "covered");
+  }
+  await page.click(at("show-text"));
+  await isOn(page, "dictation");
+
+  // The words of another voice are covered on their own page, and shown the same way.
+  await page.click(does("record"));
+  await page.waitForSelector('.record[data-phase="live"]');
+  await page.click(does("stop"));
+  await shows(page, ".said", "Another voice");
+  await page.mouse.move(...(await middle(page, at("show-text"))));
+  await page.mouse.down();
+  await shows(page, ".said", "Let’s meet on Wednesday at ten.");
+  await page.waitForTimeout(450);
+  await page.mouse.up();
+  await shows(page, ".said", "Another voice");
+  await page.focus(at("show-text"));
+  await page.keyboard.press("Enter");
+  await shows(page, ".said", "Let’s meet on Wednesday at ten.");
+});
+
+test("a recording is copied and covered with the same words as a dictation", { skip }, async () => {
+  const page = await open("model=ready&moments=1", { reducedMotion: "reduce" });
+  await openRow(page, "6F9619FF-8B86-4011-B42D-00C04FC964FF");
+  assert.equal(await text(page, at("copy")), "Copy");
+  await page.click(at("tab-moments"));
+  assert.equal(await text(page, at("copy")), "Copy");
+  await page.click(at("more"));
+  assert.equal(await text(page, ".menu [data-does=cover]"), "Cover text");
+  await page.click(".menu [data-does=cover]");
+  await isOn(page, "covered");
+  await page.mouse.move(...(await middle(page, at("show-text"))));
+  await page.mouse.down();
+  await page.waitForSelector(".sheet .recording");
+  await page.waitForTimeout(450);
+  await page.mouse.up();
+  await page.waitForSelector(".sheet .recording", { state: "detached" });
+  await page.click(at("show-text"));
+  await isOn(page, "recording");
+  // Its name is written in a field like every other one, and stays where it is.
+  const nameAt = () => page.$eval(".recording-title :is(button, input)", (node) => {
+    const { left, top, height } = node.getBoundingClientRect();
+    const { paddingLeft, paddingTop, paddingBottom } = getComputedStyle(node);
+    return [left + parseFloat(paddingLeft), top + parseFloat(paddingTop), height - parseFloat(paddingTop) - parseFloat(paddingBottom)].map(Math.round);
+  });
+  const before = await nameAt();
+  await page.click(at("rename"));
+  assert.ok(await page.$("input.well.recording-field"));
+  assert.deepEqual(await nameAt(), before);
+});
+
+test("in the smallest window the words have the room, and the voice stands beside Record", { skip }, async () => {
+  for (const [language, query] of [["en", "hour=1&moments=1"], ["de", "long=1"], ["he", "long=1"]]) {
+    const page = await open(`model=ready&language=${language}&${query}`, { width: 620, height: 560 });
+    const id = query.startsWith("hour") ? "hour" : "long";
+    await page.click(does("open-list"));
+    await openRow(page, id);
+    await page.waitForSelector(".foot-line:not([hidden])");
+    const isClear = async (when) => {
+      await page.waitForTimeout(100);
+      const room = await page.$eval(".has-foot > .page", (node) => node.clientHeight);
+      assert.ok(room >= 420, `${language}, ${when}: ${room}`);
+      const met = await page.evaluate(() => {
+        const record = document.querySelector(".record").getBoundingClientRect();
+        const isOver = (box) => box.left < record.right && box.right > record.left && box.top < record.bottom && box.bottom > record.top;
+        return [".foot-play", ".foot-place", ".foot-time"].filter((one) => isOver(document.querySelector(one).getBoundingClientRect()));
+      });
+      assert.deepEqual(met, [], `${language}, ${when}`);
+      assert.ok((await page.locator(".foot-place").boundingBox()).width > 90, `${language}, ${when}: there is a line to press`);
+    };
+    await isClear("at rest");
+    // While it records the button is another one, and wider.
+    await page.click(does("record"));
+    await page.waitForSelector('.record[data-phase="live"]');
+    await page.click(does("open-list"));
+    await openRow(page, id);
+    await isClear("while it records");
+  }
+});
+
 test("several are copied and deleted together", { skip }, async () => {
   const page = await open("model=ready&failed=1");
   await openRow(page, "take-3");
@@ -495,7 +632,8 @@ test("nothing is cut or overlaps in a small window, with large text or long word
       page.$eval(".sheet .page", (node) => node.scrollWidth - node.clientWidth), page.locator(".foot").boundingBox(), page.locator(".record-pill").boundingBox(), page.locator(".sheet").boundingBox(),
     ]);
     assert.ok(wide <= 0, `${query}: ${wide} too wide`);
-    if (size[0] < 860) assert.ok(foot.y + foot.height <= record.y + 2, `${query}: the voice stands over Record`);
+    // In the lowest window it stands beside the button: see the test for the smallest one.
+    if (size[0] < 860 && size[1] > 640) assert.ok(foot.y + foot.height <= record.y + 2, `${query}: the voice stands over Record`);
     assert.ok(foot.y + foot.height <= sheet.y + sheet.height + 1);
     await press(page, "calmer");
     const panel = await page.locator(".fix").boundingBox();

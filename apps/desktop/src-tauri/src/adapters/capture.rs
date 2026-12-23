@@ -6,7 +6,7 @@
 //! a forgotten hotkey from eating a machine's memory, and they should not only
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
-use super::microphone::{self, Closed, Heard};
+use super::microphone::{self, Closed, Heard, Hearing};
 use crate::on_disk::{Sink, TakeFiles};
 use cpal::traits::DeviceTrait;
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
@@ -240,7 +240,9 @@ impl From<Closed> for CaptureError {
 /// we are not listening" true by construction rather than by remembering to call
 /// something.
 pub struct Capture {
-    _stream: cpal::Stream,
+    /// Nothing only in tests, where there is no microphone.
+    _stream: Option<cpal::Stream>,
+    hearing: Arc<Hearing>,
     buffer: Arc<Mutex<TakeBuffer>>,
     sample_rate: u32,
     channels: u16,
@@ -251,15 +253,18 @@ fn input_stream<T: SizedSample>(
     device: &cpal::Device,
     config: cpal::StreamConfig,
     buffer: &Arc<Mutex<TakeBuffer>>,
+    hearing: &Arc<Hearing>,
 ) -> Result<cpal::Stream, cpal::Error>
 where
     f32: FromSample<T>,
 {
     let channels = config.channels;
     let sink = Arc::clone(buffer);
+    let (hearing, for_errors) = (Arc::clone(hearing), Arc::clone(hearing));
     device.build_input_stream(
         config,
         move |data: &[T], _| {
+            hearing.heard();
             let mono = ramble_audio::prepare::to_mono_with(data, channels, |sample| {
                 cpal::Sample::to_sample(*sample)
             });
@@ -267,28 +272,35 @@ where
                 buffer.push(&mono);
             }
         },
-        |error| eprintln!("microphone error: {error}"),
+        move |error| {
+            eprintln!("microphone error: {error}");
+            for_errors.failed(error.kind());
+        },
         None,
     )
 }
 
-/// The stream that puts what `heard` hears into `buffer`.
-fn stream(heard: &Heard, buffer: &Arc<Mutex<TakeBuffer>>) -> Result<cpal::Stream, cpal::Error> {
+/// The stream that puts what `heard` hears into `buffer`, and tells `hearing`.
+fn stream(
+    heard: &Heard,
+    buffer: &Arc<Mutex<TakeBuffer>>,
+    hearing: &Arc<Hearing>,
+) -> Result<cpal::Stream, cpal::Error> {
     let device = &heard.device;
     let config = microphone::stream_config(device, &heard.config);
     match heard.config.sample_format() {
-        SampleFormat::F32 => input_stream::<f32>(device, config, buffer),
-        SampleFormat::F64 => input_stream::<f64>(device, config, buffer),
-        SampleFormat::I8 => input_stream::<i8>(device, config, buffer),
-        SampleFormat::I16 => input_stream::<i16>(device, config, buffer),
-        SampleFormat::I24 => input_stream::<I24>(device, config, buffer),
-        SampleFormat::I32 => input_stream::<i32>(device, config, buffer),
-        SampleFormat::I64 => input_stream::<i64>(device, config, buffer),
-        SampleFormat::U8 => input_stream::<u8>(device, config, buffer),
-        SampleFormat::U16 => input_stream::<u16>(device, config, buffer),
-        SampleFormat::U24 => input_stream::<U24>(device, config, buffer),
-        SampleFormat::U32 => input_stream::<u32>(device, config, buffer),
-        SampleFormat::U64 => input_stream::<u64>(device, config, buffer),
+        SampleFormat::F32 => input_stream::<f32>(device, config, buffer, hearing),
+        SampleFormat::F64 => input_stream::<f64>(device, config, buffer, hearing),
+        SampleFormat::I8 => input_stream::<i8>(device, config, buffer, hearing),
+        SampleFormat::I16 => input_stream::<i16>(device, config, buffer, hearing),
+        SampleFormat::I24 => input_stream::<I24>(device, config, buffer, hearing),
+        SampleFormat::I32 => input_stream::<i32>(device, config, buffer, hearing),
+        SampleFormat::I64 => input_stream::<i64>(device, config, buffer, hearing),
+        SampleFormat::U8 => input_stream::<u8>(device, config, buffer, hearing),
+        SampleFormat::U16 => input_stream::<u16>(device, config, buffer, hearing),
+        SampleFormat::U24 => input_stream::<U24>(device, config, buffer, hearing),
+        SampleFormat::U32 => input_stream::<u32>(device, config, buffer, hearing),
+        SampleFormat::U64 => input_stream::<u64>(device, config, buffer, hearing),
         format => Err(cpal::Error::with_message(
             cpal::ErrorKind::UnsupportedConfig,
             format!("Unsupported microphone sample format: {format}."),
@@ -329,9 +341,10 @@ impl Capture {
         let open = microphone::open(|heard| {
             let buffer = TakeBuffer::new(heard.config.sample_rate());
             let buffer = Arc::new(Mutex::new(buffer));
-            Ok((stream(heard, &buffer)?, buffer))
+            let hearing = Arc::default();
+            Ok((stream(heard, &buffer, &hearing)?, (buffer, hearing)))
         })?;
-        let (heard, buffer) = (open.heard, open.with);
+        let (heard, (buffer, hearing)) = (open.heard, open.with);
         let sample_rate = heard.config.sample_rate();
         let device_uid = heard.uid;
         // Only now is it certain which microphone hears, and at what rate.
@@ -352,7 +365,8 @@ impl Capture {
             .go_on_in(whole);
 
         Ok(Capture {
-            _stream: open.stream,
+            _stream: Some(open.stream),
+            hearing,
             buffer,
             sample_rate,
             channels: heard.config.channels(),
@@ -382,6 +396,38 @@ impl Capture {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .level(window)
+    }
+
+    /// Whether the microphone is gone. What it heard until then is still here.
+    pub fn is_lost(&self) -> bool {
+        self.hearing.is_lost()
+    }
+
+    /// Calls `then` when the microphone is lost, unless the capture ends first.
+    pub fn when_lost(&self, then: impl FnOnce() + Send + 'static) {
+        self.hearing.when_lost(then);
+    }
+
+    /// One that has heard `samples`, for whoever has no microphone.
+    #[cfg(test)]
+    pub(crate) fn that_heard(samples: &[f32]) -> Self {
+        let sample_rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        let mut buffer = TakeBuffer::new(sample_rate);
+        buffer.push(samples);
+        Capture {
+            _stream: None,
+            hearing: Arc::default(),
+            buffer: Arc::new(Mutex::new(buffer)),
+            sample_rate,
+            channels: 1,
+            device_uid: None,
+        }
+    }
+
+    /// Unplugs it.
+    #[cfg(test)]
+    pub(crate) fn lose(&self) {
+        self.hearing.failed(cpal::ErrorKind::DeviceNotAvailable);
     }
 
     /// Drain buffered samples without stopping the stream (used by Voice Lock teaching).

@@ -72,6 +72,20 @@ test("the microphone never stays open: not behind another page, and not behind a
   }
 });
 
+test("a recording whose microphone still opens stands still for the lesson", { skip }, async () => {
+  const page = await open("model=ready&voicelock=off&silent=1");
+  await page.evaluate(() => {
+    window.__preview.holds.library_record = new Promise((done) => (window.opens = done));
+  });
+  await page.click(does("record"));
+  await page.waitForSelector('.record[data-phase="starting"]');
+  await emit(page, "tray-asks", "voice");
+  await isOn(page, "voice");
+  await page.evaluate(() => window.opens());
+  await page.waitForFunction(() => window.__preview.with.library_record.action === "pause");
+  assert.equal(await page.evaluate(() => import("/window/recorder.js").then(({ recorder }) => recorder.phase)), "paused");
+});
+
 test("a known voice stays until the new one is whole", { skip }, async () => {
   const page = await open("model=ready&voicelock=on");
   await page.click(does("place-settings"));

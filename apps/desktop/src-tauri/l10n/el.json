@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Νέες εκδόσεις",
-  "about.tagline": "Ακούει εσάς, όχι τον χώρο.",
   "about.title": "Πληροφορίες",
   "appearance.dark": "Σκούρα",
   "appearance.light": "Φωτεινή",
@@ -148,7 +147,6 @@
   "live.marked": "Η στιγμή σημειώθηκε: {time}.",
   "live.onlyMicrophone": "Καταγράφεται μόνο το μικρόφωνό σας",
   "live.unkept": "Το Ramble δεν διατηρεί αυτή την εγγραφή. Αντιγράψτε το κείμενο αν το χρειάζεστε.",
-  "meetings.copy": "Αντιγραφή απομαγνητοφώνησης",
   "meetings.delete": "Διαγραφή εγγραφής",
   "meetings.failed": "Η απομαγνητοφώνηση δεν ολοκληρώθηκε",
   "meetings.noTranscript": "Δεν ακούστηκε ομιλία σε αυτή την εγγραφή.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "Διαγράφηκαν: {n}.",
   "window.dictations": "Υπαγορεύσεις",
   "window.everything": "Όλα όσα έχετε πει",
+  "window.finds": "Ρυθμίσεις και λεξικό",
   "window.flag": "Σήμανση αυτής της στιγμής",
   "window.fold": "Εμφάνιση ή απόκρυψη της λίστας",
   "window.home": "Αρχική",

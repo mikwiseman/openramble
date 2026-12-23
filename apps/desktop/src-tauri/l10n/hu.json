@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Új verziók",
-  "about.tagline": "Önt hallja, nem a szobát.",
   "about.title": "Névjegy",
   "appearance.dark": "Sötét",
   "appearance.light": "Világos",
@@ -148,7 +147,6 @@
   "live.marked": "Megjelölt pillanat: {time}.",
   "live.onlyMicrophone": "Csak a mikrofonja rögzül",
   "live.unkept": "Ezt a Ramble nem őrzi meg. Másolja ki, ha szüksége van rá.",
-  "meetings.copy": "Átirat másolása",
   "meetings.delete": "Felvétel törlése",
   "meetings.failed": "Az átírás nem fejeződött be",
   "meetings.noTranscript": "A felvételen nem hallható beszéd.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "{n} törölve.",
   "window.dictations": "Diktálások",
   "window.everything": "Minden, amit Ön mondott",
+  "window.finds": "Beállítások és szótár",
   "window.flag": "A pillanat megjelölése",
   "window.fold": "Lista megjelenítése vagy elrejtése",
   "window.home": "Kezdőlap",

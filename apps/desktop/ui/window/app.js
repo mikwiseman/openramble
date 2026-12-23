@@ -80,7 +80,16 @@ function flush() {
   if (!app.isShown || !changed.size) return;
   const now = changed;
   changed = new Set();
-  for (const then of [...listeners]) then(now);
+  for (const then of [...listeners]) {
+    // One that fails must not leave the others with an old picture. It is said right after.
+    try {
+      then(now);
+    } catch (problem) {
+      queueMicrotask(() => {
+        throw problem;
+      });
+    }
+  }
 }
 
 /** A sentence the app's own side sent: its id, and what goes into it. */

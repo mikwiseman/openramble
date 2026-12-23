@@ -5,7 +5,7 @@ import { VOICE_LOCK_BYTES, app, attempt, getVoiceLock, isVoiceLockComing, line, 
 import { ask, changeWord, choiceWord, morePill, pill, settingRow } from "./controls.js";
 import { make } from "./dom.js";
 import { KEYS, STYLES, canChangeWhoIsHeard, keyNotice, voiceState } from "./settings-rules.mjs";
-import { drawnRow, fact, hint, turnRow } from "./settings-rows.js";
+import { drawnRow, fact, hint, turnRow, wrong } from "./settings-rows.js";
 
 function key() {
   return drawnRow(() => [app.hotkey?.id, keyNotice(app.notices)], () => {
@@ -29,20 +29,20 @@ function microphone() {
     const word = changeWord({
       value: inUse ?? standard, name: title, does: "microphone", isName: Boolean(inUse),
       items: () => [
-        { label: standard, hint: chosen === null ? inUse : null, isChosen: chosen === null, act: () => setMicrophone(null) },
+        { label: standard, hint: chosen === null || missing ? inUse : null, isChosen: chosen === null, act: () => setMicrophone(null) },
         ...list.map(({ id, name }) => ({ label: name, isName: true, isChosen: id === chosen, act: () => setMicrophone(id) })),
         // It is still the choice, and hears again when it is plugged in.
-        missing && { label: missing, isName: true, isChosen: true },
+        missing && { label: missing, isName: true, isChosen: true, isDisabled: true },
       ].filter(Boolean),
     });
     if (app.microphone === "off") {
       const open = pill({ label: app.say.label("setup.openSettings"), does: "microphone-settings", act: () => attempt("open_microphone_settings") });
-      return settingRow({ id: "microphone", title, hint: app.say.say("setup.micOffText"), control: open });
+      return settingRow({ id: "microphone", title, hint: wrong(app.say.say("setup.micOffText")), control: open });
     }
     const isThere = app.microphone !== "missing";
     return settingRow({
       id: "microphone", title, control: isThere ? word : fact(app.say.label("take.noMicrophone")),
-      hint: !isThere ? app.say.say("setup.micMissingText") : missing ? app.say.say("settings.microphoneMissing") : null,
+      hint: !isThere ? wrong(app.say.say("setup.micMissingText")) : missing ? wrong(app.say.say("settings.microphoneMissing")) : null,
     });
   });
 }

@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Settings, About: a link to the page with new versions. The app itself does not look for them.",
-  "about.tagline": "Short tagline shown under Ramble in About.",
   "about.title": "Settings sub-page title for About.",
   "appearance.dark": "Always use the dark appearance.",
   "appearance.light": "Always use the light appearance.",
@@ -153,7 +152,6 @@
   "live.marked": "The hint of a small flag with a time, while a recording runs. {time} is such as 0:42.",
   "live.onlyMicrophone": "A warning while a recording runs that was to have this computer's sound too.",
   "live.unkept": "Over the words of a recording that has just ended, where Settings say that dictations are never kept.",
-  "meetings.copy": "Tooltip of the button that copies a meeting transcript.",
   "meetings.delete": "Tooltip of the button that deletes one recording of a call.",
   "meetings.failed": "State of a recording whose words could not be written down. Its sound is whole. Try again stands beside it.",
   "meetings.noTranscript": "Shown inside an open meeting when no speech was transcribed.",
@@ -469,6 +467,7 @@
   "window.deletedMany#other": "The same for several dictations and recordings.",
   "window.dictations": "The second of three tabs over the list: All, Dictations, Recordings.",
   "window.everything": "What a screen reader calls the list of dictations and recordings.",
+  "window.finds": "Heading in the list on the left, over the settings and dictionary words that a search found.",
   "window.flag": "A button with a flag, while a recording runs: it can be found again later.",
   "window.fold": "The button beside the search.",
   "window.home": "The first page of the window.",

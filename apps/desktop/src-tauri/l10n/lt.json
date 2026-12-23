@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Naujos versijos",
-  "about.tagline": "Girdi jus, o ne kambarį.",
   "about.title": "Apie",
   "appearance.dark": "Tamsi",
   "appearance.light": "Šviesi",
@@ -148,7 +147,6 @@
   "live.marked": "Akimirka pažymėta: {time}.",
   "live.onlyMicrophone": "Įrašomas tik jūsų mikrofonas",
   "live.unkept": "Šio įrašo Ramble nesaugo. Jei teksto reikia, nukopijuokite jį.",
-  "meetings.copy": "Kopijuoti transkripciją",
   "meetings.delete": "Ištrinti įrašą",
   "meetings.failed": "Transkribavimas nebaigtas",
   "meetings.noTranscript": "Šiame įraše kalbos negirdėti.",
@@ -460,6 +458,7 @@
   "window.deletedMany#other": "Ištrinta: {n}.",
   "window.dictations": "Diktavimai",
   "window.everything": "Viskas, ką pasakėte",
+  "window.finds": "Nustatymai ir žodynas",
   "window.flag": "Pažymėti šią akimirką",
   "window.fold": "Rodyti arba slėpti sąrašą",
   "window.home": "Pradžia",

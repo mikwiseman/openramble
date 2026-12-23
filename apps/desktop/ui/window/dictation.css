@@ -22,6 +22,17 @@
 .foot-time { flex: none; min-width: 40px; text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .foot-none { margin: 0; }
 
+/* In a low window the words need the room: the voice stands lower, and beside
+   the Record button instead of over it, on one line with it. */
+@media (max-height: 640px) {
+  .has-foot { --foot: 120px; }
+  .window:is(.is-narrow, :not(.has-list)) .has-foot { --lift: 0px; }
+  .foot { align-items: flex-end; gap: 14px; padding-block: 8px 16px; }
+  .window:is(.is-narrow, :not(.has-list)) .foot { padding-inline-end: calc(var(--record, 264px) + 28px); }
+  .foot-time, .foot-none { line-height: 48px; }
+  .has-foot > .page > .column { gap: 12px; }
+}
+
 /* A moment that was marked stands in the line where it was. */
 .foot-pins { position: absolute; inset-inline-start: 0; inset-block: 0; pointer-events: none; }
 .foot-pin { appearance: none; border: 0; margin: 0; margin-inline-start: -10px; padding: 0; position: absolute; inset-block: 0; width: 20px; display: flex; flex-direction: column; align-items: center; background: none; color: var(--ink); border-radius: 4px; cursor: pointer; pointer-events: auto; }
@@ -35,6 +46,7 @@
 /* ---------- a page with one thing in its middle ---------- */
 .is-centred > .column { max-width: none; min-height: 100%; padding: 28px 28px calc(28px + var(--lift, 0px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
 .covers { display: contents; }
+.covered.is-peeked { opacity: 0; }
 
 /* ---------- a dictation ---------- */
 .dictation > .column { display: flex; flex-direction: column; gap: 20px; }

@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nuove versioni",
-  "about.tagline": "Sente te, non la stanza.",
   "about.title": "Info",
   "appearance.dark": "Scuro",
   "appearance.light": "Chiaro",
@@ -148,7 +147,6 @@
   "live.marked": "Momento contrassegnato a {time}.",
   "live.onlyMicrophone": "Viene registrato solo il tuo microfono",
   "live.unkept": "Ramble non conserva questa registrazione. Copia il testo se ti serve.",
-  "meetings.copy": "Copia trascrizione",
   "meetings.delete": "Elimina registrazione",
   "meetings.failed": "Trascrizione non completata",
   "meetings.noTranscript": "In questa registrazione non si sente nessuna parola.",
@@ -456,6 +454,7 @@
   "window.deletedMany#other": "Eliminati: {n}.",
   "window.dictations": "Dettature",
   "window.everything": "Tutto quello che hai detto",
+  "window.finds": "Impostazioni e dizionario",
   "window.flag": "Contrassegna questo momento",
   "window.fold": "Mostra o nascondi l’elenco",
   "window.home": "Home",

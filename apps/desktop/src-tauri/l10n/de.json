@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Neue Versionen",
-  "about.tagline": "Hört dich, nicht den Raum.",
   "about.title": "Info",
   "appearance.dark": "Dunkel",
   "appearance.light": "Hell",
@@ -148,7 +147,6 @@
   "live.marked": "Moment bei {time} markiert.",
   "live.onlyMicrophone": "Nur dein Mikrofon wird aufgenommen",
   "live.unkept": "Diese Aufnahme bewahrt Ramble nicht auf. Kopiere den Text, wenn du ihn brauchst.",
-  "meetings.copy": "Transkript kopieren",
   "meetings.delete": "Aufnahme löschen",
   "meetings.failed": "Transkription nicht abgeschlossen",
   "meetings.noTranscript": "In dieser Aufnahme waren keine Worte zu hören.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "{n} gelöscht.",
   "window.dictations": "Diktate",
   "window.everything": "Alles, was du gesagt hast",
+  "window.finds": "Einstellungen & Wörterbuch",
   "window.flag": "Diesen Moment markieren",
   "window.fold": "Liste ein- oder ausblenden",
   "window.home": "Startseite",

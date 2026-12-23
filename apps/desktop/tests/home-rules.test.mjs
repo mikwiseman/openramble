@@ -143,6 +143,13 @@ test("what stops every dictation comes first", () => {
   assert.deepEqual(all.map(({ kind }) => kind), ["microphone", "model", "keyStopped", "voiceModel", "notPasted", "file", "noKey"]);
 });
 
+test("a damaged History is said on Home, beside the list of what it holds", () => {
+  assert.deepEqual(needs({ ...fine, notices: ["notice.numbersDamaged", "notice.dictionaryDamaged", "notice.historyDamaged"] }), [
+    { kind: "file", notice: "notice.historyDamaged" },
+    { kind: "file", notice: "notice.numbersDamaged" },
+  ]);
+});
+
 test("the model is missing, damaged or on its way", () => {
   const state = (more) => needs({ ...fine, ...more })[0];
   assert.deepEqual(state({ model: missing }), { kind: "model", state: "missing" });

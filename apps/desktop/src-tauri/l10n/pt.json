@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Novas versões",
-  "about.tagline": "Ouve você, não a sala.",
   "about.title": "Sobre",
   "appearance.dark": "Escuro",
   "appearance.light": "Claro",
@@ -148,7 +147,6 @@
   "live.marked": "Momento marcado em {time}.",
   "live.onlyMicrophone": "Só o seu microfone está sendo gravado",
   "live.unkept": "O Ramble não mantém esta gravação. Copie o texto se precisar dele.",
-  "meetings.copy": "Copiar transcrição",
   "meetings.delete": "Apagar gravação",
   "meetings.failed": "A transcrição não terminou",
   "meetings.noTranscript": "Nenhuma fala foi detectada nesta gravação.",
@@ -456,6 +454,7 @@
   "window.deletedMany#other": "Apagados: {n}.",
   "window.dictations": "Ditados",
   "window.everything": "Tudo o que você disse",
+  "window.finds": "Ajustes e dicionário",
   "window.flag": "Marcar este momento",
   "window.fold": "Mostrar ou ocultar a lista",
   "window.home": "Início",

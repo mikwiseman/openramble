@@ -2,13 +2,15 @@
 // place. A click records, holding it down records until it is let go. Over it
 // stands what the window has to say for a moment.
 
-import { app, complain, line, on } from "./app.js";
+import { app, complain, line, on, tell } from "./app.js";
 import { announce, ask, clock, openMenu, pill } from "./controls.js";
 import { attribute, make, part, show, write } from "./dom.js";
 import { recorder } from "./recorder.js";
 
 /** The person was told once what a recording with the computer's sound means. */
 const TOLD = "openramble.toldAboutBoth";
+/** So long it stays over the button what became of a recording. */
+const STAYS = 8000; // milliseconds
 
 export function recordPill(frame) {
   const dot = make("i", { className: "dot", "aria-hidden": "true" });
@@ -102,23 +104,49 @@ export function recordPill(frame) {
     });
   }
 
+  /** The id of a sentence that is only true for a moment. */
+  let passing = null;
+  let passes = null;
+  function say(id) {
+    clearTimeout(passes);
+    if (id) passes = setTimeout(() => say(null), STAYS);
+    if (passing === id) return;
+    passing = id;
+    paintNotes();
+  }
+
   const drawn = part(notes);
   function paintNotes() {
-    drawn.draw([app.justDeleted, app.problem, app.say], () => [
+    drawn.draw([passing, app.justDeleted, app.problem, app.say], () => [
       app.problem && make("div", { className: "record-note is-problem", role: "alert" }, make("i", { className: "sg need", "aria-hidden": "true" }), make("span", {}, line(app.problem)),
         pill({ icon: "il-close", kind: "quiet", title: app.say.label("stats.close"), does: "put-problem-away", act: () => complain(null) })),
+      passing && make("div", { className: "record-note", role: "status" }, make("span", {}, app.say.say(passing))),
       app.justDeleted > 0 && make("div", { className: "record-note", role: "status" },
         make("span", {}, app.justDeleted === 1 ? app.say.say("window.deleted") : app.say.count("window.deletedMany", app.justDeleted)),
         pill({ label: app.say.label("window.undo"), title: "Ctrl+Z", does: "undo", act: () => frame.undoDelete() })),
     ]);
   }
 
+  // The list ends above them. Their height is known once their words are laid out.
+  new ResizeObserver(() => {
+    const high = notes.childElementCount ? notes.offsetHeight + 8 : 0;
+    if (high === frame.notesHigh) return;
+    frame.notesHigh = high;
+    frame.host.style.setProperty("--notes", `${high}px`);
+    tell("notes");
+  }).observe(notes);
+
   on((changed) => {
+    if (recorder.isRunning || changed.has("hidden")) say(null);
     if (["recorder", "words", "model"].some((one) => changed.has(one))) paint();
     if (["justDeleted", "problem", "words"].some((one) => changed.has(one))) paintNotes();
     if (changed.has("hidden")) clearInterval(tick);
     if (changed.has("shown")) paint();
   });
-  return { node, paint: () => (paint(), paintNotes()) };
+  return {
+    node, paint: () => (paint(), paintNotes()),
+    /** Says the sentence `id` over the button for a while. */
+    say,
+  };
 }
 

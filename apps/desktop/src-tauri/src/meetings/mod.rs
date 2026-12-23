@@ -83,6 +83,10 @@ pub struct MeetingTranscriptView {
 /// Called whenever the words of a recording are there, or could not be had.
 pub type Changed = Box<dyn Fn() + Send>;
 
+/// Called when the microphone of the recording that runs is gone, with whether
+/// the recording stands still now.
+pub type MicrophoneLost = Box<dyn FnOnce(bool) + Send>;
+
 struct ActiveSession {
     id: String,
     metadata: MeetingRecordingMetadata,
@@ -98,6 +102,9 @@ pub struct MeetingService {
     /// Whether one runs, for whoever must not wait: `active` is held while its
     /// microphone opens.
     is_recording: AtomicBool,
+    /// The recordings that were stopped and could not be put into the list, as
+    /// on a full disk. They are whole, and wait beside it.
+    left_beside: Mutex<HashSet<String>>,
     /// The recordings whose words are being written now, or stand in the line.
     transcribing: Mutex<HashSet<String>>,
     /// Held by the one that is written now: an hour of sound fills memory once.
@@ -121,6 +128,7 @@ impl MeetingService {
             words,
             active: Mutex::new(None),
             is_recording: AtomicBool::new(false),
+            left_beside: Mutex::default(),
             transcribing: Mutex::new(HashSet::new()),
             turn: Mutex::new(()),
             leaving: AtomicBool::new(false),
@@ -140,16 +148,32 @@ impl MeetingService {
 
     /// Recover any incomplete recordings left behind by an earlier crash.
     pub fn recover_incomplete(&self) -> Vec<MeetingRecordingMetadata> {
-        let active_ids: HashSet<String> = self
-            .active
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .as_ref()
-            .map(|s| s.id.clone())
-            .into_iter()
-            .collect();
+        self.recover_beside(&self.active())
+    }
+
+    fn recover_beside(&self, active: &Option<ActiveSession>) -> Vec<MeetingRecordingMetadata> {
+        let active_ids = active.iter().map(|session| session.id.clone()).collect();
         self.store
             .recover_incomplete_excluding(&active_ids, SystemTime::now())
+    }
+
+    /// Put into the list what could not be put there when it was stopped. The
+    /// next start does it too, and nobody should have to wait for that.
+    fn bring_back(&self) {
+        let mut left = self.left_beside();
+        if left.is_empty() {
+            return;
+        }
+        // The list does not wait for a microphone that is being opened.
+        let Ok(active) = self.active.try_lock() else {
+            return;
+        };
+        self.recover_beside(&active);
+        left.retain(|id| self.store.incomplete_directory(id).exists());
+    }
+
+    fn left_beside(&self) -> MutexGuard<'_, HashSet<String>> {
+        self.left_beside.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     /// Whether a recording runs. Answered at once, also while one starts.
@@ -192,7 +216,11 @@ impl MeetingService {
     }
 
     /// Start a new dual-track meeting recording in `.incomplete/<UUID>/`.
-    pub fn start(&self, capture_system: bool) -> Result<MeetingStatus, String> {
+    pub fn start(
+        self: &Arc<Self>,
+        capture_system: bool,
+        lost: MicrophoneLost,
+    ) -> Result<MeetingStatus, String> {
         let mut active = self.active();
         if active.is_some() {
             return Err("A meeting recording is already running.".into());
@@ -220,6 +248,7 @@ impl MeetingService {
             }
         };
 
+        self.watch_the_microphone(&capture, lost);
         let system_audio_active = capture.system_audio_active();
         *active = Some(ActiveSession {
             id: id.clone(),
@@ -248,20 +277,46 @@ impl MeetingService {
     }
 
     /// Go on with it. One whose microphone does not open stays paused.
-    pub fn resume(&self) -> Result<MeetingStatus, String> {
-        if let Some(session) = self.active().as_mut() {
-            session.capture.resume().map_err(capture_error_message)?;
+    pub fn resume(self: &Arc<Self>, lost: MicrophoneLost) -> Result<MeetingStatus, String> {
+        {
+            let mut active = self.active();
+            let session = active.as_mut().ok_or_else(nothing_runs)?;
+            if session.capture.is_paused() {
+                session.capture.resume().map_err(capture_error_message)?;
+                self.watch_the_microphone(&session.capture, lost);
+            }
         }
         Ok(self.status())
+    }
+
+    /// Look after the microphone while it is open. Unplugged, it hears nothing
+    /// more, and the person would learn it from the finished recording.
+    fn watch_the_microphone(self: &Arc<Self>, capture: &LiveMeetingCapture, lost: MicrophoneLost) {
+        let service = Arc::downgrade(self);
+        capture.when_microphone_is_lost(move || {
+            let service = service.upgrade();
+            if let Some(is_paused) = service.and_then(|it| it.go_on_without_microphone()) {
+                lost(is_paused);
+            }
+        });
+    }
+
+    /// Answers whether the recording stands still now, or with nothing where
+    /// another one runs already.
+    fn go_on_without_microphone(&self) -> Option<bool> {
+        let mut active = self.active();
+        let capture = &mut active.as_mut()?.capture;
+        capture.microphone_is_lost().then(|| {
+            capture.go_on_without_microphone();
+            capture.is_paused()
+        })
     }
 
     /// Mark this moment of the recording that runs, and answer where it is in
     /// its sound, in milliseconds.
     pub fn flag(&self) -> Result<u64, String> {
         let active = self.active();
-        let session = active
-            .as_ref()
-            .ok_or_else(|| "No meeting recording is currently running.".to_string())?;
+        let session = active.as_ref().ok_or_else(nothing_runs)?;
         let offset_ms = (session.capture.elapsed_seconds() * 1000.0) as u64;
         self.dictation
             .roadmap()
@@ -294,9 +349,7 @@ impl MeetingService {
         // button is pressed finds it, as the one that runs or in the list.
         let mut active = self.active();
         self.is_recording.store(false, Ordering::SeqCst);
-        let session = active
-            .take()
-            .ok_or_else(|| "No meeting recording is currently running.".to_string())?;
+        let session = active.take().ok_or_else(nothing_runs)?;
 
         let summary = session.capture.stop(reason);
         let mut metadata = session.metadata;
@@ -317,10 +370,12 @@ impl MeetingService {
             MeetingTranscriptionState::WaitingForModel
         };
 
-        self.store
-            .write_metadata(&metadata, true)
-            .map_err(|e| e.to_string())?;
-        self.store.publish(&session.id).map_err(|e| e.to_string())?;
+        let written = self.store.write_metadata(&metadata, true);
+        if let Err(error) = written.and_then(|()| self.store.publish(&session.id)) {
+            // Its sound is whole on the disk, and comes into the list later.
+            self.left_beside().insert(session.id);
+            return Err(error.to_string());
+        }
         drop(active);
 
         if will_transcribe {
@@ -433,6 +488,7 @@ impl MeetingService {
 
     /// List every published recording, newest first.
     pub fn list(&self) -> Vec<MeetingRow> {
+        self.bring_back();
         let just_deleted = self.dictation.roadmap().just_deleted().all();
         self.store
             .list()
@@ -623,6 +679,10 @@ fn capture_error_message(error: MeetingCaptureError) -> String {
     error.to_string()
 }
 
+fn nothing_runs() -> String {
+    "No meeting recording is currently running.".into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -651,6 +711,7 @@ mod tests {
             words: Words::with_system(&dir, vec!["en".into()]),
             active: Mutex::new(None),
             is_recording: AtomicBool::new(false),
+            left_beside: Mutex::default(),
             transcribing: Mutex::new(HashSet::new()),
             turn: Mutex::new(()),
             leaving: AtomicBool::new(false),
@@ -848,6 +909,86 @@ mod tests {
         id
     }
 
+    /// One that runs and has heard a second, with the computer's sound or
+    /// without it.
+    fn one_that_runs(service: &MeetingService, capture_system: bool) -> String {
+        let id = new_uuid_v4();
+        let metadata = MeetingRecordingMetadata::new(
+            id.clone(),
+            system_time_from_unix_secs(1_756_900_000),
+            SystemAudioSummary::default(),
+        );
+        service.store().write_metadata(&metadata, true).unwrap();
+        let beside = service.store().incomplete_directory(&id);
+        let capture = LiveMeetingCapture::that_heard_a_second(&beside, capture_system);
+        *service.active() = Some(ActiveSession {
+            id: id.clone(),
+            metadata,
+            capture,
+        });
+        id
+    }
+
+    /// Unplugged, it is said. The other side of a call is still recorded, and
+    /// where nothing is left to hear the recording stands still with its sound.
+    #[test]
+    fn a_recording_goes_on_without_its_microphone_only_while_it_hears_the_computer() {
+        let microphone = MeetingChannel::Microphone;
+        // A headset takes both with it.
+        let headset = [MeetingChannel::System, microphone];
+        for (capture_system, unplugged, state) in [
+            (false, &headset[1..], "paused"),
+            (true, &headset[1..], "recording"),
+            (true, &headset[..], "paused"),
+        ] {
+            let (dir, service) = test_service("unplugged");
+            let id = one_that_runs(&service, capture_system);
+            let (say, told) = std::sync::mpsc::channel();
+            {
+                let active = service.active();
+                let capture = &active.as_ref().unwrap().capture;
+                let lost = Box::new(move |is_paused| say.send(is_paused).unwrap());
+                service.watch_the_microphone(capture, lost);
+                unplugged.iter().for_each(|one| capture.lose(*one));
+            }
+            let said = told.recv_timeout(std::time::Duration::from_secs(10));
+            assert_eq!(said, Ok(state == "paused"));
+            assert_eq!(service.status().state, state);
+
+            let kept = service.stop(MeetingEndReason::StoppedByUser, Box::new(|| {}));
+            let kept = kept.unwrap();
+            assert_eq!(kept.id, id);
+            assert!(kept.duration >= 1.0, "{}", kept.duration);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+
+    /// It could not be put into the list when it was stopped. It does not run
+    /// any more, its sound is there, and the list has it as soon as it can.
+    #[test]
+    fn a_recording_that_could_not_be_stopped_well_comes_into_the_list_later() {
+        let (dir, service) = test_service("left-beside");
+        let id = one_that_runs(&service, false);
+        let beside = service.store().incomplete_directory(&id);
+        assert_eq!(service.status().state, "recording");
+
+        // Something stands in its place, as when the disk is full or closed.
+        let place = service.store().directory(&id);
+        std::fs::write(&place, "in the way").unwrap();
+        let stopped = service.stop(MeetingEndReason::StoppedByUser, Box::new(|| {}));
+        assert!(stopped.is_err());
+        assert!(!service.is_recording());
+        assert_eq!(service.status().state, "idle");
+        assert!(service.resume(Box::new(|_| {})).is_err());
+        assert!(service.list().is_empty() && beside.exists());
+
+        std::fs::remove_file(&place).unwrap();
+        let rows = service.list();
+        assert_eq!((rows.len(), &rows[0].id, rows[0].duration), (1, &id, 1.0));
+        assert!(!beside.exists() && service.left_beside().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// Its words are written down in the background, and what that notes about
     /// it does not take away a name that was given meanwhile, or the other way.
     #[test]
@@ -885,7 +1026,7 @@ mod tests {
         assert!(service.flag().is_err(), "nothing runs");
         assert_eq!(service.level(), 0.0);
         assert_eq!(service.pause().state, "idle");
-        assert_eq!(service.resume().unwrap().state, "idle");
+        assert!(service.resume(Box::new(|_| {})).is_err());
         let roadmap = service.dictation.roadmap();
         for offset_ms in [400, 100] {
             roadmap.flag_recording(&id, offset_ms).unwrap();

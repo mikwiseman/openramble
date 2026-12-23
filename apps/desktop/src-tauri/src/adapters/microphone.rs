@@ -20,10 +20,10 @@
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long the sound system has to list or to open a microphone. A headset
 /// without a cable takes a second or two to turn its own on.
@@ -503,6 +503,114 @@ fn default_microphone() -> Result<Heard, Closed> {
     Ok(Heard::of(device, config))
 }
 
+/// Whether an open microphone still hears.
+///
+/// One can be unplugged in the middle, and what is said then is lost. Some
+/// sound systems report it. A sound server may say nothing, and Windows calls
+/// the stream invalid also when only another microphone became its own and
+/// this one goes on. So its sound decides: a microphone that is there always
+/// gives some, and that of a muted one is silence.
+pub struct Hearing {
+    began: Instant,
+    /// When sound came last, in milliseconds since `began`, and 0 before the
+    /// first: a headset may take its time to turn its microphone on.
+    heard_at: AtomicU64,
+    /// The sound system has said that the stream may be over.
+    is_doubted: AtomicBool,
+    is_over: AtomicBool,
+}
+
+impl Default for Hearing {
+    fn default() -> Self {
+        Hearing {
+            began: Instant::now(),
+            heard_at: AtomicU64::new(0),
+            is_doubted: AtomicBool::new(false),
+            is_over: AtomicBool::new(false),
+        }
+    }
+}
+
+impl Hearing {
+    /// So many milliseconds without any sound are the end of it, and fewer
+    /// where the sound system has its doubts too.
+    const SILENT: u64 = 3_000;
+    const SILENT_IN_DOUBT: u64 = 1_000;
+
+    /// How often it is looked at while it is open.
+    const LOOKS: Duration = Duration::from_millis(250);
+
+    fn time(&self) -> u64 {
+        self.began.elapsed().as_millis() as u64
+    }
+
+    /// Sound came, also if it is silence.
+    pub fn heard(&self) {
+        self.heard_at.store(self.time().max(1), Ordering::Relaxed);
+    }
+
+    /// The stream reported an error. Most of them are a glitch.
+    pub fn failed(&self, error: cpal::ErrorKind) {
+        use cpal::ErrorKind::{
+            BackendError, DeviceNotAvailable, HostUnavailable, StreamInvalidated,
+        };
+        match error {
+            DeviceNotAvailable | HostUnavailable => self.is_over.store(true, Ordering::Relaxed),
+            StreamInvalidated | BackendError => self.is_doubted.store(true, Ordering::Relaxed),
+            _ => {}
+        }
+    }
+
+    /// Whether the sound system has said that the stream is over, or may be.
+    /// For one that may be silent for long and still be there.
+    pub fn has_failed(&self) -> bool {
+        self.is_over.load(Ordering::Relaxed) || self.is_doubted.load(Ordering::Relaxed)
+    }
+
+    /// Whether nothing more will come from it.
+    pub fn is_lost(&self) -> bool {
+        self.is_lost_at(self.time())
+    }
+
+    fn is_lost_at(&self, now: u64) -> bool {
+        let patience = if self.is_doubted.load(Ordering::Relaxed) {
+            Self::SILENT_IN_DOUBT
+        } else {
+            Self::SILENT
+        };
+        let heard_at = self.heard_at.load(Ordering::Relaxed);
+        self.is_over.load(Ordering::Relaxed)
+            || (heard_at > 0 && now.saturating_sub(heard_at) > patience)
+    }
+
+    /// Calls `then` when it is lost, on a thread of its own, and not once
+    /// nobody holds it any more: then its recording has ended.
+    pub fn when_lost(self: &Arc<Self>, then: impl FnOnce() + Send + 'static) {
+        let hearing = Arc::downgrade(self);
+        let looking = std::thread::Builder::new().name("openramble-microphone".into());
+        let looking = looking.spawn(move || {
+            let mut was_lost = false;
+            loop {
+                std::thread::sleep(Self::LOOKS);
+                let Some(hearing) = hearing.upgrade() else {
+                    return;
+                };
+                // Twice: a computer that wakes up has heard nothing for hours,
+                // and hears again a moment later.
+                let is_lost = hearing.is_lost();
+                if is_lost && was_lost {
+                    break;
+                }
+                was_lost = is_lost;
+            }
+            then();
+        });
+        if let Err(error) = looking {
+            eprintln!("Nobody looks whether the microphone still hears: {error}");
+        }
+    }
+}
+
 /// How the sound of `device` is to arrive.
 pub fn stream_config(
     device: &cpal::Device,
@@ -732,6 +840,59 @@ mod tests {
         assert!(!allowed(&[Some("Deny"), None, None]));
         // Something Windows might write one day is not a refusal.
         assert!(allowed(&[Some("Prompt"), None, None]));
+    }
+
+    /// A buffer that ran over is a glitch, and a microphone that is gone is not.
+    #[test]
+    fn a_microphone_is_lost_when_it_is_gone_and_not_when_it_stumbles() {
+        use cpal::ErrorKind;
+        let hearing = Hearing::default();
+        // Before its first sound it may take its time.
+        assert!(!hearing.is_lost_at(60_000));
+        hearing.heard();
+        let at = hearing.heard_at.load(Ordering::Relaxed);
+        for glitch in [
+            ErrorKind::Xrun,
+            ErrorKind::RealtimeDenied,
+            ErrorKind::DeviceChanged,
+            ErrorKind::DeviceBusy,
+        ] {
+            hearing.failed(glitch);
+        }
+        assert!(!hearing.is_lost_at(at + 2_000));
+        assert!(
+            hearing.is_lost_at(at + 3_001),
+            "a sound server says nothing"
+        );
+
+        // Another microphone became the system's own, and this one goes on.
+        hearing.failed(ErrorKind::StreamInvalidated);
+        assert!(!hearing.is_lost_at(at + 900));
+        assert!(hearing.is_lost_at(at + 1_001));
+
+        hearing.failed(ErrorKind::DeviceNotAvailable);
+        assert!(hearing.is_lost_at(at), "unplugged");
+    }
+
+    #[test]
+    fn a_lost_microphone_is_told_once_and_a_recording_that_ended_is_not() {
+        let (say, told) = channel();
+        let tell = |what: &'static str| {
+            let say = say.clone();
+            move || say.send(what).unwrap()
+        };
+        let [lost, ended, hears] = [0, 1, 2].map(|_| Arc::new(Hearing::default()));
+        for one in [&lost, &ended, &hears] {
+            one.heard();
+        }
+        lost.when_lost(tell("lost"));
+        ended.when_lost(tell("ended"));
+        hears.when_lost(tell("hears"));
+        lost.failed(cpal::ErrorKind::DeviceNotAvailable);
+        ended.failed(cpal::ErrorKind::DeviceNotAvailable);
+        drop(ended);
+        assert_eq!(told.recv_timeout(PATIENCE), Ok("lost"));
+        assert!(told.recv_timeout(Hearing::LOOKS * 3).is_err());
     }
 
     /// The switch is the person's to turn on from here, so it is asked first.

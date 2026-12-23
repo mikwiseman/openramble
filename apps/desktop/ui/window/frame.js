@@ -24,6 +24,9 @@ import { shownText } from "./shapes.js";
 import { side } from "./side.js";
 import { hasSound, isCovered, sound } from "./sound.js";
 
+/** What the page of a dictation says itself: it has no words, or another voice spoke. */
+const SAID_THERE = ["history.wordless", "take.voiceLocked"];
+
 export function theWindow(pages) {
   const sheet = make("main", { className: "sheet", id: "sheet", tabIndex: -1 });
   const veil = make("div", { className: "veil", "aria-hidden": "true" });
@@ -50,6 +53,8 @@ export function theWindow(pages) {
     },
     /** The setting that Settings shows first and lights for a moment, or null. The page takes it. */
     pointedSetting: null,
+    /** So much room the notes over the Record button take, in pixels. Told as "notes". */
+    notesHigh: 0,
     /** Whether this computer has a setting: the page of Settings answers it. */
     hasSetting: () => true,
 
@@ -137,7 +142,8 @@ export function theWindow(pages) {
   const opener = make("button", { type: "button", className: "pill is-quiet is-round opener", dataset: { does: "open-list" } }, make("span", { className: "ic il-side", "aria-hidden": "true" }));
   opener.addEventListener("click", () => frame.toggleList());
   veil.addEventListener("click", () => frame.toggleList());
-  host.append(veil, list.node, sheet, opener, record.node, spoken);
+  // The button of the list stands before the page for the keyboard too.
+  host.append(veil, list.node, opener, sheet, record.node, spoken);
 
   function move(next) {
     if (next === frame.place) return;
@@ -196,10 +202,17 @@ export function theWindow(pages) {
   };
   recorder.ended = (id) => {
     const { page } = frame.place;
+    // It was kept and has a row of its own. Only words that stand nowhere else need another one.
+    const became = id && recorder.kind === "voice" && !recorder.left?.words ? recorder.left?.note : null;
+    if (became) recorder.left = null;
     if (id && place.yieldsToAnEnd(page)) frame.openSaid(id);
     // Thrown away, or it left something to say that stands nowhere else.
     else if (!recorder.left && page.name === "live") frame.go({ name: "home" });
     else if (recorder.left && place.yieldsToAnEnd(page)) frame.go({ name: "live" });
+    const isSaidThere = SAID_THERE.includes(became) && sheet.dataset.page === "dictation" && place.open(frame.place.page) === id;
+    if (!became || isSaidThere) return;
+    record.say(became);
+    announce(app.say.say(became));
   };
   on((changed) => {
     if (changed.has("hidden")) {

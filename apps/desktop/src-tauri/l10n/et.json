@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Uued versioonid",
-  "about.tagline": "Kuuleb teid, mitte ruumi.",
   "about.title": "Teave",
   "appearance.dark": "Tume",
   "appearance.light": "Hele",
@@ -148,7 +147,6 @@
   "live.marked": "Hetk märgitud: {time}.",
   "live.onlyMicrophone": "Salvestatakse ainult teie mikrofoni",
   "live.unkept": "Ramble seda salvestist alles ei jäta. Kopeerige tekst, kui seda vajate.",
-  "meetings.copy": "Kopeeri ärakiri",
   "meetings.delete": "Kustuta salvestis",
   "meetings.failed": "Tekstistamine jäi pooleli",
   "meetings.noTranscript": "Selles salvestises ei kuuldud kõnet.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "Kustutatud: {n}.",
   "window.dictations": "Dikteerimised",
   "window.everything": "Kõik, mida olete öelnud",
+  "window.finds": "Seaded ja sõnastik",
   "window.flag": "Märgi see hetk",
   "window.fold": "Näita või peida loend",
   "window.home": "Avaleht",

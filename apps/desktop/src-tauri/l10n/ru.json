@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Новые версии",
-  "about.tagline": "Слышит вас, а не комнату.",
   "about.title": "О приложении",
   "appearance.dark": "Тёмное",
   "appearance.light": "Светлое",
@@ -153,7 +152,6 @@
   "live.marked": "Момент отмечен: {time}.",
   "live.onlyMicrophone": "Записывается только ваш микрофон",
   "live.unkept": "Ramble не хранит эту запись. Скопируйте текст, если он вам нужен.",
-  "meetings.copy": "Скопировать расшифровку",
   "meetings.delete": "Удалить запись",
   "meetings.failed": "Расшифровка не завершена",
   "meetings.noTranscript": "В этой записи не обнаружено речи.",
@@ -476,6 +474,7 @@
   "window.deletedMany#other": "Удалено: {n}.",
   "window.dictations": "Диктовки",
   "window.everything": "Всё, что вы сказали",
+  "window.finds": "Настройки и словарь",
   "window.flag": "Отметить этот момент",
   "window.fold": "Показать или скрыть список",
   "window.home": "Главная",

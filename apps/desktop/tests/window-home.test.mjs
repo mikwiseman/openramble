@@ -139,7 +139,7 @@ test("the microphone is chosen in the sentence, and the list is read anew", { sk
 test("a chosen microphone that is gone is said", { skip }, async () => {
   const page = await open("model=ready&chosenMicrophone=podcast");
   await page.waitForSelector(".home-under .is-problem");
-  await says(page, ".home-under", "isn't connected");
+  await says(page, ".home-under", "isn’t connected");
   await page.click(does("microphone"));
   assert.equal(await chosen(page), "Podcast Microphone");
 });
@@ -256,6 +256,9 @@ test("a key that falls silent is said on the open page", { skip }, async () => {
     window.__preview.emit("notices-changed");
   });
   await says(page, ".home-need", "Ramble doesn’t notice the dictation key. Quit Ramble and open it again.");
+  assert.equal(await page.textContent(does("need")), "Quit Ramble");
+  await page.click(does("need"));
+  assert.equal(await page.evaluate(() => window.__preview.quit), true);
 });
 
 test("where no key can be watched the page says how to get one", { skip }, async () => {
@@ -274,10 +277,12 @@ test("a desktop that can do less is not promised more", { skip }, async () => {
 });
 
 test("files that cannot be opened are said once", { skip }, async () => {
-  const page = await open("model=ready&notices=notice.filesClosed,notice.numbersDamaged");
+  const page = await open("model=ready&notices=notice.filesClosed,notice.historyDamaged,notice.numbersDamaged");
   await says(page, ".home-need", "Ramble can’t open some of its files right now.");
   await page.click(does("need"));
-  await page.waitForFunction(() => document.querySelector(".home-need") && !document.querySelector(".home-need").innerText.includes("open some of its files"));
+  await says(page, ".home-need", "The History file was damaged. Ramble brought back what it could.");
+  await page.click(does("need"));
+  await says(page, ".home-need", "The file with your numbers was damaged.");
   await page.click(does("need"));
   await page.waitForSelector(".home-need", { state: "detached" });
   assert.deepEqual(await page.evaluate(() => window.__preview.notices), []);

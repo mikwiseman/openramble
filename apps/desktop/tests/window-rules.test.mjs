@@ -95,6 +95,14 @@ test("a row that says the same stays the same row", () => {
   assert.equal(index.keepSame(world.history, world.history.slice(1)).length, 2);
 });
 
+test("only a dictation that somebody could see arrive has just been made", () => {
+  const isIt = (row, more) => index.isJustMade(row, { since: noon - 60, now: noon + 1, ...more });
+  assert.equal(isIt(dictation("a", noon)), true);
+  assert.equal(isIt(dictation("a", noon), { now: noon + 5 }), false, "it is a moment ago");
+  assert.equal(isIt(dictation("a", noon), { since: noon + 0.5 }), false, "nobody looked");
+  assert.equal(isIt(recording("r", noon)), false);
+});
+
 test("a long passage begins just before what was looked for", () => {
   const snippet = "At first there was a long talk about nothing, and then the printed contract came.";
   const from = snippet.indexOf("contract");

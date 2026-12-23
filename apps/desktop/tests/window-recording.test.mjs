@@ -576,3 +576,185 @@ test("covered words are covered here too", { skip }, async () => {
   await page.click(at("show-text"));
   await shows(page, ".live-said", "Private words.");
 });
+
+// ---------- what comes in between ----------
+
+/** The app's own side answers a command with what `window.bends[command]` makes of its answer. */
+const bends = () => {
+  let real;
+  window.bends = {};
+  Object.defineProperty(window, "__TAURI__", {
+    get: () => real,
+    set(app) {
+      const { invoke } = app.core;
+      app.core.invoke = async (command, values) => {
+        const answer = await invoke(command, values);
+        return window.bends[command]?.(answer, values) ?? answer;
+      };
+      real = app;
+    },
+  });
+};
+/** The microphone takes its time to open. `opens` says that it did. */
+const isSlow = (page) =>
+  page.evaluate(() => {
+    window.__preview.holds.library_record = new Promise((done) => (window.opens = done));
+  });
+const opens = (page) => page.evaluate(() => window.opens());
+const both = { kind: "both", before: bends };
+
+test("a window that is closed while the microphone opens leaves none open", { skip }, async () => {
+  const page = await open("model=ready&silent=1");
+  await isSlow(page);
+  await page.click(does("record"));
+  await phase(page, "starting");
+  await emit(page, "window-hidden", null);
+  await opens(page);
+  await page.waitForFunction(() => window.__preview.with.library_record.action === "pause");
+  await emit(page, "window-shown", null);
+  await phase(page, "paused");
+  assert.equal(await recorder(page, "(one) => one.phase"), "paused");
+  // The same when it goes on after a pause.
+  await isSlow(page);
+  await recorder(page, "(one) => one.resume()");
+  await emit(page, "window-hidden", null);
+  await opens(page);
+  await page.waitForFunction(() => window.__preview.with.library_record.action === "pause");
+  assert.equal(await recorder(page, "(one) => one.phase"), "paused");
+});
+
+test("a microphone that is unplugged pauses the recording and says so", { skip }, async () => {
+  const page = await record("silent=1");
+  const gone = (isPaused) => emit(page, "microphone-lost", { isPaused, problem: { id: "take.noMicrophone" } });
+  await gone(true);
+  await phase(page, "paused");
+  assert.equal(await text(page, ".record-note.is-problem span"), "No microphone");
+  assert.equal((await sent(page, "library_record")).action, "pause", "the app hears nothing more either");
+  await recorder(page, "(one) => one.stop()");
+  await isOn(page, "dictation");
+
+  // The other side of a call is still recorded.
+  const call = await record("silent=1", { kind: "both" });
+  await emit(call, "microphone-lost", { isPaused: false, problem: { id: "take.noMicrophone" } });
+  await call.waitForSelector(".record-note.is-problem");
+  await phase(call, "live");
+  await emit(call, "microphone-lost", { isPaused: true, problem: { id: "take.noMicrophone" } });
+  await phase(call, "paused");
+});
+
+test("a recording that is gone after a failed Stop does not go on", { skip }, async () => {
+  const page = await record("silent=1", both);
+  const isIdle = () => page.waitForSelector('.record[data-phase="idle"]');
+  // Its file could not be put in its place: the app has none that runs any more.
+  await page.evaluate(() => {
+    window.bends.stop_meeting = () => {
+      throw { id: "error.meeting", with: { detail: "There is not enough space on the disk." } };
+    };
+    window.bends.list_meetings = (rows) => rows.filter(({ id }) => !id.startsWith("AAAAAAAA"));
+  });
+  await recorder(page, "(one) => one.stop()");
+  await isIdle();
+  await isOn(page, "home");
+  assert.match(await text(page, ".record-note.is-problem"), /not enough space/);
+});
+
+test("Go on finds no recording where the tray has ended it", { skip }, async () => {
+  const page = await record("silent=1", both);
+  await recorder(page, "(one) => one.pause()");
+  await phase(page, "paused");
+  await page.evaluate(() => {
+    const none = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+    window.bends.resume_meeting = window.bends.meeting_status = () => none;
+  });
+  await recorder(page, "(one) => one.resume()");
+  await page.waitForSelector('.record[data-phase="idle"]');
+  await page.waitForSelector(".record-note.is-problem");
+  // The newest of the list is another one, and does not open in its place.
+  await isOn(page, "home");
+});
+
+test("a pause says nothing about this computer’s sound", { skip }, async () => {
+  const page = await record("silent=1", both);
+  // While it is paused the app hears neither side.
+  await page.evaluate(() => (window.bends.meeting_status = (status) => ({ ...status, systemAudioActive: status.state === "recording" && status.systemAudioActive })));
+  await recorder(page, "(one) => one.pause()");
+  await phase(page, "paused");
+  await emit(page, "meetings-changed", null);
+  await page.waitForTimeout(150);
+  assert.equal(await count(page, ".live-warnings .note"), 0);
+  // One that was paused before the window opened: it is not known yet.
+  const seen = await page.evaluate(async () => {
+    const { recorder, followTheTray } = await import("/window/recorder.js");
+    Object.assign(recorder, { phase: "idle", hearsComputer: null });
+    await followTheTray();
+    return [recorder.phase, recorder.hearsComputer];
+  });
+  assert.deepEqual(seen, ["paused", null]);
+  // It goes on without the sound of the computer: that is said.
+  await page.evaluate(() => (window.bends.resume_meeting = window.bends.meeting_status = (status) => ({ ...status, systemAudioActive: false })));
+  await recorder(page, "(one) => one.resume()");
+  await shows(page, ".live-warnings .note", "Only your microphone is being recorded");
+});
+
+test("a recording that the tray began meanwhile is seen once the one of the window ends", { skip }, async () => {
+  for (const end of ["stop", "discard"]) {
+    const page = await record("silent=1");
+    await page.evaluate(() => window.__TAURI__.core.invoke("start_meeting", {}));
+    await page.waitForTimeout(100);
+    assert.equal(await recorder(page, "(one) => one.kind"), "voice");
+    await recorder(page, `(one) => one.${end}()`);
+    await page.waitForFunction(() => import("/window/recorder.js").then(({ recorder }) => recorder.kind === "both" && recorder.phase === "live"));
+    await phase(page, "live");
+  }
+});
+
+test("words that are kept nowhere outlast a recording that the tray began", { skip }, async () => {
+  const page = await record("silent=1&never=1");
+  await page.evaluate(() => window.__TAURI__.core.invoke("start_meeting", {}));
+  await recorder(page, "(one) => one.stop()");
+  await page.waitForFunction(() => import("/window/recorder.js").then(({ recorder }) => recorder.kind === "both" && recorder.phase === "live"));
+  await recorder(page, "(one) => one.stop()");
+  await isOn(page, "recording");
+  await page.click("#row-live");
+  await page.waitForSelector(".live-left");
+});
+
+test("the microphone that is named is the one that hears this recording", { skip }, async () => {
+  const page = await record("silent=1");
+  await page.evaluate(() => import("/window/app.js").then(({ setMicrophone }) => setMicrophone("headset")));
+  await page.waitForFunction(() => import("/window/app.js").then(({ app }) => app.microphones.inUse === "Headset of Nora"));
+  await page.waitForTimeout(50);
+  assert.equal(await text(page, ".live-over"), "USB-C Microphone");
+  await recorder(page, "(one) => one.pause()");
+  await recorder(page, "(one) => one.resume()");
+  await shows(page, ".live-over", "Headset of Nora");
+});
+
+test("a recording that was cut at ten minutes says so", { skip }, async () => {
+  const page = await record("silent=1", { before: bends });
+  await page.evaluate(() => (window.bends.library_record = (taken, { action }) => ({ ...taken, truncated: action === "finish" })));
+  await recorder(page, "(one) => one.stop()");
+  await isOn(page, "dictation");
+  await shows(page, ".record-note", "Stopped at 10 minutes. Typed what you said.");
+});
+
+test("a page that fails does not keep the others from hearing the news", { skip }, async () => {
+  const page = await open("model=ready");
+  // It is said all the same, and here on purpose.
+  page.removeAllListeners("pageerror");
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const heard = await page.evaluate(async () => {
+    const { on, tell } = await import("/window/app.js");
+    const heard = [];
+    on(() => {
+      throw new Error("broken on purpose");
+    });
+    on((changed) => heard.push(...changed));
+    tell("history");
+    await new Promise((done) => setTimeout(done, 50));
+    return heard;
+  });
+  assert.deepEqual(heard, ["history"]);
+  assert.deepEqual(errors, ["broken on purpose"]);
+});

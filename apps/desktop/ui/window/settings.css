@@ -16,11 +16,20 @@
 
 .setting .hint { display: block; }
 .setting .hint + .hint { margin-top: 2px; }
+.setting .hint.is-wrong { display: flex; gap: 6px; color: var(--ink); }
+.hint.is-wrong .sg { flex: none; margin-top: .1em; }
 .setting-control .fact { color: var(--secondary); text-align: end; }
 .setting-control .figure { font: var(--w-small); font-variant-numeric: tabular-nums; }
 /* A download keeps its figure, its blocks and its button on one line. */
 .setting-control:has(.prog) { max-width: 72%; }
 .setting .prog i { width: 10px; }
+/* Where the line is too short for them they stand under the name. */
+.settings-group { container-type: inline-size; }
+@container (max-width: 30rem) {
+  .setting:has(.prog) { flex-wrap: wrap; }
+  .setting:has(.prog) > .setting-name { flex-basis: 100%; }
+  .setting-control:has(.prog) { max-width: 100%; justify-content: flex-start; }
+}
 .path { overflow-wrap: anywhere; }
 .path, .can-copy { -webkit-user-select: text; user-select: text; cursor: text; }
 

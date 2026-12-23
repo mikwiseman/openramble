@@ -313,7 +313,8 @@ fn record_both(app: &AppHandle) {
             .stop(MeetingEndReason::StoppedByUser, changed)
             .map(|_| ())
     } else {
-        meetings.start(true).map(|_| ())
+        let lost = crate::commands::microphone_lost(app);
+        meetings.start(true, lost).map(|_| ())
     };
     let _ = app.emit("meetings-changed", ());
     crate::tray::speak(app);

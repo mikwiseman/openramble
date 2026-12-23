@@ -284,6 +284,8 @@ pub struct WindowTake {
     pub nothing_to_insert: bool,
     /// There was sound, and no words were recognized in it. The list has it.
     pub nothing_recognized: bool,
+    /// It reached the longest a recording may be, and its last words are missing.
+    pub truncated: bool,
 }
 
 /// The recognizer, once it is loaded, and the folder of its model.
@@ -455,7 +457,15 @@ impl Dictation {
     /// no model: whatever it is asked to deliver goes through `delivery`.
     #[cfg(test)]
     pub(crate) fn for_tests(delivery: Delivery) -> Self {
-        let root = std::env::temp_dir().join("openramble-delivery-tests");
+        Self::for_tests_in(
+            std::env::temp_dir().join("openramble-delivery-tests"),
+            delivery,
+        )
+    }
+
+    /// One with a folder of its own, for a test that looks into it.
+    #[cfg(test)]
+    pub(crate) fn for_tests_in(root: PathBuf, delivery: Delivery) -> Self {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
@@ -939,6 +949,31 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .as_ref()
             .map(Capture::level)
+    }
+
+    /// Whether the microphone of the take that records is gone.
+    pub fn microphone_is_lost(&self) -> bool {
+        let capture = self.capture.lock();
+        let capture = capture.unwrap_or_else(|poisoned| poisoned.into_inner());
+        capture.as_ref().is_some_and(Capture::is_lost)
+    }
+
+    /// Calls `then` when it goes while the take still records.
+    pub fn when_microphone_is_lost(&self, then: impl FnOnce() + Send + 'static) {
+        let capture = self.capture.lock();
+        let capture = capture.unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(capture) = capture.as_ref() {
+            capture.when_lost(then);
+        }
+    }
+
+    /// A take that records with `capture`, for whoever has neither a model nor
+    /// a microphone.
+    #[cfg(test)]
+    pub(crate) fn record_with(&self, capture: Capture) {
+        self.machine().handle(Event::Pressed, true);
+        self.machine().handle(Event::CaptureStarted, true);
+        *self.capture.lock().unwrap() = Some(capture);
     }
 
     /// The files for a dictation that begins. The recognizer wakes meanwhile.

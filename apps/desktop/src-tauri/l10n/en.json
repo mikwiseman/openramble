@@ -1,6 +1,5 @@
 {
   "about.newVersions": "New versions",
-  "about.tagline": "Hears you, not the room.",
   "about.title": "About",
   "appearance.dark": "Dark",
   "appearance.light": "Light",
@@ -153,7 +152,6 @@
   "live.marked": "Moment marked at {time}.",
   "live.onlyMicrophone": "Only your microphone is being recorded",
   "live.unkept": "Ramble does not keep this one. Copy it if you need it.",
-  "meetings.copy": "Copy transcript",
   "meetings.delete": "Delete recording",
   "meetings.failed": "Transcription didn’t finish",
   "meetings.noTranscript": "No words were heard in this recording.",
@@ -469,6 +467,7 @@
   "window.deletedMany#other": "Deleted {n} items.",
   "window.dictations": "Dictations",
   "window.everything": "Everything you have said",
+  "window.finds": "Settings and dictionary",
   "window.flag": "Mark this moment",
   "window.fold": "Show or hide the list",
   "window.home": "Home",

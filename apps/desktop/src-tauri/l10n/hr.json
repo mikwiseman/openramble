@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nove verzije",
-  "about.tagline": "Čuje vas, ne prostoriju.",
   "about.title": "O aplikaciji",
   "appearance.dark": "Tamno",
   "appearance.light": "Svijetlo",
@@ -148,7 +147,6 @@
   "live.marked": "Trenutak označen: {time}.",
   "live.onlyMicrophone": "Snima se samo vaš mikrofon",
   "live.unkept": "Ramble ne čuva ovu snimku. Ako vam tekst treba, kopirajte ga.",
-  "meetings.copy": "Kopiraj transkript",
   "meetings.delete": "Obriši snimku",
   "meetings.failed": "Transkripcija nije dovršena",
   "meetings.noTranscript": "U ovoj se snimci ne čuje govor.",
@@ -456,6 +454,7 @@
   "window.deletedMany#other": "Obrisano: {n}.",
   "window.dictations": "Diktati",
   "window.everything": "Sve što ste rekli",
+  "window.finds": "Postavke i rječnik",
   "window.flag": "Označi ovaj trenutak",
   "window.fold": "Prikaži ili sakrij popis",
   "window.home": "Početna",

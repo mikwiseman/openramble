@@ -1,8 +1,8 @@
 // The small line of a voice in a row of the list: how long and how loud it was.
 // It is measured when its row has stood on the screen for a moment, and painted
-// once.
+// once. Only the line of a dictation that has just been made grows, once.
 
-import { onColours, paintOf, sharpen } from "../field.js";
+import { onColours, paintOf, sharpen, still } from "../field.js";
 import { drawLine, plantLine, reedsIn } from "../line.js";
 import { make } from "./dom.js";
 import { hasSound, voiceOf } from "./sound.js";
@@ -19,6 +19,9 @@ const MOST_BESIDE = 22;
 const SHARE = 0.36;
 /** Room for the last reeds, which bend beyond their feet. */
 const LEANS = 10;
+const GROWS = 900; // milliseconds
+/** When each of the new ones began to grow. Its row can be drawn again, and it does not grow twice. */
+const began = new Map();
 
 const painted = new Set();
 /** The page is asked for its colours once, and not for every row. */
@@ -28,11 +31,15 @@ onColours(() => {
   for (const line of painted) line.paint();
 });
 
-/** The line of `row`, and `line.close()` for when its row leaves the screen. `isBeside`: a moment stands before it. */
-export function rowLine(row, { isBeside = false } = {}) {
+/**
+ * The line of `row`, and `line.close()` for when its row leaves the screen.
+ * `isBeside`: a moment stands before it. `grows`: it has just been made.
+ */
+export function rowLine(row, { isBeside = false, grows = false } = {}) {
   const canvas = make("canvas", { className: "row-line", "aria-hidden": "true" });
   let planted = null;
   let isClosed = false;
+  let frame = 0;
   const line = {
     node: canvas,
     paint() {
@@ -40,10 +47,14 @@ export function rowLine(row, { isBeside = false } = {}) {
       const context = canvas.getContext("2d");
       sharpen(canvas, context);
       ink ??= paintOf(canvas, "--ink").ink;
-      drawLine(context, planted, { ink, isStill: true });
+      const grown = grows ? Math.min(1, (performance.now() - began.get(row.id)) / GROWS) : 1;
+      drawLine(context, planted, { ink, grown, isStill: grown === 1 });
+      cancelAnimationFrame(frame);
+      if (grown < 1) frame = requestAnimationFrame(line.paint);
     },
     close() {
       isClosed = true;
+      cancelAnimationFrame(frame);
       painted.delete(line);
     },
   };
@@ -56,6 +67,8 @@ export function rowLine(row, { isBeside = false } = {}) {
       planted = plantLine({ wind, room: reeds * GAP, height: HEIGHT });
       canvas.style.width = `${planted.width + LEANS}px`;
       painted.add(line);
+      grows &&= !still.matches;
+      if (grows && !began.has(row.id)) began.set(row.id, performance.now());
       line.paint();
     }, PASSES);
   }

@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Nouvelles versions",
-  "about.tagline": "Vous entend, pas le bruit autour.",
   "about.title": "À propos",
   "appearance.dark": "Sombre",
   "appearance.light": "Clair",
@@ -148,7 +147,6 @@
   "live.marked": "Moment marqué à {time}.",
   "live.onlyMicrophone": "Seul votre micro est enregistré",
   "live.unkept": "Ramble ne conserve pas cet enregistrement. Copiez le texte si vous en avez besoin.",
-  "meetings.copy": "Copier la transcription",
   "meetings.delete": "Supprimer l’enregistrement",
   "meetings.failed": "La transcription n’est pas terminée",
   "meetings.noTranscript": "Aucun mot n’a été entendu dans cet enregistrement.",
@@ -456,6 +454,7 @@
   "window.deletedMany#other": "Éléments supprimés : {n}.",
   "window.dictations": "Dictées",
   "window.everything": "Tout ce que vous avez dit",
+  "window.finds": "Réglages et dictionnaire",
   "window.flag": "Marquer ce moment",
   "window.fold": "Afficher ou masquer la liste",
   "window.home": "Accueil",

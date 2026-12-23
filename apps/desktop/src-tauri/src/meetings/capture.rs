@@ -20,7 +20,7 @@ use super::format::{
     SystemAudioSummary, MEETING_SAMPLE_RATE,
 };
 use super::writer::{MeetingWriter, WriterError};
-use crate::adapters::microphone::{self, Closed};
+use crate::adapters::microphone::{self, Closed, Hearing};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -166,6 +166,7 @@ struct Timeline {
     clock: Arc<Clock>,
     tx: mpsc::Sender<PipelineMessage>,
     door: Arc<Mutex<Door>>,
+    hearing: Arc<Hearing>,
 }
 
 enum Door {
@@ -180,19 +181,25 @@ enum Door {
 
 impl Timeline {
     fn new(clock: Arc<Clock>, tx: mpsc::Sender<PipelineMessage>) -> Self {
-        let door = Arc::new(Mutex::new(Door::Open));
-        Timeline { clock, tx, door }
+        Timeline {
+            clock,
+            tx,
+            door: Arc::new(Mutex::new(Door::Open)),
+            hearing: Arc::default(),
+        }
     }
 
     /// The same for another source.
     fn behind(&self, door: Door) -> Self {
         Timeline {
             door: Arc::new(Mutex::new(door)),
+            hearing: Arc::default(),
             ..self.clone()
         }
     }
 
     fn hear(&self, channel: MeetingChannel, samples_16k: Vec<f32>) {
+        self.hearing.heard();
         let at = Instant::now();
         match &mut *self.door() {
             _ if samples_16k.is_empty() => {}
@@ -208,6 +215,13 @@ impl Timeline {
                 .tx
                 .send(PipelineMessage::ChannelDown { channel, reason });
         }
+    }
+
+    /// Nothing more comes from it, and nobody else would say so.
+    #[cfg(target_os = "linux")]
+    fn end(&self, channel: MeetingChannel, reason: MeetingGapReason) {
+        self.hearing.failed(cpal::ErrorKind::DeviceNotAvailable);
+        self.lose(channel, reason);
     }
 
     /// This one is heard, with what it said while it waited.
@@ -312,11 +326,15 @@ enum SystemCaptureHandle {
         child: Arc<Mutex<Option<std::process::Child>>>,
         reader: Option<JoinHandle<()>>,
     },
+    #[cfg(test)]
+    Nothing,
 }
 
 impl SystemCaptureHandle {
     fn stop(self) {
         match self {
+            #[cfg(test)]
+            SystemCaptureHandle::Nothing => {}
             SystemCaptureHandle::Cpal(stream) => drop(stream),
             #[cfg(target_os = "linux")]
             SystemCaptureHandle::Subprocess {
@@ -341,7 +359,8 @@ impl SystemCaptureHandle {
 
 /// The microphone and the sound of the computer, while they are open.
 struct Sources {
-    microphone: cpal::Stream,
+    /// Nothing only in a test.
+    microphone: Option<cpal::Stream>,
     microphone_name: Option<String>,
     system: Option<SystemCaptureHandle>,
     /// How the sound of the computer comes here.
@@ -399,12 +418,17 @@ impl Sources {
         let (system, transport) = system.unzip();
         timeline.clock.run_from(Instant::now());
         Ok(Sources {
-            microphone: microphone.stream,
+            microphone: Some(microphone.stream),
             microphone_name: microphone.heard.name,
             system,
             transport,
             timelines: [microphone.with, of_system],
         })
+    }
+
+    /// Where the microphone puts what it hears.
+    fn of_microphone(&self) -> &Timeline {
+        &self.timelines[MeetingChannel::Microphone.channel_index()]
     }
 
     /// Nothing is heard after this, and the light of the microphone goes out.
@@ -528,6 +552,33 @@ impl LiveMeetingCapture {
         self.sources.is_none()
     }
 
+    /// Calls `then` when the microphone is unplugged while it is open.
+    pub fn when_microphone_is_lost(&self, then: impl FnOnce() + Send + 'static) {
+        if let Some(sources) = &self.sources {
+            sources.of_microphone().hearing.when_lost(then);
+        }
+    }
+
+    pub fn microphone_is_lost(&self) -> bool {
+        let sources = self.sources.as_ref();
+        sources.is_some_and(|sources| sources.of_microphone().hearing.is_lost())
+    }
+
+    /// Go on without the microphone, which is gone. The sound of the computer
+    /// is still recorded. With nothing else to hear the recording pauses: a
+    /// headset that is unplugged takes that sound with it.
+    pub fn go_on_without_microphone(&mut self) {
+        let Some(sources) = &self.sources else {
+            return;
+        };
+        let [microphone, system] = &sources.timelines;
+        let reason = MeetingGapReason::MicrophoneUnavailable;
+        microphone.lose(MeetingChannel::Microphone, reason);
+        if sources.system.is_none() || system.hearing.has_failed() {
+            self.pause();
+        }
+    }
+
     /// Everything heard so far is written, and the clock stands where it ends.
     fn settle(&mut self) {
         let (settled, frames) = mpsc::channel();
@@ -564,6 +615,37 @@ impl LiveMeetingCapture {
             return 0.0;
         }
         self.levels.louder(self.levels.time())
+    }
+
+    /// One that runs and has heard a second, for whoever has no microphone.
+    #[cfg(test)]
+    pub(crate) fn that_heard_a_second(directory: &Path, capture_system: bool) -> Self {
+        let mut writer = MeetingWriter::new(directory);
+        writer.open().unwrap();
+        let (tx, rx) = mpsc::channel();
+        let timeline = Timeline::new(Clock::after(0), tx);
+        let sources = Sources {
+            microphone: None,
+            microphone_name: None,
+            system: capture_system.then_some(SystemCaptureHandle::Nothing),
+            transport: None,
+            timelines: [timeline.behind(Door::Open), timeline.behind(Door::Open)],
+        };
+        for (timeline, channel) in sources.timelines.iter().zip(MeetingChannel::ALL) {
+            if channel == MeetingChannel::Microphone || capture_system {
+                timeline.hear(channel, vec![0.25; 16_000]);
+            }
+        }
+        Self::write(writer, timeline, rx, capture_system, Some(sources)).unwrap()
+    }
+
+    /// Unplugs one of the two.
+    #[cfg(test)]
+    pub(crate) fn lose(&self, channel: MeetingChannel) {
+        let timelines = &self.sources.as_ref().unwrap().timelines;
+        timelines[channel.channel_index()]
+            .hearing
+            .failed(cpal::ErrorKind::DeviceNotAvailable);
     }
 
     /// Stop both sources, flush alignment jitter window, seal WAV + peaks, and return summary.
@@ -823,6 +905,7 @@ where
         },
         move |error| {
             eprintln!("meeting {channel:?} stream error: {error}");
+            for_errors.hearing.failed(error.kind());
             let reason = match channel {
                 MeetingChannel::Microphone => MeetingGapReason::MicrophoneUnavailable,
                 MeetingChannel::System => {
@@ -1046,7 +1129,7 @@ fn spawn_linux_pcm_monitor(
                     Ok(0) => {
                         if !stop_reader.load(Ordering::Relaxed) {
                             let reason = MeetingGapReason::SystemAudioStalled;
-                            timeline.lose(MeetingChannel::System, reason);
+                            timeline.end(MeetingChannel::System, reason);
                         }
                         break;
                     }
@@ -1064,7 +1147,7 @@ fn spawn_linux_pcm_monitor(
                     Err(_) => {
                         if !stop_reader.load(Ordering::Relaxed) {
                             let reason = MeetingGapReason::SystemAudioStalled;
-                            timeline.lose(MeetingChannel::System, reason);
+                            timeline.end(MeetingChannel::System, reason);
                         }
                         break;
                     }

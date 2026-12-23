@@ -106,6 +106,18 @@ function troubles() {
     }
   }
 
+  // A word of the interface is never broken inside, but a path and what a person wrote may be.
+  for (const { text, owner, range, at } of lines) {
+    if (at !== 1 || isOwn(owner) || owner.closest(".path")) continue; // it has a second line
+    const word = document.createRange();
+    for (const { 0: letters, index } of text.matchAll(/[\p{L}\p{M}\p{N}’']+/gu)) {
+      word.setStart(range.startContainer, index);
+      word.setEnd(range.startContainer, index + letters.length);
+      const [first, ...more] = [...word.getClientRects()].filter(({ width }) => width > 0);
+      if (more.some(({ top }) => Math.abs(top - first.top) > 2)) found.add(`${name(owner)} ${short(letters)} is broken inside`);
+    }
+  }
+
   /** What a click on a text, at its ends or between them, meets instead of it. */
   function over(box, owner) {
     const y = box.top + box.height / 2;

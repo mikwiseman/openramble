@@ -1,7 +1,7 @@
 // One recording: who said what above, the voice below. Its words come from the
 // app's own side when the page opens, and again when it has more of them.
 
-import { app, attempt, complain, copy, downloadNews, invoke, line, refresh, startDownload, tell } from "./app.js";
+import { app, attempt, complain, copy, downloadNews, invoke, line, refresh, setPreference, startDownload, tell } from "./app.js";
 import { announce, clock, copyPill, morePill, note, pill, scrollPage, textTabs } from "./controls.js";
 import { attribute, make, own, part, show } from "./dom.js";
 import { footLine, pageWithFoot } from "./foot.js";
@@ -106,7 +106,7 @@ export function recordingPage(frame, page) {
     field.select();
   }
   function nameField() {
-    const input = make("input", { type: "text", className: "recording-field", value: name ?? "", placeholder: say.when(begun(row)), "aria-label": say.label("window.recordingName"), dir: "auto", autocomplete: "off", spellcheck: false, dataset: { does: "name" } });
+    const input = make("input", { type: "text", className: "well recording-field", value: name ?? "", placeholder: say.when(begun(row)), "aria-label": say.label("window.recordingName"), dir: "auto", autocomplete: "off", spellcheck: false, dataset: { does: "name" } });
     input.addEventListener("keydown", (event) => {
       if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
       event.preventDefault();
@@ -146,7 +146,7 @@ export function recordingPage(frame, page) {
     const isBusy = isMaking();
     acts.draw([isSaid, turns.length > 0, isBusy, say], () => {
       const copies = copyPill({
-        label: say.label(isSaid ? "meetings.copy" : "history.copy"), copied: say.label("history.copied"),
+        label: say.label("history.copy"), copied: say.label("history.copied"),
         act: () => copy(shownTab() === "said" ? wordsToCopy(turns, names, clock) : momentsToCopy(moments, clock)),
       });
       copies.disabled = isSaid && !turns.length;
@@ -157,6 +157,7 @@ export function recordingPage(frame, page) {
           items: () => [
             { label: say.say("window.rename"), does: "menu-rename", act: startNaming },
             canTranscribeAgain(row) && { label: say.label("recording.again"), does: "menu-again", act: again },
+            { label: say.label("history.coverText"), does: "cover", act: () => setPreference("set_cover_history", { enabled: true }) },
             null,
             { label: say.label("meetings.openFolder"), does: "menu-folder", act: () => attempt("open_meetings_folder") },
             null,

@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isOneSided, lastMarks, newest, reedsFor, showsWords, soundOf, warnsIn } from "../ui/window/live-rules.mjs";
+import { isOneSided, lastMarks, newest, noteOf, reedsFor, showsWords, soundOf, warnsIn } from "../ui/window/live-rules.mjs";
 import {
   canTranscribeAgain, columnFor, isAsRead, linesIn, momentsOf, momentsToCopy, pageHead, roomFor, standOf, tabsOf, together, TOGETHER, turnAt, turnsOf, wordsToCopy,
 } from "../ui/window/recording-rules.mjs";
@@ -152,6 +152,16 @@ test("a recording that ends by itself says so a minute before", () => {
   assert.equal(warnsIn({ kind: "voice" }, 0, 600), 540);
   assert.equal(warnsIn({ kind: "voice" }, 580, 600), 0);
   assert.equal(warnsIn({ kind: "both" }, 580, 600), null);
+});
+
+test("a recording that ended says the one thing that matters most", () => {
+  const none = { unkept: null, voiceLocked: false, keptApart: false, nothingToInsert: false, nothingRecognized: false, truncated: false };
+  assert.equal(noteOf(none), null);
+  assert.equal(noteOf({ ...none, truncated: true }), "take.truncated");
+  assert.equal(noteOf({ ...none, truncated: true, keptApart: true }), "history.keptApart");
+  assert.equal(noteOf({ ...none, truncated: true, voiceLocked: true }), "take.voiceLocked");
+  assert.equal(noteOf({ ...none, truncated: true, nothingRecognized: true }), "history.wordless");
+  assert.equal(noteOf({ ...none, truncated: true, nothingToInsert: true }), "take.nothingToInsert");
 });
 
 test("the last marks are shown, and the reeds stay while a microphone opens", () => {

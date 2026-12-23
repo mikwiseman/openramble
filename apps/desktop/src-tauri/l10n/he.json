@@ -1,6 +1,5 @@
 {
   "about.newVersions": "גרסאות חדשות",
-  "about.tagline": "שומע אותך, לא את החדר.",
   "about.title": "אודות",
   "appearance.dark": "כהה",
   "appearance.light": "בהיר",
@@ -148,7 +147,6 @@
   "live.marked": "הרגע סומן: {time}.",
   "live.onlyMicrophone": "רק המיקרופון שלך מוקלט",
   "live.unkept": "Ramble לא שומר את ההקלטה הזו. אם הטקסט נחוץ, כדאי להעתיק אותו.",
-  "meetings.copy": "העתקת התמליל",
   "meetings.delete": "מחיקת ההקלטה",
   "meetings.failed": "התמלול לא הסתיים",
   "meetings.noTranscript": "לא נשמע דיבור בהקלטה הזו.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "נמחקו: {n}.",
   "window.dictations": "הכתבות",
   "window.everything": "כל מה שאמרת",
+  "window.finds": "הגדרות ומילון",
   "window.flag": "סימון הרגע הזה",
   "window.fold": "הצגה או הסתרה של הרשימה",
   "window.home": "בית",

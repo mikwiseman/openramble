@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Uudet versiot",
-  "about.tagline": "Kuulee sinut, ei huonetta.",
   "about.title": "Tietoja",
   "appearance.dark": "Tumma",
   "appearance.light": "Vaalea",
@@ -148,7 +147,6 @@
   "live.marked": "Hetki merkitty: {time}.",
   "live.onlyMicrophone": "Vain mikrofoniasi tallennetaan",
   "live.unkept": "Ramble ei säilytä tätä. Kopioi teksti, jos tarvitset sitä.",
-  "meetings.copy": "Kopioi tekstimuunnos",
   "meetings.delete": "Poista tallenne",
   "meetings.failed": "Tekstimuunnos jäi kesken",
   "meetings.noTranscript": "Tässä tallenteessa ei kuulunut puhetta.",
@@ -452,6 +450,7 @@
   "window.deletedMany#other": "Poistettu: {n}.",
   "window.dictations": "Sanelut",
   "window.everything": "Kaikki, mitä olet sanonut",
+  "window.finds": "Asetukset ja sanasto",
   "window.flag": "Merkitse tämä hetki",
   "window.fold": "Näytä tai piilota luettelo",
   "window.home": "Koti",

@@ -141,7 +141,7 @@ const way = (id, page) => (frame) =>
 const version = () =>
   drawnRow(() => [app.version], () =>
     settingRow({
-      id: "version", title: app.say.label("settings.version"), hint: app.say.say("about.tagline"),
+      id: "version", title: app.say.label("settings.version"),
       control: [app.version && fact(make("bdi", { className: "can-copy", dir: "ltr" }, app.version)), pill({ label: app.say.label("about.newVersions"), title: "ramble.is", does: "version", act: () => attempt("open_new_versions") })],
     }));
 

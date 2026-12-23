@@ -240,7 +240,7 @@ pub fn resume_meeting(
     meetings: State<'_, Arc<MeetingService>>,
 ) -> Result<MeetingStatus, Line> {
     let status = meetings
-        .resume()
+        .resume(crate::commands::microphone_lost(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     Ok(status)

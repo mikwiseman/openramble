@@ -1,7 +1,7 @@
 // One dictation: its words above, its voice below.
 
 import { app, attempt, copy, invoke, on, refresh, setPreference, tell } from "./app.js";
-import { copyPill, morePill, openMenu, pill, scrollPage } from "./controls.js";
+import { copyPill, morePill, openMenu, peekPill, pill, scrollPage } from "./controls.js";
 import { make, part, show, write } from "./dom.js";
 import { unlessCovered } from "./covered.js";
 import { footLine, pageWithFoot } from "./foot.js";
@@ -46,6 +46,7 @@ export function theDictation(frame, page) {
   let row = frame.rowOf(id);
   /** What another voice said is covered until it is asked for. */
   let isUncovered = false;
+  let isPeeked = false; // it is seen while its button is held
   let words = null; // the words that can be clicked, where they are on the page
 
   const line = make("p", { className: "said-when" });
@@ -132,7 +133,7 @@ export function theDictation(frame, page) {
     write(line, lineOver(say, row));
     tabs.draw([row, wantedOf(row), state], () => (["words", "shaped"].includes(state) ? shapeTabs(row) : null));
     show(tabs.host, tabs.host.hasChildNodes());
-    paintWords(state);
+    paintWords(isPeeked && state === "anotherVoice" ? "theirWords" : state);
     show(until, Boolean(row.held));
     paintActions(state);
     if (flags !== row.flags) {
@@ -168,7 +169,7 @@ export function theDictation(frame, page) {
       const hasWords = ["words", "shaped", "theirWords"].includes(state);
       return [
         hasWords && copyPill({ label: say.label("history.copy"), copied: say.label("history.copied"), act: () => copy(shownText(row)) }),
-        state === "anotherVoice" && pill({ label: say.label("history.showText"), kind: "ink", does: "show-text", act: () => uncover(true) }),
+        state === "anotherVoice" && peekPill({ label: say.label("history.showText"), kind: "ink", does: "show-text", peek, act: () => uncover(true) }),
         ["wordless", "writing"].includes(state) && hasSound(row) && pill({ label: say.label("voice.retry"), kind: "ink", does: "again", isDisabled: state === "writing", act: () => tryAgain(id) }),
         goesOn && pill({ label: say.label("history.continue"), title: say.say("said.continueHint"), does: "continue", isDisabled: !isFree, act: goOn }),
         morePill({ items: () => more(state) }),
@@ -185,6 +186,10 @@ export function theDictation(frame, page) {
       null,
       { label: say.label("history.delete"), keys: "Del", does: "delete", isDanger: true, act: () => frame.deleteSaid([id]) },
     ].filter((one) => one !== false);
+  }
+  function peek(is) {
+    isPeeked = is;
+    if (node.isConnected) paint();
   }
   function uncover(is) {
     isUncovered = is;

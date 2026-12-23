@@ -6,7 +6,7 @@
 import { app, attempt, invoke, on, tell } from "./app.js";
 import { clock, closeMenu, openMenu, textTabs } from "./controls.js";
 import { inTurn, make, own, part, show, sign, write } from "./dom.js";
-import { SCOPES, begun, coveredShare, isRecording, isWordless, keepSame, lengthOf, lineOf, parts, passage } from "./list-index.mjs";
+import { SCOPES, begun, coveredShare, isJustMade, isRecording, isWordless, keepSame, lengthOf, lineOf, parts, passage } from "./list-index.mjs";
 import * as place from "./place.mjs";
 import { recorder } from "./recorder.js";
 import { rowLine } from "./row-line.js";
@@ -25,13 +25,20 @@ function measure() {
   for (const [kind, height] of Object.entries(FEET)) HEIGHTS[kind] = Math.round((height * now) / 16);
   return true;
 }
-/** Free at the end for the Record button. */
+/** Free at the end for the Record button. What stands over it needs more: `frame.notesHigh`. */
 const END = 88;
 /** So many rows more are ready above and below what is seen. */
 const SPARE = 6;
+/** Free above the first row where no day stands over it: over the recording that runs, and over a setting that was found. */
+const FREE = 8;
 /** A search shows no more settings and words than these: they stand above what was said, which is what a search is for. */
 const FINDS = 5;
 const PAUSE = 120; // milliseconds after the last letter
+/** The keys that move the keyboard somewhere. Whoever uses one wants to see where it is. */
+const MOVES = new Set(["Tab", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "PageDown", "PageUp", "Home", "End"]);
+/** What the arrows stop at. */
+const isStop = ({ kind }) => ["row", "find", "live"].includes(kind);
+const nameOf = (item) => item.id ?? item.key;
 
 export function side(frame) {
   // ---------- the search ----------
@@ -74,8 +81,11 @@ export function side(frame) {
     field.focus();
   });
   field.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowDown") list.focus();
-    else if (event.key === "Enter") openFirst();
+    if (event.key === "ArrowDown") {
+      // The first row is marked and not opened yet: Enter opens it.
+      active = stops[0] ?? null;
+      list.focus();
+    } else if (event.key === "Enter") openFirst();
     // The first Escape empties the field, the second one leaves it.
     else if (event.key === "Escape" && search_.query) type("");
     else if (event.key === "Escape") list.focus();
@@ -129,9 +139,12 @@ export function side(frame) {
   const list = make("div", { className: "list", role: "listbox", id: "list", tabIndex: 0, "aria-multiselectable": "true" }, rows);
   /** From the first to the last: `{ kind, key, top, ... }`. */
   let items = [];
-  /** The things that were said, in their order, and where each is among `items`. */
-  let order = [];
+  let tall = 0; // all of them together
+  /** What the arrows stop at, by its name, and where each is among `items`. */
+  let stops = [];
   let whereIs = new Map();
+  /** Of these the things that were said. */
+  let order = [];
   let from = []; // what the items were made of
   /** The rows that exist, by their key. */
   const standing = new Map();
@@ -140,6 +153,22 @@ export function side(frame) {
   let anchor = null;
   /** The recording that is being named. */
   let naming = null;
+  /** Since when somebody could see a dictation arrive, in seconds since 1970. */
+  let seenSince = Date.now() / 1000;
+
+  // The ring of the keyboard is for whoever moves by keys. A browser also shows
+  // it where a page gives the keyboard back, after a click and after a menu.
+  let isByKeys = false;
+  function byKeys(is) {
+    if (isByKeys !== is) list.classList.toggle("is-by-keys", (isByKeys = is));
+  }
+  addEventListener("pointerdown", () => byKeys(false), true);
+  addEventListener("keydown", (event) => MOVES.has(event.key) && byKeys(true), true);
+  list.addEventListener("focus", () => {
+    if (!isByKeys) return;
+    if (!whereIs.has(active)) active = stops[0] ?? null;
+    reveal(active);
+  });
 
   function finds() {
     const query = search_.query;
@@ -153,7 +182,8 @@ export function side(frame) {
       kind: "find", key: `word-${spoken}`, title: written, place: app.say.label("terms.title"), isOwn: true,
       go: () => (frame.go({ name: "dictionary", word: spoken }), frame.putListAway()),
     }));
-    return [...settings, ...words].slice(0, FINDS);
+    const found = [...settings, ...words].slice(0, FINDS);
+    return found.length ? [{ kind: "heading", key: "finds", title: app.say.label("window.finds") }, ...found] : [];
   }
 
   /** Works out the list, if something it is made of is another. */
@@ -167,8 +197,10 @@ export function side(frame) {
     const isSearching = Boolean(search_.query.trim());
     const all = parts({ history: app.history, recordings: app.recordings, scope: search_.scope, found: isSearching ? search_.found : null });
     const isWaiting = isSearching && !search_.found; // its answer is on its way: what stood there stays
+    const note = (id) => ({ kind: "nothing", key: "nothing", title: app.say.label(id) });
     if (isWaiting && items.length) {
-      items = [...finds(), ...items.filter(({ kind }) => !["find", "live"].includes(kind))];
+      items = [...finds(), ...items.filter(({ kind, key }) => ["heading", "row"].includes(kind) && key !== "finds")];
+      if (!items.length) items.push(note("history.nothingFound"));
     } else {
       items = finds();
       if (!isSearching && (recorder.isRunning || recorder.left)) items.push({ kind: "live", key: "live" });
@@ -176,64 +208,97 @@ export function side(frame) {
         items.push({ kind: "heading", key: `${kind}-${day}`, title: kind === "similar" ? app.say.label("history.similar") : app.say.dayHeading(day) });
         for (const { row, hit } of said) items.push({ kind: "row", key: `${kind === "similar" ? "s-" : ""}${row.id}`, id: row.id, row, hit, isSimilar: kind === "similar" });
       }
-      if (!all.length) items.push({ kind: "nothing", key: "nothing", title: app.say.label(isSearching ? "history.nothingFound" : search_.scope === "recordings" ? "window.noRecordings" : "history.emptyTitle") });
+      // A setting that was found is something, and so is the recording that runs.
+      if (!items.length) items.push(note(isSearching ? "history.nothingFound" : search_.scope === "recordings" ? "window.noRecordings" : "history.emptyTitle"));
     }
-    let top = 0;
+    tall = isStop(items[0]) ? FREE : 0;
     whereIs = new Map();
     items.forEach((item, at) => {
-      item.top = top;
-      top += HEIGHTS[item.kind];
-      if (item.kind === "row" && !whereIs.has(item.id)) whereIs.set(item.id, at);
+      item.top = tall;
+      tall += HEIGHTS[item.kind];
+      if (!isStop(item) || whereIs.has(nameOf(item))) return;
+      whereIs.set(nameOf(item), at);
+      item.nth = whereIs.size;
     });
+    stops = [...whereIs.keys()];
     const were = order;
-    order = [...whereIs.keys()];
+    order = stops.filter((name) => items[whereIs.get(name)].kind === "row");
+    // The answer to a search took away the row that the keyboard was on.
+    if (isSearching && active && !whereIs.has(active) && document.activeElement === list) active = stops[0] ?? null;
     // Who looks at several of them wants to know which of them are still in sight.
     if (were.length !== order.length || were.some((id, index) => id !== order[index])) tell("order");
-    rows.style.height = `${top + END}px`;
+    rows.style.height = `${tall + end()}px`;
     const stays = before.isIt && before.at > 0 && before.items.find((item) => item.kind === "row" && item.top >= before.at && whereIs.has(item.id));
     if (stays) list.scrollTop = before.at + items[whereIs.get(stays.id)].top - stays.top;
     paintRows();
   }
 
+  let notesHigh = 0;
+  const end = () => END + notesHigh;
+  /** Something stands over the Record button, or left it. What was in sight does not go under it. */
+  function layEnd() {
+    const seen = list.scrollTop + list.clientHeight;
+    const wasAtEnd = list.scrollTop > 0 && seen >= list.scrollHeight - 1;
+    const item = items[whereIs.get(active)];
+    const wasSeen = item && item.top >= list.scrollTop && item.top + HEIGHTS[item.kind] <= seen - end();
+    notesHigh = frame.notesHigh;
+    rows.style.height = `${tall + end()}px`;
+    if (wasAtEnd) list.scrollTop = list.scrollHeight;
+    else if (wasSeen) reveal(active);
+  }
+
   /** Makes the rows that came onto the screen, and lets go of those that left it. */
   function paintRows() {
     if (!list.clientHeight) return;
-    const first = list.scrollTop;
-    const last = first + list.clientHeight;
-    let low = 0;
-    for (let high = items.length; low < high;) {
-      const middle = (low + high) >> 1;
-      if (items[middle].top + HEIGHTS[items[middle].kind] <= first) low = middle + 1;
+    const top = list.scrollTop;
+    list.classList.toggle("is-scrolled", top > 0);
+    let first = 0;
+    for (let high = items.length; first < high;) {
+      const middle = (first + high) >> 1;
+      if (items[middle].top + HEIGHTS[items[middle].kind] <= top) first = middle + 1;
       else high = middle;
     }
-    const seen = new Set();
-    const chosen = new Set(place.chosen(frame.place.page));
-    const isWide = chosen.size > 0;
-    for (let at = Math.max(0, low - SPARE); at < items.length && items[at].top < last + SPARE * HEIGHTS.row; at += 1) {
-      const item = items[at];
-      seen.add(item.key);
-      const made = madeOf(item);
-      let row = standing.get(item.key);
-      if (!row || made.length !== row.made.length || made.some((one, index) => one !== row.made[index])) {
-        row?.close();
-        const next = { ...draw(item), made, top: null };
-        if (row) row.node.replaceWith(next.node);
-        else rows.append(next.node);
-        standing.set(item.key, (row = next));
-      }
-      if (row.top !== item.top) row.node.style.transform = `translateY(${(row.top = item.top)}px)`;
-      if (item.kind === "row") {
-        const isChosen = isWide && chosen.has(item.id);
-        if (row.isChosen !== isChosen) row.node.setAttribute("aria-selected", String((row.isChosen = isChosen)));
-        row.node.classList.toggle("is-active", item.id === active);
-      } else if (item.kind === "live") row.node.setAttribute("aria-selected", String(frame.place.page.name === "live"));
-    }
+    first = Math.max(0, first - SPARE);
+    let last = first;
+    const bottom = top + list.clientHeight + SPARE * HEIGHTS.row;
+    while (last < items.length && items[last].top < bottom) last += 1;
+    const shown = items.slice(first, last);
+    const seen = new Set(shown.map(({ key }) => key));
     for (const [key, row] of standing) {
       // The field for a name is not taken away while somebody writes in it.
       if (seen.has(key) || (naming && key === naming)) continue;
       row.close();
       row.node.remove();
       standing.delete(key);
+    }
+
+    const chosen = new Set(place.chosen(frame.place.page));
+    const isLive = frame.place.page.name === "live";
+    // They stand in the page in their order, because a screen reader reads them so.
+    let next = rows.firstChild;
+    for (const item of shown) {
+      const made = madeOf(item);
+      let row = standing.get(item.key);
+      const isWrittenIn = row?.isNamed && naming === item.key; // its words can change meanwhile, and the field stays
+      if (!row || (!isWrittenIn && (made.length !== row.made.length || made.some((one, index) => one !== row.made[index])))) {
+        const drawn = { ...draw(item), made, isNamed: naming === item.key };
+        if (row) {
+          row.close();
+          if (next === row.node) next = drawn.node;
+          row.node.replaceWith(drawn.node);
+        }
+        standing.set(item.key, (row = drawn));
+      }
+      if (row.node === next) next = next.nextSibling;
+      // Moved, a field would lose the keyboard.
+      else if (!isWrittenIn) rows.insertBefore(row.node, next);
+      if (row.top !== item.top) row.node.style.transform = `translateY(${(row.top = item.top)}px)`;
+      if (!isStop(item)) continue;
+      const isChosen = item.kind === "row" ? chosen.has(item.id) : item.kind === "live" && isLive;
+      if (row.isChosen !== isChosen) row.node.setAttribute("aria-selected", String((row.isChosen = isChosen)));
+      if (row.nth !== item.nth) row.node.setAttribute("aria-posinset", (row.nth = item.nth));
+      if (row.of !== stops.length) row.node.setAttribute("aria-setsize", (row.of = stops.length));
+      row.node.classList.toggle("is-active", nameOf(item) === active);
     }
     const now = active && standing.get(items[whereIs.get(active)]?.key);
     if (now) list.setAttribute("aria-activedescendant", now.node.id);
@@ -243,24 +308,25 @@ export function side(frame) {
   /** Everything the picture of a row is made of. */
   function madeOf(item) {
     if (item.kind === "row") return [item.row, item.hit, item.isSimilar, app.say, app.preferences.coverHistory, naming === item.key];
-    if (item.kind === "live") return [app.say, recorder.phase];
+    if (item.kind === "live") return [app.say, recorder.phase, recorder.startedAt];
     return [item.title, item.place];
   }
 
+  let count = 0; // a word can hold anything, and an id cannot
   function draw(item) {
     const close = () => {};
     if (item.kind === "heading") return { node: make("div", { className: "heading", role: "presentation" }, item.title), close };
     if (item.kind === "nothing") return { node: make("p", { className: "nothing" }, item.title), close };
     if (item.kind === "find") {
-      const node = make("button", { type: "button", className: "find", tabIndex: -1 }, make("span", { title: item.title }, item.isOwn ? own(item.title) : item.title), make("small", {}, item.place));
-      node.addEventListener("click", item.go);
+      const node = make("div", { className: "find", role: "option", id: `find-${(count += 1)}` }, make("span", { title: item.title }, item.isOwn ? own(item.title) : item.title), make("small", {}, item.place));
+      node.addEventListener("click", () => open(item));
       return { node, close };
     }
     if (item.kind === "live") {
       const isOver = !recorder.isRunning;
       const words = isOver ? "window.lastRecording" : { paused: "take.paused", saving: "take.writing" }[recorder.phase] ?? "meetings.recording";
       const node = make("div", { className: "row", role: "option", id: "row-live" }, make("div", { className: "row-head" }, make("i", { className: `dot is-small${recorder.phase === "live" ? "" : " is-open"}` }), app.say.label(words)), make("div", { className: "row-foot" }, make("span", { className: "row-time" }, app.say.time(recorder.startedAt))));
-      node.addEventListener("click", () => (frame.go({ name: "live" }), frame.putListAway()));
+      node.addEventListener("click", () => open(item));
       return { node, close };
     }
     return drawSaid(item);
@@ -279,19 +345,21 @@ export function side(frame) {
     else if (hit && !app.preferences.coverHistory) head.append(...marked(passage(hit)));
     else if (covered && !(isIt && row.title) && text) head.append(make("i", { className: "cover", "aria-hidden": "true" }));
     else if (text) head.append(own(lineOf(text)));
-    else head.append(quiet(app.say.label("meetings.recording")));
+    // It has no words yet, or nobody spoke. It does not run any more.
+    else head.append(quiet(app.say.when(begun(row))));
     const cover = head.querySelector(".cover");
     if (cover) cover.style.width = `${coveredShare(text)}%`;
 
     const foundAt = isIt && hit?.startMs != null ? clock(hit.startMs / 1000) : null;
-    const line = rowLine(row, { isBeside: foundAt !== null });
+    // A sentence about what went wrong has the room of the line.
+    const line = news ? null : rowLine(row, { isBeside: foundAt !== null, grows: isJustMade(row, { since: seenSince, now: Date.now() / 1000 }) });
     const length = lengthOf(row);
     const foot = make("div", { className: `row-foot${news ? " is-told" : ""}` },
-      make("span", { className: "row-time" }, isSimilar ? app.say.day(new Date(begun(row) * 1000)) : app.say.time(begun(row))), line.node,
+      make("span", { className: "row-time" }, isSimilar ? app.say.day(new Date(begun(row) * 1000)) : app.say.time(begun(row))), line?.node,
       make("span", { className: "row-place", ...(news && { title: news }) }, news || (length ? clock(Math.round(length)) : "")));
     const node = make("div", { className: "row", role: "option", id: `row-${key}`, dataset: { id: row.id }, title: app.say.when(begun(row)) }, head, foot);
     if (foundAt) foot.firstChild.after(make("span", { className: "row-at" }, foundAt));
-    return { node, close: line.close };
+    return { node, close: () => line?.close() };
   }
   const quiet = (text) => make("span", { className: "is-quiet" }, text);
   function marked({ text, marks }) {
@@ -349,10 +417,13 @@ export function side(frame) {
   function reveal(id) {
     const item = items[whereIs.get(id)];
     if (!item) return;
-    const day = items[whereIs.get(id) - 1]?.kind === "heading" ? HEIGHTS.heading : 0;
-    const room = list.clientHeight - END;
+    const at = whereIs.get(id);
+    // The day over it comes into sight with it.
+    const day = at === 0 ? item.top : items[at - 1].kind === "heading" ? HEIGHTS.heading : 0;
+    const room = list.clientHeight - end();
+    const foot = item.top + HEIGHTS[item.kind];
     if (item.top - day < list.scrollTop) list.scrollTop = item.top - day;
-    else if (item.top + HEIGHTS.row > list.scrollTop + room) list.scrollTop = item.top + HEIGHTS.row - room;
+    else if (foot > list.scrollTop + room) list.scrollTop = foot - room;
     paintRows();
   }
   function choose(ids, { isAdding = false } = {}) {
@@ -363,8 +434,24 @@ export function side(frame) {
     if (hit && hit.startMs != null) sound.seek(items[whereIs.get(id)].row, hit.startMs / 1000);
     if (!isAdding) frame.putListAway();
   }
+  /** Opens what is not a dictation or a recording: a setting, a word, or what runs. */
+  function open(item) {
+    if (item.kind === "find") return item.go();
+    frame.go({ name: "live" });
+    frame.putListAway();
+  }
+  /** The arrows come to `name`. */
+  function step(name, isAdding) {
+    active = name;
+    const { kind } = items[whereIs.get(name)];
+    if (kind === "row" && isAdding) choose(rangeTo(name), { isAdding: true });
+    else if (kind === "row") choose([(anchor = name)], { isAdding: true });
+    else if (kind === "live") frame.go({ name: "live" });
+    // A setting has a page of its own, which opens when it is asked for and not in passing.
+    reveal(name);
+  }
   const rangeTo = (id) => {
-    const [a, b] = [order.indexOf(anchor ?? id), order.indexOf(id)].sort((one, two) => one - two);
+    const [a, b] = [order.indexOf(order.includes(anchor) ? anchor : id), order.indexOf(id)].sort((one, two) => one - two);
     return order.slice(Math.max(0, a), b + 1);
   };
   const idAt = (target) => target.closest(".row[data-id]")?.dataset.id;
@@ -404,26 +491,28 @@ export function side(frame) {
   });
   list.addEventListener("keydown", (event) => {
     if (event.target !== list) return;
-    const now = active && whereIs.has(active) ? order.indexOf(active) : -1;
-    const page = Math.max(1, Math.floor((list.clientHeight - END) / HEIGHTS.row) - 1);
-    const to = { ArrowDown: now + 1, ArrowUp: now - 1, PageDown: now + page, PageUp: now - page, Home: 0, End: order.length - 1 }[event.key];
+    const now = stops.indexOf(active);
+    const here = items[whereIs.get(active)];
+    const page = Math.max(1, Math.floor((list.clientHeight - end()) / HEIGHTS.row) - 1);
+    const to = { ArrowDown: now + 1, ArrowUp: now - 1, PageDown: now + page, PageUp: now - page, Home: 0, End: stops.length - 1 }[event.key];
     const chosen = place.chosen(frame.place.page).filter((id) => whereIs.has(id));
+    // The ring stands on something that is not open: what is open is not meant then.
+    const isBeside = isByKeys && here && !chosen.includes(here.id);
     if (to !== undefined && !event.altKey) {
       if (event.key === "ArrowUp" && now <= 0) field.focus();
-      else if (order.length) {
-        active = order[Math.max(0, Math.min(order.length - 1, to))];
-        if (event.shiftKey) choose(rangeTo(active), { isAdding: true });
-        else {
-          anchor = active;
-          choose([active], { isAdding: true });
-        }
-        reveal(active);
+      else if (stops.length) step(stops[Math.max(0, Math.min(stops.length - 1, to))], event.shiftKey);
+    } else if (["Enter", " "].includes(event.key) && isBeside) {
+      if (here.kind === "row") choose([(anchor = here.id)]);
+      else {
+        open(here);
+        frame.land();
       }
-    } else if (event.key === " " && chosen.length === 1) event.repeat || frame.playSaid(chosen[0]);
-    else if (event.key === "Enter" && chosen.length) frame.land();
+    } else if (event.key === "Enter" && chosen.length) frame.land();
+    else if (event.ctrlKey && event.code === "KeyA" && order.length) choose(order, { isAdding: true });
+    else if (isBeside) return;
+    else if (event.key === " " && chosen.length === 1) event.repeat || frame.playSaid(chosen[0]);
     else if (event.key === "F2" && chosen.length === 1) rename(chosen[0]);
     else if (["Delete", "Backspace"].includes(event.key) && chosen.length) event.repeat || frame.deleteSaid(chosen);
-    else if (event.ctrlKey && event.code === "KeyA" && order.length) choose(order, { isAdding: true });
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -475,9 +564,13 @@ export function side(frame) {
 
   let openId = null;
   on((changed) => {
+    if (changed.has("shown")) seenSince = Date.now() / 1000;
+    if (changed.has("notes")) layEnd();
     if (changed.has("hidden")) {
       closeMenu();
       type("");
+      byKeys(false);
+      active = anchor = null;
       list.scrollTop = 0;
       return;
     }

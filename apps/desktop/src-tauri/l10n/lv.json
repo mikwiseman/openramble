@@ -1,6 +1,5 @@
 {
   "about.newVersions": "Jaunas versijas",
-  "about.tagline": "Dzird jūs, nevis telpu.",
   "about.title": "Par lietotni",
   "appearance.dark": "Tumšs",
   "appearance.light": "Gaišs",
@@ -148,7 +147,6 @@
   "live.marked": "Brīdis atzīmēts: {time}.",
   "live.onlyMicrophone": "Tiek ierakstīts tikai jūsu mikrofons",
   "live.unkept": "Šo ierakstu Ramble neglabā. Ja teksts ir vajadzīgs, nokopējiet to.",
-  "meetings.copy": "Kopēt atšifrējumu",
   "meetings.delete": "Dzēst ierakstu",
   "meetings.failed": "Atšifrēšana netika pabeigta",
   "meetings.noTranscript": "Šajā ierakstā runa netika dzirdēta.",
@@ -456,6 +454,7 @@
   "window.deletedMany#zero": "Izdzēsti: {n}.",
   "window.dictations": "Diktāti",
   "window.everything": "Viss jūsu teiktais",
+  "window.finds": "Iestatījumi un vārdnīca",
   "window.flag": "Atzīmēt šo brīdi",
   "window.fold": "Rādīt vai slēpt sarakstu",
   "window.home": "Sākums",
