@@ -83,6 +83,27 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.activeText(for: fixed), fixed.text)
     }
 
+    /// Whoever takes the dots off ё, or writes "Вы" large, in Ramble's own
+    /// window gets the next dictation written so.
+    func testWordsPutRightByHandShowHowThePersonWrites() throws {
+        let state = try state(with: ["Он ещё идёт к вам, а ваш отчёт готов."])
+        func written(inAMeeting: Bool = false) -> String {
+            state.makePipeline(for: nil, spokenCorrections: !inAMeeting).run("он еще идет к вам").output.text
+                .trimmingCharacters(in: .whitespaces)
+        }
+        XCTAssertEqual(written(), "Он ещё идёт к вам")
+        for (index, spoken, written) in [(1, "ещё", "еще"), (2, "идёт", "идет"), (4, "вам", "Вам"), (6, "ваш", "Ваш")] {
+            state.fixWordInHistory(
+                entry: try XCTUnwrap(state.history.first),
+                WordCorrection(wordIndex: index, spoken: spoken, written: written, replaceAll: false, always: false)
+            )
+        }
+        XCTAssertEqual(state.history.first?.text, "Он еще идет к Вам, а Ваш отчёт готов.")
+        XCTAssertEqual(written(), "Он еще идет к Вам")
+        // Other people talk to each other in a meeting.
+        XCTAssertEqual(written(inAMeeting: true), "Он еще идет к вам")
+    }
+
     /// The card names the language the words are in, whatever was chosen next.
     func testATranslationKnowsItsLanguage() throws {
         let state = try state(with: [words, "And one more."])
