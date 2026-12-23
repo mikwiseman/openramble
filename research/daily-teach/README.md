@@ -225,6 +225,10 @@ The last word, 11:21, on clips that chose nothing, every rule passed:
 
 With the lock on 76 of these 1,469 clips are left empty, with 5.1 it is 73. Strangers: 18.7 words a minute against 19.2. So `QUIET` is 1 from here on.
 
+On the person's own 268 test-only takes, read once, 11:28: 16.1% fewer wrong words [11.1, 21.0], 17.1 to 14.3 of 100, English -2.97, Russian -1.49 (judges Apple and
+Whisper large-v3). The three trainings one by one: 16.9, 16.3 and 15.6%. The version with `QUIET` 10 had gained as much there, so the gentler cost gave nothing away.
+Every rule passed.
+
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.
 
