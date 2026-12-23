@@ -13,7 +13,7 @@ there are no words from texts and no numbers of recordings.
 
 **People.** Five who speak English and up to five who speak Russian, all in free talk. (Four Russians in the end, so nine people.)
 
-| | English, E1 to E5 | Russian, R1 to R5 |
+| | English, E1 to E5 | Russian, R1 to R4 |
 |---|---|---|
 | From | [ICSI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/icsi/), CC BY 4.0: people in meetings, each with a headset | [YODAS2](https://huggingface.co/datasets/espnet/yodas2), CC BY 3.0: talks people put on the net with their own captions |
 | Who | the five who speak most; two of them learned English later in life | people alone in two or more talks of 15 minutes and more, 66 minutes together, with captions that have marks; those with the most minutes first, and the next in line when one falls out |
@@ -76,6 +76,30 @@ They are compared with the lessons of B, whose text is a teacher's and not the t
 nine people, all 32 blocks or the last 4. The test is read twice, as it is and with the noise of another cafe, 10 dB under the voice. A way counts as useful by the
 same three conditions as A, in quiet or in noise, if the other of the two gets no worse by more than 2%. Noise of the lessons: RealMAN, a cafeteria. Noise of the test:
 CHiME-3, other cafes. Both CC BY 4.0.
+
+**With the text people wrote.** Added on the same day, after the ways without a teacher had been read (none was useful) and before anything of this part was
+trained. What is left without a teacher is the person's own corrections. This part shows the most they could give, and whether Ramble can pass its teacher
+at all. The same nine people, test and training, one seed, all 32 blocks:
+
+1. *human-40*: the newest 40 minutes of lessons with the text people wrote in place of the teacher's,
+2. *human-10*: the newest 10 minutes,
+3. *human-5*: the newest 5 minutes.
+
+A lesson is left out when its human text cannot be used, and then for both texts: *same-40* and *same-10* teach the teacher's text on exactly the same pieces, and
+the two are compared. In the meetings a piece falls out when the transcribers marked something in it as unclear. The times of the captions are too rough to cut by, so
+captions are divided among the pieces by the words they share with the teacher's text; a piece falls out when an edge of it is not clear. For both, a piece
+also falls out when more than half of the words differ, or when the text breaks the rules the teacher's texts must pass. How many are left, before any training:
+
+| | E1 | E2 | E3 | E4 | E5 | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|---|---|---|---|
+| Lessons before | 296 | 271 | 340 | 300 | 252 | 229 | 229 | 224 | 226 |
+| Usable | 285 | 260 | 336 | 283 | 242 | 186 | 153 | 172 | 164 |
+| Minutes | 42.9 | 44.0 | 45.4 | 42.9 | 44.2 | 37.2 | 31.1 | 35.4 | 33.5 |
+
+So "40 minutes" are 31 to 37 for the Russians. Useful means the same three conditions as A, and the verdict is given with two counts, letters as one word and
+without abbreviations. One more question: has the taught version fewer wrong words than the teacher itself, over all people, and for how many of the nine? The captions are what people chose to
+upload, so they leave out small words that were said, in the lessons as in the test. What is learned from that is a habit of writing and not better hearing, so wrong and
+missing words are also counted apart from extra ones.
 
 **Also watched, and not part of the rule:** Voice Lock with the versions of A on 2,000 public clips: words of strangers let through, and clips of the
 owner left empty, against 5.1 read by the same code.

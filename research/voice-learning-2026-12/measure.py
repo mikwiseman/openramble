@@ -7,6 +7,7 @@ DIR/<person>/learn.jsonl {"id", "audio", "duration", "text"}, the newest piece l
   long    the last of these with 30 passes too
   own:4   the last 4 blocks (or own:32) with other texts for the same 40 minutes: the teacher's again, 5.1's own, 5.1's own where it is sure, and
           5.1's own with cafe noise added to the lesson. Test in quiet and with the noise of another cafe
+  human   lessons with the text people wrote, 40, 10 and 5 minutes of <person>/human.jsonl, and the same lessons with the teacher's text (same.jsonl)
   lock    the versions of "help" on DIR/lock/dev.jsonl, clips with Voice Lock on
 Texts go to DIR/out, numbers of the trainings too. Prints counts, seconds and memory, never words.
 """
@@ -163,7 +164,21 @@ class Measure:
         for w in what:
             if w.startswith("own:"):
                 self.own(who, whole, test, ("blocks", int(w[4:])))
+        if "human" in what:
+            self.human(who, test, ("blocks", BLOCKS))
         self.c.bench.feats.clear()
+
+    def human(self, who, test, kind):
+        """The person's own corrections, at their best: every word right. Both texts teach on the same pieces."""
+        d, formed = self.d / who, {}
+        for name in ("human", "same"):
+            formed[name] = {r["id"]: (r, t) for r in learn.rows(d / f"{name}.jsonl") if (t := self.c.form(r["text"], r["duration"])[0])}
+        both = [i for i in formed["human"] if i in formed["same"]]
+        say(who, len(both), "lessons with both texts")
+        for name, minutes in (("human", 40), ("same", 40), ("human", 10), ("same", 10), ("human", 5)):
+            some = [({"id": r["id"], "audio_path": str(d / r["audio"]), "offset": 0.0, "duration": r["duration"]}, t) for r, t in (formed[name][i] for i in both)]
+            n = [self.version(who, f"{name}-{minutes}", newest(some, minutes), 1, kind)]
+            self.read(who, f"{name}-{minutes}", n, kind, test)
 
     def noisy(self, clips, cafe, low, high, tag):
         """The same clips with a cafe behind them, so many decibels under the voice."""

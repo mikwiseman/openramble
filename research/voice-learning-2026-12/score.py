@@ -1,4 +1,4 @@
-"""On the Mac: counts wrong words of public speakers.   score.py DIR [--lock CLIPS.jsonl]
+"""On the Mac: counts wrong words of public speakers.   score.py DIR, and score.py DIR --lock CLIPS.jsonl for the clips with Voice Lock on
 
 DIR/<person>/test.jsonl has the texts people wrote ("human"), DIR/out/<person>-<version>.jsonl what each version wrote. Prints counts, never words.
 Um and uh, capitals and marks do not count, nor words somebody broke off. A number counts as one thing, however it is written, because the teachers
@@ -62,7 +62,7 @@ def rows(p):
 
 def count(d, who, version, how=COUNTS[0]):
     """(wrong, words) of one person. A talk that was cut in pieces only for reading is counted as one text."""
-    said = {r["id"]: r["text"] for r in rows(d / "out" / f"{who}-{version}.jsonl")}
+    said = {r["id"].removesuffix("-t"): r["text"] for r in rows(d / "out" / f"{who}-{version}.jsonl")}        # -t: with noise
     talks, short = {}, set()
     for r in rows(d / who / "test.jsonl"):
         t = talks.setdefault(r.get("talk", r["id"]), ([], []))
@@ -103,22 +103,25 @@ def show(d, people, versions, base="plain", how=COUNTS[0]):
               + ", ".join(f"{w} {change([p]):+.1f}" for w, p in zip(have, pairs)) + f"; {verdict(pairs)}")
 
 
+def lock(d, clips):
+    for f in sorted((d / "out").glob("lock-*.jsonl")):
+        said = {r["id"]: r["text"] for r in rows(f)}
+        strangers = [c for c in clips if c["group"] == "strangers" and c["id"] in said]
+        owner = [c for c in clips if c["group"] != "strangers" and c["id"] in said]
+        print(f"{f.stem}: strangers' words {sum(len(words(said[c['id']])) for c in strangers)} in {sum(bool(words(said[c['id']])) for c in strangers)} of {len(strangers)} clips; "
+              f"owner's clips empty {sum(not said[c['id']].strip() for c in owner)} of {len(owner)}")
+
+
 def main(d, *more):
     d = Path(d)
+    if "--lock" in more:
+        return lock(d, rows(more[-1]))
     people = sorted(p.parent.name for p in d.glob("*/test.jsonl"))
     versions = sorted({f.stem.split("-", 1)[1] for f in (d / "out").glob("*-*.jsonl") if not f.stem.startswith("lock")})
     show(d, people, [v for v in versions if not v.startswith("noisy") and v != "plain"])
     show(d, people, [v for v in versions if v.startswith("noisy") and v != "noisy-plain"], "noisy-plain")
     for how in COUNTS[1:]:
         show(d, people, ["all-40"], how=how)
-    if "--lock" in more:
-        clips = rows(more[more.index("--lock") + 1])
-        for f in sorted((d / "out").glob("lock-*.jsonl")):
-            said = {r["id"]: r["text"] for r in rows(f)}
-            strangers = [c for c in clips if c["group"] == "strangers" and c["id"] in said]
-            owner = [c for c in clips if c["group"] != "strangers" and c["id"] in said]
-            print(f"{f.stem}: strangers' words {sum(len(words(said[c['id']])) for c in strangers)} in {sum(bool(words(said[c['id']])) for c in strangers)} of {len(strangers)} clips; "
-                  f"owner's clips empty {sum(not said[c['id']].strip() for c in owner)} of {len(owner)}")
 
 
 if __name__ == "__main__":
