@@ -17,6 +17,7 @@ use ramble_history::{kept, ReferenceDate};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread::JoinHandle;
@@ -54,6 +55,7 @@ impl TakeFolder {
             id,
             parts: Vec::new(),
             writer: None,
+            is_gone: Arc::default(),
         }
     }
 
@@ -165,6 +167,8 @@ pub struct TakeFiles {
     id: Arc<str>,
     parts: Vec<PathBuf>,
     writer: Option<JoinHandle<()>>,
+    /// Set before the files are removed, for a writer that has yet to make one.
+    is_gone: Arc<AtomicBool>,
 }
 
 impl TakeFiles {
@@ -172,6 +176,11 @@ impl TakeFiles {
     /// what is written already, wherever a crash comes.
     pub fn id(&self) -> &str {
         &self.id
+    }
+
+    #[cfg(test)]
+    pub fn files(&self) -> impl Iterator<Item = &Path> {
+        self.parts.iter().map(PathBuf::as_path)
     }
 
     /// Whether recognizing it again was begun and never came to an end: its
@@ -193,24 +202,26 @@ impl TakeFiles {
         self.folder.join(format!("{}{TRIED}", self.id))
     }
 
-    /// The microphone opened. `None` when the disk refuses the file: the
+    /// The microphone opens. The file is made beside it: a disk that is busy
+    /// with something else costs no first word. When it refuses the file, the
     /// dictation goes on in memory.
-    pub fn open(&mut self, rate: u32) -> Option<Sink> {
+    pub fn open(&mut self, rate: u32) -> Sink {
         let name = format!("{}-{:03}-{rate}.pcm", self.id, self.parts.len());
         let path = self.folder.join(name);
-        let file = make_private(&self.folder).and_then(|()| create_private(&path));
-        match file {
-            Ok(file) => {
-                let (sink, sound) = channel();
-                self.parts.push(path);
-                self.writer = Some(std::thread::spawn(move || write_down(file, &sound)));
-                Some(sink)
+        self.parts.push(path.clone());
+        let (folder, is_gone) = (self.folder.clone(), Arc::clone(&self.is_gone));
+        let (sink, sound) = channel();
+        self.writer = Some(std::thread::spawn(move || {
+            match make_private(&folder).and_then(|()| create_private(&path)) {
+                // The dictation was over before its file was there.
+                Ok(_) if is_gone.load(Ordering::SeqCst) => drop(kept::remove(&path)),
+                Ok(file) => write_down(file, &sound),
+                Err(error) => {
+                    eprintln!("The sound of this dictation is only in memory: {error}");
+                }
             }
-            Err(error) => {
-                eprintln!("The sound of this dictation is only in memory: {error}");
-                None
-            }
-        }
+        }));
+        sink
     }
 
     /// Wait until everything heard is in the file. For when the microphone has
@@ -246,6 +257,7 @@ impl TakeFiles {
     /// On Windows a scanner can hold a file for a moment, so this is patient:
     /// one that stayed would bring the dictation back at the next start.
     pub fn remove(self) {
+        self.is_gone.store(true, Ordering::SeqCst);
         for file in self.parts.iter().chain([&self.note()]) {
             if let Err(error) = kept::remove(file) {
                 eprintln!("The sound of a finished dictation could not be deleted: {error}");
@@ -337,16 +349,16 @@ mod tests {
         assert!(takes.left_behind().is_empty());
 
         let mut take = takes.begin("18a".into());
-        let first = take.open(16_000).unwrap();
+        let first = take.open(16_000);
         first.send(vec![0.5; 8_000]).unwrap();
         first.send(vec![0.25; 8_000]).unwrap();
         drop(first);
         take.settle();
-        let second = take.open(16_000).unwrap();
+        let second = take.open(16_000);
         second.send(vec![-0.5; 4_000]).unwrap();
         // No goodbye: the file has what the disk was given.
         let file = take.parts[1].clone();
-        while fs::metadata(&file).unwrap().len() < 8_000 {
+        while fs::metadata(&file).map_or(0, |it| it.len()) < 8_000 {
             std::thread::sleep(Duration::from_millis(1));
         }
         std::mem::forget((take, second));
@@ -374,10 +386,10 @@ mod tests {
         let (root, takes) = folder("private");
         let mut take = takes.begin("18a".into());
         drop(take.open(48_000));
+        take.settle();
         let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&take.parts[0]), 0o600);
         assert_eq!(mode(&takes.path), 0o700);
-        take.settle();
         take.remove();
         let _ = fs::remove_dir_all(root);
     }
@@ -389,9 +401,29 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         fs::write(&takes.path, b"a file where the folder belongs").unwrap();
         let mut take = takes.begin("18a".into());
-        assert!(take.open(16_000).is_none());
+        let sink = take.open(16_000);
+        let _ = sink.send(vec![0.5; 8_000]);
+        drop(sink);
         take.settle();
         take.remove();
+        assert!(takes.left_behind().is_empty());
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// The file is made by its writer, so a dictation that ends at once can be
+    /// over before that. No file may stay: it would come back as a dictation.
+    #[test]
+    fn a_dictation_over_before_its_file_is_there_leaves_none() {
+        let (root, takes) = folder("brushed");
+        for number in 0..200 {
+            let mut take = takes.begin(format!("{number:x}"));
+            let sink = take.open(16_000);
+            let writer = take.writer.take().unwrap();
+            take.remove();
+            drop(sink);
+            writer.join().unwrap();
+        }
+        assert_eq!(takes.names().count(), 0);
         let _ = fs::remove_dir_all(root);
     }
 
@@ -401,8 +433,11 @@ mod tests {
     fn clearing_leaves_only_what_is_in_somebodys_hands() {
         let (root, takes) = folder("clear");
         let mut said_now = takes.begin("18a".into());
-        said_now.open(16_000).unwrap();
-        drop(takes.begin("17f".into()).open(16_000));
+        drop(said_now.open(16_000));
+        let mut left = takes.begin("17f".into());
+        drop(left.open(16_000));
+        left.settle();
+        drop(left);
         takes.mark("17f");
         said_now.settle();
         takes.clear().unwrap();

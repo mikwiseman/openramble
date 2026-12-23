@@ -40,7 +40,9 @@
 //                                    wrong)
 //             &recording=failed      where the words of the recording stand:
 //                                    live, partial, failed, waitingForModel
-//             &many=2000             that many dictations more
+//             &many=2000             that many dictations more, short and long
+//             &recordings=50         that many recordings more
+//             &hour=1                an hour of a recording, with its 9,000 words
 //             &broken=1              no clipboard, no speakers, and a disk
 //                                    nothing can be written to
 //             &notray=1              a desktop without a tray, as GNOME
@@ -56,7 +58,9 @@
 //                                    waiting, waitingCopied, waitingUnkept
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
-// in `__preview.emit("take-phase", "listening")`.
+// in `__preview.emit("take-phase", "listening")`. `__preview.asked` counts the
+// commands the page has sent, and a promise in `__preview.holds` keeps the
+// answer to a command back until it resolves.
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -150,8 +154,11 @@ function standIn(languages, tables, manifestTotalBytes) {
     history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: false, flags: [], hasAudio: true, held: asked.has("never") });
   }
   if (asked.has("empty")) history = [];
+  // Most dictations are a sentence or two, and some are half a page.
+  const long = (at) => (at % 9 === 4 ? 9 : at % 4);
   for (let at = 0; at < Number(asked.get("many")); at++) {
-    history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.`, voiceLockSuppressed: false, flags: [] });
+    const more = " The train leaves at six, and we meet at the third carriage.".repeat(long(at));
+    history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.${more}`, voiceLockSuppressed: false, flags: [] });
   }
   /** How long it took to say a dictation. */
   const secondsOf = (id) => Math.max(2, history.find((row) => row.id === id).text.length / 14);
@@ -263,6 +270,19 @@ function standIn(languages, tables, manifestTotalBytes) {
           ],
         },
       ];
+  /** Two people who talk by turns for `seconds`, 150 words a minute. */
+  const talk = (seconds) =>
+    Array.from({ length: seconds / 8 }, (_, at) => ({
+      id: `line-${at}`,
+      channel: at % 3 ? "system" : "microphone",
+      start: at * 8,
+      end: at * 8 + 7.5,
+      text: `${at}. Then the office in Madrid reads the contract once more, and we meet on Wednesday at ten to sign it.`,
+      isFailed: false,
+    }));
+  const recorded = (id, startedAtUnix, duration) => ({ ...meetings[0], id, startedAtUnix, duration, title: null, transcriptionState: "complete", utterances: talk(duration) });
+  if (asked.has("hour")) meetings.unshift(recorded("hour", nowUnix - 4000, 3600));
+  for (let at = 0; at < Number(asked.get("recordings")); at++) meetings.push(recorded(`recording-${at}`, nowUnix - 300_000 - at * 90_000, 600));
   const answers = {
     l10n: page,
     set_language: ({ code }) => {
@@ -639,6 +659,8 @@ function standIn(languages, tables, manifestTotalBytes) {
 
   window.__preview = {
     emit,
+    asked: {},
+    holds: {},
     fits: null,
     notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
   };
@@ -646,7 +668,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     core: {
       invoke: async (command, values = {}) => {
         if (!(command in answers)) throw new Error(`the stand-in has no answer for ${command}`);
-        return answers[command](values);
+        window.__preview.asked[command] = (window.__preview.asked[command] ?? 0) + 1;
+        await window.__preview.holds[command];
+        // The app answers in JSON: what comes back is always a new object.
+        return JSON.parse(JSON.stringify((await answers[command](values)) ?? null));
       },
     },
     event: {

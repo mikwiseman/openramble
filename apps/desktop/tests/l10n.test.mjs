@@ -177,6 +177,28 @@ test("a date is written the way the chosen language and the system's region writ
   assert.match(year("en", { locale: "not a tag" }), /Dec 9, 2026/);
 });
 
+test("the hours of a thousand rows are written with one format", () => {
+  const made = [];
+  const { DateTimeFormat } = Intl;
+  Intl.DateTimeFormat = new Proxy(DateTimeFormat, {
+    construct: (Kind, values) => {
+      made.push(values);
+      return new Kind(...values);
+    },
+  });
+  try {
+    const say = words(page("en", {}, { locale: "en-GB" }));
+    const hours = Array.from({ length: 1000 }, (_, at) => say.time(1796817600 + at * 60));
+    assert.equal(new Set(hours).size, 1000);
+    assert.equal(made.length, 1);
+    say.when(1796817600);
+    say.when(1796817660);
+    assert.equal(made.length, 2);
+  } finally {
+    Intl.DateTimeFormat = DateTimeFormat;
+  }
+});
+
 test("a language the browser has no dates for gets numbers, never another language's month names", () => {
   // Chrome, and so WebView2, carries no Maltese dates: Intl writes "Dec 9, 2026".
   const supported = Intl.DateTimeFormat.supportedLocalesOf;

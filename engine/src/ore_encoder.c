@@ -445,6 +445,8 @@ static int ensure_cpu_pos_cache(struct ore_session * s, int T) {
     return 1;
 }
 
+void ore_encoder_prepare(struct ore_session * s) { ensure_cpu_pos_cache(s, ORE_CPU_POS_CACHE_MAX); }
+
 // ---- subsampling ----------------------------------------------------------------
 
 typedef struct {
@@ -717,7 +719,7 @@ int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, c
         s->k->silu(r, (size_t) H);
         // Output: one weight per channel, bias, sigmoid.
         float acc = 0.0f;
-        for (int i = 0; i < H; ++i) acc = fmaf(m->vad_out_w[i], r[i], acc);
+        for (int i = 0; i < H; ++i) acc = ore_fmaf(m->vad_out_w[i], r[i], acc);
         acc   = acc + m->vad_out_b;
         pr[t] = 1.0f / (1.0f + ore_expf(-acc));
     }
