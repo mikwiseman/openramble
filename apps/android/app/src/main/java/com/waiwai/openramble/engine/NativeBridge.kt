@@ -109,9 +109,10 @@ object NativeBridge {
         ownerEmbedding: FloatArray,
         fddt: FloatArray,
     ): String
+    external fun nativeIsQuietAfter(handle: Long, samples: FloatArray, cut: Int): Boolean
     external fun nativeProcessText(rawText: String, configJson: String): String
     external fun nativeSegmenterCreate(sampleRate: Int): Long
-    external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
+    external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Long
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
     external fun nativeLoudnessCreate(): Long
@@ -196,6 +197,21 @@ object NativeBridge {
 
 }
 
+/** What a pause in a recording means. In the order in which the native library counts them. */
+enum class Pause {
+    /** It was long enough to end a phrase. */
+    PHRASE_ENDS,
+
+    /** The recording may end here, so everything that waits can be recognized already. */
+    MAY_BE_THE_END,
+
+    /** It did not: somebody speaks again. */
+    GOES_ON,
+}
+
+/** What was decided, about the first [samples] of those that wait for a phrase. */
+data class Decision(val pause: Pause, val samples: Int)
+
 /**
  * Pause-only speech segmenter backed directly by `core/ramble-core` over JNI,
  * guaranteeing identical boundary rules across Mac, Windows, Linux, and Android.
@@ -208,12 +224,13 @@ class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
         handle = NativeBridge.nativeSegmenterCreate(sampleRate)
     }
 
-    /** Returns cut offset within the pending segment, or null if no cut yet. */
-    fun observe(peak: Float, count: Int): Int? {
+    /** Hears how loud a frame is and how long, and says what that decides, if anything. */
+    fun observe(peak: Float, count: Int): Decision? {
         val h = handle
         if (h == 0L) return null
-        val cut = NativeBridge.nativeSegmenterObserve(h, peak, count)
-        return if (cut >= 0) cut else null
+        val packed = NativeBridge.nativeSegmenterObserve(h, peak, count)
+        val pause = Pause.entries.getOrNull((packed ushr 32).toInt() - 1) ?: return null
+        return Decision(pause, packed.toInt())
     }
 
     fun reset() {
@@ -260,14 +277,23 @@ class NativeLoudness : AutoCloseable {
     }
 }
 
+/** Something the engine is asked for that can be called off, also while it waits for its turn. */
+open class EngineWork {
+    @Volatile
+    internal var isOver = false
+}
+
 /** Whose recognition runs now, so that ending one recording never cuts another one's words short. */
 internal class RunningWork {
     private var owner: Any? = null
 
+    /** Whether it may begin: what was called off before its turn came may not. */
     @Synchronized
-    fun begin(owner: Any?, clearAbort: () -> Unit) {
+    fun begin(owner: Any?, clearAbort: () -> Unit): Boolean {
+        if ((owner as? EngineWork)?.isOver == true) return false
         this.owner = owner
         clearAbort()
+        return true
     }
 
     @Synchronized
@@ -379,6 +405,33 @@ open class SpeechEngine {
         if (h != 0L) NativeBridge.nativeAbort(h)
     }
 
+    /** Ends [work] at once if it runs, and before it begins if it waits. */
+    fun callOff(work: EngineWork) {
+        work.isOver = true
+        abortWorkOf(work)
+    }
+
+    /**
+     * Whether nobody speaks in [samples] from [cut] on, by the rule of the Mac: what is quieter than a whisper is
+     * the room, and where it could be a whisper the speech head of the model has to say that it is none. It knows
+     * a voice by what comes before [cut].
+     */
+    open suspend fun isQuietAfter(samples: FloatArray, cut: Int): Boolean = withContext(Dispatchers.Default) {
+        NativeBridge.ensureLoaded()
+        // Most rooms are that quiet, and then nobody waits for the engine.
+        if (NativeBridge.nativeIsQuietAfter(0L, samples, cut)) return@withContext true
+        mutex.withLock {
+            val h = handle
+            if (h == 0L) return@withLock false
+            running.begin(null) { NativeBridge.nativeClearAbort(h) }
+            try {
+                NativeBridge.nativeIsQuietAfter(h, samples, cut)
+            } finally {
+                running.end()
+            }
+        }
+    }
+
     /**
      * Without [marks], English that comes out bare gets no commas, full stops and capitals. That is for words
      * that are still being said: another look at every one of them would move the commas about.
@@ -395,7 +448,9 @@ open class SpeechEngine {
             if (h == 0L) {
                 return@withLock RecognizeResult(status = "error", error = "The voice model is not open.")
             }
-            running.begin(owner) { NativeBridge.nativeClearAbort(h) }
+            if (!running.begin(owner) { NativeBridge.nativeClearAbort(h) }) {
+                return@withLock RecognizeResult(status = "aborted")
+            }
             val raw = try {
                 if (hasSpeakerCond && ownerEmbedding != null &&
                     ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION

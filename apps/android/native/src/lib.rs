@@ -17,7 +17,10 @@ use jni::sys::{
 use jni::JNIEnv;
 use ramble_audio::pauses::{pieces_of, Envelope};
 use ramble_audio::quiet;
-use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
+use ramble_core::segmenter::{
+    post_cut_peak, tail_start_after_segments, SegmenterEvent, SpeechSegmenter,
+    DEFAULT_NEURAL_VAD_FLOOR, DEFAULT_SPEECH_PEAK,
+};
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
 use ramble_text::tone::ToneProfile;
@@ -107,6 +110,16 @@ extern "C" {
     fn ore_session_trim(session: *mut RawSession);
     fn ore_session_set_marks(session: *mut RawSession, enabled: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
+    fn ore_model_vad_threshold(model: *const RawModel) -> f32;
+    fn ore_model_vad_frame_samples(model: *const RawModel) -> c_int;
+    fn ore_session_vad_probs(
+        session: *mut RawSession,
+        samples: *const f32,
+        n_samples: c_int,
+        out_probs: *mut f32,
+        max_frames: c_int,
+        out_n_frames: *mut c_int,
+    ) -> c_int;
     fn ore_text(session: *const RawSession) -> *const c_char;
     fn ore_word_count(session: *const RawSession) -> c_int;
     fn ore_word_at(session: *const RawSession, index: c_int, out: *mut RawWord) -> c_int;
@@ -1147,6 +1160,67 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
     }
 }
 
+/// Whether the model's speech head hears anybody from `cut` on. `None` when it
+/// cannot say: the model has no such head, or the look went wrong.
+fn hears_speech_after(engine: &EngineHandle, samples: &[f32], cut: usize) -> Option<bool> {
+    let guard = engine.inner.lock().ok()?;
+    let step = usize::try_from(unsafe { ore_model_vad_frame_samples(guard.model) }).ok()?;
+    if step == 0 {
+        return None;
+    }
+    let mut speech = vec![0.0f32; samples.len() / step + 4];
+    let mut count: c_int = 0;
+    let status = unsafe {
+        ore_session_vad_probs(
+            guard.session,
+            samples.as_ptr(),
+            c_int::try_from(samples.len()).ok()?,
+            speech.as_mut_ptr(),
+            speech.len() as c_int,
+            &mut count,
+        )
+    };
+    let count = usize::try_from(count).ok()?;
+    if status != ORE_OK || count > speech.len() {
+        return None;
+    }
+    let threshold = unsafe { ore_model_vad_threshold(guard.model) };
+    let after = speech[..count].get(cut / step..).unwrap_or_default();
+    Some(after.iter().any(|p| *p >= threshold))
+}
+
+/// Whether nobody speaks in `samples` from `cut` on, by the Mac's rule
+/// (`verifiedQuietRemainder`): what is as loud as speech is speech, what is
+/// quieter than a whisper is a room, and in between the speech head has to say
+/// that it hears nobody.
+fn is_quiet_after(engine: Option<&EngineHandle>, samples: &[f32], cut: usize) -> bool {
+    let peak = post_cut_peak(samples, cut);
+    if peak < DEFAULT_NEURAL_VAD_FLOOR {
+        return true;
+    }
+    peak < DEFAULT_SPEECH_PEAK
+        && engine.and_then(|engine| hears_speech_after(engine, samples, cut)) == Some(false)
+}
+
+/// What comes before `cut` in `samples` is what the speech head knows a voice
+/// by. A `handle` of 0 leaves only the loudness to go by.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeIsQuietAfter(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples: JFloatArray,
+    cut: jint,
+) -> jboolean {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut heard = vec![0.0f32; total];
+    if cut < 0 || env.get_float_array_region(&samples, 0, &mut heard).is_err() {
+        return JNI_FALSE;
+    }
+    let engine = unsafe { (handle as *const EngineHandle).as_ref() };
+    jboolean::from(is_quiet_after(engine, &heard, cut as usize))
+}
+
 // ---- Pause-only SpeechSegmenter JNI bridge (shared with ramble-core) --------
 
 #[no_mangle]
@@ -1164,6 +1238,18 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     Box::into_raw(seg) as jlong
 }
 
+/// A decision in one number: which one in the upper half, and in the lower half
+/// how many of the waiting samples it is about.
+fn packed(event: SegmenterEvent) -> jlong {
+    let (kind, samples) = match event {
+        SegmenterEvent::None => (0, 0),
+        SegmenterEvent::Commit { cut_offset } => (1, cut_offset),
+        SegmenterEvent::StartSpeculative { end_offset } => (2, end_offset),
+        SegmenterEvent::CancelSpeculative => (3, 0),
+    };
+    kind << 32 | samples as jlong
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegmenterObserve(
     _env: JNIEnv,
@@ -1171,16 +1257,13 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     handle: jlong,
     peak: jfloat,
     count: jint,
-) -> jint {
+) -> jlong {
     if handle == 0 || count < 0 {
-        return -1;
+        return packed(SegmenterEvent::None);
     }
     let seg = unsafe { &*(handle as *const Mutex<SpeechSegmenter>) };
     let mut guard = seg.lock().unwrap_or_else(|e| e.into_inner());
-    match guard.observe(peak, count as usize) {
-        Some(cut) => cut as jint,
-        None => -1,
-    }
+    packed(guard.observe_event(peak, count as usize))
 }
 
 #[no_mangle]
@@ -1678,6 +1761,42 @@ mod tests {
         let out = run_pipeline("Um, open ramble is at my site.", cfg).unwrap();
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["text"], "OpenRamble is at https://waiwai.is/ramble");
+    }
+
+    #[test]
+    fn every_decision_of_the_segmenter_arrives() {
+        let mut segmenter = SpeechSegmenter::new(16_000);
+        let mut hear = |peak: f32, times: usize| -> Vec<(i64, i64)> {
+            (0..times)
+                .map(|_| packed(segmenter.observe_event(peak, 1_600)))
+                .filter(|event| *event != 0)
+                .map(|event| (event >> 32, event & 0xffff_ffff))
+                .collect()
+        };
+        assert_eq!(hear(0.3, 30), []);
+        assert_eq!(hear(0.0, 6), [(2, 54_400)], "3 s and 0.4 s of the pause");
+        assert_eq!(hear(0.3, 120), [(3, 0)]);
+        assert_eq!(
+            hear(0.0, 7),
+            [(2, 256_000), (1, 255_200)],
+            "15.6 s are enough for a phrase"
+        );
+    }
+
+    #[test]
+    fn a_soft_last_word_is_no_quiet_room() {
+        let ending = |level: f32| [vec![0.3; 32_000], vec![level; 16_000]].concat();
+        assert!(is_quiet_after(None, &ending(0.001), 32_000));
+        assert!(!is_quiet_after(None, &ending(0.001), 31_000));
+        assert!(!is_quiet_after(None, &ending(0.05), 32_000));
+        assert!(
+            !is_quiet_after(None, &ending(0.01), 32_000),
+            "nobody can say that it is not a whisper"
+        );
+        assert!(
+            is_quiet_after(None, &ending(0.3), 48_000),
+            "nothing is left"
+        );
     }
 
     #[test]

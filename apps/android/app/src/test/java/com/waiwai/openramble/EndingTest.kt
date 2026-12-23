@@ -1,6 +1,7 @@
 package com.waiwai.openramble
 
 import android.content.Intent
+import com.waiwai.openramble.engine.EngineWork
 import com.waiwai.openramble.engine.RunningWork
 import com.waiwai.openramble.model.TakeFailure
 import com.waiwai.openramble.system.AudioImportException
@@ -33,6 +34,18 @@ class EndingTest {
         work.end()
         work.abort(preview) { calls += "aborted" }
         assertEquals(listOf("earlier dictation", "preview", "aborted"), calls)
+    }
+
+    @Test
+    fun whatIsCalledOffWhileItWaitsDoesNotBegin() {
+        val work = RunningWork()
+        val early = EngineWork()
+        assertTrue(work.begin(null) {})
+        early.isOver = true
+        work.abort(early) { error("another dictation runs") }
+        work.end()
+        assertFalse(work.begin(early) { error("it is over") })
+        assertTrue("the next one is not", work.begin(EngineWork()) {})
     }
 
     @Test
