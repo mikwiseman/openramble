@@ -297,6 +297,7 @@
     <string name="stats_days">Días seguidos</string>
     <string name="stats_note">Solo números, guardados en tus dispositivos.</string>
     <string name="stats_typing">Tiempo ahorrado frente a teclear %1$s palabras por minuto.</string>
+    <string name="stats_picture">Tu año en una imagen</string>
     <string name="action_save">Guardar</string>
     <string name="state_paused">En pausa</string>
     <string name="voice_note_title">Nota de voz</string>

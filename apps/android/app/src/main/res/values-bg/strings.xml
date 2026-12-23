@@ -297,6 +297,7 @@
     <string name="stats_days">Поредни дни</string>
     <string name="stats_note">Само числа, пазени на вашите устройства.</string>
     <string name="stats_typing">Спестеното време е спрямо писане с %1$s думи в минута.</string>
+    <string name="stats_picture">Годината като картина</string>
     <string name="action_save">Запази</string>
     <string name="state_paused">На пауза</string>
     <string name="voice_note_title">Гласова бележка</string>

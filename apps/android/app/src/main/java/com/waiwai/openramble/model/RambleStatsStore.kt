@@ -13,7 +13,9 @@ import java.util.concurrent.Executor
 
 /** What was dictated on one calendar day. [day] is `YYYYMMDD` where the person was. */
 @Serializable
-data class DailyActivity(val day: Int, val words: Long, val takes: Int)
+data class DailyActivity(val day: Int, val words: Long, val takes: Int) {
+    val date: LocalDate get() = LocalDate.of(day / 10_000, day / 100 % 100, day % 100)
+}
 
 /**
  * Numbers about dictation: how many words, on which day, and how fast. A port
@@ -54,7 +56,7 @@ data class RambleStats(
         // How many days ago, and how much was said. A clock that was wrong for
         // a while leaves days that have not come yet: they wait.
         val days = dailyActivity
-            .mapNotNull { entry -> dateOf(entry.day)?.let { today.toEpochDay() - it.toEpochDay() to entry.words } }
+            .mapNotNull { entry -> dateOf(entry)?.let { today.toEpochDay() - it.toEpochDay() to entry.words } }
             .filter { (ago, _) -> ago >= 0 }
             .toMap()
         // Today may still come, so a row that ended yesterday is not broken.
@@ -80,7 +82,7 @@ data class RambleStats(
     fun year(today: LocalDate): List<DailyActivity> {
         // A clock that was wrong for a while leaves days that have not come yet: they wait.
         val known = dailyActivity
-            .mapNotNull { entry -> dateOf(entry.day)?.let { it to entry } }
+            .mapNotNull { entry -> dateOf(entry)?.let { it to entry } }
             .filter { (date, _) -> date <= today }
             .toMap()
         val first = known.filterValues { it.words > 0 }.keys.minOrNull() ?: return emptyList()
@@ -98,8 +100,8 @@ data class RambleStats(
         /** The page shows four weeks at first, then eight, then twelve. */
         private val WINDOWS = listOf(28, 56, 84)
 
-        private fun dateOf(day: Int): LocalDate? =
-            runCatching { LocalDate.of(day / 10_000, day / 100 % 100, day % 100) }.getOrNull()
+        /** Null for a number that is no day of the calendar. */
+        private fun dateOf(entry: DailyActivity): LocalDate? = runCatching { entry.date }.getOrNull()
 
         /** The day as it is kept: `YYYYMMDD`. */
         fun numberOf(day: LocalDate): Int = day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth

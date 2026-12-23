@@ -1,7 +1,6 @@
 package com.waiwai.openramble.model
 
 import java.time.DayOfWeek
-import java.time.LocalDate
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
@@ -132,4 +131,4 @@ fun plantYear(days: List<DailyActivity>, width: Double = Year.WIDTH, height: Dou
 private val DailyActivity.breath get() = words.toDouble() / max(1, takes)
 
 /** On a Monday a new word begins. */
-private val DailyActivity.isMonday get() = LocalDate.of(day / 10_000, day / 100 % 100, day % 100).dayOfWeek == DayOfWeek.MONDAY
+private val DailyActivity.isMonday get() = date.dayOfWeek == DayOfWeek.MONDAY
