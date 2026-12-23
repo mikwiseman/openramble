@@ -185,7 +185,8 @@ class RealMicrophone : Instrumentation() {
     private fun paused() = Phone().run {
         ask { begin() }
         until("a second is heard") { seconds >= 1.0 }
-        repeat(5) { ask { dictation.pauseRecording(); dictation.resumeRecording() } }
+        // Faster than Android starts and stops the service with the notification.
+        repeat(20) { ask { dictation.pauseRecording(); dictation.resumeRecording() } }
         ask { dictation.pauseRecording() }
         settled()
         val before = seconds
