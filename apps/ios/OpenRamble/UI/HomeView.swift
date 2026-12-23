@@ -545,8 +545,6 @@ struct ListeningPage: View {
     private static let share = 0.6
     /// The field's feet stand behind the buttons under the page.
     private static let under: CGFloat = 44
-    private static let widest: CGFloat = 680
-    private static let margin: CGFloat = 22
 
     private var phase: ReedField.Phase {
         switch dictation.phase {
@@ -559,9 +557,9 @@ struct ListeningPage: View {
     var body: some View {
         GeometryReader { page in
             VStack(spacing: 0) {
-                words(across: min(Self.widest, page.size.width - 2 * Self.margin))
-                    .frame(maxWidth: Self.widest)
-                    .padding(.horizontal, Self.margin)
+                words
+                    .frame(maxWidth: 680)
+                    .padding(.horizontal, 22)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 ReedsView(motion: reeds, phase: phase) { [dictation] in dictation.loudness }
                     .frame(height: page.size.height * Self.share)
@@ -571,11 +569,11 @@ struct ListeningPage: View {
         .onChange(of: said) { _, words in if dictation.phase != .idle { heard = words } }
     }
 
-    @ViewBuilder private func words(across width: CGFloat) -> some View {
+    @ViewBuilder private var words: some View {
         let words = current
         if !dictation.coverHistoryText && dictation.showWordsWhileTalking && !words.isEmpty {
             ScrollView {
-                LiveWords(settled: words.settled, tentative: words.tentative, width: width)
+                Text(LivePage.words(settled: words.settled, tentative: words.tentative))
                     .typeset(Bauspiel.Typography.words)
                     .inItsOwnDirection(words.settled + words.tentative)
                     .privacySensitive()
