@@ -1001,7 +1001,10 @@ struct Reader<Footer: View>: View {
         GeometryReader { page in
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    // Not lazy: a lazy page guesses how high the paragraphs are
+                    // that it has not drawn. After long ones it went far from
+                    // the word it was sent to, or to where nothing is.
+                    VStack(alignment: .leading, spacing: 0) {
                         ForEach(lines) { line in
                             if line.words.isEmpty {
                                 // The air between two paragraphs.
