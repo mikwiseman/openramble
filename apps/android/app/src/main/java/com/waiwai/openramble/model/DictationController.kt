@@ -1250,12 +1250,17 @@ class DictationController(
             if (streamed != null && !streamed.failed && streamed.texts.isNotEmpty() &&
                 streamed.texts.size == streamed.sampleCounts.size
             ) {
-                val (kept, tailStart) = NativeBridge.tailStart(
-                    sound.samples,
-                    streamed.sampleCounts.toIntArray(),
-                    // A 2.76 s ending can decode blank without the previous phrase.
-                    3 * WavFile.SAMPLE_RATE,
-                )
+                val consumed = streamed.sampleCounts.sum()
+                val (kept, tailStart) = if (consumed <= sound.samples && sound.isSilentFrom(consumed)) {
+                    streamed.texts.size to sound.samples
+                } else {
+                    NativeBridge.tailStart(
+                        sound.samples,
+                        streamed.sampleCounts.toIntArray(),
+                        // A 2.76 s ending can decode blank without the previous phrase.
+                        3 * WavFile.SAMPLE_RATE,
+                    )
+                }
                 if (tailStart <= sound.samples) {
                     val tailOk = runCatching {
                         usedSpeakerConditioning = streamed.appendTo(
