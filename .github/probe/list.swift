@@ -105,12 +105,24 @@ struct Row: View {
     }
 }
 
+/// Where the letters of a heading stand.
+struct Mark: NSViewRepresentable {
+    final class Place: NSView {}
+    func makeNSView(context: Context) -> Place { Place() }
+    func updateNSView(_ view: Place, context: Context) {}
+}
+
 struct Heading: View {
     let title: String
+    var isFirst = true
     var body: some View {
         let _ = Count.heads += 1
-        Text(title).font(.system(size: 11)).textCase(nil)
+        Text(title).font(.system(size: 11)).textCase(nil).frame(height: 16).background(Mark())
+            #if SMALL
+            .padding(.leading, 8).padding(.top, isFirst ? 8 : 21).padding(.bottom, 2)
+            #else
             .padding(.leading, 10).padding(.top, 8).padding(.bottom, 2)
+            #endif
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -129,9 +141,10 @@ struct Rows: View {
         #elseif FLAT
         // One run of rows, the headings among them. Each is one view, whatever it holds.
         ForEach(lines) { line in
-            LineRow(line: line, model: model)
+            LineRow(line: line, model: model, isFirst: line.id == .heading(model.parts[0].id))
                 .tag(line.tag)
                 .selectionDisabled(line.isHeading)
+                .listRowInsets(line.isHeading ? EdgeInsets() : nil)
                 .listRowSeparator(.hidden)
                 .listRowBackground(LineGround(line: line, model: model))
         }
@@ -183,10 +196,11 @@ enum Entry: Identifiable {
 struct LineRow: View {
     let line: Entry
     let model: Model
+    var isFirst = false
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch line {
-            case let .heading(_, title): Heading(title: title)
+            case let .heading(_, title): Heading(title: title, isFirst: isFirst)
             case let .item(item): Row(item: item, model: model)
             }
         }
@@ -230,6 +244,9 @@ struct Dress: ViewModifier {
             .scrollContentBackground(.hidden)
             #if !NOMINIMUM
             .environment(\.defaultMinListRowHeight, 10)
+            #endif
+            #if SMALL
+            .environment(\.sidebarRowSize, .small)
             #endif
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 88).allowsHitTesting(false) }
     }
@@ -323,6 +340,13 @@ struct Dress: ViewModifier {
         then("all again") { model.parts = all }
         then("a day more") { model.parts.insert(Part(id: -1, title: "New", items: [Item(id: UUID(), text: "New", time: "1:15", place: "Notes")]), at: 0) }
         if let table = tables(in: window.contentView).first {
+            let size = NSNumber(value: table.effectiveRowSizeStyle.rawValue)
+            line += "\n  size \(size) rows " + (0..<min(9, table.numberOfRows)).map { row in
+                let rect = table.rect(ofRow: row)
+                return "\(rect.minY)+\(rect.height)"
+            }.joined(separator: " ")
+            line += "\n  letters " + marks(in: table).map { $0.convert($0.bounds, to: table) }.sorted { $0.minY < $1.minY }
+                .map { "x \($0.minX) y \($0.minY) to \($0.maxY)" }.joined(separator: ", ") + "\n "
             window.makeFirstResponder(table)
             func select(_ row: Int) { table.selectRowIndexes([row], byExtendingSelection: false); RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1)) }
             var first = 0
@@ -352,6 +376,10 @@ struct Dress: ViewModifier {
     static func tables(in view: NSView?) -> [NSTableView] {
         guard let view else { return [] }
         return ((view as? NSTableView).map { [$0] } ?? []) + view.subviews.flatMap { tables(in: $0) }
+    }
+
+    static func marks(in view: NSView) -> [Mark.Place] {
+        ((view as? Mark.Place).map { [$0] } ?? []) + view.subviews.flatMap { marks(in: $0) }
     }
 
     static func open(_ model: Model) -> NSWindow {

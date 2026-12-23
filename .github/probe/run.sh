@@ -9,12 +9,13 @@ try() { # name "flags" sizes…
     || { echo "$name does not compile"; grep error: "$out/$name.err" | head -5; return; }
   for size in "$@"; do printf '%-13s ' "$name"; limit 100 "$out/$name" $size later || echo "gave up at $size"; done
 }
-try ours "" "14 2" "500 42" "2000 166" "5000 416"
-try flat "-D FLAT" "14 2" "500 42" "2000 166" "5000 416" "20000 1600"
-try flat-switch "-D FLATSWITCH" "500 42" "5000 416"
-try flat-inset "-D FLAT -D INSET" "500 42" "5000 416" "20000 1600"
-try flat-plain "-D FLAT -D PLAIN" "500 42" "5000 416" "20000 1600"
-try inset "-D INSET" "5000 416" "20000 1600"
-try bare "-D FLAT -D NOMENU -D NOHOVER -D NOHELP -D NOMINIMUM" "5000 416"
-printf 'sampled       '; limit 120 "$out/flat" 20000 1600 first "$out/sample-flat.txt" || echo "gave up"
+for size in 2 3 1; do
+  defaults write -g NSTableViewDefaultSizeMode -int $size; echo "== icons of the sidebar: $size"
+  try ours "" "9 3"
+  try flat "-D FLAT -D SMALL" "9 3"
+  try flat-large "-D FLAT" "9 3"
+done
+defaults delete -g NSTableViewDefaultSizeMode
+try flat "-D FLAT -D SMALL" "5000 416" "20000 1600"
+try flat-inset "-D FLAT -D SMALL -D INSET" "20000 1600"
 true
