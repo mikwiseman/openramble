@@ -994,6 +994,41 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
         self.assertIn("1 files of another kind", out)
         self.assertNotIn("broken", out)
 
+    def test_a_take_that_ramble_has_packed_is_the_same_sound(self):
+        f = self.d / "take.wav"
+        sound(f, 3)
+        before = teach.samples(f)
+        os.system(f'/usr/bin/afconvert -f flac -d flac "{f}" "{f.with_suffix(".flac")}"')
+        f.unlink()
+        self.assertEqual(teach.samples(f), before)
+
+    def pack(self):
+        """What Ramble does with the sound of a dictation from the day after."""
+        for r in self.records:
+            f = self.d / "History" / r["audioFileName"]
+            if f.suffix == ".wav":
+                os.system(f'/usr/bin/afconvert -f flac -d flac "{f}" "{f.with_suffix(".flac")}"')
+                f.unlink()
+                r["audioFileName"] = f"{f.stem}.flac"
+        self.history()
+
+    def test_packing_changes_nothing_in_our_lists(self):
+        """The old lists name files, and so do the notes on texts that are paid for: a test-only take must not begin to teach under a new ending."""
+        self.hour()
+        (self.d / "old").mkdir()
+        (self.d / "old/test.tsv").write_text("T0.wav\ten\t60\n")
+        self.assertEqual(self.teach("run")[0], 0)
+        before = self.state()
+        self.assertEqual(before["T0"]["list"], "test")
+        self.take("T0-late", AFTER + 40 * 5000, voice=2)
+        self.pack()
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        after = self.state()
+        self.assertEqual(after.pop("T0-late")["verdict"], "other voice", "packed before the voice check heard it")
+        self.assertEqual(after, before)
+        self.assertNotIn("T0", {r["take"] for r in self.lessons()})
+
     def test_a_whole_history_folder_somebody_sent_is_read_with_its_dates_and_languages(self):
         theirs, day = self.d / "Teaching/Owner/History", AFTER + 5 * 86400
         for n, text in (("one", "all of it in English"), ("two", "всё по-русски"), ("gone", "")):

@@ -85,4 +85,10 @@ extension LibraryItem {
 
 extension HistoryEntry {
     var isJustMade: Bool { abs((continuedAt ?? date).timeIntervalSinceNow) < 4 }
+
+    /// What stands where the words would be when the take has none.
+    var wordlessTitle: String {
+        if isUnfinished == true { return L10n.mac("Not written down yet") }
+        return voiceLockDeviceKey == nil ? L10n.tr("Nothing recognized") : L10n.tr("Your voice wasn’t heard")
+    }
 }

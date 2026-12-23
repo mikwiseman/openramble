@@ -334,6 +334,16 @@ class DictationController(
         }
     }
 
+    /** Whether this choice deletes dictations that are here now. */
+    fun deletesDictations(keeping: KeepDictations, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val maxAge = keeping.maxAgeMs ?: return false
+        if (keeping == settings.state.value.keepDictations) return false
+        return store.takes.value.any {
+            it.state != TakeState.WRITING && it.id != activeTakeId &&
+                (keeping == KeepDictations.NEVER || it.createdAtMs < nowMs - maxAge)
+        }
+    }
+
     fun applyRetention(nowMs: Long = System.currentTimeMillis()) {
         val keep = settings.state.value.keepDictations
         if (keep == KeepDictations.NEVER) {
@@ -1373,8 +1383,6 @@ class DictationController(
 
             // Deleted meanwhile: its words wait with it for Undo, and go nowhere else.
             val finishedTake = store.take(id) ?: return polished
-            val limit = settings.state.value.maxTakesLimit
-            if (limit > 0) store.enforceLimit(limit)
             // A take written again was counted the first time.
             if (!suppressedAll && take.text.isBlank()) {
                 count(wordCount, finishedTake.durationSec)
