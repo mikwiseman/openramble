@@ -223,9 +223,13 @@ final class HistoryCommandTests: XCTestCase {
     /// queue, as AppKit reads it: a click handed to the window chooses nothing.
     private func click(_ row: Int, of table: NSTableView, in window: NSWindow) throws {
         let place = table.rect(ofRow: row)
+        try click(at: table.convert(NSPoint(x: place.midX, y: place.midY), to: nil), in: window)
+    }
+
+    private func click(at place: NSPoint, in window: NSWindow) throws {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             NSApp.postEvent(try XCTUnwrap(NSEvent.mouseEvent(
-                with: type, location: table.convert(NSPoint(x: place.midX, y: place.midY), to: nil), modifierFlags: [],
+                with: type, location: place, modifierFlags: [],
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
                 eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
             )), atStart: false)
@@ -258,6 +262,43 @@ final class HistoryCommandTests: XCTestCase {
         try await waitUntil({ model.page.open == said.id }, "a click on a dictation opens it")
         try click(row, of: list, in: window)
         try await waitUntil({ model.page.open == newer }, "and back to a recording")
+    }
+
+    /// Clicks the title of a recording's page, and gives the field that opens.
+    private func openTitle(of id: UUID, in state: AppState, model: WindowModel) async throws -> NSTextView {
+        let window = try await open(state, at: id, model: model)
+        // The first line of the page, right of the list.
+        try click(at: NSPoint(x: WindowShape.listWidth + 80, y: 660 - 118), in: window)
+        try await waitUntil({ window.firstResponder is NSTextView }, "a click on the title opens a field")
+        return try XCTUnwrap(window.firstResponder as? NSTextView)
+    }
+
+    /// On macOS 26 the caret went to the search field, and the name with it.
+    func testAClickOnTheTitleWritesThere() async throws {
+        let id = try recording("We ship on Friday.")
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        let field = try await openTitle(of: id, in: state, model: WindowModel())
+        XCTAssertEqual(field.string, "Plans", "the title, not the search")
+
+        field.insertText("New plans", replacementRange: NSRange(location: 0, length: field.string.utf16.count))
+        try press("\r", kVK_Return, in: try XCTUnwrap(window))
+        try await waitUntil({ state.recordings.first { $0.id == id }?.title == "New plans" }, "the new name")
+    }
+
+    /// The title stood open, and the recording got its name elsewhere.
+    func testAnUntouchedTitleWritesNoName() async throws {
+        let id = try recording("We ship on Friday.")
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        let model = WindowModel()
+        _ = try await openTitle(of: id, in: state, model: model)
+        state.renameRecording(id, title: "Named in the list")
+        try await Task.sleep(for: .milliseconds(100))
+
+        model.go(to: .home)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(state.recordings.first { $0.id == id }?.title, "Named in the list")
     }
 
     /// The list has the keyboard when the window opens, without a click.
