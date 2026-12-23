@@ -173,7 +173,7 @@ done < <(grep -rnE 'func[[:space:]]+lesson_shut_network' "$LESSON_HELPER/Sources
 quiet=$(grep -vE '^[[:space:]]*//' "$LESSON_HELPER/Sources/LessonQuiet/LessonQuiet.c" 2>/dev/null || true)
 for required in \
   '#ifdef __APPLE__' \
-  'int shut = sandbox_init(kSBXProfileNoNetwork, SANDBOX_NAMED, &why);' \
+  'int shut = sandbox_init("(version 1)(allow default)(deny network*)", 0, &why);' \
   'return shut;'; do
   grep -qF -- "$required" <<< "$quiet" || lesson_violation "LessonQuiet.c no longer has the line '$required'"
 done

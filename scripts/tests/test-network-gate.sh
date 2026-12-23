@@ -188,7 +188,7 @@ expect_lesson_fail "$LESSON_MAIN" $'s/^guard lesson_shut_network/#if os(Linux)\\
   "a shut that is only compiled elsewhere passed"
 expect_lesson_fail "$LESSON_MAIN" 's/lesson_shut_network\(\) == 0/true/' \
   "a guard that asks nothing passed"
-expect_lesson_fail "$LESSON_QUIET" 's/kSBXProfileNoNetwork/kSBXProfileNoWrite/' \
+expect_lesson_fail "$LESSON_QUIET" 's/deny network/deny file-write/' \
   "a sandbox that leaves the network open passed"
 expect_lesson_fail "$LESSON_QUIET" 's/int shut = sandbox_init\(.*$/int shut = 0;/' \
   "LessonQuiet without sandbox_init passed"

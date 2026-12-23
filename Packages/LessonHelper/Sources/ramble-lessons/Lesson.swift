@@ -38,14 +38,11 @@ struct Lesson {
         let ear = try Ear(URL(fileURLWithPath: job.model))
 
         var (lessons, tests) = try ownPieces(ear)
+        // Before the teacher listens for nothing, and again without what it wasn't sure of.
+        if let tooLittle = tooLittle(lessons, tests) { return tooLittle }
         try hear(&lessons, &tests, ear)
+        if let tooLittle = tooLittle(lessons, tests) { return tooLittle }
         let (taught, tested) = (Self.minutes(lessons), Self.minutes(tests))
-        if taught < amounts.least || tested < amounts.leastTested {
-            // One dictation in five tests, so what is missing there takes five times as long.
-            let share = 1 / Double(LessonChooser.oneIn)
-            let missing = max((amounts.least - taught) / (1 - share), (amounts.leastTested - tested) / share)
-            return .tooLittle(minutes: taught + tested, needed: taught + tested + missing)
-        }
 
         let numbers = try teach(lessons, pack.lessons)
         try personal.open()
@@ -60,6 +57,15 @@ struct Lesson {
     }
 
     static func minutes(_ pieces: [Piece]) -> Double { pieces.reduce(0) { $0 + $1.seconds } / 60 }
+
+    private func tooLittle(_ lessons: [Piece], _ tests: [Piece]) -> LessonOutcome? {
+        let (taught, tested) = (Self.minutes(lessons), Self.minutes(tests))
+        guard taught < amounts.least || tested < amounts.leastTested else { return nil }
+        // One dictation in five tests, so what is missing there takes five times as long.
+        let share = 1 / Double(LessonChooser.oneIn)
+        let missing = max((amounts.least - taught) / (1 - share), (amounts.leastTested - tested) / share)
+        return .tooLittle(minutes: taught + tested, needed: taught + tested + missing)
+    }
 
     // MARK: Voices
 
