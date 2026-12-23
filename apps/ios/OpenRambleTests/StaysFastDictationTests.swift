@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import CryptoKit
 import DictationCore
@@ -37,6 +38,65 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(rig.store.take(id)?.state, .written)
         let runs = await rig.engine.runs
         XCTAssertEqual(runs, 1, "written once")
+    }
+
+    /// The system can take a while to say which downloads it still has. A
+    /// model that is here does not wait for the answer.
+    func testAnInstalledModelDoesNotWaitForTheListOfDownloads() async throws {
+        let rig = await Rig(modelReady: false)
+        defer { rig.clean() }
+        let (answers, answer) = AsyncStream<Void>.makeStream()
+        defer { answer.finish() }
+        let model = try await TinyModel(in: rig.root.appending(path: "models", directoryHint: .isDirectory)) {
+            for await _ in answers {}
+            return false
+        }
+        model.setup.start { _ in }
+        try await until(.seconds(2)) { model.setup.isReady }
+        XCTAssertEqual(model.setup.phase, .ready(model.layout.engineDirectory))
+    }
+
+    /// The download of a newer model goes on by itself all the same, while
+    /// the older one writes.
+    func testADownloadGoesOnBesideAnInstalledOlderModel() async throws {
+        let rig = await Rig(modelReady: false)
+        defer { rig.clean() }
+        let root = rig.root.appending(path: "models", directoryHint: .isDirectory)
+        let older = try await TinyModel(in: root)
+        let newer = TinyModel.manifest(named: "newer", bytes: Data("GGUF newer".utf8))
+        let layout = try ModelInstallLayout(manifest: newer, root: root)
+        let downloader = RecordingDownloader()
+        let setup = ModelSetup(
+            store: ModelStore(manifest: newer, layout: layout, downloader: downloader, retryDelay: .zero),
+            manifest: newer, byteCount: newer.totalByteCount, engineDirectory: layout.engineDirectory,
+            fallbacks: [.init(
+                manifest: older.manifest, store: older.store, engineDirectory: older.layout.engineDirectory,
+                installedDirectory: older.layout.installedDirectory
+            )],
+            pendingDownload: { true }
+        )
+        setup.start { _ in }
+        try await until { !downloader.requested.isEmpty && setup.isReady }
+        XCTAssertFalse(downloader.requested.isEmpty)
+        XCTAssertEqual(setup.phase, .ready(older.layout.engineDirectory))
+    }
+
+    /// A card that goes up while the system is asked which ones are there is
+    /// not one an earlier run left behind.
+    func testACardThatGoesUpWhileOldOnesAreTakenDownStays() async throws {
+        try XCTSkipUnless(ActivityAuthorizationInfo().areActivitiesEnabled, "Live Activities are off on this Simulator")
+        for _ in 0..<5 {
+            let ending = Task { await LiveActivityController.endLeftBehind() }
+            await Task.yield()
+            let card = LiveActivityController()
+            card.listening(since: .now)
+            let id = try XCTUnwrap(card.activityID)
+            await ending.value
+            await LiveActivityController.endLeftBehind()
+            let running = Activity<DictationActivityAttributes>.activities.filter { $0.activityState == .active }.map(\.id)
+            XCTAssertTrue(running.contains(id))
+            card.cancel()
+        }
     }
 
     // MARK: - Dictations from the keyboard
@@ -454,26 +514,33 @@ final class StaysFastDictationTests: XCTestCase {
 /// A few bytes that are installed as the voice model is, checksum and all.
 @MainActor
 private struct TinyModel {
+    let manifest: ModelManifest
+    let layout: ModelInstallLayout
+    let store: ModelStore
     let setup: ModelSetup
 
     init(in root: URL, pendingDownload: @escaping @Sendable () async -> Bool = { false }) async throws {
         let bytes = Data("GGUF tiny".utf8)
-        let manifest = ModelManifest(
-            modelID: "tiny", repository: "openramble/tiny", revision: String(repeating: "1", count: 40),
-            runtimeVersion: "test", quantization: "Q4", license: "MIT",
-            files: [.init(
-                path: "tiny.gguf", byteCount: Int64(bytes.count),
-                sha256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            )]
-        )
-        let layout = try ModelInstallLayout(manifest: manifest, root: root)
-        let store = ModelStore(manifest: manifest, layout: layout, downloader: Delivery(bytes: bytes), retryDelay: .zero)
-        await store.install()
-        let state = await store.currentState()
-        XCTAssertTrue(state.isReady, "the tiny model should be installed, got \(state)")
+        manifest = Self.manifest(named: "tiny", bytes: bytes)
+        layout = try ModelInstallLayout(manifest: manifest, root: root)
+        store = ModelStore(manifest: manifest, layout: layout, downloader: Delivery(bytes: bytes), retryDelay: .zero)
         setup = ModelSetup(
             store: store, manifest: manifest, byteCount: manifest.totalByteCount,
             engineDirectory: layout.engineDirectory, pendingDownload: pendingDownload
+        )
+        await store.install()
+        let state = await store.currentState()
+        XCTAssertTrue(state.isReady, "the tiny model should be installed, got \(state)")
+    }
+
+    static func manifest(named name: String, bytes: Data) -> ModelManifest {
+        ModelManifest(
+            modelID: name, repository: "openramble/\(name)", revision: String(repeating: "1", count: 40),
+            runtimeVersion: "test", quantization: "Q4", license: "MIT",
+            files: [.init(
+                path: "\(name).gguf", byteCount: Int64(bytes.count),
+                sha256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            )]
         )
     }
 }
