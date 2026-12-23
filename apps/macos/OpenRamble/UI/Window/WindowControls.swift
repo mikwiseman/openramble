@@ -109,7 +109,9 @@ struct MoreMenu<Items: View>: View {
     @ViewBuilder let items: () -> Items
 
     var body: some View {
-        Menu(content: items) { ToolIcon(symbol: "ellipsis", size: 18) }
+        // An icon hides itself from a screen reader, and a menu whose whole
+        // label is hidden goes with it.
+        Menu(content: items) { ToolIcon(symbol: "ellipsis", size: 18).accessibilityHidden(false) }
             .menuStyle(.button)
             .buttonStyle(.pill(kind, round: true))
             .menuIndicator(.hidden)

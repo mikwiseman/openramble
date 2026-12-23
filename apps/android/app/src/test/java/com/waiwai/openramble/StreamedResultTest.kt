@@ -1,7 +1,7 @@
 package com.waiwai.openramble
 
 import com.waiwai.openramble.engine.NativeTimedWord
-import com.waiwai.openramble.model.DictationController.StreamedResult
+import com.waiwai.openramble.model.StreamedResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

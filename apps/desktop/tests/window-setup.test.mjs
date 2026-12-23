@@ -107,7 +107,7 @@ test("when the voice is known it says so, and from then on hears only that voice
   await stage(page, "taught");
   assert.match(await page.textContent(".lesson-lead"), /Ramble knows your voice/);
   assert.equal(await focused(page), "done");
-  assert.match(await page.textContent("#spoken"), /Ramble knows your voice/);
+  await says(page, "#spoken", "Ramble knows your voice"); // said with the next picture
   await page.click(does("done"));
   await isOn(page, "home");
 });
