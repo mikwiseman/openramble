@@ -192,7 +192,7 @@ final class StaysFastTakeTests: XCTestCase {
                         // The page runs as its first paragraph does, and this may be another.
                         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
                             let old = OldLine(line: line, inked: inked ?? words.count, tappable: inked != nil)
-                            let new = SpokenLine(line: line, player: player, hasSound: true)
+                            let new = Paragraph(line: line, width: width, player: player, hasSound: true)
                             let pictures = try [AnyView(old), AnyView(new)].map { view in
                                 let renderer = ImageRenderer(content: view
                                     .typeset(Bauspiel.Typography.wordsSmall)
@@ -265,6 +265,86 @@ final class StaysFastTakeTests: XCTestCase {
         let most = wrong.map { abs(Int(pixels[0][$0]) - Int(pixels[1][$0])) }.max() ?? 0
         return "\(wrong.count) values differ, by \(most) at most, from row \((wrong.first ?? 0) / 4 / one.width) of \(one.height)"
     }
+
+    /// The whole reader beside the one it was: opened, opened at a word a
+    /// search found, and following the voice.
+    func testTheReaderShowsTheSamePlace() throws {
+        let library = try Library(count: 1, withTheHour: true)
+        defer { library.clean() }
+        let english = Self.made("we listen and write it down before the meeting", 1_300), short = Self.texts[5].1
+        let hebrew = Self.texts[2].1 + Self.texts[2].1
+        for (name, paragraphs) in [("English", [english, short, english, short]), ("Hebrew", [hebrew, hebrew])] {
+            let lines = Reading.lines(paragraphs.map { $0.joined(separator: " ") }.joined(separator: "\n\n"))
+            let count = paragraphs.reduce(0) { $0 + $1.count }
+            for opensAt in [nil, count / 7, count / 2, count - 3] {
+                let player = AudioPlayer(), voice = Voice()
+                let old = Stage(), new = Stage()
+                func compare(_ what: String) throws {
+                    var pictures: [CGImage] = []
+                    for page in [old, new] {
+                        page.bringForward()
+                        Stage.run(1)
+                        pictures.append(try XCTUnwrap(page.picture()))
+                    }
+                    XCTAssertNil(Self.difference(pictures[0], pictures[1]), "\(name), \(what), opened at \(opensAt ?? 0)")
+                }
+                old.show(OldReader(lines: lines, voice: voice, opensAt: opensAt).scrollIndicators(.hidden))
+                new.show(
+                    Reader(
+                        lines: lines, role: Bauspiel.Typography.wordsSmall, player: player, hasSound: true, opensAt: opensAt,
+                        footer: { Text("The end") }, hear: { _ in }
+                    )
+                    .scrollIndicators(.hidden)
+                )
+                try compare("opened")
+                // The voice is far away, and the page goes to it.
+                for word in [count / 3, count - 40] {
+                    voice.spoken = word
+                    if player.position == nil { try pause(player, after: word, in: library) } else { reach(word, player) }
+                    try compare("the voice at \(word)")
+                }
+                player.stop()
+                old.close()
+                new.close()
+            }
+        }
+    }
+
+    func testAWrongWidthLeavesTheParagraphWhole() throws {
+        let words = Self.texts[0].1, line = Reading.Line(id: 0, first: 0, words: words)
+        for width in [340, 353, 370, 700] as [CGFloat] {
+            let page = Stage(), old = Stage()
+            old.show(ScrollView { OldLine(line: line, inked: words.count, tappable: false).frame(width: 353).typeset(Bauspiel.Typography.wordsSmall) }.scrollIndicators(.hidden))
+            Stage.run(0.3)
+            let before = try XCTUnwrap(old.picture())
+            page.show(ScrollView {
+                Paragraph(line: line, width: width, player: AudioPlayer(), hasSound: false).frame(width: 353).typeset(Bauspiel.Typography.wordsSmall)
+            }.scrollIndicators(.hidden))
+            Stage.run(0.3)
+            XCTAssertNil(Self.difference(before, try XCTUnwrap(page.picture())), "worked out for \(width)")
+            old.close()
+            page.close()
+        }
+    }
+
+    func testThePiecesHoldEveryWordOnce() {
+        for (language, words) in Self.texts {
+            for width in [100, 250, 353, 900] as [CGFloat] {
+                for size in [14, 17, 28, 53] as [CGFloat] {
+                    let line = Reading.Line(id: 3, first: 1_000, words: words)
+                    let set = CTFontCreateWithName("Onest-Regular" as CFString, size, nil)
+                    let pieces = Piece.cut(line, font: set, lineSpacing: 4.75, width: width, direction: .leftToRight)
+                    XCTAssertEqual(pieces.flatMap(\.words.words), words, "\(language) \(width) \(size)")
+                    var next = 1_000
+                    for piece in pieces {
+                        XCTAssertEqual(piece.words.first, next)
+                        next += piece.words.words.count
+                    }
+                    XCTAssertEqual(Set(pieces.map(\.id)).count, pieces.count)
+                }
+            }
+        }
+    }
 }
 
 // MARK: - A page and what it was before
@@ -303,6 +383,76 @@ private struct Opened {
         player.stop()
         page.close()
         library.clean()
+    }
+}
+
+private extension Stage {
+    func bringForward() { find(UIScrollView.self)?.window?.makeKeyAndVisible() }
+
+    /// What the window shows.
+    func picture() -> CGImage? {
+        guard let window = find(UIScrollView.self)?.window else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.opaque = true
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }.cgImage
+    }
+}
+
+@MainActor
+@Observable
+private final class Voice {
+    var spoken: Int?
+}
+
+/// The reader as it was: worked out whole for every spoken word.
+private struct OldReader: View {
+    let lines: [Reading.Line]
+    let voice: Voice
+    let opensAt: Int?
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(lines) { line in
+                        if line.words.isEmpty {
+                            Color.clear.frame(height: Bauspiel.Typography.wordsSmall.lineHeight * 0.75)
+                        } else {
+                            OldLine(line: line, inked: inked(line), tappable: true).equatable().id(line.id)
+                        }
+                    }
+                    Text("The end").padding(.top, 16)
+                }
+                .typeset(Bauspiel.Typography.wordsSmall)
+                .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
+                .padding(.horizontal, TakeView.margin)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
+            }
+            .task(id: lines.isEmpty) {
+                guard let opensAt, opensAt > 0,
+                      let line = lines.last(where: { !$0.words.isEmpty && $0.first <= opensAt }) else { return }
+                let share = Double(opensAt - line.first) / Double(line.words.count)
+                proxy.scrollTo(line.id, anchor: UnitPoint(x: 0, y: min(1, share)))
+            }
+            .onChange(of: holding) { _, current in
+                guard let current else { return }
+                withAnimation(Bauspiel.Motion.move) { proxy.scrollTo(current, anchor: .center) }
+            }
+        }
+    }
+
+    private func inked(_ line: Reading.Line) -> Int {
+        guard let spoken = voice.spoken else { return line.words.count }
+        return min(max(spoken - line.first, 0), line.words.count)
+    }
+
+    private var holding: Int? {
+        guard let spoken = voice.spoken, spoken > 0 else { return nil }
+        return lines.last { !$0.words.isEmpty && $0.first < spoken }?.id
     }
 }
 

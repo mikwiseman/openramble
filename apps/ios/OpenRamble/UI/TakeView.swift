@@ -962,7 +962,7 @@ private struct ContinuationWritingReader: View {
 /// The words the playback has reached are in full ink and the rest are
 /// lighter; without playback every word is in full ink. Each paragraph asks
 /// the player itself, so the page is not worked out for a spoken word.
-private struct Reader<Footer: View>: View {
+struct Reader<Footer: View>: View {
     let lines: [Reading.Line]
     let role: Bauspiel.Typography.Role
     let player: AudioPlayer
@@ -973,34 +973,41 @@ private struct Reader<Footer: View>: View {
     let hear: (Int) -> Void
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(lines) { line in
-                        if line.words.isEmpty {
-                            // The air between two paragraphs.
-                            Color.clear.frame(height: role.lineHeight * 0.75)
-                        } else {
-                            SpokenLine(line: line, player: player, hasSound: hasSound)
+        // A long paragraph has to know how wide its lines are.
+        GeometryReader { page in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(lines) { line in
+                            if line.words.isEmpty {
+                                // The air between two paragraphs.
+                                Color.clear.frame(height: role.lineHeight * 0.75)
+                            } else {
+                                Paragraph(
+                                    line: line, width: page.size.width - 2 * TakeView.margin,
+                                    player: player, hasSound: hasSound
+                                )
+                                .equatable()
                                 .id(line.id)
+                            }
                         }
+                        footer()
+                            .padding(.top, 16)
                     }
-                    footer()
-                        .padding(.top, 16)
+                    .typeset(role)
+                    .inItsOwnDirection(Reading.opening(of: lines))
+                    .padding(.horizontal, TakeView.margin)
+                    .padding(.top, 16)
+                    .padding(.bottom, 32)
                 }
-                .typeset(role)
-                .inItsOwnDirection(Reading.opening(of: lines))
-                .padding(.horizontal, TakeView.margin)
-                .padding(.top, 16)
-                .padding(.bottom, 32)
+                .environment(\.openURL, OpenURLAction { url in
+                    guard let word = ReaderLine.word(in: url) else { return .systemAction }
+                    hear(word)
+                    return .handled
+                })
+                .task(id: lines.isEmpty) { open(with: proxy) }
+                .modifier(FollowsTheVoice(player: player, lines: lines, page: proxy))
             }
-            .environment(\.openURL, OpenURLAction { url in
-                guard let word = ReaderLine.word(in: url) else { return .systemAction }
-                hear(word)
-                return .handled
-            })
-            .task(id: lines.isEmpty) { open(with: proxy) }
-            .modifier(FollowsTheVoice(player: player, lines: lines, page: proxy))
         }
     }
 
