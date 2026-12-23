@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Irkupra dettatura mhux mitmuma";
 "Paused, %@. Press Space to resume." = "Fil-pawża, %@. Agħfas l-ispazju biex tkompli.";
 "Flag" = "Immarka";
-"Flag this moment (⌃⌘M)" = "Immarka dan il-mument (⌃⌘M)";
 "Flags (%@)" = "Marki (%@)";
 "Show only what was said near the flags" = "Uri biss dak li ntqal ħdejn il-marki";
 "Notes" = "Noti";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Agħżel test, agħfas dan ix-shortcut u għid kif jinkiteb mill-ġdid fuq l-apparat.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Ikkopja prompt biex twaħħlu fl-app AI tiegħek ħalli tippersonalizza d-dizzjunarju tal-Mac u tal-iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
-"Marks this moment in a dictation or a recording." = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni.";
+"Marks this moment in a recording." = "Jimmarka dan il-mument f'reġistrazzjoni.";
 "Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";
 "Connected" = "Imqabbad";
 "Until it is here, dictations wait in History." = "Sa dakinhar id-dettaturi jistennew fl-Istorja.";

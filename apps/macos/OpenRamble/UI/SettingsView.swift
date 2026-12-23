@@ -547,7 +547,7 @@ private struct ShortcutsSettings: View {
                 BlockDivider(inset: BlockDivider.words)
                 ShortcutRow(
                     title: L10n.tr("Flag this moment"),
-                    detail: L10n.tr("Marks this moment in a dictation or a recording."),
+                    detail: L10n.tr("Marks this moment in a recording."),
                     symbol: "flag",
                     shortcut: $state.momentFlagShortcut,
                     standard: SettingsDefaults.momentFlagShortcut,

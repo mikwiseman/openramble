@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Restaurar um ditado não concluído";
 "Paused, %@. Press Space to resume." = "Em pausa, %@. Pressione Espaço para retomar.";
 "Flag" = "Marcar";
-"Flag this moment (⌃⌘M)" = "Marcar este momento (⌃⌘M)";
 "Flags (%@)" = "Marcas (%@)";
 "Show only what was said near the flags" = "Mostrar só o que foi dito perto das marcas";
 "Notes" = "Notas";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Selecione um texto, pressione este atalho e diga como reescrevê-lo no dispositivo.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copie um prompt para colar no seu app de IA e personalizar o dicionário do Mac e do iPhone.";
 "Voice Lock needs one more small download." = "O Voice Lock precisa de mais um pequeno download.";
-"Marks this moment in a dictation or a recording." = "Marca este momento em um ditado ou gravação.";
+"Marks this moment in a recording." = "Marca este momento em uma gravação.";
 "Words stay hidden while “%@” is on." = "As palavras ficam ocultas enquanto “%@” estiver ativado.";
 "Connected" = "Conectado";
 "Until it is here, dictations wait in History." = "Até lá, os ditados esperam no Histórico.";

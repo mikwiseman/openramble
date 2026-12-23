@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Възстанови незавършена диктовка";
 "Paused, %@. Press Space to resume." = "На пауза, %@. Натиснете интервал, за да продължите.";
 "Flag" = "Отметка";
-"Flag this moment (⌃⌘M)" = "Отбележи този момент (⌃⌘M)";
 "Flags (%@)" = "Отметки (%@)";
 "Show only what was said near the flags" = "Покажи само казаното около отметките";
 "Notes" = "Бележки";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Изберете текст, натиснете тази комбинация и кажете как да се пренапише локално.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Копира подкана за вашето ИИ приложение, за да персонализира речника ви за Mac и iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock се нуждае от още едно малко изтегляне.";
-"Marks this moment in a dictation or a recording." = "Отбелязва този момент в диктовка или запис.";
+"Marks this moment in a recording." = "Отбелязва този момент в запис.";
 "Words stay hidden while “%@” is on." = "Думите остават скрити, докато „%@“ е включено.";
 "Connected" = "Свързано";
 "Until it is here, dictations wait in History." = "Дотогава диктовките чакат в историята.";

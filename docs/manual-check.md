@@ -163,6 +163,15 @@ for the check.
     pastes it into the app in front, and with Option held it reads "Copy last
     dictation". History, Settings… and Quit Ramble show no shortcut, and ⌘,
     and ⌘Q still work with the History window in front.
+    In History, without a click first: the arrows move the choice, Space plays
+    it, ⌘C copies it and the button says Copied. ⌘N starts a recording like
+    the round button; ⌘N again shows it and stops nothing. ⌘M puts the window
+    away, during a recording too. ⌘F puts the caret into the search, also with
+    the sidebar folded and also a second time; ⌘O asks for a file. With
+    Settings in front, ⌘N, ⌘F and ⌘O open History and do the same. Do it once
+    with the Russian keyboard on. On a finished recording, ⌃⌘M puts a flag on
+    the moment that plays; with nothing recording and another app in front it
+    says so.
     In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
     does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the
     History window opens on the screen recording choices, and Return starts. With

@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Restaurați o dictare neterminată";
 "Paused, %@. Press Space to resume." = "În pauză, %@. Apăsați Spațiu pentru a relua.";
 "Flag" = "Marcați";
-"Flag this moment (⌃⌘M)" = "Marcați acest moment (⌃⌘M)";
 "Flags (%@)" = "Marcaje (%@)";
 "Show only what was said near the flags" = "Afișați doar ce s-a spus lângă marcaje";
 "Notes" = "Notițe";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Selectați text, apăsați această scurtătură și spuneți cum să fie rescris local.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copiați un prompt pe care să-l lipiți în aplicația IA, ca să vă personalizeze dicționarul de pe Mac și iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock are nevoie de încă o mică descărcare.";
-"Marks this moment in a dictation or a recording." = "Marchează acest moment într-o dictare sau înregistrare.";
+"Marks this moment in a recording." = "Marchează acest moment într-o înregistrare.";
 "Words stay hidden while “%@” is on." = "Cuvintele rămân ascunse cât timp „%@” este activat.";
 "Connected" = "Conectat";
 "Until it is here, dictations wait in History." = "Până atunci, dictările așteaptă în Istoric.";

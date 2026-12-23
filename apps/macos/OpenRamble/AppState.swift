@@ -927,6 +927,14 @@ public final class AppState: ObservableObject {
     @Published private(set) var importActivity = RecordingImporter.Activity()
     /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
     @Published private(set) var pendingOpenedFiles: [URL] = []
+    /// What a command asked of the History window and the window has not done yet.
+    @Published var historyRequest: HistoryRequest?
+    /// Whether the person is looking at History now.
+    var isHistoryInFront: @MainActor () -> Bool = {
+        NSApp?.isActive == true && WindowRaiser.matches(
+            windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RecordingsWindow.windowID
+        )
+    }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
     @Published public var screenRecordingOptions: ScreenRecordingOptions {
         didSet {
@@ -1452,11 +1460,9 @@ public final class AppState: ObservableObject {
             monitor.stop()
             return
         }
-        // Only once dictation itself is running: before that the app has no
-        // Accessibility permission and starting would fail silently.
-        if hotkeyMonitor.isRunning, !monitor.isRunning {
-            monitor.start()
-        }
+        // A hot key needs no permission, unlike the dictation key: a recording
+        // starts without Accessibility, and what does need it says so.
+        if !monitor.isRunning { monitor.start() }
     }
 
     @Published public var overlayPlacement: DictationOverlayPlacement {
@@ -4210,7 +4216,7 @@ public final class AppState: ObservableObject {
             self?.handleEditSelectionShortcut()
         }
         momentFlagShortcutMonitor?.onPress = { [weak self] in
-            _ = self?.dropMomentFlag()
+            self?.flagFromShortcut()
         }
         hotkeyMonitor.onSpacebar = { [weak self] in
             self?.handleHandsFreeSpacebar() ?? false
@@ -5365,24 +5371,27 @@ public final class AppState: ObservableObject {
     /// transcript is precisely what Universal Clipboard must never carry off.
     @discardableResult
     public func copyTranscript(_ id: UUID) -> Bool {
-        let utterances = transcript(for: id)
-        guard !utterances.isEmpty else { return false }
+        let words = plainTranscript(id)
+        guard !words.isEmpty else { return false }
         do {
-            let recording = recordings.first { $0.id == id }
-            let imported = recording?.isImported ?? false
-            let speakerNames = recording?.speakerNames ?? [:]
-            try copyText(
-                MeetingTranscriptFormatter.plainText(
-                    utterances,
-                    speakers: !imported,
-                    speakerNames: speakerNames
-                )
-            )
+            try copyText(words)
             return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the transcript."), reason: .clipboard))
             return false
         }
+    }
+
+    /// The words of a recording, with who said them; empty while there are none.
+    func plainTranscript(_ id: UUID) -> String {
+        let utterances = transcript(for: id)
+        guard !utterances.isEmpty else { return "" }
+        let recording = recordings.first { $0.id == id }
+        return MeetingTranscriptFormatter.plainText(
+            utterances,
+            speakers: !(recording?.isImported ?? false),
+            speakerNames: recording?.speakerNames ?? [:]
+        )
     }
 
     /// Generates and persists a structured on-device summary for a recording
@@ -6339,18 +6348,13 @@ public final class AppState: ObservableObject {
         // the start key would be silent until the application was restarted.
         if accessibility {
             hotkeyMonitor.start()
-            applyAllShortcuts()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
             hotkeyMonitor.stop()
-            lastTakeShortcutMonitor?.stop()
-            recordingShortcutMonitor?.stop()
-            screenRecordingShortcutMonitor?.stop()
-            editSelectionShortcutMonitor?.stop()
-            momentFlagShortcutMonitor?.stop()
             hardwareTriggers.stopMonitoring()
             spacebarPauseInterceptor.setActive(false)
         }
+        applyAllShortcuts()
 
         reschedulePermissionPolling()
     }

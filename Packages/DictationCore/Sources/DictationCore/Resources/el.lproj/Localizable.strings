@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Επαναφορά ημιτελούς υπαγόρευσης";
 "Paused, %@. Press Space to resume." = "Σε παύση, %@. Πατήστε το πλήκτρο διαστήματος για συνέχεια.";
 "Flag" = "Σήμανση";
-"Flag this moment (⌃⌘M)" = "Σήμανση αυτής της στιγμής (⌃⌘M)";
 "Flags (%@)" = "Σημάνσεις (%@)";
 "Show only what was said near the flags" = "Εμφάνιση μόνο όσων ειπώθηκαν κοντά στις σημάνσεις";
 "Notes" = "Σημειώσεις";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Επιλέξτε κείμενο, πατήστε αυτή τη συντόμευση και πείτε πώς να ξαναγραφτεί τοπικά.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Αντιγράψτε μια οδηγία για να την επικολλήσετε στην εφαρμογή ΤΝ, ώστε να προσαρμόσει το λεξικό σας σε Mac και iPhone.";
 "Voice Lock needs one more small download." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη.";
-"Marks this moment in a dictation or a recording." = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή.";
+"Marks this moment in a recording." = "Σημειώνει αυτή τη στιγμή σε μια εγγραφή.";
 "Words stay hidden while “%@” is on." = "Οι λέξεις μένουν κρυφές όσο είναι ενεργό το «%@».";
 "Connected" = "Συνδέθηκε";
 "Until it is here, dictations wait in History." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στο Ιστορικό.";
