@@ -274,6 +274,49 @@ final class StaysFastDictationTests: XCTestCase {
         }
     }
 
+    // MARK: - The person's own words
+
+    /// The dictionary is put together at every change of it, at launch and
+    /// when the keyboard appears.
+    func testALongDictionaryIsPutTogetherAtOnce() {
+        let own = (0..<2_000).map { DictionaryReplacement(spoken: "Слово номер \($0)", written: "Word \($0)") }
+        XCTAssertFalse(corrections(with: own).isEmpty)
+        _ = Polish(replacements: own)
+        let clock = ContinuousClock()
+        let plain = clock.measure { _ = corrections(with: own) }
+        let now = clock.measure { _ = Polish(replacements: own) }
+        XCTAssertLessThan(now * 5, plain, "one look at every word, not every word against every other")
+    }
+
+    /// The person's own spelling wins over the built-in one however it is
+    /// capitalized, and everything else is written as before.
+    func testTheDictionaryIsTheSameAsBefore() throws {
+        let builtIn = try XCTUnwrap(StarterDictionary.developer.first { $0.spoken.lowercased() != $0.spoken.uppercased() })
+        let cyrillic = try XCTUnwrap(StarterDictionary.developer.first { $0.spoken.contains(where: { "а"..."я" ~= $0 }) })
+        let books: [[DictionaryReplacement]] = [
+            [],
+            [.init(spoken: builtIn.spoken.uppercased(), written: "Mine")],
+            [.init(spoken: cyrillic.spoken.uppercased(), written: "Моё"), .init(spoken: "капучино", written: "Cappuccino")],
+        ]
+        for own in books {
+            let polish = Polish(replacements: own)
+            for heard in ["we opened \(builtIn.spoken) today", "мы открыли \(cyrillic.spoken) и капучино", "um so nothing here"] {
+                let plain = TextPipeline(
+                    replacements: corrections(with: own), mode: ToneProfile.prose.promptMode,
+                    context: DictationContext(useBuiltInPack: true), toneProfile: .prose
+                ).run(heard).output.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                XCTAssertEqual(polish(heard), plain)
+            }
+        }
+    }
+
+    /// The plain way to let the person's own spellings win.
+    private func corrections(with own: [DictionaryReplacement]) -> [DictionaryReplacement] {
+        StarterDictionary.developer.filter { entry in
+            !own.contains { $0.spoken.lowercased() == entry.spoken.lowercased() }
+        } + own
+    }
+
     // MARK: - Helpers
 
     private final class Saves { var count = 0 }
