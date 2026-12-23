@@ -10,6 +10,7 @@ Ramble is one window now, and your words are there when you let go of the key.
 - Undo brings back a dictation you deleted.
 - Pause a recording and go on. The tray icon can start and stop one too.
 - Teach Ramble "Yandex", "Samsung" or "Ozon", and it writes them that way inside a Russian sentence too: "Yandex не открывается". Before, about a hundred well-known names stayed in Russian letters.
+- "We have like a button" arrives as "We have a button", and "it's it's broken" as "It's broken".
 
 Repaired:
 
