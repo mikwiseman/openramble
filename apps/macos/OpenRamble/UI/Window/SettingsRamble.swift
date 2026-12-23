@@ -299,10 +299,7 @@ struct SpeechModelRow: View {
             isEngineReady: state.isEngineReady,
             isPreparingEngine: state.isPreparingEngine,
             hasMirror: state.modelHasMirror,
-            modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName,
-            isUsingPrevious: state.isUsingPreviousModel,
-            speakerState: state.diarizationModelState,
-            speakerMegabytes: state.diarizationModelMegabytes
+            modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName
         )
     }
 }

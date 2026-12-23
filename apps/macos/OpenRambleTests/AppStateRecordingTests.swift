@@ -177,7 +177,7 @@ final class AppStateRecordingTests: XCTestCase {
         let filed = try await recordOne(state)
         state.renameRecording(filed.id, title: "Budget review")
         XCTAssertEqual(state.recordings.first?.title, "Budget review")
-        state.trashRecording(filed.id)
+        state.trashRecordings([filed.id])
         XCTAssertEqual(state.recordings, [])
     }
 

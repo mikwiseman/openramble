@@ -5,7 +5,7 @@ import DictationCore
 import SwiftUI
 import XCTest
 
-/// The keys that work while History is in front. Each one does something a
+/// The keys that work while the window is in front. Each one does something a
 /// person can see, or says why it does not.
 @MainActor
 final class HistoryCommandTests: XCTestCase {
@@ -77,7 +77,7 @@ final class HistoryCommandTests: XCTestCase {
 
     // MARK: ⌘N
 
-    /// The key Mik pressed in History, and nothing happened.
+    /// The key Mik pressed in the window, and nothing happened.
     func testNewStartsARecordingOfThisVoice() async throws {
         let state = harness.makeState()
         state.startNewRecording()
@@ -113,7 +113,7 @@ final class HistoryCommandTests: XCTestCase {
 
     /// The system takes the chord before the window sees it, so the button
     /// beside the player never heard the keys its own hint named.
-    func testTheFlagChordReachesTheRecordingOpenInHistory() {
+    func testTheFlagChordReachesTheRecordingOpenInTheWindow() {
         let state = harness.makeState()
         state.isHistoryInFront = { true }
         harness.momentFlagMonitor.onPress?()
@@ -142,10 +142,10 @@ final class HistoryCommandTests: XCTestCase {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
         L10n.shared.language = .english
-        XCTAssertEqual(RecordingTransport.flagHelp(.controlCommandM), "Flag this moment (⌃⌘M)")
-        XCTAssertEqual(RecordingTransport.flagHelp(nil), "Flag this moment")
+        XCTAssertEqual(FlagHint.text(.controlCommandM), "Mark this moment (⌃⌘M)")
+        XCTAssertEqual(FlagHint.text(nil), "Mark this moment")
         L10n.shared.language = .hebrew
-        XCTAssertTrue(RecordingTransport.flagHelp(.controlCommandM).hasSuffix("(\u{2066}⌃⌘M\u{2069})"))
+        XCTAssertTrue(FlagHint.text(.controlCommandM).hasSuffix("(\u{2066}⌃⌘M\u{2069})"))
     }
 
     // MARK: Space
@@ -186,8 +186,11 @@ final class HistoryCommandTests: XCTestCase {
 
     // MARK: The window itself
 
-    private func open(_ state: AppState) async throws -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: RecordingsWindow(state: state)))
+    /// The window with one thing open in it, or on Home.
+    private func open(_ state: AppState, at id: UUID? = nil) async throws -> NSWindow {
+        let model = WindowModel()
+        if let id { model.open(id) }
+        let window = NSWindow(contentViewController: NSHostingController(rootView: RambleWindow(state: state, window: model)))
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 1000, height: 660))
@@ -208,32 +211,32 @@ final class HistoryCommandTests: XCTestCase {
         }
     }
 
-    /// The list has the keyboard when History opens, without a click.
+    /// The list has the keyboard when the window opens, without a click.
     func testTheListAnswersToTheKeyboardAtOnce() async throws {
         let entries = try dictate(["First words.", "Second words."])
+        let newest = try XCTUnwrap(entries.first { $0.text == "Second words." })
         let state = harness.makeState()
         state.coverHistoryText = false
         state.reloadHistoryForTests()
-        let window = try await open(state)
+        let window = try await open(state, at: newest.id)
         XCTAssertTrue(window.firstResponder is NSTableView, "\(String(describing: window.firstResponder))")
 
         XCTAssertTrue(window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil) == true)
-        try await waitUntil({ self.harness.copied.last == "Second words." }, "the newest is chosen, and copied")
+        try await waitUntil({ self.harness.copied.last == "Second words." }, "what is open is chosen, and copied")
 
         try press("\u{F701}", kVK_DownArrow, in: window)
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertTrue(window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil) == true)
         try await waitUntil({ self.harness.copied.last == "First words." }, "the arrow moved the choice")
-        XCTAssertEqual(entries.count, 2)
     }
 
     /// Covered words are not copied by a key either.
     func testCoveredWordsAreNotCopied() async throws {
-        _ = try dictate(["First words."])
+        let entries = try dictate(["First words."])
         let state = harness.makeState()
         state.coverHistoryText = true
         state.reloadHistoryForTests()
-        let window = try await open(state)
+        let window = try await open(state, at: entries.first?.id)
         _ = window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(harness.copied, [])
@@ -272,8 +275,8 @@ final class HistoryCommandTests: XCTestCase {
         try await waitUntil({ (window.firstResponder as? NSTextView)?.string == "words" }, "the word that was typed")
     }
 
-    /// ⌘F from Settings, with History closed: the search has the keyboard, not
-    /// the list. Opened without a request, the list has it.
+    /// ⌘F with the window closed: the search has the keyboard, not the list.
+    /// Opened without a request, the list has it.
     func testSearchAskedBeforeTheWindowOpensWins() async throws {
         _ = try dictate(["First words."])
         let state = harness.makeState()
@@ -284,14 +287,14 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertNil(state.historyRequest)
     }
 
-    /// Space plays the chosen dictation, and no letter search in the table
+    /// Space plays the chosen recording, and no letter search in the table
     /// takes it first.
     func testSpaceReachesThePlayerBeforeTheTable() async throws {
         let id = try recording("We ship on Friday.", sound: 4)
         let state = harness.makeState()
         state.coverHistoryText = false
         state.isHistoryInFront = { true }
-        let window = try await open(state)
+        let window = try await open(state, at: id)
         XCTAssertTrue(window.firstResponder is NSTableView)
         try press(" ", kVK_Space, in: window)
         try await Task.sleep(for: .milliseconds(700))
@@ -307,7 +310,7 @@ final class HistoryCommandTests: XCTestCase {
         let state = harness.makeState()
         state.coverHistoryText = false
         state.isHistoryInFront = { true }
-        _ = try await open(state)
+        _ = try await open(state, at: id)
         harness.momentFlagMonitor.onPress?()
         try await waitUntil({ state.momentFlags(for: id).count == 1 }, "a flag")
     }

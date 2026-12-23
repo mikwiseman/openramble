@@ -40,53 +40,6 @@ enum ShortcutRecording {
     }
 }
 
-/// One shortcut of the list: what it does and its keys. While it waits for new
-/// ones, the row says how to answer and offers the keys it came with. What is
-/// wrong with the keys just pressed is said in the same place.
-struct ShortcutRow: View {
-    let title: String
-    var detail: String?
-    let symbol: String
-    @Binding var shortcut: KeyCombination?
-    let standard: KeyCombination?
-    /// Shortcuts already spoken for elsewhere, with the name to blame.
-    let reserved: [KeyCombination: String]
-    /// Some row is waiting for keys: the app's own shortcuts rest meanwhile.
-    @Binding var isListening: Bool
-
-    @State private var problem: String?
-    @State private var isRecording = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            BlockRow(
-                title: title,
-                detail: problem ?? (isRecording ? ShortcutRecorder.howToAnswer : detail),
-                symbol: symbol
-            ) {
-                ShortcutRecorder(
-                    name: title,
-                    shortcut: $shortcut,
-                    reserved: reserved,
-                    problem: $problem,
-                    isRecording: $isRecording,
-                    isListening: $isListening
-                )
-            }
-            if isRecording, shortcut != standard {
-                Button(L10n.tr("Reset to default")) {
-                    problem = ShortcutRecording.assign(standard, to: $shortcut, reserved: reserved)
-                    isRecording = problem != nil
-                }
-                .buttonStyle(SoftButtonStyle())
-                .padding(.leading, BlockDivider.words)
-                .padding(.trailing, 16)
-                .padding(.bottom, 10)
-            }
-        }
-    }
-}
-
 extension ShortcutRecording {
     /// Takes the keys unless another row has them, and says whose they are.
     static func assign(

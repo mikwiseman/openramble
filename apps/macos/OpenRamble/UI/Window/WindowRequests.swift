@@ -19,19 +19,6 @@ extension WindowRequest {
     static func setup(microphoneGranted: Bool, accessibilityGranted: Bool) -> WindowRequest {
         microphoneGranted && accessibilityGranted ? .setting(.speechModel) : .setting(.permissions)
     }
-
-    /// Where the pages of the old Settings window are now.
-    init(_ pane: SettingsView.Pane) {
-        switch pane {
-        case .general: self = .settings(.dictation)
-        case .voiceLock: self = .setting(.voice)
-        case .dictionary: self = .page(.dictionary)
-        case .shortcuts: self = .settings(.shortcuts)
-        case .integrations: self = .setting(.aiApps)
-        case .privacy: self = .settings(.privacy)
-        case .about: self = .setting(.version)
-        }
-    }
 }
 
 extension WindowModel {
@@ -60,7 +47,7 @@ extension AppState {
             Self.asks($isSystemAudioIntroPresented) { $0 ? .recordButton : nil },
             Self.asks($isVoiceUpgradeOfferPresented) { $0 ? .page(.home) : nil },
             Self.asks($onboardingLaunchRequest) { $0 == nil ? nil : .page(.welcome) },
-            Self.asks($requestedSettingsPane) { $0.map { WindowRequest($0) } },
+            Self.asks($requestedPlace) { $0 },
         ]
         return Publishers.MergeMany(asked).eraseToAnyPublisher()
     }

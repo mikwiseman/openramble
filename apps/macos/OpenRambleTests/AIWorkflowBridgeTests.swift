@@ -1,5 +1,3 @@
-import AppKit
-import SwiftUI
 import XCTest
 
 @MainActor
@@ -44,47 +42,5 @@ final class AIWorkflowBridgeTests: XCTestCase {
         let marker = tempHome.appendingPathComponent("Recordings/.last-completed")
         XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path))
         XCTAssertTrue(store.list().isEmpty)
-    }
-
-    func testAIWorkflowSettingsViewRendersCleanly() throws {
-        let activeSnapshot = AIWorkflowBridge.BridgeSnapshot(
-            detectedApps: [.antigravity, .claude, .codex],
-            connectedApps: [.antigravity, .claude, .codex],
-            isCLILinked: true,
-            autoPublishEnabled: true,
-            isPluginBundled: true
-        )
-        let view = AIWorkflowSettings(snapshot: activeSnapshot, refreshOnAppear: false).frame(width: 680)
-        let size = NSHostingView(rootView: view).fittingSize
-        XCTAssertEqual(size.width, 680, accuracy: 1)
-
-        // Once it is off, nothing about it is left in Settings.
-        var off = activeSnapshot
-        off.autoPublishEnabled = false
-        let quiet = AIWorkflowSettings(snapshot: off, refreshOnAppear: false).frame(width: 680)
-        XCTAssertLessThan(NSHostingView(rootView: quiet).fittingSize.height, size.height - 30)
-
-        let onboardingRow = AIQuickConnectRow(snapshot: activeSnapshot, refreshOnAppear: false).frame(width: 520)
-        let rowSize = NSHostingView(rootView: onboardingRow).fittingSize
-        XCTAssertGreaterThan(rowSize.height, 24)
-
-        if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_AI_SHOTS"] {
-            let dir = URL(fileURLWithPath: outDir, isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            try renderSnapshot(view.padding(24).background(Color(nsColor: .windowBackgroundColor)), width: 728, height: size.height + 48, to: dir.appending(path: "ai-workflow-settings.png"))
-            try renderSnapshot(onboardingRow.padding(20).background(Color(nsColor: .windowBackgroundColor)), width: 560, height: rowSize.height + 40, to: dir.appending(path: "ai-quick-connect.png"))
-        }
-    }
-
-    private func renderSnapshot<V: View>(_ view: V, width: CGFloat, height: CGFloat, to url: URL) throws {
-        let host = NSHostingView(rootView: view)
-        host.frame = NSRect(origin: .zero, size: NSSize(width: width, height: height))
-        host.layoutSubtreeIfNeeded()
-        if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-            host.cacheDisplay(in: host.bounds, to: rep)
-            if let png = rep.representation(using: .png, properties: [:]) {
-                try png.write(to: url)
-            }
-        }
     }
 }

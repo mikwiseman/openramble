@@ -623,21 +623,21 @@ final class AppStateTests: XCTestCase {
         try installModelMarker()
         let state = makeState()
         await state.refreshModelState()
-        XCTAssertEqual(state.successfulDictationCount, 0)
+        XCTAssertNil(state.lastDictation)
 
         monitor.onPress?()
         for _ in 0..<40 where state.dictationState != .listening {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
-        XCTAssertEqual(state.successfulDictationCount, 0)
+        XCTAssertNil(state.lastDictation)
         monitor.onRelease?()
         for _ in 0..<60 where state.dictationState != .idle {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
 
-        XCTAssertEqual(state.successfulDictationCount, 1)
+        XCTAssertNotNil(state.lastDictation)
     }
 
     func testScenario020() async throws {
@@ -660,7 +660,7 @@ final class AppStateTests: XCTestCase {
             state.lastNotice?.message,
             "Dictation cancelled."
         )
-        XCTAssertEqual(state.successfulDictationCount, 0)
+        XCTAssertNil(state.lastDictation)
     }
 
     func testScenario021() async throws {
@@ -1535,16 +1535,18 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(last.insertedText.contains(spokenTerm))
 
         // The person corrected the term - the dictionary learned exactly this pair.
-        let learned = state.learnCorrections(
-            editedText: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
+        let learned = state.learn(
+            original: last.insertedText,
+            edited: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
         )
 
         XCTAssertEqual(learned, 1)
         XCTAssertTrue(state.replacements.contains { $0.spoken == spokenTerm && $0.written == "ZetaPrime" })
 
         // Repeating the same edit does not produce duplicates.
-        XCTAssertEqual(state.learnCorrections(
-            editedText: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
+        XCTAssertEqual(state.learn(
+            original: last.insertedText,
+            edited: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
         ), 0)
     }
 
