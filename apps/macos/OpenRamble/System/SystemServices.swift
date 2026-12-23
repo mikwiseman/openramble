@@ -124,6 +124,7 @@ extension FocusReading where Element == FocusedElement {
         guard case .place(let field, let window) = self else { return }
         if let window = window?.element {
             AXUIElementSetMessagingTimeout(window, 0.2)
+            AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             AXUIElementPerformAction(window, kAXRaiseAction as CFString)
             AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         }
@@ -164,8 +165,9 @@ extension TargetApplication {
                 let original = await first.value
                 await Task.detached(priority: .userInitiated) {
                     giveBack(original)
-                    // An application answers for the change a moment later.
-                    for _ in 0..<30 where !original.stillHolds(read()) {
+                    // An application answers for the change a moment later, and
+                    // a window needs a while to come out of the Dock.
+                    for _ in 0..<60 where !original.stillHolds(read()) {
                         try? await Task.sleep(for: .milliseconds(10))
                     }
                 }.value

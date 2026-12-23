@@ -711,14 +711,14 @@ public struct TextInserter: TextInserting {
     static let readPollInterval = Duration.milliseconds(5)
     /// How long our main thread may take, after the limit, to serve a read
     /// that waits for it. The limit, this turn, the quiet moment and the
-    /// restore stay inside both five-second budgets: the clipboard snapshot's,
-    /// and the caller's insertion deadline, which also spends up to 0.6 s
-    /// before ⌘V activating the target and waiting for the modifiers.
+    /// restore stay inside both budgets: the clipboard snapshot's five seconds,
+    /// and the caller's insertion deadline, which also spends up to 1.6 s
+    /// before ⌘V bringing the target forward and waiting for the modifiers.
     static let mainThreadTurnLimit = Duration.seconds(1)
     /// How long a caller may wait for an insertion: the read limit and the
-    /// main thread's turn after it, plus room to activate the target and
+    /// main thread's turn after it, plus room to bring the target forward and
     /// release the modifiers before ⌘V.
-    public static let insertionDeadline = readLimit + .seconds(2)
+    public static let insertionDeadline = readLimit + .seconds(3)
 
     private let system: any InputSystem
     private let pasteboard: any DictationPasteboard
