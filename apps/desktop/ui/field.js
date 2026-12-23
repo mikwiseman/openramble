@@ -7,9 +7,9 @@ export const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
+const probe = document.createElement("canvas").getContext("2d");
 /** Any colour of the page as [red, green, blue]. */
 function rgb(colour) {
-  const probe = document.createElement("canvas").getContext("2d");
   probe.fillStyle = colour;
   const hex = probe.fillStyle;
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));

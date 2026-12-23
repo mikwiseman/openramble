@@ -218,6 +218,7 @@
   "stats.picture": "Vuotesi kuvana",
   "stats.reclaimed": "Säästetty aika",
   "stats.save": "Tallenna kuva",
+  "stats.saved": "Kuva on Lataukset-kansiossa.",
   "stats.streak": "Päivää peräkkäin",
   "stats.title": "Lukusi",
   "stats.typing": "Säästetty aika verrattuna näppäilyyn, {n} sanaa minuutissa.",

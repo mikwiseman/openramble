@@ -218,6 +218,7 @@
   "stats.picture": "Az éve egy képen",
   "stats.reclaimed": "Megtakarított idő",
   "stats.save": "Kép mentése",
+  "stats.saved": "A kép a Letöltések mappában van.",
   "stats.streak": "Egymást követő napok",
   "stats.title": "A számai",
   "stats.typing": "A megtakarított idő percenként {n} szó begépeléséhez képest.",

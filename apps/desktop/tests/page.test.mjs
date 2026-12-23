@@ -615,6 +615,8 @@ test("a year is a picture that can be saved, and Escape goes back to the numbers
     return [picture.getUint32(16), picture.getUint32(20)];
   });
   assert.deepEqual([width, height], [2160, 2700]);
+  await page.getByText("The picture is in Downloads.").waitFor();
+  assert.equal(await focused(), "save", "the keyboard is not lost while it is saved");
   await page.keyboard.press("Escape");
   assert.equal(await focused(), "year");
   await page.keyboard.press("Escape");
