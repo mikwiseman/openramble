@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Стъпка %@ от %@ · %@";
 "Still transcribing" = "Транскрибирането продължава";
 "Stop" = "Стоп";
-"Stop playback" = "Спри възпроизвеждането";
 "Stop recording" = "Спри записа";
 "Stop recording and quit?" = "Да се спре ли записът и да се излезе?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Записът спря, защото файлът вече не може да се записва. Всичко до този момент е запазено.";

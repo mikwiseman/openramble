@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Шаг %@ из %@ · %@";
 "Still transcribing" = "Расшифровка ещё идёт";
 "Stop" = "Стоп";
-"Stop playback" = "Остановить воспроизведение";
 "Stop recording" = "Остановить запись";
 "Stop recording and quit?" = "Остановить запись и выйти?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Запись остановлена: не удалось продолжить сохранение. Всё, что удалось записать, сохранено.";

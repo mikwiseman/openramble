@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Korak %@ od %@ · %@";
 "Still transcribing" = "Prepisovanje še poteka";
 "Stop" = "Ustavi";
-"Stop playback" = "Ustavi predvajanje";
 "Stop recording" = "Ustavi snemanje";
 "Stop recording and quit?" = "Želite ustaviti snemanje in končati?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Ustavljeno, ker posnetka ni bilo več mogoče zapisovati. Vse do takrat je ohranjeno.";

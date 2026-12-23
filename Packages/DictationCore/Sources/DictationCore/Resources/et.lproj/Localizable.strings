@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Samm %@ / %@ · %@";
 "Still transcribing" = "Tekstistamine veel käib";
 "Stop" = "Lõpeta";
-"Stop playback" = "Lõpeta esitus";
 "Stop recording" = "Lõpeta salvestamine";
 "Stop recording and quit?" = "Kas lõpetada salvestamine ja sulgeda rakendus?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Peatus, sest salvestist ei saanud enam kirjutada. Kõik kuni selle hetkeni säilitati.";

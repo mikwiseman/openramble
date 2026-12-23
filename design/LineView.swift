@@ -17,6 +17,7 @@ struct LineView: View {
     let wind: [UInt8]
     var height = ReedLine.height
     var gap = ReedLine.gap
+    var thickness = ReedLine.thickness
     /// Grows from its first reed to its last, once.
     var grows = false
     /// Its sound goes on now, so the place that is heard moves.
@@ -31,13 +32,19 @@ struct LineView: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     /// The last reed bends beyond its own place: so much room it needs there.
-    private var reach: Double { height * 0.7 }
+    static func reach(_ height: Double) -> Double { height * 0.7 }
+    private var reach: Double { Self.reach(height) }
     /// How long the line is where it has the room.
     var width: Double { Double(wind.count) * gap + reach }
 
+    /// How long its reeds are in a row of `room`, first to last.
+    func length(in room: Double) -> Double {
+        Double(min(wind.count, max(ReedLine.short, Int((room - reach) / gap)))) * gap
+    }
+
     /// With fewer reeds than this it is no line.
     static func least(gap: Double = ReedLine.gap, height: Double = ReedLine.height) -> Double {
-        Double(ReedLine.short) * gap + height * 0.7
+        Double(ReedLine.short) * gap + reach(height)
     }
 
     var body: some View {
@@ -47,7 +54,7 @@ struct LineView: View {
             guard width >= Self.least(gap: gap, height: height) else { return nil }
             if !grows || still { growth.finish() }
             return Moment(
-                line: planted.line(wind, room: width - reach, height: height, gap: gap),
+                line: planted.line(wind, room: width - reach, height: height, gap: gap, thickness: thickness),
                 played: played(), grown: growth.amount(at: time, seconds: Self.growing), isStill: still
             )
         }
@@ -70,15 +77,17 @@ struct LineView: View {
     /// The line between two pictures.
     @MainActor
     private final class Planted {
-        private struct Ground: Equatable { let wind: [UInt8], reeds: Int, height, gap: Double }
+        private struct Ground: Equatable { let wind: [UInt8], reeds: Int, height, gap, thickness: Double }
         private var ground: Ground?
         private var line = ReedLine(wind: [])
 
-        func line(_ wind: [UInt8], room: Double, height: Double, gap: Double) -> ReedLine {
-            let here = Ground(wind: wind, reeds: min(wind.count, Int(room / gap)), height: height, gap: gap)
+        func line(_ wind: [UInt8], room: Double, height: Double, gap: Double, thickness: Double) -> ReedLine {
+            let here = Ground(
+                wind: wind, reeds: min(wind.count, Int(room / gap)), height: height, gap: gap, thickness: thickness
+            )
             if here != ground {
                 ground = here
-                line = ReedLine(wind: wind, room: room, height: height, gap: gap)
+                line = ReedLine(wind: wind, room: room, height: height, gap: gap, thickness: thickness)
             }
             return line
         }

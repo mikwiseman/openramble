@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Trin %@ af %@ · %@";
 "Still transcribing" = "Transskriberer stadig";
 "Stop" = "Stop";
-"Stop playback" = "Stop afspilning";
 "Stop recording" = "Stop optagelse";
 "Stop recording and quit?" = "Vil du stoppe optagelsen og slutte?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Stoppet, fordi der ikke længere kunne skrives til optagelsen. Alt indtil da blev gemt.";

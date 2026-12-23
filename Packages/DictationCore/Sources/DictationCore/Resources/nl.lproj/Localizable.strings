@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Stap %@ van %@ · %@";
 "Still transcribing" = "Nog bezig met transcriberen";
 "Stop" = "Stop";
-"Stop playback" = "Stop afspelen";
 "Stop recording" = "Stop opname";
 "Stop recording and quit?" = "Opname stoppen en afsluiten?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Gestopt omdat er niet meer naar de opname kon worden geschreven. Alles tot dat moment is bewaard.";

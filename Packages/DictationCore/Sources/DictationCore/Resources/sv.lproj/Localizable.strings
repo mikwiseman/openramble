@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Steg %@ av %@ · %@";
 "Still transcribing" = "Transkriberar fortfarande";
 "Stop" = "Stoppa";
-"Stop playback" = "Stoppa uppspelningen";
 "Stop recording" = "Stoppa inspelning";
 "Stop recording and quit?" = "Stoppa inspelningen och avsluta?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Stoppades eftersom inspelningen inte längre kunde skrivas till disken. Allt fram till dess har sparats.";

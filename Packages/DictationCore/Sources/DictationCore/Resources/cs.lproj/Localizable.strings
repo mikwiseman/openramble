@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Krok %@ z %@ · %@";
 "Still transcribing" = "Přepis ještě probíhá";
 "Stop" = "Zastavit";
-"Stop playback" = "Zastavit přehrávání";
 "Stop recording" = "Zastavit nahrávání";
 "Stop recording and quit?" = "Zastavit nahrávání a ukončit aplikaci?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Zastaveno, protože do nahrávky už nešlo zapisovat. Vše do té chvíle zůstalo uložené.";

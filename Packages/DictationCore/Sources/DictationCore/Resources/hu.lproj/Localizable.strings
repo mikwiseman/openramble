@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "%@/%@. lépés · %@";
 "Still transcribing" = "Az átírás még tart";
 "Stop" = "Leállítás";
-"Stop playback" = "Lejátszás leállítása";
 "Stop recording" = "Felvétel leállítása";
 "Stop recording and quit?" = "Leállítja a felvételt, és kilép?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Leállt, mert a felvételt nem lehetett tovább írni. Az addig rögzített rész megmaradt.";

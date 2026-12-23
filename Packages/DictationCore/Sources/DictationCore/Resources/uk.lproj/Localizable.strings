@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Крок %@ з %@ · %@";
 "Still transcribing" = "Розшифровка ще триває";
 "Stop" = "Зупинити";
-"Stop playback" = "Зупинити відтворення";
 "Stop recording" = "Зупинити запис";
 "Stop recording and quit?" = "Зупинити запис і вийти?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Зупинено, бо запис більше не вдавалося зберігати на диск. Усе, що записано до цього моменту, збережено.";

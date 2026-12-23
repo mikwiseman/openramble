@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Solis %@ no %@ · %@";
 "Still transcribing" = "Joprojām atšifrē";
 "Stop" = "Apturēt";
-"Stop playback" = "Apturēt atskaņošanu";
 "Stop recording" = "Apturēt ierakstu";
 "Stop recording and quit?" = "Vai apturēt ierakstu un iziet?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Apturēts, jo ierakstu vairs nevarēja rakstīt diskā. Viss līdz tam brīdim ir saglabāts.";

@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Pass %@ minn %@ · %@";
 "Still transcribing" = "Għadu qed jittraskrivi";
 "Stop" = "Waqqaf";
-"Stop playback" = "Waqqaf id-daqq";
 "Stop recording" = "Waqqaf ir-reġistrazzjoni";
 "Stop recording and quit?" = "Twaqqaf ir-reġistrazzjoni u toħroġ?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Waqfet għax ir-reġistrazzjoni ma setgħetx tibqa' tinkiteb. Dak kollu sa dak il-mument inżamm.";

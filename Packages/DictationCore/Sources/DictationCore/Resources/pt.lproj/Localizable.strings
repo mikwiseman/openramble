@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Etapa %@ de %@ · %@";
 "Still transcribing" = "Ainda transcrevendo";
 "Stop" = "Parar";
-"Stop playback" = "Parar reprodução";
 "Stop recording" = "Parar gravação";
 "Stop recording and quit?" = "Parar a gravação e encerrar?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Parou porque não foi mais possível salvar a gravação. Tudo até aquele momento foi mantido.";

@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "%@ žingsnis iš %@ · %@";
 "Still transcribing" = "Vis dar transkribuojama";
 "Stop" = "Stabdyti";
-"Stop playback" = "Stabdyti perklausą";
 "Stop recording" = "Stabdyti įrašymą";
 "Stop recording and quit?" = "Stabdyti įrašymą ir išeiti?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Sustabdyta, nes įrašo nebepavyko rašyti į diską. Viskas iki tos akimirkos išsaugota.";

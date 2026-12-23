@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "שלב %@ מתוך %@ · %@";
 "Still transcribing" = "התמלול עדיין נמשך";
 "Stop" = "עצירה";
-"Stop playback" = "עצירת הניגון";
 "Stop recording" = "עצירת ההקלטה";
 "Stop recording and quit?" = "לעצור את ההקלטה ולצאת?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "נעצרה כי לא ניתן היה להמשיך לכתוב את ההקלטה. כל מה שהוקלט עד אותו רגע נשמר.";

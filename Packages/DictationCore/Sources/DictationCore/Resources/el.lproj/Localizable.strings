@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Βήμα %@ από %@ · %@";
 "Still transcribing" = "Η απομαγνητοφώνηση συνεχίζεται";
 "Stop" = "Διακοπή";
-"Stop playback" = "Διακοπή αναπαραγωγής";
 "Stop recording" = "Διακοπή εγγραφής";
 "Stop recording and quit?" = "Διακοπή εγγραφής και έξοδος;";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Σταμάτησε επειδή δεν ήταν πλέον δυνατή η αποθήκευση της εγγραφής. Ό,τι καταγράφηκε ως εκείνη τη στιγμή διατηρήθηκε.";

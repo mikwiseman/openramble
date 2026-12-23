@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Korak %@ od %@ · %@";
 "Still transcribing" = "Transkripcija još traje";
 "Stop" = "Zaustavi";
-"Stop playback" = "Zaustavi reprodukciju";
 "Stop recording" = "Zaustavi snimanje";
 "Stop recording and quit?" = "Zaustaviti snimanje i zatvoriti aplikaciju?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Zaustavljeno jer se snimka više nije mogla zapisivati. Sve do tog trenutka je sačuvano.";
