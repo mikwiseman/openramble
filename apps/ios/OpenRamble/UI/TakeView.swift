@@ -456,10 +456,7 @@ struct TakeView: View {
                         .frame(maxWidth: 680)
                         .frame(maxWidth: .infinity)
                 } else {
-                    VStack(spacing: 0) {
-                        if take.hasFlags {
-                            momentFlags(of: take)
-                        }
+                    Group {
                         if let shaped = take.shapedText, !shaped.isEmpty {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 14) {
@@ -504,6 +501,9 @@ struct TakeView: View {
                             .frame(maxWidth: 680)
                             .frame(maxWidth: .infinity)
                         }
+                    }
+                    .safeAreaBar(edge: .top, spacing: 0) {
+                        if take.hasFlags { momentFlags(of: take) }
                     }
                 }
             case .writing:
@@ -649,7 +649,7 @@ struct TakeView: View {
                 }
             }
         }
-        .padding(.horizontal, Self.margin)
+        .contentMargins(.horizontal, Self.margin, for: .scrollContent)
         .padding(.top, 10)
         .frame(maxWidth: 680)
     }
