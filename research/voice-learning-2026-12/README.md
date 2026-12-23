@@ -297,6 +297,11 @@ The rule for them is the same, and a mixture may take from both rounds.
 | mix-3 | *passes-10* and *low-8-slow* in one training, 10 passes |
 | mix-4 | *mix-1*, hidden |
 
+**The final way: *passes-10***, written at 01:10 on 24 December, before anything of tonight was read for the six. For the five: *mix-1* 12.5% fewer wrong words, *mix-4* 11.6%, *head+* 10.0%, *mix-2* 7.9%,
+*mix-3* 7.8%. *mix-1* and *mix-4* fail with Voice Lock (4.8 and 6.2 of the owner's 400 clips more are empty, 4 are allowed). Of those that keep every condition *passes-10*, *low-8-slow* and *head+* lie
+within 0.1 points, and *passes-10* is the cheapest by far: 65,536 numbers and one matrix of the file, as today, where low rank changes nearly the whole file of 670 MB. *mix-1*, one training, is read for the six
+beside it. It decides nothing.
+
 **What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
 
 | | English: another, left out, too many | Russian |
