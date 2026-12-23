@@ -263,6 +263,8 @@ public struct DictationHistoryStore: Sendable {
     /// others: they can be recognized again.
     private func loadToChange() throws -> [HistoryEntry] {
         guard fileManager.fileExists(atPath: indexURL.path) else { return [] }
+        // Before the list that is remembered: that one would hide it.
+        guard fileManager.isReadableFile(atPath: indexURL.path) else { throw CocoaError(.fileReadNoPermission) }
         // Asked before the file is read: one that changes meanwhile is another.
         let file = LastSeen.File(indexURL)
         if let known = lastSeen.list(in: file) { return known }
