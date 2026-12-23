@@ -93,7 +93,9 @@ static void            unlock(void) { pthread_mutex_unlock(&g_mu); }
 #define PUSH_BYTES 32
 #define CHUNK_BYTES ((VkDeviceSize) 256 << 20)  // one buffer of weights
 #define STAGING_BYTES ((VkDeviceSize) 32 << 20)
-#define LAYERS_A_SUBMIT 4    // Windows takes a card back from work that lasts two seconds
+#define LAYERS_A_SUBMIT 4    // Windows takes a card back from work that lasts two seconds, so
+#define LONG_CLIP       128  // frames (10 s) from which every layer is a submit of its own
+#define MAX_SUBMITS     96   // of one clip
 
 enum { GEMM_Q80, GEMM_Q4K, GEMM_F32, GEMM_KINDS };
 enum { THEN_WRITE, THEN_SILU, THEN_ADD, THEN_ADD_HALF, THEN_RELU, THEN_RELU_FLAT, THEN_COUNT };
@@ -429,8 +431,8 @@ typedef struct {
     VkCommandPool    pool;
     VkDescriptorPool sets;
     uint32_t         max_sets;
-    VkCommandBuffer  cmd[ORE_MAX_THREADS];  // one a submit
-    VkFence          fence[ORE_MAX_THREADS];
+    VkCommandBuffer  cmd[MAX_SUBMITS];  // one a submit
+    VkFence          fence[MAX_SUBMITS];
     int              n, open, failed;
     VkBuffer         spare;  // stands in for bindings a shader doesn't use
 } recorder;
@@ -438,7 +440,7 @@ typedef struct {
 static void rec_free(recorder * r) {
     card * c = &g_card;
     if (c->stuck) memset(r, 0, sizeof *r);
-    for (int i = 0; i < ORE_MAX_THREADS; ++i)
+    for (int i = 0; i < MAX_SUBMITS; ++i)
         if (r->fence[i]) c->DestroyFence(c->device, r->fence[i], NULL);
     if (r->sets) c->DestroyDescriptorPool(c->device, r->sets, NULL);
     if (r->pool) c->DestroyCommandPool(c->device, r->pool, NULL);
@@ -459,7 +461,7 @@ static int rec_make(recorder * r, uint32_t dispatches, VkBuffer spare) {
         return 0;
     }
     const VkCommandBufferAllocateInfo ai = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, NULL, r->pool,
-                                             VK_COMMAND_BUFFER_LEVEL_PRIMARY, ORE_MAX_THREADS };
+                                             VK_COMMAND_BUFFER_LEVEL_PRIMARY, MAX_SUBMITS };
     if (c->AllocateCommandBuffers(c->device, &ai, r->cmd) != VK_SUCCESS) {
         rec_free(r);
         return 0;
@@ -480,7 +482,7 @@ static VkCommandBuffer rec_cmd(recorder * r) {
     if (!r->open) {
         const VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL,
                                               VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT, NULL };
-        if (r->n >= ORE_MAX_THREADS || g_card.BeginCommandBuffer(r->cmd[r->n], &bi) != VK_SUCCESS) {
+        if (r->n >= MAX_SUBMITS || g_card.BeginCommandBuffer(r->cmd[r->n], &bi) != VK_SUCCESS) {
             r->failed = 1;
             return VK_NULL_HANDLE;
         }
@@ -1175,7 +1177,7 @@ int ore_vk_encode(struct ore_session * s, const float * mel, int T_mel, int n_sa
             snprintf(name, sizeof name, "enc.block.%d.out", l);
             show(s, name, x, T, d);
         }
-        if (l % LAYERS_A_SUBMIT == LAYERS_A_SUBMIT - 1 && l + 1 < m->n_layers) {
+        if ((T >= LONG_CLIP || l % LAYERS_A_SUBMIT == LAYERS_A_SUBMIT - 1) && l + 1 < m->n_layers) {
             rec_submit(r);
             if (aborted(s)) {
                 rec_wait(r);

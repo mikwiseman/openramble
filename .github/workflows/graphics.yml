@@ -16,6 +16,7 @@ on:
       - "engine/src/ore_vulkan*"
       - "engine/shaders/**"
       - "engine/tools/graphics_words.py"
+      - "engine/tools/try_card.c"
       - ".github/workflows/graphics.yml"
 
 permissions:
@@ -92,6 +93,7 @@ jobs:
               echo "== $m $k"
               DYLD_FALLBACK_LIBRARY_PATH="$DRIVER" ORE_KERNELS=$k build/ore-cli time $m.gguf "$clip" 3 7 2 8 30 || true
             done
+            DYLD_FALLBACK_LIBRARY_PATH="$DRIVER" build/try-card $m.gguf "$clip" || true
           done 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
   windows:
@@ -106,3 +108,15 @@ jobs:
           cmake -S engine -B build -DORE_VULKAN=ON -DORE_VULKAN_INCLUDE="$PWD/headers/include"
           cmake --build build --config Release --parallel 4
           ctest --test-dir build -C Release --output-on-failure
+      # For a person with a card: unzip, put the app's model beside it, run.
+      - run: |
+          mkdir try && cp build/Release/try-card.exe try/
+          python3 engine/tools/graphics_words.py fetch clips 1
+          cp "$(head -1 clips/list.txt)" try/clip.wav
+          curl -L --fail --retry 3 -sS -o model.gguf "$MODEL/openramble-voice-v5-Q8_0.gguf"
+          printf 'try-card.exe model.gguf clip.wav\r\npause\r\n' > try/try.bat
+          try/try-card.exe model.gguf try/clip.wav || echo "this machine has no card, which is the answer expected here"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: try-card-windows
+          path: try
