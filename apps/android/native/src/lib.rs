@@ -15,7 +15,7 @@ use jni::sys::{
     jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
-use ramble_audio::pauses::{pieces_of, Envelope};
+use ramble_audio::pauses::{pieces_of, Envelope, FRAME};
 use ramble_audio::quiet;
 use ramble_core::segmenter::{
     post_cut_peak, tail_start_after_segments, SegmenterEvent, SpeechSegmenter,
@@ -1189,17 +1189,41 @@ fn hears_speech_after(engine: &EngineHandle, samples: &[f32], cut: usize) -> Opt
     Some(after.iter().any(|p| *p >= threshold))
 }
 
+/// How much louder than the room a 20 ms frame has to be to stand out: 6 dB.
+const OVER_THE_ROOM: f32 = 2.0;
+/// So many frames that stand out, 100 ms, are more than a tap on the phone.
+const LONGER_THAN_A_TAP: usize = 5;
+
+/// Whether something longer than a tap stands out from the room after `cut`.
+/// The room is the quietest tenth of all of `samples`.
+fn stands_out_after(samples: &[f32], cut: usize) -> bool {
+    let mut envelope = Envelope::default();
+    samples.iter().for_each(|sample| envelope.push(*sample));
+    let frames = envelope.finish();
+    let mut by_loudness = frames.clone();
+    by_loudness.sort_by(f32::total_cmp);
+    let Some(room) = by_loudness.get(frames.len() / 10) else {
+        return false;
+    };
+    let loud = frames.iter().skip(cut / FRAME);
+    loud.filter(|frame| **frame > room * OVER_THE_ROOM).count() >= LONGER_THAN_A_TAP
+}
+
 /// Whether nobody speaks in `samples` from `cut` on, by the Mac's rule
 /// (`verifiedQuietRemainder`): what is as loud as speech is speech, what is
 /// quieter than a whisper is a room, and in between the speech head has to say
-/// that it hears nobody.
-fn is_quiet_after(engine: Option<&EngineHandle>, samples: &[f32], cut: usize) -> bool {
+/// that it hears nobody. The head misses most last words that are said softly,
+/// so here nothing may stand out from the room either.
+fn is_quiet_after(
+    samples: &[f32],
+    cut: usize,
+    hears_speech: impl FnOnce() -> Option<bool>,
+) -> bool {
     let peak = post_cut_peak(samples, cut);
     if peak < DEFAULT_NEURAL_VAD_FLOOR {
         return true;
     }
-    peak < DEFAULT_SPEECH_PEAK
-        && engine.and_then(|engine| hears_speech_after(engine, samples, cut)) == Some(false)
+    peak < DEFAULT_SPEECH_PEAK && !stands_out_after(samples, cut) && hears_speech() == Some(false)
 }
 
 /// What comes before `cut` in `samples` is what the speech head knows a voice
@@ -1218,7 +1242,10 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeIsQu
         return JNI_FALSE;
     }
     let engine = unsafe { (handle as *const EngineHandle).as_ref() };
-    jboolean::from(is_quiet_after(engine, &heard, cut as usize))
+    let cut = cut as usize;
+    jboolean::from(is_quiet_after(&heard, cut, || {
+        hears_speech_after(engine?, &heard, cut)
+    }))
 }
 
 // ---- Pause-only SpeechSegmenter JNI bridge (shared with ramble-core) --------
@@ -1783,20 +1810,53 @@ mod tests {
         );
     }
 
+    /// Two seconds of speech and one second of a room with a fan, 0.4 s of it
+    /// before the cut, and in the rest a tone of `ms` at `level`.
+    fn ending(level: f32, ms: usize) -> (Vec<f32>, usize) {
+        let mut noise = 1u32;
+        let samples = (0..48_000usize).map(|at| {
+            noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let fan = (noise >> 16) as f32 / 65_536.0 * 0.006 - 0.003;
+            let tone = (at as f32 * 0.2).sin();
+            match at {
+                0..32_000 => fan + 0.3 * tone,
+                _ if (40_000..40_000 + ms * 16).contains(&at) => fan + level * tone,
+                _ => fan,
+            }
+        });
+        (samples.collect(), 38_400)
+    }
+
+    #[test]
+    fn what_stands_out_from_the_room_is_no_quiet_room() {
+        let is_quiet = |level: f32, ms: usize, head: Option<bool>| {
+            let (samples, cut) = ending(level, ms);
+            is_quiet_after(&samples, cut, || head)
+        };
+        assert!(is_quiet(0.0, 0, Some(false)), "a room with a fan");
+        assert!(is_quiet(0.012, 40, Some(false)), "a tap on the phone");
+        assert!(
+            !is_quiet(0.012, 250, Some(false)),
+            "a soft word that the speech head misses"
+        );
+        assert!(!is_quiet(0.0, 0, Some(true)), "the speech head hears one");
+        assert!(!is_quiet(0.0, 0, None), "nobody can say that it is a room");
+    }
+
     #[test]
     fn a_soft_last_word_is_no_quiet_room() {
-        let ending = |level: f32| [vec![0.3; 32_000], vec![level; 16_000]].concat();
-        assert!(is_quiet_after(None, &ending(0.001), 32_000));
-        assert!(!is_quiet_after(None, &ending(0.001), 31_000));
-        assert!(!is_quiet_after(None, &ending(0.05), 32_000));
+        let is_quiet = |level: f32, cut: usize| {
+            let samples = [vec![0.3; 32_000], vec![level; 16_000]].concat();
+            is_quiet_after(&samples, cut, || None)
+        };
+        assert!(is_quiet(0.001, 32_000));
+        assert!(!is_quiet(0.001, 31_000));
+        assert!(!is_quiet(0.05, 32_000));
         assert!(
-            !is_quiet_after(None, &ending(0.01), 32_000),
+            !is_quiet(0.01, 32_000),
             "nobody can say that it is not a whisper"
         );
-        assert!(
-            is_quiet_after(None, &ending(0.3), 48_000),
-            "nothing is left"
-        );
+        assert!(is_quiet(0.3, 48_000), "nothing is left");
     }
 
     #[test]

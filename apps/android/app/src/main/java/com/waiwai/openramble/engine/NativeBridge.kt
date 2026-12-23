@@ -414,7 +414,8 @@ open class SpeechEngine {
     /**
      * Whether nobody speaks in [samples] from [cut] on, by the rule of the Mac: what is quieter than a whisper is
      * the room, and where it could be a whisper the speech head of the model has to say that it is none. It knows
-     * a voice by what comes before [cut].
+     * a voice by what comes before [cut]. Stricter than the Mac: nothing may stand out from the room either, because
+     * the head misses most last words that are said softly.
      */
     open suspend fun isQuietAfter(samples: FloatArray, cut: Int): Boolean = withContext(Dispatchers.Default) {
         NativeBridge.ensureLoaded()
