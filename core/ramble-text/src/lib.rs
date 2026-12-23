@@ -31,6 +31,7 @@ pub mod starter;
 pub mod tone;
 pub mod typography;
 pub mod word_fix;
+mod word_set;
 pub mod written;
 pub mod yo;
 

@@ -24881,5 +24881,94 @@
 
     ],
     "text" : "Reybrand уже здесь"
+  },
+  {
+    "afterDictionary" : "please open the door and take the course with the class",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "fieldTerms" : [
+        "OpenAI",
+        "Klaus",
+        "CORS"
+      ],
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "OpenAI",
+        "written" : "OpenAI"
+      }
+    ],
+    "input" : "please open the door and take the course with the class",
+    "name" : "ordinary words: open is no OpenAI",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Please open the door and take the course with the class"
+  },
+  {
+    "afterDictionary" : "ask Mondi about the invoice, i don't mind",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "fieldTerms" : [
+        "Mondi"
+      ],
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Mondi",
+        "written" : "Mondi"
+      }
+    ],
+    "input" : "ask mondee about the invoice, i don't mind",
+    "name" : "ordinary words: a word English doesn't know becomes the name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ask Mondi about the invoice, I don't mind"
+  },
+  {
+    "afterDictionary" : "ask Klaus about OpenAI",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "fieldTerms" : [
+        "OpenAI",
+        "Klaus"
+      ],
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "open eye",
+        "written" : "OpenAI"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "class",
+        "written" : "Klaus"
+      }
+    ],
+    "input" : "ask class about open eye",
+    "name" : "ordinary words: a taught hearing still counts",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 22,
+        "kind" : "identifier",
+        "start" : 16,
+        "text" : "OpenAI"
+      }
+    ],
+    "text" : "Ask Klaus about OpenAI"
   }
 ]

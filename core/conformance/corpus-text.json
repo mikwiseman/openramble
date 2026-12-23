@@ -16710,5 +16710,74 @@
       ]
     },
     "input": "рейбранд уже здесь"
+  },
+  {
+    "name": "ordinary words: open is no OpenAI",
+    "dictionary": [
+      {
+        "spoken": "OpenAI",
+        "written": "OpenAI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "fieldTerms": [
+        "OpenAI",
+        "Klaus",
+        "CORS"
+      ],
+      "useBuiltInPack": true
+    },
+    "input": "please open the door and take the course with the class"
+  },
+  {
+    "name": "ordinary words: a word English doesn't know becomes the name",
+    "dictionary": [
+      {
+        "spoken": "Mondi",
+        "written": "Mondi",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "fieldTerms": [
+        "Mondi"
+      ],
+      "useBuiltInPack": true
+    },
+    "input": "ask mondee about the invoice, i don't mind"
+  },
+  {
+    "name": "ordinary words: a taught hearing still counts",
+    "dictionary": [
+      {
+        "spoken": "open eye",
+        "written": "OpenAI",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "class",
+        "written": "Klaus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "fieldTerms": [
+        "OpenAI",
+        "Klaus"
+      ],
+      "useBuiltInPack": true
+    },
+    "input": "ask class about open eye"
   }
 ]

@@ -709,6 +709,10 @@ enum ContextTermResolver {
             if part.count < minimumPart && !digitTail { return nil }
         }
 
+        // A word that English knows is what was said: "open" is no OpenAI, "course"
+        // no CORS. Who means the name teaches Ramble how it is heard.
+        if size == 1, EnglishWords.common.contains(rawLower) { return nil }
+
         let pk = EnglishPhonetic.key(of: raw)
         guard pk.count >= 3 else { return nil }
 
