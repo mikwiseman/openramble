@@ -80,6 +80,7 @@ import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
 import com.waiwai.openramble.model.ShapeRecipe
+import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.model.ShownWord
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TapWordFixer
@@ -96,6 +97,7 @@ import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.Menu
+import com.waiwai.openramble.ui.components.OnShortcut
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PageBar
 import com.waiwai.openramble.ui.components.ReadText
@@ -232,6 +234,31 @@ fun TakeScreen(
     }
 
     fun activeCopyOrShareText(): String = if (editing) draftText else shapedText
+
+    fun copyWords() {
+        if (selectedRecipe == ShapeRecipe.ORIGINAL) dictation.copyTake(take) else dictation.copyText(shapedText)
+        copied = true
+        scope.launch {
+            delay(Bauspiel.Motion.Ms.copiedHold.toLong())
+            copied = false
+        }
+    }
+
+    fun playOrPause() {
+        val file = audioFile ?: return
+        listening = true
+        player.toggle(file)
+    }
+
+    // The keys press the buttons of the bar at the bottom. While the words are edited there is none.
+    OnShortcut { asked ->
+        when {
+            editing -> false
+            asked == Shortcut.COPY && take.hasWords -> { copyWords(); true }
+            asked == Shortcut.PLAY && audioFile != null && selectedWordIndex == null -> { playOrPause(); true }
+            else -> false
+        }
+    }
 
     fun shareText() {
         val out = activeCopyOrShareText()
@@ -570,10 +597,7 @@ fun TakeScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(CircleShape)
-                                    .clickable(role = Role.Button) {
-                                        listening = true
-                                        player.toggle(audioFile)
-                                    },
+                                    .clickable(role = Role.Button, onClick = ::playOrPause),
                             ) {
                                 Icon(
                                     painter = painterResource(
@@ -598,18 +622,7 @@ fun TakeScreen(
                                     .height(48.dp)
                                     .clip(CircleShape)
                                     .background(palette.ink)
-                                    .clickable(role = Role.Button) {
-                                        if (selectedRecipe == ShapeRecipe.ORIGINAL) {
-                                            dictation.copyTake(take)
-                                        } else {
-                                            dictation.copyText(shapedText)
-                                        }
-                                        copied = true
-                                        scope.launch {
-                                            delay(Bauspiel.Motion.Ms.copiedHold.toLong())
-                                            copied = false
-                                        }
-                                    }
+                                    .clickable(role = Role.Button, onClick = ::copyWords)
                                     .padding(horizontal = 16.dp),
                             ) {
                                 // In large text the word needs the room of its picture.
