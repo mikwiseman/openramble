@@ -10,8 +10,10 @@ struct RecordingsWindow: View {
 
     @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
-    @StateObject private var player = RecordingPlayer()
-    @StateObject private var dictationPlayer = HistoryAudioPlayer()
+    /// Watched by the pages that show it and not here: a voice that plays must
+    /// not go through the whole list.
+    @State private var player = RecordingPlayer()
+    @State private var dictationPlayer = HistoryAudioPlayer()
     @State private var selection = Set<UUID>()
     @State private var scope = LibraryScope.all
     /// While the person is still typing there is nothing to look for yet.
@@ -32,28 +34,18 @@ struct RecordingsWindow: View {
     /// What the search found; `nil` while there is none.
     private var found: RecallResults? { search.results }
 
-    private var days: [LibraryDay] {
-        LibraryIndex.days(
-            dictations: state.history,
-            recordings: state.recordings,
-            scope: scope,
-            found: found.map { Set($0.exact.map(\.id)) }
-        )
+    /// The list, worked out when something it is made of changes and not every
+    /// time the window is drawn.
+    @State private var lists = LibraryLists()
+
+    private var listed: LibraryLists.Made {
+        lists.of(.init(
+            dictations: state.history, recordings: state.recordings, scope: scope,
+            exact: found.map { $0.exact.map(\.id) }, related: found?.related.map(\.id) ?? []
+        ))
     }
 
-    /// What comes close to the search, the closest first.
-    private var similar: [LibraryItem] {
-        guard let found, !found.related.isEmpty else { return [] }
-        let items = Dictionary(
-            uniqueKeysWithValues: LibraryIndex.days(
-                dictations: state.history, recordings: state.recordings, scope: scope,
-                found: Set(found.related.map(\.id))
-            ).flatMap(\.items).map { ($0.id, $0) }
-        )
-        return found.related.compactMap { items[$0.id] }
-    }
-
-    private var listedIDs: [UUID] { (days.flatMap(\.items) + similar).map(\.id) }
+    private var listedIDs: [UUID] { listed.ids }
 
     private var passages: [UUID: RecallPassage] {
         guard let found else { return [:] }
@@ -61,12 +53,13 @@ struct RecordingsWindow: View {
     }
 
     var body: some View {
+        let listed = listed
         NavigationSplitView(columnVisibility: $columns) {
             RecordingsList(
                 state: state,
                 selection: $selection,
-                days: days,
-                similar: similar,
+                days: listed.days,
+                similar: listed.similar,
                 passages: passages,
                 isTextCovered: isHistoryCovered,
                 onRename: { id, title in state.renameRecording(id, title: title) },
@@ -106,12 +99,14 @@ struct RecordingsWindow: View {
                     LibraryScopePicker(selection: $scope)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if !state.pendingRecoveryDrafts.isEmpty {
-                        CrashRecoveryDraftBanner(state: state)
-                    }
+                    Apart {
+                        if !state.pendingRecoveryDrafts.isEmpty {
+                            CrashRecoveryDraftBanner(state: state)
+                        }
 
-                    if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
-                        UnfinishedDictationsNote(state: state)
+                        if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
+                            UnfinishedDictationsNote(state: state)
+                        }
                     }
                 }
                 // The column is also measured at no width at all. Folded to one
@@ -131,11 +126,13 @@ struct RecordingsWindow: View {
             .followingInterfaceLanguage()
         } detail: {
             VStack(spacing: 0) {
-                if let waiting = state.waitingWords {
-                    WaitingTakePin(state: state, waiting: waiting)
-                        .padding([.horizontal, .top], (4 * Bauspiel.grid))
+                Apart {
+                    if let waiting = state.waitingWords {
+                        WaitingTakePin(state: state, waiting: waiting)
+                            .padding([.horizontal, .top], (4 * Bauspiel.grid))
+                    }
                 }
-                detail
+                Apart { detail }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             // The active transport keeps its own space while browsing.
@@ -174,7 +171,7 @@ struct RecordingsWindow: View {
         .navigationTitle(L10n.mac("History"))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                whoIsHeard
+                Apart { whoIsHeard }
                 Menu {
                     Button {
                         state.startRecording()
@@ -198,12 +195,7 @@ struct RecordingsWindow: View {
                         MenuLabel(L10n.tr("Import audio or video…"), symbol: "folder")
                     }
                 } label: {
-                    if state.importActivity.copying > 0 {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        MenuLabel(L10n.tr("Record"), symbol: "record.circle")
-                    }
+                    Apart { recordLabel }
                 }
                 .help(L10n.tr("Record or import audio and video"))
                 .accessibilityLabel(L10n.tr("Record"))
@@ -215,28 +207,7 @@ struct RecordingsWindow: View {
             }
 
             ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    let copied = if let entry = selectedDictation {
-                        state.copyHistoryEntry(entry)
-                    } else {
-                        primarySelection.map { state.copyTranscript($0) } ?? false
-                    }
-                    if copied { flashCopyConfirmation() }
-                } label: {
-                    Label {
-                        Text(copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy")))
-                    } icon: {
-                        if copiedToolbarItem {
-                            Image("sg-done-16", bundle: .app)
-                        } else {
-                            Image("il-copy-16", bundle: .app).renderingMode(.template)
-                        }
-                    }
-                }
-                .help(selectedDictation == nil ? L10n.tr("Copy all text transcribed so far") : L10n.tr("Copy"))
-                .accessibilityLabel(selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy this dictation"))
-                .accessibilityIdentifier("copy-transcript")
-                .disabled(isCopyDisabled)
+                Apart { copyButton }
 
                 Group {
                     Button {
@@ -255,76 +226,12 @@ struct RecordingsWindow: View {
 
                 // A saved recording supplies its own menu, including Share.
                 if !showsRecordingActions {
-                    Menu {
-                        if let entry = selectedDictation {
-                            if !entry.text.isEmpty {
-                                ShareLink(item: state.activeText(for: entry)) {
-                                    MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
-                                }
-                            }
-                            if state.historyAudioURL(for: entry) != nil {
-                                Button {
-                                    state.retranscribeHistoryEntry(entry)
-                                } label: {
-                                    MenuLabel(L10n.tr("Transcribe again"), symbol: "arrow.clockwise")
-                                }
-                                .disabled(state.isRetranscribing)
-                            }
-                            Button {
-                                state.setHistoryEntryKept(!entry.isKept, for: entry)
-                            } label: {
-                                MenuLabel(entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"), symbol: "tray")
-                            }
-                            if state.historyAudioURL(for: entry) != nil {
-                                Button {
-                                    state.revealHistoryAudio(of: entry)
-                                } label: {
-                                    MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
-                                }
-                            }
-                            Divider()
-                            Button(role: .destructive) {
-                                deleteItems(selection)
-                            } label: {
-                                MenuLabel(L10n.tr("Delete"), symbol: "trash")
-                            }
-                        } else if let id = primarySelection {
-                            if let text = state.transcriptMarkdown(id), !text.isEmpty {
-                                ShareLink(item: text) {
-                                    MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
-                                }
-                            }
-                            Button {
-                                state.revealRecording(id)
-                            } label: {
-                                MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
-                            }
-                            Divider()
-                            Button(role: .destructive) {
-                                deleteItems(selection)
-                            } label: {
-                                MenuLabel(deleteTitle, symbol: "trash")
-                            }
-                        } else if !selection.isEmpty {
-                            Button(role: .destructive) {
-                                deleteItems(selection)
-                            } label: {
-                                MenuLabel(deleteTitle, symbol: "trash")
-                            }
-                        }
-                    } label: {
-                        MenuLabel(L10n.tr("More"), symbol: "ellipsis")
-                    }
-                    .menuIndicator(.hidden)
-                    .disabled(selection.isEmpty || isHistoryCovered)
-                    .help(L10n.tr("More"))
-                    .accessibilityLabel(L10n.tr("More"))
-                    .accessibilityIdentifier("history-more")
+                    Apart { moreMenu }
                 }
             }
         }
         // Added last, so it stands first.
-        .modifier(TitleWithWords(words: state.allNumbers.totalWords) { showsNumbers = true })
+        .modifier(TitleWithWords(state: state) { showsNumbers = true })
         .onChange(of: selection) { _, id in
             if id.count != 1 || id.first != player.loadedID { player.pause() }
             openWhereItWasSaid()
@@ -419,7 +326,7 @@ struct RecordingsWindow: View {
         .onChange(of: state.lastFinishedRecordingID) { _, id in
             if let id { selection = [id] }
         }
-        .onChange(of: listedIDs) { _, listed in
+        .onChange(of: listed.ids) { _, listed in
             let available = Set(listed).union(state.liveRecording.map { [$0.id] } ?? [])
             if !selection.isSubset(of: available) {
                 player.unload()
@@ -514,6 +421,109 @@ struct RecordingsWindow: View {
         .accessibilityInputLabels([onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"), L10n.tr("Voice Lock")])
         .accessibilityIdentifier("voice-lock")
         .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
+    }
+
+    @ViewBuilder
+    private var recordLabel: some View {
+        if state.importActivity.copying > 0 {
+            ProgressView()
+                .controlSize(.small)
+        } else {
+            MenuLabel(L10n.tr("Record"), symbol: "record.circle")
+        }
+    }
+
+    private var copyButton: some View {
+        Button {
+            let copied = if let entry = selectedDictation {
+                state.copyHistoryEntry(entry)
+            } else {
+                primarySelection.map { state.copyTranscript($0) } ?? false
+            }
+            if copied { flashCopyConfirmation() }
+        } label: {
+            Label {
+                Text(copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy")))
+            } icon: {
+                if copiedToolbarItem {
+                    Image("sg-done-16", bundle: .app)
+                } else {
+                    Image("il-copy-16", bundle: .app).renderingMode(.template)
+                }
+            }
+        }
+        .help(selectedDictation == nil ? L10n.tr("Copy all text transcribed so far") : L10n.tr("Copy"))
+        .accessibilityLabel(selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy this dictation"))
+        .accessibilityIdentifier("copy-transcript")
+        .disabled(isCopyDisabled)
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            if let entry = selectedDictation {
+                if !entry.text.isEmpty {
+                    ShareLink(item: state.activeText(for: entry)) {
+                        MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                    }
+                }
+                if state.historyAudioURL(for: entry) != nil {
+                    Button {
+                        state.retranscribeHistoryEntry(entry)
+                    } label: {
+                        MenuLabel(L10n.tr("Transcribe again"), symbol: "arrow.clockwise")
+                    }
+                    .disabled(state.isRetranscribing)
+                }
+                Button {
+                    state.setHistoryEntryKept(!entry.isKept, for: entry)
+                } label: {
+                    MenuLabel(entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"), symbol: "tray")
+                }
+                if state.historyAudioURL(for: entry) != nil {
+                    Button {
+                        state.revealHistoryAudio(of: entry)
+                    } label: {
+                        MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                    }
+                }
+                Divider()
+                Button(role: .destructive) {
+                    deleteItems(selection)
+                } label: {
+                    MenuLabel(L10n.tr("Delete"), symbol: "trash")
+                }
+            } else if let id = primarySelection {
+                if let text = state.transcriptMarkdown(id), !text.isEmpty {
+                    ShareLink(item: text) {
+                        MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                    }
+                }
+                Button {
+                    state.revealRecording(id)
+                } label: {
+                    MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                }
+                Divider()
+                Button(role: .destructive) {
+                    deleteItems(selection)
+                } label: {
+                    MenuLabel(deleteTitle, symbol: "trash")
+                }
+            } else if !selection.isEmpty {
+                Button(role: .destructive) {
+                    deleteItems(selection)
+                } label: {
+                    MenuLabel(deleteTitle, symbol: "trash")
+                }
+            }
+        } label: {
+            MenuLabel(L10n.tr("More"), symbol: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .disabled(selection.isEmpty || isHistoryCovered)
+        .help(L10n.tr("More"))
+        .accessibilityLabel(L10n.tr("More"))
+        .accessibilityIdentifier("history-more")
     }
 
     private func flashCopyConfirmation() {
@@ -612,6 +622,56 @@ struct RecordingsWindow: View {
             player.unload()
             selection = [neighbour]
         }
+    }
+}
+
+/// What is inside reads for itself: when that changes it is drawn again, and
+/// not the window around it with its list of everything ever said.
+struct Apart<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+}
+
+/// The last list and what it was made of.
+@MainActor
+private final class LibraryLists {
+    struct Source: Equatable {
+        let dictations: [HistoryEntry]
+        let recordings: [MeetingRecordingMetadata]
+        let scope: LibraryScope
+        /// What a search found, or `nil` to show everything.
+        let exact: [UUID]?
+        /// What comes close to the search, the closest first.
+        let related: [UUID]
+    }
+
+    struct Made {
+        let days: [LibraryDay]
+        let similar: [LibraryItem]
+        let ids: [UUID]
+    }
+
+    private var last: (source: Source, made: Made)?
+
+    func of(_ source: Source) -> Made {
+        if let last, last.source == source { return last.made }
+        let days = LibraryIndex.days(
+            dictations: source.dictations, recordings: source.recordings, scope: source.scope,
+            found: source.exact.map(Set.init)
+        )
+        var similar: [LibraryItem] = []
+        if !source.related.isEmpty {
+            let close = LibraryIndex.days(
+                dictations: source.dictations, recordings: source.recordings, scope: source.scope,
+                found: Set(source.related)
+            )
+            let items = Dictionary(uniqueKeysWithValues: close.flatMap(\.items).map { ($0.id, $0) })
+            similar = source.related.compactMap { items[$0] }
+        }
+        let made = Made(days: days, similar: similar, ids: (days.flatMap(\.items) + similar).map(\.id))
+        last = (source, made)
+        return made
     }
 }
 
@@ -867,8 +927,10 @@ private struct LibraryRecorder: View {
 /// "History" and, quietly beside it, how much was dictated altogether: the way
 /// to the days it was said on.
 private struct TitleWithWords: ViewModifier {
-    let words: Int
+    var state: AppState
     let open: () -> Void
+
+    private var words: Int { state.allNumbers.totalWords }
 
     func body(content: Content) -> some View {
         if words == 0 {
