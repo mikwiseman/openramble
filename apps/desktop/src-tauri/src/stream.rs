@@ -8,11 +8,15 @@
 //! - A tail shorter than three seconds folds back with the last
 //!   committed segment instead of decoding an unreliable fragment on its own.
 
-use ramble_core::segmenter::tail_start_after_segments;
+use crate::adapters::capture::Cuts;
+use ramble_core::segmenter::{
+    tail_start_after_segments, SegmenterParameters, SpeechSegmenter, DEFAULT_SPEECH_PEAK,
+};
 use ramble_engine::{Recognized, Watch, Word};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 /// What a completed segment stream produced.
 #[derive(Debug, PartialEq, Eq)]
@@ -430,11 +434,55 @@ impl Drop for Shown {
     }
 }
 
+/// Where to cut a recording that is only to be shown: at almost every pause, so
+/// that the words of the first sentence are there right after it. Each sound is
+/// still recognized once. The pieces a dictation is made of wait for 15 seconds,
+/// because the engine writes better with more around a word.
+///
+/// A room is seldom silent, and in a loud one no pause would be found. So what
+/// is far softer than the person's own voice of late counts as a pause here.
+pub struct ShownPauses {
+    segmenter: SpeechSegmenter,
+    /// The loudest sound of late. It is forgotten slowly, because a person can
+    /// move away from the microphone.
+    loudest: f32,
+}
+
+impl ShownPauses {
+    /// How much of the loudest sound is still speech: 16 dB below it is none.
+    const SPEECH: f32 = 0.15;
+    /// After so many seconds the loudest sound counts for a third.
+    const MEMORY: f32 = 6.;
+
+    pub fn new(sample_rate: u32) -> Self {
+        let parameters = SegmenterParameters {
+            minimum_pause: Duration::from_millis(400),
+            minimum_segment: Duration::from_millis(2500),
+            relax_after: Duration::from_secs(8),
+            relaxed_pause: Duration::from_millis(250),
+            ..SegmenterParameters::default()
+        };
+        ShownPauses {
+            segmenter: SpeechSegmenter::with_parameters(parameters, sample_rate),
+            loudest: 0.,
+        }
+    }
+}
+
+impl Cuts for ShownPauses {
+    fn observe(&mut self, peak: f32, count: usize) -> Option<usize> {
+        let seconds = count as f32 / self.segmenter.sample_rate().max(1) as f32;
+        self.loudest = peak.max(self.loudest * (-seconds / Self::MEMORY).exp());
+        let is_speech = peak >= DEFAULT_SPEECH_PEAK.max(self.loudest * Self::SPEECH);
+        self.segmenter
+            .observe(if is_speech { peak } else { 0. }, count)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::adapters::capture::TakeBuffer;
-    use ramble_core::segmenter::SpeechSegmenter;
 
     fn fake_recognized(text: &str, start_ms: u32, end_ms: u32) -> Recognized {
         Recognized {
@@ -628,6 +676,23 @@ mod tests {
         assert!(heard.try_recv().is_err());
     }
 
+    /// Nobody looks at an empty page for 15 seconds: the words of the first
+    /// sentence are on their way half a second after it, in a silent room and in
+    /// a loud one. And no cut goes through a sentence.
+    #[test]
+    fn the_first_sentence_is_shown_at_the_first_pause() {
+        for room in [0.001, 0.05] {
+            let mut pauses = ShownPauses::new(16_000);
+            let mut cuts = Vec::new();
+            for (seconds, peak) in [(3.2, 0.5), (0.5, room), (4.0, 0.4), (0.5, room)] {
+                for _ in 0..(seconds * 100.0) as usize {
+                    cuts.extend(pauses.observe(peak, 160));
+                }
+            }
+            assert_eq!(cuts, [54_400, 72_000], "in a room as loud as {room}");
+        }
+    }
+
     /// A recording in the window is cut at its pauses only to be shown: what is
     /// recognized for good is the same sound to the last sample, and no word is
     /// missing from what is shown after it was paused.
@@ -649,8 +714,7 @@ mod tests {
             Some(format!("Piece {}.", noted.len()))
         });
         let mut plain = TakeBuffer::new(rate);
-        let mut cut =
-            TakeBuffer::with_segmenter(rate, SpeechSegmenter::new(rate), shown.sink(rate));
+        let mut cut = TakeBuffer::with_segmenter(rate, ShownPauses::new(rate), shown.sink(rate));
         for chunk in sound.chunks(480) {
             plain.push(chunk);
             cut.push(chunk);

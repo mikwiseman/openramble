@@ -21,6 +21,7 @@ use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscri
 use crate::on_disk::TakeFiles;
 use crate::preferences::{Preferences, ToneProfileChoice};
 use crate::runner::Runner;
+use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
 use crate::voice_lock::{NotTaught, VoiceLockStatus};
 use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
@@ -1650,7 +1651,7 @@ struct LibraryTake {
     /// The same sound on the disk, until there are words.
     files: Option<TakeFiles>,
     /// What shows its words while it goes on, where they are shown.
-    shown: Option<crate::stream::Shown>,
+    shown: Option<Shown>,
     /// A stretch of it reached the longest a recording may be.
     truncated: bool,
 }
@@ -1758,7 +1759,9 @@ pub fn library_record(
                     take.shown = dictation.show_pieces();
                 }
                 let capture = match &take.shown {
-                    Some(shown) => Capture::start_streaming(files, |rate, _| shown.sink(rate)),
+                    Some(shown) => Capture::start_streaming(files, ShownPauses::new, |rate, _| {
+                        shown.sink(rate)
+                    }),
                     None => Capture::start_kept(files),
                 };
                 let capture = capture.map_err(|error| capture_line(&error))?;

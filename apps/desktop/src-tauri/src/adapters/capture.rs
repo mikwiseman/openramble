@@ -24,6 +24,19 @@ use std::sync::{Arc, Mutex};
 /// reaches it.
 pub const MAXIMUM_TAKE_SECONDS: usize = 600;
 
+/// Says where a running take may be cut into pieces.
+pub trait Cuts: Send {
+    /// How much of what waits may go to the engine now, after `count` more
+    /// samples of which the loudest is `peak`.
+    fn observe(&mut self, peak: f32, count: usize) -> Option<usize>;
+}
+
+impl Cuts for SpeechSegmenter {
+    fn observe(&mut self, peak: f32, count: usize) -> Option<usize> {
+        SpeechSegmenter::observe(self, peak, count)
+    }
+}
+
 /// A recording in progress.
 ///
 /// Bounded by construction: once the ceiling is reached the buffer stops
@@ -36,13 +49,19 @@ pub struct TakeBuffer {
     samples: Vec<f32>,
     limit: usize,
     truncated: bool,
-    segmenter: Option<SpeechSegmenter>,
+    segmenter: Option<Box<dyn Cuts>>,
     segmented_offset: usize,
     on_segment: Option<SegmentCallback>,
     /// The same sound on its way to the disk, in case the app does not live to
     /// hand this buffer over.
     on_disk: Option<Sink>,
 }
+
+/// How a take is cut, and where its pieces go.
+type Pieces<C, F> = (fn(u32) -> C, F);
+
+/// Named only where a take is not cut.
+type Whole = Pieces<SpeechSegmenter, fn(u32, Option<String>) -> SegmentCallback>;
 
 impl TakeBuffer {
     pub fn new(sample_rate: u32) -> Self {
@@ -65,11 +84,11 @@ impl TakeBuffer {
 
     pub fn with_segmenter(
         sample_rate: u32,
-        segmenter: SpeechSegmenter,
+        segmenter: impl Cuts + 'static,
         on_segment: SegmentCallback,
     ) -> Self {
         TakeBuffer {
-            segmenter: Some(segmenter),
+            segmenter: Some(Box::new(segmenter)),
             on_segment: Some(on_segment),
             ..Self::new(sample_rate)
         }
@@ -311,31 +330,35 @@ fn stream(
 impl Capture {
     /// Record for the lesson, which keeps no sound.
     pub fn start() -> Result<Self, CaptureError> {
-        Self::start_inner(None::<fn(u32, Option<String>) -> SegmentCallback>, None)
+        Self::start_inner(None::<Whole>, None)
     }
 
     /// Record a dictation, and put its sound on the disk meanwhile.
     pub fn start_kept(files: &mut TakeFiles) -> Result<Self, CaptureError> {
-        Self::start_inner(
-            None::<fn(u32, Option<String>) -> SegmentCallback>,
-            Some(files),
-        )
+        Self::start_inner(None::<Whole>, Some(files))
     }
 
     /// The same, and emit pause-bounded segments via
     /// `make_sink(sample_rate, device_uid)` while the person is still speaking.
-    pub fn start_streaming<F>(files: &mut TakeFiles, make_sink: F) -> Result<Self, CaptureError>
+    /// `make_cuts(sample_rate)` says where the pauses are.
+    pub fn start_streaming<C, F>(
+        files: &mut TakeFiles,
+        make_cuts: fn(u32) -> C,
+        make_sink: F,
+    ) -> Result<Self, CaptureError>
     where
+        C: Cuts + 'static,
         F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
-        Self::start_inner(Some(make_sink), Some(files))
+        Self::start_inner(Some((make_cuts, make_sink)), Some(files))
     }
 
-    fn start_inner<F>(
-        make_sink: Option<F>,
+    fn start_inner<C, F>(
+        pieces: Option<Pieces<C, F>>,
         files: Option<&mut TakeFiles>,
     ) -> Result<Self, CaptureError>
     where
+        C: Cuts + 'static,
         F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
         let open = microphone::open(|heard| {
@@ -348,11 +371,11 @@ impl Capture {
         let sample_rate = heard.config.sample_rate();
         let device_uid = heard.uid;
         // Only now is it certain which microphone hears, and at what rate.
-        let mut whole = match make_sink {
-            Some(factory) => TakeBuffer::with_segmenter(
+        let mut whole = match pieces {
+            Some((make_cuts, make_sink)) => TakeBuffer::with_segmenter(
                 sample_rate,
-                SpeechSegmenter::new(sample_rate),
-                factory(sample_rate, device_uid.clone()),
+                make_cuts(sample_rate),
+                make_sink(sample_rate, device_uid.clone()),
             ),
             None => TakeBuffer::new(sample_rate),
         };

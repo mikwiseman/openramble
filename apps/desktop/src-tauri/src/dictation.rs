@@ -19,7 +19,7 @@ use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
 use ramble_audio::wind::{self, Wind};
-use ramble_core::segmenter;
+use ramble_core::segmenter::{self, SpeechSegmenter};
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, EngineError, Recognized, SpeakerConditioning, Watch};
@@ -829,29 +829,33 @@ impl Dictation {
         let mut started_stream: Option<StreamedTake> = None;
         let mut files = self.begin_files();
 
-        match Capture::start_streaming(&mut files, |sample_rate, device_uid| {
-            let (stream, sink) = StreamedTake::start(move |segment, watch| {
-                let resampled =
-                    ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                let _dictating = engine_use.dictation();
-                Self::recognize_slot(
-                    &engine_ref,
-                    &vocab_ref,
-                    &engine_dir,
-                    &resampled,
-                    Some((&voice_lock_ref, device_uid.as_deref())),
-                    false,
-                    watch,
-                )
-                .map(|(recognized, _)| {
-                    live.hear(&recognized.text);
-                    recognized
-                })
-                .map_err(|error| error.to_string())
-            });
-            started_stream = Some(stream);
-            sink
-        }) {
+        match Capture::start_streaming(
+            &mut files,
+            SpeechSegmenter::new,
+            |sample_rate, device_uid| {
+                let (stream, sink) = StreamedTake::start(move |segment, watch| {
+                    let resampled =
+                        ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
+                    let _dictating = engine_use.dictation();
+                    Self::recognize_slot(
+                        &engine_ref,
+                        &vocab_ref,
+                        &engine_dir,
+                        &resampled,
+                        Some((&voice_lock_ref, device_uid.as_deref())),
+                        false,
+                        watch,
+                    )
+                    .map(|(recognized, _)| {
+                        live.hear(&recognized.text);
+                        recognized
+                    })
+                    .map_err(|error| error.to_string())
+                });
+                started_stream = Some(stream);
+                sink
+            },
+        ) {
             Ok(capture) => {
                 *self.files() = Some(files);
                 *self
@@ -1198,7 +1202,8 @@ impl Dictation {
             Some(recognized) => (recognized, true, false),
             None => {
                 let device_uid = device_uid.as_deref();
-                match self.recognize_for_dictation(&samples, device_uid, !truncated, now) {
+                let spoken = self.without_silent_end(&samples);
+                match self.recognize_for_dictation(spoken, device_uid, !truncated, now) {
                     Ok((recognized, review)) => (recognized, false, review),
                     Err(error) => {
                         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
@@ -1270,8 +1275,8 @@ impl Dictation {
         device_uid: Option<&str>,
         watch: Watch<'_>,
     ) -> Result<(String, String, bool), EngineError> {
-        let (recognized, review) =
-            self.recognize_for_dictation(samples, device_uid, true, watch)?;
+        let spoken = self.without_silent_end(samples);
+        let (recognized, review) = self.recognize_for_dictation(spoken, device_uid, true, watch)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -2330,6 +2335,24 @@ impl Dictation {
             let speaks = loaded.has_speech_after((cut / u64::from(rate)) as usize, &heard);
             matches!(speaks, Ok(Some(false)))
         })
+    }
+
+    /// A take for the engine, without a long end in which nobody speaks. The
+    /// engine can write words there that nobody said, and who stops with the
+    /// mouse is silent for a while first. The Mac leaves it out too.
+    fn without_silent_end<'a>(&self, samples: &'a [f32]) -> &'a [f32] {
+        let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        let is_loud = |sample: &f32| sample.abs() >= segmenter::DEFAULT_SPEECH_PEAK;
+        let Some(last) = samples.iter().rposition(is_loud) else {
+            return samples;
+        };
+        // What the Mac keeps after the last word, so that it can fade away.
+        let end = last + 1 + rate as usize * 2 / 5;
+        let is_long = samples.len() > end + rate as usize;
+        if is_long && self.is_silent_after(samples, rate, end) {
+            return &samples[..end];
+        }
+        samples
     }
 
     fn score_span(&self, text: &str, start_ms: i64, end_ms: i64) -> Option<f32> {
@@ -3573,6 +3596,23 @@ pub(crate) mod tests {
         assert!(!dictation.is_silent_after(&sound, 48_000, 0));
         sound.extend([0.003; 4_800]);
         assert!(!dictation.is_silent_after(&sound, 48_000, 48_000));
+    }
+
+    /// Only a long still end is kept from the engine: not the pause before the
+    /// key goes up, not one with a whisper in it, and never a whole whisper.
+    #[test]
+    fn a_long_silent_end_is_not_written_down() {
+        let dictation = dictation_delivering(typing(pastes));
+        let take = |ends: &[(f32, usize)]| -> Vec<f32> {
+            let parts = ends.iter().map(|&(level, count)| vec![level; count]);
+            parts.collect::<Vec<_>>().concat()
+        };
+        let heard = |sound: &[f32]| dictation.without_silent_end(sound).len();
+        assert_eq!(heard(&take(&[(0.25, 48_000), (0.001, 48_000)])), 54_400);
+        assert_eq!(heard(&take(&[(0.25, 48_000), (0.001, 16_000)])), 64_000);
+        let whisper = take(&[(0.25, 48_000), (0.001, 32_000), (0.003, 16_000)]);
+        assert_eq!(heard(&whisper), whisper.len());
+        assert_eq!(heard(&[0.01; 80_000]), 80_000);
     }
 
     /// Writing is not part of the wait: a key that is pressed while History is
