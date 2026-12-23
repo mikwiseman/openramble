@@ -69,6 +69,8 @@ struct ReferenceTests {
         }
         #expect(net.spelling.numbers(of: "\u{6F22}") == nil)
         #expect(net.spelling.numbers(of: "  ") == [])
+        // Voice 5.1 writes ё as the piece for what it doesn't know, and the engine makes the letter of it.
+        #expect(net.spelling.numbers(of: "Всё ещё").map(net.spelling.text) == "Вс<unk> ещ<unk>")
         #expect(net.front([Float](repeating: 0, count: 31 * 16000)) == nil)
     }
 

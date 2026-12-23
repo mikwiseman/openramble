@@ -107,7 +107,7 @@ struct Lesson {
                 if Self.minutes(out) < minutes {
                     piece.plain = try ear.write(piece.sound)
                     let heard = try teacher.hear(piece.sound)
-                    piece.right = LessonWords.inTheModelsLetters(heard.text)
+                    piece.right = LessonWords.lesson(heard.text, beside: piece.plain)
                     if heard.averageLogProbability >= -1, heard.temperature == 0,
                        LessonWords.doubt(piece.right, beside: piece.plain, seconds: piece.seconds) == nil { out.append(piece) }
                 }

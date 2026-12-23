@@ -115,14 +115,39 @@ public enum LessonWords {
         return latin >= 2 && words.filter { $0.contains { !$0.isASCII && $0.isLetter && $0 > "\u{36F}" } }.count >= 2
     }
 
-    /// A text in the letters the model has: no ё, no quotes, brackets, long
-    /// dashes or semicolons. The words stay as they are.
-    public static func inTheModelsLetters(_ text: String) -> String {
+    /// The teacher's text as a lesson teaches it. Many who write Russian leave the dots of ё away, the teacher too. Where Ramble wrote them, they
+    /// stay, or a lesson would teach it "все" for "всё".
+    public static func lesson(_ text: String, beside plain: String) -> String {
+        func words(_ text: [Character]) -> [Range<Int>] {
+            var out: [Range<Int>] = []
+            for (i, c) in text.enumerated() where c.isLetter {
+                if let last = out.last, last.upperBound == i { out[out.count - 1] = last.lowerBound..<i + 1 } else { out.append(i..<i + 1) }
+            }
+            return out
+        }
+        func small(_ word: ArraySlice<Character>) -> String { String(word).lowercased() }
+        func bare(_ word: String) -> String { word.replacing("ё", with: "е") }
+        var out = Array(inTheModelsLetters(text)), forms: [String: [String]] = [:], places: [String: [Range<Int>]] = [:]
+        let written = Array(plain)
+        for word in words(written) { forms[bare(small(written[word])), default: []].append(small(written[word])) }
+        for word in words(out) { places[bare(small(out[word])), default: []].append(word) }
+        for (word, forms) in forms where forms.contains(where: { $0 != word }) {
+            // "Все" and "всё" in one text: only if both have the word as often, it is clear which is which.
+            guard let places = places[word], places.count == forms.count || Set(forms).count == 1 else { continue }
+            for (n, place) in places.enumerated() {
+                for (i, c) in zip(place, places.count == forms.count ? forms[n] : forms[0]) where c == "ё" { out[i] = out[i].isUppercase ? "Ё" : "ё" }
+            }
+        }
+        return String(out)
+    }
+
+    /// A text in the letters the model has: no quotes, brackets, long dashes
+    /// or semicolons. The words stay as they are. For ё the model has a sign,
+    /// from which the engine makes the letter.
+    static func inTheModelsLetters(_ text: String) -> String {
         var out = ""
         for c in text {
             switch c {
-            case "ё": out.append("е")
-            case "Ё": out.append("Е")
             case "ς": out.append("σ")
             case "’", "‘", "ʼ": out.append("'")
             case "‐", "‑": out.append("-")

@@ -35,9 +35,21 @@ import Testing
 
     @Test("The model's own letters")
     func letters() {
-        #expect(LessonWords.inTheModelsLetters("Ещё «раз» — и всё… (почти); да") == "Еще раз и все. почти, да")
+        #expect(LessonWords.inTheModelsLetters("Ещё «раз» — и всё… (почти); да") == "Ещё раз и всё. почти, да")
         #expect(LessonWords.inTheModelsLetters("It’s  “fine” ,  really ... yes?!") == "It's fine, really. yes?!")
         #expect(LessonWords.inTheModelsLetters("όλος well-known") == "όλοσ well-known")
         #expect(LessonWords.inTheModelsLetters("... и вот") == "и вот")
+    }
+
+    @Test("Ramble's ё stays where the teacher writes е")
+    func dots() {
+        #expect(LessonWords.lesson("Все хорошо, еще раз.", beside: "всё хорошо ещё раз") == "Всё хорошо, ещё раз.")
+        // Each in its place, as long as both have the word as often.
+        #expect(LessonWords.lesson("Все и все.", beside: "Все и всё.") == "Все и всё.")
+        #expect(LessonWords.lesson("Все, все и все.", beside: "Все и всё.") == "Все, все и все.")
+        // What Ramble didn't write is the teacher's word.
+        #expect(LessonWords.lesson("Моем ее «пол».", beside: "Мой ем её.") == "Моем её пол.")
+        #expect(LessonWords.lesson("Ещё", beside: "еще") == "Ещё")
+        #expect(LessonWords.lesson("Well, it's fine", beside: "") == "Well, it's fine")
     }
 }

@@ -6,6 +6,8 @@ struct Spelling {
     private static let mark = "\u{2581}"
     private let pieces: [String]
     private let numbers: [String: Int]
+    /// Stands for a letter the model has no piece for.
+    private let unknown: Int?
 
     init(_ file: SpeechModelFile) throws {
         guard case let .list(list)? = file.settings["tokenizer.ggml.tokens"] else { throw LessonError.broken("model-setting") }
@@ -14,10 +16,12 @@ struct Spelling {
             return piece
         }
         numbers = Dictionary(zip(pieces, pieces.indices), uniquingKeysWith: { first, _ in first })
+        unknown = numbers["<unk>"]
     }
 
     /// The pieces of a text as the model writes them, or nil if it holds something
-    /// the model cannot write. As encode_term in engine/src/ore_decoder.c: again and
+    /// the model cannot write. For ё it writes the unknown piece, and the engine
+    /// makes the letter of it (unknown_letter in engine/src/ore.c). As encode_term in engine/src/ore_decoder.c: again and
     /// again the two neighbours become one that make the piece with the lowest number.
     func numbers(of text: String) -> [Int]? {
         let words = text.replacing("\u{2026}", with: "...").split(whereSeparator: \.isWhitespace)
@@ -32,7 +36,7 @@ struct Spelling {
             guard let best else { break }
             now[best.at] += now.remove(at: best.at + 1)
         }
-        let out = now.compactMap { numbers[$0] }
+        let out = now.compactMap { numbers[$0] ?? ($0 == "ё" || $0 == "Ё" ? unknown : nil) }
         return out.count == now.count ? out : nil
     }
 
