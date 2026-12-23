@@ -187,6 +187,58 @@ final class HistoryLineTests: XCTestCase {
         XCTAssertEqual(try columns(.rightToLeft), 168...171)
     }
 
+    // MARK: The line in the list
+
+    /// A row of the list with a sound whose line is known already.
+    private func row(app: String?, isTextCovered: Bool, hasSound: Bool) async throws -> some View {
+        let entry = HistoryEntry(date: Date(timeIntervalSince1970: 1_800_000_000), text: "The train leaves at nine.", audioFileName: "a.wav", appName: app, durationSeconds: 8)
+        guard hasSound else { return DictationRow(entry: entry, isTextCovered: isTextCovered) }
+        let file = FileManager.default.temporaryDirectory.appending(path: "row-\(UUID()).wav")
+        let samples = (0..<128_000).map { at in Float(at / 16_000 % 2 == 0 ? 0.4 : 0.02) * sin(Float(at) * 0.09) }
+        try WAVEncoder.encode(samples: samples).write(to: file)
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let wind = await LineShelf.shared.wind(of: entry.id, in: file)
+        XCTAssertNotNil(wind)
+        return DictationRow(entry: entry, isTextCovered: isTextCovered, sound: { file })
+    }
+
+    private func image(_ row: some View, width: Double) throws -> NSBitmapImageRep {
+        let picture = ImageRenderer(content: row.frame(width: width).background(.white).environment(\.colorScheme, .light))
+        return NSBitmapImageRep(cgImage: try XCTUnwrap(picture.cgImage))
+    }
+
+    /// The columns in which something is drawn between two heights of a row.
+    private func columns(_ image: NSBitmapImageRep, _ rows: Range<Int>) -> [Int] {
+        (0..<image.pixelsWide).filter { x in rows.contains { (image.colorAt(x: x, y: $0)?.brightnessComponent ?? 1) < 0.9 } }
+    }
+
+    func testTheLineAddsNoHeightToARow() async throws {
+        for isTextCovered in [false, true] {
+            let without = try image(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: false), width: 280)
+            let with = try image(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: true), width: 280)
+            XCTAssertEqual(without.pixelsHigh, with.pixelsHigh, "covered: \(isTextCovered)")
+        }
+    }
+
+    func testTheLineBeginsAtOneEdgeAndGivesWayToTheNameOfTheApp() async throws {
+        /// Where the line begins in the lower half of a row, if there is one.
+        func start(_ app: String?, _ width: Double) async throws -> Int? {
+            let image = try image(try await row(app: app, isTextCovered: false, hasSound: true), width: width)
+            let without = try self.image(try await row(app: app, isTextCovered: false, hasSound: false), width: width)
+            let lower = image.pixelsHigh / 2..<image.pixelsHigh
+            let edge = image.pixelsWide - 2 - Int(DictationRow.lineWidth)
+            guard columns(without, lower).allSatisfy({ $0 < edge }) else { return nil }
+            return columns(image, lower).first { $0 >= edge }
+        }
+        let short = try await start("Mail", 280), longer = try await start("Messages", 280), none = try await start(nil, 280)
+        XCTAssertNotNil(short)
+        XCTAssertEqual(short, longer)
+        XCTAssertEqual(short, none)
+        let narrow = try image(try await row(app: "Visual Studio Code", isTextCovered: false, hasSound: true), width: 220)
+        let alone = try image(try await row(app: "Visual Studio Code", isTextCovered: false, hasSound: false), width: 220)
+        XCTAssertEqual(columns(narrow, 0..<narrow.pixelsHigh), columns(alone, 0..<alone.pixelsHigh), "the name is whole and there is no line")
+    }
+
     func testOnlyADictationOfThisMomentGrows() {
         XCTAssertTrue(HistoryEntry(date: .now, text: "a", audioFileName: nil).isJustMade)
         XCTAssertFalse(HistoryEntry(date: .now.addingTimeInterval(-60), text: "a", audioFileName: nil).isJustMade)

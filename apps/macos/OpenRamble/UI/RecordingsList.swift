@@ -104,7 +104,7 @@ struct RecordingsList: View {
     }
 
     private func dictationRow(_ entry: HistoryEntry) -> some View {
-        DictationRow(entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id])
+        DictationRow(entry: entry, isTextCovered: isTextCovered, passage: passages[entry.id], sound: { state.historyAudioURL(for: entry) })
             .tag(entry.id)
             .listRowSeparator(.hidden)
             .selectionBlock(selection.contains(entry.id))
@@ -289,6 +289,8 @@ struct DictationRow: View {
     var isTextCovered: Bool = true
     /// Where a search found its words.
     var passage: RecallPassage?
+    /// Asked only by a row that is on the screen: it looks for a file.
+    var sound: () -> URL? = { nil }
 
     private var time: String {
         entry.date.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale))
@@ -313,46 +315,75 @@ struct DictationRow: View {
         return (min(0.92, first), min(0.72, second))
     }
 
+    /// When, how long and where to. Over covered words the time leads.
+    private var facts: some View {
+        HStack(spacing: 5) {
+            Text(time)
+                .bauspiel(isTextCovered ? Bauspiel.Typography.label : Bauspiel.Typography.meta)
+                .foregroundStyle(isTextCovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                .fixedSize()
+            if let duration {
+                Text("·")
+                Text(RecordingTime.brief(duration))
+                    .fixedSize()
+            }
+            if entry.isKept {
+                ToolIcon(symbol: "tray", size: 12)
+            }
+            if let appName {
+                Text("·")
+                Text(appName)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(-1)
+            }
+        }
+        .bauspiel(Bauspiel.Typography.meta)
+        .foregroundStyle(Bauspiel.Palette.grey)
+    }
+
+    /// The line stands on the ground of the letters and adds no height. All
+    /// lines begin at one edge, and where the name of the app would be cut the
+    /// line gives way.
+    private func facts(beside sound: URL) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                facts
+                Spacer(minLength: 10)
+                Color.clear
+                    .frame(width: Self.lineWidth, height: 0)
+                    .overlay(alignment: .bottomLeading) {
+                        LineSignature(id: entry.id, file: sound, height: 14).frame(width: Self.lineWidth).opacity(0.5)
+                    }
+            }
+            facts
+        }
+    }
+
+    static let lineWidth = 70.0
+
+    private var coveredBars: some View {
+        GeometryReader { proxy in
+            let bars = coveredBarFractions
+            VStack(alignment: .leading, spacing: 5) {
+                Capsule()
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: max(48, proxy.size.width * bars.0), height: 8)
+                Capsule()
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: max(32, proxy.size.width * bars.1), height: 8)
+            }
+        }
+        .frame(height: 22)
+        .accessibilityHidden(true)
+    }
+
     var body: some View {
+        let sound = sound()
         VStack(alignment: .leading, spacing: 5) {
             if isTextCovered {
-                HStack(spacing: 5) {
-                    Text(time)
-                        .bauspiel(Bauspiel.Typography.label)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .fixedSize()
-                    if let duration {
-                        Text("·")
-                        Text(RecordingTime.brief(duration))
-                            .fixedSize()
-                    }
-                    if entry.isKept {
-                        ToolIcon(symbol: "tray", size: 12)
-                    }
-                    if let appName {
-                        Text("·")
-                        Text(appName)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .layoutPriority(-1)
-                    }
-                }
-                .bauspiel(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-
-                GeometryReader { proxy in
-                    let bars = coveredBarFractions
-                    VStack(alignment: .leading, spacing: 5) {
-                        Capsule()
-                            .fill(Bauspiel.Palette.soft3)
-                            .frame(width: max(48, proxy.size.width * bars.0), height: 8)
-                        Capsule()
-                            .fill(Bauspiel.Palette.soft3)
-                            .frame(width: max(32, proxy.size.width * bars.1), height: 8)
-                    }
-                }
-                .frame(height: 22)
-                .accessibilityHidden(true)
+                facts
+                if let sound { LineSignature(id: entry.id, file: sound, height: 22) } else { coveredBars }
             } else {
                 if let passage {
                     FoundWords(passage: passage)
@@ -362,28 +393,7 @@ struct DictationRow: View {
                         .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
                         .lineLimit(1)
                 }
-
-                HStack(spacing: 5) {
-                    Text(time)
-                        .fixedSize()
-                    if let duration {
-                        Text("·")
-                        Text(RecordingTime.brief(duration))
-                            .fixedSize()
-                    }
-                    if entry.isKept {
-                        ToolIcon(symbol: "tray", size: 12)
-                    }
-                    if let appName {
-                        Text("·")
-                        Text(appName)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .layoutPriority(-1)
-                    }
-                }
-                .bauspiel(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                if let sound { facts(beside: sound) } else { facts }
             }
         }
         .padding(.vertical, 6)
