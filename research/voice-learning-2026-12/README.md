@@ -220,6 +220,9 @@ machine cost $1.96.
 
 ## More of the teacher's right words
 
+**Verdict of 24 December 2026: ten passes over the lessons in place of three are chosen, and not confirmed.** For the five people it was chosen on it has 10.1% fewer wrong words than 5.1 (*today* 6.7%), a lead
+that chance can still explain. No taught version was read for the six people to confirm on, and the numbers of the *passes-10* trainings were not kept: whoever confirms it teaches it again.
+
 Written on 23 December 2026 at 23:00 Moscow, before anything of this part was trained or read. The question: 5.1 is wrong and the teacher right in 156 to 196 places of 6,900 words, and the versions
 taught on a Mac (three people, the last 4 blocks) learned 6 to 10% of them. What gets more across?
 
