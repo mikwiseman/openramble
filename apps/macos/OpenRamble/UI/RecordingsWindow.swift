@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 struct RecordingsWindow: View {
     static let windowID = "recordings"
 
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
     @StateObject private var player = RecordingPlayer()
     @StateObject private var dictationPlayer = HistoryAudioPlayer()
@@ -630,7 +630,7 @@ private extension View {
 
 /// Calm inline recovery banner shown when an interrupted or canceled ramble draft exists.
 private struct CrashRecoveryDraftBanner: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         if let draft = state.pendingRecoveryDrafts.first {
@@ -816,7 +816,7 @@ struct RecordingsPlaceholderView: View {
 
 
 private struct LibraryRecorder: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Environment(\.accessibilityReduceMotion) private var still
     @GestureState private var tracking = false
     @State private var down = false

@@ -104,7 +104,7 @@ struct CleanUpExample {
 
 /// Interactive two-column feature guide showing live shortcuts and concrete examples.
 struct FeatureGuideView: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Binding var selectedTopic: FeatureGuideTopic
 
     @Environment(\.colorScheme) private var colorScheme
@@ -571,7 +571,7 @@ struct FeatureGuideView: View {
 struct FeatureGuideWindowView: View {
     static let windowID = "guide"
 
-    @ObservedObject var state: AppState
+    var state: AppState
     @State private var selectedTopic: FeatureGuideTopic = .noisyRooms
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openWindow) private var openWindow
