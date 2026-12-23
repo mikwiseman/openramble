@@ -39,7 +39,133 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(runs, 1, "written once")
     }
 
+    // MARK: - Dictations from the keyboard
+
+    /// A week of dictating into other apps arrives in one save. Until it is
+    /// saved every sound also stays where the keyboard left it.
+    func testDictationsFromTheKeyboardAreSavedTogether() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let notes = try leave(12, in: folder)
+        var saves = 0
+        var waitingAtFirstSave = 0
+        rig.store.onChange = {
+            saves += 1
+            if saves == 1 { waitingAtFirstSave = KeyboardTakes.waiting(in: folder).count }
+        }
+
+        await rig.dictation.importKeyboardTakes()
+
+        XCTAssertEqual(waitingAtFirstSave, notes.count, "ended right here, the app finds every one again")
+        XCTAssertEqual(saves, 1)
+        XCTAssertEqual(rig.store.takes, notes.map(filed), "the same dictations as one by one")
+        for note in notes {
+            XCTAssertEqual(rig.store.times(for: note.id), note.heard)
+            XCTAssertNotNil(rig.store.take(note.id).flatMap(rig.store.audioURL))
+        }
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [], "nothing is left behind")
+        XCTAssertEqual(TakeStore(root: rig.root).takes, rig.store.takes, "and the same after a restart")
+    }
+
+    /// The app can be ended between any two steps: a sound was copied and not
+    /// saved, or saved and still with the keyboard. Each arrives once.
+    func testAnArrivalThatWasCutOffNeitherLosesNorDoublesADictation() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let notes = try leave(3, in: folder)
+        // The first was copied, by half; the second is in the list already.
+        try Data("half a sound".utf8).write(to: rig.store.newAudioURL(for: notes[0].id))
+        try FileManager.default.copyItem(
+            at: KeyboardTakes.audioURL(for: notes[1].id, in: folder), to: rig.store.newAudioURL(for: notes[1].id)
+        )
+        rig.store.insert(filed(notes[1]))
+
+        await rig.dictation.importKeyboardTakes()
+        await rig.dictation.importKeyboardTakes()
+
+        XCTAssertEqual(rig.store.takes, notes.map(filed))
+        for take in rig.store.takes {
+            let sound = try XCTUnwrap(rig.store.audioURL(for: take))
+            XCTAssertNoThrow(try AVAudioFile(forReading: sound), "the whole sound, not the half")
+        }
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [])
+    }
+
+    /// Several that cannot be saved all wait, and leave nothing in the app.
+    func testDictationsFromTheKeyboardThatCannotBeSavedAllWait() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let notes = try leave(3, in: folder)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: rig.root.path)
+        await rig.dictation.importKeyboardTakes()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: rig.root.path)
+
+        XCTAssertEqual(rig.store.takes, [])
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder).map(\.note), notes)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.timesFolder.path), [])
+
+        await rig.dictation.importKeyboardTakes()
+        XCTAssertEqual(rig.store.takes, notes.map(filed))
+    }
+
+    /// Under "Never" they are saved and let go of, once each, and the words
+    /// that stand nowhere else are shown in the order they were said.
+    func testUnderNeverDictationsFromTheKeyboardGoTogether() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.keepDictations = .never
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let notes = try leave(6, in: folder)
+        KeyboardTakes.markLanded(notes[1].id, in: folder)
+        var saves = 0
+        rig.store.onChange = { saves += 1 }
+
+        await rig.dictation.importKeyboardTakes()
+
+        XCTAssertEqual(saves, 2, "one to keep them safe, one to let them go")
+        XCTAssertEqual(rig.store.takes, [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.timesFolder.path), [])
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [])
+        var shown: [String] = []
+        while let result = rig.dictation.stageResult {
+            shown.append(result.text)
+            rig.dictation.clearStageResult()
+        }
+        XCTAssertEqual(shown, notes.filter { $0.id != notes[1].id }.map(\.text))
+    }
+
     // MARK: - Helpers
+
+    /// Dictations the keyboard finished while the app was away, oldest first.
+    private func leave(_ count: Int, in folder: URL) throws -> [KeyboardTakes.Note] {
+        try (0..<count).map { number in
+            let note = KeyboardTakes.Note(
+                id: UUID(), recordedAt: Date(timeIntervalSince1970: 1_800_000_000 + Double(number) * 60), duration: 1,
+                text: "Number \(number).",
+                heard: [TimedWord(text: "number", start: 0, end: 0.4), TimedWord(text: "\(number)", start: 0.5, end: 0.9)],
+                writtenIn: 0.3
+            )
+            try writeTone(to: KeyboardTakes.audioURL(for: note.id, in: folder), seconds: 1)
+            try KeyboardTakes.save(note, in: folder)
+            return note
+        }
+    }
+
+    /// What such a dictation is in the app.
+    private func filed(_ note: KeyboardTakes.Note) -> Take {
+        var take = Take(
+            id: note.id, recordedAt: note.recordedAt, duration: note.duration, text: note.text, state: .written,
+            audioFileName: "\(note.id.uuidString).wav"
+        )
+        take.fromKeyboard = true
+        take.writtenIn = note.writtenIn
+        return take
+    }
 
     /// Waits for something that happens by itself, and gives up in the end.
     private func until(_ patience: Duration = .seconds(5), _ happened: @MainActor () async -> Bool) async throws {
