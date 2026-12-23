@@ -15,6 +15,7 @@ pub mod dictionary;
 pub mod heard_names;
 pub mod lists;
 pub mod name_spelling;
+pub mod own_names;
 pub mod phonetic;
 pub mod pipeline;
 pub mod polish;

@@ -16340,5 +16340,165 @@
     "phoneticMatching": true,
     "spokenCorrections": false,
     "input": "Uh uh uh."
+  },
+  {
+    "name": "own names: one spelling for each name",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Мой новый iPhone не видит сеть.",
+        "Позвони мне в Telegram, когда iPhone зарядится.",
+        "Напиши в Telegram вечером."
+      ]
+    },
+    "input": "мой айфон завис, пришли код в телеграм"
+  },
+  {
+    "name": "own names: a name nobody knows, in a case",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Открой Raycast, пожалуйста.",
+        "Команда лежит в Raycast давно."
+      ]
+    },
+    "input": "найди это в рейкасте"
+  },
+  {
+    "name": "own names: one dictation is not enough",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Открой Bitrise, потом ещё раз Bitrise."
+      ]
+    },
+    "input": "сборка упала в битрайз"
+  },
+  {
+    "name": "own names: two spellings and two words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Включи WiFi дома.",
+        "Наш Wi-Fi упал, а Maxi Market закрыт.",
+        "Пароль от Wi-Fi взял Maxi Market."
+      ]
+    },
+    "input": "вай-фай снова упал в макси маркете"
+  },
+  {
+    "name": "own names: English dictations teach nothing",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Raphael sent the Figma file. Спасибо.",
+        "Ask Raphael about the Figma file. Хорошо."
+      ]
+    },
+    "input": "рафаэль открыл фигму"
+  },
+  {
+    "name": "own names: mostly in Russian letters",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Рафаэлло придёт в 0 часов.",
+        "Рафаэлло придёт в 1 часов.",
+        "Рафаэлло придёт в 2 часов.",
+        "Рафаэлло придёт в 3 часов.",
+        "Рафаэлло придёт в 4 часов.",
+        "Рафаэлло придёт в 5 часов.",
+        "Рафаэлло придёт в 6 часов.",
+        "Письмо от Rafaello пришло.",
+        "Ответь Rafaello сегодня."
+      ]
+    },
+    "input": "рафаэлло уже здесь"
+  },
+  {
+    "name": "own names: a word written small as often",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Сделай Rollback сейчас.",
+        "Нужен Rollback вечером.",
+        "Опять rollback упал.",
+        "Этот rollback долгий."
+      ]
+    },
+    "input": "сделай роллбэк"
+  },
+  {
+    "name": "own names: the dictionary comes first",
+    "dictionary": [
+      {
+        "spoken": "битрайз",
+        "written": "Битрайз",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Открой Bitrise сейчас.",
+        "Упал Bitrise ночью."
+      ]
+    },
+    "input": "сборка упала в битрайз"
+  },
+  {
+    "name": "own names: guessing switched off",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": false,
+    "context": {
+      "earlierTakes": [
+        "Открой Bitrise сейчас.",
+        "Упал Bitrise ночью."
+      ]
+    },
+    "input": "сборка упала в битрайз"
+  },
+  {
+    "name": "own names: marks between and inside",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Поставь Node.js, Vite и Figma-Slides…  Потом Xcode Cloud!",
+        "Сломался Xcode Cloud; Figma-Slides\nтоже. Vite Vite"
+      ]
+    },
+    "input": "открой фигма слайдс и экскод клауд"
+  },
+  {
+    "name": "own names: Ukrainian teaches nothing",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {
+      "earlierTakes": [
+        "Мій Bitrise не працює.",
+        "Де мій Bitrise зараз?"
+      ]
+    },
+    "input": "сборка упала в битрайз"
   }
 ]

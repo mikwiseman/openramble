@@ -291,6 +291,15 @@ pub struct WindowTake {
 /// The recognizer, once it is loaded, and the folder of its model.
 type LoadedEngine = Option<(PathBuf, Engine)>;
 
+/// What was found in the history, and what it was found in.
+#[derive(Default)]
+struct OwnNames {
+    names: Vec<String>,
+    /// How many dictations were searched, and the newest of them.
+    rows: usize,
+    newest: Option<(String, String)>,
+}
+
 /// The running dictation service.
 pub struct Dictation {
     machine: Mutex<SessionMachine>,
@@ -306,6 +315,8 @@ pub struct Dictation {
     /// Taught words sent to the recognition engine's acoustic boost.
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
+    /// Names the person says, spelled as Ramble already wrote them. Never saved.
+    own_names: Mutex<OwnNames>,
     store: ModelStore,
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
@@ -407,6 +418,7 @@ impl Dictation {
             store,
             speaker_store,
             previous_store,
+            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -483,6 +495,7 @@ impl Dictation {
                 root.join("Models"),
             ),
             previous_store: None,
+            own_names: Mutex::default(),
             history: HistoryStore::new(root.join("History")),
             folder: TakeFolder::new(&root),
             files: Mutex::new(None),
@@ -765,12 +778,36 @@ impl Dictation {
         &self.roadmap
     }
 
+    /// The names in the kept dictations, searched again when those changed.
+    fn own_names(&self) -> Vec<String> {
+        let rows = self.history.load();
+        let mut known = self
+            .own_names
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let newest = rows.first().map(|row| (row.id.clone(), row.text.clone()));
+        if known.rows != rows.len() || known.newest != newest {
+            let texts: Vec<&str> = rows
+                .iter()
+                .filter(|row| !row.voice_lock_suppressed)
+                .map(|row| row.text.as_str())
+                .collect();
+            *known = OwnNames {
+                names: ramble_text::own_names::found(&texts),
+                rows: rows.len(),
+                newest,
+            };
+        }
+        known.names.clone()
+    }
+
     fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
         let mut pipeline = self
             .pipeline
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
+        pipeline.context.own_names = self.own_names();
         let prefs = self.preferences.get();
         let resolved = crate::roadmap::resolve_tone_profile(
             prefs.tone_profile,
@@ -2616,6 +2653,7 @@ pub(crate) mod tests {
                 root.join("Models"),
             ),
             previous_store: None,
+            own_names: Mutex::default(),
             history: HistoryStore::new(history),
             folder: TakeFolder::new(root),
             files: Mutex::new(None),
@@ -4366,6 +4404,32 @@ pub(crate) mod tests {
         assert_eq!(texts(dictation.rows()), ["On Friday."]);
         dictation.roadmap().just_deleted().put_back();
         assert_eq!(texts(dictation.rows()), ["On Friday.", "Ship it."]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A name that stands in two dictations is written the same way in the
+    /// next, and a deleted history is a forgotten name.
+    #[test]
+    fn a_name_keeps_the_spelling_it_had_in_the_history() {
+        let root = fresh_root("own-names");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let sound = [0.25; 8_000];
+        let keep = |words: &str, stranger: bool| {
+            dictation
+                .remember_marked(Stamp::now(), words, &sound, stranger, &[])
+                .unwrap();
+        };
+        let written = || {
+            let pipeline = dictation.pipeline_for_current_prefs(None);
+            pipeline.process("сборка упала в битрайз").text
+        };
+        keep("Открой Bitrise сейчас.", false);
+        keep("Чужой Bitrise молчит.", true);
+        assert_eq!(written(), "Сборка упала в битрайз");
+        keep("Упал Bitrise ночью.", false);
+        assert_eq!(written(), "Сборка упала в Bitrise");
+        dictation.delete_all().unwrap();
+        assert_eq!(written(), "Сборка упала в битрайз");
         let _ = std::fs::remove_dir_all(&root);
     }
 

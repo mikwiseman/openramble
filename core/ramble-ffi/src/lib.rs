@@ -507,6 +507,7 @@ pub struct FfiDictationContext {
     pub app_category: FfiContextAppCategory,
     pub recent_terms: Vec<String>,
     pub use_built_in_pack: bool,
+    pub own_names: Vec<String>,
 }
 
 impl From<FfiDictationContext> for DictationContext {
@@ -516,6 +517,7 @@ impl From<FfiDictationContext> for DictationContext {
             app_category: value.app_category.into(),
             recent_terms: value.recent_terms,
             use_built_in_pack: value.use_built_in_pack,
+            own_names: value.own_names,
         }
     }
 }
@@ -565,6 +567,7 @@ pub fn process_text_with_snippets(
             app_category: FfiContextAppCategory::General,
             recent_terms: Vec::new(),
             use_built_in_pack: false,
+            own_names: Vec::new(),
         },
     )
 }
@@ -834,6 +837,7 @@ mod tests {
             app_category: FfiContextAppCategory::CodeEditor,
             recent_terms: Vec::new(),
             use_built_in_pack: true,
+            own_names: Vec::new(),
         };
         let words = vec![
             FfiTimedWordSpan {

@@ -17,8 +17,9 @@
 use crate::context_gate::AcousticVerifier;
 use crate::dictionary::DictionaryReplacement;
 use crate::name_spelling::{ranges_overlap, word_ranges, Range};
+use crate::own_names::Count;
 use crate::span::ProtectedSpan;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 /// Below five letters too many short words sound alike.
@@ -35,15 +36,18 @@ const MAXIMUM_WINDOW: usize = 2;
 
 pub fn apply(
     replacements: &[DictionaryReplacement],
+    own_names: &[String],
     text: &str,
     spans: &[ProtectedSpan],
 ) -> String {
     let mut verifier = AcousticVerifier::new(&[], None, Default::default());
-    apply_with_verifier(replacements, text, spans, &mut verifier)
+    apply_with_verifier(replacements, own_names, text, spans, &mut verifier)
 }
 
+/// `own_names`: what [`crate::own_names`] found. A taught name comes first.
 pub(crate) fn apply_with_verifier(
     replacements: &[DictionaryReplacement],
+    own_names: &[String],
     text: &str,
     spans: &[ProtectedSpan],
     verifier: &mut AcousticVerifier<'_>,
@@ -54,7 +58,7 @@ pub(crate) fn apply_with_verifier(
     let names = names(replacements);
     // The list of ordinary words is Russian, so another language that uses
     // these letters would look like nothing but unknown words.
-    if names.is_empty() || crate::cyrillic::is_not_russian(text) {
+    if names.is_empty() && own_names.is_empty() || crate::cyrillic::is_not_russian(text) {
         return text.to_string();
     }
 
@@ -82,6 +86,7 @@ pub(crate) fn apply_with_verifier(
     if odd.iter().all(Option::is_none) {
         return text.to_string();
     }
+    let own = found_names(own_names, replacements);
 
     let mut result = String::with_capacity(text.len());
     let mut cursor = 0;
@@ -89,7 +94,9 @@ pub(crate) fn apply_with_verifier(
     while start < words.len() {
         let mut matched = false;
         for size in (1..=MAXIMUM_WINDOW.min(words.len() - start)).rev() {
-            let Some(written) = lookup(start, size, &words, &odd, &characters, &names) else {
+            let Some(written) = lookup(start, size, &words, &odd, &characters, &names)
+                .or_else(|| lookup(start, size, &words, &odd, &characters, &own))
+            else {
                 continue;
             };
             let whole = (words[start].0, words[start + size - 1].1);
@@ -120,6 +127,62 @@ struct Name<'a> {
     sound: SpokenLatin,
 }
 
+impl<'a> Name<'a> {
+    fn new(written: &'a str) -> Self {
+        let letters = written
+            .bytes()
+            .filter(u8::is_ascii_alphabetic)
+            .map(|letter| letter.to_ascii_lowercase())
+            .collect();
+        Self {
+            written,
+            sound: SpokenLatin::new(letters),
+        }
+    }
+
+    fn limit(&self) -> usize {
+        LIMIT_PER_LETTER * self.sound.count()
+    }
+
+    fn is_heard_in(&self, word: &[char]) -> bool {
+        self.sound.cost(word, self.limit()).is_some()
+    }
+}
+
+/// The Russian words that may be a name in Russian letters, and in how many
+/// takes each stood. A brand is none of them: it is Latin however it is heard.
+#[derive(Default)]
+pub(crate) struct Hearing {
+    odd: HashMap<Vec<char>, Count>,
+}
+
+impl Hearing {
+    pub(crate) fn note(&mut self, word: &str, take: usize) {
+        let characters: Vec<char> = word.chars().collect();
+        let Some(letters) = russian_letters(&characters) else {
+            return;
+        };
+        if let Some(count) = self.odd.get_mut(&letters) {
+            count.note(take);
+        } else if letters.len() >= MINIMUM_LETTERS
+            && !RussianWords::common().contains(&letters)
+            && !RussianBrands::known().contains(&letters)
+        {
+            self.odd.entry(letters).or_default().note(take);
+        }
+    }
+
+    /// In how many takes `name` stood in Russian letters.
+    pub(crate) fn takes_with(&self, name: &str) -> usize {
+        let name = Name::new(name);
+        self.odd
+            .iter()
+            .filter(|(heard, _)| name.is_heard_in(heard))
+            .map(|(_, count)| count.takes)
+            .sum()
+    }
+}
+
 /// Latin names without a Russian spelling anywhere in the dictionary.
 fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
     let is_cyrillic = |c: char| ('\u{0400}'..='\u{04FF}').contains(&c);
@@ -143,19 +206,37 @@ fn names(replacements: &[DictionaryReplacement]) -> Vec<Name<'_>> {
         {
             continue;
         }
-        let letters: Vec<u8> = written
-            .to_ascii_lowercase()
-            .bytes()
-            .filter(u8::is_ascii_lowercase)
-            .collect();
-        if letters.len() >= MINIMUM_BRAND_LETTERS {
-            found.push(Name {
-                written,
-                sound: SpokenLatin::new(letters),
-            });
+        let name = Name::new(written);
+        if name.sound.count() >= MINIMUM_BRAND_LETTERS {
+            found.push(name);
         }
     }
     found
+}
+
+/// The person's own names that the dictionary says nothing about.
+fn found_names<'a>(
+    own_names: &'a [String],
+    replacements: &[DictionaryReplacement],
+) -> Vec<Name<'a>> {
+    if own_names.is_empty() {
+        return Vec::new();
+    }
+    let taught: HashSet<String> = replacements
+        .iter()
+        .flat_map(|entry| [entry.spoken.to_lowercase(), entry.written.to_lowercase()])
+        .collect();
+    // Whoever taught "Битрайз" wants it in Russian letters.
+    let russian: Vec<Vec<char>> = replacements
+        .iter()
+        .filter_map(|entry| russian_letters(&entry.written.chars().collect::<Vec<char>>()))
+        .collect();
+    own_names
+        .iter()
+        .filter(|name| !taught.contains(&name.to_lowercase()))
+        .map(|name| Name::new(name))
+        .filter(|name| russian.iter().all(|word| !name.is_heard_in(word)))
+        .collect()
 }
 
 /// A word in small Russian letters with "ё" as "е", or nothing for any other.
@@ -206,8 +287,7 @@ fn lookup<'a>(
         if name.sound.count() < MINIMUM_LETTERS && !is_brand {
             continue;
         }
-        let limit = LIMIT_PER_LETTER * name.sound.count();
-        let Some(cost) = name.sound.cost(&heard, limit) else {
+        let Some(cost) = name.sound.cost(&heard, name.limit()) else {
             continue;
         };
         // The nearer name wins, judged for each letter; two equally near are a
@@ -635,7 +715,7 @@ mod tests {
             .iter()
             .map(|name| DictionaryReplacement::new("", *name, *name))
             .collect();
-        apply(&dictionary, text, &crate::span::detect(text))
+        apply(&dictionary, &[], text, &crate::span::detect(text))
     }
 
     #[test]

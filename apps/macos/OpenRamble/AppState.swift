@@ -1116,8 +1116,27 @@ public final class AppState {
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
             takeOutOfSpotlight(whatLeft: oldValue)
+            findOwnNames()
         }
     }
+
+    /// Names the person says, spelled as Ramble already wrote them. Worked out
+    /// from `history` alone and never saved.
+    @ObservationIgnored private(set) var ownNames: [String] = []
+    @ObservationIgnored private var ownNamesSearch: Task<Void, Never>?
+
+    private func findOwnNames() {
+        let takes = history.map(\.text)
+        ownNamesSearch?.cancel()
+        ownNamesSearch = Task { [weak self] in
+            let found = await Task.detached(priority: .utility) { OwnNames.found(in: takes) }.value
+            guard !Task.isCancelled else { return }
+            self?.ownNames = found
+        }
+    }
+
+    /// Waits until the names of the last change to `history` are known (tests).
+    func ownNamesFound() async { await ownNamesSearch?.value }
 
     /// How many takes the history keeps. Changing it trims what is already
     /// stored, so lowering the number is a deletion the person can rely on.
@@ -8366,7 +8385,8 @@ public final class AppState {
                 context: DictationContext(
                     fieldTerms: activeFieldContextTerms,
                     appCategory: resolvedContextCategory,
-                    useBuiltInPack: true
+                    useBuiltInPack: true,
+                    ownNames: ownNames
                 ),
                 toneProfile: toneProfile
             ),

@@ -45,6 +45,8 @@ struct Polish: Sendable, Equatable {
     let snippets: [VoiceSnippet]
     /// Deterministic zero-LLM tone/casing profile (`.prose` in the app; switchable on the keyboard).
     let toneProfile: ToneProfile
+    /// Names the person says, found in the dictations by `OwnNames`.
+    var ownNames: [String] = []
     /// The built-in spellings with the person's own after them, which win.
     private let corrections: [DictionaryReplacement]
 
@@ -71,7 +73,7 @@ struct Polish: Sendable, Equatable {
             replacements: corrections,
             snippets: snippets,
             mode: toneProfile.promptMode,
-            context: DictationContext(useBuiltInPack: true),
+            context: DictationContext(useBuiltInPack: true, ownNames: ownNames),
             toneProfile: toneProfile
         )
             .run(ParagraphBreaks.mark(heard, words: words))

@@ -311,6 +311,24 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(vocabulary, ["Sentry"], "the engine leans toward the taught spelling; text-only entries stay out")
     }
 
+    /// Once a name stood in two dictations, the next one spells it the same
+    /// way, also after the person changed their dictionary.
+    func testANameKeepsTheSpellingItHadInTheTakes() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        for (said, written) in [
+            ("Открой Bitrise сейчас.", "Bitrise"), ("Упал Bitrise ночью.", "Bitrise"), ("Сборка упала в битрайз.", "в Bitrise"),
+        ] {
+            await rig.engine.say(said)
+            await rig.dictation.start()
+            await rig.dictation.finish()
+            let text = try XCTUnwrap(rig.store.takes.last?.text)
+            XCTAssertTrue(text.contains(written), text)
+            await rig.dictation.ownNamesFound()
+            rig.dictation.learn([DictionaryReplacement(spoken: "century", written: "Sentry")])
+        }
+    }
+
     func testWritingATakeAgainUsesWhatWasLearnedSinceAndLeavesTheClipboardAlone() async throws {
         let rig = await Rig()
         defer { rig.clean() }

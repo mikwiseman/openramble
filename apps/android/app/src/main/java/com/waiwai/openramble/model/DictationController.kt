@@ -1474,9 +1474,12 @@ class DictationController(
             spokenCorrections = true,
             allowPressReturn = false,
             toneProfile = if (effectiveStyle == ToneStyle.AUTO) null else effectiveStyle.key,
+            ownNames = ownNames.of(store.takes.value),
         )
         return nativeRunner(raw, cfg)
     }
+
+    private val ownNames = OwnNames(NativeBridge::ownNames)
 
     private fun startMetering() {
         meteringJob?.cancel()

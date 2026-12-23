@@ -230,6 +230,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         let heard = phoneticMatching
             ? HeardNames.apply(
                 replacements,
+                ownNames: context.ownNames,
                 to: phonetic,
                 protecting: ProtectedSpanDetector.detect(in: phonetic),
                 verifier: verifier

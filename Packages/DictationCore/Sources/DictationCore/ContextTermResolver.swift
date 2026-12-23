@@ -19,6 +19,9 @@ public struct DictationContext: Sendable, Equatable {
     public let recentTerms: [String]
     /// Whether the built-in AI & developer term pack (`DevTermPack`) participates in resolution.
     public let useBuiltInPack: Bool
+    /// The person's own names, found by `OwnNames`. They only bring a name in
+    /// Russian letters to its Latin spelling.
+    public let ownNames: [String]
 
     public static let empty = DictationContext()
 
@@ -26,12 +29,14 @@ public struct DictationContext: Sendable, Equatable {
         fieldTerms: [String] = [],
         appCategory: ContextAppCategory = .general,
         recentTerms: [String] = [],
-        useBuiltInPack: Bool = false
+        useBuiltInPack: Bool = false,
+        ownNames: [String] = []
     ) {
         self.fieldTerms = fieldTerms
         self.appCategory = appCategory
         self.recentTerms = recentTerms
         self.useBuiltInPack = useBuiltInPack
+        self.ownNames = ownNames
     }
 
     var isActive: Bool {

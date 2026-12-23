@@ -64,6 +64,8 @@ data class PipelineConfigInput(
     val spokenCorrections: Boolean = true,
     val allowPressReturn: Boolean = false,
     val toneProfile: String? = null,
+    /** What [NativeBridge.ownNames] found. */
+    val ownNames: List<String> = emptyList(),
 )
 
 @Serializable
@@ -110,6 +112,7 @@ object NativeBridge {
         fddt: FloatArray,
     ): String
     external fun nativeProcessText(rawText: String, configJson: String): String
+    external fun nativeOwnNames(takesJson: String): String
     external fun nativeSegmenterCreate(sampleRate: Int): Long
     external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
     external fun nativeSegmenterReset(handle: Long)
@@ -156,6 +159,12 @@ object NativeBridge {
         ensureLoaded()
         val out = nativeProcessText(rawText, json.encodeToString(config))
         return json.decodeFromString(out)
+    }
+
+    /** The names in earlier dictations, newest first, spelled as Ramble already wrote them. */
+    fun ownNames(takes: List<String>): List<String> {
+        ensureLoaded()
+        return json.decodeFromString(nativeOwnNames(json.encodeToString(takes)))
     }
 
     fun decodeRecognizeResult(rawJson: String): RecognizeResult =

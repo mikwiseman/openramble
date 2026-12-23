@@ -310,6 +310,9 @@ struct PipelineConfigInput {
     allow_press_return: bool,
     #[serde(default)]
     tone_profile: Option<String>,
+    /// What `nativeOwnNames` found.
+    #[serde(default)]
+    own_names: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -458,6 +461,7 @@ pub fn run_pipeline_with_acoustic(
         },
         context: ramble_text::DictationContext {
             use_built_in_pack: cfg.include_starter,
+            own_names: cfg.own_names,
             ..Default::default()
         },
         tone_profile,
@@ -1092,6 +1096,35 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
             std::ptr::null_mut()
         }
     }
+}
+
+/// The names in earlier dictations, newest first. Both are JSON lists.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOwnNames(
+    mut env: JNIEnv,
+    _class: JClass,
+    takes_json: JString,
+) -> jstring {
+    let takes: String = match env.get_string(&takes_json) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid takes: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    match own_names(&takes) {
+        Ok(json) => to_jstring(&mut env, &json),
+        Err(e) => {
+            throw_runtime(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+fn own_names(takes_json: &str) -> Result<String, String> {
+    let takes: Vec<String> =
+        serde_json::from_str(takes_json).map_err(|e| format!("invalid takes json: {e}"))?;
+    serde_json::to_string(&ramble_text::own_names::found(&takes)).map_err(|e| e.to_string())
 }
 
 #[no_mangle]

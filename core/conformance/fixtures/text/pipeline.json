@@ -24183,5 +24183,281 @@
     ],
     "spokenCorrections" : false,
     "text" : "Uh uh uh."
+  },
+  {
+    "afterDictionary" : "мой iPhone завис, пришли код в Telegram",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Мой новый iPhone не видит сеть.",
+        "Позвони мне в Telegram, когда iPhone зарядится.",
+        "Напиши в Telegram вечером."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "мой айфон завис, пришли код в телеграм",
+    "name" : "own names: one spelling for each name",
+    "ownNames" : [
+      "iPhone",
+      "Telegram"
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "identifier",
+        "start" : 4,
+        "text" : "iPhone"
+      }
+    ],
+    "text" : "Мой iPhone завис, пришли код в Telegram"
+  },
+  {
+    "afterDictionary" : "найди это в Raycast",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Открой Raycast, пожалуйста.",
+        "Команда лежит в Raycast давно."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "найди это в рейкасте",
+    "name" : "own names: a name nobody knows, in a case",
+    "ownNames" : [
+      "Raycast"
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Найди это в Raycast"
+  },
+  {
+    "afterDictionary" : "сборка упала в битрайз",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Открой Bitrise, потом ещё раз Bitrise."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "сборка упала в битрайз",
+    "name" : "own names: one dictation is not enough",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сборка упала в битрайз"
+  },
+  {
+    "afterDictionary" : "вай-фай снова упал в макси маркете",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Включи WiFi дома.",
+        "Наш Wi-Fi упал, а Maxi Market закрыт.",
+        "Пароль от Wi-Fi взял Maxi Market."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "вай-фай снова упал в макси маркете",
+    "name" : "own names: two spellings and two words",
+    "ownNames" : [
+      "Wi-Fi",
+      "Maxi Market"
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вай-фай снова упал в макси маркете"
+  },
+  {
+    "afterDictionary" : "рафаэль открыл фигму",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Raphael sent the Figma file. Спасибо.",
+        "Ask Raphael about the Figma file. Хорошо."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "рафаэль открыл фигму",
+    "name" : "own names: English dictations teach nothing",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Рафаэль открыл фигму"
+  },
+  {
+    "afterDictionary" : "рафаэлло уже здесь",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Рафаэлло придёт в 0 часов.",
+        "Рафаэлло придёт в 1 часов.",
+        "Рафаэлло придёт в 2 часов.",
+        "Рафаэлло придёт в 3 часов.",
+        "Рафаэлло придёт в 4 часов.",
+        "Рафаэлло придёт в 5 часов.",
+        "Рафаэлло придёт в 6 часов.",
+        "Письмо от Rafaello пришло.",
+        "Ответь Rafaello сегодня."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "рафаэлло уже здесь",
+    "name" : "own names: mostly in Russian letters",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Рафаэлло уже здесь"
+  },
+  {
+    "afterDictionary" : "сделай роллбэк",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Сделай Rollback сейчас.",
+        "Нужен Rollback вечером.",
+        "Опять rollback упал.",
+        "Этот rollback долгий."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "сделай роллбэк",
+    "name" : "own names: a word written small as often",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сделай роллбэк"
+  },
+  {
+    "afterDictionary" : "сборка упала в Битрайз",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Открой Bitrise сейчас.",
+        "Упал Bitrise ночью."
+      ]
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "битрайз",
+        "written" : "Битрайз"
+      }
+    ],
+    "input" : "сборка упала в битрайз",
+    "name" : "own names: the dictionary comes first",
+    "ownNames" : [
+      "Bitrise"
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сборка упала в Битрайз"
+  },
+  {
+    "afterDictionary" : "сборка упала в битрайз",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Открой Bitrise сейчас.",
+        "Упал Bitrise ночью."
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "сборка упала в битрайз",
+    "name" : "own names: guessing switched off",
+    "ownNames" : [
+      "Bitrise"
+    ],
+    "phoneticMatching" : false,
+    "spans" : [
+
+    ],
+    "text" : "Сборка упала в битрайз"
+  },
+  {
+    "afterDictionary" : "открой Figma-Slides и экскод клауд",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Поставь Node.js, Vite и Figma-Slides…  Потом Xcode Cloud!",
+        "Сломался Xcode Cloud; Figma-Slides\nтоже. Vite Vite"
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "открой фигма слайдс и экскод клауд",
+    "name" : "own names: marks between and inside",
+    "ownNames" : [
+      "Figma-Slides",
+      "Xcode Cloud"
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой Figma-Slides и экскод клауд"
+  },
+  {
+    "afterDictionary" : "сборка упала в битрайз",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "earlierTakes" : [
+        "Мій Bitrise не працює.",
+        "Де мій Bitrise зараз?"
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "сборка упала в битрайз",
+    "name" : "own names: Ukrainian teaches nothing",
+    "ownNames" : [
+
+    ],
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сборка упала в битрайз"
   }
 ]

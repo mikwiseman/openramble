@@ -329,6 +329,7 @@ impl TextPipeline {
             let mut verifier = AcousticVerifier::new(timed_words, scorer, acoustic_config);
             let heard = heard_names::apply_with_verifier(
                 &self.replacements,
+                &self.context.own_names,
                 &phonetic,
                 &span::detect(&phonetic),
                 &mut verifier,
