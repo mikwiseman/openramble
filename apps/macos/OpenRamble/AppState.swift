@@ -1051,6 +1051,9 @@ public final class AppState {
     /// Which recording `liveTranscript` belongs to.
     public private(set) var transcribingRecordingID: UUID? {
         didSet {
+            // Only now, and not with every sentence: whoever shows another
+            // recording would look at all of them again each time.
+            if let oldValue, transcribingRecordingID == nil { loadedTranscripts[oldValue] = liveTranscript }
             if transcribingRecordingID == nil { applyPendingModelSwitch() }
         }
     }
@@ -1743,6 +1746,8 @@ public final class AppState {
     /// The lineup chose another model while a dictation was running.
     @ObservationIgnored private var modelSwitchPending = false
     @ObservationIgnored var historyStore: DictationHistoryStore?
+    /// When the History folder was last searched for files that no entry names.
+    @ObservationIgnored private var lastHistorySweep = Date.distantPast
     private var mainModelBytes: Int64 = 0
     @ObservationIgnored private var mainModelFileCount = 0
     @ObservationIgnored var transcriber: (any DictationRecognizing)?
@@ -3008,6 +3013,7 @@ public final class AppState {
     /// silently stops recording looks exactly like a history of someone who
     /// stopped dictating.
     private func applyHistoryRetention() {
+        lastHistorySweep = Date()
         reloadPendingRecoveryDrafts()
         guard let historyStore else { return }
         if historyRetention == .never {
@@ -3048,7 +3054,9 @@ public final class AppState {
                 words: (words?.isEmpty == false) ? words : nil
             )
             if !untilQuit, let maxAge = historyRetention.maxAgeSeconds {
-                history = (try? historyStore.prune(olderThan: maxAge)) ?? history
+                let isSweeping = Date().timeIntervalSince(lastHistorySweep) > 3_600
+                if isSweeping { lastHistorySweep = Date() }
+                history = (try? historyStore.prune(olderThan: maxAge, sweeping: isSweeping)) ?? history
             }
             // This take's insertion set Copy Last a moment ago, so the entry
             // just recorded keeps its words. One an earlier failed write left
@@ -6050,7 +6058,6 @@ public final class AppState {
     private func publishLiveTranscript() {
         liveTranscript = closedUtterances + (utteranceAssembler.pending.map { [$0] } ?? [])
         guard let id = transcribingRecordingID, let meetingStore else { return }
-        loadedTranscripts[id] = liveTranscript
         do {
             try meetingStore.write(
                 MeetingTranscript(utterances: liveTranscript),

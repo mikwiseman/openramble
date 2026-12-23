@@ -412,6 +412,23 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(Set(names), ["a.wav", "history.json"], "nor is a second copy of the sound left behind")
     }
 
+    /// After a dictation the folder is not searched, which takes the longer the
+    /// more there is. What has aged goes all the same, with its sound.
+    func testPruningWithoutASweepTakesOnlyWhatTheListNames() throws {
+        _ = try store.record(text: "old", audio: makeAudio("old.wav"), limit: 0)
+        let name = try XCTUnwrap(store.load().first?.audioFileName)
+        let stray = directory.appending(path: "stray.wav", directoryHint: .notDirectory)
+        try Data([1]).write(to: stray)
+        let later = Date().addingTimeInterval(3_600)
+
+        XCTAssertEqual(try store.prune(olderThan: 60, now: later, sweeping: false), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: name).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stray.path))
+
+        XCTAssertEqual(try store.prune(olderThan: 60, now: later), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stray.path))
+    }
+
     func testOneDamagedEntryDoesNotTakeTheOthersWithIt() throws {
         for text in ["one", "two", "three"] { _ = try store.record(text: text, audio: nil, limit: 0) }
         let index = directory.appending(path: "history.json", directoryHint: .notDirectory)

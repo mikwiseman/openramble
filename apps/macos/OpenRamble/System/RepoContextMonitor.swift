@@ -27,6 +27,8 @@ public enum RepoContextResolver {
               CFGetTypeID(windowRef) == AXUIElementGetTypeID()
         else { return nil }
         let window = windowRef as! AXUIElement
+        // Each element has a limit of its own, and without one it is seconds.
+        AXUIElementSetMessagingTimeout(window, 0.05)
 
         var docRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, kAXDocumentAttribute as CFString, &docRef) == .success,

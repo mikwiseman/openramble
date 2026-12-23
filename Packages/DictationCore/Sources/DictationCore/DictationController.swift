@@ -2098,7 +2098,9 @@ public final class DictationController {
                 activePipeline.run(marked, timedWords: timedWords, scoreSpan: scoreSpan)
             }.value
         } else {
-            run = activePipeline.run(marked)
+            // The longer the take the longer this is, and meanwhile the window
+            // and the capsule have to answer.
+            run = await Task.detached(priority: .userInitiated) { activePipeline.run(marked) }.value
         }
         let processed = run.output
         if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
