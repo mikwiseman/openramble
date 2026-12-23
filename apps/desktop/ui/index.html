@@ -582,7 +582,7 @@
       .word-fix label { display: flex; align-items: center; gap: calc(2 * var(--grid)); font: var(--t-note); }
       .word-fix-acts { display: flex; gap: calc(2 * var(--grid)); margin-inline-start: auto; }
       .history .said.is-wordless { cursor: default; }
-      .history .until { grid-column: 1 / -1; }
+      .history > li > :is(.until, .cover-bars) { grid-column: 1 / -1; }
       .history > li:has(> .is-wordless) .acts { opacity: 1; pointer-events: auto; } /* it asks for a press */
       .history .acts {
         grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: var(--size-icon-block);
@@ -1394,7 +1394,7 @@
                   </span>
                   <input type="checkbox" class="tog" id="cover-history" />
                 </label>
-                <div class="settings-danger" id="history-delete">
+                <div class="settings-danger" id="history-delete" hidden>
                   <button type="button" class="settings-danger-btn" id="clear-history">
                     <span class="ic il-delete" aria-hidden="true"></span>
                     <span data-label="history.deleteAll"></span>
@@ -3562,9 +3562,7 @@
             const bars = document.createElement("span");
             bars.className = "cover-bars";
             bars.setAttribute("aria-hidden", "true");
-            const b1 = document.createElement("i");
-            b1.style.width = "64%";
-            bars.appendChild(b1);
+            bars.append(...barsOver());
             head.appendChild(bars);
           }
         }
@@ -3747,6 +3745,17 @@
         button.classList.toggle("is-covered", covered);
         button.title = say.label(covered ? "history.showText" : "history.coverText");
         button.setAttribute("aria-label", button.title);
+      }
+
+      /** What covers the words of a dictation, about as long as they are, or the first words of a recording. */
+      function barsOver(text) {
+        const first = text === undefined ? 64 : Math.min(92, Math.max(36, Math.round(text.length * 1.1)));
+        const widths = text === undefined ? [first] : [first, Math.min(76, Math.max(22, Math.round(first * 0.62)))];
+        return widths.map((width) => {
+          const bar = document.createElement("i");
+          bar.style.width = `${width}%`;
+          return bar;
+        });
       }
 
       function syncHistoryCoverButton(hasRows) {
@@ -4091,13 +4100,7 @@
           body.setAttribute("role", "button");
           body.setAttribute("tabindex", "0");
           body.setAttribute("aria-label", say.label("history.showText"));
-          const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
-          const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
-          for (const width of [firstWidth, secondWidth]) {
-            const bar = document.createElement("i");
-            bar.style.width = `${width}%`;
-            body.append(bar);
-          }
+          body.append(...barsOver(row.text));
           const reveal = () => {
             revealedHistoryIds.add(row.id);
             renderHistoryList();
@@ -4228,27 +4231,26 @@
         const made = (name, className, ...inside) => {
           const element = document.createElement(name);
           element.className = className;
-          element.dir = "auto";
           element.append(...inside);
           return element;
         };
+        const words = (name, className, text) => Object.assign(made(name, className, text), { dir: "auto" });
         const item = document.createElement("li");
         item.className = "is-far";
         item.tabIndex = 0;
         item.dataset.id = row.id;
         const isCovered = row.voiceLockSuppressed || (preferences.coverHistory && !historyShowAll);
-        const bars = (count) => made("div", "cover-bars", ...Array.from({ length: count }, () => document.createElement("i")));
         const when = document.createElement("span");
         when.className = "t-meta";
         when.textContent = momentOf(row, isSimilar);
         if ("startedAtUnix" in row) {
-          const words = hit?.snippet || row.preview;
+          const preview = hit?.snippet || row.preview;
           when.classList.add("meeting-meta");
           when.append(` · ${formatDuration(row.duration)}`);
           item.append(made("div", "meeting-head", when));
-          if (row.title) item.firstChild.append(made("span", "t-label", row.title));
-          if (words) item.firstChild.append(isCovered ? bars(1) : made("span", "meeting-preview", words));
-        } else item.append(when, isCovered ? bars(2) : made("p", "said", hit?.snippet || row.text));
+          if (row.title) item.firstChild.append(words("span", "t-label", row.title));
+          if (preview) item.firstChild.append(isCovered ? made("span", "cover-bars", ...barsOver()) : words("span", "meeting-preview", preview));
+        } else item.append(when, isCovered ? made("div", "cover-bars", ...barsOver(row.text)) : words("p", "said", hit?.snippet || row.text));
         return item;
       }
       /** What stands under the words of a dictation makes its row higher, so that row is whole from the start. */
@@ -4322,6 +4324,7 @@
         fillAtRest();
       }
       function drawHistoryList() {
+        el("history").style.setProperty("--widest-time", JSON.stringify(say.time(WIDEST)));
         const rows = [...historyRows, ...(meetingRows ?? [])];
         const byId = new Map(rows.map((row) => [row.id, row]));
         const hitsIn = (hits) => hits.map((hit) => [byId.get(hit.id), hit]).filter(([row]) => row);

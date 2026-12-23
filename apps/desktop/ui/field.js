@@ -56,6 +56,10 @@ const LONG = 10;
 const COARSEST = 0.5;
 /** So many pictures in a row take longer before they get fewer pixels: one can be late for another reason. */
 const PATIENCE = 6;
+/** So much of its pixels a picture keeps then. */
+const FEWER = 0.6;
+/** No picture leaves more milliseconds to everything else, however long it took: a computer that slept while it painted would stand still as long again. */
+const LONGEST_REST = 100;
 /** The most pixels this computer paints in time, as far as it is known. */
 let most = Infinity;
 
@@ -96,10 +100,10 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     const now = performance.now();
     const took = now - began;
     late = took > LONG ? late + 1 : 0;
-    free = late ? now + took : 0;
+    free = late ? now + Math.min(took, LONGEST_REST) : 0;
     if (late < PATIENCE || !field || canvas.width <= Math.ceil(field.width * COARSEST)) return;
     late = 0;
-    most = canvas.width * canvas.height * 0.6;
+    most = canvas.width * canvas.height * FEWER;
   }
 
   function turn(now) {
@@ -151,6 +155,8 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
         // The last field is gone: a new recording starts from bare ground.
         field = null;
         last = 0;
+        // What kept the computer busy may be over: a little sharper is tried again.
+        most /= FEWER;
       }
       phase = next;
       isLive = live;
