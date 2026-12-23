@@ -2,6 +2,7 @@
 
 DIR/<person>/ and DIR/out as across.py has them, LOCK.jsonl the list of clips with Voice Lock on. A line for each way, then the rule of README.md for one that is better than "today".
 Wrong words and their change against 5.1, for all and for each language; learned: of the places where the teacher was right and 5.1 wrong; lost: right words made wrong for 100 that 5.1 had right;
+another word, left out, too many: the wrong words apart, because a teacher that leaves out "um" and what was said twice teaches that first;
 lessons: change in what differs from the teacher's text on the lessons' own recordings; surprise: change in the loss of people's text; lock: strangers' words more than 5.1 and the owner's clips
 newly empty; switch: change in wrong words on clips that go from one language to another; runs: clips where a text runs away.
 """
@@ -27,6 +28,16 @@ def learned(test, plain, new, by):
         (was, _), (now, _), (his, _) = (look.beside(x, human) for x in (a, b, t))
         c.update(could=sum(j not in his for j in was), did=sum(j not in his and j not in now for j in was), right=len(human) - len(was), lost=sum(j in now for j in range(len(human)) if j not in was))
     return c
+
+
+def apart(test, said):
+    """(another word, a word left out, a word too many) against what people wrote."""
+    c = Counter()
+    for a, b in look.talks(test, said):
+        human, new = look.joined([b, a])
+        instead, extra = look.beside(new, human)
+        c.update(other=sum(x is not None for x in instead.values()), out=sum(x is None for x in instead.values()), many=len(extra))
+    return c["other"], c["out"], c["many"]
 
 
 def runs(rs, said):
@@ -58,6 +69,8 @@ def way(d, clips, name, people, sets={}):
         c.update({"a": a, "b": b, "n": n, "a" + w[0].replace("M", "R"): a, "b" + w[0].replace("M", "R"): b, "runs": runs(test, new) - runs(test, plain)})
         if (by := texts(out / f"{w}-by-{teacher}.jsonl")):
             c.update(learned(test, plain, new, by))
+        for t, s in ((0, plain), (1, new)):
+            c.update({f"{k}{t}{w[0].replace('M', 'R')}": x for k, x in zip("otm", apart(test, s))})
         p0, p1, text = texts(out / f"{w}-pool-plain.jsonl"), texts(out / f"{w}-pool-taught-{name}.jsonl"), texts(d / w / f"by-{teacher}.jsonl")
         if p1:
             rs = [{"id": i} for i in text if i in p1]
@@ -94,6 +107,9 @@ def main(d, clips, people, names=None):
               + f" | {c['did']} of {c['could']}, {100 * c['did'] / max(1, c['could']):.0f}% | {100 * c['lost'] / max(1, c['right']):.2f} | {change(c, 'x', 'y'):+.0f}% | "
               + (f"{100 * (sum(sur) / len(sur) - 1):+.1f}%" if sur else "-") + f" | {c['strangers'] / k:+.0f} ({c['strangers0'] / k:.0f}), {c['empty'] / k:+.1f} ({c['empty0'] / k:.0f} of {c['owner'] / k:.0f}) | "
               f"{change(c, 'sw0', 'sw1'):+.1f}% | {c['runs']}+{c['swruns']} | {c['seconds'] / max(1, c['k']):.0f}, {c['gb']}, {c['numbers']:,}")
+    print("way | another word, left out, too many: English 5.1, now | Russian 5.1, now")
+    for n, (c, _, _) in got.items():
+        print(n, *("%d %d %d, %d %d %d" % tuple(c[f"{k}{t}{l}"] for t in (0, 1) for k in "otm") for l in "ER"), sep=" | ")
     if "today" in got:
         for n, (c, each, _) in got.items():
             t = got["today"][0]

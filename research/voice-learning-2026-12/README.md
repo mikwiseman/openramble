@@ -297,6 +297,21 @@ The rule for them is the same, and a mixture may take from both rounds.
 | mix-3 | *passes-10* and *low-8-slow* in one training, 10 passes |
 | mix-4 | *mix-1*, hidden |
 
+**What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
+
+| | English: another, left out, too many | Russian |
+|---|---|---|
+| 5.1 | 147, 116, 132 | 255, 71, 222 |
+| the teacher | 115, 130, 67 | 178, 61, 178 |
+| *today* | 143, 117, 122 | 235, 69, 191 |
+| *passes-10* | 144, 111, 97 | 228, 72, 191 |
+| *low-32* | 145, 120, 80 | 226, 76, 183 |
+| *low-8-others* | 142, 128, 75 | 226, 71, 189 |
+
+In English the stronger ways learn to leave out what the teacher leaves out, and hardly a word that 5.1 takes for another. In Russian about a third of the teacher's better words do come across. And of the 224
+places where the teacher is right, 114 are words that no lesson of that person holds; there *passes-10* learned 30 (26%), against 33 of the 91 (36%) that a lesson holds three times or more. Twenty minutes hold few of the
+words a person will need next.
+
 **Twice the speech**, to understand and not to choose, written at 23:15 before it was read: *today* and *low-8* for E1, E2, R1, R2 with 45 minutes of lessons in place of 21, the 21 among them, on the same
 held-back clips. A person who goes on dictating gives more lessons every day. Does the version go on getting better?
 
