@@ -8,6 +8,7 @@ DIR/<person>/learn.jsonl {"id", "audio", "duration", "text"}, the newest piece l
   own:4   the last 4 blocks (or own:32) with other texts for the same 40 minutes: the teacher's again, 5.1's own, 5.1's own where it is sure, and
           5.1's own with cafe noise added to the lesson. Test in quiet and with the noise of another cafe
   human   lessons with the text people wrote, 40, 10 and 5 minutes of <person>/human.jsonl, and the same lessons with the teacher's text (same.jsonl)
+  worst   5 minutes with the text people wrote, the pieces where 5.1 is wrong most
   stage   20 minutes as in "little", with the texts of stage.py
   lock    the versions of "help" on DIR/lock/dev.jsonl, clips with Voice Lock on
 Texts go to DIR/out, numbers of the trainings too. Prints counts, seconds and memory, never words.
@@ -167,6 +168,8 @@ class Measure:
                 self.own(who, whole, test, ("blocks", int(w[4:])))
         if "human" in what:
             self.human(who, test, ("blocks", BLOCKS))
+        if "worst" in what:
+            self.worst(who, test, ("blocks", BLOCKS))
         if "stage" in what:
             theirs = {r["id"]: r["text"] for r in learn.rows(d / "stage.jsonl")}
             some = [(r, t) for r, _ in newest(lessons, 20) if (t := self.c.form(theirs.get(r["id"], ""), r["duration"])[0])]
@@ -184,6 +187,20 @@ class Measure:
             some = [({"id": r["id"], "audio_path": str(d / r["audio"]), "offset": 0.0, "duration": r["duration"]}, t) for r, t in (formed[name][i] for i in both)]
             n = [self.version(who, f"{name}-{minutes}", newest(some, minutes), 1, kind)]
             self.read(who, f"{name}-{minutes}", n, kind, test)
+
+    def worst(self, who, test, kind, minutes=5):
+        """The pieces a person would correct: most wrong words per second in what 5.1 writes of the newest 40 minutes."""
+        import rules
+        d, some = self.d / who, []
+        for r in learn.rows(d / "human.jsonl"):
+            if t := self.c.form(r["text"], r["duration"])[0]:
+                some.append(({"id": r["id"], "audio_path": str(d / r["audio"]), "offset": 0.0, "duration": r["duration"]}, t, r["text"]))
+        some = newest(some, 40)
+        said = self.c.bench.write([r for r, _, _ in some])
+        some.sort(key=lambda x: rules.wrong(said[x[0]["id"]], x[2])[0] / x[0]["duration"])             # the worst last, where newest() begins
+        pick = [(r, t) for r, t, _ in newest(some, minutes)]
+        say(who, len(pick), "pieces picked, 5.1 wrong in", sum(rules.wrong(said[r["id"]], t)[0] for r, _, t in some[-len(pick):]), "of", sum(len(rules.words(t)) for _, _, t in some[-len(pick):]), "words")
+        self.read(who, f"worst-{minutes}", [self.version(who, f"worst-{minutes}", pick, 1, kind)], kind, test)
 
     def noisy(self, clips, cafe, low, high, tag):
         """The same clips with a cafe behind them, so many decibels under the voice."""
