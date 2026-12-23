@@ -116,18 +116,72 @@ public enum DictionaryReplacements {
         guard !replacements.isEmpty, !text.isEmpty else { return text }
 
         var result = text
+        var openings = Openings(of: result)
         // Long options first: otherwise "pull" will be replaced inside "pull request".
-        for replacement in replacements.sorted(by: { $0.spoken.count > $1.spoken.count }) {
+        let lengths = replacements.map { ($0, length: $0.spoken.count) }
+        for (replacement, _) in lengths.sorted(by: { $0.length > $1.length }) {
             let spoken = replacement.spoken.trimmingCharacters(in: .whitespaces)
-            guard !spoken.isEmpty else { continue }
+            guard openings.mayBegin(spoken) else { continue }
             result = replaceWholeWords(
                 of: spoken,
                 with: replacement.written,
                 inflected: replacement.inflects,
                 in: result
             )
+            openings = Openings(of: result)
         }
         return result
+    }
+
+    /// Every place in a text where a match may begin.
+    ///
+    /// A person's dictionary has hundreds of entries and a text holds a few of
+    /// them. The others are ruled out here: an expression made and searched for
+    /// each of them took nearly all the time between the last word and the text.
+    struct Openings {
+        private var letters: [Unicode.Scalar] = []
+        /// Where in `letters`, by the letter that stands there.
+        private var places: [Unicode.Scalar: [Int]] = [:]
+
+        init(of text: String) {
+            var isInsideWord = false
+            for scalar in text.unicodeScalars {
+                let rough = Self.rough(scalar)
+                if !isInsideWord, let first = rough.first { places[first, default: []].append(letters.count) }
+                letters += rough
+                isInsideWord = Self.isLetterOrNumber(scalar)
+            }
+        }
+
+        /// `false` only when `spoken` is nowhere in the text.
+        func mayBegin(_ spoken: String) -> Bool {
+            // The first word: any white space may follow it.
+            var word = spoken.prefix { !$0.isWhitespace }
+            // An ending takes the place of the short i.
+            if word.last == "\u{0439}" { word.removeLast() }
+            // By characters, because `foldingYo` reads them so.
+            let opening = word.flatMap { character in
+                "\u{0435}\u{0451}\u{0415}\u{0401}".contains(character) ? ["\u{0435}"] : character.unicodeScalars.flatMap(Self.rough)
+            }
+            guard let first = opening.first else { return !spoken.isEmpty }
+            return places[first]?.contains { letters[$0...].starts(with: opening) } ?? false
+        }
+
+        /// The same for any two letters that the expression takes for equal.
+        private static func rough(_ scalar: Unicode.Scalar) -> [Unicode.Scalar] {
+            // The capital sharp s is its own capital, and not SS.
+            if scalar == "\u{1E9E}" { return ["s", "s"] }
+            return scalar.properties.uppercaseMapping.lowercased().unicodeScalars.map { $0 == "\u{0451}" ? "\u{0435}" : $0 }
+        }
+
+        /// What `[\p{L}\p{N}]` stands for in `pattern(for:)`.
+        private static func isLetterOrNumber(_ scalar: Unicode.Scalar) -> Bool {
+            switch scalar.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+                 .decimalNumber, .letterNumber, .otherNumber: true
+            default: false
+            }
+        }
     }
 
     /// Second pass: phonetic selection outside of protected spans.

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.view.accessibility.AccessibilityManager
 import com.waiwai.openramble.R
+import com.waiwai.openramble.engine.EngineWork
 import com.waiwai.openramble.engine.NativeBridge
 import com.waiwai.openramble.engine.NativeSpeakerEmbedder
 import com.waiwai.openramble.engine.NativeSpeechSegmenter
@@ -11,6 +12,7 @@ import com.waiwai.openramble.engine.NativeTimedWord
 import com.waiwai.openramble.engine.PipelineConfigInput
 import com.waiwai.openramble.engine.PipelineReplacementInput
 import com.waiwai.openramble.engine.PipelineSnippetInput
+import com.waiwai.openramble.engine.RecognizeResult
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.AudioDecoder
@@ -18,13 +20,15 @@ import com.waiwai.openramble.system.AudioImportException
 import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.CaptureEnd
 import com.waiwai.openramble.system.Clipboard
+import com.waiwai.openramble.system.MicrophoneQueue
 import com.waiwai.openramble.system.RecordingService
 import com.waiwai.openramble.system.WavFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,6 +107,8 @@ data class SoundNow(
     val elapsedSec: Double = 0.0,
     /** How loud it is now, 0 to 1. */
     val level: Float = 0f,
+    /** The microphone hears. It opens a moment after the recording has begun, and then the sun rises. */
+    val isOpen: Boolean = false,
 )
 
 /**
@@ -133,6 +139,8 @@ class DictationController(
     ),
     val statsStore: RambleStatsStore = RambleStatsStore(File(context.filesDir, "stats/ramble-stats.json")),
     private val recorder: AudioRecorder = AudioRecorder(),
+    /** Where the microphone is opened and closed, one after the other. Without it that happens in place. */
+    microphoneThread: CoroutineDispatcher? = null,
     /** The app's own words, in the language the person chose. */
     private val text: (Int) -> String = { id -> AppLanguage.localized(context).getString(id) },
 ) {
@@ -155,6 +163,33 @@ class DictationController(
     val teachingState: StateFlow<VoiceLockTeachingUiState> = _teaching.asStateFlow()
     private var teachingJob: Job? = null
 
+    /** The recorder answers what it hears now. Opening and closing it is asked of [microphone]. */
+    private val microphone = MicrophoneQueue(recorder, microphoneThread)
+
+    /** Counts what was asked of [microphone] for dictations. An answer to an earlier ask no longer decides. */
+    private var asks = 0
+
+    /** The microphone is open for the recording on the page. Until then the recorder still tells of the one before. */
+    private var isHearing = false
+
+    /** The sound of the voice that is being taught. It is also the owner of the microphone meanwhile. */
+    private var lessonSound: File? = null
+
+    /** Begins at once and in place, so that [microphone] is asked in the order of the calls. */
+    private fun inOrder(work: suspend CoroutineScope.() -> Unit) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED, block = work)
+    }
+
+    /** Also a microphone that is still opening is closed, right after it. */
+    private fun closeLesson(sound: File? = lessonSound) {
+        if (sound == null) return
+        if (sound == lessonSound) lessonSound = null
+        inOrder {
+            microphone.close(sound)
+            sound.delete()
+        }
+    }
+
     fun resetVoiceLockProfile() {
         stopVoiceLockTeaching()
         settings.setVoiceLockEnabled(false)
@@ -169,18 +204,14 @@ class DictationController(
     fun resetVoiceLockTeachingUI() {
         teachingJob?.cancel()
         teachingJob = null
-        if (recorder.isRecording && !_ui.value.isRecording) {
-            recorder.discard()
-        }
+        closeLesson()
         _teaching.value = VoiceLockTeachingUiState()
     }
 
     fun stopVoiceLockTeaching() {
         teachingJob?.cancel()
         teachingJob = null
-        if (recorder.isRecording && !_ui.value.isRecording) {
-            recorder.discard()
-        }
+        closeLesson()
         if (_teaching.value.phase != VoiceLockTeachingPhase.COMPLETED) {
             _teaching.value = _teaching.value.copy(phase = VoiceLockTeachingPhase.IDLE)
         }
@@ -195,27 +226,26 @@ class DictationController(
     fun startVoiceLockTeaching() {
         if (_ui.value.isRecording) return
         teachingJob?.cancel()
+        closeLesson()
+        val tempFile = File(context.cacheDir, "$TAUGHT${UUID.randomUUID()}.wav")
+        lessonSound = tempFile
         teachingJob = scope.launch {
-            val tempFile = File(context.cacheDir, "$TAUGHT${UUID.randomUUID()}.wav")
             val pendingLock = Any()
             val pending = ArrayList<Float>(WavFile.SAMPLE_RATE * 4)
 
             try {
-                recorder.start(tempFile) { frame ->
+                val isOpen = microphone.open(tempFile, tempFile) { frame ->
                     synchronized(pendingLock) {
                         for (s in frame) pending.add(s)
                     }
                 }
-            } catch (_: Throwable) {
-                tempFile.delete()
-                _teaching.value = VoiceLockTeachingUiState(
-                    phase = VoiceLockTeachingPhase.IDLE,
-                    feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
-                )
-                return@launch
-            }
-
-            try {
+                if (!isOpen) {
+                    _teaching.value = VoiceLockTeachingUiState(
+                        phase = VoiceLockTeachingPhase.IDLE,
+                        feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
+                    )
+                    return@launch
+                }
                 val deviceUid = recorder.activeInputDeviceUid
                 val lesson = voiceLock.beginLesson(deviceUid)
                 val teaching = coroutineContext.job
@@ -319,11 +349,8 @@ class DictationController(
                     }
                 }
             } finally {
-                // A dictation may have taken the microphone over by now.
-                if (recorder.isRecording && !_ui.value.isRecording) {
-                    recorder.discard()
-                }
-                tempFile.delete()
+                // A dictation may have taken the microphone over by now, and keeps it.
+                closeLesson(tempFile)
             }
         }
     }
@@ -445,7 +472,7 @@ class DictationController(
     private fun endWithoutScreen() {
         val ui = _ui.value
         if (needsScreen && !isOnScreen && ui.isRecording && !ui.paused && keyboardField == null) {
-            finishBrokenOff(CaptureEnd.MICROPHONE_STOPPED)
+            finish(CaptureEnd.MICROPHONE_STOPPED)
         }
     }
 
@@ -483,6 +510,7 @@ class DictationController(
         }
     }
 
+    @Volatile
     private var activeTakeId: String? = null
 
     /** Where the words of this recording go, when it was begun with the voice keyboard. */
@@ -493,6 +521,10 @@ class DictationController(
 
     /** Whose work the throwaway preview is, for [SpeechEngine.abortWorkOf]. */
     private val previewWork = Any()
+
+    /** A preview was cut short, and nothing has been shown since. */
+    @Volatile
+    private var draftIsLate = false
 
     /** The opening of an installed speech model when the app starts. A recording can begin before it is done. */
     var opening: Job? = null
@@ -514,148 +546,42 @@ class DictationController(
         val liveDraft: String,
     )
 
-    internal data class StreamedResult(
-        val texts: List<String>,
-        val words: List<List<NativeTimedWord>>,
-        val sampleCounts: List<Int>,
-        val conditioned: List<Boolean>,
-        val failed: Boolean,
-    ) {
-        suspend fun appendTo(
-            totalSamples: Int,
-            kept: Int,
-            tailStart: Int,
-            allText: StringBuilder,
-            allWords: MutableList<NativeTimedWord>,
-            recognizeTail: suspend () -> Boolean,
-        ): Boolean {
-            fun appendSegment(index: Int, start: Long) {
-                val text = texts[index].trim()
-                if (text.isNotEmpty()) {
-                    if (allText.isNotEmpty()) allText.append(' ')
-                    allText.append(text)
-                }
-                val offset = start * 1000L / WavFile.SAMPLE_RATE
-                for (word in words[index]) {
-                    allWords.add(word.copy(t0Ms = word.t0Ms + offset, t1Ms = word.t1Ms + offset))
-                }
-            }
+    /** What the recording [id] needs of the engine while it goes on. */
+    private inner class StreamEngine(private val id: String) : LiveSegmentStream.Engine {
+        override suspend fun recognize(samples: FloatArray, work: EngineWork): RecognizeResult {
+            opening?.join()
+            val voice = speakerConditioning(samples, recorder.activeInputDeviceUid)
+            NativeBridge.raise(samples, NativeBridge.quietGain(samples))
+            return engine.recognize(samples, voice?.first, voice?.second, owner = work)
+        }
 
-            var offset = 0L
-            for (i in 0 until kept) {
-                appendSegment(i, offset)
-                offset += sampleCounts[i]
+        override fun callOff(work: EngineWork) = engine.callOff(work)
+
+        override suspend fun isQuietAfter(samples: FloatArray, cut: Int) = engine.isQuietAfter(samples, cut)
+
+        override fun makeRoom(forPhrase: Boolean) {
+            if (forPhrase) {
+                // Stop rolling preview once real pause-bounded streaming takes over.
+                livePreviewJob?.cancel()
+                livePreviewJob = null
             }
-            val beforeTail = allText.length
-            val wordCount = allWords.size
-            val hasTail = tailStart < totalSamples
-            val tailConditioned = !hasTail || recognizeTail()
-            // Only a folded-back piece can be overwritten by a blank retry.
-            // A filtered blank may intentionally exclude a different voice.
-            if (hasTail && kept == texts.lastIndex && allText.length == beforeTail &&
-                !tailConditioned && conditioned.getOrNull(kept) == false && texts[kept].isNotBlank()
-            ) {
-                allWords.subList(wordCount, allWords.size).clear()
-                appendSegment(kept, offset)
-            }
-            val keptConditioned = kept == 0 ||
-                (conditioned.size == sampleCounts.size && (0 until kept).all { conditioned[it] })
-            return (kept > 0 || hasTail) && keptConditioned && tailConditioned
+            // One that runs now would hold this up for as long as it takes. But on a slow phone every one could end
+            // like that, at one pause after the other, and nobody would see a word: the next one is let through.
+            if (forPhrase || !draftIsLate) engine.abortWorkOf(previewWork)
+        }
+
+        override suspend fun show(recognized: StreamedResult) {
+            if (requiresMatch) return
+            val text = StringBuilder()
+            val words = mutableListOf<NativeTimedWord>()
+            recognized.appendTo(recognized.samples, recognized.texts.size, recognized.samples, text, words) { false }
+            showLiveDraft(id, text.toString(), words)
         }
     }
 
-    /**
-     * Recognizes pause-bounded segments during recording via `ramble-core`'s
-     * `SpeechSegmenter` over JNI. Keeps at most one decode in flight; any error
-     * abandons the stream so `stopAndTranscribe` falls back to whole-take decode.
-     */
-    private inner class LiveSegmentStream {
-        private val segmenter = NativeSpeechSegmenter(WavFile.SAMPLE_RATE)
-        private val phraseLock = Any()
-        private val phrases = PhraseBuffer(cutAfter = segmenter::observe)
-        private val channel = Channel<FloatArray>(Channel.UNLIMITED)
-
-        @Volatile
-        private var hasSubmittedSegment: Boolean = false
-
-        @Volatile
-        private var cancelled: Boolean = false
-
-        @Volatile
-        private var failed: Boolean = false
-
-        private val texts = mutableListOf<String>()
-        private val words = mutableListOf<List<NativeTimedWord>>()
-        private val sampleCounts = mutableListOf<Int>()
-        private val conditioned = mutableListOf<Boolean>()
-
-        private val worker: Job = scope.launch(Dispatchers.Default) {
-            opening?.join()
-            for (segment in channel) {
-                if (cancelled || failed) continue
-                val cond = if (settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
-                    voiceLock.prepareSpeakerConditioning(
-                        enabled = true,
-                        samples16k = segment,
-                        activeDeviceUID = recorder.activeInputDeviceUid,
-                    )
-                } else {
-                    null
-                }
-                val res = runCatching {
-                    NativeBridge.raise(segment, NativeBridge.quietGain(segment))
-                    engine.recognize(segment, cond?.first, cond?.second, owner = this@LiveSegmentStream)
-                }.getOrNull()
-                if (res == null || res.status != "ok") {
-                    failed = true
-                    continue
-                }
-                texts.add(res.text.trim())
-                words.add(res.words)
-                sampleCounts.add(segment.size)
-                conditioned.add(res.usedSpeakerConditioning)
-                val joined = texts.filter { it.isNotEmpty() }.joinToString(" ")
-                if (joined.isNotEmpty() && !cancelled && !requiresMatch) showLiveDraft(joined)
-            }
-        }
-
-        fun onFrame(frame: FloatArray) {
-            if (cancelled || failed || frame.isEmpty()) return
-            val phrase = synchronized(phraseLock) {
-                phrases.add(frame).also { if (phrases.isGivenUp) failed = true }
-            }
-            phrase?.let { seg ->
-                if (!hasSubmittedSegment) {
-                    hasSubmittedSegment = true
-                    // Stop rolling preview once real pause-bounded streaming takes over.
-                    livePreviewJob?.cancel()
-                    livePreviewJob = null
-                    // One that runs now would hold this phrase up for as long as it takes.
-                    engine.abortWorkOf(previewWork)
-                }
-                channel.trySend(seg)
-            }
-        }
-
-        suspend fun finishAndDrain(): StreamedResult {
-            channel.close()
-            worker.join()
-            synchronized(phraseLock) { segmenter.close() }
-            return StreamedResult(
-                texts = texts.toList(),
-                words = words.toList(),
-                sampleCounts = sampleCounts.toList(),
-                conditioned = conditioned.toList(),
-                failed = failed || cancelled,
-            )
-        }
-
-        fun cancel() {
-            cancelled = true
-            channel.close()
-            worker.cancel()
-            synchronized(phraseLock) { segmenter.close() }
-        }
+    private fun listenForPhrases(id: String): LiveSegmentStream {
+        val segmenter = NativeSpeechSegmenter(WavFile.SAMPLE_RATE)
+        return LiveSegmentStream(scope, StreamEngine(id), segmenter::observe, segmenter::close)
     }
 
     /** Recognition ended without words; [failure] says whether it was cut short or went wrong. */
@@ -684,14 +610,14 @@ class DictationController(
         }
     }
 
-    private var pausedAudio: Pair<File?, Double>? = null
     private var continuationTargetId: String? = null
     private val requiresMatch: Boolean
         get() = settings.state.value.voiceLockEnabled && voiceLock.knowsVoice
 
     fun dropMomentFlag(label: String? = null): MomentFlag? {
         if (!_ui.value.isRecording) return null
-        val offsetMs = (recorder.durationSeconds * 1000.0).toLong().coerceAtLeast(0L)
+        val seconds = if (isHearing) recorder.durationSeconds else _sound.value.elapsedSec
+        val offsetMs = (seconds * 1000.0).toLong().coerceAtLeast(0L)
         val flag = MomentFlag(
             id = UUID.randomUUID().toString(),
             offsetMs = offsetMs,
@@ -734,48 +660,58 @@ class DictationController(
     // append new PCM on resume, however long the pause was.
     fun pauseRecording() {
         if (!_ui.value.isRecording || _ui.value.paused || keyboardField != null) return
+        val id = activeTakeId ?: return
         stopMeteringAndPreview()
         liveStream?.cancel()
         liveStream = null
-        val (file, duration) = recorder.stop()
-        pausedAudio = file to duration
-        val id = activeTakeId
-        if (id != null && file != null) {
+        _sound.value = SoundNow(elapsedSec = if (isHearing) recorder.durationSeconds else _sound.value.elapsedSec)
+        isHearing = false
+        RecordingService.stop(context)
+        _ui.value = _ui.value.copy(paused = true)
+        val ask = ++asks
+        inOrder {
+            val heard = microphone.pause(id)
+            // It has ended meanwhile, and its end takes the sound.
+            if (activeTakeId != id || heard.file == null) return@inOrder
             store.hold(
                 Take(
                     id = id,
-                    durationSec = duration,
-                    audioFileName = file.name,
+                    durationSec = heard.seconds,
+                    audioFileName = heard.file.name,
                     flags = _ui.value.activeFlags,
                     state = TakeState.WRITING,
                 ),
             )
+            if (ask == asks) _sound.value = SoundNow(elapsedSec = heard.seconds)
         }
-        RecordingService.stop(context)
-        _ui.value = _ui.value.copy(paused = true)
-        _sound.value = SoundNow(elapsedSec = recorder.durationSeconds)
     }
 
     fun resumeRecording() {
         if (!_ui.value.paused) return
-        val file = pausedAudio?.first ?: return
-        try {
-            recorder.start(file, append = true)
-        } catch (_: Exception) {
-            showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
-            return
-        }
-        pausedAudio = null
+        val id = activeTakeId ?: return
         _ui.value = _ui.value.copy(paused = false)
-        startMetering()
-        startLivePreview()
-        startService()
+        val ask = ++asks
+        inOrder {
+            val isOpen = microphone.resume(id)
+            if (ask == asks) {
+                if (isOpen) {
+                    listen()
+                } else {
+                    // What was heard before the pause is still there.
+                    RecordingService.stop(context)
+                    _ui.value = _ui.value.copy(paused = true)
+                }
+            }
+            if (!isOpen) showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
+        }
+        if (_ui.value.isRecording && !_ui.value.paused) startService()
     }
 
-    private fun closeAudio(): Pair<File?, Double> {
-        val result = pausedAudio ?: recorder.stop()
-        pausedAudio = null
-        return result
+    /** The microphone is open, and nobody has asked for anything else since. */
+    private fun listen() {
+        isHearing = true
+        startMetering()
+        startLivePreview()
     }
 
     /** [field] is where the voice keyboard wants the words. Without one they are for the app. */
@@ -793,21 +729,8 @@ class DictationController(
         }
 
         val id = UUID.randomUUID().toString()
-        val stream = runCatching { LiveSegmentStream() }.getOrNull()
+        val stream = runCatching { listenForPhrases(id) }.getOrNull()
         val wavFile = store.newAudioFile(id)
-        try {
-            recorder.start(
-                destination = wavFile,
-                append = false,
-                onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } },
-            )
-        } catch (t: Throwable) {
-            stream?.cancel()
-            wavFile.delete()
-            showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
-            return false
-        }
-
         liveStream = stream
         activeTakeId = id
         keyboardField = field
@@ -816,21 +739,55 @@ class DictationController(
             isRecording = true,
             paused = false,
             liveDraft = "",
-            stageResult = null,
             notice = null,
             activeFlags = emptyList(),
             fromKeyboard = field != null,
         )
         _sound.value = SoundNow()
 
-        startMetering()
-        startLivePreview()
-        if (field == null) startService()
-        return true
+        val shownBefore = _ui.value.stageResult
+        val ask = ++asks
+        inOrder {
+            if (!microphone.open(id, wavFile, stream?.let { s -> { frame -> s.onFrame(frame) } })) {
+                if (activeTakeId == id) forgetUnopened()
+                showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
+                return@inOrder
+            }
+            // With "Never" words are only here. Those from before go now that there is a recording, and no others.
+            if (_ui.value.stageResult === shownBefore) clearStageResult()
+            if (ask == asks) listen()
+        }
+        val isBegun = activeTakeId == id
+        // Now, while the person looks at the app: Android refuses it to an app that is left. And after the microphone
+        // was asked to open, because without the service the recording can end right here.
+        if (isBegun && field == null) startService()
+        return isBegun
+    }
+
+    /** The microphone did not open for this recording, so there is none. */
+    private fun forgetUnopened() {
+        asks++
+        stopMeteringAndPreview()
+        liveStream?.cancel()
+        liveStream = null
+        if (keyboardField == null) RecordingService.stop(context)
+        activeTakeId = null
+        continuationTargetId = null
+        keyboardField = null
+        _ui.value = _ui.value.copy(
+            isRecording = false,
+            paused = false,
+            activeFlags = emptyList(),
+            continuingTakeId = null,
+            fromKeyboard = false,
+        )
+        _sound.value = SoundNow()
     }
 
     /** Ends the recording, whoever asks for it, and writes it down. */
-    fun stopAndTranscribe() {
+    fun stopAndTranscribe() = finish(brokenOff = null)
+
+    private fun finish(brokenOff: CaptureEnd?) {
         if (!_ui.value.isRecording) return
         stopMeteringAndPreview()
         val stream = liveStream
@@ -844,8 +801,10 @@ class DictationController(
         val targetContinueId = continuationTargetId
         val capturedFlags = _ui.value.activeFlags
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = recorder.activeInputDeviceUid
+        val endedAtMs = System.currentTimeMillis()
 
+        asks++
+        isHearing = false
         activeTakeId = null
         continuationTargetId = null
         keyboardField = null
@@ -854,9 +813,12 @@ class DictationController(
             RecordingService.stop(context)
         }
 
+        // It is being written from now on, not only when the microphone has closed.
+        beingWritten++
         _ui.value = _ui.value.copy(
             isRecording = false,
             paused = false,
+            isTranscribing = true,
             liveDraft = "",
             activeFlags = emptyList(),
             continuingTakeId = null,
@@ -864,37 +826,45 @@ class DictationController(
         )
         _sound.value = SoundNow()
 
-        val (wavFile, duration) = closeAudio()
-        if (wavFile == null || !wavFile.exists() || duration < SHORTEST_SEC) {
-            stream?.cancel()
+        inOrder {
+            val heard = microphone.close(id)
+            val wavFile = heard.file
+            if (wavFile == null || !wavFile.exists() || heard.seconds < SHORTEST_SEC) {
+                stream?.cancel()
+                store.release()
+                wavFile?.delete()
+                endWriting()
+                when {
+                    brokenOff != null -> showBrokenOff(brokenOff, R.string.notice_microphone_failed)
+                    // Without a file it never opened, and that has been said.
+                    wavFile != null -> showNotice(Notice.Message(text(R.string.notice_too_short)), 1800L)
+                }
+                return@inOrder
+            }
+
+            val take = Take(
+                id = id,
+                createdAtMs = endedAtMs,
+                durationSec = heard.seconds,
+                audioFileName = wavFile.name,
+                flags = capturedFlags,
+                state = TakeState.WRITING,
+            )
+            store.add(take)
             store.release()
-            wavFile?.delete()
-            showNotice(Notice.Message(text(R.string.notice_too_short)), 1800L)
-            return
-        }
+            if (lastDraft.isNotBlank()) {
+                setDraft(id, lastDraft)
+            }
+            if (brokenOff != null) showBrokenOff(brokenOff, R.string.notice_microphone_stopped)
 
-        val take = Take(
-            id = id,
-            createdAtMs = System.currentTimeMillis(),
-            durationSec = duration,
-            audioFileName = wavFile.name,
-            flags = capturedFlags,
-            state = TakeState.WRITING,
-        )
-        store.add(take)
-        store.release()
-        if (lastDraft.isNotBlank()) {
-            setDraft(id, lastDraft)
-        }
-
-        scope.launch {
-            val streamed = stream?.finishAndDrain()
+            val streamed = stream?.finish()
+            endWriting()
             val written = transcribeTake(
                 id,
                 autoCopy = field == null && settings.state.value.autoCopy,
                 streamed = streamed,
                 fromMicrophone = true,
-                deviceUid = deviceUid,
+                deviceUid = heard.deviceUid,
                 continuationTargetTakeId = targetContinueId,
                 targetPackage = field?.app,
                 waits = field != null,
@@ -915,15 +885,13 @@ class DictationController(
         if (!_ui.value.isRecording) return
         stopMeteringAndPreview()
         engine.abortWorkOf(previewWork)
-        liveStream?.let {
-            it.cancel()
-            engine.abortWorkOf(it)
-        }
+        liveStream?.cancel()
         liveStream = null
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = keyboardField != null
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = recorder.activeInputDeviceUid
+        val ask = ++asks
+        isHearing = false
         activeTakeId = null
         continuationTargetId = null
         keyboardField = null
@@ -939,27 +907,31 @@ class DictationController(
             fromKeyboard = false,
         )
         _sound.value = SoundNow()
-        val (wavFile, duration) = closeAudio()
         finalizePendingDiscard()
-        if (!wasIme && wavFile != null && wavFile.exists() && duration >= SHORTEST_SEC) {
-            pendingDiscard = PendingDiscard(
-                id = id,
-                // Android may end the app before the time to undo is over.
-                file = store.setAside(wavFile),
-                durationSec = duration,
-                deviceUid = deviceUid,
-                liveDraft = lastDraft,
-            )
-            val time = undoTime()
-            showNotice(Notice.DiscardUndo, time)
-            discardJob = scope.launch {
-                delay(time)
-                finalizePendingDiscard()
+        inOrder {
+            val heard = microphone.close(id)
+            val wavFile = heard.file
+            // The next recording ends the time to undo, also when it was quicker than the microphone.
+            if (!wasIme && ask == asks && wavFile != null && wavFile.exists() && heard.seconds >= SHORTEST_SEC) {
+                pendingDiscard = PendingDiscard(
+                    id = id,
+                    // Android may end the app before the time to undo is over.
+                    file = store.setAside(wavFile),
+                    durationSec = heard.seconds,
+                    deviceUid = heard.deviceUid,
+                    liveDraft = lastDraft,
+                )
+                val time = undoTime()
+                showNotice(Notice.DiscardUndo, time)
+                discardJob = scope.launch {
+                    delay(time)
+                    finalizePendingDiscard()
+                }
+            } else {
+                wavFile?.delete()
             }
-        } else {
-            wavFile?.delete()
+            store.release()
         }
-        store.release()
     }
 
     fun undoDiscard() {
@@ -1252,23 +1224,24 @@ class DictationController(
 
             var usedStreamed = false
             var usedSpeakerConditioning = false
-            if (streamed != null && !streamed.failed && streamed.texts.isNotEmpty() &&
-                streamed.texts.size == streamed.sampleCounts.size
-            ) {
-                val consumed = streamed.sampleCounts.sum()
-                val (kept, tailStart) = if (consumed <= sound.samples && sound.isSilentFrom(consumed)) {
-                    streamed.texts.size to sound.samples
+            // What was recognized until the last pause is all of it, when nobody spoke after that.
+            val phrases = streamed?.takeUnless { it.failed }?.let { listOfNotNull(it.withEarly, it) }.orEmpty()
+                .filter { it.texts.isNotEmpty() }
+            val all = phrases.firstOrNull { sound.isQuietFrom(it.samples, engine::isQuietAfter) }
+            val parts = all ?: streamed?.takeIf { it in phrases }
+            if (parts != null) {
+                val (kept, tailStart) = if (all != null) {
+                    all.texts.size to sound.samples
                 } else {
                     NativeBridge.tailStart(
                         sound.samples,
-                        streamed.sampleCounts.toIntArray(),
-                        // A 2.76 s ending can decode blank without the previous phrase.
-                        3 * WavFile.SAMPLE_RATE,
+                        parts.sampleCounts.toIntArray(),
+                        StreamedResult.SHORTEST_ENDING,
                     )
                 }
                 if (tailStart <= sound.samples) {
                     val tailOk = runCatching {
-                        usedSpeakerConditioning = streamed.appendTo(
+                        usedSpeakerConditioning = parts.appendTo(
                             sound.samples, kept, tailStart, allText, allWords,
                         ) {
                             recognizeFrom(id, sound, tailStart, allText, allWords, fromMicrophone, deviceUid, gain)
@@ -1412,8 +1385,7 @@ class DictationController(
         } finally {
             reading?.close()
             clearProgressAndDraft(id)
-            beingWritten--
-            _ui.value = _ui.value.copy(isTranscribing = beingWritten > 0)
+            endWriting()
         }
     }
 
@@ -1482,34 +1454,31 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
-                _sound.value = SoundNow(recorder.durationSeconds, recorder.level())
+                _sound.value = SoundNow(recorder.durationSeconds, recorder.level(), isOpen = true)
                 delay(if (isOnScreen || keyboardField != null) LOOK_MS else LOOK_UNSEEN_MS)
             }
-            recorder.brokenOff?.let(::finishBrokenOff)
+            recorder.brokenOff?.let(::finish)
         }
     }
 
     /** A call took the microphone, it was unplugged, or the phone is full: what was heard until then is written. */
-    private fun finishBrokenOff(end: CaptureEnd) {
-        val heard = recorder.durationSeconds >= SHORTEST_SEC
-        stopAndTranscribe()
-        showNotice(
-            Notice.Error(
-                text(
-                    when {
-                        end == CaptureEnd.NO_SPACE -> R.string.failure_no_space
-                        heard -> R.string.notice_microphone_stopped
-                        else -> R.string.notice_microphone_failed
-                    },
-                ),
-            ),
-            5_000L,
-        )
+    private fun showBrokenOff(end: CaptureEnd, otherwise: Int) =
+        showNotice(Notice.Error(text(if (end == CaptureEnd.NO_SPACE) R.string.failure_no_space else otherwise)), 5_000L)
+
+    /** One piece of writing is over, with words or without. */
+    private fun endWriting() {
+        beingWritten--
+        _ui.value = _ui.value.copy(isTranscribing = beingWritten > 0)
     }
 
     /** Called from the threads that recognize. The state may have moved on, so only the words are changed. */
-    private fun showLiveDraft(words: String) {
-        _ui.update { if (it.isRecording && recorder.isRecording) it.copy(liveDraft = words) else it }
+    private fun showLiveDraft(id: String, raw: String, words: List<NativeTimedWord>) {
+        if (activeTakeId != id) return
+        val draft = runCatching { runTextPipeline(raw, words) }.getOrDefault(raw.trim())
+        if (draft.isBlank() || requiresMatch) return
+        draftIsLate = false
+        // A recording that has ended meanwhile does not write into the next one.
+        _ui.update { if (it.isRecording && recorder.isRecording && activeTakeId == id) it.copy(liveDraft = draft) else it }
     }
 
     private fun startLivePreview() {
@@ -1519,19 +1488,19 @@ class DictationController(
         }
         livePreviewJob?.cancel()
         if (requiresMatch) return
+        val id = activeTakeId ?: return
+        val stream = liveStream
+        draftIsLate = false
         livePreviewJob = scope.launch(Dispatchers.Default) {
             opening?.join()
             delay(1_800L)
             while (isActive && recorder.isRecording) {
-                val snap = recorder.recentSamples(maxSeconds = 18)
+                // At a pause the words come from the stream, and nothing new is heard until somebody speaks.
+                val snap = if (stream?.isAhead == true) FloatArray(0) else recorder.recentSamples(maxSeconds = 18)
                 if (snap.size >= WavFile.SAMPLE_RATE) {
                     NativeBridge.raise(snap, NativeBridge.quietGain(snap))
                     val res = engine.recognize(snap, owner = previewWork, marks = false)
-                    if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
-                        val preview = runCatching { runTextPipeline(res.text, res.words) }
-                            .getOrDefault(res.text.trim())
-                        if (preview.isNotBlank() && !requiresMatch) showLiveDraft(preview)
-                    }
+                    if (res.status == "ok") showLiveDraft(id, res.text, res.words) else draftIsLate = true
                 }
                 delay(2_200L)
             }

@@ -1,6 +1,6 @@
 // The app's pages in a browser, without the app.
 //
-//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given)
+//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given, 0 for any that is free)
 //
 // Serves ui/ on localhost, under the same content policy the app sends, with a
 // stand-in for the app's own side: the real language tables, and made-up
@@ -93,7 +93,7 @@ import { fileURLToPath } from "node:url";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const ui = join(here, "../ui");
 const tauri = join(here, "../src-tauri");
-const port = Number(process.argv[2]) || 8377;
+const port = Number(process.argv[2] ?? 8377);
 
 // The languages, in the order and under the names the app lists them.
 const languages = [...readFileSync(join(tauri, "src/l10n.rs"), "utf8").matchAll(/language!\("([a-z]+)", "([^"]+)"\)/g)].map(
@@ -874,4 +874,4 @@ createServer((request, response) => {
   }
   response.writeHead(200, headers);
   response.end(body);
-}).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}/index.html`));
+}).listen(port, "127.0.0.1", function () { console.log(`http://localhost:${this.address().port}/index.html`); });

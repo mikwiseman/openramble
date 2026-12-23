@@ -7,6 +7,7 @@ use std::ops::Range;
 
 use crate::dev_pack::{english_phonetic, DevTermPack};
 use crate::dictionary::DictionaryReplacement;
+use crate::letters::{is_word_character, lowercase};
 use crate::phonetic;
 use crate::span::ProtectedSpan;
 
@@ -133,7 +134,7 @@ impl<'a> AcousticVerifier<'a> {
                 for range in word_ranges(&chars) {
                     let token: String = chars[range.start..range.end].iter().collect();
                     tokens.push(TimedToken {
-                        lower: token.to_lowercase(),
+                        lower: lowercase(&token),
                         start_ms: word.start_ms,
                         end_ms: word.end_ms,
                     });
@@ -610,7 +611,7 @@ fn resolve_cyrillic(
     pack: &DevTermPack,
     verifier: &mut AcousticVerifier<'_>,
 ) -> Option<String> {
-    let raw_lower = raw.to_lowercase();
+    let raw_lower = lowercase(raw);
     let is_common = pack.common_words.contains(&raw_lower);
 
     let mut matched_idx: Option<usize> = None;
@@ -715,7 +716,7 @@ fn resolve_ascii(
     if slice.iter().all(|c| c.is_ascii_digit()) {
         return None;
     }
-    let raw_lower = raw.to_lowercase();
+    let raw_lower = lowercase(raw);
     let raw_compacted = english_phonetic::compacted(raw);
     let is_common = pack.common_words.contains(&raw_lower);
 
@@ -736,7 +737,7 @@ fn resolve_ascii(
         if raw == cand.written {
             return None;
         }
-        let is_case_only = raw_lower == cand.written.to_lowercase();
+        let is_case_only = raw_lower == lowercase(&cand.written);
         let is_squeezed_same = raw_compacted == english_phonetic::compacted(&cand.written);
 
         let mut threshold = if is_case_only {
@@ -804,7 +805,7 @@ fn resolve_ascii(
             });
 
         if let Some(cand) = squeezed_candidate {
-            if raw_lower != cand.written.to_lowercase() {
+            if raw_lower != lowercase(&cand.written) {
                 let mut shape_ok = true;
                 if size == 1 {
                     if cand.written.contains(' ') && !raw.contains('-') {
@@ -902,7 +903,7 @@ fn resolve_ascii(
     let mut tied = false;
 
     for cand in &pool {
-        if cand.written.to_lowercase() == raw_lower {
+        if lowercase(&cand.written) == raw_lower {
             continue;
         }
         if size == 1 && cand.written.contains(' ') && !raw.contains('-') {
@@ -1023,7 +1024,7 @@ fn evidence_score(
             let raw_word: String = characters[words[pos].start..words[pos].end]
                 .iter()
                 .collect();
-            let low_word = raw_word.to_lowercase();
+            let low_word = lowercase(&raw_word);
 
             if low_word != self_lower {
                 if cand.keywords.contains(&low_word) && seen_keywords.insert(low_word.clone()) {
@@ -1050,7 +1051,7 @@ fn evidence_score(
                     phrase_raw.push(' ');
                     phrase_raw.push_str(&next_raw);
                     phrase_low.push(' ');
-                    phrase_low.push_str(&next_raw.to_lowercase());
+                    phrase_low.push_str(&lowercase(&next_raw));
                 }
                 if phrase_low == self_lower {
                     continue;
@@ -1127,10 +1128,6 @@ fn is_in_set(written: &str, lower_set: &HashSet<String>, squeezed_set: &HashSet<
 
 fn has_internal_upper(text: &str) -> bool {
     text.chars().skip(1).any(|c| c.is_ascii_uppercase())
-}
-
-fn is_word_character(c: char) -> bool {
-    c.is_alphabetic() || c.is_numeric()
 }
 
 fn word_ranges(characters: &[char]) -> Vec<Range<usize>> {
