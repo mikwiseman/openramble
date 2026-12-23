@@ -409,3 +409,101 @@ shapeEncoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSl
 var shapeData = try shapeEncoder.encode(shapeFixtures)
 shapeData.append(0x0A)
 try shapeData.write(to: shapeOutput)
+
+// The second ear: what the shipping rule makes of a take, another
+// recognizer's text and a dictionary.
+struct SecondEarCase: Codable {
+    let name: String
+    let text: String
+    /// Word, start, end.
+    let words: [Word]
+    /// Piece, certainty.
+    let pieces: [Piece]
+    let other: String
+    let taught: [Entry]
+
+    struct Entry: Codable {
+        let spoken: String
+        let written: String
+        let inflects: Bool
+    }
+
+    struct Word: Codable {
+        let text: String, start: Double, end: Double
+
+        init(text: String, start: Double, end: Double) {
+            (self.text, self.start, self.end) = (text, start, end)
+        }
+
+        init(from decoder: any Decoder) throws {
+            var list = try decoder.unkeyedContainer()
+            text = try list.decode(String.self)
+            start = try list.decode(Double.self)
+            end = try list.decode(Double.self)
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var list = encoder.unkeyedContainer()
+            try list.encode(text)
+            try list.encode(start)
+            try list.encode(end)
+        }
+    }
+
+    struct Piece: Codable {
+        let text: String, certainty: Double
+
+        init(from decoder: any Decoder) throws {
+            var list = try decoder.unkeyedContainer()
+            text = try list.decode(String.self)
+            certainty = try list.decode(Double.self)
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var list = encoder.unkeyedContainer()
+            try list.encode(text)
+            try list.encode(certainty)
+        }
+    }
+}
+
+struct SecondEarFixture: Codable {
+    let take: SecondEarCase
+    let asks: Bool
+    let kept: [Int]
+    let text: String
+    let words: [SecondEarCase.Word]
+    /// From, to in the words that came in, then in the words that go out.
+    let changes: [[Int]]
+    let heardOther: Bool
+}
+
+let earCorpus = URL(fileURLWithPath: arguments[1]).deletingLastPathComponent().appendingPathComponent("corpus-second-ear.json")
+let earFixtures = try JSONDecoder().decode([SecondEarCase].self, from: Data(contentsOf: earCorpus)).map { take in
+    let taught = take.taught.map {
+        DictionaryReplacement(spoken: $0.spoken, written: $0.written, inflects: $0.inflects, allowsPhoneticMatching: $0.inflects)
+    }
+    let after = TextPipeline(replacements: taught).run(take.text).provenance.afterDictionary
+    let kept = SecondEar.keeping(in: take.text, afterDictionary: after, taught: taught)
+    let outcome = SecondEar.respell(
+        take.text,
+        words: take.words.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) },
+        pieces: take.pieces.map { SecondEar.Piece(text: $0.text, certainty: $0.certainty) },
+        other: take.other,
+        keeping: kept
+    )
+    return SecondEarFixture(
+        take: take,
+        asks: SecondEar.asks(take.text),
+        kept: kept.sorted(),
+        text: outcome.text,
+        words: outcome.words.map { SecondEarCase.Word(text: $0.text, start: $0.start, end: $0.end) },
+        changes: outcome.changes.map { [$0.was.lowerBound, $0.was.upperBound, $0.now.lowerBound, $0.now.upperBound] },
+        heardOther: outcome.heardOther
+    )
+}
+let earOutput = URL(fileURLWithPath: arguments[2]).deletingLastPathComponent().appendingPathComponent("second-ear.json")
+var earData = try shapeEncoder.encode(earFixtures)
+earData.append(0x0A)
+try earData.write(to: earOutput)
+FileHandle.standardError.write(Data("wrote \(earFixtures.count) second-ear fixtures\n".utf8))

@@ -167,7 +167,7 @@ fn rough(character: char) -> char {
 /// exactly the tails that make an exact match never fire. Order matters —
 /// longest first, so the longest ending wins, matching the alternation order the
 /// Swift pattern relies on.
-const ENDINGS: &[&str] = &[
+pub(crate) const ENDINGS: &[&str] = &[
     "\u{0430}\u{043C}\u{0438}",
     "\u{044F}\u{043C}\u{0438}",
     "\u{043E}\u{0439}",
@@ -198,7 +198,7 @@ const ENDINGS: &[&str] = &[
 /// them would mean trimming the final vowel — and then "\u{0441}\u{0435}\u{043D}\u{0442}\u{0440}\u{0438}" reduces to the stem
 /// "\u{0441}\u{0435}\u{043D}\u{0442}\u{0440}", and "\u{0432} \u{0446}\u{0435}\u{043D}\u{0442}\u{0440}\u{0435} \u{0433}\u{043E}\u{0440}\u{043E}\u{0434}\u{0430}" turns into "\u{0432} Sentry \u{0433}\u{043E}\u{0440}\u{043E}\u{0434}\u{0430}". The price is that
 /// such an entry only fires in the exact form it was written in.
-fn is_inflectable(needle: &str) -> bool {
+pub(crate) fn is_inflectable(needle: &str) -> bool {
     let Some(last) = needle.split(' ').rfind(|w| !w.is_empty()) else {
         return false;
     };

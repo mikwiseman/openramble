@@ -21,6 +21,7 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
+use ramble_text::second_ear::{self, Piece, TimedWord};
 use ramble_text::shape::{shape, Recipe};
 use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
 use serde::Deserialize;
@@ -238,6 +239,107 @@ fn shape_recipes_match_the_mac() {
                 expected,
                 "{name}: {}",
                 fixture.input
+            );
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct TaughtEntry {
+    spoken: String,
+    written: String,
+    inflects: bool,
+}
+
+#[derive(Deserialize)]
+struct SecondEarTake {
+    name: String,
+    text: String,
+    words: Vec<(String, f64, f64)>,
+    pieces: Vec<(String, f64)>,
+    other: String,
+    taught: Vec<TaughtEntry>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SecondEarFixture {
+    take: SecondEarTake,
+    asks: bool,
+    kept: Vec<usize>,
+    text: String,
+    words: Vec<(String, f64, f64)>,
+    changes: Vec<[usize; 4]>,
+    heard_other: bool,
+}
+
+#[test]
+fn the_second_ear_matches_the_mac() {
+    let fixtures: Vec<SecondEarFixture> = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/text/second-ear.json"
+    ))
+    .expect("fixtures parse");
+    assert!(fixtures.len() >= 50, "the corpus shrank");
+
+    for fixture in &fixtures {
+        let (take, name) = (&fixture.take, &fixture.take.name);
+        let taught: Vec<DictionaryReplacement> = take
+            .taught
+            .iter()
+            .map(|entry| DictionaryReplacement {
+                id: String::new(),
+                spoken: entry.spoken.clone(),
+                written: entry.written.clone(),
+                inflects: entry.inflects,
+                no_acoustic_boost: false,
+                allows_phonetic_matching: entry.inflects,
+            })
+            .collect();
+        let pipeline = TextPipeline {
+            replacements: taught.clone(),
+            ..Default::default()
+        };
+        let after = pipeline.run(&take.text).provenance.after_dictionary;
+        let kept = second_ear::keeping(&take.text, &after, &taught);
+        let words: Vec<TimedWord> = take
+            .words
+            .iter()
+            .map(|(text, start, end)| TimedWord {
+                text: text.clone(),
+                start: *start,
+                end: *end,
+            })
+            .collect();
+        let pieces: Vec<Piece> = take
+            .pieces
+            .iter()
+            .map(|(text, certainty)| Piece {
+                text: text.clone(),
+                certainty: *certainty,
+            })
+            .collect();
+        let outcome = second_ear::respell(&take.text, &words, &pieces, &take.other, &kept);
+
+        assert_eq!(second_ear::asks(&take.text), fixture.asks, "{name}: asks");
+        assert_eq!(
+            kept.into_iter().collect::<Vec<_>>(),
+            fixture.kept,
+            "{name}: kept"
+        );
+        assert_eq!(outcome.text, fixture.text, "{name}: text");
+        assert_eq!(outcome.heard_other, fixture.heard_other, "{name}: heard");
+        let changes: Vec<[usize; 4]> = outcome
+            .changes
+            .iter()
+            .map(|c| [c.was.start, c.was.end, c.now.start, c.now.end])
+            .collect();
+        assert_eq!(changes, fixture.changes, "{name}: changes");
+        assert_eq!(outcome.words.len(), fixture.words.len(), "{name}: words");
+        for (word, (text, start, end)) in outcome.words.iter().zip(&fixture.words) {
+            assert_eq!(&word.text, text, "{name}: a word");
+            assert!(
+                (word.start - start).abs() < 1e-9 && (word.end - end).abs() < 1e-9,
+                "{name}: the time of a word"
             );
         }
     }

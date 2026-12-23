@@ -1,0 +1,407 @@
+import XCTest
+@testable import DictationCore
+
+/// The second ear: another recognizer may respell a word the first was unsure
+/// of, and nothing else.
+///
+/// The rule was measured outside the app, so the numbers here (certainty,
+/// likeness, share) are its numbers and not a matter of taste. Every sentence
+/// is invented.
+final class SecondEarTests: XCTestCase {
+    /// A take in which every word is one piece, half a second long.
+    private func hear(
+        _ text: String,
+        _ other: String,
+        sure: Double = 0.5,
+        certain: [Int: Double] = [:],
+        keeping: Set<Int> = []
+    ) -> SecondEar.Outcome {
+        let written = text.split(separator: " ").map(String.init)
+        return SecondEar.respell(
+            text,
+            words: written.enumerated().map {
+                ASRResult.Word(text: $1, start: Double($0), end: Double($0) + 0.5)
+            },
+            pieces: written.enumerated().map {
+                SecondEar.Piece(text: "\u{2581}" + $1, certainty: certain[$0] ?? sure)
+            },
+            other: other,
+            keeping: keeping
+        )
+    }
+
+    private func text(_ text: String, _ other: String, sure: Double = 0.5) -> String {
+        hear(text, other, sure: sure).text
+    }
+
+    // MARK: Who is asked
+
+    func testItIsAskedAsSoonAsARussianLetterIsThere() {
+        XCTAssertTrue(SecondEar.asks("Привет, world"))
+        XCTAssertTrue(SecondEar.asks("Ё"))
+        for other in ["Hello, world.", "12", " ", ""] {
+            XCTAssertFalse(SecondEar.asks(other), other)
+            XCTAssertFalse(SecondEar.hasRussianLetter(other), other)
+        }
+    }
+
+    /// The measured rule would ask here, the app does not.
+    func testItIsNotAskedAboutAnotherLanguageWithTheSameLetters() {
+        for other in ["Ще се видим в сряда.", "Зустрінемося в середу."] {
+            XCTAssertTrue(SecondEar.hasRussianLetter(other), other)
+            XCTAssertFalse(SecondEar.asks(other), other)
+        }
+    }
+
+    // MARK: The rule
+
+    func testAWordThatSoundsAlikeIsRespelled() {
+        XCTAssertEqual(text("мы идем в магозин утром", "Мы идем в магазин утром."), "мы идем в магазин утром")
+    }
+
+    func testAWordThatDoesNotSoundAlikeStays() {
+        XCTAssertEqual(text("мы идем в школу утром", "мы идем в магазин утром"), "мы идем в школу утром")
+    }
+
+    func testAWordTheFirstWasCertainOfStays() {
+        XCTAssertEqual(text("мы идем в магозин утром", "мы идем в магазин утром", sure: 0.98), "мы идем в магозин утром")
+        XCTAssertEqual(text("мы идем в магозин утром", "мы идем в магазин утром", sure: 0.979999), "мы идем в магазин утром")
+    }
+
+    func testTheLeastCertainPieceDecides() {
+        let word = [ASRResult.Word(text: "магозин", start: 0, end: 1), ASRResult.Word(text: "открыт", start: 1, end: 2)]
+        func outcome(_ last: Double) -> String {
+            SecondEar.respell(
+                "магозин открыт",
+                words: word,
+                pieces: [
+                    .init(text: "\u{2581}маг", certainty: 0.999), .init(text: "оз", certainty: last),
+                    .init(text: "ин", certainty: 0.999), .init(text: "\u{2581}открыт", certainty: 0.999),
+                ],
+                other: "магазин открыт",
+                keeping: []
+            ).text
+        }
+        XCTAssertEqual(outcome(0.6), "магазин открыт")
+        XCTAssertEqual(outcome(0.99), "магозин открыт")
+    }
+
+    /// The engine writes "ё" and "’" by itself, so the pieces lack them.
+    func testLettersTheEngineAddedDoNotLoseTheCertainty() {
+        func outcome(_ certainty: Double) -> String {
+            SecondEar.respell(
+                "её дамик стоит",
+                words: [],
+                pieces: [
+                    .init(text: "\u{2581}е", certainty: 0.999), .init(text: "\u{2581}дамик", certainty: certainty),
+                    .init(text: "\u{2581}стоит", certainty: 0.999),
+                ],
+                other: "ее домик стоит",
+                keeping: []
+            ).text
+        }
+        XCTAssertEqual(outcome(0.5), "её домик стоит")
+        XCTAssertEqual(outcome(0.99), "её дамик стоит")
+
+        // Two such words in a row share the certainty of the less certain one.
+        let both = SecondEar.respell(
+            "ёлка её",
+            words: [],
+            pieces: [.init(text: "\u{2581}лка", certainty: 0.5), .init(text: "\u{2581}е", certainty: 0.99)],
+            other: "елка ей",
+            keeping: []
+        )
+        XCTAssertEqual(both.text, "ёлка ей")
+    }
+
+    func testAWordWithoutAPieceStays() {
+        let outcome = SecondEar.respell("мой дамик", words: [], pieces: [], other: "мой домик", keeping: [])
+        XCTAssertEqual(outcome.text, "мой дамик")
+    }
+
+    func testAnotherTakeIsNotHeardAtAll() {
+        let outcome = hear("мы идем в магозин утром", "вы видели магазин")
+        XCTAssertEqual(outcome.text, "мы идем в магозин утром")
+        XCTAssertFalse(outcome.heardOther)
+        XCTAssertEqual(outcome.changes, [])
+    }
+
+    func testHalfOfTheWordsIsEnoughToBeHeard() {
+        XCTAssertEqual(text("дамик стоит", "домик стоит"), "домик стоит")
+        XCTAssertEqual(text("дамик стаял там", "домик стоял там"), "дамик стаял там")
+    }
+
+    func testWordsOnlyTheOtherHasAreDropped() {
+        let outcome = hear("мы идем домой", "алло мы идем скорее домой пока")
+        XCTAssertEqual(outcome.text, "мы идем домой")
+        XCTAssertTrue(outcome.heardOther)
+        XCTAssertEqual(outcome.changes, [])
+    }
+
+    func testWordsOnlyTheFirstHasStay() {
+        XCTAssertEqual(text("мы сегодня идем домой", "мы идем домой"), "мы сегодня идем домой")
+    }
+
+    func testAWordInLatinLettersStays() {
+        XCTAssertEqual(text("это deploy завтра", "это деплой завтра"), "это deploy завтра")
+        XCTAssertEqual(text("это depлой завтра", "это деплой завтра"), "это depлой завтра")
+    }
+
+    func testLikenessOfExactlyHalfIsEnough() {
+        // "аб" and "бг" have one letter of two in common, "аб" and "бгд" less.
+        XCTAssertEqual(text("вот аб тут", "вот бг тут"), "вот бг тут")
+        XCTAssertEqual(text("вот аб тут", "вот бгд тут"), "вот аб тут")
+    }
+
+    func testAPlaceTakesAtMostTwoWordsMore() {
+        XCTAssertEqual(text("вот нисомной тут", "вот не со мной тут"), "вот не со мной тут")
+        XCTAssertEqual(text("вот нисомнойтам тут", "вот не со мной там тут"), "вот нисомнойтам тут")
+    }
+
+    func testAnEmptyTakeStaysEmpty() {
+        XCTAssertEqual(hear("", "кто-то говорит"), SecondEar.Outcome(text: "", words: [], changes: [], heardOther: false))
+        XCTAssertEqual(text("мы идем", ""), "мы идем")
+    }
+
+    /// The places are found the way the measured rule found them: the longest
+    /// run both have, the earliest of two, then the same on either side of it.
+    func testTheStepsAreTheOnesTheRuleWasMeasuredWith() {
+        func steps(_ old: String, _ new: String) -> [String] {
+            func words(_ text: String) -> [[Unicode.Scalar]] { text.split(separator: " ").map { Array($0.unicodeScalars) } }
+            return SecondEar.steps(from: words(old), to: words(new)).map { step in
+                let kind = step.same ? "=" : step.old.isEmpty ? "+" : step.new.isEmpty ? "-" : "~"
+                return "\(kind)\(step.old.lowerBound),\(step.old.upperBound),\(step.new.lowerBound),\(step.new.upperBound)"
+            }
+        }
+        XCTAssertEqual(steps("a b c a b", "a b a b c"), ["+0,0,0,2", "=0,3,2,5", "-3,5,5,5"])
+        XCTAssertEqual(steps("a x b x c", "x a x c x"), ["+0,0,0,1", "=0,2,1,3", "~2,3,3,4", "=3,4,4,5", "-4,5,5,5"])
+        XCTAssertEqual(steps("a a a", "a a"), ["=0,2,0,2", "-2,3,2,2"])
+        XCTAssertEqual(steps("a b", "b a"), ["+0,0,0,1", "=0,1,1,2", "-1,2,2,2"])
+        XCTAssertEqual(steps("q a b x c d", "a b y c d f"), ["-0,1,0,0", "=1,3,0,2", "~3,4,2,3", "=4,6,3,5", "+6,6,5,6"])
+        XCTAssertEqual(steps("", "a"), ["+0,0,0,1"])
+        XCTAssertEqual(steps("", ""), [])
+    }
+
+    // MARK: Marks and capitals
+
+    func testTheMarksAroundAChangedWordStay() {
+        XCTAssertEqual(
+            text("Мы идем в «магозин», утром!", "мы идем в магазин. Утром?"),
+            "Мы идем в «магазин», утром!"
+        )
+    }
+
+    func testTheMarksBetweenAsManyWordsStay() {
+        XCTAssertEqual(text("вот дамик, стаял там давно", "вот домик стоял там давно"), "вот домик, стоял там давно")
+        XCTAssertEqual(text("вот дамик стаял там давно", "вот домик, стоял там давно"), "вот домик стоял там давно")
+    }
+
+    func testAnotherNumberOfWordsBringsItsOwnMarks() {
+        XCTAssertEqual(text("вот нетда тут давно", "вот нет, да тут давно"), "вот нет, да тут давно")
+    }
+
+    func testAHyphenIsSpelling() {
+        XCTAssertEqual(text("вот какойто дом", "вот какой-то дом"), "вот какой-то дом")
+        XCTAssertEqual(text("вот какои токи дом", "вот какой-таки дом"), "вот какой-таки дом")
+        XCTAssertEqual(text("вот какои-токи дом", "вот какой таки дом"), "вот какой таки дом")
+        XCTAssertEqual(text("скажи по-руски, это", "скажи по русски это"), "скажи по-русски, это")
+    }
+
+    func testACapitalInsideASentenceComesFromTheOther() {
+        XCTAssertEqual(text("вчера наста пришла домой", "Вчера Настя пришла домой."), "вчера Настя пришла домой")
+        XCTAssertEqual(text("вчера Расса выпала утром", "вчера роса выпала утром"), "вчера роса выпала утром")
+    }
+
+    func testTheCapitalOfASentenceBelongsToThePlace() {
+        // The first starts a sentence here, the other does not.
+        XCTAssertEqual(text("Да. Дамик стоит там", "да, домик стоит там"), "Да. Домик стоит там")
+        // The other starts one, the first does not.
+        XCTAssertEqual(text("да, дамик стоит там", "Да. Домик стоит там"), "да, домик стоит там")
+        XCTAssertEqual(text("Дамик стоит там", "домик стоит там"), "Домик стоит там")
+        XCTAssertEqual(text("Нисомной он там стоит", "не со мной он там стоит"), "Не со мной он там стоит")
+    }
+
+    func testANameInCapitalsIsNeverMadeSmall() {
+        XCTAssertEqual(text("да, мгк стоит там", "Да. МГУ стоит там"), "да, МГУ стоит там")
+    }
+
+    func testTheOthersOwnSpellingIsKept() {
+        XCTAssertEqual(text("вот чюрный дом", "вот чёрный дом"), "вот чёрный дом")
+        // ё and е are one letter, so this is no change at all.
+        XCTAssertEqual(text("вот черный дом", "вот чёрный дом"), "вот черный дом")
+    }
+
+    func testEverythingElseIsByteForByteTheSame() {
+        let said = "  Мы\u{00A0}идем — в  магозин…\nутром "
+        let outcome = SecondEar.respell(
+            said, words: [], pieces: said.split(whereSeparator: \.isWhitespace).map { .init(text: "\u{2581}\($0)", certainty: 0.5) },
+            other: "Мы идем в магазин утром", keeping: []
+        )
+        XCTAssertEqual(outcome.text, "  Мы\u{00A0}идем — в  магазин…\nутром ")
+    }
+
+    // MARK: Words and times
+
+    func testAChangedWordKeepsItsTimes() {
+        let outcome = hear("мы идем в магозин, утром", "мы идем в магазин утром")
+        XCTAssertEqual(outcome.words.map(\.text), ["мы", "идем", "в", "магазин,", "утром"])
+        XCTAssertEqual(outcome.words.map(\.start), [0, 1, 2, 3, 4])
+        XCTAssertEqual(outcome.words[3].end, 3.5)
+        XCTAssertEqual(outcome.changes, [.init(was: 3..<4, now: 3..<4)])
+    }
+
+    func testAsManyWordsAsBeforeKeepThePauseBetweenThem() {
+        let outcome = hear("вот дамик стаял там давно", "вот домик стоял там давно")
+        XCTAssertEqual(outcome.changes, [.init(was: 1..<3, now: 1..<3)])
+        XCTAssertEqual(outcome.words[1].end, 1.5)
+        XCTAssertEqual(outcome.words[2].start, 2)
+    }
+
+    func testMoreWordsShareTheTimeEqually() {
+        let outcome = hear("вот нисомной тут", "вот не со мной тут")
+        XCTAssertEqual(outcome.words.map(\.text), ["вот", "не", "со", "мной", "тут"])
+        XCTAssertEqual(outcome.changes, [.init(was: 1..<2, now: 1..<4)])
+        XCTAssertEqual(outcome.words[1].start, 1)
+        XCTAssertEqual(outcome.words[2].start, 1 + 0.5 / 3, accuracy: 1e-9)
+        XCTAssertEqual(outcome.words[3].end, 1.5)
+        XCTAssertEqual(outcome.words[4].start, 2)
+    }
+
+    func testFewerWordsTakeTheWholeTime() {
+        let outcome = hear("вот не ту да там", "вот не туда там")
+        XCTAssertEqual(outcome.words.map(\.text), ["вот", "не", "туда", "там"])
+        XCTAssertEqual(outcome.words[2].start, 2)
+        XCTAssertEqual(outcome.words[2].end, 3.5)
+        XCTAssertEqual(outcome.changes, [.init(was: 2..<4, now: 2..<3)])
+    }
+
+    func testTwoPlacesInOneWordAreOneChange() {
+        let outcome = hear("вот северо-и-запатный ветер и дождь", "вот севера-и-западный ветер и дождь")
+        XCTAssertEqual(outcome.text, "вот севера-и-западный ветер и дождь")
+        XCTAssertEqual(outcome.changes, [.init(was: 1..<2, now: 1..<2)])
+    }
+
+    func testTheWordsAlwaysSpellTheText() {
+        for (said, other) in [
+            ("вот нисомной тут", "вот не со мной тут"), ("скажи по-руски, это", "скажи по русски это"),
+            ("Да — дамик стоит там", "да домик стоит там"), ("вот не ту да там", "вот не туда там"),
+        ] {
+            let outcome = hear(said, other)
+            XCTAssertNotEqual(outcome.text, said)
+            XCTAssertEqual(outcome.words.map(\.text).joined(separator: " "), outcome.text)
+        }
+    }
+
+    func testWordsThatAreNotTheTextChangeNothing() {
+        let outcome = SecondEar.respell(
+            "мой дамик",
+            words: [ASRResult.Word(text: "мой", start: 0, end: 1)],
+            pieces: [.init(text: "\u{2581}мой", certainty: 0.5), .init(text: "\u{2581}дамик", certainty: 0.5)],
+            other: "мой домик",
+            keeping: []
+        )
+        XCTAssertEqual(outcome.text, "мой дамик")
+        XCTAssertFalse(outcome.heardOther)
+    }
+
+    // MARK: Words that never change
+
+    private func kept(_ text: String, _ dictionary: [DictionaryReplacement]) -> Set<Int> {
+        let after = TextPipeline(replacements: dictionary).run(text).provenance.afterDictionary
+        return SecondEar.keeping(in: text, afterDictionary: after, taught: dictionary)
+    }
+
+    func testAKeptWordHoldsItsWholePlace() {
+        XCTAssertEqual(hear("вот дамик стаял там давно", "вот домик стоял там давно", keeping: [2]).text, "вот дамик стаял там давно")
+        XCTAssertEqual(hear("вот дамик стаял там давно", "вот домик стоял там давно", keeping: [3]).text, "вот домик стоял там давно")
+    }
+
+    func testATaughtWordIsKeptAsSpokenAndAsWritten() {
+        let dictionary = [DictionaryReplacement(spoken: "вайваи", written: "Вайвай")]
+        XCTAssertEqual(kept("это вайваи сегодня", dictionary), [1])
+        XCTAssertEqual(kept("это Вайвай, сегодня", dictionary), [1])
+        XCTAssertEqual(kept("это другое слово", dictionary), [])
+    }
+
+    func testATaughtWordIsKeptInItsCases() {
+        let dictionary = [DictionaryReplacement(spoken: "Гришин", written: "Гришин")]
+        XCTAssertEqual(kept("отдай Гришину письмо", dictionary), [1])
+        XCTAssertEqual(kept("деплоем займись", [DictionaryReplacement(spoken: "деплой", written: "деплой")]), [0])
+        XCTAssertEqual(kept("отдай Гришину письмо", [DictionaryReplacement(spoken: "Гришин", written: "Гришин", inflects: false, allowsPhoneticMatching: false)]), [])
+    }
+
+    func testATaughtEntryIsKeptAsAWholeOnly() {
+        let dictionary = [DictionaryReplacement(spoken: "пул в мастер", written: "пул в мастер")]
+        XCTAssertEqual(kept("сделай пул в мастер сегодня", dictionary), [1, 2, 3])
+        XCTAssertEqual(kept("мы живем в городе", dictionary), [])
+    }
+
+    func testANameTheNameStepPutsInIsKept() {
+        let dictionary = [DictionaryReplacement(spoken: "Raycast", written: "Raycast")]
+        XCTAssertEqual(kept("поставь рейкост вместо поиска", dictionary), [1])
+        XCTAssertEqual(hear("поставь рейкост вместо поиска", "поставь рейка вместо поиска", keeping: [1]).text, "поставь рейкост вместо поиска")
+    }
+
+    func testAnEmptyDictionaryKeepsNothing() {
+        XCTAssertEqual(kept("Мы идём в магазин.", []), [])
+        XCTAssertEqual(kept("", []), [])
+    }
+
+    func testACommandAtTheEndIsKept() {
+        XCTAssertEqual(kept("Мы идем домой. Новая строка", []), [3, 4])
+    }
+
+    /// The early look at the first two letters rules out no entry that is there.
+    func testEveryEntryOfADictionaryIsFound() {
+        let own = [("семёнов", "Семёнов"), (".net", ".NET"), ("x", "икс")]
+            .map { DictionaryReplacement(spoken: $0.0, written: $0.1) }
+        for entry in StarterDictionary.developer + own {
+            for form in [entry.spoken, entry.written] {
+                let count = SecondEar.plainWords(in: form).count
+                for text in ["вот \(form) там", "вот (\(form.uppercased())), там"] {
+                    let kept = SecondEar.keeping(in: text, afterDictionary: text, taught: [entry])
+                    XCTAssertTrue(kept.isSuperset(of: 1...count))
+                }
+            }
+        }
+    }
+
+    // MARK: Time
+
+    /// The rule stands between a person and their words, so on thirty seconds
+    /// of speech and two thousand taught words it may take a millisecond.
+    func testALongTakeCostsAMillisecondAtMost() {
+        let said = "мы вчера долго говорили про новый дамик у озера и решили что крыша "
+            + "течёт а значит надо звать мастера который всё починит до зимы"
+        let heard = said.replacingOccurrences(of: "дамик", with: "домик")
+            .replacingOccurrences(of: "долго", with: "долга")
+        let text = [said, said, said].joined(separator: " ")
+        let other = [heard, heard, heard].joined(separator: " ")
+        let words = text.split(separator: " ").enumerated().map {
+            ASRResult.Word(text: String($1), start: Double($0) * 0.4, end: Double($0) * 0.4 + 0.3)
+        }
+        let pieces = words.map { SecondEar.Piece(text: "\u{2581}" + $0.text, certainty: 0.5) }
+        let parts = ["ба", "во", "гу", "де", "жи", "за", "ку", "ло", "ми", "ну", "по", "ра", "се"]
+        let taught = (0..<2_000).map { number in
+            let word = [number % 13, number / 13 % 13, number / 169 % 13].map { parts[$0] }.joined()
+            return DictionaryReplacement(spoken: word, written: word)
+        }
+
+        var best = Duration.seconds(1)
+        for _ in 0..<20 {
+            best = min(best, ContinuousClock().measure {
+                let kept = SecondEar.keeping(in: text, afterDictionary: text, taught: taught)
+                let outcome = SecondEar.respell(text, words: words, pieces: pieces, other: other, keeping: kept)
+                XCTAssertEqual(outcome.changes.count, 6)
+            })
+        }
+        print("SecondEar, a long take: \(best)")
+        #if DEBUG
+        // Unoptimized code takes twenty on a fast Mac. This one only catches
+        // what is slower by a whole order, such as an expression for each entry.
+        XCTAssertLessThan(best, .milliseconds(200))
+        #else
+        XCTAssertLessThan(best, .milliseconds(1))
+        #endif
+    }
+}
