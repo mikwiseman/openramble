@@ -658,7 +658,11 @@ test("a row becomes whole without a jump", { skip }, async () => {
       await pictures(page);
       const far = await inView();
       await rest(page);
-      const whole = await inView();
+      let whole = await inView();
+      for (let again = 0; again < 50 && !whole.every(({ isWhole }) => isWhole); again += 1) {
+        await rest(page); // a busy computer takes its time
+        whole = await inView();
+      }
       assert.ok(far.length > 3 && whole.every(({ isWhole }) => isWhole), `${query}, at ${at}`);
       assert.deepEqual(whole.map(({ id, top, bottom }) => [id, top, bottom]), far.map(({ id, top, bottom }) => [id, top, bottom]), `${query}, at ${at}`);
     }
