@@ -438,7 +438,7 @@ final class AppStateIdleTests: XCTestCase {
         }
         XCTAssertTrue(detail.contains("404"), "the reason must reach the user: \(detail)")
 
-        // Settings → About looks at the disk when it opens, and so does every
+        // Settings looks at the disk when it opens, and so does every
         // switch of keyboards. Neither may take the reason away.
         await state.refreshModelState()
         XCTAssertEqual(state.modelState, .failed(.download(detail)))

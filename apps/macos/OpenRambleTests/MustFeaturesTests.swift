@@ -142,19 +142,6 @@ final class MustFeaturesTests: XCTestCase {
         let dir = URL(fileURLWithPath: outDir, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
-        let clickable = ClickableWordText(
-            text: "Ship OpenRamble's new Bauspiel tone profiles today without adding a single network call.",
-            role: Bauspiel.Typography.wordsLarge,
-            hasAudio: true,
-            onPlaySlice: { _ in },
-            onCommit: { _ in }
-        )
-        .padding(32)
-        .frame(width: 680, alignment: .leading)
-        .background(Bauspiel.Palette.page)
-
-        try renderSnapshot(clickable, width: 680, height: 220, to: dir.appending(path: "mac-word-fix.png"))
-
         for (name, heard, written, ordinary) in [
             ("term", "githab", "GitHub", false), ("ordinary", "their", "there", true),
         ] {
@@ -164,36 +151,6 @@ final class MustFeaturesTests: XCTestCase {
             ).background(Bauspiel.Palette.page)
             try renderSnapshot(form, width: 268, height: 220, to: dir.appending(path: "mac-word-fix-\(name).png"))
         }
-
-        let cliView = CommandLineToolSettings()
-            .padding(24)
-            .frame(width: 680)
-            .background(Color(nsColor: .windowBackgroundColor))
-        let cliSize = NSHostingView(rootView: cliView).fittingSize
-        try renderSnapshot(cliView, width: 680, height: max(cliSize.height, 180), to: dir.appending(path: "mac-cli-settings.png"))
-
-        let aiView = AIWorkflowSettings(
-            snapshot: AIWorkflowBridge.BridgeSnapshot(
-                detectedApps: [.antigravity, .claude, .codex],
-                connectedApps: [.antigravity, .claude, .codex],
-                isCLILinked: true,
-                autoPublishEnabled: false,
-                isPluginBundled: true
-            ),
-            refreshOnAppear: false
-        )
-        .padding(24)
-        .frame(width: 680)
-        .background(Color(nsColor: .windowBackgroundColor))
-        let aiSize = NSHostingView(rootView: aiView).fittingSize
-        try renderSnapshot(aiView, width: 680, height: max(aiSize.height, 260), to: dir.appending(path: "mac-ai-settings.png"))
-
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        let state = harness.makeState()
-        let settingsView = SettingsView(state: state)
-            .frame(width: 720, height: 1120)
-        try renderSnapshot(settingsView, width: 720, height: 1120, to: dir.appending(path: "mac-tone-settings.png"))
     }
 
     private func renderSnapshot<V: View>(_ view: V, width: CGFloat, height: CGFloat, to url: URL) throws {

@@ -236,7 +236,7 @@ final class AppStateImportTests: XCTestCase {
         try await wait("the first decode") { await self.harness.importEngine.isDecodeWaiting }
         let id = try XCTUnwrap(state.recordings.first?.id)
 
-        state.trashRecording(id)
+        state.trashRecordings([id])
         await harness.importEngine.releaseDecode()
         try await wait("the importer to rest") { state.importActivity.isIdle }
 

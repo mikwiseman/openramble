@@ -49,14 +49,6 @@ final class PermissionStatusTests: XCTestCase {
         XCTAssertNotEqual(microphone.actionAccessibilityLabel, accessibility.actionAccessibilityLabel)
     }
 
-    func testScenario005() {
-        XCTAssertEqual(
-            microphone(granted: false).accessibilityLabel,
-            "Microphone. To hear your speech."
-        )
-    }
-
-
     /// Waiting keeps sending the person to System Settings; it never asks
     /// for a relaunch.
     func testScenario006() {

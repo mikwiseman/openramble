@@ -160,6 +160,10 @@ struct LiveTrouble: Equatable, Identifiable {
     }
 }
 
+enum TranscriptStatusPolicy {
+    static let backlogVisibleAfter: TimeInterval = 3
+}
+
 /// Why the words are not here yet.
 enum LiveDelay: Equatable {
     /// Writing stopped by itself. The person starts it again.

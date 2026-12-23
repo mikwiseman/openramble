@@ -1,4 +1,6 @@
+import AppKit
 import DictationCore
+import SwiftUI
 import XCTest
 
 /// The list at the left of the window: its parts, what a row says, and what a
@@ -68,6 +70,25 @@ final class WindowListTests: XCTestCase {
         XCTAssertTrue(contents([calm], [shop], found: []).isEmpty)
     }
 
+    /// A word that is wider than the list would hang over its edge.
+    @MainActor
+    func testTheTabsFitTheListInEveryLanguage() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        let width = WindowShape.listWidth - 2 * 24
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            let tabs = TextTabs(
+                name: "Show", options: LibraryScope.allCases, choice: .recordings,
+                role: WindowType.small, title: { $0.title }, choose: { _ in }
+            )
+            let host = NSHostingController(rootView: tabs.followingInterfaceLanguage())
+            let size = host.sizeThatFits(in: CGSize(width: width, height: 200))
+            XCTAssertGreaterThan(size.height, 0, "\(language)")
+            XCTAssertLessThanOrEqual(size.width, width + 0.5, "\(language)")
+        }
+    }
+
     func testWhatIsSimilarStandsLastAndTheClosestFirst() {
         let calm = said("calm", date(9, 9)), lease = said("lease", date(8, 21)), lamp = said("lamp", date(6, 12))
         let list = contents([calm, lease, lamp], found: [calm.id], similar: [lamp.id, UUID(), lease.id])
@@ -122,6 +143,26 @@ final class WindowListTests: XCTestCase {
         XCTAssertTrue(words.spokenValue.hasPrefix("Move dinner to seven, "))
         XCTAssertTrue(words.spokenValue.hasSuffix(", Messages"))
         XCTAssertNil(RowWords(said("Move", date(9, 9), app: " "), isCovered: false).place)
+    }
+
+    func testADictationThatStaysSaysSoAndHowLongItIs() {
+        let name = String(repeating: "A long app name ", count: 8) + "Editor"
+        for isCovered in [false, true] {
+            let kept = RowWords(said("The train leaves at nine.", date(9, 9), isKept: true, app: name), isCovered: isCovered)
+            XCTAssertTrue(kept.spokenValue.contains("Pinned"))
+            XCTAssertTrue(kept.spokenValue.contains(RecordingTime.spoken(7)))
+            XCTAssertTrue(kept.spokenValue.hasSuffix(name))
+        }
+        // An entry of an earlier version knows neither its length nor its app.
+        let earlier = HistoryEntry(date: date(9, 9), text: "First", audioFileName: nil)
+        let empty = HistoryEntry(id: earlier.id, date: earlier.date, text: "First", audioFileName: nil, durationSeconds: 0, appName: "  ")
+        XCTAssertEqual(RowWords(empty, isCovered: false), RowWords(earlier, isCovered: false))
+    }
+
+    /// Enough to tell two rows apart, and not a page read aloud.
+    func testALongDictationIsNotReadToItsEnd() {
+        let long = said(String(repeating: "The train leaves at nine. ", count: 40), date(9, 9))
+        XCTAssertLessThan(RowWords(long, isCovered: false).spokenValue.count, 250)
     }
 
     func testNothingRecognizedIsSaidQuietly() {

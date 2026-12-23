@@ -357,16 +357,8 @@ struct OverlayContent: Equatable {
 
 /// Why the words of a running dictation stay off the screen.
 enum LivePreviewCover: Equatable {
-    /// The text of History is covered, so nothing of it appears beforehand.
+    /// The text in the window is covered, so nothing of it appears beforehand.
     case coveredText
     /// The words are checked against the voice only when the take is complete.
     case voiceLock
-
-    /// The line of the row it silences, naming the setting that does it.
-    var line: String {
-        switch self {
-        case .coveredText: return L10n.tr("Words stay hidden while “%@” is on.", L10n.tr("Cover text in History"))
-        case .voiceLock: return L10n.tr("Words stay hidden while “%@” is on.", L10n.tr("Voice Lock"))
-        }
-    }
 }

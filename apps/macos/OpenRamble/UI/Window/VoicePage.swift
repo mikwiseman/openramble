@@ -140,7 +140,7 @@ struct VoicePage: View {
     }
 
     private func lineToRead(_ index: Int) -> String {
-        let lines = VoiceLockTeachingView.readAloudLines
+        let lines = ReadLine.readAloudLines
         let named = lines[index % lines.count]
         return L10n.tr(named)
     }

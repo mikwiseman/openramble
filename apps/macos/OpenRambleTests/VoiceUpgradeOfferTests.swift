@@ -121,14 +121,13 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         XCTAssertEqual(listening.first, [.statusLine])
     }
 
-    func testExistingOnboardedMacShowsUpgradeOfferOnceAndExposesPreviousBadge() async throws {
+    func testExistingOnboardedMacShowsUpgradeOfferOnceAndNamesItsModel() async throws {
         try harness.installPreviousModelMarker()
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
 
         let state = harness.makeState()
         await state.refreshModelState()
 
-        XCTAssertTrue(state.isUsingPreviousModel)
         XCTAssertEqual(state.activeModelName, "OpenRamble Voice v4")
         XCTAssertTrue(state.isVoiceUpgradeOfferPresented)
         XCTAssertEqual(
@@ -140,13 +139,9 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             state: state.modelState,
             place: .settings,
             downloadMegabytes: state.remainingDownloadMegabytes,
-            modelName: state.activeModelName,
-            isUsingPrevious: state.isUsingPreviousModel,
-            speakerState: state.diarizationModelState,
-            speakerMegabytes: state.diarizationModelMegabytes
+            modelName: state.activeModelName
         )
         XCTAssertEqual(settingsCard.title, "OpenRamble Voice v4")
-        XCTAssertEqual(settingsCard.badge, ModelStatus.Badge(title: "Previous", role: .previous))
 
         state.dismissVoiceUpgradeOffer()
         XCTAssertFalse(state.isVoiceUpgradeOfferPresented)
@@ -156,33 +151,16 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         XCTAssertFalse(state.isVoiceUpgradeOfferPresented)
     }
 
-    func testActiveSettingsCardDisplaysActiveBadgeAndInlineMissingSpeakerSupplement() {
+    /// The small model that tells voices apart is offered with its size while
+    /// it is missing, and not a word is said of it when it is here.
+    func testTheSpeakerModelIsOfferedOnlyWhileItIsMissing() {
         L10n.shared.language = .english
-        let active = ModelStatus.make(
-            state: .ready(directory: URL(fileURLWithPath: "/tmp/m")),
-            place: .settings,
-            downloadMegabytes: 0,
-            modelName: "OpenRamble Voice v2",
-            isUsingPrevious: false,
-            speakerState: .ready(directory: URL(fileURLWithPath: "/tmp/s")),
-            speakerMegabytes: 14
-        )
-        XCTAssertEqual(active.title, "OpenRamble Voice v2")
-        XCTAssertEqual(active.badge, ModelStatus.Badge(title: "Active", role: .active))
-        XCTAssertNil(active.supplement)
+        let ready = ModelState.ready(directory: URL(fileURLWithPath: "/tmp/s"))
+        XCTAssertNil(ModelStatus.speakerSupplement(for: ready, megabytes: 14))
 
-        let missingSpeaker = ModelStatus.make(
-            state: .ready(directory: URL(fileURLWithPath: "/tmp/m")),
-            place: .settings,
-            downloadMegabytes: 14,
-            modelName: "OpenRamble Voice v2",
-            isUsingPrevious: false,
-            speakerState: .notInstalled,
-            speakerMegabytes: 14
-        )
-        XCTAssertEqual(missingSpeaker.badge, ModelStatus.Badge(title: "Active", role: .active))
-        XCTAssertEqual(missingSpeaker.supplement?.actionTitle, "Download · 14 MB")
-        XCTAssertEqual(missingSpeaker.supplement?.actionRole, .install)
+        let missing = ModelStatus.speakerSupplement(for: .notInstalled, megabytes: 14)
+        XCTAssertEqual(missing?.actionTitle, "Download · 14 MB")
+        XCTAssertEqual(missing?.actionRole, .install)
     }
 
     func testPreviousUserWithExistingSpeakerIDOnlyRemainsVoiceModelMB() async throws {
@@ -192,7 +170,6 @@ final class VoiceUpgradeOfferTests: XCTestCase {
 
         await state.refreshModelState()
 
-        XCTAssertTrue(state.isUsingPreviousModel)
         XCTAssertTrue(state.diarizationModelState.isReady)
         XCTAssertEqual(state.remainingDownloadMegabytes, 894)
         XCTAssertEqual(state.fullModelDownloadMegabytes, 908)

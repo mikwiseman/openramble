@@ -169,6 +169,16 @@ private struct LiveButtons: View {
     }
 }
 
+/// What the flag does, and the keys that do it.
+enum FlagHint {
+    static func text(_ shortcut: KeyCombination?) -> String {
+        let name = L10n.mac("Mark this moment")
+        guard let keys = shortcut?.displayString else { return name }
+        // Keys read from left to right in Hebrew too.
+        return L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
+    }
+}
+
 /// Marks this moment, and is full for as long as it takes to see it.
 private struct FlagButton: View {
     var state: AppState
@@ -182,7 +192,7 @@ private struct FlagButton: View {
         Button(action: mark) { FlagSign(isFull: isFull) }
             .buttonStyle(.pill(.quiet, round: true))
             // These keys work from any app. ⌘M stays Minimize.
-            .help(state.momentFlagShortcut.map { "\(title) (\($0.displayString))" } ?? title)
+            .help(FlagHint.text(state.momentFlagShortcut))
             .accessibilityLabel(title)
             // A mark that was made with the keys fills the flag as well.
             .onChange(of: live.map { state.momentFlags(for: $0).count } ?? 0) { before, now in

@@ -18,7 +18,7 @@ Thank you for helping. Ramble writes down what people say, on their own device. 
 - names, addresses and file names. Look through a screenshot before you add it;
 - anything about a call or a meeting with other people.
 
-**The error report on the Mac.** In Settings, Privacy, choose "Save error report…". It saves a ZIP on your Mac and sends it nowhere. It holds the versions, technical events, timings and error codes of the last seven days, and crash reports with personal parts removed. It holds no sound and no words. [What is in it](docs/diagnostics.md). Open it and look before you attach it.
+**The error report on the Mac.** In Settings, Ramble, choose "Save a report". It saves a ZIP on your Mac and sends it nowhere. It holds the versions, technical events, timings and error codes of the last seven days, and crash reports with personal parts removed. It holds no sound and no words. [What is in it](docs/diagnostics.md). Open it and look before you attach it.
 
 If words were heard wrong, write which language, which microphone, and what kind of noise there was. One wrong word is rarely a bug. The same word wrong each time is worth a report.
 

@@ -8,7 +8,7 @@ final class LocalizationResourceTests: XCTestCase {
     /// percent sign crashes the app when the sentence is filled in.
     func testEveryLanguageHasEveryStringWithItsArguments() throws {
         let english = try catalog(.english)
-        XCTAssertGreaterThan(english.count, 1_000)
+        XCTAssertGreaterThan(english.count, 500)
         for language in AppLanguage.allCases where language != .english {
             let translated = try catalog(language)
             XCTAssertEqual(

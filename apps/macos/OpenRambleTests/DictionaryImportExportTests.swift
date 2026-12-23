@@ -205,17 +205,6 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertEqual(state.replacements.map(\.written), ["Antigravity"])
     }
 
-    func testDictionaryPageKeepsItsWidthWithALongList() async throws {
-        let state = harness.makeState()
-        for word in ["OpenRamble", "Wai Combinator", "Antigravity", "Моспроект", "Bauspiel", "SwiftEye", "WaiPay", "WaiGoals", "ElevenLabs"] {
-            state.addDictionaryWord(written: word)
-        }
-        state.addSnippet(trigger: "my repo", expansion: "https://github.com/mikwiseman/openramble")
-
-        let settings = SettingsView(state: state, pane: .dictionary).frame(width: 720, height: 640)
-        XCTAssertEqual(NSHostingView(rootView: settings).fittingSize.width, 720, accuracy: 1)
-    }
-
     // MARK: - The person's other devices
 
     func testWordsFromOtherDevicesTakeThePlaceOfThoseHere() async throws {

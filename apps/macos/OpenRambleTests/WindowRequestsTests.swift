@@ -6,14 +6,6 @@ import XCTest
 /// window.
 @MainActor
 final class WindowRequestsTests: XCTestCase {
-    func testEveryPageOfTheOldSettingsHasItsPlace() {
-        let places = SettingsView.Pane.allCases.map { WindowRequest($0) }
-        XCTAssertEqual(places, [
-            .settings(.dictation), .setting(.voice), .page(.dictionary), .settings(.shortcuts),
-            .setting(.aiApps), .settings(.privacy), .setting(.version),
-        ])
-    }
-
     /// A permission is the person's to give, so it comes before the download.
     func testSetupOpensAtWhatIsMissing() {
         XCTAssertEqual(WindowRequest.setup(microphoneGranted: false, accessibilityGranted: true), .setting(.permissions))
@@ -82,8 +74,8 @@ final class WindowRequestsTests: XCTestCase {
         XCTAssertEqual(asked.last, .page(.welcome))
         state.consumeOnboardingLaunchRequest()
 
-        state.requestedSettingsPane = .integrations
-        state.requestedSettingsPane = nil
+        state.requestedPlace = .setting(.aiApps)
+        state.requestedPlace = nil
         XCTAssertEqual(asked.last, .setting(.aiApps))
         XCTAssertEqual(asked.count, 4)
     }
