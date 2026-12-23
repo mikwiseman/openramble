@@ -140,7 +140,7 @@ final class HistoryLineTests: XCTestCase {
             let gap = LinePlayer.gap(reeds, in: room, height: 28, 2.4...most)
             let line = LineView(wind: Array(repeating: 90, count: reeds), height: 28, gap: gap)
             XCTAssertEqual(line.width, room, accuracy: 1e-6)
-            XCTAssertEqual(line.length(in: room), Double(reeds) * gap, accuracy: gap, "no reed is left out of it")
+            XCTAssertEqual(line.length(in: room), Double(reeds) * gap, accuracy: 1e-6, "no reed is left out of it")
             XCTAssertGreaterThan(gap, 4, "and they do not stand closer than they have to")
         }
         XCTAssertEqual(LinePlayer.reeds(across: 10, height: 28, 2.4...4.5), ReedLine.short)

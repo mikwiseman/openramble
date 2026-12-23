@@ -37,9 +37,13 @@ struct LineView: View {
     /// How long the line is where it has the room.
     var width: Double { Double(wind.count) * gap + reach }
 
+    /// The part of a row of `width` in which reeds stand. A thousandth more, or
+    /// a line that fits exactly loses a reed to the rounding.
+    private func ground(in width: Double) -> Double { width - reach + 0.001 }
+
     /// How long its reeds are in a row of `room`, first to last.
     func length(in room: Double) -> Double {
-        Double(min(wind.count, max(ReedLine.short, Int((room - reach) / gap)))) * gap
+        Double(min(wind.count, max(ReedLine.short, Int(ground(in: room) / gap)))) * gap
     }
 
     /// With fewer reeds than this it is no line.
@@ -54,7 +58,7 @@ struct LineView: View {
             guard width >= Self.least(gap: gap, height: height) else { return nil }
             if !grows || still { growth.finish() }
             return Moment(
-                line: planted.line(wind, room: width - reach, height: height, gap: gap, thickness: thickness),
+                line: planted.line(wind, room: ground(in: width), height: height, gap: gap, thickness: thickness),
                 played: played(), grown: growth.amount(at: time, seconds: Self.growing), isStill: still
             )
         }
