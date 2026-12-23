@@ -83,13 +83,16 @@ struct SentenceLayout: Layout {
         word.sizeThatFits(.unspecified).width <= width ? .unspecified : ProposedViewSize(width: width, height: nil)
     }
 
+    /// The words of a line and the spaces between them.
+    private func length(of row: [Int], _ widths: [CGFloat]) -> CGFloat {
+        row.reduce(gap * CGFloat(row.count - 1)) { $0 + widths[$1] }
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
         let widths = subviews.map { $0.sizeThatFits(offer($0, in: width)).width }
         let rows = SentenceLines.rows(of: widths, gap: gap, in: width)
-        let longest = rows.map { row in
-            row.map { widths[$0] }.reduce(0, +) + gap * CGFloat(row.count - 1)
-        }.max() ?? 0
+        let longest = rows.map { length(of: $0, widths) }.max() ?? 0
         return CGSize(width: longest, height: role.lineHeight * CGFloat(rows.count))
     }
 
