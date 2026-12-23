@@ -441,7 +441,9 @@ class SpeedTest : Instrumentation() {
 
     /** The button with this name, or the one that says so to a screen reader. */
     private fun tap(label: String) = tapNode(label) { node ->
-        label in names(node) || node.config.getOrNull(SemanticsActions.OnClick)?.label == label
+        label in names(node) || node.config.getOrNull(SemanticsActions.OnClick)?.let { click ->
+            click.label == label || node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+        } == true
     }
 
     private fun names(node: SemanticsNode): List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()

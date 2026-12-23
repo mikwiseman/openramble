@@ -14,9 +14,6 @@ on:
         description: Revision to compare with
         type: string
         default: ''
-  push:
-    branches: ["claude/project-thread-moqx94"]
-    paths: [".github/workflows/speed.yml", "scripts/speed/**", "apps/android/app/src/androidTest/**"]
 
 permissions:
   contents: read
