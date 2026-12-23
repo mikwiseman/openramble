@@ -24,7 +24,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: v0.67.1
+      TAG: probe-0.68.0
     steps:
       - name: The made-up library lives in Moscow
         run: |
@@ -100,11 +100,12 @@ jobs:
               guard count < 3000, depth < 40 else { return }
               let role = text(element, kAXRoleAttribute)
               if role == "AXMenuBar" { return }
-              let names = [text(element, kAXTitleAttribute), text(element, kAXDescriptionAttribute), text(element, kAXValueAttribute)]
+              let names = [text(element, kAXTitleAttribute), text(element, kAXDescriptionAttribute), text(element, kAXValueAttribute),
+                           text(element, kAXValueDescriptionAttribute)]
                   .filter { !$0.isEmpty }
               let place = frame(element)
               if let wanted, isRow {
-                  if names.contains(where: { $0.contains(wanted) }), place.width > 0, place.minX < 300, place.minY > 60 {
+                  if names.contains(where: { $0.contains(wanted) }), role != "AXButton", place.width > 0, place.minX < 300, place.minY > 290 {
                       print("\(Int(place.midX)) \(Int(place.midY))")
                       exit(0)
                   }
@@ -207,7 +208,7 @@ jobs:
             ./press $place ${how[@]+"${how[@]}"}; sleep 1
           }
           ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
-          rows() { soon ./look $id all | awk -F'|' '{split($3, p, " "); if (p[1] < 300 && $2 ~ /Dictation \//) c++} END {print c+0}'; }
+          rows() { soon ./look $id all | awk -F'|' '{split($3, p, " "); if (p[1] < 300 && $1 !~ /Button/ && $2 ~ /^ Dictation/) c++} END {print c+0}'; }
           # The time until rows are there to be read.
           opens() {
             local from; from=$(ms); open $app
@@ -223,11 +224,11 @@ jobs:
           open_() { soon ./look $id all | grep -E '^StaticText \| .* \| 344 ' | head -1 | cut -d'|' -f2; }
           chosen() { soon ./look $id all | grep CHOSEN | head -2 | cut -c1-90; }
           # Down and up over the headings, one press for each row.
-          ./press 110 $(./look $id row "first screen" | cut -d' ' -f2); sleep 1; echo "start:$(open_)"
+          ./press 110 $(./look $id row "Dictation" | cut -d' ' -f2); sleep 1; echo "start:$(open_)"
           for turn in $(seq 1 12); do keys 'key code 125'; echo "down $turn:$(open_)"; done; photo down
           for turn in $(seq 1 12); do keys 'key code 126'; echo "up $turn:$(open_)"; done; photo up
           keys 'key code 125 using shift down'; keys 'key code 125 using shift down'; photo shift
-          ./press 110 $(./look $id row "first screen" | cut -d' ' -f2); sleep 1
+          ./press 110 $(./look $id row "Dictation" | cut -d' ' -f2); sleep 1
           # Far down, and the window opened again.
           for turn in $(seq 1 6); do ./press 110 450 scroll -30; done; sleep 1; photo far-down; heads
           ./press 110 450; sleep 1; echo "far down is open:$(open_)"; photo far-down-open
