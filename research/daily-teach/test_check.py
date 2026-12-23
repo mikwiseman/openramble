@@ -113,7 +113,7 @@ class Check(unittest.TestCase):
         self.assertIn("(24 takes, 24 sittings", out)
         self.assertIn("by judge F: 100.0% [100.0, 100.0] (3 takes)", out)
         self.assertEqual(out.splitlines()[-1], "Good enough, read as far as the person's own takes")
-        self.assertEqual(self.verdict(), {"strength": 1.0, "failed": [], "lock off only": False, "read": "the person's own takes", "engine": "abc123", "done": True})
+        self.assertEqual(self.verdict(), {"strength": 1.0, "failed": [], "lock off only": [], "read": "the person's own takes", "engine": "abc123", "done": True})
         book = check.rows(teach.HOME / "own-scored.jsonl")
         self.assertEqual([(r["takes"], r["strength"]) for r in book], [(24, 1.0)])
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):
@@ -160,8 +160,8 @@ class Check(unittest.TestCase):
         code, out = self.check("1", "--public")
         self.assertEqual(code, 0)
         self.assertIn("FAIL strangers with Voice Lock:", out)
-        self.assertEqual(out.splitlines()[-1], "Good enough with Voice Lock off, read as far as the half with the last word")
-        self.assertEqual((self.verdict()["lock off only"], self.verdict()["failed"]), (True, []))
+        self.assertEqual(out.splitlines()[-1], "Good enough with Voice Lock off, read as far as the half with the last word: strangers with Voice Lock")
+        self.assertEqual((self.verdict()["lock off only"], self.verdict()["failed"]), (["strangers with Voice Lock"], []))
 
     def test_what_counts_as_a_runaway(self):
         w = lambda n: " ".join(f"w{i}" for i in range(n))

@@ -133,6 +133,23 @@ other training; single clips that ran away decided everything there, so the choi
 in the training code with five of these eight; it is left out of the table, and the app's engine wrote it correctly. Holding costs a part of the gain: English
 keeps three quarters of it, and on these Russian pieces nothing is left.
 
+What came of it, 23 December 2026. All 41.7 minutes of the same person's lessons (texts by Cohere and GigaAM), three trainings each, their average, read by the
+app's own engine. "First" and "last" are the half that chooses and the half with the last word; for the first row both halves were read before this rule existed.
+Limits and versions were written down before each reading; two versions with the holding were read, and the last half only for the second one.
+
+| changes against Voice 5.1 | public talk | cafe, first and last | cafe with the lock, first and last | strangers with the lock, words a minute (5.1: 14.4 and 15.8) |
+|---|---|---|---|---|
+| nothing held, full strength | -0.10 | +0.33, **+0.58** | **+0.45**, **+1.11** | **51.4**, **33.9** |
+| nothing held, three quarters | -0.24 | +0.04 | +0.12 | **38.4** |
+| nothing held, half | -0.30 | -0.06 | -0.08 | **30.4** |
+| held, full strength | -0.22 | +0.02 | -0.20 | **15.9** |
+| held, and strangers' words cost, full strength | -0.20 | -0.06, -0.08 | +0.16, **+0.40** | 11.7, 8.0 |
+
+Bold is over the limit. The last row was read once on 268 test-only takes of that person that taught nothing: **16.1% fewer wrong words** [11.2, 21.3], 17.1 to 14.3 of 100
+(English against Apple's text, Russian against Whisper's); on the 122 English takes that also have Whisper's text 23.9% [19.5, 30.2]. English -2.96 and Russian
+-1.64 wrong words of 100. The verdict by the rules is "good enough with Voice Lock off": 0.40 where 0.30 is allowed, on 154 clips, with an interval of -0.18 to
++1.11. Both halves together give +0.27 [-0.34, +1.02], so this test is too small to say more; a larger one with the lock on is the next thing to make.
+
 **After the night** the newest candidate of each person is checked with `check.py`, at strength 1, then 0.75, then 0.5, until one passes all
 public rules. This happens only on mains power and when nobody has touched the Mac for ten minutes; otherwise the check stops at once and goes
 on another night with what it has read so far. A person's own takes are read for at most one candidate a week. `teach status` has one line

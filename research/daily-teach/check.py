@@ -280,9 +280,10 @@ def check(name, strength, stop):
             break
     bad = list(dict.fromkeys(table.failed()))
     # from the second half on a reading is final: nothing may be chosen there
-    teach.save(f"candidates/{name}/verdict.json", {"strength": strength, "failed": [] if ok() else bad, "lock off only": ok() and bool(bad), "read": part, "engine": built,
+    teach.save(f"candidates/{name}/verdict.json", {"strength": strength, "failed": [] if ok() else bad, "lock off only": bad if ok() else [], "read": part, "engine": built,
                                                    "done": n > 0 or (not ok() and strength <= min(rules.STRENGTHS))})
-    print(f"Not good enough, read as far as {part}: " + ", ".join(bad) if not ok() else ("Good enough with Voice Lock off" if bad else "Good enough") + f", read as far as {part}")
+    word = "Not good enough" if not ok() else "Good enough with Voice Lock off" if bad else "Good enough"
+    print(f"{word}, read as far as {part}" + (": " + ", ".join(bad) if bad else ""))
     return 0 if ok() else 1
 
 
