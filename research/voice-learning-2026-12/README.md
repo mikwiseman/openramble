@@ -272,6 +272,20 @@ the same texts, against 5.1: to choose on, Cohere -20.9% and *small* -17.5%; to 
 So in Russian a pupil that wrote exactly what its teacher writes would fail the 8% here. The verdict stays as it is written above. Beside it stands `score.py --two` for the four with captions: only the
 wrong words count that GigaAM-v4, which teaches nobody here, does not write either; and M2 alone, whose text was typed by people.
 
+**A second round of ways**, written at 23:02 after *low-8* and *today* had been read for all five people to choose on, and before any of these was. *low-8* writes its own lessons almost as its teacher does (80%
+fewer differences, *today* 23%) and still learns only a third of the places on new speech (76 of 224, *today* 59): it learns by heart. So each of these has one change beside *low-8* against that, one seed:
+
+| | |
+|---|---|
+| low-8-slow | the rate .0003 |
+| low-8-hidden | two more bands and two more moments of a lesson are hidden each time, and a tenth of what enters the small matrices |
+| low-8-others | the lessons of two other people of the same language, with their teacher's text, beside one's own: more words, and nothing private. An app could bring such lessons along |
+| low-8-kl | the public clips hold the chances (KL 1) and not the encoder |
+| low-8-three | the average of three trainings, which is what the final way gets anyway |
+| today-others | *today* with the lessons of the two other people |
+
+The rule for them is the same, and a mixture may take from both rounds.
+
 **A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
 six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
 were made again. Nothing else changed.
