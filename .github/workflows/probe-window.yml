@@ -1,0 +1,39 @@
+name: Probe window
+# Temporary, for the branch claude/everyday-window. Removed with its last commit.
+on:
+  push:
+    branches: [claude/everyday-window]
+permissions:
+  contents: read
+jobs:
+  ways:
+    name: Ways (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          mkdir -p "$RUNNER_TEMP/look" "$RUNNER_TEMP/Probe.app/Contents/MacOS"
+          cat > "$RUNNER_TEMP/Probe.app/Contents/Info.plist" <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>local.probe</string>
+          <key>CFBundleExecutable</key><string>probe</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>LSUIElement</key><true/>
+          </dict></plist>
+          P
+          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/Probe.app/Contents/MacOS/probe" probe/mac/ways.swift
+          OUT="$RUNNER_TEMP/look" "$RUNNER_TEMP/Probe.app/Contents/MacOS/probe" 2>&1 | tee "$RUNNER_TEMP/look/ways.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ways-${{ matrix.os }}
+          path: ${{ runner.temp }}/look
