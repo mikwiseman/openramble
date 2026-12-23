@@ -489,6 +489,47 @@ final class StaysFastDictationTests: XCTestCase {
         recorder.hear([])
     }
 
+    // MARK: - The draft of a dictation that is going on
+
+    /// Every ten seconds the words so far are saved in case the app is closed,
+    /// off the main thread. Whatever looks at them or removes them comes after
+    /// every save asked for before it: an old draft would bring back a
+    /// dictation that was finished or thrown away.
+    func testADraftSavedBesideTheMainThreadNeverComesBack() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let file = CrashRecoveryDraftStore(indexURL: app.crashRecoveryStore.indexURL)
+
+        await app.start()
+        let id = try XCTUnwrap(app.recordingID)
+        for second in 1...200 {
+            app.saveCrashRecoveryCheckpoint(at: Date(timeIntervalSince1970: Double(second)), waits: false)
+        }
+        XCTAssertEqual(app.crashRecoveryStore.loadAll().map(\.id), [id])
+        XCTAssertEqual(app.crashRecoveryStore.loadAll().first?.lastCheckpointAt, Date(timeIntervalSince1970: 200), "the newest")
+
+        for _ in 0..<200 { app.saveCrashRecoveryCheckpoint(waits: false) }
+        await app.finish()
+        XCTAssertEqual(rig.store.take(id)?.state, .written)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(file.loadAll(), [], "finished")
+
+        await app.start()
+        for _ in 0..<200 { app.saveCrashRecoveryCheckpoint(waits: false) }
+        app.discard()
+        XCTAssertEqual(file.loadAll(), [], "thrown away, at once")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(file.loadAll(), [])
+
+        await app.start()
+        for _ in 0..<200 { app.saveCrashRecoveryCheckpoint(waits: false) }
+        app.keepDictations = .never
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(file.loadAll(), [], "under Never nothing is kept")
+        app.discard()
+    }
+
     // MARK: - Export
 
     /// Years of dictations are put together off the main thread. A second tap

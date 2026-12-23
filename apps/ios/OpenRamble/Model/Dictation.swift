@@ -332,7 +332,14 @@ final class Dictation {
     private(set) var flagDroppedCount = 0
 
     /// Strictly local crash-recovery draft index for interrupted rambles.
-    let crashRecoveryStore: CrashRecoveryDraftStore
+    /// Whoever asks for it comes after every draft still being saved in the
+    /// background, so an older draft never overtakes a removal.
+    var crashRecoveryStore: CrashRecoveryDraftStore {
+        savingDrafts.sync {}
+        return draftStore
+    }
+    private let draftStore: CrashRecoveryDraftStore
+    private let savingDrafts = DispatchQueue(label: "is.waiwai.dictation.drafts", qos: .utility)
     /// Dictations the app was closed in the middle of, found at launch.
     private var interrupted: Set<Take.ID> = []
     /// Everything an earlier run left unwritten, also where no note says so.
@@ -484,7 +491,7 @@ final class Dictation {
         )
         self.voiceLockStore = resolvedStore
         self.voiceLockBackend = voiceLockBackend
-        self.crashRecoveryStore = CrashRecoveryDraftStore(
+        self.draftStore = CrashRecoveryDraftStore(
             indexURL: store.root.appending(path: "crash-recovery.json", directoryHint: .notDirectory)
         )
         self.statsStore = RambleStatsStore(
@@ -1312,7 +1319,9 @@ final class Dictation {
         return store.saveFailure == nil
     }
 
-    private func saveCrashRecoveryCheckpoint(at now: Date = .now) {
+    /// Without `waits` the main thread goes on while the draft is saved: with
+    /// an hour of words in it that takes a moment, every ten seconds.
+    func saveCrashRecoveryCheckpoint(at now: Date = .now, waits: Bool = true) {
         guard keepDictations != .never, let take = current else { return }
         let draft = CrashRecoveryDraft(
             id: take.id,
@@ -1325,7 +1334,8 @@ final class Dictation {
             partialTranscript: live?.text ?? "",
             status: .inProgress
         )
-        try? crashRecoveryStore.saveCheckpoint(draft)
+        if waits { try? crashRecoveryStore.saveCheckpoint(draft); return }
+        savingDrafts.async { [draftStore] in try? draftStore.saveCheckpoint(draft) }
     }
 
     private func recordStatsIfAllowed(for take: Take) {
@@ -2761,7 +2771,7 @@ final class Dictation {
                 loudest = max(loudest, self.recorder.decibels())
                 ticks += 1
                 if ticks % 200 == 0 {
-                    self.saveCrashRecoveryCheckpoint()
+                    self.saveCrashRecoveryCheckpoint(waits: false)
                 }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
                     let seconds = self.quietClock()
