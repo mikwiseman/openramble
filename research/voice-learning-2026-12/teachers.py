@@ -60,6 +60,9 @@ def write(how, model, sound, d, name, *people):
     print(f"{name}: ready after {time.time() - t:.1f} s", flush=True)
     for who in people:
         for part in ("test", "pool"):
+            there = Path(d, "out", f"{who}-by-{name}.jsonl") if part == "test" else Path(d, who, f"by-{name}.jsonl")
+            if there.exists() or not Path(d, who, f"{part}.jsonl").exists():
+                continue
             out, n, t = {}, 0.0, time.time()
             rs = rows(Path(d, who, f"{part}.jsonl"))
             for r in rs:
@@ -69,11 +72,11 @@ def write(how, model, sound, d, name, *people):
                 n += r["duration"]
             print(f"{name} {who} {part}: {len(rs)} pieces, {n / 60:.1f} min in {time.time() - t:.1f} s, {sum(not x for x in out.values())} empty", flush=True)
             if part == "test":
-                put(Path(d, "out", f"{who}-by-{name}.jsonl"), [{"id": i, "text": x} for i, x in out.items()])
+                put(there, [{"id": i, "text": x} for i, x in out.items()])
                 continue
             why = Counter(rules.drop_reason(out[r["id"]], r["duration"]) or "taught" for r in rs)
-            put(Path(d, who, f"by-{name}.jsonl"), [{"id": r["id"], "audio": f"{r['id']}.wav", "duration": r["duration"], "text": rules.to_alphabet(out[r["id"]])}
-                                                   for r in rs if not rules.drop_reason(out[r["id"]], r["duration"])])
+            put(there, [{"id": r["id"], "audio": f"{r['id']}.wav", "duration": r["duration"], "text": rules.to_alphabet(out[r["id"]])}
+                        for r in rs if not rules.drop_reason(out[r["id"]], r["duration"])])
             print(f"{name} {who} lessons:", dict(why), flush=True)
 
 
