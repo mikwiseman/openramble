@@ -219,19 +219,20 @@ final class HistoryCommandTests: XCTestCase {
         }
     }
 
-    /// An ordinary click in the middle of a row.
+    /// An ordinary click in the middle of a row. Through this program's own
+    /// queue, as AppKit reads it: a click handed to the window chooses nothing.
     private func click(_ row: Int, of table: NSTableView, in window: NSWindow) throws {
         let place = table.rect(ofRow: row)
-        let events = try [NSEvent.EventType.leftMouseDown, .leftMouseUp].map { type in
-            try XCTUnwrap(NSEvent.mouseEvent(
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApp.postEvent(try XCTUnwrap(NSEvent.mouseEvent(
                 with: type, location: table.convert(NSPoint(x: place.midX, y: place.midY), to: nil), modifierFlags: [],
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
                 eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
-            ))
+            )), atStart: false)
         }
-        // The table waits in the queue for the end of the click.
-        NSApp.postEvent(events[1], atStart: false)
-        window.sendEvent(events[0])
+        while let event = NSApp.nextEvent(matching: .any, until: .distantPast, inMode: .default, dequeue: true) {
+            NSApp.sendEvent(event)
+        }
     }
 
     /// A click opens a recording as it opens a dictation. A gesture on the row,
