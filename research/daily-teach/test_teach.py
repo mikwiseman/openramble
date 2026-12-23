@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import unittest.mock
 import wave
@@ -392,29 +393,72 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
         """A candidate that passed every rule, unless the changes say otherwise."""
         f = teach.HOME / "candidates" / name
         f.mkdir(parents=True)
+        test_fold.model(self.d / "app.gguf")
         (f / "candidate.json").write_text(json.dumps({"person": changes.pop("person", "P1"), "teachers": [], "date": name[:10], "minutes": 41.7, "lessons": 9}))
-        (f / "verdict.json").write_text(json.dumps({"strength": 1.0, "failed": [], "lock off only": [], "read": "the person's own takes", "done": True, **changes}))
+        (f / "verdict.json").write_text(json.dumps({"strength": 1.0, "failed": [], "lock off only": [], "read": "the person's own takes", "done": True,
+                                                    "model": hashlib.sha256((self.d / "app.gguf").read_bytes()).hexdigest(), **changes}))
         for x in ("s1", "s2", "s3"):
             (f / f"{x}.f16").write_bytes(struct.pack("<48e", *[numbers] * 48))
         self.config["check"] = {"engine": "e", "model": str(self.d / "app.gguf")}
         teach.save("config.json", self.config)
-        test_fold.model(self.d / "app.gguf")
 
-    def test_ramble_gets_a_version_that_passed_and_keeps_the_one_before(self):
-        to, sums = self.d / "Models/Personal", []
+    def versions(self):
+        return sorted(x.name for x in (self.d / "Models/Personal").iterdir())
+
+    def gets(self, name):
+        """Ramble gets this candidate; the first 12 characters of its sum."""
+        self.assertIn("Ramble has it now", self.teach("use", name)[1])
+        note = json.loads((self.d / "Models/Personal/voice.json").read_text())
+        self.assertEqual(note["candidate"], name)
+        return note["sha256"][:12]
+
+    def older(self, version, days):
+        then = time.time() - days * 86400
+        os.utime(self.d / "Models/Personal" / version, (then, then))
+
+    def test_ramble_gets_a_version_that_passed(self):
+        self.passed("2026-12-23-P1", .01)
+        app, first = (self.d / "app.gguf").read_bytes(), self.gets("2026-12-23-P1")
+        note = json.loads((self.d / "Models/Personal/voice.json").read_text())
+        new = (self.d / "Models/Personal" / first / "voice.gguf").read_bytes()
+        self.assertEqual((note["base"], note["sha256"], note["byteCount"]), (hashlib.sha256(app).hexdigest(), hashlib.sha256(new).hexdigest(), len(new)))
+        self.assertNotEqual(new, app)
+        self.assertEqual((self.d / "app.gguf").read_bytes(), app, "the app's own model is only read")
+        self.assertIn("Ramble has it, with a switch in Settings", self.teach("status")[1])
+
+    def test_a_version_another_one_replaced_stays_for_a_week(self):
         for name, numbers in (("2026-12-23-P1", .01), ("2026-12-24-P1", .02), ("2026-12-25-P1", .03)):
             self.passed(name, numbers)
-            app = (self.d / "app.gguf").read_bytes()
-            self.assertIn("Ramble has it now", self.teach("use", name)[1])
-            note = json.loads((to / "voice.json").read_text())
-            new = (to / note["sha256"][:12] / "voice.gguf").read_bytes()
-            self.assertEqual((note["base"], note["sha256"], note["byteCount"], note["candidate"]),
-                             (hashlib.sha256(app).hexdigest(), hashlib.sha256(new).hexdigest(), len(new), name))
-            self.assertNotEqual(new, app)
-            self.assertEqual((self.d / "app.gguf").read_bytes(), app, "the app's own model is only read")
-            sums.append(note["sha256"][:12])
-        self.assertEqual(sorted(x.name for x in to.iterdir()), sorted([*sums[1:], "voice.json"]), "a running Ramble may still have the one before open")
-        self.assertIn("Ramble has it, with a switch in Settings", self.teach("status")[1])
+        first = self.gets("2026-12-23-P1")
+        self.older(first, 30)
+        second = self.gets("2026-12-24-P1")
+        third = self.gets("2026-12-25-P1")
+        self.assertEqual(self.versions(), sorted([first, second, third, "voice.json"]), "a running Ramble may still use the first one, however old it is")
+        self.assertEqual(self.gets("2026-12-25-P1"), third)
+        self.assertEqual(self.versions(), sorted([first, second, third, "voice.json"]), "the same one again takes nobody's place")
+        self.older(first, 8)
+        self.older(third, 30)
+        self.gets("2026-12-25-P1")
+        self.assertEqual(self.versions(), sorted([second, third, "voice.json"]))
+
+    def test_a_run_that_was_cut_off_and_a_note_nobody_can_read(self):
+        to = self.d / "Models/Personal"
+        (to / ".new-abc").mkdir(parents=True)
+        (to / ".new-abc/voice.gguf").write_bytes(b"half")
+        self.passed("2026-12-23-P1", .01)
+        for note in ("", "[]", '{"sha256": 5}'):
+            (to / "voice.json").write_text(note)
+            self.assertIn("It is not in the app", self.teach("status")[1])
+            version = self.gets("2026-12-23-P1")
+            self.assertEqual(self.versions(), sorted([version, "voice.json"]))
+
+    def test_a_version_of_another_speech_model_is_not_taken(self):
+        self.passed("2026-12-23-P1", .01)
+        (self.d / "app.gguf").write_bytes((self.d / "app.gguf").read_bytes() + b"newer")
+        self.assertIn("Stopped: this candidate was checked with another speech model", self.teach("use", "2026-12-23-P1")[1])
+        self.passed("2026-12-24-P1", .01, model=None)
+        self.assertIn("Stopped: this candidate was checked with another speech model", self.teach("use", "2026-12-24-P1")[1])
+        self.assertFalse((self.d / "Models").exists())
 
     def test_ramble_gets_nothing_else(self):
         self.passed("2026-12-20-P1", .01, failed=["cafe"])
