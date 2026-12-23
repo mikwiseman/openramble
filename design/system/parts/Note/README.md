@@ -3,7 +3,7 @@ A note says in one sentence that something is wrong or was done, right where it 
 - It has a sign, a sentence, and what helps if there is something: Ramble does not say what is wrong without saying what to do.
 - The sign is a triangle for what needs the person and a tick for what was done. The words are secondary and never red.
 - Say what happened and not whose fault it is: "The words did not land. They are on the clipboard."
-- No windows, no sounds, no toasts from the corner. What passes by itself stands over Record for eight seconds.
+- No windows, no sounds, no toasts from the corner. What passes by itself stands over Record for some seconds.
 
 ## In code
 

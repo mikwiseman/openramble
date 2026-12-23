@@ -10,7 +10,7 @@ well({ name: "You say", placeholder: "saint exupery", does: "spoken" })
 ```
 
 ```swift
-WellField(title: L10n.mac("You say"), text: $spoken)
+WellField(title: L10n.tr("You say"), text: $spoken)
 ```
 
 ## In code

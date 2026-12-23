@@ -52,7 +52,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## Words
 
-- Say it as you would to a friend: short, plain, present. "Your words appear where the cursor is." "Pause music while I talk." "The words did not land."
+- Say it as you would to a friend: short, plain, present. "Your words land at the cursor, in any app." "Pause music while I talk." "The words did not land."
 - Settings speak as the person: "Keep my dictations", "Show words while I talk". Everything else speaks to them.
 - A button says what it does, in one or two words: Copy, Continue, Delete all. Never OK, Submit, Yes.
 - Sentence case. No exclamation marks, no dashes for effect, no emoji, no jokes in what went wrong.

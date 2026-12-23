@@ -5,7 +5,7 @@ The list on the left holds the search, three places, and everything that was eve
 - The voice line is real: its reeds are as loud as the voice was. It is how a person finds a dictation again.
 - The search looks through words, settings and the dictionary at once.
 - There are three places: Home, Dictionary, Settings. A new feature is not a fourth one. It lives on the page it belongs to.
-- Under 900 or so the list goes away and comes back over the page with the button at the top.
+- Under 860 the list goes away and comes back over the page with the button at the top.
 
 ## In code
 

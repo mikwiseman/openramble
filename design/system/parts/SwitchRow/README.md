@@ -11,7 +11,7 @@ turnRow({ id: "pauseMusic", title: "settings.pauseMusic", says: () => app.say.sa
 ```
 
 ```swift
-SwitchRow(title: Setting.pauseMusic.title, hint: hint, isOn: state.binding(\.pausesMusic))
+SwitchRow(title: Setting.pauseMusic.title, hint: hint, isOn: $isOn)
 ```
 
 ## In code
