@@ -58,8 +58,8 @@ struct LiveTake: Sendable, Equatable {
     private var looking: LiveLooks
     /// The length of the quiet now running, in samples.
     private var quiet = 0
-    /// The softest sound of that quiet, which is the room, and the loudest one
-    /// since the take might have ended.
+    /// The softest sound since the last loud one, which is the room, and the
+    /// loudest one since the take might have ended.
     private var room = Float.infinity
     private var loudest: Float = 0
     /// Whether anything was said since the last breath that was looked at.
@@ -119,17 +119,17 @@ struct LiveTake: Sendable, Equatable {
         quiet += count
         // The last few samples of a buffer say nothing about the room.
         if count >= sampleRate / 20 { room = min(room, peak) }
-        if ending != nil { loudest = max(loudest, peak) }
+        if ending != nil || saidSoftly { loudest = max(loudest, peak) }
         let standsOut = loudest > max(softest, room * 2)
         if speaks || standsOut {
             // After a piece a soft sound alone is no reason for a look.
-            said = said || speaks || ending != 0
+            said = said || speaks || (ending ?? 0) > 0
             saidSoftly = !speaks
             ending = nil
             quiet = 0
-            room = .infinity
             loudest = 0
         }
+        if speaks { room = .infinity }
         if let cut = segmenter.observe(peak: level, count: count) {
             looking.spent()
             said = false

@@ -196,6 +196,15 @@ final class LiveTakeTests: XCTestCase {
         XCTAssertEqual(rule.ending, 73_600)
     }
 
+    /// The breath after a soft word begins when the word is over.
+    func testALongSoftWordIsNotCut() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        _ = feed(&rule, peak: 0.003, seconds: 0.5, looks: true)
+        XCTAssertEqual(feed(&rule, peak: 0.012, seconds: 0.7, looks: true), [])
+        XCTAssertEqual(feed(&rule, peak: 0.003, seconds: 1, looks: true), [.look(samples: 72_000)])
+    }
+
     /// The voice sinks and sinks, and only the quiet after it shows that the
     /// look came before the end.
     func testAVoiceThatTrailsOffIsNoRoom() {

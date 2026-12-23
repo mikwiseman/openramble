@@ -235,7 +235,7 @@ final class LiveWritingTests: XCTestCase {
 
             XCTAssertNotNil(heard)
             let calls = await ear.calls
-            XCTAssertEqual(calls.map(\.samples), [52_800, 59_200], "heard at the breath after it")
+            XCTAssertEqual(calls.map(\.samples), [52_800, 60_800], "heard at the breath after it")
         }
     }
 
