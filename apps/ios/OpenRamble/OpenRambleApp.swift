@@ -262,7 +262,10 @@ final class AppModel {
     static func follow(_ phase: ModelSetup.Phase, dictation: Dictation) async throws {
         switch phase {
         case let .ready(directory):
-            guard await dictation.modelBecameReady(at: directory) else { throw Writer.Failure.notReady }
+            guard await dictation.openModel(at: directory) else { throw Writer.Failure.notReady }
+            // Not waited for: an hour-long file is minutes of writing, and the
+            // page says there is no model until this returns.
+            Task { await dictation.writeUnfinished() }
         case .absent, .removing:
             if dictation.isModelOpen { await dictation.modelWasRemoved() }
         default:
