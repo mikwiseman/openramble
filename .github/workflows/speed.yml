@@ -8,6 +8,9 @@ name: Speed
 # Runs on demand. The numbers of a hosted machine are good for comparing two
 # revisions, and say little about one computer.
 on:
+  push:
+    branches: ["claude/project-thread-moqx94"]
+    paths: [".github/workflows/speed.yml"]
   workflow_dispatch:
     inputs:
       before:
@@ -27,6 +30,7 @@ env:
 
 jobs:
   windows:
+    if: github.event_name != 'push'
     name: Windows, ${{ matrix.version }}
     runs-on: windows-latest
     timeout-minutes: 50
