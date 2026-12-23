@@ -1,0 +1,45 @@
+name: Probe of the window on macOS 26
+
+# For one question of 23 December 2026, and gone again after it: are the pages
+# of the window empty on macOS 26, or only their pictures in the tests?
+on:
+  push:
+    branches: [claude/project-thread-13ymlw]
+    paths: [".github/workflows/probe-window.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  window:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+          shared-key: probe
+      - run: sw_vers; ls -d /Applications/Xcode*.app; xcodebuild -version
+      - env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh
+      - name: The pages, as the views draw them and as the window server shows them
+        env:
+          TEST_RUNNER_RAMBLE_WINDOW_PICTURES: ${{ runner.temp }}/pictures
+        run: |
+          cd apps/macos
+          "$(../../scripts/pinned-xcodegen.sh)" generate
+          set -o pipefail
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO \
+            -only-testing:OpenRambleTests/WindowPicturesTests/testEveryPage -only-testing:OpenRambleTests/WindowPicturesTests/testTheTabsOfARecording test 2>&1 | grep -E "PROBE|error:|Executed|TEST" || true
+          ls "$RUNNER_TEMP/pictures" | wc -l
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: ${{ runner.temp }}/pictures

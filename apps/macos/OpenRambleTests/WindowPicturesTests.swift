@@ -354,6 +354,7 @@ final class WindowPicturesTests: XCTestCase {
         let picture = try stage.picture()
         let name = "\(page), \(stage.name)"
         let all = CGRect(origin: .zero, size: stage.size)
+        if let folder { try stage.probe(page, picture, in: folder) }
         XCTAssertGreaterThan(picture.ink(in: all), 0.002, "\(name): the window is one flat colour", file: file, line: line)
         XCTAssertGreaterThan(picture.ink(in: stage.page), 0.001, "\(name): the page is empty", file: file, line: line)
         if let list = stage.list {
@@ -511,6 +512,30 @@ private final class WindowStage {
             NSGraphicsContext.restoreGraphicsState()
         }
         return picture
+    }
+
+    /// What the window server has of this window, beside what the views draw.
+    func probe(_ page: String, _ drawn: NSBitmapImageRep, in folder: URL) throws {
+        typealias Take = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return print("PROBE no symbol") }
+        CATransaction.flush()
+        let shot = unsafeBitCast(symbol, to: Take.self)(.null, 8, UInt32(window.windowNumber), 1 | 8)?.takeRetainedValue()
+        let scrolls = window.contentView.map { Self.views(in: $0).compactMap { $0 as? NSScrollView } } ?? []
+        let inside = scrolls.map { scroll -> String in
+            let document = scroll.documentView
+            return "\(type(of: scroll)) \(Int(scroll.bounds.width))x\(Int(scroll.bounds.height)) document \(document.map { "\(type(of: $0)) \(Int($0.bounds.width))x\(Int($0.bounds.height)) with \(Self.views(in: $0).count) views, \($0.layer?.sublayers?.count ?? 0) layers" } ?? "none")"
+        }
+        guard let shot else { return print("PROBE \(page) \(name): no picture from the server; \(inside)") }
+        let server = NSBitmapImageRep(cgImage: shot)
+        try server.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "server-\(page)-\(name).png"))
+        let plain = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: shot.width, pixelsHigh: shot.height, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        plain.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: plain)
+        server.draw(in: NSRect(origin: .zero, size: size))
+        NSGraphicsContext.restoreGraphicsState()
+        print("PROBE \(page) \(name): views draw \(drawn.ink(in: self.page)), the server shows \(plain.ink(in: self.page)) of \(shot.width)x\(shot.height); \(inside)")
     }
 
     private func drawing(of view: NSView, scale: CGFloat) throws -> NSBitmapImageRep {
