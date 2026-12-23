@@ -139,7 +139,11 @@ impl MeetingStore {
         if !is_valid_uuid(id) {
             return None;
         }
-        read_json(&self.directory(id).join(TRANSCRIPT_FILE_NAME))
+        read_json(&self.transcript_path(id))
+    }
+
+    pub fn transcript_path(&self, id: &str) -> PathBuf {
+        self.directory(id).join(TRANSCRIPT_FILE_NAME)
     }
 
     /// Write `meta.json` atomically into either `.incomplete/<id>/` or `<id>/`.

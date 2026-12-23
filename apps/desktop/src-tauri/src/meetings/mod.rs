@@ -21,14 +21,15 @@ use crate::dictation::Dictation;
 use crate::l10n::Words;
 use capture::{LiveMeetingCapture, MeetingCaptureError};
 use format::{
-    format_plain_text, is_valid_uuid, new_uuid_v4, MeetingEndReason, MeetingGap,
-    MeetingRecordingMetadata, MeetingTranscriptionState, MeetingUtterance, SystemAudioSummary,
+    is_valid_uuid, new_uuid_v4, MeetingEndReason, MeetingGap, MeetingRecordingMetadata,
+    MeetingTranscriptionState, MeetingUtterance, SystemAudioSummary,
 };
+use ramble_history::kept::{self, Seen};
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::SystemTime;
 use store::{default_recordings_root, MeetingStore};
 
@@ -74,7 +75,6 @@ pub struct MeetingTranscriptView {
     pub system_audio: SystemAudioSummary,
     pub gaps: Vec<MeetingGap>,
     pub utterances: Vec<MeetingUtterance>,
-    pub plain_text: String,
 }
 
 /// Called whenever the words of a recording are there, or could not be had.
@@ -92,13 +92,22 @@ pub struct MeetingService {
     dictation: Arc<Dictation>,
     words: Words,
     active: Mutex<Option<ActiveSession>>,
+    /// Whether one runs, for whoever must not wait: `active` is held while its
+    /// microphone opens.
+    is_recording: AtomicBool,
     /// The recordings whose words are being written now, or stand in the line.
     transcribing: Mutex<HashSet<String>>,
     /// Held by the one that is written now: an hour of sound fills memory once.
     turn: Mutex<()>,
     /// Set when the app leaves.
     leaving: AtomicBool,
+    /// What the list shows of each transcript, and the file it was read in: a
+    /// list of recordings does not read every word that was said in them.
+    glances: Mutex<HashMap<String, (Seen, Glance)>>,
 }
+
+/// How many lines a transcript has, and what the first one says.
+type Glance = (usize, String);
 
 impl MeetingService {
     pub fn open(support_root: &Path, dictation: Arc<Dictation>, words: Words) -> Self {
@@ -108,9 +117,11 @@ impl MeetingService {
             dictation,
             words,
             active: Mutex::new(None),
+            is_recording: AtomicBool::new(false),
             transcribing: Mutex::new(HashSet::new()),
             turn: Mutex::new(()),
             leaving: AtomicBool::new(false),
+            glances: Mutex::default(),
         }
     }
 
@@ -136,6 +147,11 @@ impl MeetingService {
             .collect();
         self.store
             .recover_incomplete_excluding(&active_ids, SystemTime::now())
+    }
+
+    /// Whether a recording runs. Answered at once, also while one starts.
+    pub fn is_recording(&self) -> bool {
+        self.is_recording.load(Ordering::SeqCst)
     }
 
     pub fn status(&self) -> MeetingStatus {
@@ -207,6 +223,7 @@ impl MeetingService {
             metadata,
             capture,
         });
+        self.is_recording.store(true, Ordering::SeqCst);
 
         let transcribing_count = self
             .transcribing
@@ -230,12 +247,13 @@ impl MeetingService {
         reason: MeetingEndReason,
         changed: Changed,
     ) -> Result<MeetingRow, String> {
-        let session = self
-            .active
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .take()
-            .ok_or_else(|| "No meeting recording is currently running.".to_string())?;
+        let session = {
+            let mut active = self.active.lock().unwrap_or_else(|p| p.into_inner());
+            self.is_recording.store(false, Ordering::SeqCst);
+            active.take()
+        };
+        let session =
+            session.ok_or_else(|| "No meeting recording is currently running.".to_string())?;
 
         let summary = session.capture.stop(reason);
         let mut metadata = session.metadata;
@@ -284,7 +302,7 @@ impl MeetingService {
             .store
             .list()
             .into_iter()
-            .filter(|meta| waits_for_words(meta, self.store.transcript(&meta.id).is_some()))
+            .filter(|meta| waits_for_words(meta, || self.store.transcript(&meta.id).is_some()))
             .map(|meta| meta.id)
             .collect();
         self.transcribe(waiting, changed);
@@ -339,7 +357,7 @@ impl MeetingService {
         }
     }
 
-    fn being_transcribed(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+    fn being_transcribed(&self) -> MutexGuard<'_, HashSet<String>> {
         self.transcribing.lock().unwrap_or_else(|p| p.into_inner())
     }
 
@@ -379,8 +397,6 @@ impl MeetingService {
             .metadata(id)
             .ok_or_else(|| "Recording not found.".to_string())?;
         let transcript = self.store.transcript(id).unwrap_or_default();
-        let [you, them] = self.speakers();
-        let plain_text = format_plain_text(&transcript.utterances, &you, &them);
         Ok(MeetingTranscriptView {
             started_at_unix: meta.started_at_unix(),
             transcription_state: self.state_of(&meta),
@@ -392,7 +408,6 @@ impl MeetingService {
             system_audio: meta.system_audio,
             gaps: meta.gaps,
             utterances: transcript.utterances,
-            plain_text,
         })
     }
 
@@ -458,23 +473,32 @@ impl MeetingService {
 
     /// Permanently delete a published recording directory.
     pub fn delete(&self, id: &str) -> Result<(), String> {
-        self.store.delete(id).map_err(|e| e.to_string())
+        self.store.delete(id).map_err(|e| e.to_string())?;
+        self.glances().remove(id);
+        Ok(())
+    }
+
+    fn glances(&self) -> MutexGuard<'_, HashMap<String, (Seen, Glance)>> {
+        self.glances.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn glance(&self, id: &str) -> Glance {
+        let Some(seen) = kept::seen(&self.store.transcript_path(id)) else {
+            return Glance::default();
+        };
+        if let Some((_, known)) = self.glances().get(id).filter(|(it, _)| *it == seen) {
+            return known.clone();
+        }
+        let lines = self.store.transcript(id).unwrap_or_default().utterances;
+        let mut said = lines.iter().map(|line| line.text.trim());
+        let first = said.find(|text| !text.is_empty()).unwrap_or_default();
+        let glance = (lines.len(), first.to_string());
+        self.glances().insert(id.into(), (seen, glance.clone()));
+        glance
     }
 
     fn row_from_metadata(&self, meta: MeetingRecordingMetadata) -> MeetingRow {
-        let transcript = self.store.transcript(&meta.id);
-        let (utterance_count, preview) = match transcript {
-            Some(tx) => {
-                let preview = tx
-                    .utterances
-                    .iter()
-                    .find(|u| !u.text.trim().is_empty())
-                    .map(|u| u.text.trim().to_string())
-                    .unwrap_or_default();
-                (tx.utterances.len(), preview)
-            }
-            None => (0, String::new()),
-        };
+        let (utterance_count, preview) = self.glance(&meta.id);
         MeetingRow {
             started_at_unix: meta.started_at_unix(),
             transcription_state: self.state_of(&meta),
@@ -492,11 +516,11 @@ impl MeetingService {
 
 /// Whether the words of a recording are still to be written, without anybody
 /// asking. A failure is not: the person sees it and can try again.
-fn waits_for_words(meta: &MeetingRecordingMetadata, has_transcript: bool) -> bool {
+fn waits_for_words(meta: &MeetingRecordingMetadata, has_transcript: impl FnOnce() -> bool) -> bool {
     match meta.transcription_state {
         MeetingTranscriptionState::WaitingForModel | MeetingTranscriptionState::Live => true,
         // Found again after a crash, before anything was written down.
-        MeetingTranscriptionState::Partial => !has_transcript,
+        MeetingTranscriptionState::Partial => !has_transcript(),
         _ => false,
     }
 }
@@ -532,9 +556,11 @@ mod tests {
             dictation,
             words: Words::with_system(&dir, vec!["en".into()]),
             active: Mutex::new(None),
+            is_recording: AtomicBool::new(false),
             transcribing: Mutex::new(HashSet::new()),
             turn: Mutex::new(()),
             leaving: AtomicBool::new(false),
+            glances: Mutex::default(),
         };
         (dir, Arc::new(service))
     }
@@ -559,7 +585,11 @@ mod tests {
             (Complete, false, false),
         ] {
             meta.transcription_state = state;
-            assert_eq!(waits_for_words(&meta, has_transcript), waits, "{state:?}");
+            assert_eq!(
+                waits_for_words(&meta, || has_transcript),
+                waits,
+                "{state:?}"
+            );
         }
 
         // Quit in the middle of it: the next start goes on, and until then
@@ -647,17 +677,33 @@ mod tests {
         assert_eq!(rows[0].utterance_count, 2);
         assert_eq!(rows[0].preview, "Testing You channel.");
 
+        // An hour of words is not read again for every look at the list. This
+        // one makes no sense and looks like the same file.
+        let path = service.store().transcript_path(&id);
+        let (words, was) = (
+            std::fs::read(&path).unwrap(),
+            std::fs::metadata(&path).unwrap(),
+        );
+        std::fs::write(&path, vec![b' '; words.len()]).unwrap();
+        let file = std::fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(was.modified().unwrap()).unwrap();
+        assert_eq!(service.list()[0].preview, "Testing You channel.");
+        // Words that were written meanwhile are.
+        tx.utterances.remove(0);
+        service.store().write_transcript(&id, &tx, false).unwrap();
+        let row = service.list().remove(0);
+        assert_eq!(
+            (row.utterance_count, &*row.preview),
+            (1, "Testing Them channel.")
+        );
+        std::fs::write(&path, words).unwrap();
+
         let view = service.get_transcript(&id).unwrap();
         assert_eq!(view.utterances.len(), 2);
-        assert!(view.plain_text.contains("You: Testing You channel."));
-        assert!(view.plain_text.contains("Them: Testing Them channel."));
 
-        // The names of the two sides follow the app's language.
+        // One page with the words and the sound, in the app's language, never
+        // over another file.
         service.words.choose("ru").unwrap();
-        let russian = service.get_transcript(&id).unwrap().plain_text;
-        assert!(russian.contains("Вы: Testing You channel."), "{russian}");
-
-        // One page with the words and the sound, never over another file.
         let folder = dir.join("downloads");
         std::fs::create_dir_all(&folder).unwrap();
         let first = service
