@@ -341,7 +341,7 @@ class RealMicrophone : Instrumentation() {
         say("$what: ok")
     }
 
-    private fun killed() = Phone(takes = File(folder, "killed")).run {
+    private fun killed(): Unit = Phone(takes = File(folder, "killed")).run {
         ask { begin() }
         say("records")
         var last = ""
