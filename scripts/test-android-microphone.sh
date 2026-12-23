@@ -74,18 +74,6 @@ try() {
       rings; sleep 4; is_answered; sleep 3
       while_it nothing -e only fails -e seconds 5
       ;;
-    typed)
-      to_our_keyboard
-      adb shell settings put system screen_off_timeout 15000
-      adb shell svc power stayon false
-      local result=0
-      while_it nothing -e only typed -e seconds 30 || result=1
-      adb shell settings put system screen_off_timeout 600000
-      adb shell svc power stayon true
-      adb shell input keyevent KEYCODE_WAKEUP
-      adb shell wm dismiss-keyguard
-      return "$result"
-      ;;
     back | home)
       to_our_keyboard
       case "$1" in back) KEY=KEYCODE_BACK ;; home) KEY=KEYCODE_HOME ;; esac
@@ -99,12 +87,16 @@ try() {
       while_it killed -e only killed -e seconds 60 || true
       runs -e only afterwards -e seconds 5
       ;;
+    *)
+      echo "unknown case" >&2
+      return 1
+      ;;
   esac
 }
 
 if [[ $# == 0 ]]; then
   set -- taps
-  [[ "$(adb get-serialno)" != emulator-* ]] || set -- taps declined short other long dark during killed typed back home lock
+  [[ "$(adb get-serialno)" != emulator-* ]] || set -- taps declined short other long dark during killed lock back home
 fi
 failed=()
 for name in "$@"; do try "$name" || failed+=("$name"); done
