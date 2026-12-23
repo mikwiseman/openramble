@@ -24,7 +24,7 @@ jobs:
         run: |
           set -o pipefail
           swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors 2>&1 | grep -E "error|warning|Compiling|Build" | tail -20
-          swift test --skip-build --package-path Packages/DictationCore --filter "DictationController|DictationSpeed|DictationFailure" 2>&1 | grep -E "error|failed|Executed" | tail -30
+          swift test --skip-build --package-path Packages/DictationCore 2>&1 | grep -E "error|failed|Executed" | tail -30
       - name: The app's tests
         if: always()
         run: |
