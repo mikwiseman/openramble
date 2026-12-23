@@ -11,6 +11,9 @@ name: Window on screen
 # with a made-up library; without it the app is as on the first day.
 
 on:
+  push:
+    branches: [claude/project-thread-qifoog]
+    paths: [.github/workflows/window-on-screen.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -29,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15-intel]
+        os: [macos-26-intel, macos-15-intel]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -80,6 +83,8 @@ jobs:
 
           ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")' -e "$1" -e 'end tell' 2>&1; }
           photo() { sleep 3; screencapture -x "look/$tag/$1.png"; echo "$1: $(ask 'get {name, position, size} of windows')"; }
+          # What the app is doing, for a window that does not answer.
+          what() { sample "$(pgrep -f "$app/Contents/MacOS" | head -1)" 3 -mayDie -file "look/$tag/$1.txt" > /dev/null 2>&1; ps -o %cpu,time,state -p "$(pgrep -f "$app/Contents/MacOS" | head -1)"; }
           open "$app" --args ${settings[@]+"${settings[@]}"}; sleep 8; open "$app"; sleep 5
           ask 'set frontmost to true'
           ask 'set position of window 1 to {0, 30}'
@@ -89,7 +94,7 @@ jobs:
           photo 2-settings
           ./press 110 176; photo 3-dictionary
           ./press 110 140; photo 4-home-again
-          ./press 110 440; photo 5-said
+          ./press 110 440; sleep 1; what 5-said; photo 5-said
           ./press 110 560; photo 6-further-down
           ./press 172 272; ./press 110 350; photo 7-recording
           ask 'set size of window 1 to {760, 640}'
@@ -102,7 +107,7 @@ jobs:
 
       - name: Open it and look
         env:
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || 'probe-0.67.0' }}
         run: '"$RUNNER_TEMP/look.sh" "$TAG"'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
