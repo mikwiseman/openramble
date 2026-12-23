@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Prepoznavanje govorcev uporablja pyannote segmentation (MIT) in WeSpeaker ResNet34 (CC BY 4.0), pretvorbe v CoreML: FluidInference.";
 "Share…" = "Deli …";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Vi rečete";
 "Spoken commands" = "Glasovni ukazi";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Kopirano. Tipkanje je tukaj zaščiteno. Za lepljenje pritisnite ⌘V.";
 "Dismiss" = "Opusti";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Besede";
 "Delete word “%@”" = "Izbriši besedo »%@«";
 "Remove variant “%@”" = "Odstrani različico »%@«";
@@ -641,10 +643,6 @@
 
 "Start" = "Začni";
 "%@ of 12 s" = "%@ od 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Kavni aparati, odprte pisarne in vlaki me sploh ne motijo.";
-"I talk, Ramble types, and the room stays out of it." = "Jaz govorim, Ramble piše, hrup prostora pa ostane zunaj.";
-"This is my voice on an ordinary day, at an ordinary pace." = "To je moj glas na običajen dan, v običajnem tempu.";
-"When someone else speaks, leave their words where they are." = "Ko govori nekdo drug, pusti njegove besede pri miru.";
 "A little louder, or closer to the microphone." = "Malo glasneje ali bližje mikrofonu.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Tukaj je glasno. Poskusite še enkrat ali pojdite v tišji prostor.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble je slišal še nekoga. Preberite vrstico sami.";
@@ -736,3 +734,14 @@
 "Connected" = "Povezano";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Do takrat nareki čakajo v meniju pod »Obnovljeni posnetki«.";
 "Your voice couldn't be saved on this Mac." = "Vašega glasu ni bilo mogoče shraniti v ta Mac.";
+"Your year as a picture" = "Leto kot slika";
+"Save picture" = "Shrani sliko";
+"Couldn’t save the file" = "Datoteke ni bilo mogoče shraniti";
+"Coffee machines, open offices and trains are all fine by me." = "Kavni aparati, odprte pisarne in vlaki me sploh ne motijo.";
+"I talk, Ramble types, and the room stays out of it." = "Jaz govorim, Ramble piše, hrup prostora pa ostane zunaj.";
+"This is my voice on an ordinary day, at an ordinary pace." = "To je moj glas na običajen dan, v običajnem tempu.";
+"When someone else speaks, leave their words where they are." = "Ko govori nekdo drug, pusti njegove besede pri miru.";
+" (Settings → Ramble → Show support folder)." = " (Nastavitve → Ramble → Prikaži podporno mapo).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble zdaj ne more ločiti vašega glasu od drugih. Poglejte »Moj glas« v Nastavitvah.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nič ni bilo prepoznano. Posnetek bo izginil, ko zaprete Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nič ni bilo prepoznano. Posnetek je v Ramblu.";

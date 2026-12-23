@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Разпознаването на говорещите използва pyannote segmentation (MIT) и WeSpeaker ResNet34 (CC BY 4.0), преобразувани в CoreML от FluidInference.";
 "Share…" = "Сподели…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Казвате";
 "Spoken commands" = "Гласови команди";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Копирано. Тук въвеждането е защитено. Натиснете ⌘V, за да поставите.";
 "Dismiss" = "Затвори";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Думи";
 "Delete word “%@”" = "Изтрий думата „%@“";
 "Remove variant “%@”" = "Премахни варианта „%@“";
@@ -641,10 +643,6 @@
 
 "Start" = "Започни";
 "%@ of 12 s" = "%@ от 12 сек";
-"Coffee machines, open offices and trains are all fine by me." = "Кафемашините, отворените офиси и влаковете изобщо не ми пречат.";
-"I talk, Ramble types, and the room stays out of it." = "Аз говоря, Ramble пише, а шумът в стаята остава навън.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Това е гласът ми в обикновен ден, с обикновено темпо.";
-"When someone else speaks, leave their words where they are." = "Когато говори някой друг, остави думите му настрана.";
 "A little louder, or closer to the microphone." = "Малко по-силно или по-близо до микрофона.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Тук е шумно. Опитайте още веднъж или отидете на по-тихо място.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble чу и някой друг. Прочетете реда сами.";
@@ -736,3 +734,14 @@
 "Connected" = "Свързано";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Дотогава диктовките чакат в менюто, в „Възстановени записи“.";
 "Your voice couldn't be saved on this Mac." = "Гласът ви не можа да се запази на този Mac.";
+"Your year as a picture" = "Годината като картина";
+"Save picture" = "Запази картината";
+"Couldn’t save the file" = "Файлът не можа да бъде запазен";
+"Coffee machines, open offices and trains are all fine by me." = "Кафемашините, отворените офиси и влаковете изобщо не ми пречат.";
+"I talk, Ramble types, and the room stays out of it." = "Аз говоря, Ramble пише, а шумът в стаята остава навън.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Това е гласът ми в обикновен ден, с обикновено темпо.";
+"When someone else speaks, leave their words where they are." = "Когато говори някой друг, остави думите му настрана.";
+" (Settings → Ramble → Show support folder)." = " (Настройки → Ramble → Покажи папката за поддръжка).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Сега Ramble не може да различи гласа ви от другите. Вижте „Моят глас“ в Настройки.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Нищо не беше разпознато. Записът ще изчезне, когато излезете от Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Нищо не беше разпознато. Записът е в Ramble.";

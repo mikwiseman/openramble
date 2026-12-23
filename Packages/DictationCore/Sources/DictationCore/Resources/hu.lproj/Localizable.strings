@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A beszélőazonosítás a pyannote segmentation (MIT) és a WeSpeaker ResNet34 (CC BY 4.0) modelleket használja, CoreML-konverzió: FluidInference.";
 "Share…" = "Megosztás…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Ön ezt mondja";
 "Spoken commands" = "Hangparancsok";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Kimásolva. Itt a gépelés védett. Beillesztés: ⌘V.";
 "Dismiss" = "Bezárás";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Szavak";
 "Delete word “%@”" = "„%@” szó törlése";
 "Remove variant “%@”" = "„%@” változat eltávolítása";
@@ -641,10 +643,6 @@
 
 "Start" = "Indítás";
 "%@ of 12 s" = "%@ / 12 mp";
-"Coffee machines, open offices and trains are all fine by me." = "A kávégépek, a nyitott irodák és a vonatok egyáltalán nem zavarnak.";
-"I talk, Ramble types, and the room stays out of it." = "Én beszélek, a Ramble ír, a szoba zaja pedig kimarad.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Ez a hangom egy átlagos napon, átlagos tempóban.";
-"When someone else speaks, leave their words where they are." = "Ha más beszél, hagyd ki a szavait.";
 "A little louder, or closer to the microphone." = "Kicsit hangosabban, vagy közelebb a mikrofonhoz.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Túl nagy itt a zaj. Próbálja újra, vagy menjen csendesebb helyre.";
 "Ramble heard someone else too. Read the line on your own." = "A Ramble mást is hallott. Olvassa fel egyedül a sort.";
@@ -736,3 +734,14 @@
 "Connected" = "Csatlakoztatva";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Addig a diktálások a menüben, a „Helyreállított felvételek” alatt várnak.";
 "Your voice couldn't be saved on this Mac." = "Nem sikerült menteni az Ön hangját ezen a Macen.";
+"Your year as a picture" = "Az éve egy képen";
+"Save picture" = "Kép mentése";
+"Couldn’t save the file" = "A fájlt nem sikerült menteni";
+"Coffee machines, open offices and trains are all fine by me." = "A kávégépek, a nyitott irodák és a vonatok egyáltalán nem zavarnak.";
+"I talk, Ramble types, and the room stays out of it." = "Én beszélek, a Ramble ír, a szoba zaja pedig kimarad.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Ez a hangom egy átlagos napon, átlagos tempóban.";
+"When someone else speaks, leave their words where they are." = "Ha más beszél, hagyd ki a szavait.";
+" (Settings → Ramble → Show support folder)." = " (Beállítások → Ramble → Támogatási mappa megjelenítése).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "A Ramble most nem tudja megkülönböztetni a hangját másokétól. Nézze meg a Beállításokban: „A hangom”.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Semmit sem sikerült felismerni. A felvétel csak addig marad meg, amíg ki nem lép a Ramble-ből.";
+"Nothing was recognized. The recording is in Ramble." = "Semmit sem sikerült felismerni. A felvétel a Ramble-ben van.";

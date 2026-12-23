@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Sprekerherkenning gebruikt pyannote segmentation (MIT) en WeSpeaker ResNet34 (CC BY 4.0), CoreML-conversies door FluidInference.";
 "Share…" = "Deel…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Je zegt";
 "Spoken commands" = "Spraakopdrachten";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Gekopieerd. Typen is hier beveiligd. Druk op ⌘V om te plakken.";
 "Dismiss" = "Sluit";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Woorden";
 "Delete word “%@”" = "Verwijder woord “%@”";
 "Remove variant “%@”" = "Verwijder variant “%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Start";
 "%@ of 12 s" = "%@ van 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Koffieapparaten, open kantoren en treinen vind ik allemaal prima.";
-"I talk, Ramble types, and the room stays out of it." = "Ik praat, Ramble typt en de kamer blijft erbuiten.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Dit is mijn stem op een gewone dag, in een gewoon tempo.";
-"When someone else speaks, leave their words where they are." = "Als iemand anders praat, laat die woorden dan liggen.";
 "A little louder, or closer to the microphone." = "Iets harder, of dichter bij de microfoon.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Het is hier rumoerig. Probeer het nog eens of op een rustigere plek.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble hoorde ook iemand anders. Lees de regel in je eentje.";
@@ -736,3 +734,14 @@
 "Connected" = "Gekoppeld";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Tot die tijd wachten dictaten in het menu onder “Herstelde opnamen”.";
 "Your voice couldn't be saved on this Mac." = "Kan je stem niet op deze Mac bewaren.";
+"Your year as a picture" = "Jouw jaar als afbeelding";
+"Save picture" = "Bewaar afbeelding";
+"Couldn’t save the file" = "Kan het bestand niet bewaren";
+"Coffee machines, open offices and trains are all fine by me." = "Koffieapparaten, open kantoren en treinen vind ik allemaal prima.";
+"I talk, Ramble types, and the room stays out of it." = "Ik praat, Ramble typt en de kamer blijft erbuiten.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Dit is mijn stem op een gewone dag, in een gewoon tempo.";
+"When someone else speaks, leave their words where they are." = "Als iemand anders praat, laat die woorden dan liggen.";
+" (Settings → Ramble → Show support folder)." = " (Instellingen → Ramble → Toon ondersteuningsmap).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan jouw stem nu niet van andere stemmen onderscheiden. Kijk in Instellingen bij “Mijn stem”.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Er is niets herkend. De opname wordt alleen bewaard tot je Ramble afsluit.";
+"Nothing was recognized. The recording is in Ramble." = "Er is niets herkend. De opname staat in Ramble.";

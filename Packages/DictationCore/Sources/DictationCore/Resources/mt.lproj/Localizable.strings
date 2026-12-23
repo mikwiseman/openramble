@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "L-identifikazzjoni tal-kelliema tuża pyannote segmentation (MIT) u WeSpeaker ResNet34 (CC BY 4.0), konverżjonijiet CoreML minn FluidInference.";
 "Share…" = "Aqsam…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Int tgħid";
 "Spoken commands" = "Kmandi bil-vuċi";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Ikkupjat. It-tajpjar huwa protett hawn. Agħfas ⌘V biex twaħħal.";
 "Dismiss" = "Agħlaq";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Kliem";
 "Delete word “%@”" = "Ħassar il-kelma “%@”";
 "Remove variant “%@”" = "Neħħi l-varjant “%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Ibda";
 "%@ of 12 s" = "%@ minn 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Magni tal-kafè, uffiċċji miftuħa u ferroviji ma jdejqunix.";
-"I talk, Ramble types, and the room stays out of it." = "Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.";
-"When someone else speaks, leave their words where they are." = "Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.";
 "A little louder, or closer to the microphone." = "Ftit aktar għoli, jew eqreb lejn il-mikrofonu.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Hawn ħafna storbju. Erġa’ pprova jew mur f’post aktar kwiet.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble sema’ lil xi ħadd ieħor ukoll. Aqra l-linja waħdek.";
@@ -736,3 +734,14 @@
 "Connected" = "Imqabbad";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Sa dakinhar id-dettaturi jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "Your voice couldn't be saved on this Mac." = "Leħnek ma setax jiġi ssejvjat fuq dan il-Mac.";
+"Your year as a picture" = "Is-sena tiegħek fi stampa";
+"Save picture" = "Issejvja l-istampa";
+"Couldn’t save the file" = "Il-fajl ma setax jiġi ssejvjat";
+"Coffee machines, open offices and trains are all fine by me." = "Magni tal-kafè, uffiċċji miftuħa u ferroviji ma jdejqunix.";
+"I talk, Ramble types, and the room stays out of it." = "Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.";
+"When someone else speaks, leave their words where they are." = "Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.";
+" (Settings → Ramble → Show support folder)." = " (Issettjar → Ramble → Uri l-folder tal-appoġġ).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Bħalissa Ramble ma jistax jagħżel leħnek minn ta’ ħaddieħor. Ara “Leħni” fl-Issettjar.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tinsab f’Ramble.";

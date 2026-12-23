@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Identificarea vorbitorilor folosește pyannote segmentation (MIT) și WeSpeaker ResNet34 (CC BY 4.0), conversii CoreML de FluidInference.";
 "Share…" = "Partajați…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Spuneți";
 "Spoken commands" = "Comenzi vocale";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Copiat. Tastarea este protejată aici. Apăsați ⌘V pentru a lipi.";
 "Dismiss" = "Închideți";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Cuvinte";
 "Delete word “%@”" = "Ștergeți cuvântul „%@”";
 "Remove variant “%@”" = "Eliminați varianta „%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Începeți";
 "%@ of 12 s" = "%@ din 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Aparatele de cafea, birourile deschise și trenurile nu mă deranjează deloc.";
-"I talk, Ramble types, and the room stays out of it." = "Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.";
-"When someone else speaks, leave their words where they are." = "Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.";
 "A little louder, or closer to the microphone." = "Puțin mai tare sau mai aproape de microfon.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Este zgomot aici. Încercați din nou sau mergeți într-un loc mai liniștit.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble a auzit și pe altcineva. Citiți rândul când nu mai vorbește nimeni.";
@@ -736,3 +734,14 @@
 "Connected" = "Conectat";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Până atunci, dictările așteaptă în meniu, la „Înregistrări recuperate”.";
 "Your voice couldn't be saved on this Mac." = "Vocea dvs. nu a putut fi salvată pe acest Mac.";
+"Your year as a picture" = "Anul dvs. într-o imagine";
+"Save picture" = "Salvați imaginea";
+"Couldn’t save the file" = "Fișierul nu a putut fi salvat";
+"Coffee machines, open offices and trains are all fine by me." = "Aparatele de cafea, birourile deschise și trenurile nu mă deranjează deloc.";
+"I talk, Ramble types, and the room stays out of it." = "Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.";
+"When someone else speaks, leave their words where they are." = "Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.";
+" (Settings → Ramble → Show support folder)." = " (Configurări → Ramble → Afișați dosarul de suport).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Acum Ramble nu vă poate deosebi vocea de celelalte. Vedeți „Vocea mea” în Configurări.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nu s-a recunoscut nimic. Înregistrarea rămâne doar până ieșiți din Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nu s-a recunoscut nimic. Înregistrarea este în Ramble.";

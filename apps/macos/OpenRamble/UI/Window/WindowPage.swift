@@ -11,6 +11,8 @@ enum WindowPage: Hashable {
     /// What to record from the screen, before it starts.
     case recordScreen
     case teachVoice
+    /// The picture of a year.
+    case year
     /// The first run, and "How Ramble works".
     case welcome
 }
@@ -68,7 +70,7 @@ extension WindowPage {
     /// A page that is opened to do one thing and then left.
     var isPassing: Bool {
         switch self {
-        case .recordScreen, .teachVoice, .welcome: true
+        case .recordScreen, .teachVoice, .year, .welcome: true
         case .home, .dictionary, .settings, .said: false
         }
     }

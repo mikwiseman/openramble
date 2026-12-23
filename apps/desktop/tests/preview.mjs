@@ -153,6 +153,8 @@ function standIn(languages, tables, manifestTotalBytes) {
   for (let at = 0; at < Number(asked.get("many")); at++) {
     history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.`, voiceLockSuppressed: false, flags: [] });
   }
+  /** How long it took to say a dictation. */
+  const secondsOf = (id) => Math.max(2, history.find((row) => row.id === id).text.length / 14);
   /** What a computer says that cannot do it. */
   const refused = (id, detail) => {
     if (asked.has("broken")) throw { id, with: { detail } };
@@ -368,11 +370,29 @@ function standIn(languages, tables, manifestTotalBytes) {
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
     recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
+    // Words with a breath between them, as loud as chance has it.
+    voice_of: ({ id }) => {
+      const seconds = secondsOf(id);
+      const count = Math.round(Math.min(100, Math.max(12, 16 * Math.sqrt(seconds))));
+      let state = [...id].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 2147483647;
+      const chance = () => (state = (state * 48271) % 2147483647) / 2147483647;
+      let left = 0;
+      let loud = 0;
+      const wind = Array.from({ length: count }, () => {
+        if (left-- <= 0) [left, loud] = chance() < 0.25 ? [Math.floor(chance() * 4), 110] : [2 + Math.floor(chance() * 7), 34 + chance() * 24];
+        return Math.round(loud + chance() * 14);
+      });
+      return { seconds, wind };
+    },
+    save_picture: (png) => {
+      refused("error.picture", "There is not enough space on the disk. (os error 112)");
+      window.__preview.picture = png;
+    },
     play_recording: ({ id, from }) => {
       refused("error.play", "no speakers");
       clearInterval(playing);
       let at = from;
-      const { duration } = meetings.find((one) => one.id === id) ?? { duration: 14 };
+      const duration = meetings.find((one) => one.id === id)?.duration ?? secondsOf(id);
       const tell = (more) => {
         window.__preview.sounds = more?.playing ?? true;
         emit("recording-plays", { id, at, level: 0.4 + 0.3 * Math.sin(at * 9), playing: true, ended: false, ...more });
@@ -387,7 +407,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     play_dictation: ({ id, from, share }) => {
       window.__preview.played = { id, from, share };
-      return answers.play_recording({ id, from: share === null ? from : Math.max(0, share * 14 - 1) });
+      return answers.play_recording({ id, from: share === null ? from : Math.max(0, share * secondsOf(id) - 1) });
     },
     is_ordinary_word: ({ word }) => word.length <= 4 || ["meet", "wednesday", "bring", "contract", "встретимся"].includes(word.toLowerCase()),
     fix_word: ({ id, index, written, always }) => {
@@ -585,7 +605,13 @@ function standIn(languages, tables, manifestTotalBytes) {
       });
       const words = asked.get("numbers") === "few" ? 34 : days.reduce((sum, one) => sum + one, 0);
       const shown = asked.get("numbers") === "few" ? [...Array(27).fill(0), 34] : days;
-      return { words, wordsPerMinute: 148.4, minutesSaved: words / 53 - words / 148.4, daysInARow: 5, today: day(0), days: shown };
+      // The picture of a year begins with the first of a month, eleven months ago.
+      const first = new Date(new Date().getFullYear(), new Date().getMonth() - (asked.get("numbers") === "few" ? 0 : 11), 1, 12);
+      const year = Array.from({ length: Math.round((new Date().setHours(12) - first) / 86_400_000) + 1 }, (_, at, whole = Math.round((new Date().setHours(12) - first) / 86_400_000)) => {
+        const words = shown.at(at - whole - 1) ?? days[(at * 5) % 84];
+        return { day: day(whole - at), words, takes: words && Math.ceil(words / (60 + 45 * Math.sin(at * 1.7))) };
+      });
+      return { words, wordsPerMinute: 148.4, minutesSaved: words / 53 - words / 148.4, daysInARow: 5, today: day(0), days: shown, year };
     },
     add_moment_flag: ({ entryId, offsetMs, label }) => {
       const flag = { id: `flag-${Date.now()}`, offset_ms: offsetMs || 0, label: label || null, created_at_ms: Date.now() };

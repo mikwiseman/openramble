@@ -260,13 +260,6 @@ final class WindowListTests: XCTestCase {
         // The time and the app have a place beside the longest one.
         XCTAssertLessThanOrEqual(RowLine.room(for: 7_200), 110)
     }
-
-    @MainActor
-    func testTheLineOfOneItemIsAlwaysTheSame() {
-        let id = UUID()
-        XCTAssertEqual(RowLine.seed(of: id), RowLine.seed(of: id))
-        XCTAssertNotEqual(RowLine.seed(of: id), RowLine.seed(of: UUID()))
-    }
 }
 
 /// Deleting from the list, in an app with a library.

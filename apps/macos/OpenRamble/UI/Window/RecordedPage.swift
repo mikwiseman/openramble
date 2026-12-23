@@ -95,7 +95,7 @@ struct RecordedPage: View {
             case .making, nil: break
             }
         }
-        .onKeyPress(.space) {
+        .onKeyPress(keys: [.space], phases: .down) { _ in
             guard !isRenaming else { return .ignored }
             player.toggle()
             return .handled

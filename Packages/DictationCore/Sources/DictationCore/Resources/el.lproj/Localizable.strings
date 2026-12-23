@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Η αναγνώριση ομιλητών χρησιμοποιεί τα pyannote segmentation (MIT) και WeSpeaker ResNet34 (CC BY 4.0), με μετατροπές σε CoreML από τη FluidInference.";
 "Share…" = "Κοινή χρήση…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Λέτε";
 "Spoken commands" = "Φωνητικές εντολές";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Αντιγράφηκε. Η πληκτρολόγηση εδώ είναι προστατευμένη. Πατήστε ⌘V για επικόλληση.";
 "Dismiss" = "Κλείσιμο";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Λέξεις";
 "Delete word “%@”" = "Διαγραφή λέξης «%@»";
 "Remove variant “%@”" = "Αφαίρεση παραλλαγής «%@»";
@@ -641,10 +643,6 @@
 
 "Start" = "Έναρξη";
 "%@ of 12 s" = "%@ από 12 δ.";
-"Coffee machines, open offices and trains are all fine by me." = "Οι καφετιέρες, τα ανοιχτά γραφεία και τα τρένα δεν με ενοχλούν καθόλου.";
-"I talk, Ramble types, and the room stays out of it." = "Εγώ μιλάω, το Ramble γράφει και ο θόρυβος μένει απ’ έξω.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό.";
-"When someone else speaks, leave their words where they are." = "Όταν μιλάει κάποιος άλλος, άφησε τα λόγια του εκεί που είναι.";
 "A little louder, or closer to the microphone." = "Λίγο πιο δυνατά ή πιο κοντά στο μικρόφωνο.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Έχει θόρυβο εδώ. Δοκιμάστε ξανά ή πηγαίνετε κάπου πιο ήσυχα.";
 "Ramble heard someone else too. Read the line on your own." = "Το Ramble άκουσε και κάποιον άλλον. Διαβάστε τη γραμμή χωρίς άλλες φωνές γύρω σας.";
@@ -736,3 +734,14 @@
 "Connected" = "Συνδέθηκε";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στο μενού, στις «Ανακτημένες εγγραφές».";
 "Your voice couldn't be saved on this Mac." = "Δεν ήταν δυνατή η αποθήκευση της φωνής σας σε αυτό το Mac.";
+"Your year as a picture" = "Η χρονιά σας σε εικόνα";
+"Save picture" = "Αποθήκευση εικόνας";
+"Couldn’t save the file" = "Δεν ήταν δυνατή η αποθήκευση του αρχείου";
+"Coffee machines, open offices and trains are all fine by me." = "Οι καφετιέρες, τα ανοιχτά γραφεία και τα τρένα δεν με ενοχλούν καθόλου.";
+"I talk, Ramble types, and the room stays out of it." = "Εγώ μιλάω, το Ramble γράφει και ο θόρυβος μένει απ’ έξω.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό.";
+"When someone else speaks, leave their words where they are." = "Όταν μιλάει κάποιος άλλος, άφησε τα λόγια του εκεί που είναι.";
+" (Settings → Ramble → Show support folder)." = " (Ρυθμίσεις → Ramble → Εμφάνιση φακέλου υποστήριξης).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Το Ramble δεν μπορεί τώρα να ξεχωρίσει τη φωνή σας από άλλες. Δείτε το «Η φωνή μου» στις Ρυθμίσεις.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή βρίσκεται στο Ramble.";

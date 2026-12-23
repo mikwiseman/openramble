@@ -301,6 +301,7 @@
     <string name="stats_days">Dny v řadě</string>
     <string name="stats_note">Jen čísla, uložená ve vašich zařízeních.</string>
     <string name="stats_typing">Ušetřený čas se počítá oproti psaní rychlostí %1$s slov za minutu.</string>
+    <string name="stats_picture">Rok jako obrázek</string>
     <string name="action_save">Uložit</string>
     <string name="state_paused">Pozastaveno</string>
     <string name="voice_note_title">Hlasová poznámka</string>

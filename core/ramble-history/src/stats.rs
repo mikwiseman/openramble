@@ -46,6 +46,8 @@ pub struct Numbers {
     pub today: u32,
     /// The words of each day, up to today.
     pub days: Vec<u64>,
+    /// The days of the picture of a year.
+    pub year: Vec<DailyActivity>,
 }
 
 /// Words as a person counts them: a run of letters and digits. An apostrophe or
@@ -130,6 +132,48 @@ impl RambleStats {
         sum
     }
 
+    /// Every day of up to twelve months, without a gap, for the picture of a year.
+    /// It begins with a month: eleven before the one of `today`, or, if that is
+    /// later, the one of the first words. It ends today, and with nothing said in
+    /// them it is empty.
+    pub fn year(&self, today: u32) -> Vec<DailyActivity> {
+        // Months are counted from the year 0, so that eleven before is a subtraction.
+        let month_of = |day: u32| day / 10_000 * 12 + (day / 100 % 100).saturating_sub(1);
+        let begins = |month: u32| month / 12 * 10_000 + (month % 12 + 1) * 100 + 1;
+        // A clock that was wrong for a while leaves days that have not come yet.
+        let said = || self.daily_activity.iter().filter(|one| one.day <= today);
+        let spoken = said().filter(|one| one.words > 0 && serial(one.day).is_some());
+        let earliest = month_of(today).saturating_sub(11);
+        let Some((first, last)) = spoken
+            .map(|one| month_of(one.day))
+            .fold(None, |ends, month| {
+                let (first, last) = ends.unwrap_or((month, month));
+                Some((month.min(first), month.max(last)))
+            })
+        else {
+            return Vec::new();
+        };
+        if last < earliest {
+            return Vec::new();
+        }
+        let first = first.max(earliest);
+        let days = (first..=month_of(today)).flat_map(|month| {
+            let long = serial(begins(month + 1)).zip(serial(begins(month)));
+            let long = long.map_or(0, |(next, this)| (next - this) as u32);
+            (0..long).map(move |date| begins(month) + date)
+        });
+        days.take_while(|&day| day <= today)
+            .map(|day| {
+                let known = said().find(|one| one.day == day).copied();
+                known.unwrap_or(DailyActivity {
+                    day,
+                    words: 0,
+                    takes: 0,
+                })
+            })
+            .collect()
+    }
+
     /// The page of numbers, opened on `today`.
     pub fn numbers(&self, today: u32) -> Numbers {
         let minutes = self.total_speaking_seconds / 60.0;
@@ -144,6 +188,7 @@ impl RambleStats {
             days_in_a_row: 0,
             today,
             days: Vec::new(),
+            year: self.year(today),
         };
         let Some(last) = serial(today) else {
             return numbers;
@@ -254,6 +299,49 @@ mod tests {
         assert_eq!(stats.numbers(20261222).days_in_a_row, 1);
         assert_eq!(stats.numbers(20261222).days.iter().sum::<u64>(), 3);
         assert_eq!(stats.numbers(20270301).days.last(), Some(&9));
+    }
+
+    /// The Mac, iPhone and Android tests hold the same days.
+    #[test]
+    fn a_year_begins_with_a_month_and_has_every_day_until_today() {
+        let ends = |said_on: &[(u32, u64)], today| {
+            let year = said(said_on).year(today);
+            let days: Vec<u32> = year.iter().map(|one| one.day).collect();
+            assert!(days.windows(2).all(|two| two[0] < two[1]));
+            (days.first().copied(), days.last().copied(), days.len())
+        };
+        // A young history begins with the month of its first dictation.
+        assert_eq!(
+            ends(&[(20261120, 7), (20261222, 3)], 20261223),
+            (Some(20261101), Some(20261223), 53)
+        );
+        // An old one has twelve months, and leap years their day.
+        assert_eq!(
+            ends(&[(20230301, 7), (20240201, 2)], 20240301),
+            (Some(20230401), Some(20240301), 336)
+        );
+        // Whoever was away for longer has no picture of nothing.
+        assert_eq!(ends(&[(20230301, 7)], 20240301), (None, None, 0));
+        assert_eq!(
+            ends(&[(20261102, 0), (20261205, 4)], 20261223),
+            (Some(20261201), Some(20261223), 23)
+        );
+        assert_eq!(
+            ends(&[(20251231, 7)], 20260101),
+            (Some(20251201), Some(20260101), 32)
+        );
+        assert_eq!(ends(&[], 20261223), (None, None, 0));
+        assert_eq!(ends(&[(20270301, 9)], 20261223), (None, None, 0));
+    }
+
+    #[test]
+    fn a_day_of_the_year_has_its_words_and_its_dictations() {
+        let year = said(&[(20261221, 5), (20261221, 6), (20261223, 2)]).year(20261223);
+        let last: Vec<_> = year[20..]
+            .iter()
+            .map(|one| (one.words, one.takes))
+            .collect();
+        assert_eq!(last, [(11, 2), (0, 0), (2, 1)]);
     }
 
     #[test]

@@ -2278,7 +2278,8 @@ public final class DictationController {
         let marks: InsertionMarks
         do {
             let inserter = inserter
-            marks = try await withTranscriptionDeadline(insertionDeadline) {
+            let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
+            marks = try await withTranscriptionDeadline(deadline) {
                 try await inserter.insertReportingMarks(output.text, into: target)
             }
         } catch is TranscriptionTimeout {

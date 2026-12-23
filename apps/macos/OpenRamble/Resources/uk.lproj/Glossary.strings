@@ -27,3 +27,297 @@
 "Appearance" = "Вигляд";
 "Light" = "Світлий";
 "Dark" = "Темний";
+
+/* OpenRambleApp */
+"Open Ramble" = "Відкрити Ramble";
+"Record the screen…" = "Записати екран…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Чернетка знову в Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Файл із вашими диктуваннями було пошкоджено. Ramble повернув усе, що вдалося. Диктування без тексту можна розпізнати ще раз.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Ваш голос не почуто. Запис зникне, коли ви вийдете з Ramble.";
+"This dictation couldn’t be saved." = "Не вдалося зберегти це диктування.";
+"Saved in Ramble." = "Збережено в Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Спершу Ramble потрібна модель мовлення. Вона в Параметрах.";
+
+/* MenuContent */
+"Only my voice" = "Лише мій голос";
+"Mark this moment" = "Позначити цей момент";
+"Quit" = "Вийти";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Записати зі звуком цього Mac";
+"Search" = "Пошук";
+"Home" = "Головна";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Залишає слова в буфері обміну та в Ramble";
+"Keeps the words in Ramble" = "Зберігає слова в Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Готово · Лише ваш голос · Утримуйте %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Для диктування потрібен дозвіл «Доступність». Відкрийте Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Модель мовлення ще не викачано. Відкрийте Ramble.";
+"The speech model needs repair. Open Ramble." = "Модель мовлення потребує відновлення. Відкрийте Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Збережено в Ramble. %@ вставить.";
+
+/* ListIndex */
+"No recordings yet" = "Записів поки немає";
+
+/* SettingsShortcuts */
+"Both" = "Обидва";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up на пульті починає диктування без утримання. Натисніть ще раз, щоб завершити.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble пише те, що ви кажете. Усе відбувається на цьому Mac.";
+"Hear you" = "Щоб чути вас";
+"Type for you" = "Щоб друкувати за вас";
+"Know the words" = "Щоб знати слова";
+
+/* HomePage */
+"Press %@ when you are done. Escape throws it away." = "Коли закінчите, натисніть %@. Escape усе скасує.";
+"Let go when you are done. Escape throws it away." = "Коли закінчите, відпустіть. Escape усе скасує.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Слова з’являються в місці курсора, у будь-якій програмі. Натисніть двічі, щоб говорити без утримання.";
+
+/* WindowSidebar */
+"Clear search" = "Очистити пошук";
+
+/* SettingsPage */
+"Only with your hands free" = "Лише в режимі без утримання";
+"Sound in a browser keeps playing" = "Звук у браузері не зупиняється";
+"Even if you look at another window" = "Навіть якщо ви дивитеся в інше вікно";
+"Nothing is recorded until you press Record" = "Нічого не записується, доки ви не натиснете «Записати»";
+"Only on this Mac" = "Лише на цьому Mac";
+"Never your words" = "Без ваших слів";
+
+/* RecordingTalk */
+"Play from %@" = "Відтворити з %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Перейти до моменту на %@";
+"Remove this moment" = "Вилучити цей момент";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Видалити старіші диктування?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Усі диктування та їхній звук буде видалено з цього Mac, закріплені теж. Нові не зберігатимуться.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Диктування, старші за %@, та їхній звук буде видалено з цього Mac. Закріплені залишаться.";
+"On this Mac" = "На цьому Mac";
+"Nothing yet" = "Поки нічого";
+"Something is missing" = "Чогось бракує";
+"macOS asks about its sound when you record for the first time" = "macOS спитає про свій звук під час першого запису";
+"Add a device nearby…" = "Додати пристрій поруч…";
+"Show my devices…" = "Показати мої пристрої…";
+"Remove %@" = "Вилучити %@";
+"The same dictionary and numbers, without the internet" = "Спільні словник і статистика, без інтернету";
+
+/* RecordingParts */
+"Telling the voices apart" = "Розрізняю голоси";
+"Decided" = "Вирішено";
+"To do" = "Треба зробити";
+"Make a summary" = "Зробити підсумок";
+"Nobody spoke at this moment." = "У цей момент ніхто не говорив.";
+
+/* DictionaryPage */
+"Find a word" = "Знайти слово";
+"Bring in words from a file…" = "Додати слова з файлу…";
+"Save the words to a file…" = "Зберегти слова у файл…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Навчіть Ramble імені або короткої фрази для довгого тексту: скажіть «моя пошта», і він напише вашу адресу.";
+"Undo" = "Відмінити";
+"Removed “%@”." = "Вилучено: «%@».";
+"Ramble writes" = "Ramble пише";
+"Write what you say and what Ramble should write for it." = "Впишіть, що ви кажете і що має написати Ramble.";
+"What should Ramble write for it?" = "Що має написати Ramble?";
+"What do you say for it?" = "Що ви кажете, щоб це з’явилося?";
+"Ramble will listen for this word and spell it this way." = "Ramble прислухатиметься до цього слова й писатиме його саме так.";
+"This is already in the dictionary." = "Це вже є в словнику.";
+"Ramble writes “%@” for it now. Add changes that." = "Зараз Ramble пише «%@». Кнопка «Додати» це змінить.";
+"Takes back what you just said" = "Прибирає щойно сказане";
+"Goes on in the next line" = "Продовжує з нового рядка";
+"Starts a paragraph" = "Починає новий абзац";
+"Starts a point of a list" = "Починає пункт списку";
+"Presses Return, where you allow it" = "Натискає Return там, де ви дозволили";
+"Learn the words I fix by hand" = "Запам’ятовувати слова, які я виправляю вручну";
+"Read the field I dictate into, to spell its names right" = "Читати поле, у яке я диктую, щоб правильно писати імена й назви";
+
+/* RambleWindow */
+"Show or hide the list" = "Показати або сховати список";
+
+/* SettingsRamble */
+"Like the Mac" = "Як на Mac";
+"Connect your AI apps?" = "Під’єднати ваші програми ШІ?";
+"Turn off publishing after every recording" = "Вимкнути публікацію після кожного запису";
+"Copy a prompt that fills my dictionary" = "Скопіювати запит, який наповнить мій словник";
+"Every finished recording is published by itself" = "Кожен завершений запис публікується сам";
+"Installed" = "Встановлено";
+"How to use it…" = "Як користуватися…";
+"Remove…" = "Вилучити…";
+"Remove the command line tool?" = "Вилучити інструмент командного рядка?";
+"Terminals and AI apps that call openramble will not find it any more." = "Термінали й програми ШІ, які викликають openramble, більше його не знайдуть.";
+"25 languages" = "25 мов";
+"Newer speech model" = "Новіша модель мовлення";
+"Remove Hebrew…" = "Вилучити іврит…";
+"Ready" = "Готово";
+"You choose when to install" = "Коли встановлювати, вирішуєте ви";
+"Never your words. It goes nowhere until you send it" = "Без ваших слів. Звіт нікуди не піде, доки ви його не надішлете";
+"Save a report" = "Зберегти звіт";
+"Show me" = "Показати";
+"Credits" = "Автори";
+"Models and libraries…" = "Моделі та бібліотеки…";
+"All licences…" = "Усі ліцензії…";
+"Source code on GitHub" = "Вихідний код на GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "Шрифт Onest, за ліцензією SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "цей екран";
+"my voice" = "з моїм голосом";
+"no voice" = "без голосу";
+"the Mac’s sound" = "зі звуком Mac";
+"no sound" = "без звуку";
+"my camera" = "з моєю камерою";
+"no camera" = "без камери";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "До того диктування чекають у списку.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Записати %@ %@, %@ і %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Ваші слова приховано";
+
+/* ShapeTabs */
+"Ways to read it" = "Варіанти читання";
+
+/* SaidWords */
+"Hear it" = "Послухати";
+"Fix it, and remember…" = "Виправити й запам’ятати…";
+
+/* WelcomeRules */
+"The microphone" = "Мікрофон";
+"macOS calls it Accessibility" = "У macOS це називається «Доступність»";
+"The speech model is here" = "Модель мовлення вже тут";
+"The speech model. One download, no account." = "Модель мовлення. Одне викачування, без облікового запису.";
+"The speech model, %@" = "Модель мовлення, %@";
+
+/* RecordPill */
+"What to record" = "Що записати";
+"Sound" = "Звук";
+"With this Mac’s sound" = "Зі звуком цього Mac";
+"The screen…" = "Екран…";
+"From a file…" = "З файлу…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble записує ваш голос і все, що звучить на цьому Mac, наприклад співрозмовників у дзвінку. Першого разу macOS попросить дозвіл.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Усе залишається на цьому Mac. Перш ніж записувати інших, спитайте їхньої згоди: у багатьох країнах цього вимагає закон.";
+
+/* Setting */
+"Key to hold" = "Клавіша диктування";
+"Ramble hears" = "Ramble чує";
+"My voice" = "Мій голос";
+"Where the words show" = "Де показувати слова";
+"Finish when I stop talking" = "Завершувати, коли я замовкаю";
+"Pause music while I talk" = "Ставити музику на паузу, коли я говорю";
+"Write in the app I started in" = "Писати в програму, у якій я починаю";
+"Space after each dictation" = "Пробіл після кожного диктування";
+"Sound when words did not land" = "Звук, коли слова не вставилися";
+"“Send it” presses Return" = "«Send it» натискає Return";
+"Offer to record when a call starts" = "Пропонувати запис, коли починається дзвінок";
+"Voices Ramble knows" = "Голоси, які знає Ramble";
+"Record the screen" = "Записати екран";
+"Paste the last dictation" = "Вставити останнє диктування";
+"Edit selected text by voice" = "Редагувати виділений текст голосом";
+"Keep my dictations" = "Зберігати мої диктування";
+"Cover the text in this window" = "Приховувати текст у цьому вікні";
+"Find my words in Spotlight" = "Знаходити мої слова в Spotlight";
+"Everything I have said" = "Усі мої слова";
+"Microphone, typing and Mac sound" = "Мікрофон, введення тексту й звук Mac";
+"My devices" = "Мої пристрої";
+"Language" = "Мова";
+"Start at login" = "Запускати під час входу";
+"Work with AI apps" = "Працювати з програмами ШІ";
+"Look for updates" = "Перевіряти оновлення";
+"Version" = "Версія";
+"Keep a problem log on this Mac" = "Вести журнал проблем на цьому Mac";
+"Something is wrong" = "Щось не так";
+"Made with" = "На чому створено";
+
+/* VoicePage */
+"Read it again" = "Прочитати ще раз";
+
+/* SettingsRecordings */
+"None yet" = "Поки жодного";
+"Forget %@" = "Забути голос: %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Назвіть людину в записі, і Ramble зможе запам’ятати її голос";
+"Kept only on this Mac" = "Лише на цьому Mac";
+"The voice of %@ was not deleted. Try again." = "Голос «%@» не видалено. Спробуйте ще раз.";
+
+/* SettingsRules */
+"In terminals and other apps" = "У терміналах та інших програмах";
+"In terminals" = "У терміналах";
+"In terminals and %@" = "У терміналах і програмі %@";
+"In terminals, %@ and %@" = "У терміналах та програмах %@ і %@";
+"%@, and only the last %@" = "%@, і лише останні %@";
+
+/* SaidRules */
+"%lld people" = "Людей: %lld";
+"As said" = "Дослівно";
+"Shorter" = "Коротше";
+"Moments, %lld" = "Моменти, %lld";
+"The sound could not be played." = "Не вдалося відтворити звук.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Скажіть щось, і тут виросте ваша перша очеретина.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Утримуйте %@ і говоріть.";
+"%@ hears %@." = "%@ чує %@.";
+"only you" = "лише вас";
+"everyone" = "усіх";
+"Teach it my voice…" = "Навчити Ramble мого голосу…";
+"This Mac cannot tell voices apart." = "Цей Mac не вміє розрізняти голоси.";
+
+/* RecordedPage */
+"Share" = "Поширити";
+"Tell the voices apart" = "Розрізнити голоси";
+"A page with words and sound" = "Сторінка зі словами та звуком";
+"Film" = "Відео";
+"For an AI app" = "Для програми ШІ";
+
+/* SettingsDictation */
+"everyone here" = "усіх поруч";
+"Forget my voice" = "Забути мій голос";
+"Ramble hears everyone again until you teach it your voice." = "Ramble знову чутиме всіх, доки ви не навчите його свого голосу.";
+"Ramble knows it" = "Ramble його знає";
+"Teach again…" = "Навчити знову…";
+"Forget my voice…" = "Забути мій голос…";
+"Getting what tells voices apart" = "Викачується модель для розрізнення голосів";
+"Telling voices apart needs one more small download" = "Щоб розрізняти голоси, треба викачати ще одну невелику модель";
+"The download for telling voices apart failed" = "Не вдалося викачати модель для розрізнення голосів";
+"They stay hidden while Ramble hears only you." = "Їх не видно, поки Ramble чує лише вас.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble знає ваш голос. Тепер у шумній кімнаті він чує лише вас.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Прочитайте це вголос, так, як зазвичай говорите. Це займе близько 15 секунд, лише один раз.";
+
+/* HomeRules */
+"%@ saved over typing" = "%@ заощаджено на наборі тексту";
+"%@ in a row" = "%@ поспіль";
+
+/* ChosenPage */
+"%lld chosen" = "Вибрано: %lld";
+
+/* WindowList */
+"Everything you have said" = "Усе, що ви сказали";
+"Settings and dictionary" = "Параметри й словник";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ і звук цього Mac";
+"This Mac’s sound" = "Звук цього Mac";
+"The screen, without sound" = "Екран, без звуку";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "У macOS 15 перекладайте у вікні Ramble.";

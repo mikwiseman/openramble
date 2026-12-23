@@ -6,7 +6,7 @@ use super::format::{
 };
 use super::sound;
 use crate::l10n::Words;
-use ramble_page::{file_name, loudness, render, Line, Page, Recording};
+use ramble_page::{loudness, render, Line, Page, Recording};
 use std::collections::BTreeSet;
 use std::fs::OpenOptions;
 use std::io::{self, Write};
@@ -74,21 +74,20 @@ pub fn page_of(
     })
 }
 
-/// Writes `page` into `folder` under the name of the recording, beside whatever
-/// has that name already, and returns where it is.
-pub fn save(folder: &Path, title: &str, page: &str) -> io::Result<PathBuf> {
-    let name = file_name(title);
-    let plain = name.trim_end_matches(".html");
+/// Writes a file into `folder` under its `name`, beside whatever has that name
+/// already, and returns where it is.
+pub fn save(folder: &Path, name: &str, contents: &[u8]) -> io::Result<PathBuf> {
+    let (plain, kind) = name.rsplit_once('.').unwrap_or((name, ""));
     for number in 1..1_000 {
         let path = folder.join(match number {
-            1 => name.clone(),
-            _ => format!("{plain} {number}.html"),
+            1 => name.to_owned(),
+            _ => format!("{plain} {number}.{kind}"),
         });
         match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut file) => {
-                let written = file.write_all(page.as_bytes()).and_then(|()| file.flush());
+                let written = file.write_all(contents).and_then(|()| file.flush());
                 if let Err(error) = written {
-                    // Half a page is not a page.
+                    // Half a file is worse than none.
                     let _ = std::fs::remove_file(&path);
                     return Err(error);
                 }

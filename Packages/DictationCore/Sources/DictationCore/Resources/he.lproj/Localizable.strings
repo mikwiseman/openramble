@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "זיהוי הדוברים משתמש ב-pyannote segmentation (MIT) וב-WeSpeaker ResNet34 (CC BY 4.0), המרה ל-CoreML: FluidInference.";
 "Share…" = "שיתוף…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "אומרים";
 "Spoken commands" = "פקודות קוליות";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "הועתק. ההקלדה כאן מוגנת. להדבקה יש ללחוץ על ‎⌘V.";
 "Dismiss" = "סגירה";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "מילים";
 "Delete word “%@”" = "מחיקת המילה ״%@״";
 "Remove variant “%@”" = "הסרת הגרסה ״%@״";
@@ -641,10 +643,6 @@
 
 "Start" = "התחלה";
 "%@ of 12 s" = "%@ מתוך 12 שנ׳";
-"Coffee machines, open offices and trains are all fine by me." = "מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל.";
-"I talk, Ramble types, and the room stays out of it." = "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ.";
-"This is my voice on an ordinary day, at an ordinary pace." = "זה הקול שלי ביום רגיל, בקצב רגיל.";
-"When someone else speaks, leave their words where they are." = "כשמישהו אחר מדבר, השאר את המילים שלו בצד.";
 "A little louder, or closer to the microphone." = "קצת יותר חזק, או קרוב יותר למיקרופון.";
 "It is loud here. Try once more, or do this somewhere quieter." = "רועש כאן. אפשר לנסות שוב, או לעבור למקום שקט יותר.";
 "Ramble heard someone else too. Read the line on your own." = "נשמע גם קול של מישהו אחר. יש לקרוא את השורה לבד.";
@@ -736,3 +734,14 @@
 "Connected" = "מחובר";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "עד אז ההכתבות ממתינות בתפריט, תחת ״הקלטות ששוחזרו״.";
 "Your voice couldn't be saved on this Mac." = "לא ניתן היה לשמור את הקול שלך ב-Mac הזה.";
+"Your year as a picture" = "השנה שלך בתמונה";
+"Save picture" = "שמירת התמונה";
+"Couldn’t save the file" = "לא ניתן היה לשמור את הקובץ";
+"Coffee machines, open offices and trains are all fine by me." = "מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל.";
+"I talk, Ramble types, and the room stays out of it." = "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ.";
+"This is my voice on an ordinary day, at an ordinary pace." = "זה הקול שלי ביום רגיל, בקצב רגיל.";
+"When someone else speaks, leave their words where they are." = "כשמישהו אחר מדבר, השאר את המילים שלו בצד.";
+" (Settings → Ramble → Show support folder)." = " (הגדרות ← Ramble ← הצגת תיקיית התמיכה).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble לא מצליח כרגע להבחין בין הקול שלך לקולות אחרים. כדאי להציץ ב״הקול שלי״ בהגדרות.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "שום דבר לא זוהה. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "שום דבר לא זוהה. ההקלטה נמצאת ב-Ramble.";

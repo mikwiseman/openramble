@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Il riconoscimento delle voci usa pyannote segmentation (MIT) e WeSpeaker ResNet34 (CC BY 4.0), conversioni CoreML di FluidInference.";
 "Share…" = "Condividi…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Dici";
 "Spoken commands" = "Comandi vocali";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Copiato. Qui la digitazione è protetta. Premi ⌘V per incollare.";
 "Dismiss" = "Chiudi";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Parole";
 "Delete word “%@”" = "Elimina la parola “%@”";
 "Remove variant “%@”" = "Rimuovi la variante “%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Inizia";
 "%@ of 12 s" = "%@ di 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Macchine del caffè, uffici aperti e treni per me vanno benissimo.";
-"I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e la stanza resta fuori.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Questa è la mia voce in un giorno normale, a un ritmo normale.";
-"When someone else speaks, leave their words where they are." = "Quando parla qualcun altro, lascia le sue parole dove sono.";
 "A little louder, or closer to the microphone." = "Un po’ più forte, o più vicino al microfono.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Qui c’è rumore. Riprova o spostati in un posto più silenzioso.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble ha sentito anche qualcun altro. Leggi la frase quando non parla nessun altro.";
@@ -736,3 +734,14 @@
 "Connected" = "Collegato";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Fino ad allora le dettature aspettano nel menu, in “Registrazioni recuperate”.";
 "Your voice couldn't be saved on this Mac." = "Impossibile salvare la tua voce su questo Mac.";
+"Your year as a picture" = "Il tuo anno in un’immagine";
+"Save picture" = "Salva immagine";
+"Couldn’t save the file" = "Impossibile salvare il file";
+"Coffee machines, open offices and trains are all fine by me." = "Macchine del caffè, uffici aperti e treni per me vanno benissimo.";
+"I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e la stanza resta fuori.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Questa è la mia voce in un giorno normale, a un ritmo normale.";
+"When someone else speaks, leave their words where they are." = "Quando parla qualcun altro, lascia le sue parole dove sono.";
+" (Settings → Ramble → Show support folder)." = " (Impostazioni → Ramble → Mostra cartella di supporto).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ora Ramble non distingue la tua voce dalle altre. Controlla “La mia voce” in Impostazioni.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nessuna parola riconosciuta. L'audio resta solo finché non esci da Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nessuna parola riconosciuta. L'audio è in Ramble.";

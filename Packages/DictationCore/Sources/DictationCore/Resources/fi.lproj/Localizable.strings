@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Puhujien tunnistus käyttää malleja pyannote segmentation (MIT) ja WeSpeaker ResNet34 (CC BY 4.0), CoreML-muunnokset: FluidInference.";
 "Share…" = "Jaa…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Sanot";
 "Spoken commands" = "Äänikomennot";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Kopioitu. Kirjoittaminen on tässä suojattu. Sijoita painamalla ⌘V.";
 "Dismiss" = "Sulje";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Sanat";
 "Delete word “%@”" = "Poista sana ”%@”";
 "Remove variant “%@”" = "Poista muoto ”%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Aloita";
 "%@ of 12 s" = "%@ / 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Kahvikoneet, avokonttorit ja junat eivät haittaa minua lainkaan.";
-"I talk, Ramble types, and the room stays out of it." = "Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Tämä on ääneni tavallisena päivänä, tavallisella nopeudella.";
-"When someone else speaks, leave their words where they are." = "Kun joku muu puhuu, jätä hänen sanansa pois.";
 "A little louder, or closer to the microphone." = "Hieman kovempaa tai lähempänä mikrofonia.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Täällä on meluisaa. Yritä uudelleen tai siirry hiljaisempaan paikkaan.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble kuuli myös jonkun muun. Lue rivi yksin.";
@@ -736,3 +734,14 @@
 "Connected" = "Yhdistetty";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Siihen asti sanelut odottavat valikossa kohdassa Palautetut tallenteet.";
 "Your voice couldn't be saved on this Mac." = "Ääntäsi ei voitu tallentaa tälle Macille.";
+"Your year as a picture" = "Vuotesi kuvana";
+"Save picture" = "Tallenna kuva";
+"Couldn’t save the file" = "Tiedostoa ei voitu tallentaa";
+"Coffee machines, open offices and trains are all fine by me." = "Kahvikoneet, avokonttorit ja junat eivät haittaa minua lainkaan.";
+"I talk, Ramble types, and the room stays out of it." = "Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Tämä on ääneni tavallisena päivänä, tavallisella nopeudella.";
+"When someone else speaks, leave their words where they are." = "Kun joku muu puhuu, jätä hänen sanansa pois.";
+" (Settings → Ramble → Show support folder)." = " (Asetukset → Ramble → Näytä tukikansio).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ei juuri nyt erota ääntäsi muista. Katso asetuksista kohta ”Oma ääni”.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Mitään ei tunnistettu. Sanelu säilyy vain, kunnes lopetat Ramblen.";
+"Nothing was recognized. The recording is in Ramble." = "Mitään ei tunnistettu. Sanelu on tallessa Ramblessa.";

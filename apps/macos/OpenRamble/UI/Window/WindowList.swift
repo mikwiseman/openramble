@@ -118,7 +118,11 @@ struct WindowList: View {
             }
             .overlay(alignment: .bottom) { ListEnd() }
             .focused(focus, equals: .list)
-            .onKeyPress(.space) { list.naming == nil && play() ? .handled : .ignored }
+            .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
+                // Held down it is still one press, and no letter to search by.
+                guard list.naming == nil else { return .ignored }
+                return press.phase == .repeat || play() ? .handled : .ignored
+            }
             .onKeyPress(.return) { list.naming == nil && nameWhatIsOpen() ? .handled : .ignored }
             .onDeleteCommand {
                 if list.naming == nil, !window.page.chosen.isEmpty {

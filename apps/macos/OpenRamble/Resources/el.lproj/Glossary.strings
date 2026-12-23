@@ -27,3 +27,297 @@
 "Appearance" = "Εμφάνιση";
 "Light" = "Φωτεινή";
 "Dark" = "Σκούρα";
+
+/* OpenRambleApp */
+"Open Ramble" = "Άνοιγμα του Ramble";
+"Record the screen…" = "Εγγραφή της οθόνης…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Το προσχέδιο βρίσκεται ξανά στο Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Το αρχείο με τις υπαγορεύσεις σας ήταν κατεστραμμένο. Το Ramble επανέφερε ό,τι μπορούσε. Οι υπαγορεύσεις χωρίς κείμενο μπορούν να αναγνωριστούν ξανά.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Η φωνή σας δεν ακούστηκε. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
+"This dictation couldn’t be saved." = "Δεν ήταν δυνατή η αποθήκευση αυτής της υπαγόρευσης.";
+"Saved in Ramble." = "Αποθηκεύτηκε στο Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Το Ramble χρειάζεται πρώτα το μοντέλο ομιλίας του. Θα το βρείτε στις Ρυθμίσεις.";
+
+/* MenuContent */
+"Only my voice" = "Μόνο η φωνή μου";
+"Mark this moment" = "Σήμανση αυτής της στιγμής";
+"Quit" = "Έξοδος";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Εγγραφή με τον ήχο αυτού του Mac";
+"Search" = "Αναζήτηση";
+"Home" = "Αρχική";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Διατηρεί τις λέξεις στο πρόχειρο και στο Ramble";
+"Keeps the words in Ramble" = "Διατηρεί τις λέξεις στο Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Έτοιμο · Μόνο η φωνή σας · Κρατήστε πατημένο το %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Η υπαγόρευση χρειάζεται την άδεια Προσβασιμότητας. Ανοίξτε το Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Το μοντέλο ομιλίας δεν έχει κατέβει ακόμη. Ανοίξτε το Ramble.";
+"The speech model needs repair. Open Ramble." = "Το μοντέλο ομιλίας χρειάζεται επιδιόρθωση. Ανοίξτε το Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Αποθηκεύτηκε στο Ramble. Επικόλληση με %@.";
+
+/* ListIndex */
+"No recordings yet" = "Δεν υπάρχουν εγγραφές ακόμη";
+
+/* SettingsShortcuts */
+"Both" = "Και τα δύο";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Το Page Up στο χειριστήριο ξεκινά υπαγόρευση χωρίς κράτημα. Πατήστε το ξανά για ολοκλήρωση.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Το Ramble γράφει ό,τι λέτε. Όλα γίνονται σε αυτό το Mac.";
+"Hear you" = "Να σας ακούει";
+"Type for you" = "Να γράφει για εσάς";
+"Know the words" = "Να ξέρει τις λέξεις";
+
+/* HomePage */
+"Press %@ when you are done. Escape throws it away." = "Πατήστε το %@ όταν τελειώσετε. Με Escape η υπαγόρευση ακυρώνεται.";
+"Let go when you are done. Escape throws it away." = "Αφήστε το πλήκτρο όταν τελειώσετε. Με Escape η υπαγόρευση ακυρώνεται.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Οι λέξεις σας μπαίνουν στη θέση του δρομέα, σε κάθε εφαρμογή. Πατήστε δύο φορές για να μιλάτε χωρίς κράτημα.";
+
+/* WindowSidebar */
+"Clear search" = "Καθαρισμός αναζήτησης";
+
+/* SettingsPage */
+"Only with your hands free" = "Μόνο στην υπαγόρευση χωρίς κράτημα";
+"Sound in a browser keeps playing" = "Ο ήχος στο πρόγραμμα περιήγησης συνεχίζει να παίζει";
+"Even if you look at another window" = "Ακόμη κι αν κοιτάξετε άλλο παράθυρο";
+"Nothing is recorded until you press Record" = "Τίποτα δεν εγγράφεται μέχρι να πατήσετε «Εγγραφή»";
+"Only on this Mac" = "Μόνο σε αυτό το Mac";
+"Never your words" = "Ποτέ τα λόγια σας";
+
+/* RecordingTalk */
+"Play from %@" = "Αναπαραγωγή από %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Μετάβαση στη στιγμή %@";
+"Remove this moment" = "Αφαίρεση αυτής της στιγμής";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Διαγραφή παλαιότερων υπαγορεύσεων;";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Όλες οι υπαγορεύσεις και ο ήχος τους διαγράφονται από αυτό το Mac, ακόμη και οι καρφιτσωμένες. Οι νέες δεν θα διατηρούνται.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Οι υπαγορεύσεις που είναι παλαιότερες από %@ και ο ήχος τους διαγράφονται από αυτό το Mac. Οι καρφιτσωμένες μένουν.";
+"On this Mac" = "Σε αυτό το Mac";
+"Nothing yet" = "Τίποτα ακόμη";
+"Something is missing" = "Κάτι λείπει";
+"macOS asks about its sound when you record for the first time" = "Για τον ήχο του Mac, το macOS θα ρωτήσει στην πρώτη εγγραφή";
+"Add a device nearby…" = "Προσθήκη κοντινής συσκευής…";
+"Show my devices…" = "Εμφάνιση των συσκευών μου…";
+"Remove %@" = "Αφαίρεση «%@»";
+"The same dictionary and numbers, without the internet" = "Το ίδιο λεξικό και οι ίδιοι αριθμοί, χωρίς διαδίκτυο";
+
+/* RecordingParts */
+"Telling the voices apart" = "Ξεχωρίζω τις φωνές";
+"Decided" = "Αποφασίστηκαν";
+"To do" = "Να γίνουν";
+"Make a summary" = "Δημιουργία σύνοψης";
+"Nobody spoke at this moment." = "Κανείς δεν μιλούσε εκείνη τη στιγμή.";
+
+/* DictionaryPage */
+"Find a word" = "Εύρεση λέξης";
+"Bring in words from a file…" = "Εισαγωγή λέξεων από αρχείο…";
+"Save the words to a file…" = "Αποθήκευση λέξεων σε αρχείο…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Μάθετε στο Ramble ένα όνομα ή μια σύντομη φράση για ένα μεγάλο κείμενο: λέτε «το email μου» και γράφει τη διεύθυνσή σας.";
+"Undo" = "Αναίρεση";
+"Removed “%@”." = "Αφαιρέθηκε: «%@».";
+"Ramble writes" = "Το Ramble γράφει";
+"Write what you say and what Ramble should write for it." = "Γράψτε τι λέτε και τι πρέπει να γράφει το Ramble.";
+"What should Ramble write for it?" = "Τι πρέπει να γράφει το Ramble;";
+"What do you say for it?" = "Πώς το λέτε;";
+"Ramble will listen for this word and spell it this way." = "Το Ramble θα έχει τον νου του σε αυτή τη λέξη και θα τη γράφει έτσι.";
+"This is already in the dictionary." = "Υπάρχει ήδη στο λεξικό.";
+"Ramble writes “%@” for it now. Add changes that." = "Τώρα το Ramble γράφει «%@». Πατήστε «Προσθήκη» για να το αλλάξετε.";
+"Takes back what you just said" = "Παίρνει πίσω ό,τι μόλις είπατε";
+"Goes on in the next line" = "Συνεχίζει στην επόμενη γραμμή";
+"Starts a paragraph" = "Ξεκινά νέα παράγραφο";
+"Starts a point of a list" = "Ξεκινά νέα κουκκίδα σε λίστα";
+"Presses Return, where you allow it" = "Πατά Return, όπου το επιτρέπετε";
+"Learn the words I fix by hand" = "Εκμάθηση των λέξεων που διορθώνω με το χέρι";
+"Read the field I dictate into, to spell its names right" = "Ανάγνωση του πεδίου όπου υπαγορεύω, για σωστή γραφή των ονομάτων";
+
+/* RambleWindow */
+"Show or hide the list" = "Εμφάνιση ή απόκρυψη της λίστας";
+
+/* SettingsRamble */
+"Like the Mac" = "Όπως το Mac";
+"Connect your AI apps?" = "Σύνδεση των εφαρμογών ΤΝ σας;";
+"Turn off publishing after every recording" = "Διακοπή δημοσίευσης μετά από κάθε εγγραφή";
+"Copy a prompt that fills my dictionary" = "Αντιγραφή οδηγίας που γεμίζει το λεξικό μου";
+"Every finished recording is published by itself" = "Κάθε ολοκληρωμένη εγγραφή δημοσιεύεται αυτόματα";
+"Installed" = "Εγκατεστημένο";
+"How to use it…" = "Πώς χρησιμοποιείται…";
+"Remove…" = "Αφαίρεση…";
+"Remove the command line tool?" = "Αφαίρεση του εργαλείου γραμμής εντολών;";
+"Terminals and AI apps that call openramble will not find it any more." = "Τα τερματικά και οι εφαρμογές ΤΝ που καλούν το openramble δεν θα το βρίσκουν πια.";
+"25 languages" = "25 γλώσσες";
+"Newer speech model" = "Νεότερο μοντέλο ομιλίας";
+"Remove Hebrew…" = "Αφαίρεση εβραϊκών…";
+"Ready" = "Έτοιμο";
+"You choose when to install" = "Εσείς επιλέγετε πότε θα γίνει η εγκατάσταση";
+"Never your words. It goes nowhere until you send it" = "Ποτέ τα λόγια σας. Δεν πηγαίνει πουθενά αν δεν τη στείλετε εσείς";
+"Save a report" = "Αποθήκευση αναφοράς";
+"Show me" = "Δείξε μου";
+"Credits" = "Συντελεστές";
+"Models and libraries…" = "Μοντέλα και βιβλιοθήκες…";
+"All licences…" = "Όλες οι άδειες χρήσης…";
+"Source code on GitHub" = "Πηγαίος κώδικας στο GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "Η γραμματοσειρά είναι η Onest, με άδεια SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "αυτής της οθόνης";
+"my voice" = "με τη φωνή μου";
+"no voice" = "χωρίς φωνή";
+"the Mac’s sound" = "με τον ήχο του Mac";
+"no sound" = "χωρίς ήχο";
+"my camera" = "με την κάμερά μου";
+"no camera" = "χωρίς κάμερα";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Μέχρι τότε οι υπαγορεύσεις περιμένουν στη λίστα.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Εγγραφή %@ %@, %@ και %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Οι λέξεις σας είναι καλυμμένες";
+
+/* ShapeTabs */
+"Ways to read it" = "Τρόποι ανάγνωσης";
+
+/* SaidWords */
+"Hear it" = "Ακρόαση";
+"Fix it, and remember…" = "Διόρθωση και απομνημόνευση…";
+
+/* WelcomeRules */
+"The microphone" = "Το μικρόφωνο";
+"macOS calls it Accessibility" = "Στο macOS λέγεται Προσβασιμότητα";
+"The speech model is here" = "Το μοντέλο ομιλίας είναι εδώ";
+"The speech model. One download, no account." = "Το μοντέλο ομιλίας. Μία λήψη, χωρίς λογαριασμό.";
+"The speech model, %@" = "Το μοντέλο ομιλίας, %@";
+
+/* RecordPill */
+"What to record" = "Τι θα εγγραφεί";
+"Sound" = "Ήχος";
+"With this Mac’s sound" = "Με τον ήχο αυτού του Mac";
+"The screen…" = "Η οθόνη…";
+"From a file…" = "Από αρχείο…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Το Ramble ηχογραφεί τη φωνή σας και ό,τι παίζει αυτό το Mac, όπως τους άλλους σε μια κλήση. Την πρώτη φορά το macOS θα ζητήσει την άδειά σας.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Όλα μένουν σε αυτό το Mac. Ρωτήστε τους άλλους πριν τους ηχογραφήσετε: σε πολλά μέρη το απαιτεί ο νόμος.";
+
+/* Setting */
+"Key to hold" = "Πλήκτρο που κρατάω";
+"Ramble hears" = "Το Ramble ακούει";
+"My voice" = "Η φωνή μου";
+"Where the words show" = "Πού φαίνονται οι λέξεις";
+"Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
+"Pause music while I talk" = "Παύση μουσικής όσο μιλάω";
+"Write in the app I started in" = "Γράψιμο στην εφαρμογή όπου ξεκίνησα";
+"Space after each dictation" = "Κενό μετά από κάθε υπαγόρευση";
+"Sound when words did not land" = "Ήχος όταν οι λέξεις δεν μπαίνουν στη θέση τους";
+"“Send it” presses Return" = "Το «Send it» πατά Return";
+"Offer to record when a call starts" = "Πρόταση για εγγραφή όταν ξεκινά κλήση";
+"Voices Ramble knows" = "Φωνές που ξέρει το Ramble";
+"Record the screen" = "Εγγραφή της οθόνης";
+"Paste the last dictation" = "Επικόλληση της τελευταίας υπαγόρευσης";
+"Edit selected text by voice" = "Επεξεργασία επιλεγμένου κειμένου με τη φωνή";
+"Keep my dictations" = "Διατήρηση των υπαγορεύσεών μου";
+"Cover the text in this window" = "Κάλυψη του κειμένου σε αυτό το παράθυρο";
+"Find my words in Spotlight" = "Εύρεση των λέξεών μου στο Spotlight";
+"Everything I have said" = "Όλα όσα έχω πει";
+"Microphone, typing and Mac sound" = "Μικρόφωνο, πληκτρολόγηση και ήχος Mac";
+"My devices" = "Οι συσκευές μου";
+"Language" = "Γλώσσα";
+"Start at login" = "Άνοιγμα κατά τη σύνδεση";
+"Work with AI apps" = "Συνεργασία με εφαρμογές ΤΝ";
+"Look for updates" = "Έλεγχος για ενημερώσεις";
+"Version" = "Έκδοση";
+"Keep a problem log on this Mac" = "Αρχείο προβλημάτων σε αυτό το Mac";
+"Something is wrong" = "Κάτι δεν πάει καλά";
+"Made with" = "Φτιαγμένο με";
+
+/* VoicePage */
+"Read it again" = "Ανάγνωση ξανά";
+
+/* SettingsRecordings */
+"None yet" = "Καμία ακόμη";
+"Forget %@" = "Διαγραφή «%@»";
+"Name a person in a recording, and Ramble can remember their voice" = "Δώστε όνομα σε ένα άτομο σε μια εγγραφή και το Ramble θα μπορεί να θυμάται τη φωνή του";
+"Kept only on this Mac" = "Φύλαξη μόνο σε αυτό το Mac";
+"The voice of %@ was not deleted. Try again." = "Η φωνή «%@» δεν διαγράφηκε. Δοκιμάστε ξανά.";
+
+/* SettingsRules */
+"In terminals and other apps" = "Σε τερματικά και άλλες εφαρμογές";
+"In terminals" = "Σε τερματικά";
+"In terminals and %@" = "Σε τερματικά και %@";
+"In terminals, %@ and %@" = "Σε τερματικά, %@ και %@";
+"%@, and only the last %@" = "%@, και μόνο οι τελευταίες %@";
+
+/* SaidRules */
+"%lld people" = "Άτομα: %lld";
+"As said" = "Όπως ειπώθηκε";
+"Shorter" = "Πιο σύντομο";
+"Moments, %lld" = "Στιγμές, %lld";
+"The sound could not be played." = "Δεν ήταν δυνατή η αναπαραγωγή του ήχου.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Πείτε κάτι και εδώ θα φυτρώσει το πρώτο σας καλάμι.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Κρατήστε το %@ και μιλήστε.";
+"%@ hears %@." = "Το %@ ακούει %@.";
+"only you" = "μόνο εσάς";
+"everyone" = "όλους";
+"Teach it my voice…" = "Εκμάθηση της φωνής μου…";
+"This Mac cannot tell voices apart." = "Αυτό το Mac δεν μπορεί να ξεχωρίσει φωνές.";
+
+/* RecordedPage */
+"Share" = "Κοινή χρήση";
+"Tell the voices apart" = "Διαχωρισμός φωνών";
+"A page with words and sound" = "Σελίδα με λόγια και ήχο";
+"Film" = "Βίντεο";
+"For an AI app" = "Για εφαρμογή ΤΝ";
+
+/* SettingsDictation */
+"everyone here" = "όλους εδώ";
+"Forget my voice" = "Διαγραφή της φωνής μου";
+"Ramble hears everyone again until you teach it your voice." = "Το Ramble θα ακούει ξανά όλους, μέχρι να του μάθετε τη φωνή σας.";
+"Ramble knows it" = "Το Ramble την ξέρει";
+"Teach again…" = "Εκμάθηση ξανά…";
+"Forget my voice…" = "Διαγραφή της φωνής μου…";
+"Getting what tells voices apart" = "Λήψη του μοντέλου που ξεχωρίζει φωνές";
+"Telling voices apart needs one more small download" = "Για να ξεχωρίζουν οι φωνές χρειάζεται άλλη μία μικρή λήψη";
+"The download for telling voices apart failed" = "Η λήψη του μοντέλου που ξεχωρίζει φωνές απέτυχε";
+"They stay hidden while Ramble hears only you." = "Μένουν κρυφές όσο το Ramble ακούει μόνο εσάς.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Το Ramble ξέρει τη φωνή σας. Σε θορυβώδη χώρο ακούει πλέον μόνο εσάς.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Διαβάστε το δυνατά, όπως μιλάτε συνήθως. Παίρνει περίπου 15 δευτερόλεπτα, μία φορά μόνο.";
+
+/* HomeRules */
+"%@ saved over typing" = "Κερδίσατε %@ χωρίς πληκτρολόγηση";
+"%@ in a row" = "%@ στη σειρά";
+
+/* ChosenPage */
+"%lld chosen" = "Επιλεγμένα: %lld";
+
+/* WindowList */
+"Everything you have said" = "Όλα όσα έχετε πει";
+"Settings and dictionary" = "Ρυθμίσεις και λεξικό";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ και ήχος αυτού του Mac";
+"This Mac’s sound" = "Ήχος αυτού του Mac";
+"The screen, without sound" = "Η οθόνη, χωρίς ήχο";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "Στο macOS 15, μεταφράστε στο παράθυρο του Ramble.";

@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Identifiering av talare använder pyannote segmentation (MIT) och WeSpeaker ResNet34 (CC BY 4.0), CoreML-konvertering av FluidInference.";
 "Share…" = "Dela…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Du säger";
 "Spoken commands" = "Röstkommandon";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Kopierad. Inmatningen är skyddad här. Klistra in med ⌘V.";
 "Dismiss" = "Stäng";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Ord";
 "Delete word “%@”" = "Radera ordet ”%@”";
 "Remove variant “%@”" = "Ta bort varianten ”%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Starta";
 "%@ of 12 s" = "%@ av 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Kaffemaskiner, öppna kontor och tåg går hur bra som helst för mig.";
-"I talk, Ramble types, and the room stays out of it." = "Jag pratar, Ramble skriver och rummet stannar utanför.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Det här är min röst en vanlig dag, i vanligt tempo.";
-"When someone else speaks, leave their words where they are." = "När någon annan pratar, låt deras ord vara.";
 "A little louder, or closer to the microphone." = "Lite högre, eller närmare mikrofonen.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Det är högljutt här. Försök igen eller gör det på en lugnare plats.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble hörde någon annan också. Läs raden medan ingen annan pratar.";
@@ -736,3 +734,14 @@
 "Connected" = "Ansluten";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Tills dess väntar dikteringarna i menyn under Återställda inspelningar.";
 "Your voice couldn't be saved on this Mac." = "Din röst kunde inte sparas på den här Macen.";
+"Your year as a picture" = "Ditt år som bild";
+"Save picture" = "Spara bild";
+"Couldn’t save the file" = "Filen kunde inte sparas";
+"Coffee machines, open offices and trains are all fine by me." = "Kaffemaskiner, öppna kontor och tåg går hur bra som helst för mig.";
+"I talk, Ramble types, and the room stays out of it." = "Jag pratar, Ramble skriver och rummet stannar utanför.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Det här är min röst en vanlig dag, i vanligt tempo.";
+"When someone else speaks, leave their words where they are." = "När någon annan pratar, låt deras ord vara.";
+" (Settings → Ramble → Show support folder)." = " (Inställningar → Ramble → Visa supportmappen).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan inte skilja din röst från andras just nu. Titta under ”Min röst” i Inställningar.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Inget kändes igen. Ljudet finns bara kvar tills du avslutar Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Inget kändes igen. Ljudet finns i Ramble.";

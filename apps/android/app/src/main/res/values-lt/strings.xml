@@ -301,6 +301,7 @@
     <string name="stats_days">Dienos iš eilės</string>
     <string name="stats_note">Tik skaičiai, laikomi jūsų įrenginiuose.</string>
     <string name="stats_typing">Sutaupytas laikas, palyginti su rinkimu klaviatūra %1$s žodžių per minutę greičiu.</string>
+    <string name="stats_picture">Metai viename paveikslėlyje</string>
     <string name="action_save">Išsaugoti</string>
     <string name="state_paused">Pristabdyta</string>
     <string name="voice_note_title">Balso užrašas</string>

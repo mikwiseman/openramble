@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Визначення мовців використовує pyannote segmentation (MIT) і WeSpeaker ResNet34 (CC BY 4.0), конвертація в CoreML — FluidInference.";
 "Share…" = "Поширити…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Ви кажете";
 "Spoken commands" = "Голосові команди";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Скопійовано. Тут введення захищене. Натисніть ⌘V, щоб вставити.";
 "Dismiss" = "Закрити";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Слова";
 "Delete word “%@”" = "Видалити слово «%@»";
 "Remove variant “%@”" = "Вилучити варіант «%@»";
@@ -641,10 +643,6 @@
 
 "Start" = "Почати";
 "%@ of 12 s" = "%@ із 12 с";
-"Coffee machines, open offices and trains are all fine by me." = "Кавомашини, відкриті офіси й потяги мені зовсім не заважають.";
-"I talk, Ramble types, and the room stays out of it." = "Я говорю, Ramble друкує, а шум довкола залишається осторонь.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Це мій голос у звичайний день, у звичайному темпі.";
-"When someone else speaks, leave their words where they are." = "Коли говорить хтось інший, залиш його слова там, де вони є.";
 "A little louder, or closer to the microphone." = "Трохи голосніше або ближче до мікрофона.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Тут гучно. Спробуйте ще раз або перейдіть у тихіше місце.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble почув ще когось. Прочитайте рядок наодинці.";
@@ -736,3 +734,14 @@
 "Connected" = "Під’єднано";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "До того диктування чекають у меню, у пункті «Відновлені записи».";
 "Your voice couldn't be saved on this Mac." = "Не вдалося зберегти ваш голос на цьому Mac.";
+"Your year as a picture" = "Ваш рік на одній картинці";
+"Save picture" = "Зберегти картинку";
+"Couldn’t save the file" = "Не вдалося зберегти файл";
+"Coffee machines, open offices and trains are all fine by me." = "Кавомашини, відкриті офіси й потяги мені зовсім не заважають.";
+"I talk, Ramble types, and the room stays out of it." = "Я говорю, Ramble друкує, а шум довкола залишається осторонь.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Це мій голос у звичайний день, у звичайному темпі.";
+"When someone else speaks, leave their words where they are." = "Коли говорить хтось інший, залиш його слова там, де вони є.";
+" (Settings → Ramble → Show support folder)." = " (Параметри → Ramble → Показати папку підтримки).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble зараз не може відрізнити ваш голос від інших. Перегляньте «Мій голос» у Параметрах.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Нічого не розпізнано. Запис зникне, коли ви вийдете з Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Нічого не розпізнано. Запис збережено в Ramble.";

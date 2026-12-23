@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference.";
 "Share…" = "Share…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "You say";
 "Spoken commands" = "Spoken commands";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Copied. Typing is protected here. Press ⌘V to paste.";
 "Dismiss" = "Dismiss";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Words";
 "Delete word “%@”" = "Delete word “%@”";
 "Remove variant “%@”" = "Remove variant “%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Start";
 "%@ of 12 s" = "%@ of 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Coffee machines, open offices and trains are all fine by me.";
-"I talk, Ramble types, and the room stays out of it." = "I talk, Ramble types, and the room stays out of it.";
-"This is my voice on an ordinary day, at an ordinary pace." = "This is my voice on an ordinary day, at an ordinary pace.";
-"When someone else speaks, leave their words where they are." = "When someone else speaks, leave their words where they are.";
 "A little louder, or closer to the microphone." = "A little louder, or closer to the microphone.";
 "It is loud here. Try once more, or do this somewhere quieter." = "It is loud here. Try once more, or do this somewhere quieter.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble heard someone else too. Read the line on your own.";
@@ -736,3 +734,14 @@
 "Connected" = "Connected";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Until it is here, dictations wait under Recovered Recordings in the menu.";
 "Your voice couldn't be saved on this Mac." = "Your voice couldn't be saved on this Mac.";
+"Your year as a picture" = "Your year as a picture";
+"Save picture" = "Save picture";
+"Couldn’t save the file" = "Couldn’t save the file";
+"Coffee machines, open offices and trains are all fine by me." = "Coffee machines, open offices and trains are all fine by me.";
+"I talk, Ramble types, and the room stays out of it." = "I talk, Ramble types, and the room stays out of it.";
+"This is my voice on an ordinary day, at an ordinary pace." = "This is my voice on an ordinary day, at an ordinary pace.";
+"When someone else speaks, leave their words where they are." = "When someone else speaks, leave their words where they are.";
+" (Settings → Ramble → Show support folder)." = " (Settings → Ramble → Show support folder).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble can’t tell your voice from others now. Look at “My voice” in Settings.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nothing was recognized. The recording stays only until you quit Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nothing was recognized. The recording is in Ramble.";

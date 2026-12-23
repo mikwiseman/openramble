@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Runātāju noteikšanai izmanto pyannote segmentation (MIT) un WeSpeaker ResNet34 (CC BY 4.0), CoreML konvertēšana: FluidInference.";
 "Share…" = "Kopīgot…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Jūs sakāt";
 "Spoken commands" = "Balss komandas";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Nokopēts. Rakstīšana šeit ir aizsargāta. Lai ielīmētu, nospiediet ⌘V.";
 "Dismiss" = "Aizvērt";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Vārdi";
 "Delete word “%@”" = "Dzēst vārdu „%@”";
 "Remove variant “%@”" = "Noņemt variantu „%@”";
@@ -641,10 +643,6 @@
 
 "Start" = "Sākt";
 "%@ of 12 s" = "%@ no 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Kafijas automāti, atvērti biroji un vilcieni man nemaz netraucē.";
-"I talk, Ramble types, and the room stays out of it." = "Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Tā ir mana balss parastā dienā, parastā tempā.";
-"When someone else speaks, leave their words where they are." = "Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir.";
 "A little louder, or closer to the microphone." = "Nedaudz skaļāk vai tuvāk mikrofonam.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Šeit ir skaļi. Mēģiniet vēlreiz vai dariet to klusākā vietā.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble dzirdēja arī kādu citu. Nolasiet rindu, kad neviens cits nerunā.";
@@ -736,3 +734,14 @@
 "Connected" = "Savienots";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Līdz tam diktāti gaida izvēlnē pie „Atkoptie ieraksti”.";
 "Your voice couldn't be saved on this Mac." = "Neizdevās saglabāt jūsu balsi šajā Mac.";
+"Your year as a picture" = "Gads vienā attēlā";
+"Save picture" = "Saglabāt attēlu";
+"Couldn’t save the file" = "Neizdevās saglabāt failu";
+"Coffee machines, open offices and trains are all fine by me." = "Kafijas automāti, atvērti biroji un vilcieni man nemaz netraucē.";
+"I talk, Ramble types, and the room stays out of it." = "Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Tā ir mana balss parastā dienā, parastā tempā.";
+"When someone else speaks, leave their words where they are." = "Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir.";
+" (Settings → Ramble → Show support folder)." = " (Iestatījumi → Ramble → Rādīt atbalsta mapi).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble tagad nevar atšķirt jūsu balsi no citām. Iestatījumos apskatiet „Mana balss”.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nekas netika atpazīts. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nekas netika atpazīts. Ieraksts ir lietotnē Ramble.";

@@ -26,7 +26,7 @@ const page = (language, strings, more = {}) => ({
   ...more,
 });
 // Intl puts a no-break space between a number and its unit.
-const plain = (text) => text.replace(/[  ]/g, " ");
+const plain = (text) => text.replace(/[\u00a0\u202f\u2009]/g, " ");
 
 test("labels keep the translator’s spelling, casing and shortcut names", () => {
   for (const label of ["Download", "Start at sign-in", "Voice Lock", "Right Ctrl", "Загрузить", "İndir"]) {
@@ -145,6 +145,18 @@ test("the days of the numbers go back over months and years", () => {
   assert.deepEqual(written(dayBefore(20261222, 83)), [2026, 9, 30]);
 });
 
+test("the months of a picture are named once each, with their year", () => {
+  const months = (language, from, to) => plain(words(page(language, {})).months(dayBefore(from, 0), dayBefore(to, 0)));
+  assert.equal(months("en", 20260101, 20261222), "Jan – Dec 2026");
+  assert.equal(months("en", 20251201, 20261122), "Dec 2025 – Nov 2026");
+  assert.equal(months("en", 20261201, 20261222), "December 2026");
+  assert.equal(months("ru", 20261201, 20261222), "Декабрь 2026 г.");
+  assert.equal(months("ru", 20260101, 20261222), "Янв. – дек. 2026 г.");
+  assert.equal(months("ru", 20251201, 20261122), "Дек. 2025 г. – нояб. 2026 г.");
+  assert.equal(months("cs", 20260101, 20261222), "Leden – prosinec 2026");
+  assert.equal(months("fi", 20260101, 20261222).replace(/ ?– ?/, "–"), "Tammi–joulu 2026");
+});
+
 test("progress names the unit once when both figures share it", () => {
   assert.equal(plain(words(page("en", {})).progress(211_000_000, 639_000_000)), "211 of 639 MB");
   assert.equal(plain(words(page("ru", russian)).progress(211_000_000, 639_000_000)), "211 из 639 МБ");
@@ -170,6 +182,8 @@ test("a language the browser has no dates for gets numbers, never another langua
   try {
     assert.match(words(page("mt", {})).when(1796817600), /^2026-12-09 \d\d:\d\d$/);
     assert.match(words(page("ru", {})).when(1796817600), /9 дек\. 2026/);
+    const months = (from, to) => words(page("mt", {})).months(dayBefore(from, 0), dayBefore(to, 0));
+    assert.deepEqual([months(20260101, 20261222), months(20261201, 20261222)], ["2026-01 – 2026-12", "2026-12"]);
   } finally {
     Intl.DateTimeFormat.supportedLocalesOf = supported;
   }

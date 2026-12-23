@@ -27,3 +27,297 @@
 "Appearance" = "Ulkoasu";
 "Light" = "Vaalea";
 "Dark" = "Tumma";
+
+/* OpenRambleApp */
+"Open Ramble" = "Avaa Ramble";
+"Record the screen…" = "Tallenna näyttö…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Luonnos on taas Ramblessa.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Tiedosto, jossa sanelusi ovat, oli vioittunut. Ramble palautti sen, minkä pystyi. Sanelut ilman tekstiä voi tunnistaa uudelleen.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Ääntäsi ei kuulunut. Sanelu säilyy vain, kunnes lopetat Ramblen.";
+"This dictation couldn’t be saved." = "Tätä sanelua ei voitu tallentaa.";
+"Saved in Ramble." = "Tallennettu Rambleen.";
+"Ramble needs its speech model first. It is in Settings." = "Ramble tarvitsee ensin puhemallin. Se löytyy asetuksista.";
+
+/* MenuContent */
+"Only my voice" = "Vain oma ääni";
+"Mark this moment" = "Merkitse tämä hetki";
+"Quit" = "Lopeta";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Tallenna myös Macin ääni";
+"Search" = "Hae";
+"Home" = "Koti";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Jättää sanat leikepöydälle ja Rambleen";
+"Keeps the words in Ramble" = "Jättää sanat Rambleen";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Valmis · Vain oma äänesi · Pidä %@ painettuna";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Sanelu tarvitsee Käyttöapu-oikeuden. Avaa Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Puhemallia ei ole vielä ladattu. Avaa Ramble.";
+"The speech model needs repair. Open Ramble." = "Puhemalli pitää korjata. Avaa Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Tallennettu Rambleen. %@ sijoittaa sen.";
+
+/* ListIndex */
+"No recordings yet" = "Ei vielä tallenteita";
+
+/* SettingsShortcuts */
+"Both" = "Molemmat";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Kaukosäätimen Page Up aloittaa sanelun kädet vapaana. Lopeta painamalla sitä uudelleen.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble kirjoittaa, mitä sanot. Kaikki tapahtuu tällä Macilla.";
+"Hear you" = "Kuulee sinut";
+"Type for you" = "Kirjoittaa puolestasi";
+"Know the words" = "Osaa sanat";
+
+/* HomePage */
+"Press %@ when you are done. Escape throws it away." = "Kun olet valmis, paina %@. Escape hylkää sanelun.";
+"Let go when you are done. Escape throws it away." = "Kun olet valmis, päästä irti. Escape hylkää sanelun.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Sanasi ilmestyvät kohdistimen kohdalle missä tahansa apissa. Paina kahdesti, niin voit puhua kädet vapaana.";
+
+/* WindowSidebar */
+"Clear search" = "Tyhjennä haku";
+
+/* SettingsPage */
+"Only with your hands free" = "Vain kun sanelet kädet vapaana";
+"Sound in a browser keeps playing" = "Selaimen ääni jatkuu";
+"Even if you look at another window" = "Vaikka katsoisit toista ikkunaa";
+"Nothing is recorded until you press Record" = "Mitään ei tallenneta, ennen kuin klikkaat Tallenna";
+"Only on this Mac" = "Vain tällä Macilla";
+"Never your words" = "Ei koskaan sanojasi";
+
+/* RecordingTalk */
+"Play from %@" = "Toista kohdasta %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Siirry hetkeen kohdassa %@";
+"Remove this moment" = "Poista tämä hetki";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Poistetaanko vanhemmat sanelut?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Kaikki sanelut ja niiden äänet poistetaan tältä Macilta, myös säilytetyt. Uusia ei säilytetä.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Yli %@ vanhat sanelut ja niiden äänet poistetaan tältä Macilta. Säilytetyt pysyvät tallessa.";
+"On this Mac" = "Tällä Macilla";
+"Nothing yet" = "Ei vielä mitään";
+"Something is missing" = "Jotain puuttuu";
+"macOS asks about its sound when you record for the first time" = "macOS kysyy lupaa Macin ääneen, kun tallennat ensimmäisen kerran";
+"Add a device nearby…" = "Lisää lähellä oleva laite…";
+"Show my devices…" = "Näytä omat laitteet…";
+"Remove %@" = "Poista %@";
+"The same dictionary and numbers, without the internet" = "Sama sanasto ja samat luvut, ilman internetiä";
+
+/* RecordingParts */
+"Telling the voices apart" = "Erotetaan ääniä toisistaan";
+"Decided" = "Päätetty";
+"To do" = "Tehtävät";
+"Make a summary" = "Tee yhteenveto";
+"Nobody spoke at this moment." = "Tässä kohdassa kukaan ei puhunut.";
+
+/* DictionaryPage */
+"Find a word" = "Etsi sana";
+"Bring in words from a file…" = "Tuo sanoja tiedostosta…";
+"Save the words to a file…" = "Tallenna sanat tiedostoon…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Opeta Ramblelle nimi tai lyhyt fraasi pitkälle tekstille: sano ”sähköpostini”, niin se kirjoittaa osoitteesi.";
+"Undo" = "Peru";
+"Removed “%@”." = "”%@” poistettu.";
+"Ramble writes" = "Ramble kirjoittaa";
+"Write what you say and what Ramble should write for it." = "Kirjoita, mitä sanot ja mitä Ramble kirjoittaa sen tilalle.";
+"What should Ramble write for it?" = "Mitä Ramble kirjoittaa sen tilalle?";
+"What do you say for it?" = "Miten sanot sen?";
+"Ramble will listen for this word and spell it this way." = "Ramble kuuntelee tätä sanaa ja kirjoittaa sen juuri näin.";
+"This is already in the dictionary." = "Tämä on jo sanastossa.";
+"Ramble writes “%@” for it now. Add changes that." = "Nyt Ramble kirjoittaa sen tilalle ”%@”. ”Lisää” muuttaa sen.";
+"Takes back what you just said" = "Ottaa takaisin sen, mitä juuri sanoit";
+"Goes on in the next line" = "Jatkaa seuraavalta riviltä";
+"Starts a paragraph" = "Aloittaa uuden kappaleen";
+"Starts a point of a list" = "Aloittaa luettelon kohdan";
+"Presses Return, where you allow it" = "Painaa Return-näppäintä siellä, missä sallit sen";
+"Learn the words I fix by hand" = "Opi sanat, jotka korjaan käsin";
+"Read the field I dictate into, to spell its names right" = "Lue kenttä, johon sanelen, jotta sen nimet menevät oikein";
+
+/* RambleWindow */
+"Show or hide the list" = "Näytä tai kätke luettelo";
+
+/* SettingsRamble */
+"Like the Mac" = "Macin mukaan";
+"Connect your AI apps?" = "Yhdistetäänkö tekoälyappisi?";
+"Turn off publishing after every recording" = "Laita automaattinen julkaisu pois päältä";
+"Copy a prompt that fills my dictionary" = "Kopioi kehote, joka täyttää sanastoni";
+"Every finished recording is published by itself" = "Jokainen valmis tallenne julkaistaan automaattisesti";
+"Installed" = "Asennettu";
+"How to use it…" = "Näin käytät sitä…";
+"Remove…" = "Poista…";
+"Remove the command line tool?" = "Poistetaanko komentorivityökalu?";
+"Terminals and AI apps that call openramble will not find it any more." = "Päätteet ja tekoälyapit, jotka käyttävät komentoa openramble, eivät enää löydä sitä.";
+"25 languages" = "25 kieltä";
+"Newer speech model" = "Uudempi puhemalli";
+"Remove Hebrew…" = "Poista heprea…";
+"Ready" = "Valmis";
+"You choose when to install" = "Sinä päätät, milloin asennetaan";
+"Never your words. It goes nowhere until you send it" = "Ei koskaan sanojasi. Raportti pysyy täällä, kunnes lähetät sen";
+"Save a report" = "Tallenna raportti";
+"Show me" = "Näytä";
+"Credits" = "Tekijät";
+"Models and libraries…" = "Mallit ja kirjastot…";
+"All licences…" = "Kaikki lisenssit…";
+"Source code on GitHub" = "Lähdekoodi GitHubissa";
+"The typeface is Onest, under the SIL Open Font License." = "Kirjasin on Onest, lisenssinä SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "tämä näyttö";
+"my voice" = "puheeni mukana";
+"no voice" = "ilman puhetta";
+"the Mac’s sound" = "Macin ääni mukana";
+"no sound" = "ilman Macin ääntä";
+"my camera" = "kamera mukana";
+"no camera" = "ilman kameraa";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Siihen asti sanelut odottavat luettelossa.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Tallenna %@, %@, %@ ja %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Sanasi on peitetty";
+
+/* ShapeTabs */
+"Ways to read it" = "Lukutavat";
+
+/* SaidWords */
+"Hear it" = "Kuuntele";
+"Fix it, and remember…" = "Korjaa ja muista…";
+
+/* WelcomeRules */
+"The microphone" = "Mikrofoni";
+"macOS calls it Accessibility" = "macOS kutsuu tätä Käyttöavuksi";
+"The speech model is here" = "Puhemalli on valmiina";
+"The speech model. One download, no account." = "Puhemalli. Yksi lataus, ei tiliä.";
+"The speech model, %@" = "Puhemalli, %@";
+
+/* RecordPill */
+"What to record" = "Mitä tallennetaan";
+"Sound" = "Ääni";
+"With this Mac’s sound" = "Myös Macin ääni";
+"The screen…" = "Näyttö…";
+"From a file…" = "Tiedostosta…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble tallentaa äänesi ja sen, mitä tämä Mac toistaa, kuten puhelun muut osallistujat. macOS kysyy lupaa ensimmäisellä kerralla.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Kaikki pysyy tällä Macilla. Kysy muilta lupa, ennen kuin tallennat: monissa maissa laki vaatii sitä.";
+
+/* Setting */
+"Key to hold" = "Sanelunäppäin";
+"Ramble hears" = "Ramble kuulee";
+"My voice" = "Oma ääni";
+"Where the words show" = "Missä sanat näkyvät";
+"Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
+"Pause music while I talk" = "Keskeytä musiikki, kun puhun";
+"Write in the app I started in" = "Kirjoita appiin, jossa aloitin";
+"Space after each dictation" = "Välilyönti jokaisen sanelun jälkeen";
+"Sound when words did not land" = "Äänimerkki, jos sanani eivät päässeet perille";
+"“Send it” presses Return" = "”Send it” painaa Return-näppäintä";
+"Offer to record when a call starts" = "Tarjoa tallennusta, kun puhelu alkaa";
+"Voices Ramble knows" = "Äänet, jotka Ramble tuntee";
+"Record the screen" = "Tallenna näyttö";
+"Paste the last dictation" = "Sijoita viimeisin sanelu";
+"Edit selected text by voice" = "Muokkaa valittua tekstiä äänellä";
+"Keep my dictations" = "Säilytä saneluni";
+"Cover the text in this window" = "Peitä tämän ikkunan teksti";
+"Find my words in Spotlight" = "Löydä sanani Spotlightilla";
+"Everything I have said" = "Kaikki, mitä olen sanonut";
+"Microphone, typing and Mac sound" = "Mikrofoni, kirjoittaminen ja Macin ääni";
+"My devices" = "Omat laitteet";
+"Language" = "Kieli";
+"Start at login" = "Avaa sisäänkirjauduttaessa";
+"Work with AI apps" = "Käytä tekoälyappien kanssa";
+"Look for updates" = "Etsi päivityksiä";
+"Version" = "Versio";
+"Keep a problem log on this Mac" = "Pidä ongelmalokia tällä Macilla";
+"Something is wrong" = "Jokin on vialla";
+"Made with" = "Tehty näillä";
+
+/* VoicePage */
+"Read it again" = "Lue uudelleen";
+
+/* SettingsRecordings */
+"None yet" = "Ei vielä yhtään";
+"Forget %@" = "Unohda %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Nimeä henkilö tallenteessa, niin Ramble voi muistaa hänen äänensä";
+"Kept only on this Mac" = "Tallessa vain tällä Macilla";
+"The voice of %@ was not deleted. Try again." = "Henkilön %@ ääntä ei poistettu. Yritä uudelleen.";
+
+/* SettingsRules */
+"In terminals and other apps" = "Päätteissä ja muissa apeissa";
+"In terminals" = "Päätteissä";
+"In terminals and %@" = "Päätteissä ja apissa %@";
+"In terminals, %@ and %@" = "Päätteissä sekä apeissa %@ ja %@";
+"%@, and only the last %@" = "%@ ja vain viimeiset %@";
+
+/* SaidRules */
+"%lld people" = "Henkilöitä: %lld";
+"As said" = "Sellaisenaan";
+"Shorter" = "Lyhyempi";
+"Moments, %lld" = "Hetket, %lld";
+"The sound could not be played." = "Ääntä ei voitu toistaa.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Sano jotain, niin ensimmäinen kaislasi kasvaa tähän.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Pidä %@ painettuna ja puhu.";
+"%@ hears %@." = "%@ kuulee %@.";
+"only you" = "vain sinut";
+"everyone" = "kaikki";
+"Teach it my voice…" = "Opeta Ramblelle ääneni…";
+"This Mac cannot tell voices apart." = "Tämä Mac ei erota ääniä toisistaan.";
+
+/* RecordedPage */
+"Share" = "Jaa";
+"Tell the voices apart" = "Erota äänet toisistaan";
+"A page with words and sound" = "Sivu, jossa on sanat ja ääni";
+"Film" = "Video";
+"For an AI app" = "Tekoälyapille";
+
+/* SettingsDictation */
+"everyone here" = "kaikki täällä";
+"Forget my voice" = "Unohda ääneni";
+"Ramble hears everyone again until you teach it your voice." = "Ramble kuulee taas kaikki, kunnes opetat sille äänesi.";
+"Ramble knows it" = "Ramble tuntee sen";
+"Teach again…" = "Opeta uudelleen…";
+"Forget my voice…" = "Unohda ääneni…";
+"Getting what tells voices apart" = "Ladataan äänten erottelua";
+"Telling voices apart needs one more small download" = "Äänten erottelu tarvitsee vielä yhden pienen latauksen";
+"The download for telling voices apart failed" = "Äänten erottelun lataus epäonnistui";
+"They stay hidden while Ramble hears only you." = "Sanat pysyvät piilossa, kun Ramble kuulee vain sinut.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble tuntee äänesi. Meluisassa huoneessa se kuulee nyt vain sinut.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lue tämä ääneen niin kuin yleensä puhut. Se kestää noin 15 sekuntia, ja vain tämän kerran.";
+
+/* HomeRules */
+"%@ saved over typing" = "%@ nopeammin kuin kirjoittamalla";
+"%@ in a row" = "%@ peräkkäin";
+
+/* ChosenPage */
+"%lld chosen" = "%lld valittu";
+
+/* WindowList */
+"Everything you have said" = "Kaikki, mitä olet sanonut";
+"Settings and dictionary" = "Asetukset ja sanasto";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ ja Macin ääni";
+"This Mac’s sound" = "Macin ääni";
+"The screen, without sound" = "Näyttö ilman ääntä";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "Käännä macOS 15:ssä Ramblen ikkunassa.";

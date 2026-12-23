@@ -27,3 +27,297 @@
 "Appearance" = "Aspecto";
 "Light" = "Claro";
 "Dark" = "Oscuro";
+
+/* OpenRambleApp */
+"Open Ramble" = "Abrir Ramble";
+"Record the screen…" = "Grabar la pantalla…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "El borrador vuelve a estar en Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "El archivo de tus dictados estaba dañado. Ramble recuperó lo que pudo. Los dictados sin texto se pueden volver a reconocer.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "No se oyó tu voz. El audio solo se guarda hasta que salgas de Ramble.";
+"This dictation couldn’t be saved." = "No se pudo guardar este dictado.";
+"Saved in Ramble." = "Guardado en Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Ramble necesita primero su modelo de voz. Está en Ajustes.";
+
+/* MenuContent */
+"Only my voice" = "Solo mi voz";
+"Mark this moment" = "Marcar este momento";
+"Quit" = "Salir";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Grabar con el sonido de este Mac";
+"Search" = "Buscar";
+"Home" = "Inicio";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Deja las palabras en el portapapeles y en Ramble";
+"Keeps the words in Ramble" = "Conserva las palabras en Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Listo · Solo tu voz · Mantén pulsada %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "El dictado necesita el permiso de Accesibilidad. Abre Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "El modelo de voz aún no está descargado. Abre Ramble.";
+"The speech model needs repair. Open Ramble." = "Hay que reparar el modelo de voz. Abre Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Guardado en Ramble. %@ lo pega.";
+
+/* ListIndex */
+"No recordings yet" = "Aún no hay grabaciones";
+
+/* SettingsShortcuts */
+"Both" = "Ambos";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up en el mando empieza un dictado manos libres. Púlsalo otra vez para terminar.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble escribe lo que dices. Todo ocurre en este Mac.";
+"Hear you" = "Oírte";
+"Type for you" = "Escribir por ti";
+"Know the words" = "Conocer las palabras";
+
+/* HomePage */
+"Press %@ when you are done. Escape throws it away." = "Pulsa %@ cuando termines. Esc descarta el dictado.";
+"Let go when you are done. Escape throws it away." = "Suelta cuando termines. Esc descarta el dictado.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Tus palabras aparecen donde está el cursor, en cualquier app. Pulsa dos veces para hablar con las manos libres.";
+
+/* WindowSidebar */
+"Clear search" = "Borrar búsqueda";
+
+/* SettingsPage */
+"Only with your hands free" = "Solo en modo manos libres";
+"Sound in a browser keeps playing" = "El sonido de un navegador no se detiene";
+"Even if you look at another window" = "Aunque mires otra ventana";
+"Nothing is recorded until you press Record" = "No se graba nada hasta que pulses «Grabar»";
+"Only on this Mac" = "Solo en este Mac";
+"Never your words" = "Nunca tus palabras";
+
+/* RecordingTalk */
+"Play from %@" = "Reproducir desde %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Ir al momento marcado en %@";
+"Remove this moment" = "Quitar este momento";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "¿Eliminar los dictados antiguos?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Se eliminarán de este Mac todos los dictados y su audio, también los conservados. Los nuevos no se guardarán.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Se eliminarán de este Mac los dictados de más de %@ y su audio. Los conservados se quedan.";
+"On this Mac" = "En este Mac";
+"Nothing yet" = "Aún nada";
+"Something is missing" = "Falta algo";
+"macOS asks about its sound when you record for the first time" = "macOS te preguntará por el sonido del Mac la primera vez que grabes";
+"Add a device nearby…" = "Añadir un dispositivo cercano…";
+"Show my devices…" = "Mostrar mis dispositivos…";
+"Remove %@" = "Eliminar %@";
+"The same dictionary and numbers, without the internet" = "El mismo diccionario y las mismas cifras, sin internet";
+
+/* RecordingParts */
+"Telling the voices apart" = "Distinguiendo las voces";
+"Decided" = "Decidido";
+"To do" = "Por hacer";
+"Make a summary" = "Crear un resumen";
+"Nobody spoke at this moment." = "Nadie habló en este momento.";
+
+/* DictionaryPage */
+"Find a word" = "Buscar una palabra";
+"Bring in words from a file…" = "Importar palabras de un archivo…";
+"Save the words to a file…" = "Guardar las palabras en un archivo…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Enseña a Ramble un nombre, o una frase corta para un texto largo: di «mi correo» y escribirá tu dirección.";
+"Undo" = "Deshacer";
+"Removed “%@”." = "Se eliminó «%@».";
+"Ramble writes" = "Ramble escribe";
+"Write what you say and what Ramble should write for it." = "Escribe lo que dices y lo que Ramble debe escribir.";
+"What should Ramble write for it?" = "¿Qué debe escribir Ramble?";
+"What do you say for it?" = "¿Qué dices tú para que lo escriba?";
+"Ramble will listen for this word and spell it this way." = "Ramble estará atento a esta palabra y la escribirá así.";
+"This is already in the dictionary." = "Ya está en el diccionario.";
+"Ramble writes “%@” for it now. Add changes that." = "Ahora Ramble escribe «%@». Con «Añadir» lo cambias.";
+"Takes back what you just said" = "Borra lo que acabas de decir";
+"Goes on in the next line" = "Sigue en la línea siguiente";
+"Starts a paragraph" = "Empieza un párrafo";
+"Starts a point of a list" = "Empieza un punto de una lista";
+"Presses Return, where you allow it" = "Pulsa Retorno, donde tú lo permitas";
+"Learn the words I fix by hand" = "Aprender las palabras que corrijo a mano";
+"Read the field I dictate into, to spell its names right" = "Leer el campo donde dicto, para escribir bien los nombres";
+
+/* RambleWindow */
+"Show or hide the list" = "Mostrar u ocultar la lista";
+
+/* SettingsRamble */
+"Like the Mac" = "Como el Mac";
+"Connect your AI apps?" = "¿Conectar tus apps de IA?";
+"Turn off publishing after every recording" = "Dejar de publicar después de cada grabación";
+"Copy a prompt that fills my dictionary" = "Copiar una instrucción que rellene mi diccionario";
+"Every finished recording is published by itself" = "Cada grabación terminada se publica sola";
+"Installed" = "Instalada";
+"How to use it…" = "Cómo se usa…";
+"Remove…" = "Eliminar…";
+"Remove the command line tool?" = "¿Eliminar la herramienta de línea de comandos?";
+"Terminals and AI apps that call openramble will not find it any more." = "Los terminales y las apps de IA que usan openramble ya no lo encontrarán.";
+"25 languages" = "25 idiomas";
+"Newer speech model" = "Modelo de voz más reciente";
+"Remove Hebrew…" = "Eliminar el hebreo…";
+"Ready" = "Listo";
+"You choose when to install" = "Tú eliges cuándo instalar";
+"Never your words. It goes nowhere until you send it" = "Nunca tus palabras. No sale de aquí hasta que lo envíes tú";
+"Save a report" = "Guardar un informe";
+"Show me" = "Enséñamelo";
+"Credits" = "Créditos";
+"Models and libraries…" = "Modelos y bibliotecas…";
+"All licences…" = "Todas las licencias…";
+"Source code on GitHub" = "Código fuente en GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "La tipografía es Onest, con licencia SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "esta pantalla";
+"my voice" = "con mi voz";
+"no voice" = "sin voz";
+"the Mac’s sound" = "con el sonido del Mac";
+"no sound" = "sin sonido";
+"my camera" = "con mi cámara";
+"no camera" = "sin cámara";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Hasta entonces, los dictados esperan en la lista.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Grabar %@ %@, %@ y %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Tus palabras están ocultas";
+
+/* ShapeTabs */
+"Ways to read it" = "Versiones del texto";
+
+/* SaidWords */
+"Hear it" = "Escuchar";
+"Fix it, and remember…" = "Corregir y recordar…";
+
+/* WelcomeRules */
+"The microphone" = "El micrófono";
+"macOS calls it Accessibility" = "macOS lo llama Accesibilidad";
+"The speech model is here" = "El modelo de voz ya está aquí";
+"The speech model. One download, no account." = "El modelo de voz. Una sola descarga, sin cuenta.";
+"The speech model, %@" = "El modelo de voz, %@";
+
+/* RecordPill */
+"What to record" = "Qué grabar";
+"Sound" = "Sonido";
+"With this Mac’s sound" = "Con el sonido de este Mac";
+"The screen…" = "La pantalla…";
+"From a file…" = "Desde un archivo…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble graba tu voz y lo que suena en este Mac, por ejemplo, la voz de los demás en una llamada. La primera vez, macOS te pide permiso.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Todo se queda en este Mac. Pide permiso a los demás antes de grabarlos: en muchos lugares la ley lo exige.";
+
+/* Setting */
+"Key to hold" = "Tecla para dictar";
+"Ramble hears" = "Ramble oye";
+"My voice" = "Mi voz";
+"Where the words show" = "Dónde aparecen las palabras";
+"Finish when I stop talking" = "Terminar cuando deje de hablar";
+"Pause music while I talk" = "Pausar la música mientras hablo";
+"Write in the app I started in" = "Escribir en la app donde empecé";
+"Space after each dictation" = "Espacio después de cada dictado";
+"Sound when words did not land" = "Sonido si las palabras no llegan";
+"“Send it” presses Return" = "«Send it» pulsa Retorno";
+"Offer to record when a call starts" = "Ofrecer grabar cuando empiece una llamada";
+"Voices Ramble knows" = "Voces que Ramble conoce";
+"Record the screen" = "Grabar la pantalla";
+"Paste the last dictation" = "Pegar el último dictado";
+"Edit selected text by voice" = "Editar con la voz el texto seleccionado";
+"Keep my dictations" = "Conservar mis dictados";
+"Cover the text in this window" = "Ocultar el texto en esta ventana";
+"Find my words in Spotlight" = "Encontrar mis palabras en Spotlight";
+"Everything I have said" = "Todo lo que he dicho";
+"Microphone, typing and Mac sound" = "Micrófono, escritura y sonido del Mac";
+"My devices" = "Mis dispositivos";
+"Language" = "Idioma";
+"Start at login" = "Abrir al iniciar sesión";
+"Work with AI apps" = "Trabajar con apps de IA";
+"Look for updates" = "Buscar actualizaciones";
+"Version" = "Versión";
+"Keep a problem log on this Mac" = "Guardar un registro de problemas en este Mac";
+"Something is wrong" = "Algo va mal";
+"Made with" = "Hecho con";
+
+/* VoicePage */
+"Read it again" = "Leer otra vez";
+
+/* SettingsRecordings */
+"None yet" = "Aún ninguna";
+"Forget %@" = "Olvidar a %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Pon nombre a una persona en una grabación y Ramble podrá recordar su voz";
+"Kept only on this Mac" = "Guardada solo en este Mac";
+"The voice of %@ was not deleted. Try again." = "No se eliminó la voz de %@. Inténtalo de nuevo.";
+
+/* SettingsRules */
+"In terminals and other apps" = "En terminales y otras apps";
+"In terminals" = "En terminales";
+"In terminals and %@" = "En terminales y %@";
+"In terminals, %@ and %@" = "En terminales, %@ y %@";
+"%@, and only the last %@" = "%@ y solo los últimos %@";
+
+/* SaidRules */
+"%lld people" = "Voces: %lld";
+"As said" = "Tal cual";
+"Shorter" = "Más breve";
+"Moments, %lld" = "Momentos: %lld";
+"The sound could not be played." = "No se pudo reproducir el sonido.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Di algo y aquí crecerá tu primer junco.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Mantén pulsada %@ y habla.";
+"%@ hears %@." = "%@ oye %@.";
+"only you" = "solo tu voz";
+"everyone" = "a todos";
+"Teach it my voice…" = "Enseñarle mi voz…";
+"This Mac cannot tell voices apart." = "Este Mac no puede distinguir las voces.";
+
+/* RecordedPage */
+"Share" = "Compartir";
+"Tell the voices apart" = "Distinguir las voces";
+"A page with words and sound" = "Una página con palabras y sonido";
+"Film" = "Vídeo";
+"For an AI app" = "Para una app de IA";
+
+/* SettingsDictation */
+"everyone here" = "a todos los de aquí";
+"Forget my voice" = "Olvidar mi voz";
+"Ramble hears everyone again until you teach it your voice." = "Ramble volverá a oír a todos hasta que le enseñes tu voz otra vez.";
+"Ramble knows it" = "Ramble la conoce";
+"Teach again…" = "Enseñar de nuevo…";
+"Forget my voice…" = "Olvidar mi voz…";
+"Getting what tells voices apart" = "Descargando lo necesario para distinguir las voces";
+"Telling voices apart needs one more small download" = "Para distinguir las voces falta otra pequeña descarga";
+"The download for telling voices apart failed" = "No se pudo descargar lo necesario para distinguir las voces";
+"They stay hidden while Ramble hears only you." = "Siguen ocultas mientras Ramble te oye solo a ti.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble conoce tu voz. Ahora, en un lugar ruidoso, te oye solo a ti.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lee esto en voz alta, como hablas normalmente. Son unos 15 segundos, una sola vez.";
+
+/* HomeRules */
+"%@ saved over typing" = "%@ menos que tecleando";
+"%@ in a row" = "%@ seguidos";
+
+/* ChosenPage */
+"%lld chosen" = "Seleccionados: %lld";
+
+/* WindowList */
+"Everything you have said" = "Todo lo que has dicho";
+"Settings and dictionary" = "Ajustes y diccionario";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ y el sonido de este Mac";
+"This Mac’s sound" = "El sonido de este Mac";
+"The screen, without sound" = "La pantalla, sin sonido";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "En macOS 15, traduce en la ventana de Ramble.";

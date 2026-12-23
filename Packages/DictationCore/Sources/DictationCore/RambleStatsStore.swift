@@ -178,7 +178,7 @@ public struct RambleNumbers: Sendable, Equatable {
     public let days: [Int]
     /// The page of a year: every day from the first of a month to today. That
     /// month is the one eleven months ago or, if that came later, the month in
-    /// which something was first said. Empty when nothing was.
+    /// which something was first said. Empty when nothing was said in it.
     public let year: [YearDay]
     private let today: Int
 
@@ -211,9 +211,10 @@ public struct RambleNumbers: Sendable, Equatable {
 
         if let first = said.filter({ $0.value > 0 }).keys.max() {
             let month = max(RambleDay(serial: last).firstOfMonth(ago: 11).serial, RambleDay(serial: last - first).firstOfMonth().serial)
-            year = (month...last).map {
+            let page = (month...last).map {
                 YearDay(day: RambleDay(serial: $0).number, words: said[last - $0] ?? 0, takes: takes[last - $0] ?? 0)
             }
+            year = page.contains { $0.words > 0 } ? page : []
         } else {
             year = []
         }

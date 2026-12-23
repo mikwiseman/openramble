@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Rozlišení mluvčích používá pyannote segmentation (MIT) a WeSpeaker ResNet34 (CC BY 4.0), převod do CoreML: FluidInference.";
 "Share…" = "Sdílet…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Řeknete";
 "Spoken commands" = "Hlasové příkazy";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Zkopírováno. Psaní je tady chráněné. Vložte stisknutím ⌘V.";
 "Dismiss" = "Zavřít";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Slova";
 "Delete word “%@”" = "Smazat slovo „%@“";
 "Remove variant “%@”" = "Odstranit variantu „%@“";
@@ -641,10 +643,6 @@
 
 "Start" = "Spustit";
 "%@ of 12 s" = "%@ z 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Kávovary, otevřené kanceláře ani vlaky mi vůbec nevadí.";
-"I talk, Ramble types, and the room stays out of it." = "Já mluvím, Ramble píše a okolní hluk zůstává venku.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Tohle je můj hlas v běžný den a běžným tempem.";
-"When someone else speaks, leave their words where they are." = "Když mluví někdo jiný, nech jeho slova být.";
 "A little louder, or closer to the microphone." = "Trochu hlasitěji nebo blíž k mikrofonu.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Je tu hlučno. Zkuste to ještě jednou nebo na tišším místě.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble slyšel i někoho dalšího. Přečtěte větu, když nikdo jiný nemluví.";
@@ -736,3 +734,14 @@
 "Connected" = "Propojeno";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Do té doby diktování čekají v nabídce pod „Obnovené nahrávky“.";
 "Your voice couldn't be saved on this Mac." = "Váš hlas se na tomto Macu nepodařilo uložit.";
+"Your year as a picture" = "Rok jako obrázek";
+"Save picture" = "Uložit obrázek";
+"Couldn’t save the file" = "Soubor se nepodařilo uložit";
+"Coffee machines, open offices and trains are all fine by me." = "Kávovary, otevřené kanceláře ani vlaky mi vůbec nevadí.";
+"I talk, Ramble types, and the room stays out of it." = "Já mluvím, Ramble píše a okolní hluk zůstává venku.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Tohle je můj hlas v běžný den a běžným tempem.";
+"When someone else speaks, leave their words where they are." = "Když mluví někdo jiný, nech jeho slova být.";
+" (Settings → Ramble → Show support folder)." = " (Nastavení → Ramble → Zobrazit složku podpory).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble teď váš hlas nerozezná od ostatních. Podívejte se v Nastavení na „Můj hlas“.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nic se nerozpoznalo. Nahrávka zůstane jen do ukončení Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nic se nerozpoznalo. Nahrávka je v Ramble.";

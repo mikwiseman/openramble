@@ -475,6 +475,7 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Kalbėtojams atpažinti naudojami pyannote segmentation (MIT) ir WeSpeaker ResNet34 (CC BY 4.0), CoreML konversijos – FluidInference.";
 "Share…" = "Bendrinti…";
 
+// MARK: - Onboarding and Feature Guide
 "You say" = "Jūs sakote";
 "Spoken commands" = "Balso komandos";
 
@@ -488,6 +489,7 @@
 "Copied. Typing is protected here. Press ⌘V to paste." = "Nukopijuota. Čia rašymas apsaugotas. Paspauskite ⌘V, kad įklijuotumėte.";
 "Dismiss" = "Uždaryti";
 
+// MARK: - Redesigned Interactive Onboarding
 "Words" = "Žodžiai";
 "Delete word “%@”" = "Ištrinti žodį „%@“";
 "Remove variant “%@”" = "Pašalinti variantą „%@“";
@@ -641,10 +643,6 @@
 
 "Start" = "Pradėti";
 "%@ of 12 s" = "%@ iš 12 s";
-"Coffee machines, open offices and trains are all fine by me." = "Kavos aparatai, atviri biurai ir traukiniai man visai netrukdo.";
-"I talk, Ramble types, and the room stays out of it." = "Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje.";
-"This is my voice on an ordinary day, at an ordinary pace." = "Tai mano balsas paprastą dieną, įprastu tempu.";
-"When someone else speaks, leave their words where they are." = "Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra.";
 "A little louder, or closer to the microphone." = "Šiek tiek garsiau arba arčiau mikrofono.";
 "It is loud here. Try once more, or do this somewhere quieter." = "Čia triukšminga. Pabandykite dar kartą arba nueikite į tylesnę vietą.";
 "Ramble heard someone else too. Read the line on your own." = "Ramble išgirdo ir kažką kitą. Perskaitykite eilutę, kai niekas kitas nekalba.";
@@ -736,3 +734,14 @@
 "Connected" = "Prijungta";
 "Until it is here, dictations wait under Recovered Recordings in the menu." = "Iki tol diktavimai laukia meniu punkte „Atkurti įrašai“.";
 "Your voice couldn't be saved on this Mac." = "Nepavyko išsaugoti jūsų balso šiame Mac kompiuteryje.";
+"Your year as a picture" = "Metai viename paveikslėlyje";
+"Save picture" = "Išsaugoti paveikslėlį";
+"Couldn’t save the file" = "Nepavyko išsaugoti failo";
+"Coffee machines, open offices and trains are all fine by me." = "Kavos aparatai, atviri biurai ir traukiniai man visai netrukdo.";
+"I talk, Ramble types, and the room stays out of it." = "Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje.";
+"This is my voice on an ordinary day, at an ordinary pace." = "Tai mano balsas paprastą dieną, įprastu tempu.";
+"When someone else speaks, leave their words where they are." = "Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra.";
+" (Settings → Ramble → Show support folder)." = " (Nustatymai → Ramble → Rodyti duomenų aplanką).";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Dabar Ramble negali atskirti jūsų balso nuo kitų. Nustatymuose žvilgtelėkite į „Mano balsas“.";
+"Nothing was recognized. The recording stays only until you quit Ramble." = "Nieko neatpažinta. Įrašas liks tik tol, kol išeisite iš Ramble.";
+"Nothing was recognized. The recording is in Ramble." = "Nieko neatpažinta. Įrašą rasite programoje Ramble.";

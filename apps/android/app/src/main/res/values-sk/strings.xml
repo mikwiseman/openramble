@@ -301,6 +301,7 @@
     <string name="stats_days">Dni po sebe</string>
     <string name="stats_note">Len čísla, uložené vo vašich zariadeniach.</string>
     <string name="stats_typing">Ušetrený čas sa počíta oproti písaniu rýchlosťou %1$s slov za minútu.</string>
+    <string name="stats_picture">Rok ako obrázok</string>
     <string name="action_save">Uložiť</string>
     <string name="state_paused">Pozastavené</string>
     <string name="voice_note_title">Hlasová poznámka</string>

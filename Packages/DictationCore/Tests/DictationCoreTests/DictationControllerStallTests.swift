@@ -81,6 +81,16 @@ final class DictationControllerStallTests: XCTestCase {
         nonisolated func frontmostApplication() -> TargetApplication? { nil }
     }
 
+    /// Types letter by letter, and says how long that may take.
+    private final class SlowInserter: TextInserting, @unchecked Sendable {
+        func frontmostApplication() -> TargetApplication? { nil }
+        func insert(_ text: String, into application: TargetApplication?) async throws {
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        func pressReturn() async throws {}
+        func extraTime(for text: String, into target: TargetApplication?) -> Duration { .seconds(5) }
+    }
+
     private final class NullOverlay: OverlayPresenting, @unchecked Sendable {
         func present(_ state: DictationState, elapsed: TimeInterval) async {}
         func presentNotice(_ notice: DictationNotice) async {}
@@ -168,6 +178,35 @@ final class DictationControllerStallTests: XCTestCase {
         let notice = try XCTUnwrap(notices.last)
         XCTAssertEqual(notice.recoverableText, recovered.text)
         XCTAssertTrue(notice.message.contains("couldn't be confirmed"), notice.message)
+    }
+
+    func testATextThatIsTypedGetsTheTimeItAsksFor() async throws {
+        let controller = DictationController(
+            capture: FileCapture(directory: takes),
+            transcribe: { _ in
+                ASRResult(text: "a long text", audioDuration: 2, processingDuration: 0.01)
+            },
+            inserter: SlowInserter(),
+            overlay: NullOverlay(),
+            sounds: NullSounds(),
+            insertionDeadline: .milliseconds(50)
+        )
+        var notices: [DictationNotice] = []
+        var inserted: [String] = []
+        controller.onNotice = { notices.append($0) }
+        controller.onTextInserted = { inserted.append($0) }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        for _ in 0..<1000 where controller.state != .idle {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(2))
+        }
+
+        XCTAssertEqual(inserted, ["A long text"])
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertEqual(notices.map(\.message), [])
     }
 
     func testWedgedReturnDoesNotHoldSessionAfterTextAlreadyLanded() async throws {

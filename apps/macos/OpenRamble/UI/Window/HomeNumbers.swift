@@ -16,7 +16,7 @@ struct HomeFoot: View {
         ZStack(alignment: .bottom) {
             if let days {
                 if days.numbers.words > 0 {
-                    DaysFoot(days: days, field: field, open: open)
+                    DaysFoot(days: days, field: field, open: open) { window.go(to: .year) }
                 } else {
                     FirstDayFoot(field: field)
                 }
@@ -63,6 +63,7 @@ struct HomeDays: Equatable {
 
     let numbers: RambleNumbers
     let words: [Int]
+    let year: SpokenYear?
     /// Where the first of `words` is among the days of `numbers`.
     private let start: Int
 
@@ -70,6 +71,7 @@ struct HomeDays: Equatable {
         let numbers = RambleNumbers(stats)
         self.numbers = numbers
         words = Array(numbers.days.suffix(Self.most))
+        year = SpokenYear(numbers)
         start = numbers.days.count - words.count
     }
 
@@ -82,6 +84,7 @@ private struct DaysFoot: View {
     let days: HomeDays
     let field: CGFloat
     let open: (Date) -> Void
+    let openYear: () -> Void
     /// The day under the pointer, or the one the arrow keys reached.
     @State private var day: Int?
     @FocusState private var isFocused: Bool
@@ -94,7 +97,7 @@ private struct DaysFoot: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             reeds
-            HStack(alignment: .lastTextBaseline, spacing: 16) {
+            HStack(alignment: .bottom, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.tr("%lld words", shownWords)).written(WindowType.number)
                     Text(line).written(WindowType.row, Bauspiel.Palette.secondary)
@@ -102,8 +105,7 @@ private struct DaysFoot: View {
                 .lineLimit(1)
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
-                // The end of this row is free for one small quiet button: the
-                // picture of the year.
+                if let year = days.year { YearThumbnail(year: year, open: openYear) }
             }
             .padding(.bottom, HomeLayout.lift(days: field))
         }

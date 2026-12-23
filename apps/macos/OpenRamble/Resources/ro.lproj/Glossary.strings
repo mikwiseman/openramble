@@ -27,3 +27,297 @@
 "Appearance" = "Aspect";
 "Light" = "Luminos";
 "Dark" = "Întunecat";
+
+/* OpenRambleApp */
+"Open Ramble" = "Deschideți Ramble";
+"Record the screen…" = "Înregistrați ecranul…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Ciorna este din nou în Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Fișierul cu dictările dvs. era deteriorat. Ramble a recuperat ce a putut. Dictările fără text pot fi recunoscute din nou.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vocea dvs. nu s-a auzit. Înregistrarea rămâne doar până ieșiți din Ramble.";
+"This dictation couldn’t be saved." = "Această dictare nu a putut fi salvată.";
+"Saved in Ramble." = "Salvat în Ramble.";
+"Ramble needs its speech model first. It is in Settings." = "Ramble are nevoie mai întâi de modelul de vorbire. Îl găsiți în Configurări.";
+
+/* MenuContent */
+"Only my voice" = "Doar vocea mea";
+"Mark this moment" = "Marcați acest moment";
+"Quit" = "Ieșiți";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Înregistrați cu sunetul acestui Mac";
+"Search" = "Căutare";
+"Home" = "Acasă";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Păstrează cuvintele în clipboard și în Ramble";
+"Keeps the words in Ramble" = "Păstrează cuvintele în Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Gata · Doar vocea dvs. · Țineți apăsat %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Dictarea are nevoie de acces la Accesibilitate. Deschideți Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Modelul de vorbire nu este încă descărcat. Deschideți Ramble.";
+"The speech model needs repair. Open Ramble." = "Modelul de vorbire trebuie reparat. Deschideți Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Salvat în Ramble. %@ îl lipește.";
+
+/* ListIndex */
+"No recordings yet" = "Încă nu există înregistrări";
+
+/* SettingsShortcuts */
+"Both" = "Ambele";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up de pe telecomandă pornește o dictare cu mâinile libere. Apăsați din nou pentru a încheia.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble scrie ce spuneți. Totul se întâmplă pe acest Mac.";
+"Hear you" = "Să vă audă";
+"Type for you" = "Să scrie în aplicații";
+"Know the words" = "Să știe cuvintele";
+
+/* HomePage */
+"Press %@ when you are done. Escape throws it away." = "Apăsați %@ când ați terminat. Escape renunță la tot.";
+"Let go when you are done. Escape throws it away." = "Eliberați tasta când ați terminat. Escape renunță la tot.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Cuvintele apar la cursor, în orice aplicație. Apăsați de două ori pentru a vorbi cu mâinile libere.";
+
+/* WindowSidebar */
+"Clear search" = "Ștergeți căutarea";
+
+/* SettingsPage */
+"Only with your hands free" = "Doar cu mâinile libere";
+"Sound in a browser keeps playing" = "Sunetul dintr-un browser nu se oprește";
+"Even if you look at another window" = "Chiar dacă vă uitați la altă fereastră";
+"Nothing is recorded until you press Record" = "Nu se înregistrează nimic până nu apăsați „Înregistrați”";
+"Only on this Mac" = "Doar pe acest Mac";
+"Never your words" = "Niciodată ce ați dictat";
+
+/* RecordingTalk */
+"Play from %@" = "Redați de la %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Salt la momentul marcat la %@";
+"Remove this moment" = "Eliminați acest moment";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Ștergeți dictările mai vechi?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Toate dictările și sunetul lor vor fi șterse de pe acest Mac, inclusiv cele fixate. Cele noi nu vor fi păstrate.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dictările mai vechi de %@ și sunetul lor vor fi șterse de pe acest Mac. Cele fixate rămân.";
+"On this Mac" = "Pe acest Mac";
+"Nothing yet" = "Încă nimic";
+"Something is missing" = "Lipsește ceva";
+"macOS asks about its sound when you record for the first time" = "macOS vă întreabă de sunetul Mac-ului la prima înregistrare";
+"Add a device nearby…" = "Adăugați un dispozitiv din apropiere…";
+"Show my devices…" = "Afișați dispozitivele mele…";
+"Remove %@" = "Eliminați %@";
+"The same dictionary and numbers, without the internet" = "Același dicționar și aceleași cifre, fără internet";
+
+/* RecordingParts */
+"Telling the voices apart" = "Se separă vocile";
+"Decided" = "Decizii";
+"To do" = "De făcut";
+"Make a summary" = "Creați un rezumat";
+"Nobody spoke at this moment." = "Nu a vorbit nimeni în acest moment.";
+
+/* DictionaryPage */
+"Find a word" = "Căutați un cuvânt";
+"Bring in words from a file…" = "Importați cuvinte dintr-un fișier…";
+"Save the words to a file…" = "Salvați cuvintele într-un fișier…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Învățați-l pe Ramble un nume sau o expresie scurtă pentru un text lung: spuneți „e-mailul meu” și vă scrie adresa.";
+"Undo" = "Infirmați";
+"Removed “%@”." = "Ați eliminat „%@”.";
+"Ramble writes" = "Ramble scrie";
+"Write what you say and what Ramble should write for it." = "Scrieți ce spuneți și ce trebuie să scrie Ramble.";
+"What should Ramble write for it?" = "Ce trebuie să scrie Ramble?";
+"What do you say for it?" = "Ce spuneți ca să scrie asta?";
+"Ramble will listen for this word and spell it this way." = "Ramble va fi atent la acest cuvânt și îl va scrie așa.";
+"This is already in the dictionary." = "Este deja în dicționar.";
+"Ramble writes “%@” for it now. Add changes that." = "Acum Ramble scrie „%@”. Cu „Adăugați” schimbați asta.";
+"Takes back what you just said" = "Șterge ce tocmai ați spus";
+"Goes on in the next line" = "Continuă pe rândul următor";
+"Starts a paragraph" = "Începe un paragraf";
+"Starts a point of a list" = "Începe un punct din listă";
+"Presses Return, where you allow it" = "Apasă Retur, acolo unde permiteți";
+"Learn the words I fix by hand" = "Învățarea cuvintelor pe care le corectez";
+"Read the field I dictate into, to spell its names right" = "Citirea câmpului în care dictez, pentru nume scrise corect";
+
+/* RambleWindow */
+"Show or hide the list" = "Afișați sau ascundeți lista";
+
+/* SettingsRamble */
+"Like the Mac" = "Ca pe Mac";
+"Connect your AI apps?" = "Conectați aplicațiile IA?";
+"Turn off publishing after every recording" = "Opriți publicarea după fiecare înregistrare";
+"Copy a prompt that fills my dictionary" = "Copiați un prompt care îmi completează dicționarul";
+"Every finished recording is published by itself" = "Fiecare înregistrare încheiată se publică automat";
+"Installed" = "Instalată";
+"How to use it…" = "Cum se folosește…";
+"Remove…" = "Eliminați…";
+"Remove the command line tool?" = "Eliminați instrumentul din linia de comandă?";
+"Terminals and AI apps that call openramble will not find it any more." = "Terminalele și aplicațiile IA care folosesc openramble nu îl vor mai găsi.";
+"25 languages" = "25 de limbi";
+"Newer speech model" = "Model de vorbire mai nou";
+"Remove Hebrew…" = "Eliminați ebraica…";
+"Ready" = "Gata";
+"You choose when to install" = "Dvs. alegeți când se instalează";
+"Never your words. It goes nowhere until you send it" = "Niciodată ce ați dictat. Nu pleacă nicăieri până nu îl trimiteți";
+"Save a report" = "Salvați un raport";
+"Show me" = "Arătați-mi";
+"Credits" = "Autori";
+"Models and libraries…" = "Modele și biblioteci…";
+"All licences…" = "Toate licențele…";
+"Source code on GitHub" = "Codul sursă pe GitHub";
+"The typeface is Onest, under the SIL Open Font License." = "Fontul este Onest, sub licența SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "acest ecran";
+"my voice" = "cu vocea mea";
+"no voice" = "fără voce";
+"the Mac’s sound" = "cu sunetul Mac-ului";
+"no sound" = "fără sunet";
+"my camera" = "cu camera mea";
+"no camera" = "fără cameră";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Până atunci, dictările așteaptă în listă.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Înregistrez %@ %@, %@ și %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Cuvintele dvs. sunt acoperite";
+
+/* ShapeTabs */
+"Ways to read it" = "Variante ale textului";
+
+/* SaidWords */
+"Hear it" = "Ascultați";
+"Fix it, and remember…" = "Corectați și memorați…";
+
+/* WelcomeRules */
+"The microphone" = "Microfonul";
+"macOS calls it Accessibility" = "macOS numește asta Accesibilitate";
+"The speech model is here" = "Modelul de vorbire este aici";
+"The speech model. One download, no account." = "Modelul de vorbire. O singură descărcare, fără cont.";
+"The speech model, %@" = "Modelul de vorbire, %@";
+
+/* RecordPill */
+"What to record" = "Ce se înregistrează";
+"Sound" = "Sunet";
+"With this Mac’s sound" = "Cu sunetul acestui Mac";
+"The screen…" = "Ecranul…";
+"From a file…" = "Dintr-un fișier…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble înregistrează vocea dvs. și ce se aude pe acest Mac, de exemplu ceilalți dintr-un apel. Prima dată, macOS vă cere permisiunea.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Totul rămâne pe acest Mac. Cereți acordul celorlalți înainte de a-i înregistra: în multe locuri, legea o cere.";
+
+/* Setting */
+"Key to hold" = "Tasta pentru dictat";
+"Ramble hears" = "Ramble aude";
+"My voice" = "Vocea mea";
+"Where the words show" = "Unde apar cuvintele";
+"Finish when I stop talking" = "Încheiați când nu mai vorbesc";
+"Pause music while I talk" = "Puneți muzica pe pauză cât vorbesc";
+"Write in the app I started in" = "Scrieți în aplicația în care am început";
+"Space after each dictation" = "Spațiu după fiecare dictare";
+"Sound when words did not land" = "Sunet când cuvintele nu ajung la cursor";
+"“Send it” presses Return" = "„Send it” apasă Retur";
+"Offer to record when a call starts" = "Propuneți înregistrarea când începe un apel";
+"Voices Ramble knows" = "Vocile pe care Ramble le cunoaște";
+"Record the screen" = "Înregistrați ecranul";
+"Paste the last dictation" = "Lipiți ultima dictare";
+"Edit selected text by voice" = "Editați prin voce textul selectat";
+"Keep my dictations" = "Păstrați dictările mele";
+"Cover the text in this window" = "Acoperiți textul în această fereastră";
+"Find my words in Spotlight" = "Găsiți cuvintele mele în Spotlight";
+"Everything I have said" = "Tot ce am spus";
+"Microphone, typing and Mac sound" = "Microfon, scriere și sunetul Mac-ului";
+"My devices" = "Dispozitivele mele";
+"Language" = "Limba";
+"Start at login" = "Pornire la autentificare";
+"Work with AI apps" = "Lucrați cu aplicații IA";
+"Look for updates" = "Căutați actualizări";
+"Version" = "Versiune";
+"Keep a problem log on this Mac" = "Păstrați un jurnal de probleme pe acest Mac";
+"Something is wrong" = "Ceva nu merge bine";
+"Made with" = "Creat cu";
+
+/* VoicePage */
+"Read it again" = "Citiți din nou";
+
+/* SettingsRecordings */
+"None yet" = "Niciuna încă";
+"Forget %@" = "Ștergeți %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Dați un nume unei persoane dintr-o înregistrare, iar Ramble îi poate memora vocea";
+"Kept only on this Mac" = "Păstrată doar pe acest Mac";
+"The voice of %@ was not deleted. Try again." = "%@: vocea nu a fost ștearsă. Încercați din nou.";
+
+/* SettingsRules */
+"In terminals and other apps" = "În terminale și alte aplicații";
+"In terminals" = "În terminale";
+"In terminals and %@" = "În terminale și %@";
+"In terminals, %@ and %@" = "În terminale, %@ și %@";
+"%@, and only the last %@" = "%@, dar numai ultimele %@";
+
+/* SaidRules */
+"%lld people" = "Voci: %lld";
+"As said" = "Cum s-a spus";
+"Shorter" = "Mai scurt";
+"Moments, %lld" = "Momente: %lld";
+"The sound could not be played." = "Sunetul nu a putut fi redat.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Spuneți ceva și aici va crește primul fir de trestie.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Țineți apăsat %@ și vorbiți.";
+"%@ hears %@." = "%@ aude %@.";
+"only you" = "doar vocea dvs";
+"everyone" = "toate vocile";
+"Teach it my voice…" = "Învățați-l vocea mea…";
+"This Mac cannot tell voices apart." = "Acest Mac nu poate deosebi vocile.";
+
+/* RecordedPage */
+"Share" = "Partajați";
+"Tell the voices apart" = "Separați vocile";
+"A page with words and sound" = "O pagină cu textul și sunetul";
+"Film" = "Video";
+"For an AI app" = "Pentru o aplicație IA";
+
+/* SettingsDictation */
+"everyone here" = "toate vocile din jur";
+"Forget my voice" = "Ștergeți vocea mea";
+"Ramble hears everyone again until you teach it your voice." = "Ramble îi aude din nou pe toți până îl învățați vocea dvs.";
+"Ramble knows it" = "Ramble o cunoaște";
+"Teach again…" = "Învățați din nou…";
+"Forget my voice…" = "Ștergeți vocea mea…";
+"Getting what tells voices apart" = "Se descarcă cele necesare pentru a deosebi vocile";
+"Telling voices apart needs one more small download" = "Pentru a deosebi vocile mai trebuie o mică descărcare";
+"The download for telling voices apart failed" = "Descărcarea pentru deosebirea vocilor a eșuat";
+"They stay hidden while Ramble hears only you." = "Rămân ascunse cât timp Ramble vă aude doar pe dvs.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble vă cunoaște vocea. Într-un loc zgomotos, vă aude acum doar pe dvs.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Citiți cu voce tare, așa cum vorbiți de obicei. Durează circa 15 secunde, o singură dată.";
+
+/* HomeRules */
+"%@ saved over typing" = "%@ mai puțin decât la tastatură";
+"%@ in a row" = "%@ la rând";
+
+/* ChosenPage */
+"%lld chosen" = "Selectate: %lld";
+
+/* WindowList */
+"Everything you have said" = "Tot ce ați spus";
+"Settings and dictionary" = "Configurări și dicționar";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ și sunetul acestui Mac";
+"This Mac’s sound" = "Sunetul acestui Mac";
+"The screen, without sound" = "Ecranul, fără sunet";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "Pe macOS 15, traduceți în fereastra Ramble.";
