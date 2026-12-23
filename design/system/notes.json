@@ -27,7 +27,6 @@
     "key-face": "The top of the drawn key.",
     "key-edge": "The rim of the drawn key on the phones and in the capsule, and its face when it goes down without moving.",
     "on-key-edge": "The letter of the key while its face is dark.",
-    "playback": "What was heard of a recording, on the phones.",
     "tone": "The quiet ground under floating controls on the phones.",
     "aura": "The glow under the Record control of the phones. It decorates and means nothing.",
     "glass": "The lower part of the glass that Android draws. Apple's own glass is asked for, never drawn.",
@@ -44,7 +43,7 @@
   },
   "leftOut": {
     "$comment": "Old names in design/tokens.json. Red is live, and the others are painted nowhere. They are not for new work.",
-    "names": ["red", "red-rim", "blue", "green", "yellow", "yellow-rim", "yellow-edge", "on-yellow", "live-hi", "glass-press"]
+    "names": ["red", "red-rim", "blue", "green", "yellow", "yellow-rim", "yellow-edge", "on-yellow", "live-hi", "glass-press", "playback"]
   },
   "type": {
     "$comment": "The window writes in these. `is` is the name in WindowType.swift, `track` the letter spacing in em there.",
