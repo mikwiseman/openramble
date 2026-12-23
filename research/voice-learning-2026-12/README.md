@@ -11,12 +11,12 @@ there are no words from texts and no numbers of recordings.
 
 ## The rules, written on 23 December 2026 before anything was read
 
-**People.** Five who speak English and up to five who speak Russian, all in free talk.
+**People.** Five who speak English and up to five who speak Russian, all in free talk. (Four Russians in the end, so nine people.)
 
 | | English, E1 to E5 | Russian, R1 to R5 |
 |---|---|---|
 | From | [ICSI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/icsi/), CC BY 4.0: people in meetings, each with a headset | [YODAS2](https://huggingface.co/datasets/espnet/yodas2), CC BY 3.0: talks people put on the net with their own captions |
-| Who | the five who speak most; two of them learned English later in life | people alone in two or more talks of 15 minutes and more, 66 minutes together, with captions that have marks; the five with the most minutes. A sixth waits in case one of them falls out |
+| Who | the five who speak most; two of them learned English later in life | people alone in two or more talks of 15 minutes and more, 66 minutes together, with captions that have marks; those with the most minutes first, and the next in line when one falls out |
 | The text that judges | written by people for the corpus | the captions, with the check below |
 | Heard in training? | Never by our models. The base model's makers do not list it | No talk of these people is in our lists. The base model's public list has up to half a minute of a held-back talk |
 
@@ -25,11 +25,17 @@ the base model's list has least of. The lessons come from the other recordings, 
 text by people is used for teaching. In the meetings only stretches count in which nobody else speaks.
 
 **Captions.** Their times are too rough to cut by, so a held-back talk is read in pieces that end at the quietest moment between 8 and 20 seconds, and
-judged as one text against all its captions. A person goes, and the sixth comes in, when 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was
+judged as one text against all its captions. A person goes, and the next comes in, when 5.1 is wrong in more than 30 of 100 words, because then the captions are not what was
 said. This is decided with 5.1 as it is, before a taught version is looked at.
 
 **Counting.** Wrong, missing and extra words against the text people wrote, as in `daily-teach`. Um and uh, marks, capitals and broken-off words do not
 count, and a number counts as one thing whether it is written in digits or words. See `score.py`.
+
+**A change after the first reading.** The corpus writes PCA as `P_C_A`, and the first count made three words of it. So "PCA" cost three mistakes, and "p. c. a.", as
+5.1 likes to write it, none. That was seen when the first three people had been read (+3.8% wrong words for A, which made no sense beside their texts). Since then letters said
+one by one are one word for every version, in any case and with any dots, as the rule on capitals and marks asks. The zero that people read out as "oh" inside a number belongs to
+the number since then too. No other rule was changed after a reading. Because of this change the verdict on A is given with three counts: this one, the first one, and one that
+leaves every abbreviation out of all texts. If they do not agree, A is not decided.
 
 **A.** Today's recipe on the newest 40 minutes: all 32 blocks, HOLD 3, QUIET 1, rate 0.001, three passes, three seeds and their average. It is useful for
 people if
@@ -44,10 +50,32 @@ The interval is drawn over people, 10,000 times. It is reported and is not part 
 
 - 10, 20 and 40 minutes with all 32 blocks,
 - on 40 minutes only the last 8 blocks, only the last 4, and only a scale and a shift of what the encoder gives. For the last one the encoder hears
-  every lesson once and never again, so 30 passes are tried beside the usual 3.
+  every lesson once and never again, so 30 passes were tried beside the usual 3, on six people: it takes the longest of all.
 
 Each is reported with its change against 5.1, the seconds of training and the memory at its peak on an L40S. One seed of A stands beside them for
 a fair comparison.
+
+**Who fell out, before any taught version of theirs was looked at.** The set gives one voice several numbers, so all voices were compared: three of the
+first five Russians were one person, and only the first of the three stays. Two of those next in line had captions that do not fit (5.1 wrong in 33 and
+36 of 100), one before them too (51), and three speak so seldom with a pause, or over music, that their talks gave only 16 to 21 minutes of lessons.
+Four Russians stay. Among them and the five English speakers no two voices are alike, and each is the same in lessons and test. No talk of the four
+is in our lists; the base model's public list has at most half a minute of a held-back one.
+
+**The teacher's lead.** Beside every person stands how many of 100 words 5.1 gets wrong on the held-back speech and how many the teacher does. If the
+gain follows the teacher's lead, that says for whom a teacher is worth anything.
+
+**Without a teacher.** Added on the same day, after A and B had been read for three people and before anything of this part was. The same people, the
+same 40 minutes, the same training, one seed; only the text of the lessons changes, and with it nothing else:
+
+1. *own*: what 5.1 itself writes for every lesson,
+2. *sure*: the same, only for lessons it is sure of. It hears each lesson twice, as it is and with cafe noise 10 dB under the voice, and is sure when the
+   two texts differ in at most 1 of 20 words,
+3. *cafe*: what it writes for the clean sound, while it learns from the sound with cafe noise, 5 to 15 dB under the voice.
+
+They are compared with the lessons of B, whose text is a teacher's and not the true one. The part of the model that learns is the one that does better in B over all
+nine people, all 32 blocks or the last 4. The test is read twice, as it is and with the noise of another cafe, 10 dB under the voice. A way counts as useful by the
+same three conditions as A, in quiet or in noise, if the other of the two gets no worse by more than 2%. Noise of the lessons: RealMAN, a cafeteria. Noise of the test:
+CHiME-3, other cafes. Both CC BY 4.0.
 
 **Also watched, and not part of the rule:** Voice Lock with the versions of A on 2,000 public clips: words of strangers let through, and clips of the
 owner left empty, against 5.1 read by the same code.
