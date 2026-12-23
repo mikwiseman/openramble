@@ -45,7 +45,7 @@ struct YearPicture: View {
     @Environment(\.self) private var environment
 
     private var live: some View {
-        FieldSurface(ink: Bauspiel.Palette.ink, hasSun: true) {
+        FieldSurface(ink: Bauspiel.Palette.ink, sun: Bauspiel.Brand.dot) {
             growing == .grows && !still && !growth.isDone ? 60 : 0
         } picture: { width, height, time in
             guard width > 0, height > 0 else { return nil }
@@ -67,7 +67,7 @@ struct YearPicture: View {
                 }
                 YearPage(days: days, width: size.width, height: size.height).draw(in: canvas, paint: .init(
                     ink: Bauspiel.Palette.ink.resolve(in: environment).cgColor,
-                    sun: Bauspiel.Palette.live.resolve(in: environment).cgColor
+                    sun: Bauspiel.Brand.dot.resolve(in: environment).cgColor
                 ))
             }
         }

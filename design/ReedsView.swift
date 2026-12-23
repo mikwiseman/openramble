@@ -25,7 +25,7 @@ struct ReedsView: View {
 
     var body: some View {
         GeometryReader { place in
-            FieldSurface(ink: ink, sky: motion.sky, hasSun: motion.hasSun) {
+            FieldSurface(ink: ink, sky: motion.sky, sun: motion.hasSun ? Bauspiel.Palette.live : nil) {
                 motion.turn(to: phase)
                 return motion.pace(still: still).picturesPerSecond
             } picture: { width, height, time in
@@ -158,8 +158,9 @@ struct FieldSurface: FieldRepresentable {
     var sky = 0.0
     /// Points left free at either side, where a bent reed reaches.
     var sides = 0.0
-    /// The sun is the recording light, so only a page that records has one.
-    var hasSun = false
+    /// The sun is the recording light, so only a page that records has one, and
+    /// the picture of a year, on its best day.
+    var sun: Color?
     /// Pictures a second that are needed now, none while nothing moves.
     let rate: @MainActor () -> Int
     /// The field as it is at a moment.
@@ -173,8 +174,8 @@ struct FieldSurface: FieldRepresentable {
         surface.isMirrored = environment.layoutDirection == .rightToLeft
         surface.paint = ReedField.Paint(
             ink: ink.resolve(in: environment).cgColor,
-            sun: hasSun ? Bauspiel.Palette.live.resolve(in: environment).cgColor : nil,
-            sunHigh: hasSun ? Bauspiel.Brand.dot.resolve(in: environment).cgColor : nil
+            sun: sun?.resolve(in: environment).cgColor,
+            sunHigh: sun == nil ? nil : Bauspiel.Brand.dot.resolve(in: environment).cgColor
         )
         surface.redraw()
     }

@@ -301,6 +301,7 @@
     <string name="stats_days">Dni z rzędu</string>
     <string name="stats_note">Tylko liczby, przechowywane na Twoich urządzeniach.</string>
     <string name="stats_typing">Zaoszczędzony czas w porównaniu z pisaniem w tempie %1$s słów na minutę.</string>
+    <string name="stats_picture">Twój rok na obrazku</string>
     <string name="action_save">Zapisz</string>
     <string name="state_paused">Wstrzymano</string>
     <string name="voice_note_title">Notatka głosowa</string>

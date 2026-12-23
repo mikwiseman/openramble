@@ -3,14 +3,17 @@ package com.waiwai.openramble.model
 import android.content.Context
 import android.content.res.Resources
 import android.icu.text.DateFormat
+import android.icu.text.DateIntervalFormat
 import android.icu.text.MeasureFormat
 import android.icu.text.NumberFormat
+import android.icu.util.DateInterval
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import androidx.annotation.StringRes
 import com.waiwai.openramble.R
 import com.waiwai.openramble.system.AppLanguage
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Date
 import kotlin.math.roundToInt
@@ -87,6 +90,13 @@ object Wording {
     private fun day(context: Context, day: LocalDate, skeleton: String): String =
         DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context))
             .format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+
+    /** From the month of [first] to that of [last]: "Jan – Dec 2026", or one alone, "December 2026". */
+    fun months(context: Context, first: LocalDate, last: LocalDate): String {
+        if (YearMonth.from(first) == YearMonth.from(last)) return day(context, last, DateFormat.YEAR_MONTH)
+        val (from, to) = listOf(first, last).map { it.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
+        return DateIntervalFormat.getInstance(DateFormat.YEAR_ABBR_MONTH, AppLanguage.locale(context)).format(DateInterval(from, to))
+    }
 
     /** "Dec 3, 14:05", with the clock as the person set it, 12 or 24 hours. */
     fun moment(context: Context, atMs: Long): String {

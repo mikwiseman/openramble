@@ -297,6 +297,7 @@
     <string name="stats_days">Dagar i rad</string>
     <string name="stats_note">Bara siffror, sparade på dina egna enheter.</string>
     <string name="stats_typing">Sparad tid jämfört med att skriva %1$s ord i minuten på tangentbord.</string>
+    <string name="stats_picture">Ditt år som bild</string>
     <string name="action_save">Spara</string>
     <string name="state_paused">Pausad</string>
     <string name="voice_note_title">Röstanteckning</string>

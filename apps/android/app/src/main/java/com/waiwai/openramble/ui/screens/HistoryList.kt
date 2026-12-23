@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -47,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -57,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -78,9 +82,11 @@ import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.DismissMark
+import com.waiwai.openramble.ui.components.LINE_ROOM
 import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.TakeLine
 import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelCase
@@ -95,6 +101,9 @@ import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** Long enough that a word being typed is not searched for letter by letter. */
 private const val SEARCH_AFTER_MS = 120L
@@ -162,15 +171,19 @@ internal fun HistoryList(
         return
     }
 
+    val lineEdge = lineEdge()
     val row: @Composable (Take) -> Unit = { take ->
         TakeRow(
             take = take,
+            sound = { dictation.store.audioFileFor(take) },
+            lineEdge = lineEdge,
             isCovered = take.voiceLockSuppressed || covers,
             goesWithTheApp = settingsState.keepDictations == KeepDictations.NEVER &&
                 (take.voiceLockSuppressed || take.state == TakeState.SILENT),
             progress = ui.progressByTakeId[take.id],
             draft = ui.draftsByTakeId[take.id],
             justKept = ui.recentlyKeptTakeId == take.id,
+            isNew = ui.recentlyKeptTakeId == take.id || ui.stageResult?.id == take.id,
             hit = hits[take.id],
             onOpen = { onOpenTake(take.id) },
             onCopy = { dictation.copyTake(take) },
@@ -336,6 +349,22 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
     }
 }
 
+/** The width of the longest ordinary time and length of a dictation: there all lines of the list begin. */
+@Composable
+private fun lineEdge(): Dp {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = Bauspiel.Typography.meta.textStyle()
+    return remember(context, density, style, android.text.format.DateFormat.is24HourFormat(context)) {
+        val widest = listOf(10, 22).maxOf { hour ->
+            val time = LocalDate.now().atTime(hour, 58).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            measurer.measure(Wording.takeMeta(context, Take(createdAtMs = time, durationSec = 600.0)), style).size.width
+        }
+        with(density) { widest.toDp() }
+    }
+}
+
 /** The passage a search found, with the found words on ink. */
 private fun foundWords(hit: SearchHit, palette: BauspielPalette): AnnotatedString = buildAnnotatedString {
     append(hit.snippet)
@@ -346,7 +375,13 @@ private fun foundWords(hit: SearchHit, palette: BauspielPalette): AnnotatedStrin
 
 /** What became of a dictation, with its sign. */
 @Composable
-private fun State(text: String, color: Color = BauspielPaletteCurrent.ink, sign: (@Composable () -> Unit)? = null) = Row(
+private fun State(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = BauspielPaletteCurrent.ink,
+    sign: (@Composable () -> Unit)? = null,
+) = Row(
+    modifier = modifier,
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
@@ -358,12 +393,16 @@ private fun State(text: String, color: Color = BauspielPaletteCurrent.ink, sign:
 @Composable
 private fun TakeRow(
     take: Take,
+    sound: () -> File?,
+    lineEdge: Dp,
     isCovered: Boolean,
     /** With "Never" it is here only to be tried again, or in case Voice Lock was wrong. */
     goesWithTheApp: Boolean,
     progress: Float?,
     draft: String?,
     justKept: Boolean,
+    /** It was made a moment ago, and nothing was said since. */
+    isNew: Boolean,
     onOpen: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
@@ -376,6 +415,7 @@ private fun TakeRow(
     var menuExpanded by remember { mutableStateOf(false) }
     val coveredLabel = stringResource(R.string.history_covered_label)
     val meta = Wording.takeMeta(context, take)
+    val hasLine = take.audioFileName != null && take.state == TakeState.WRITTEN
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -399,22 +439,30 @@ private fun TakeRow(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                // While a dictation is written, everything already stands where it will stand beside its line.
+                val hasRoom = hasLine || take.audioFileName != null && take.state == TakeState.WRITING
+                val onItsLine = if (hasRoom) Modifier.alignByBaseline() else Modifier
                 Text(
                     text = meta,
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
+                    modifier = onItsLine
+                        .paddingFromBaseline(top = if (hasRoom) LINE_ROOM else Dp.Unspecified)
+                        .widthIn(min = if (hasLine) lineEdge else Dp.Unspecified),
                 )
-                if (take.voiceLockSuppressed) State(labelResource(R.string.history_another_voice), palette.grey)
+                if (hasLine) TakeLine(take, sound, isNew, Modifier.weight(1f).alignBy { it.measuredHeight })
+                if (take.voiceLockSuppressed) State(labelResource(R.string.history_another_voice), onItsLine, palette.grey)
                 when (take.state) {
                     TakeState.WRITTEN -> if (justKept) {
-                        State(labelResource(R.string.state_kept)) { SignView(BauspielSign.DONE, size = 14.dp) }
+                        State(labelResource(R.string.state_kept), onItsLine) { SignView(BauspielSign.DONE, size = 14.dp) }
                     }
                     TakeState.WRITING -> State(
                         WritingLine.percent(progress)
                             ?.let { labelResource(R.string.state_writing_progress, it) }
                             ?: labelResource(R.string.state_writing),
+                        onItsLine,
                     ) { WritingDots(dotSize = 4.dp) }
-                    TakeState.SILENT -> State(labelResource(R.string.state_nothing_heard), palette.grey)
+                    TakeState.SILENT -> State(labelResource(R.string.state_nothing_heard), color = palette.grey)
                     TakeState.FAILED -> State(labelResource(R.string.state_not_written)) {
                         SignView(BauspielSign.NEEDS_YOU, size = 14.dp)
                     }
