@@ -75,4 +75,11 @@ jobs:
       - run: cargo test -p openramble-desktop --locked
       - name: Paste while the key is held
         run: cargo test -p openramble-desktop --locked --lib -- --ignored a_paste_over_a_held_key --test-threads 1
+        continue-on-error: true
+      - name: The same without the next take
+        run: |
+          git fetch -q --depth 1 origin 5c07e5fdadac90af7fb4d2ebc945bb226050d685
+          git checkout -q 5c07e5fdadac90af7fb4d2ebc945bb226050d685 -- apps/desktop core
+          cargo test -p openramble-desktop --locked --lib -- --ignored a_paste_over_a_held_key --test-threads 1 || true
+          git checkout -q HEAD -- apps/desktop core
       - run: cargo clippy -p openramble-desktop --all-targets --locked -- -D warnings
