@@ -26,9 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LicenceText
+import com.waiwai.openramble.ui.components.AnyText
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PageBar
 import com.waiwai.openramble.ui.components.PageTitle
+import com.waiwai.openramble.ui.components.ToCome
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -138,9 +140,10 @@ fun LicensesScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
         ) {
+            if (documents.isEmpty()) ToCome()
             for ((title, text) in documents) {
                 Text(title, style = Bauspiel.Typography.label.contentStyle(), color = palette.ink)
-                Text(
+                AnyText(
                     text = text,
                     style = Bauspiel.Typography.meta.contentStyle(),
                     color = palette.grey,

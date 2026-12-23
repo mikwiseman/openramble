@@ -149,10 +149,13 @@ private fun LongText(text: String, style: TextStyle, onTextLayout: (TextLayoutRe
             }
             .drawBehind { layout?.let { drawText(it) } },
     ) { _, constraints ->
-        // Until its height is known it is taller than any text, so that a page keeps its place in it.
         layout(constraints.maxWidth, layout?.size?.height ?: ENDLESS) {}
     }
 }
+
+/** Stands in the place of words that are not there yet, higher than any text, so that a page keeps its place in it. */
+@Composable
+fun ToCome() = Layout { _, constraints -> layout(constraints.minWidth, ENDLESS) {} }
 
 /** Pales the words from [start] on, as far as they are near the screen. */
 private fun DrawScope.drawToCome(layout: TextLayoutResult, start: Int, part: Int, color: Color) {
@@ -176,4 +179,6 @@ private fun DrawScope.drawMark(layout: TextLayoutResult, word: ShownWord, color:
 
 /** Pixels. Three of them reach from any place on the screen to well below it. */
 private const val PART = 2_048f
+
+/** Pixels. A text whose height is not known yet is higher than any other, so that a page keeps its place in it. */
 private const val ENDLESS = 1 shl 20
