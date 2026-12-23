@@ -1,7 +1,7 @@
 name: One click on a row
 
-# Not to be merged. Does a row with a gesture for the double click still take
-# an ordinary click? A small List, far outside the screen, on each macOS.
+# Not to be merged. How a click that a test makes inside its own program reaches
+# a row of a list, on macOS 15 and 26, with and without a double click on the row.
 
 on:
   push:
@@ -12,68 +12,116 @@ permissions:
   contents: read
 
 jobs:
-  click:
+  row:
     name: Row (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15, macos-14]
+        os: [macos-26-intel, macos-15-intel, macos-26]
     steps:
-      - run: |
-          mkdir click && cd click
-          cat > main.swift <<'S'
+      - name: Click
+        run: |
+          cd "$RUNNER_TEMP"
+          cat > row.swift <<'S'
           import AppKit
           import SwiftUI
 
-          // One click on a row of a List, with and without a gesture for a double click. Far outside the screen.
-          final class Stage: NSWindow {
+          // How a click made inside a program reaches a row of a List. Never in front, never on the screen.
+          final class Front: NSWindow {
               override var isKeyWindow: Bool { true }
               override var isMainWindow: Bool { true }
-              override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
-          }
-          @MainActor final class Model: ObservableObject { @Published var chosen = Set<Int>(); var doubles = 0 }
-          struct Row: View {
-              let id: Int; let model: Model
-              var body: some View {
-                  let row = VStack(alignment: .leading) { Text("Plans for the new shop \(id)"); Text("6:02").font(.caption) }
-                      .frame(maxWidth: .infinity, alignment: .leading).padding(8).contentShape(Rectangle())
-                  if id % 3 == 1 { row.onTapGesture(count: 2) { model.doubles += 1 } } else if id % 3 == 2 { row.simultaneousGesture(TapGesture(count: 2).onEnded { model.doubles += 1 }) } else { row }
-              }
           }
           struct Rows: View {
-              @ObservedObject var model: Model
-              var body: some View { List(selection: $model.chosen) { ForEach(0..<6) { Row(id: $0, model: model) } }.listStyle(.sidebar) }
+              let gesture: String
+              @State private var chosen: Set<Int> = [0]
+              let say: (Set<Int>) -> Void
+              var body: some View {
+                  List(selection: $chosen) {
+                      ForEach(0..<5) { n in
+                          row(n).tag(n)
+                      }
+                  }
+                  .listStyle(.sidebar)
+                  .onChange(of: chosen) { _, now in say(now) }
+              }
+              @ViewBuilder func row(_ n: Int) -> some View {
+                  let t = Text("Row \(n)").frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).contentShape(.rect)
+                  if gesture == "two" { t.onTapGesture(count: 2) {} } else if gesture == "both" { t.simultaneousGesture(TapGesture(count: 2).onEnded {}) } else { t }
+              }
           }
-          @MainActor func table(_ v: NSView) -> NSTableView? { v as? NSTableView ?? v.subviews.lazy.compactMap { table($0) }.first }
-          @MainActor func click(_ w: NSWindow, _ p: NSPoint, count: Int = 1) {
-              for n in 1...count { for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                  NSApp.postEvent(NSEvent.mouseEvent(with: t, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: n, pressure: t == .leftMouseDown ? 1 : 0)!, atStart: false)
-              } }
-              while let e = NSApp.nextEvent(matching: .any, until: Date(timeIntervalSinceNow: 0.3), inMode: .default, dequeue: true) { NSApp.sendEvent(e) }
+          @MainActor func table(in v: NSView) -> NSTableView? {
+              if let t = v as? NSTableView { return t }
+              for s in v.subviews { if let t = table(in: s) { return t } }
+              return nil
           }
-          @MainActor func turn(_ s: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: s)) }
-          @MainActor func all() {
-          NSApplication.shared.setActivationPolicy(.accessory); NSApp.finishLaunching()
-          let model = Model()
-          let w = Stage(contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
-          w.contentView = NSHostingView(rootView: Rows(model: model)); w.setFrameOrigin(NSPoint(x: -9000, y: -9000)); w.orderBack(nil)
+          @MainActor func event(_ type: NSEvent.EventType, _ p: NSPoint, _ w: NSWindow, _ n: Int) -> NSEvent {
+              NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                                 context: nil, eventNumber: n, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)!
+          }
+          @MainActor func drain(_ seconds: Double) {
+              while let e = NSApp.nextEvent(matching: .any, until: Date(timeIntervalSinceNow: seconds), inMode: .default, dequeue: true) { NSApp.sendEvent(e) }
+          }
+          @MainActor var serial = 100
+          @main @MainActor enum Main {
+              static func main() {
+                  setvbuf(stdout, nil, _IOLBF, 0); let app = NSApplication.shared
+                  let a = CommandLine.arguments
+                  if a.contains("accessory") { app.setActivationPolicy(.accessory) } else if a.contains("prohibited") { app.setActivationPolicy(.prohibited) }
+                  if a.contains("launch") { app.finishLaunching() }
+                  print(a.dropFirst(), "policy", app.activationPolicy().rawValue)
+                  print("macOS", ProcessInfo.processInfo.operatingSystemVersionString)
+                  for gesture in ["none", "two", "both"] {
+                      for front in [false, true] {
+                          for way in ["queue", "cell", "table.mouseDown", "window.sendEvent"] {
+                              var got: [String] = []
+                              let host = NSHostingController(rootView: Rows(gesture: gesture) { got.append("\($0.sorted())") })
+                              let w: NSWindow = front ? Front(contentViewController: host) : NSWindow(contentViewController: host)
+                              w.styleMask = CommandLine.arguments.contains("full") ? [.titled, .closable, .resizable, .fullSizeContentView] : [.titled, .resizable]; w.isReleasedWhenClosed = false
+                              w.setContentSize(NSSize(width: 300, height: 400)); w.setFrameOrigin(NSPoint(x: -10000, y: -10000)); w.orderBack(nil)
+                              drain(0.4)
+                              guard let t = table(in: w.contentView!) else { print("no table"); continue }
+                              var line: [String] = []
+                              do { let r = t.rect(ofRow: 2); let p = t.convert(NSPoint(x: r.midX, y: r.midY), to: nil); var v = w.contentView!.superview!.hitTest(p); var names: [String] = []; while let x = v { names.append(String(describing: type(of: x)).prefix(38) + (x.acceptsFirstMouse(for: nil) ? "+" : "-")); if x === t { break }; v = x.superview }; print("   hit:", names.joined(separator: " < "), "visible", w.isVisible, "style", a.contains("full")) }
+                              for row in [2, 3, 1] {
+                                  let r = t.rect(ofRow: row + (t.numberOfRows > 5 ? 1 : 0)); let p = t.convert(NSPoint(x: r.midX, y: r.midY), to: nil)
+                                  got = []
+                                  switch way {
+                                  case "queue":
+                                      app.postEvent(event(.leftMouseDown, p, w, 0), atStart: false); app.postEvent(event(.leftMouseUp, p, w, 0), atStart: false); drain(0.3)
+                                  case "numbered":
+                                      serial += 1; app.postEvent(event(.leftMouseDown, p, w, serial), atStart: false); app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false); drain(0.3)
+                                  case "moved":
+                                      serial += 1; app.postEvent(event(.mouseMoved, p, w, serial), atStart: false); drain(0.1); serial += 1
+                                      app.postEvent(event(.leftMouseDown, p, w, serial), atStart: false); drain(0.05); app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false); drain(0.3)
+                                  case "cell", "cell up later":
+                                      serial += 1; let hit = w.contentView!.superview!.hitTest(p)!
+                                      if way == "cell" { app.postEvent(event(.leftMouseUp, p, w, serial), atStart: false) } else { let n = serial; Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { _ in MainActor.assumeIsolated { app.postEvent(event(.leftMouseUp, p, w, n), atStart: false) } } }
+                                      hit.mouseDown(with: event(.leftMouseDown, p, w, serial)); drain(0.3)
+                                  case "no source":
+                                      let hit = w.contentView!.superview!.hitTest(p)!
+                                      print("   recognizers", sequence(first: hit, next: { $0.superview }).map { "\(String(describing: type(of: $0)).prefix(26)): \($0.gestureRecognizers.map { String(describing: type(of: $0)) })" }.filter { !$0.hasSuffix("[]") })
+                                  case "queue, up later":
+                                      app.postEvent(event(.leftMouseDown, p, w, 0), atStart: false)
+                                      Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { _ in MainActor.assumeIsolated { app.postEvent(event(.leftMouseUp, p, w, 0), atStart: false) } }
+                                      drain(0.4)
+                                  case "table.mouseDown":
+                                      app.postEvent(event(.leftMouseUp, p, w, 0), atStart: false); t.mouseDown(with: event(.leftMouseDown, p, w, 0)); drain(0.3)
+                                  default:
+                                      app.postEvent(event(.leftMouseUp, p, w, 0), atStart: false); w.sendEvent(event(.leftMouseDown, p, w, 0)); drain(0.3)
+                                  }
+                                  let atOnce = got.isEmpty ? "" : " at once"; if got.isEmpty { drain(0.6) }
+                                  line.append("row \(row): \(got.joined(separator: " "))\(atOnce), table \(t.selectedRowIndexes.map { $0 })")
+                              }
+                              print("gesture \(gesture), says it is in front \(front), \(way): \(line.joined(separator: " | "))")
+                              w.close()
+                          }
+                      }
+                  }
+              }
+          }
 
-          turn(1)
-          let t = table(w.contentView!)!
-          print(ProcessInfo.processInfo.operatingSystemVersionString, "rows", t.numberOfRows)
-          for row in 0..<6 {
-              let kind = ["plain", "onTapGesture(count: 2)", "simultaneousGesture"][row % 3]
-              let r = t.rect(ofRow: row); let p = t.convert(NSPoint(x: r.minX + r.width * 0.3, y: r.midY), to: nil)
-              model.chosen = []; turn(0.8)
-              let start = Date(); click(w, p); while model.chosen.isEmpty, Date().timeIntervalSince(start) < 3 { turn(0.01) }
-              let once = Date().timeIntervalSince(start) - 0.3, after = model.chosen.sorted()
-              model.chosen = []; model.doubles = 0; turn(0.8); click(w, p, count: 2); turn(0.8)
-              print("row \(row) \(kind): one click chose \(after) after about \(Int(max(0, once) * 1000)) ms; a double click counted \(model.doubles), chose \(model.chosen.sorted())")
-          }
-
-          }
-          MainActor.assumeIsolated { all() }
           S
-          swiftc -swift-version 5 -O -o click main.swift && ./click
+          sw_vers; swiftc -parse-as-library -O -o row row.swift || exit 1
+          ./row none & p=$!; sleep 170; kill $p 2>/dev/null; true
