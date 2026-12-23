@@ -235,6 +235,7 @@ targets:
       - path: OpenRambleCLI
       - path: OpenRamble/System/FileStamp.swift
       - path: OpenRamble/System/DictationHistoryStore.swift
+      - path: OpenRamble/System/SoundPacking.swift
       - path: OpenRamble/System/ReplacementsStore.swift
       - path: OpenRamble/System/SnippetsStore.swift
       # `openramble meetings page` makes the page that the app makes.

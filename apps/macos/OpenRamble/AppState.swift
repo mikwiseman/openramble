@@ -1756,6 +1756,7 @@ public final class AppState {
     @ObservationIgnored var transcriber: (any DictationRecognizing)?
     @ObservationIgnored private var recordingRecovery: RecordingRecoveryStore?
     @ObservationIgnored private var recordingRecoveryMaintenanceTask: Task<Void, Never>?
+    @ObservationIgnored private var soundPackingTask: Task<Void, Never>?
     /// Unfinished dictations that are in the list since this launch, by file name.
     @ObservationIgnored private var takenUp: Set<String> = []
     @ObservationIgnored private var engineReadinessTask: Task<Void, Never>?
@@ -2080,6 +2081,7 @@ public final class AppState {
         engineWarmupRetryTask?.cancel()
         idleUnloadTask?.cancel()
         recordingRecoveryMaintenanceTask?.cancel()
+        soundPackingTask?.cancel()
         engineReadinessTask?.cancel()
         voiceLockEnrollmentTask?.cancel()
         recoveryCheckpointTask?.cancel()
@@ -2766,6 +2768,7 @@ public final class AppState {
             await startEngineReadinessMonitoring()
             await startRecordingRecoveryMaintenance()
             await importAbandonedRecordings()
+            startPackingSounds()
             // No explicit warm-up here: reading the disk publishes the model
             // state, and readiness itself starts preparation. Launch is not a
             // special case, and having it be one is how the rule came to hold
@@ -3048,6 +3051,42 @@ public final class AppState {
                     reason: .fileOperation
                 )
             )
+        }
+    }
+
+    // MARK: - Less space for the same sound
+
+    /// Every dictation stays, so from the day after it was spoken its sound is
+    /// stored in less than half the space, sample for sample the same. A new
+    /// one waits: it is the one that is heard, continued or deleted again.
+    private func startPackingSounds() {
+        guard soundPackingTask == nil else { return }
+        soundPackingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                // Not while the person waits for the window or the model.
+                try? await Task.sleep(for: .seconds(120))
+                if !ProcessInfo.processInfo.isLowPowerModeEnabled { await self?.packSounds() }
+                try? await Task.sleep(for: .seconds(3_600))
+            }
+        }
+    }
+
+    func packSounds(now: Date = Date()) async {
+        guard let historyStore, historyRetention != .never else { return }
+        let known = history
+        await Task.detached(priority: .utility) { historyStore.forgetPackingLeftovers(known) }.value
+        var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))[...]
+        while !waiting.isEmpty, !Task.isCancelled {
+            guard dictationState == .idle, liveRecording == nil, !isRetranscribing else { return }
+            // The list is written once for each lot.
+            let lot = Array(waiting.prefix(32))
+            waiting = waiting.dropFirst(lot.count)
+            let packed = await Task.detached(priority: .utility) { historyStore.pack(lot) }.value
+            guard !packed.isEmpty else { continue }
+            // It may be about to open one of these files.
+            while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
+            guard let updated = try? historyStore.adopt(packed: packed) else { return }
+            history = updated
         }
     }
 

@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import LocalASR
 import XCTest
@@ -1920,6 +1921,31 @@ final class AppStateTests: XCTestCase {
 
         // The next launch finds it in the list, once.
         XCTAssertEqual(makeState().history.map(\.id), [entry.id])
+    }
+
+    /// Every dictation stays, so from the day after its sound takes less than
+    /// half the space. The page finds it where it was.
+    func testSoundsAreStoredSmallerFromTheDayAfter() async throws {
+        let store = DictationHistoryStore(
+            directory: try AppPaths(root: root).support().appending(path: "History", directoryHint: .isDirectory)
+        )
+        let sound = root.appending(path: "said.wav")
+        let writer = WAVWriter(url: sound)
+        try writer.open()
+        try writer.append((0..<48_000).map { sin(Float($0) / 9) * 0.3 })
+        _ = try writer.close()
+        _ = try store.record(text: "yesterday", audio: sound, limit: 0, date: Date().addingTimeInterval(-100_000))
+        _ = try store.record(text: "today", audio: sound, limit: 0)
+
+        let state = makeState()
+        XCTAssertEqual(state.history.map(\.text), ["today", "yesterday"])
+        await state.packSounds()
+
+        let kept = state.history.compactMap { state.historyAudioURL(for: $0) }
+        XCTAssertEqual(kept.map(\.pathExtension), ["wav", "flac"])
+        let size = try kept.map { try XCTUnwrap($0.resourceValues(forKeys: [.fileSizeKey]).fileSize) }
+        XCTAssertLessThan(size[1] * 2, size[0])
+        XCTAssertEqual(makeState().history, state.history)
     }
 
     /// Records that survived an application crash are repaired, moved to

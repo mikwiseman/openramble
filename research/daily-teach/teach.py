@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 USUAL = Path("~/.openramble/teach").expanduser()
 HOME = Path(os.environ.get("TEACH_HOME", USUAL)).expanduser()
 APPLE = 978307200       # History counts seconds from 2001
-KINDS = (".wav", ".m4a", ".mp3")
+KINDS = (".wav", ".m4a", ".mp3", ".flac")
 LABEL, AGENTS, LAUNCHCTL = "is.waiwai.ramble-teach", Path("~/Library/LaunchAgents").expanduser(), "/bin/launchctl"
 TOGETHER = "Together"
 SEALED = "(version 1)(allow default)(deny network*)"        # for models on this Mac: they hear private sound, so they get no network
@@ -342,6 +342,18 @@ def divide(c, people, state):
 
 
 def samples(path):
+    """The sound of a take. From the day after, Ramble keeps it as FLAC, with every sample the same: the name in our notes can be the older one."""
+    path = Path(path)
+    packed = path.with_suffix(".flac")
+    if path != packed and (path.exists() or not packed.exists()):
+        return plain(path)
+    with tempfile.TemporaryDirectory() as d:
+        if not convert(packed, Path(d) / "take.wav"):
+            raise machine.Stop("a take could not be opened")
+        return plain(Path(d) / "take.wav")
+
+
+def plain(path):
     with wave.open(str(path)) as w:
         if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (1, 2, 16000):
             raise machine.Stop("a take is not 16 kHz mono")

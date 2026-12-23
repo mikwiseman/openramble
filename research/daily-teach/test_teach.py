@@ -994,6 +994,15 @@ json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}
         self.assertIn("1 files of another kind", out)
         self.assertNotIn("broken", out)
 
+    def test_a_take_that_ramble_has_packed_is_the_same_sound(self):
+        f = self.d / "take.wav"
+        sound(f, 3)
+        before = teach.samples(f)
+        os.system(f'/usr/bin/afconvert -f flac -d flac "{f}" "{f.with_suffix(".flac")}"')
+        f.unlink()
+        self.assertEqual(teach.samples(f), before, "asked for by the name it had")
+        self.assertEqual(teach.samples(f.with_suffix(".flac")), before)
+
     def test_a_whole_history_folder_somebody_sent_is_read_with_its_dates_and_languages(self):
         theirs, day = self.d / "Teaching/Owner/History", AFTER + 5 * 86400
         for n, text in (("one", "all of it in English"), ("two", "всё по-русски"), ("gone", "")):
