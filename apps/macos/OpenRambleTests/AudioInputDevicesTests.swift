@@ -63,7 +63,7 @@ final class AudioInputDevicesTests: XCTestCase {
     /// built-in microphone is how someone wearing AirPods avoids the slow
     /// Bluetooth start and keeps their music out of call quality.
     func testAMicrophoneChosenInSettingsIsTheOneTheNextTakeOpens() throws {
-        let microphones = Microphones()
+        let microphones = FakeMicrophones()
         microphones.plug("desk", as: 41)
         microphones.plug("headset", as: 42)
         harness.inputDevices = { microphones.device($0) }
@@ -82,7 +82,7 @@ final class AudioInputDevicesTests: XCTestCase {
     /// Chosen, then not plugged in at launch: the default records until it
     /// arrives, and from then on it does.
     func testAChosenMicrophoneThatConnectsAfterLaunchIsUsedOnceItIsThere() throws {
-        let microphones = Microphones()
+        let microphones = FakeMicrophones()
         harness.inputDevices = { microphones.device($0) }
         harness.defaults.set("headset", forKey: "inputDeviceUID")
         let state = harness.makeState()
@@ -98,7 +98,7 @@ final class AudioInputDevicesTests: XCTestCase {
     /// Pulled out after launch: Settings says the default is recording, and
     /// the take does exactly that rather than failing on a device that is gone.
     func testAChosenMicrophoneThatDisconnectsHandsTheTakeToTheDefault() throws {
-        let microphones = Microphones()
+        let microphones = FakeMicrophones()
         microphones.plug("headset", as: 42)
         harness.inputDevices = { microphones.device($0) }
         harness.defaults.set("headset", forKey: "inputDeviceUID")
@@ -113,7 +113,7 @@ final class AudioInputDevicesTests: XCTestCase {
 }
 
 /// Microphones a test plugs in and pulls out, by UID.
-final class Microphones: @unchecked Sendable {
+final class FakeMicrophones: @unchecked Sendable {
     private let lock = NSLock()
     private var plugged: [String: AudioDeviceID] = [:]
 
