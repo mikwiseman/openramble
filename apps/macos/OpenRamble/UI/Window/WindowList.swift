@@ -184,7 +184,7 @@ struct WindowList: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
-            .background(PaintsNoChoice())
+            .background(TendsTheTable(list: list))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -428,27 +428,64 @@ private struct ListEnd: View {
     }
 }
 
-/// The table under the list keeps choosing, by click and by key, and stops
-/// painting its own mark, so the rows can draw the raised ground.
-private struct PaintsNoChoice: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ view: NSView, context: Context) {}
+/// What SwiftUI leaves undone in the table under the list. It is apart from the
+/// list, so a part that comes or goes does not draw the list again.
+private struct TendsTheTable: View {
+    let list: ListModel
 
-    private final class Probe: NSView {
+    var body: some View {
+        TableProbe(parts: list.contents.parts.map(\.id), hasFinds: !list.finds.isEmpty)
+    }
+}
+
+/// The table keeps choosing, by click and by key, and stops painting its own
+/// mark, so the rows can draw the raised ground.
+///
+/// It also guesses how high a row is before the row is there. When a part comes
+/// into a list that stands, it often keeps the guess: the heading is cut off
+/// and a dictation has no time under it. So it is asked to look again.
+private struct TableProbe: NSViewRepresentable {
+    let parts: [ListPart.Kind]
+    let hasFinds: Bool
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+
+    func updateNSView(_ probe: Probe, context: Context) {
+        guard probe.shown?.parts != parts || probe.shown?.hasFinds != hasFinds else { return }
+        probe.shown = self
+        // The table has the new rows one turn later.
+        DispatchQueue.main.async { [weak probe] in probe?.measureRowsInSight() }
+    }
+
+    final class Probe: NSView {
+        var shown: TableProbe?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            // The nearest table: the list this probe sits behind.
             DispatchQueue.main.async { [weak self] in
-                var ancestor = self?.superview
-                while let view = ancestor {
-                    let tables = Self.tables(in: view)
-                    if !tables.isEmpty {
-                        tables.forEach { $0.selectionHighlightStyle = .none }
-                        return
-                    }
-                    ancestor = view.superview
+                self?.tables.forEach { $0.selectionHighlightStyle = .none }
+            }
+        }
+
+        func measureRowsInSight() {
+            for table in tables {
+                guard let rows = Range(table.rows(in: table.visibleRect)), !rows.isEmpty else { continue }
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0
+                    table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: rows))
                 }
             }
+        }
+
+        /// The nearest table: the list this probe sits behind.
+        private var tables: [NSTableView] {
+            var ancestor = superview
+            while let view = ancestor {
+                let tables = Self.tables(in: view)
+                if !tables.isEmpty { return tables }
+                ancestor = view.superview
+            }
+            return []
         }
 
         private static func tables(in view: NSView) -> [NSTableView] {
