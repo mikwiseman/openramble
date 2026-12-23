@@ -33,13 +33,23 @@ public struct WindowPiece: Sendable, Equatable {
 /// So "Will Prescott" gives "Prescott", and "Reply", "Launch plan" and
 /// "Product Hunt" give nothing.
 ///
+/// What Ramble wrote itself teaches nothing: its own misspelt name still stands
+/// in the chat above, and as a taught word it would win over the right one.
+/// Measured on English calls with both in the window: 89 of 220 names right,
+/// 135 without the mistake, 76 with no names at all.
+///
 /// Pure and bounded: it reads at most `mostCharacters` and answers with at most
 /// `limit` names, the nearest to the field first. Nothing is kept or logged.
 public enum WindowNames {
     public static let mostNames = 100
     public static let mostCharacters = 60_000
 
-    public static func extract(from pieces: [WindowPiece], limit: Int = mostNames) -> [String] {
+    /// - Parameter own: What Ramble wrote lately, in any window. A name that
+    ///   stands there between the same words is Ramble's own. Once the person
+    ///   has corrected it, it is theirs and counts.
+    public static func extract(
+        from pieces: [WindowPiece], writtenByRamble own: [String] = [], limit: Int = mostNames
+    ) -> [String] {
         guard limit > 0 else { return [] }
         let nearest = pieces.enumerated().sorted { one, other in
             let places = (one.element.place.rawValue, other.element.place.rawValue)
@@ -49,20 +59,24 @@ public enum WindowNames {
             return one.element.place == .row ? one.offset < other.offset : one.offset > other.offset
         }.map(\.element)
 
+        let ramble = OwnWords(own)
         var left = mostCharacters
         var tokens: [Token] = []
+        var candidates: [Token] = []
         for piece in nearest {
             guard left > 0 else { break }
             // The end of a field or a text is what was written last.
             let text = piece.text.count > left ? String(piece.text.suffix(left)) : piece.text
             left -= text.count
-            tokens += Self.tokens(of: text)
+            let found = Self.tokens(of: text)
+            tokens += found
+            candidates += found.indices.filter { !ramble.wrote($0, of: found) }.map { found[$0] }
         }
         let window = Habits(tokens)
 
         var names: [String] = []
         var seen = Set<String>()
-        for token in tokens {
+        for token in candidates {
             guard names.count < limit else { break }
             guard let name = name(in: token, window), seen.insert(name.lowercased()).inserted else { continue }
             names.append(name)
@@ -130,6 +144,36 @@ public enum WindowNames {
         "ts", "tsx", "js", "jsx", "py", "swift", "rs", "go", "rb", "java", "kt", "c", "h", "cpp", "cs", "php", "sql",
         "sh", "json", "yml", "yaml", "toml", "md", "html", "css", "txt", "csv", "xml", "lock", "env",
     ]
+
+    // MARK: - Ramble's own words
+
+    /// Finds a word again by the words on its two sides, so a line that the
+    /// window breaks elsewhere, or a text the person went on writing, is known.
+    struct OwnWords {
+        private var places: [String: [(before: String?, after: String?)]] = [:]
+
+        init(_ texts: [String]) {
+            for text in texts {
+                let words = WindowNames.tokens(of: text).map(\.lower)
+                for (index, word) in words.enumerated() {
+                    places[word, default: []].append((
+                        index > 0 ? words[index - 1] : nil, index + 1 < words.count ? words[index + 1] : nil
+                    ))
+                }
+            }
+        }
+
+        func wrote(_ index: Int, of tokens: [Token]) -> Bool {
+            guard let own = places[tokens[index].lower] else { return false }
+            let before = index > 0 ? tokens[index - 1].lower : nil
+            let after = index + 1 < tokens.count ? tokens[index + 1].lower : nil
+            return own.contains { place in
+                // A dictation of one word is known only where it stands alone.
+                guard place.before != nil || place.after != nil else { return before == nil && after == nil }
+                return (place.before == nil || place.before == before) && (place.after == nil || place.after == after)
+            }
+        }
+    }
 
     // MARK: - How this window writes
 

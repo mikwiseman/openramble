@@ -553,15 +553,19 @@ final class FakeWindowNames: WindowNamesReading, @unchecked Sendable {
     private let lock = NSLock()
     private var found: [String] = []
     private var count = 0
+    private var own: [String] = []
     var names: [String] {
         get { lock.withLock { found } }
         set { lock.withLock { found = newValue } }
     }
     var asked: Int { lock.withLock { count } }
+    /// What the reader was told that Ramble wrote itself, at the last question.
+    var writtenByRamble: [String] { lock.withLock { own } }
 
-    func names(in target: TargetApplication?) async -> [String] {
+    func names(in target: TargetApplication?, writtenByRamble own: [String]) async -> [String] {
         lock.withLock {
             count += 1
+            self.own = own
             return found
         }
     }

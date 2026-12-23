@@ -25,6 +25,32 @@ final class WindowNamesTests: XCTestCase {
         XCTAssertTrue(names.isDisjoint(with: ["Mark", "Grace", "Will", "Hi", "Best", "Friday", "Lunch", "Invoice", "The"]), "\(names)")
     }
 
+    /// The chat holds the letter of a colleague and, below it, what Ramble made
+    /// of the same name.
+    func testANameThatRambleWroteItselfIsNoName() {
+        let mistake = "I spoke with Kintaro about the Larkfield account, she signs on Monday."
+        let window = [
+            WindowPiece(.text, "Xiomara Quintero decides about Larkfield."),
+            WindowPiece(.text, "You\n10:42\nI spoke with Kintaro about the\nLarkfield account, she signs on Monday. And one more thing"),
+        ]
+        XCTAssertTrue(WindowNames.extract(from: window).contains("Kintaro"))
+        let names = WindowNames.extract(from: window, writtenByRamble: ["Something else.", mistake])
+        XCTAssertEqual(Set(names), ["Xiomara", "Quintero", "Larkfield"], "a colleague wrote Larkfield too")
+    }
+
+    func testANameThatThePersonCorrectedCounts() {
+        let names = WindowNames.extract(
+            from: [WindowPiece(.field, "I spoke with Quintero about it.")], writtenByRamble: ["I spoke with Kintaro about it."]
+        )
+        XCTAssertEqual(names, ["Quintero"])
+    }
+
+    func testADictationOfOneNameIsKnownOnlyWhereItStandsAlone() {
+        let window = [WindowPiece(.field, "Quintero"), WindowPiece(.text, "Ask Prescott or Quintero today")]
+        XCTAssertEqual(WindowNames.extract(from: [window[0]], writtenByRamble: ["Quintero."]), [])
+        XCTAssertEqual(Set(WindowNames.extract(from: window, writtenByRamble: ["Quintero."])), ["Prescott", "Quintero"])
+    }
+
     func testTakesRussianNamesAndLeavesRussianWords() {
         let names = Set(WindowNames.extract(from: [
             WindowPiece(.row, "Радмила Чубарова"),

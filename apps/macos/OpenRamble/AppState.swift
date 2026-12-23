@@ -1600,9 +1600,10 @@ public final class AppState {
     private func readWindowNamesIfEnabled() {
         guard useWindowNames else { return }
         let target = lockedOriginTarget ?? targetApplicationSnapshot()
+        let own = [lastDictation?.insertedText].compactMap { $0 } + history.prefix(100).map(\.text)
         windowNamesReading?.cancel()
         windowNamesReading = Task { [weak self, windowNamesReader] in
-            let names = await windowNamesReader.names(in: target)
+            let names = await windowNamesReader.names(in: target, writtenByRamble: own)
             guard let self, !Task.isCancelled, !names.isEmpty else { return }
             windowNames = names
             publishVocabulary()

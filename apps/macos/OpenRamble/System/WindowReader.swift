@@ -11,7 +11,8 @@ import Foundation
 /// this call. What comes out is a short list of names, and `AppState` forgets
 /// it when the dictation ends.
 public protocol WindowNamesReading: Sendable {
-    func names(in target: TargetApplication?) async -> [String]
+    /// `own` is what Ramble wrote lately: a name it misspelt there is no name.
+    func names(in target: TargetApplication?, writtenByRamble own: [String]) async -> [String]
 }
 
 public struct SystemWindowNamesReader: WindowNamesReading {
@@ -21,12 +22,13 @@ public struct SystemWindowNamesReader: WindowNamesReading {
 
     public init() {}
 
-    public func names(in target: TargetApplication?) async -> [String] {
+    public func names(in target: TargetApplication?, writtenByRamble own: [String]) async -> [String] {
         guard let target, target.processIdentifier != getpid() else { return [] }
         let (pid, bundle) = (target.processIdentifier, target.bundleIdentifier)
         return await withCheckedContinuation { answer in
             Self.queue.async {
-                answer.resume(returning: WindowNames.extract(from: WindowReader(pid: pid, bundleIdentifier: bundle).read().pieces))
+                let window = WindowReader(pid: pid, bundleIdentifier: bundle).read()
+                answer.resume(returning: WindowNames.extract(from: window.pieces, writtenByRamble: own))
             }
         }
     }

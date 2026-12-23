@@ -1689,6 +1689,31 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.lastDictation?.insertedText.trimmingCharacters(in: .whitespaces), "Открой Zendesk и передай Чубарову привет")
     }
 
+    /// A name that Ramble misspelt in the chat above must not come back as a
+    /// name of the window.
+    func testTheReaderIsToldWhatRambleWroteItself() async throws {
+        try installModelMarker()
+        harness.transcription.text = "I spoke with Kintaro"
+        let state = makeState()
+        state.useWindowNames = true
+        await state.refreshModelState()
+
+        try await dictateOnce(state)
+        XCTAssertEqual(harness.windowNames.writtenByRamble, [])
+        for _ in 0..<200 where state.dictationState != .idle {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        monitor.onPress?()
+        for _ in 0..<80 where harness.windowNames.asked < 2 {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertTrue(harness.windowNames.writtenByRamble.contains { $0.contains("Kintaro") }, "\(harness.windowNames.writtenByRamble)")
+        monitor.onRelease?()
+    }
+
     /// One complete dictation: pressed, waited for recording, released, waited for insertion.
     private func dictateOnce(_ state: AppState) async throws {
         monitor.onPress?()
