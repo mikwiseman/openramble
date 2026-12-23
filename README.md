@@ -40,7 +40,7 @@ The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 
 - **Writes in 25 European languages** and hears by itself which one you speak. Hebrew is an extra download on the Mac.
 - **Cleans up, never rewords.** Fillers, repeats and "scratch that" go. This works in English and Russian.
 - **Spells your names.** Add names and terms to the dictionary.
-- **Keeps a history** with the sound, so you can search it and play a word again. You choose how long, or never. New in 0.67: every dictation has a small drawing of your voice, and your year becomes a picture.
+- **Keeps a history** with the sound, so you can search it and play a word again. It keeps every one until you delete it, unless you set a shorter time. New in 0.67: every dictation has a small drawing of your voice, and your year becomes a picture.
 - **Records meetings** on Mac, Windows and Linux, with both sides of a call in writing. Nobody joins the call.
 - **Turns files into text** on the Mac, iPhone and Android, and from the [command line](docs/guide.md#command-line-tool-openramble).
 - **Has a keyboard** on iPhone and Android, for dictation in every app.

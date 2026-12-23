@@ -332,3 +332,6 @@
 "Deleted." = "Slettet.";
 "Deleted %lld items." = "%lld slettet.";
 "Your correction was kept." = "Din rettelse er bevaret.";
+"Not written down yet" = "Ikke skrevet ned endnu";
+"An unfinished dictation is in your list again, with its sound." = "En ufærdig diktering er tilbage på listen med sin lyd.";
+"Unfinished dictations in your list again, with their sound: %@" = "Ufærdige dikteringer tilbage på listen med lyd: %@";

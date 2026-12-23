@@ -332,3 +332,6 @@
 "Deleted." = "Raderat.";
 "Deleted %lld items." = "Raderade: %lld.";
 "Your correction was kept." = "Din rättning finns kvar.";
+"Not written down yet" = "Inte nedskriven än";
+"An unfinished dictation is in your list again, with its sound." = "En ofullständig diktering är tillbaka i din lista, med sitt ljud.";
+"Unfinished dictations in your list again, with their sound: %@" = "Ofullständiga dikteringar tillbaka i din lista, med sitt ljud: %@";
