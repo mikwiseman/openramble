@@ -88,7 +88,7 @@ When Ramble hears only another voice, it usually types nothing, and the sound st
 ## History and your numbers
 
 - **The line of a dictation** (new in 0.67). Beside each dictation in History stands a small row of reeds: a tall one where you were loud, a stub where you paused. While you listen, the reeds bend where the sound is. On Windows and Linux, press on the line to play from there. On the Mac and Android, do it in the opened dictation. A dictation without its sound has no line.
-- **Your numbers.** The word count beside the title of History opens them. Move along the field to read each day.
+- **Your numbers.** On the Mac they stand on Home. In the other apps the word count beside the title of History opens them. Move along the field to read each day.
 - **Your year as a picture** (new in 0.67). At the end of your numbers: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On a computer, **Save picture** puts it into Downloads.
 
 ## Command-line tool (`openramble`)
