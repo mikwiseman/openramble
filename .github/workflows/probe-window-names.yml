@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, macos-15-intel]
+        os: [macos-15]
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -76,7 +76,7 @@ jobs:
           ./bin/probe electron 1; sleep 3; see vscode-asked 5 tree
           exit 0
       - name: Words of another app, and an agent that teaches
-        if: matrix.os == 'macos-26-intel'
+        if: matrix.os == 'macos-15'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
