@@ -12,7 +12,7 @@ for n, r, a in (("ore_model_open", P, [C.c_char_p, P]), ("ear_open", P, [P, C.c_
 def model(path):
     m = lib.ore_model_open(path.encode(), None); assert m and lib.ear_global(m) and lib.ear_joint(m) == 640; return m
 def sound(path):
-    with wave.open(path) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2").astype("f4") / 32768
+    with wave.open(str(path)) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2").astype("f4") / 32768
 class Ear:
     def __init__(s, m, threads=1, beam=1):
         s.m = m; s.e = lib.ear_open(m, f"{HOME}/models/weight.bin".encode(), threads, beam); assert s.e; s.voices = {}

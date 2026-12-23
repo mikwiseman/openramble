@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The voice in a take against many other voices (the usual score normalisation of speaker checking).  voices.py SET_DIR POOL [WORKERS]
+"""The voice in a take against many other voices (the usual score normalisation of speaker checking).  voices.py SET_DIR POOL|CROWD.npz [WORKERS]
 Keeps, for every take, the numbers of the whole take and of its stretch that is nearest to the owner, and one recording of each person of POOL as the crowd."""
 import json, queue, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +24,8 @@ def take(e, r):
     q = p.with_suffix(".tmp.npz"); np.savez(q, whole=h if h is not None else np.zeros(256, "f4"), best=w if w is not None else np.zeros(256, "f4"), at=a, owner=e.voice(r["voice"])); q.rename(p)
 (d / "voices").mkdir(exist_ok=True)
 clips = [r for r in map(json.loads, open(d / "clips.jsonl")) if (d / "ear" / f"{r['id']}.npz").exists()]
+clips.sort(key=lambda r: not (r["suite"].startswith(("CR-Bystander", "CR-Pause"))))          # strangers alone first
+if sys.argv[2].endswith(".npz"): (d / "crowd.npz").write_bytes(pool.read_bytes())          # the same crowd as another set
 if not (d / "crowd.npz").exists():
     one = {}
     for l in ("en", "ru"):

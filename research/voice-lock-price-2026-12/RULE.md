@@ -44,3 +44,17 @@ Nothing above is changed. After 800 of the 1,800 clips of set A the question its
 2. *Does one rule leave out more takes in which only a stranger speaks?* The rule is chosen on set A and on the project's development split, and works only with numbers the app already computes, so that it costs no second reading. It passes if at least a quarter of today's written stranger-only takes are gone in English and in Russian, rows 3 to 7 hold as written above, and at most one in 200 of the owner's takes that have words today is left out. Those takes are listed one by one.
 
 If the rule passes, it is a finding for the judge and not a change to the app. If row 1 finds no price, steering between two readings has nothing to repair and is closed as an idea for Voice 5.1.
+
+## The one form, fixed on 24 December, 00:34 Moscow, before set B was read
+
+**Hold a whole take back, words and all, when all three are true:**
+
+- *Nothing in it resembles the owner:* the mean of the three highest values of the lock's own 1.6-second likeness is under **0.34**.
+- *The sound is clear:* the 95th percentile of the step levels lies at least **22 dB** above the 10th. A crowd or music fills the gaps and makes this small, and there the owner's own likeness drops.
+- *It is not a phone-quality call:* at least **-55 dB** of the sound lies between 5 and 7.5 kHz, measured against 300 to 3400 Hz (`tools/band.py`). On such calls the owner's likeness drops too.
+
+A held take isn't lost: the apps already keep such takes in History with their words ("left out by Voice Lock").
+
+Chosen on 1,107 clips of set A and on 38 people of Speech-MASSIVE. Tried there: 9 constant blends of the two readings, 8 likeness numbers, 10 numbers from comparing with a crowd of other voices, and a table of 32 pairs of likeness and spread. At this pair 2 of 1,099 owner takes with words were held, and 13 of 31 Russian, 11 of 27 English and 26 of 77 Speech-MASSIVE takes of a stranger alone. Under 0.36 more strangers would be stopped (16, 15, 32) for one owner take more. The lower number was taken because holding the owner back is the worse mistake, and because in real meeting recordings of 22 December 2 to 3 of 100 owner takes of three seconds and more lay under it.
+
+Set B is read as written above: quiet takes with the lock on and off, all others with the lock on, once.
