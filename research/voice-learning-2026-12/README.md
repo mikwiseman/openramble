@@ -166,6 +166,10 @@ Few or odd lessons are a danger and not only useless. One seed each, so the smal
 
 **A small teacher teaches about as well as the big ones** (*stage-20* beside *all-20*). TheWhisper ran at full size here, 3.2 GB; the 8-bit copies of about 0.9 GB are untested.
 
+**The small copy at home.** Written on 23 December 2026 at 13:58, before the small copy read anything: an [8-bit copy for MLX](https://huggingface.co/enconvo/thewhisper-large-v3-turbo-8bit-mlx)
+(0.86 GB, CC BY 4.0) reads the held-back speech of the same nine people on a Mac. It counts as good as the full size if it writes at most 0.3 more wrong words of 100 over all nine together,
+and at most 0.6 more in each language. Then the result of *stage-20* stands for it too. Nothing is trained for this. `stage_home.py` reads and counts.
+
 **The Russian numbers are weaker than they look.** The English text was written by transcribers, the Russian one is captions, which leave words out. `score.py --two` counts only the wrong
 words that TheWhisper does not write either. Counted so, *all-40* has 22% fewer [-29, -16], all nine better, *all-20* 21% fewer, *human-10* 4% fewer [-14, +8], *way-own* 7% and *way-sure* 6% fewer.
 This count was made up **after** the results had been read, and a taught version may only have come closer to the habits both big models share. So it decides nothing. It says what to do before
@@ -182,4 +186,5 @@ machine cost $1.96.
 - `cut.py`: recordings to pieces, and the teachers' texts to lessons
 - `measure.py`: teaches and reads, on the rented machine, with the code of `../daily-teach/server/learn.py`
 - `stage.py`: the texts of the other teacher, on the rented machine
+- `stage_home.py`: the same teacher as a small copy, on a Mac
 - `score.py`: counts wrong words, on the Mac
