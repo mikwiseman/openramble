@@ -1,0 +1,8 @@
+# Ramble 1.13.0 for iPhone, iPad and Apple Watch
+
+Your words are there when you stop.
+
+- The words come sooner. Ramble begins to write while you pause. If you stop after a pause, the words are there or nearly there.
+- Softly said last words are kept. Ramble took a quiet end for silence and left the word out.
+- An hour of talk gets its commas, names and numbers about three times as fast.
+- Teach Ramble "Yandex", "Samsung" or "Ozon", and it writes them that way inside a Russian sentence too: "Yandex не открывается".
