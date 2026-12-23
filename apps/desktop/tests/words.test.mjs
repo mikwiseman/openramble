@@ -99,7 +99,7 @@ test("a counted string has every form that whole numbers ask for", () => {
 test("nothing is left in English", () => {
   // Words that really are the same in one language or another, and names.
   const shared = new Set(
-    "Auto Backspace Code Email Guide Literal MB Microphone No Original Pause Post Prose Ramble Return Snippets Spec Start Stop System".split(" "),
+    "Auto Backspace Code Email General Guide Home Literal MB Microphone No Original Pause Post Privacy Prose Ramble Return Snippets Spec Start Stop System Version min".split(" "),
   );
   // Hebrew is not a language Ramble hears, so what its reader is asked to say stays English.
   const said = (code, id) => code === "he" && ["try.sentencePhrase", "terms.heardExample"].includes(id);
@@ -125,13 +125,18 @@ test("every language uses its own quotes", () => {
 });
 
 test("a button says it as briefly as its language allows", () => {
-  const pages = read("apps/desktop/ui/index.html") + read("web/ramble/index.html");
-  const buttons = new Set([...pages.matchAll(/<button[^>]*data-(?:label|say)="([^"]+)"/g)].map(([, id]) => id));
-  assert.ok(buttons.size > 25, "the scan no longer finds the buttons");
+  // In the desktop app `pill` makes them, and in the browser they stand in the page.
+  const window = readdirSync(new URL("../ui/window/", import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => read(`apps/desktop/ui/window/${name}`)).join("\n");
+  const made = [...window.matchAll(/\b(?:pill|copyPill)\(\{[^{}]*?\blabel: ((?:app\.)?say\.label\([^()]*\))/g)].flatMap(([, label]) => [...label.matchAll(/"([a-z][A-Za-z]*(?:\.[A-Za-z]+)?)"/g)]);
+  const standing = [...read("web/ramble/index.html").matchAll(/<button[^>]*data-(?:label|say)="([^"]+)"/g)];
+  const buttons = new Set([...made, ...standing].map(([, id]) => id));
+  assert.ok(made.length > 40 && standing.length > 5, `the scan no longer finds the buttons: ${made.length} and ${standing.length}`);
   // A third longer than English, and room for the word endings of a short one.
   const long = ({ place, code, id, text, english }) => {
     // Read aloud beside three dots, never drawn; "Lisää" alone also means "Add".
     if (place === "android" && code === "fi" && id === "action_more") return false;
+    // Dutch has no shorter word for Undo: Windows says it so too.
+    if (code === "nl" && id === "window.undo") return false;
     return (buttons.has(id) || /^action_/.test(id)) && text.length > english.length * 1.3 + 8;
   };
   assert.deepEqual(faults(long), []);

@@ -26,6 +26,10 @@
 # allowlist. ffmpeg, the one program the server runs, is started only from
 # apps/cli/src/decode.rs, and only with a file-only protocol whitelist.
 #
+# The page of the Windows and Linux app (apps/desktop/ui) is no network place:
+# every file of it is read here, and the policy in tauri.conf.json, which lets
+# it reach the app's own side and nothing else, is pinned word for word.
+#
 # The browser version (web/ramble) is held twice: here, where only model.js may
 # ask another server for anything, and in the browser, by the policy in
 # index.html, which allows no address but the page's own and the model's.
@@ -619,6 +623,32 @@ if [[ -d apps/android/app/src/main ]]; then
   fi
 fi
 
+# Every way a page has to ask another address for something.
+PAGE_FORBIDDEN='fetch|XMLHttpRequest|WebSocket|WebTransport|EventSource|RTCPeerConnection|sendBeacon|importScripts|serviceWorker|window\.open|https?:'
+
+# --- The page of the Windows and Linux app (apps/desktop/ui) ----------------
+# It has no network area. The folder is read as a whole, with the window's own
+# folder in it, so that a new file is held to this from its first day.
+if [[ -d apps/desktop/ui ]]; then
+  echo "Checking the page of the Windows and Linux app..."
+  desktop_page_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the page of the Windows and Linux app could reach the network."
+      status=1
+    fi
+    echo "  $1"
+  }
+  while IFS= read -r hit; do
+    # The name of the language of drawings is an address that nobody opens.
+    rest="${hit//http:\/\/www.w3.org\/2000\/svg/}"
+    if grep -qE "$PAGE_FORBIDDEN" <<< "${rest#*:*:}"; then desktop_page_violation "$hit"; fi
+  done < <(grep -rnE "$PAGE_FORBIDDEN" apps/desktop/ui --include='*.js' --include='*.mjs' --include='*.html' --include='*.css' \
+    | grep -vE '^[^:]+:[0-9]+: *(//|/?\*|<!--)' || true)
+  grep -qF "\"csp\": \"default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; style-src 'self'\"" apps/desktop/src-tauri/tauri.conf.json \
+    || desktop_page_violation "apps/desktop/src-tauri/tauri.conf.json no longer has the policy that keeps every other address shut"
+fi
+
 # --- The browser version (web/ramble) ---------------------------------------
 # One network area: model.js, the model the person asked for. Every other script
 # may read only the page's own files, and the browser itself enforces the same
@@ -636,7 +666,7 @@ if [[ -d web/ramble ]]; then
   }
   WEB_SOURCES=(web/ramble/*.js web/ramble/index.html web/ramble/engine.c
     apps/desktop/ui/{appearance,field,reeds}.js apps/desktop/ui/l10n.mjs)
-  WEB_FORBIDDEN='fetch|XMLHttpRequest|WebSocket|WebTransport|EventSource|RTCPeerConnection|sendBeacon|importScripts|serviceWorker|window\.open|emscripten_(fetch|async|run_script)|EM_(ASM|JS)|https?:'
+  WEB_FORBIDDEN="$PAGE_FORBIDDEN|emscripten_(fetch|async|run_script)|EM_(ASM|JS)"
   while IFS= read -r hit; do
     # What is left once the page's own files, the links and the policy are taken out.
     rest=$(sed -E \
@@ -660,6 +690,6 @@ fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the browser version asks another server only for the model, in model.js."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the page of the Windows and Linux app names no address; the browser version asks another server only for the model, in model.js."
 fi
 exit $status
