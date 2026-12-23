@@ -937,15 +937,19 @@ final class Dictation {
         }
         guard active, !lookedForExpired, phase == .idle, writing.isEmpty else { return }
         lookedForExpired = true
-        if keepDictations != .never { return applyRetention() }
+        if keepDictations != .never {
+            applyRetention()
+            packSounds()
+            return
+        }
         delete(Set(store.takes.filter { $0.countsFrom != nil && !$0.lacksWords && isOver($0) }.map(\.id)))
     }
 
     /// Not at the moment the person comes to do something, and never while the
     /// app hears or writes.
     ///
-    /// Nobody calls this yet. 1.13 reads packed sounds everywhere, the next
-    /// version starts to pack, so that there is always one to go back to.
+    /// 1.13 reads packed sounds and never makes one, so that there is always a
+    /// version to go back to.
     private func packSounds() {
         packing?.cancel()
         packing = Task { [weak self] in

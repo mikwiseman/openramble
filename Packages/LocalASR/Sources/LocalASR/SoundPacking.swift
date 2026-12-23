@@ -27,6 +27,14 @@ public enum SoundPacking {
         (sound as NSString).deletingPathExtension + suffix
     }
 
+    /// The names under which a sound can lie, the given one first: packed or
+    /// not, it is one sound, and what is done to it is done to both files.
+    public static func names(for sound: String) -> [String] {
+        if sound.hasSuffix(".wav") { return [sound, name(for: sound)] }
+        if sound.hasSuffix(suffix) { return [sound, (sound as NSString).deletingPathExtension + ".wav"] }
+        return [sound]
+    }
+
     private static let chunk: AVAudioFrameCount = 1 << 14
     /// A block of Apple's FLAC encoder: 0.29 s of a dictation.
     private static let block: AVAudioFramePosition = 4_608
@@ -56,6 +64,36 @@ public enum SoundPacking {
         try files.setAttributes(dates, ofItemAtPath: draft.path)
         try? files.removeItem(at: destination)
         try files.moveItem(at: draft, to: destination)
+    }
+
+    /// Which of two files to believe when the plain sound still lies beside
+    /// the packed one that a list names.
+    public enum Leftover: Sendable {
+        /// The packed one holds every sample. The plain one can go.
+        case spare
+        /// The packed one is missing or damaged. The plain one is the sound.
+        case needed
+        /// The plain one cannot be read, or holds less. Both stay.
+        case unclear
+    }
+
+    /// Blocking, like `pack`: it reads both files to the end.
+    public static func leftover(_ sound: URL, beside packed: URL) -> Leftover {
+        if (try? isSame(sound, packed)) == true { return .spare }
+        guard let plain = try? open(sound), plain.length > 0 else { return .unclear }
+        let other = (try? open(packed))?.length ?? 0
+        return plain.length >= other ? .needed : .unclear
+    }
+
+    /// The one of the two files that can go, once a list is saved that names
+    /// `named`. It may have changed since the files were compared.
+    public static func surplus(_ sound: String, _ leftover: Leftover, named: Set<String>) -> String? {
+        let packed = name(for: sound)
+        switch leftover {
+        case .spare: return named.contains(packed) && !named.contains(sound) ? sound : nil
+        case .needed: return named.contains(sound) && !named.contains(packed) ? packed : nil
+        case .unclear: return nil
+        }
     }
 
     /// The same sound as a plain WAV file.

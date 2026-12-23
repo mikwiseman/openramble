@@ -2770,6 +2770,7 @@ public final class AppState {
             await startEngineReadinessMonitoring()
             await startRecordingRecoveryMaintenance()
             await importAbandonedRecordings()
+            startPackingSounds()
             // No explicit warm-up here: reading the disk publishes the model
             // state, and readiness itself starts preparation. Launch is not a
             // special case, and having it be one is how the rule came to hold
@@ -3061,9 +3062,8 @@ public final class AppState {
     /// stored in less than half the space, sample for sample the same. A new
     /// one waits: it is the one that is heard, continued or deleted again.
     ///
-    /// Nobody calls this yet. 0.68 reads packed sounds everywhere, the next
-    /// version starts to pack: then whoever goes back a version still has all
-    /// of their dictations.
+    /// 0.68 reads packed sounds and never makes one, so whoever goes back a
+    /// version still has all of their dictations.
     private func startPackingSounds() {
         guard soundPackingTask == nil else { return }
         soundPackingTask = Task { [weak self] in
@@ -3079,7 +3079,10 @@ public final class AppState {
     func packSounds(now: Date = Date()) async {
         guard let historyStore, historyRetention != .never else { return }
         let known = history
-        await Task.detached(priority: .utility) { historyStore.forgetPackingLeftovers(known) }.value
+        let leftovers = await Task.detached(priority: .utility) { historyStore.packingLeftovers(in: known) }.value
+        while isRetranscribing { try? await Task.sleep(for: .seconds(1)) }
+        guard let settled = try? historyStore.settle(leftovers) else { return }
+        if settled != history { history = settled }
         var waiting = DictationHistoryStore.unpacked(in: history, before: now.addingTimeInterval(-86_400))
             .filter { !soundsLeftAlone.contains($0) }[...]
         while !waiting.isEmpty, !Task.isCancelled {
