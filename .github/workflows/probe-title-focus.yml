@@ -1,0 +1,149 @@
+name: The caret in a title
+
+# Not to be merged. A title that becomes a field at a click: which way of asking
+# for the caret is heard on macOS 15 and 26, beside a list and a search field.
+
+on:
+  push:
+    branches: [claude/project-thread-qsbsus]
+    paths: [.github/workflows/probe-title-focus.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  caret:
+    name: Caret (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    steps:
+      - name: Try
+        run: |
+          set +e; sw_vers; cd "$RUNNER_TEMP"; mkdir -p out
+          cat > press.swift <<'S'
+          import CoreGraphics
+          import Foundation
+          let words = CommandLine.arguments
+          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
+          for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+              CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
+              usleep(80_000)
+          }
+          S
+          cat > small.swift <<'S'
+          import AppKit
+          import SwiftUI
+
+          func say(_ words: String) { print(words); fflush(stdout) }
+          let way = CommandLine.arguments[1]
+
+          enum Spot: Hashable { case search, list }
+
+          struct Title: View {
+              @Binding var isRenaming: Bool
+              @State private var draft = ""
+              @FocusState private var isFocused: Bool
+              @FocusState private var isReached: Bool
+              var body: some View {
+                  if isRenaming {
+                      TextField("Name", text: $draft)
+                          .textFieldStyle(.plain).font(.title)
+                          .frame(minWidth: 200, maxWidth: .infinity)
+                          .focused($isFocused)
+                          .onSubmit { isRenaming = false }
+                          .onExitCommand { isRenaming = false }
+                          .onAppear {
+                              draft = "The name"
+                              if way == "appear" { isFocused = true }
+                              if way == "async" { DispatchQueue.main.async { isFocused = true } }
+                          }
+                          .task {
+                              if way == "task" { isFocused = true }
+                              if way == "later" { try? await Task.sleep(for: .milliseconds(50)); isFocused = true }
+                          }
+                          .onChange(of: isFocused) { _, now in say("  title field focused: \(now)"); if !now { isRenaming = false } }
+                  } else {
+                      Button { isRenaming = true } label: { Text("The name").font(.title).contentShape(.rect) }
+                          .buttonStyle(.plain).focused($isReached)
+                  }
+              }
+          }
+
+          struct Small: View {
+              @FocusState private var spot: Spot?
+              @State private var query = ""
+              @State private var chosen: Set<Int> = [1]
+              @State private var isRenaming = false
+              var body: some View {
+                  HStack(spacing: 0) {
+                      VStack {
+                          TextField("Search", text: $query).textFieldStyle(.plain).focused($spot, equals: .search).padding(8)
+                          List(selection: $chosen) { ForEach(0..<4) { Text("Row \($0)").tag($0) } }
+                              .listStyle(.sidebar).focused($spot, equals: .list)
+                      }
+                      .frame(width: 200)
+                      ScrollView {
+                          VStack(alignment: .leading) {
+                              Title(isRenaming: $isRenaming).frame(height: 60)
+                              Button("Rename from elsewhere") { isRenaming = true }.frame(height: 60)
+                          }
+                          .frame(maxWidth: .infinity, alignment: .leading)
+                          .padding(20)
+                      }
+                  }
+                  .onAppear { spot = .list }
+                  .onChange(of: spot) { _, now in say("  spot: \(now.map { "\($0)" } ?? "none")") }
+                  .onChange(of: query) { _, now in say("  SEARCH got \(now)") }
+                  .onChange(of: isRenaming) { _, now in say("  renaming: \(now)") }
+              }
+          }
+
+          @main @MainActor
+          enum Main {
+              static func main() {
+                  let app = NSApplication.shared
+                  app.setActivationPolicy(.regular)
+                  let window = NSWindow(
+                      contentRect: NSRect(x: 0, y: 0, width: 700, height: 400), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+                  window.contentViewController = NSHostingController(rootView: Small())
+                  window.setContentSize(NSSize(width: 700, height: 400))
+                  window.setFrameTopLeftPoint(NSPoint(x: 0, y: NSScreen.main!.frame.maxY - 40))
+                  window.makeKeyAndOrderFront(nil)
+                  Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+                      MainActor.assumeIsolated {
+                          let first = window.firstResponder
+                          let field = (first as? NSTextView)?.delegate as? NSTextField
+                          say("  first: \(field.map { "field \($0.placeholderString ?? "") / \($0.stringValue)" } ?? String(describing: first.map { type(of: $0) }))")
+                      }
+                  }
+                  app.activate(ignoringOtherApps: true)
+                  app.run()
+              }
+          }
+          S
+          swiftc -o press press.swift
+          swiftc -parse-as-library -swift-version 5 -target x86_64-apple-macos14.0 -o small small.swift || exit 1
+          for way in task appear async later; do
+            for turn in 1 2 3; do
+              ./small $way > said.txt 2>&1 & pid=$!
+              sleep 4; [[ $way$turn == task1 ]] && screencapture -x out/start.png
+              echo "click on the title" >> said.txt; ./press 240 130; sleep 2.2
+              screencapture -x -R0,0,720,480 out/$way-$turn.png
+              osascript -e 'tell application "System Events" to keystroke "abc"'; sleep 1.2
+              osascript -e 'tell application "System Events" to key code 36'; sleep 1.2
+              echo "rename from elsewhere" >> said.txt; ./press 280 190; sleep 2.2
+              osascript -e 'tell application "System Events" to keystroke "xyz"'; sleep 1.2
+              kill $pid; wait $pid 2>/dev/null
+              echo "=== $way $turn"; uniq said.txt
+            done
+          done
+          true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: caret-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
