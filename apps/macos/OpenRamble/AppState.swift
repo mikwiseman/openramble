@@ -8314,7 +8314,7 @@ public final class AppState {
     }
 
     /// For this take a name in the window counts as a taught one. Measured on
-    /// Russian calls: 191 of 256 names right this way, 176 as a hint alone,
+    /// Russian calls: 179 of 256 names right this way, 169 as a hint alone,
     /// because a taught name is also found in another alphabet ("зендеск")
     /// and with a case ending ("чубарову").
     private var namesOfTheWindow: [DictionaryReplacement] {
