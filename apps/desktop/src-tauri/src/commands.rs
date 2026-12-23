@@ -768,7 +768,7 @@ fn downloads(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
 }
 
 /// Puts the picture of a year, a PNG, into Downloads and opens it.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> Result<(), Line> {
     let failed = |error: &dyn std::fmt::Display| action_error("error.picture", error);
     let tauri::ipc::InvokeBody::Raw(png) = picture.body() else {
@@ -847,7 +847,7 @@ pub struct Voice {
 }
 
 /// Measure how loud a dictation is along its length. Nothing without a sound.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn voice_of(dictation: State<'_, Arc<Dictation>>, id: String) -> Voice {
     let ramble_audio::wind::Wind { seconds, parts } = dictation.wind(&id);
     Voice {

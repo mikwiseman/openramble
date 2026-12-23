@@ -41,9 +41,11 @@ pub enum Line {
     Recorder,
     /// The clipboard, and the words that wait in the take block.
     Words,
+    /// The lines in History: each row that comes onto the screen asks for its own.
+    Voices,
 }
 
-const LINES: usize = Line::Words as usize + 1;
+const LINES: usize = Line::Voices as usize + 1;
 
 /// A command that is not named here waits in the line of the files: nothing
 /// that is added can stop the window by being forgotten.
@@ -79,9 +81,11 @@ pub fn place_of(command: &str) -> Place {
 
         "copy_history_text" | "take_block_act" | "take_block_later" => Place::Line(Line::Words),
 
+        "voice_of" => Place::Line(Line::Voices),
+
         "microphone" | "microphone_name" | "voice_lock_status" | "platform_surface"
         | "retry_dictation" | "play_recording" | "play_dictation" | "pause_recording"
-        | "recording_loudness" | "delete_meeting" | "fix_word" => Place::Own,
+        | "recording_loudness" | "delete_meeting" | "fix_word" | "save_picture" => Place::Own,
 
         _ => Place::Line(Line::Files),
     }
@@ -210,6 +214,7 @@ mod tests {
             ("library_record", Line::Recorder),
             ("add_moment_flag", Line::Recorder),
             ("copy_history_text", Line::Words),
+            ("voice_of", Line::Voices),
         ] {
             assert_eq!(place_of(command), Place::Line(line), "{command}");
         }
