@@ -28,8 +28,8 @@ extension AppState: LessonHost {
         guard keepsDictations, let historyStore else { return [] }
         let entries = history
         return await Task.detached(priority: .utility) {
-            LessonTakes.from(entries, sound: historyStore.audioURL(for:)) { file in
-                Int64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            LessonTakes.from(entries, sound: historyStore.audioURL(for:)) {
+                DictationHistoryStore.wavDurationSeconds(at: $0) ?? SoundPacking.seconds(of: $0)
             }
         }.value
     }

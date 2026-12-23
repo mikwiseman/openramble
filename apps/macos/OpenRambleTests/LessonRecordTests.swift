@@ -94,7 +94,7 @@ final class LessonRecordTests: XCTestCase {
         let takes = LessonTakes.from(
             [whole, silent, soundless, hebrew, old],
             sound: { entry in entry.audioFileName.map { URL(filePath: "/History/\($0)") } },
-            bytes: { _ in 44 + 32_000 * 7 }
+            seconds: { _ in 7 }
         )
         XCTAssertEqual(takes.map(\.id), [whole.id.uuidString, old.id.uuidString])
         XCTAssertEqual(takes.map(\.seconds), [12, 7], "a file says how long it is where the entry does not")

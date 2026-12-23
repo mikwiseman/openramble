@@ -3,13 +3,16 @@ import DictationCore
 import Foundation
 import IOKit.ps
 import IOKit.pwr_mgt
+import LocalASR
 import VoiceLessons
 
 extension LessonCenter.Surroundings {
-    /// This Mac, or `nil` where the app has no helper to learn with.
+    /// This Mac, or `nil` where the app has no helper to learn with, or knows no
+    /// clips of other people. Without them every lesson would fail, but only
+    /// after the download of the teacher.
     @MainActor
     static func system() -> Self? {
-        guard let program = LessonProcess.program else { return nil }
+        guard let program = LessonProcess.program, (try? ModelManifest.bundledLessonCompany()) != nil else { return nil }
         return Self(
             start: { try LessonProcess(program: program, job: $0) },
             night: { nightNow(disk: $0) },

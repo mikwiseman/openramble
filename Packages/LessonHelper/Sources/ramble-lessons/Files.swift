@@ -2,13 +2,19 @@ import Foundation
 import ORE
 import VoiceLessons
 
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 #if canImport(CryptoKit)
 import CryptoKit
 #endif
 
-/// The sound of a dictation, -1 to 1. Nil if the file is gone or is no WAV file of 16,000 values a second, 16 bits and one channel.
+/// The sound of a dictation, -1 to 1. Nil if the file is gone or is no WAV or FLAC file of 16,000 values a second, 16 bits and one channel.
 /// The person may delete a dictation at any moment, so that is no fault.
 func sound(at path: String) -> [Float]? {
+    #if canImport(AVFoundation)
+    if path.hasSuffix(".flac") { return packedSound(at: path) }
+    #endif
     guard let file = FileHandle(forReadingAtPath: path), let bytes = try? file.readToEnd().map({ [UInt8]($0) }), bytes.count > 44
     else { return nil }
     func number(_ at: Int, _ size: Int) -> Int { (0..<size).reduce(0) { $0 | Int(bytes[at + $1]) << (8 * $1) } }
@@ -30,6 +36,22 @@ func sound(at path: String) -> [Float]? {
     }
     return nil
 }
+
+#if canImport(AVFoundation)
+/// Ramble keeps the sound of older dictations as FLAC (`SoundPacking` in LocalASR).
+private func packedSound(at path: String) -> [Float]? {
+    guard let file = try? AVAudioFile(forReading: URL(fileURLWithPath: path)), file.length > 0,
+          file.fileFormat.sampleRate == 16000, file.fileFormat.channelCount == 1,
+          let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1 << 16) else { return nil }
+    var out: [Float] = []
+    out.reserveCapacity(Int(file.length))
+    while file.framePosition < file.length {
+        guard (try? file.read(into: buffer)) != nil, buffer.frameLength > 0, let values = buffer.floatChannelData else { return nil }
+        out += UnsafeBufferPointer(start: values[0], count: Int(buffer.frameLength))
+    }
+    return out
+}
+#endif
 
 /// `Models/Personal`, where every version has a folder of its own. `PersonalModelFolder` in LocalASR reads what is written here.
 struct PersonalFolder {

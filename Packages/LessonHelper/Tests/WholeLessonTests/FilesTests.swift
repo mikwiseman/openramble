@@ -2,6 +2,10 @@ import Foundation
 import Testing
 import VoiceLessons
 
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
+
 @testable import ramble_lessons
 
 private func folder() throws -> URL {
@@ -37,6 +41,23 @@ struct FilesTests {
         #expect(try read(Data(repeating: 7, count: 100)) == nil)
         #expect(sound(at: file.path + "-gone") == nil)
     }
+
+    #if canImport(AVFoundation)
+    @Test func aPackedDictationSoundsTheSame() throws {
+        let samples = (0..<40_000).map { Int16(12_000 * sin(Double($0) * 0.05)) }, file = try folder().appendingPathComponent("a.flac")
+        let shape = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: shape, frameCapacity: 40_000))
+        buffer.frameLength = 40_000
+        samples.withUnsafeBufferPointer { buffer.int16ChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+        do {
+            let settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatFLAC, AVSampleRateKey: 16000, AVNumberOfChannelsKey: 1, AVEncoderBitDepthHintKey: 16,
+            ]
+            try AVAudioFile(forWriting: file, settings: settings, commonFormat: .pcmFormatInt16, interleaved: true).write(from: buffer)
+        }
+        #expect(sound(at: file.path) == samples.map { Float($0) / 32768 })
+    }
+    #endif
 
     @Test func thePersonalFolderHoldsOneWholeVersion() throws {
         let root = try folder().appendingPathComponent("Personal"), personal = PersonalFolder(root: root)

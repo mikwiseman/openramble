@@ -80,14 +80,12 @@ enum LessonTakes {
     /// Those with words and with their sound still on the disk. One in Hebrew
     /// is written by another model, and the one that learns knows no Hebrew.
     static func from(
-        _ entries: [HistoryEntry], sound: (HistoryEntry) -> URL?, bytes: (URL) -> Int64
+        _ entries: [HistoryEntry], sound: (HistoryEntry) -> URL?, seconds: (URL) -> Double?
     ) -> [LessonTake] {
         entries.compactMap { entry in
             guard !entry.text.isEmpty, !isHebrew(entry.language), let file = sound(entry) else { return nil }
-            // Older entries don't say how long they are. The file does: 16,000
-            // values a second, two bytes each, after a head of 44.
-            let seconds = entry.durationSeconds ?? Double(max(0, bytes(file) - 44)) / 32_000
-            guard seconds > 0 else { return nil }
+            // Older entries don't say how long they are. The file does.
+            guard let seconds = entry.durationSeconds ?? seconds(file), seconds > 0 else { return nil }
             return LessonTake(id: entry.id.uuidString, path: file.path, date: entry.date, seconds: seconds)
         }
     }
