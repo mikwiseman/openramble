@@ -206,41 +206,39 @@ final class HistoryLineTests: XCTestCase {
         return DictationRow(entry: entry, isTextCovered: isTextCovered, sound: { file })
     }
 
-    private func image(_ row: some View, width: Double) throws -> NSBitmapImageRep {
-        let picture = ImageRenderer(content: row.frame(width: width).background(.white).environment(\.colorScheme, .light))
-        return NSBitmapImageRep(cgImage: try XCTUnwrap(picture.cgImage))
-    }
-
-    /// The columns in which something is drawn between two heights of a row.
-    private func columns(_ image: NSBitmapImageRep, _ rows: Range<Int>) -> [Int] {
-        (0..<image.pixelsWide).filter { x in rows.contains { (image.colorAt(x: x, y: $0)?.brightnessComponent ?? 1) < 0.9 } }
+    /// How tall a row of this width is, and where on it lines are drawn.
+    private func laidOut(_ row: some View, width: Double) -> (height: Double, lines: [CGRect]) {
+        let host = NSHostingView(rootView: row.frame(width: width))
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        host.layoutSubtreeIfNeeded()
+        func drawn(_ view: NSView) -> [NSView] { (view is FieldLayer ? [view] : []) + view.subviews.flatMap(drawn) }
+        return (host.fittingSize.height, drawn(host).map { $0.convert($0.bounds, to: host) })
     }
 
     func testTheLineAddsNoHeightToARow() async throws {
         for isTextCovered in [false, true] {
-            let without = try image(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: false), width: 280)
-            let with = try image(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: true), width: 280)
-            XCTAssertEqual(without.pixelsHigh, with.pixelsHigh, "covered: \(isTextCovered)")
+            let without = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: false), width: 280)
+            let with = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: true), width: 280)
+            XCTAssertEqual(without.height, with.height, accuracy: 0.01, "covered: \(isTextCovered)")
+            XCTAssertEqual(without.lines, [])
+            XCTAssertEqual(with.lines.count, 1, "covered: \(isTextCovered)")
         }
     }
 
-    func testTheLineBeginsAtOneEdgeAndGivesWayToTheNameOfTheApp() async throws {
-        /// Where the line begins in the lower half of a row, if there is one.
-        func start(_ app: String?, _ width: Double) async throws -> Int? {
-            let image = try image(try await row(app: app, isTextCovered: false, hasSound: true), width: width)
-            let without = try self.image(try await row(app: app, isTextCovered: false, hasSound: false), width: width)
-            let lower = image.pixelsHigh / 2..<image.pixelsHigh
-            let edge = image.pixelsWide - 2 - Int(DictationRow.lineWidth)
-            guard columns(without, lower).allSatisfy({ $0 < edge }) else { return nil }
-            return columns(image, lower).first { $0 >= edge }
+    func testAllLinesBeginAtOneEdge() async throws {
+        for app in ["Mail", "Messages", nil] {
+            let row = try await row(app: app, isTextCovered: false, hasSound: true)
+            let line = try XCTUnwrap(laidOut(row, width: 280).lines.first)
+            XCTAssertEqual(line.minX, 280 - 2 - DictationRow.lineWidth, accuracy: 0.6, app ?? "no app")
+            let mirrored = row.environment(\.layoutDirection, .rightToLeft)
+            XCTAssertEqual(try XCTUnwrap(laidOut(mirrored, width: 280).lines.first).maxX, 2 + DictationRow.lineWidth, accuracy: 0.6, app ?? "no app")
         }
-        let short = try await start("Mail", 280), longer = try await start("Messages", 280), none = try await start(nil, 280)
-        XCTAssertNotNil(short)
-        XCTAssertEqual(short, longer)
-        XCTAssertEqual(short, none)
-        let narrow = try image(try await row(app: "Visual Studio Code", isTextCovered: false, hasSound: true), width: 220)
-        let alone = try image(try await row(app: "Visual Studio Code", isTextCovered: false, hasSound: false), width: 220)
-        XCTAssertEqual(columns(narrow, 0..<narrow.pixelsHigh), columns(alone, 0..<alone.pixelsHigh), "the name is whole and there is no line")
+    }
+
+    func testTheLineGivesWayToTheNameOfTheApp() async throws {
+        let row = try await row(app: "Visual Studio Code", isTextCovered: false, hasSound: true)
+        XCTAssertEqual(laidOut(row, width: 220).lines, [], "the name would be cut")
+        XCTAssertEqual(laidOut(row, width: 420).lines.count, 1)
     }
 
     func testOnlyADictationOfThisMomentGrows() {
