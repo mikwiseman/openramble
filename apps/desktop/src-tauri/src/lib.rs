@@ -317,6 +317,8 @@ pub fn run() {
             commands::shape_ramble,
         ]))
         .setup(move |app| {
+            // First: its page loads while the rest is made ready.
+            let main = create_main(app.handle())?;
             // Here, because a second copy has left by now.
             for_setup.settle();
             // Before anything can listen.
@@ -337,8 +339,7 @@ pub fn run() {
             });
             // The desktop's light or dark style, read once here and then
             // followed by `appearance`.
-            let main = app.get_webview_window("main");
-            let theme = main.as_ref().and_then(|window| window.theme().ok());
+            let theme = main.theme().ok();
             appearance::start(app.handle(), theme);
 
             // The take block, and the key that drives it. The window is made
@@ -535,6 +536,18 @@ pub fn windows_transparency_enabled() -> bool {
     {
         false
     }
+}
+
+/// The main window, hidden, as tauri.conf.json describes it.
+///
+/// One thing the file cannot know: Windows 11 puts its own material behind the
+/// page only in a window made transparent from the start. In any other the
+/// ground is black, and so is the page's text on it.
+fn create_main(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
+    let described = &app.config().app.windows[0];
+    tauri::WebviewWindowBuilder::from_config(app, described)?
+        .transparent(is_windows_11())
+        .build()
 }
 
 /// Apply the platform material to the main window:

@@ -18,8 +18,10 @@ mkdirSync(pictures, { recursive: true });
 const world = mkdtempSync(join(dirname(model), "ramble-window-"));
 const support = join(world, "Ramble");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const windows = (deed, what) =>
-  promisify(execFile)("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dirname, "windows.ps1"), deed, what]);
+const windows = async (deed, ...rest) => {
+  const script = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dirname, "windows.ps1")];
+  return (await promisify(execFile)("powershell", [...script, deed, ...rest])).stdout.trim();
+};
 const photo = (name) => windows("photo", join(pictures, `${name}.png`));
 
 execFileSync("python", [join(import.meta.dirname, "world.py"), support, model], { stdio: "inherit" });
@@ -54,25 +56,37 @@ try {
   const page = await mainPage();
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (error) => faults.push(error.message) && console.log(`FAULT  in the page: ${error.message}`));
-  const press = (does) => page.locator(`[data-does="${does}"]:visible`).first().click();
-  const row = (words) => page.locator(".row[data-id]", { hasText: words }).first().click();
-  /** Waits until the sentence stands on the sheet. */
+  /** A click, and away: a note about what lies under the mouse would be in the picture. */
+  const click = async (what) => (await what.first().click(), await page.mouse.move(700, 20));
+  const press = (does) => click(page.locator(`[data-does="${does}"]:visible`));
+  const row = (words) => click(page.locator(".row[data-id]", { hasText: words }));
+  /** Waits until the sentence stands on the sheet for good. */
   const isWritten = async (within) => {
-    await page.locator(".sheet", { hasText: /ask what you can do for your country/i }).waitFor({ timeout: within });
+    const isKept = page.locator(".sheet", { has: page.getByRole("button", { name: "Copy", exact: true }) });
+    await isKept.filter({ hasText: /ask what you can do for your country/i }).waitFor({ timeout: within });
     console.log(`       it wrote: ${(await page.locator(".sheet").innerText()).replaceAll(/\s+/g, " ").slice(0, 300)}`);
   };
+  /** The words at the side can be read on what lies behind them. */
+  const isReadable = async (isDark) => {
+    const ground = await windows("ground");
+    console.log(`       the ground is ${ground}`);
+    if (ground.split(" ").some((part) => (isDark ? part > 90 : part < 180))) throw new Error(`words on a ground of ${ground}`);
+  };
 
+  await windows("tidy");
   await wait(4000);
   await photo("0-only-the-tray");
   // The app waits in the tray. Started once more, it shows its window.
   execFileSync(app, [], { env, timeout: 30_000 });
   await page.waitForFunction(() => document.visibilityState === "visible");
   await windows("place", "60,40,1096,799");
+  await windows("front");
   await wait(2500);
 
   await step("Home", async () => {
     console.log(`       it says: ${(await page.locator(".sheet").innerText()).replaceAll(/\s+/g, " ")}`);
     await photo("1-home");
+    await isReadable(false);
   });
   await step("a recording", async () => (await row("Spring market"), await wait(1200), await photo("2-recording")));
   await step("a dictation", async () => (await row("I walked along"), await wait(1200), await photo("3-dictation")));
@@ -119,33 +133,37 @@ try {
   await step("a dictation into Notepad", async () => {
     spawn("notepad.exe", [], { detached: true, stdio: "ignore" }).unref();
     await wait(4000);
-    await photo("13-notepad");
+    await windows("place", "1190,140,680,440", "notepad");
+    await windows("front", "", "notepad");
+    const before = await page.locator(".row[data-id]").count();
     const said = windows("dictate", sentence);
-    await wait(7000);
-    await photo("14-dictating");
+    await wait(8000);
+    await photo("13-dictating");
     await said;
     await wait(6000);
-    await photo("15-dictated");
-    // The words are the newest in the list.
-    await windows("front", "Ramble");
-    const newest = await page.locator(".row[data-id]").first().innerText();
-    if (!/fellow Americans/i.test(newest)) throw new Error(`the newest in the list is ${JSON.stringify(newest)}`);
+    await photo("14-dictated");
+    const typed = await windows("typed", "", "notepad");
+    console.log(`       Notepad has: ${typed}`);
+    if (!/ask what you can do for your country/i.test(typed)) throw new Error("the words are not in Notepad");
+    if ((await page.locator(".row[data-id]").count()) <= before) throw new Error("the dictation is not in the list");
   });
   await step("dark", async () => {
     await windows("dark", "on");
-    await windows("front", "Ramble");
     await press("place-home");
+    await windows("front");
     await wait(2500);
-    await photo("16-dark");
+    await photo("15-dark");
+    await isReadable(true);
     await row("Spring market");
     await wait(1200);
-    await photo("17-dark-recording");
+    await photo("16-dark-recording");
   });
   await step("a small window", async () => {
-    await windows("place", "60,40,640,600");
-    await press("place-home").catch(() => {});
-    await wait(1500);
-    await photo("18-small");
+    await windows("dark", "off");
+    await press("place-home");
+    await windows("place", "60,40,636,599");
+    await wait(2500);
+    await photo("17-small");
   });
 } finally {
   running.kill();

@@ -188,6 +188,22 @@ jobs:
           # Everything here runs as administrator, and then WebView2 takes its options from this place only.
           powershell -Command "New-Item -Force 'HKLM:/Software/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments' | New-ItemProperty -Name '*' -Value '--remote-debugging-port=9222'"
           node scripts/desktop-window/windows.mjs target/release/openramble-desktop.exe model.gguf web/ramble/tests/inaugural.wav look
+      - name: The released one beside it
+        if: always()
+        continue-on-error: true
+        run: |
+          curl -L --fail -sS -o setup.exe https://github.com/mikwiseman/openramble/releases/download/desktop-v0.67.0/OpenRamble_0.67.0_x64-setup.exe
+          MSYS_NO_PATHCONV=1 ./setup.exe /S; sleep 25
+          exe=$(find "$(cygpath "$LOCALAPPDATA")" "/c/Program Files" -maxdepth 3 -iname 'openramble*.exe' 2>/dev/null | head -1); echo "$exe"
+          python scripts/desktop-window/world.py old-world model.gguf
+          export OPENRAMBLE_SUPPORT_ROOT="$(cygpath -w "$PWD/old-world")"
+          say() { powershell -NoProfile -ExecutionPolicy Bypass -File scripts/desktop-window/windows.ps1 "$@"; }
+          say dark off; say tidy
+          "$exe" & sleep 6; "$exe"; sleep 4
+          name=$(basename "$exe" .exe)
+          say place 60,40,1096,799 "$name"; say front "" "$name"; sleep 3
+          say photo "$(cygpath -w "$PWD/look/released.png")"; say ground "" "$name"
+          taskkill //F //IM "$name.exe"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
