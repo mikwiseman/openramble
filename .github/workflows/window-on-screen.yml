@@ -4,6 +4,9 @@ name: Window on screen
 # page. The unit tests draw the window into a picture themselves, and a macOS
 # can leave things out of such a picture. Here nothing is drawn by us: this is
 # what a person sees.
+#
+# Macs are scarce, so a machine that was given tries itself out on 0.66.0 first
+# and then waits for the 0.67.0 that is being built.
 
 on:
   push:
@@ -18,30 +21,18 @@ jobs:
   look:
     name: Look (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26, macos-15]
     env:
-      TAG: v0.66.0
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: The app
+      - name: How to look
         run: |
-          sw_vers; ls -d /Applications/Xcode*.app
-          mkdir -p "$RUNNER_TEMP/get" "$RUNNER_TEMP/look"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --dir "$RUNNER_TEMP/get"
-          shasum -a 256 "$RUNNER_TEMP"/get/*.dmg
-          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP"/get/*.dmg > /dev/null
-          app=$(ls -d "$RUNNER_TEMP"/dmg/*.app | head -1)
-          codesign --verify --strict "$app" && spctl --assess --type execute -v "$app" || true
-          cp -R "$app" /Applications/
-          echo "APP=/Applications/$(basename "$app")" >> "$GITHUB_ENV"
-
-      - name: Its pages on the screen
-        timeout-minutes: 8
-        run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | tail -20
           cat > "$RUNNER_TEMP/press.swift" <<'S'
           import CoreGraphics
           import Foundation
@@ -53,29 +44,77 @@ jobs:
           }
           S
           swiftc -o "$RUNNER_TEMP/press" "$RUNNER_TEMP/press.swift"
-          id=$(defaults read "$APP/Contents/Info" CFBundleIdentifier)
+          cat > "$RUNNER_TEMP/look.sh" <<'S'
+          #!/bin/bash
+          # look.sh TAG: the app of that release, page by page, into look/TAG
+          tag=$1
+          cd "$RUNNER_TEMP"
+          mkdir -p "get/$tag" "look/$tag"
+          gh release download "$tag" --pattern '*.dmg' --dir "get/$tag" || exit 1
+          gh release download "$tag" --pattern world.zip --dir "get/$tag" 2>/dev/null
+          shasum -a 256 "get/$tag"/*.dmg
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg-$tag" "get/$tag"/*.dmg > /dev/null || exit 1
+          rm -rf /Applications/OpenRamble.app /Applications/Ramble.app
+          cp -R "dmg-$tag"/*.app /Applications/
+          app=/Applications/$(basename "$(ls -d "dmg-$tag"/*.app | head -1)")
+          hdiutil detach "$RUNNER_TEMP/dmg-$tag" > /dev/null
+          codesign --verify --strict "$app" && spctl --assess --type execute -v "$app"
+          id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
+          echo "$app $id $(defaults read "$app/Contents/Info" CFBundleShortVersionString) ($(defaults read "$app/Contents/Info" CFBundleVersion)) SDK $(defaults read "$app/Contents/Info" DTSDKName)"
+
+          settings=()
           for key in onboardingCompleted systemAudioIntroShown; do defaults write "$id" "$key" -bool YES; done
           for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write "$id" "$key" -bool NO; done
-          photo() { sleep 2; screencapture -x "$RUNNER_TEMP/look/$1.png"; echo "$1: $(windows)"; }
-          windows() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'") to get {name, position, size} of windows' 2>&1 || true; }
-          open "$APP"; sleep 6; open "$APP"; sleep 4
-          process="$(basename "$APP" .app)"
-          osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")
-            set frontmost to true
-            set position of window 1 to {0, 30}
-            set size of window 1 to {1000, 700}
-          end tell' || true
-          photo 1-home
-          osascript -e 'tell application "System Events" to keystroke "," using command down' || true
-          photo 2-settings
-          "$RUNNER_TEMP/press" 110 184 || true   # Dictionary, in the list on the left
-          photo 3-dictionary
-          "$RUNNER_TEMP/press" 110 146 || true   # Home
-          photo 4-home-again
-          log show --last 3m --predicate 'process == "'"$process"'" AND messageType >= error' --style compact 2>/dev/null | tail -20 | cut -c1-240 || true
+          if [[ -e "get/$tag/world.zip" ]]; then
+            # The made-up library of scripts/show-window.sh, where the app keeps its own.
+            ditto -xk "get/$tag/world.zip" "world-$tag"
+            root=$(dirname "$(find "world-$tag" -name arguments -maxdepth 3 | head -1)")
+            mkdir -p "$HOME/Library/Application Support"
+            cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
+            while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
+          fi
 
+          ask() { osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'"$id"'")' -e "$1" -e 'end tell' 2>&1; }
+          photo() { sleep 3; screencapture -x "look/$tag/$1.png"; echo "$1: $(ask 'get {name, position, size} of windows')"; }
+          open "$app" --args ${settings[@]+"${settings[@]}"}; sleep 8; open "$app"; sleep 5
+          ask 'set frontmost to true'
+          ask 'set position of window 1 to {0, 30}'
+          ask 'set size of window 1 to {1000, 700}'
+          photo 1-home
+          osascript -e 'tell application "System Events" to keystroke "," using command down'
+          photo 2-settings
+          ./press 110 176; photo 3-dictionary
+          ./press 110 140; photo 4-home-again
+          ./press 110 440; photo 5-said
+          ./press 110 560; photo 6-further-down
+          ask 'set size of window 1 to {760, 640}'
+          photo 7-narrow
+          log show --last 4m --predicate 'processImagePath CONTAINS "'"$(basename "$app")"'" AND messageType >= error' --style compact 2>/dev/null | tail -25 | cut -c1-260
+          ask 'get value of attribute "AXRole" of UI elements of window 1' | head -5
+          pkill -f "$app/Contents/MacOS" ; sleep 2
+          S
+          chmod +x "$RUNNER_TEMP/look.sh"
+
+      - name: 0.66.0
+        timeout-minutes: 8
+        run: '"$RUNNER_TEMP/look.sh" v0.66.0 || true'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: look-${{ matrix.os }}
-          path: ${{ runner.temp }}/look
+          name: look-0.66.0-${{ matrix.os }}
+          path: ${{ runner.temp }}/look/v0.66.0
+
+      - name: 0.67.0, as soon as it is there
+        timeout-minutes: 75
+        run: |
+          for _ in $(seq 140); do
+            names=$(gh release view probe-0.67.0 --json assets --jq '[.assets[]|select(.state=="uploaded")|.name]|join(" ")' 2>/dev/null || true)
+            [[ "$names" == *.dmg* && "$names" == *world.zip* ]] && break
+            sleep 30
+          done
+          "$RUNNER_TEMP/look.sh" probe-0.67.0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: look-0.67.0-${{ matrix.os }}
+          path: ${{ runner.temp }}/look/probe-0.67.0
