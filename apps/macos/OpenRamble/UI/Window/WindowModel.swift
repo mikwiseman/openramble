@@ -33,6 +33,9 @@ final class WindowModel {
     /// Counts the times the search field was asked for: a new number puts the
     /// caret into it.
     private(set) var searchCalls = 0
+    /// The last call that was answered. The list does not keep it: a narrow
+    /// window builds the list anew each time.
+    @ObservationIgnored var answeredSearchCalls = 0
     /// What the person chose with the button at the top; the width decides
     /// until then.
     var isListHidden: Bool?
