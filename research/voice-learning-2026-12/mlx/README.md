@@ -9,17 +9,25 @@ whether it helps anybody is not known yet. If it does, the same steps go to MLX 
 | `model.py` | reads the app's model file and computes it: mel, encoder, the network of past words, the joint network, the pieces of a text |
 | `loss.py` | the TDT loss of one clip and its gradient |
 | `teach.py` | the recipe of `../../daily-teach/server/learn.py`; writes the numbers `../../daily-teach/fold.py` reads |
+| `crowd.py` | makes the public clips the model is held on: one voice, voices over each other, strangers alone, with and without Voice Lock |
 | `measure.py` | what it costs on this computer (`cost`), and whether the loss on lessons nobody taught falls (`learns`) |
-| `test_loss.py`, `test_model.py` | see "How it was checked" |
+| `test_loss.py`, `test_crowd.py`, `test_model.py` | see "How it was checked" |
 
 ## Run it
 
     python3 -m venv ~/mlx-teach && ~/mlx-teach/bin/pip install mlx numpy
+    ~/mlx-teach/bin/python crowd.py PUBLIC 30 VOICES SPEAKER
     ~/mlx-teach/bin/python teach.py LESSONS.jsonl WAVDIR MODEL.gguf OUT --blocks 4 --public PUBLIC
     python3 ../../daily-teach/fold.py MODEL.gguf MINE.gguf 1 OUT/s1.f16 OUT/s2.f16 OUT/s3.f16
 
 The download is 53 MB for macOS 15 on Apple silicon (MLX 0.33.0 for Metal 46.7 MB, its Python part 0.7 MB, numpy 5.5 MB). `MODEL.gguf` is the app's own file
-(894 MB), which is on the Mac already. `LESSONS.jsonl` has `{"id", "audio", "duration", "text"}` a line, `PUBLIC` holds WAV files of other people.
+(894 MB), which is on the Mac already. `LESSONS.jsonl` has `{"id", "audio", "duration", "text"}` a line, `PUBLIC` holds WAV files of other people. `VOICES` are recordings of single people who speak alone,
+`PERSON-*.wav`, and `SPEAKER` is `weight.bin` of the model that knows voices, which the app has too.
+
+**Voice Lock.** A public clip with an `.npz` beside it is heard with the lock on. That file says whose voice the lock listens to and how much every 80 ms sound like it; `crowd.py`
+gets both from the engine itself. So the encoder is held with the lock on as well as off, and where only strangers speak, words cost something (`QUIET`): minus the log chance of
+writing nothing, for each 80 ms, the same sum as in our training code. `teach.py` needs neither the engine nor the model that knows voices. A pack of public clips can be made once, for
+everybody.
 
 **`--blocks N`** teaches what enters the last N blocks. Everything before them never changes, so it runs once and its output is kept in half floats: 2 KB for
 each 80 ms of sound, 1.5 MB a minute. After that only N blocks run. The weights of the blocks before are read one block at a time and dropped again.
@@ -39,10 +47,8 @@ and after it.
 
 ## What differs from the recipe, and what is missing
 
-- **Voice Lock is left out**, its layers and its lessons. `QUIET`, the cost for words where only strangers speak, needs them. What is taught here has never
-  heard a clip with the lock on, and with N > 0 the lock's layers sit between the folded numbers and the block. The check with the lock on is `check.py`'s
-  work.
-- The public batch has 60 seconds; there it is one file of 97.
+- The public batch has 60 seconds; there it is one file of 97. What the files there hold (cafes, music, distant rooms, the lock on, other languages) is known, how much of each is
+  not. `SHARES` in `crowd.py` is a choice: half with the lock off, a fifth the owner alone, a fifth the owner over one or two others, a tenth strangers alone.
 - The training code there could not be read here (`run_people`, `voice_addon`). Taken from `../../voice-2026-11/train/train.py` instead: loss divided by the
   pieces of the batch, `sigma` 0.02, no dropout. If the lessons get noise or a change of level there, they don't here. `voice_addon.list_form`, which refuses
   texts that cannot be right for their sound, is missing: only texts the model cannot write are left out.
@@ -54,19 +60,23 @@ and after it.
 
 ## How it was checked
 
-    python3 -m unittest test_loss
-    MODEL=<model file> ORE=<ore-cli built from engine/> CLIPS=<folder of WAV files> python3 -m unittest -v test_model
+    python3 -m unittest test_loss test_crowd
+    MODEL=<model file> ORE=<ore-cli built from engine/> CLIPS=<folder of WAV files> SPEAKER=<weight.bin> python3 -m unittest -v test_model
 
 - **Text:** 7 clips of LibriSpeech dev-clean by 7 people, 3 to 29 seconds: the pieces are the engine's, all 406 of them. The encoder's output is 1.5 to 5.3
   parts of 100 apart from the engine's, on one clip of 4 seconds 11.8.
 - **Where that comes from:** the engine rounds the values to 8 bits. With the same rounding put in, single blocks are 0.00003 to 0.003 apart from the engine,
-  no more than they are from themselves after a change in the seventh digit of what enters. The mel numbers agree to 0.000003.
+  no more than they are from themselves after a change in the sixth digit of what enters. The mel numbers agree to 0.000003.
+- **Voice Lock:** the same 7 clips with the lock on, each once listening to the one who speaks and once to somebody else. The words are the engine's in all 14; one comma differs. The
+  encoder's output is 1.4 to 4.4 parts of 100 apart, as with the lock off, and with the engine's rounding so are single blocks.
+- **The price of strangers' words:** its gradient through real blocks with the lock on, against finite differences, within 3 parts of 100.
 - **Loss:** against all ways written out one by one (up to 6 frames and 3 pieces), against finite differences, and against the PyTorch loss our models are
   trained with (`tdt_loss.py`, itself checked against NeMo), values and gradients. The PyTorch part is skipped without torch.
 - **Gradient through real blocks:** against finite differences, within 2 parts of 100. With checkpoints it is the same gradient.
 - **Leaving cells out:** on 12 lessons after a full training with N = 0 the loss is the same to 12 digits with those cells and without them.
 - **Half floats**, which a Mac's graphics processor will use: on a clip of 8 s with 4 blocks the loss's gradient is 0.7 to 1.6 parts of 100 apart from
   float32, that of the public clips 2.3. Checked on a common processor, not yet on a graphics processor.
+  With the lock on and where words have a price it is 1.3 to 3.8 on four clips of five, on the fifth 10 for the scales.
 - **Into the file:** made-up numbers for 3 blocks through `fold.py`, and for N = 0 through `fold_output`. The engine writes the same text as this code with
   both.
 
@@ -83,6 +93,19 @@ marks.
 | N = 4, their average | 0.1134 | 0.1360 | 0.0006 |
 
 So the gradient points the right way. It says nothing about use: the model already had 2 of those 184 words wrong, and still has 2 after every training.
+
+**And Voice Lock?** The same lessons, one training each, N = 4, with 8 minutes of public clips made by `crowd.py` from 20 people of LibriSpeech test-clean. Read on 60 clips of 20 other
+people, all with the lock on: 24 in which only strangers speak, 36 with the owner in them.
+
+| public clips in the teaching | loss, held back | clips moved | words of strangers: cost for each 80 ms | written in | owner silenced |
+|---|---|---|---|---|---|
+| not taught | 0.1381 | 0 | 0.0083 | 4 of 24 | 0 of 36 |
+| lock off only | 0.1360 | 0.0007 | 0.0081 | 4 of 24 | 0 of 36 |
+| with the lock on, no price | 0.1360 | 0.0007 | 0.0081 | 4 of 24 | 0 of 36 |
+| with the lock on, `QUIET` 1 | 0.1360 | 0.0007 | 0.0080 | 4 of 24 | 0 of 36 |
+| with the lock on, `QUIET` 10 | 0.1366 | 0.0008 | 0.0075 | 4 of 24 | 0 of 36 |
+
+So four blocks and five minutes hardly touch the lock, held with it on or not. With all 32 blocks: not measured yet.
 
 ## What it costs
 
