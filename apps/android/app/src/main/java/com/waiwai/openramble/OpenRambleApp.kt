@@ -93,6 +93,7 @@ class AppContainer(app: Application) {
             settings = settings,
             engine = engine,
             statsStore = statsStore,
+            microphoneThread = Dispatchers.IO.limitedParallelism(1),
         )
         modelSetup = ModelSetup(
             manifest = manifest,

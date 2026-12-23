@@ -10,6 +10,7 @@
 //! Ported from `Packages/DictationCore/Sources/DictationCore/EnglishPronoun.swift`.
 
 use crate::clean::ENGLISH_MARKERS;
+use crate::letters::{is_word_character, lowercase};
 use crate::span::{self, ProtectedSpan};
 
 /// Words that follow the pronoun and, in that place, are English only: "i want"
@@ -149,7 +150,7 @@ fn words(chars: &[char]) -> Vec<Word> {
             .collect();
         result.push(Word {
             start,
-            text: text.to_lowercase(),
+            text: lowercase(&text),
         });
     }
     result
@@ -170,10 +171,6 @@ fn stands_alone(chars: &[char], index: usize) -> bool {
         return true;
     }
     ".,!?;:…)\"”»".contains(after) && !chars.get(index + 2).is_some_and(|&c| is_word_character(c))
-}
-
-fn is_word_character(c: char) -> bool {
-    c.is_alphabetic() || c.is_numeric()
 }
 
 fn is_apostrophe(c: char) -> bool {

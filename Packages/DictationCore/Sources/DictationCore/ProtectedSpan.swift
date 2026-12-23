@@ -139,6 +139,7 @@ enum ProtectedSpanDetector {
 
     /// Parsing one token. The order of checks is from the most specific to the most general.
     private static func spanForToken(_ token: [Character], startingAt start: Int) -> ProtectedSpan? {
+        guard !isPlainWord(token) else { return nil }
         // Punctuation on both sides belongs to the phrase, not to the token:
         // "open /etc/hosts.", «TextPipeline.Output», [AppState.shared].
         var body = token[...]
@@ -164,6 +165,19 @@ enum ProtectedSpanDetector {
         let lower = start + body.startIndex
         let range = lower..<(lower + body.count)
         return ProtectedSpan(kind: kind, range: range, text: String(body))
+    }
+
+    /// A word like nearly every one of Russian speech: a letter past ASCII, no
+    /// slash and no dash. Every rule below asks for a slash, for a dash in front
+    /// or for nothing but ASCII, so it is no span, and that is known without
+    /// looking for punctuation around it.
+    private static func isPlainWord(_ token: [Character]) -> Bool {
+        var hasForeignLetter = false
+        for character in token {
+            guard let scalar = character.unicodeScalars.first, scalar != "/", scalar != "-" else { return false }
+            if !hasForeignLetter, !scalar.isASCII { hasForeignLetter = scalar.properties.isAlphabetic }
+        }
+        return hasForeignLetter
     }
 
     /// An opening bracket or quotation mark.

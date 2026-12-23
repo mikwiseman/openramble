@@ -60,10 +60,10 @@ final class LiveTakeTests: XCTestCase {
         var rule = LiveTake()
         _ = feed(&rule, speech: 16)
         let steps = feed(&rule, quiet: 1)
-        // The steady look at 16 s already showed everything said, so the
-        // breath has nothing new to show. The piece comes once the pause is
-        // 0.7 s long, and ends in the middle of the pause heard so far.
-        XCTAssertEqual(steps, [.keep(samples: 261_600)])
+        // The look at the breath, should the take end here. The piece comes
+        // once the pause is 0.7 s long, and ends in the middle of the pause
+        // heard so far.
+        XCTAssertEqual(steps, [.look(samples: 260_800), .keep(samples: 261_600)])
         XCTAssertEqual(rule.waiting, 16_000 * 17 - 261_600, "the rest of the pause waits with what comes next")
     }
 
@@ -124,6 +124,132 @@ final class LiveTakeTests: XCTestCase {
         var rule = LiveTake()
         XCTAssertEqual(feed(&rule, speech: 5, looks: false), [])
         XCTAssertEqual(feed(&rule, speech: 0.1), [.look(samples: 81_600)], "the first chance after")
+    }
+
+    func testABreathDoesNotWaitForALookIntoSpeech() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        let steps = (0..<5).compactMap { _ in rule.hear(peak: 0, count: Self.frame, steady: false) }
+        XCTAssertEqual(steps, [.look(samples: 52_800)])
+    }
+
+    // MARK: - The end of the take
+
+    func testALookAtABreathHoldsUntilThePersonGoesOn() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        _ = feed(&rule, quiet: 0.2)
+        XCTAssertNil(rule.ending, "nobody has listened yet")
+        _ = feed(&rule, quiet: 0.1)
+        XCTAssertEqual(rule.ending, 52_800, "everything said, and a little quiet")
+        _ = feed(&rule, quiet: 2)
+        XCTAssertEqual(rule.ending, 52_800, "only quiet followed")
+        _ = feed(&rule, speech: 0.1)
+        XCTAssertNil(rule.ending, "the take did not end there")
+    }
+
+    func testALookIntoSpeechIsNoEnd() {
+        var rule = LiveTake()
+        XCTAssertEqual(feed(&rule, speech: 4), [.look(samples: 64_000)])
+        XCTAssertNil(rule.ending, "it may end inside a word")
+        // Nothing was said since that look, and the breath is looked at all
+        // the same: the take may end with it.
+        XCTAssertEqual(feed(&rule, quiet: 0.5), [.look(samples: 68_800)])
+        XCTAssertEqual(rule.ending, 68_800)
+    }
+
+    func testAfterAPieceNothingIsLeftUntilTheNextWord() {
+        for looks in [true, false] {
+            var rule = LiveTake()
+            _ = feed(&rule, speech: 16, looks: looks)
+            _ = feed(&rule, quiet: 3, looks: looks)
+            XCTAssertEqual(rule.ending, 0, "the piece holds everything that was said")
+            _ = feed(&rule, speech: 0.1, looks: looks)
+            XCTAssertNil(rule.ending)
+        }
+    }
+
+    func testWithoutALookThereIsNoEnd() {
+        var rule = LiveTake()
+        _ = feed(&rule, quiet: 1)
+        XCTAssertNil(rule.ending, "nothing was said")
+        _ = feed(&rule, speech: 3, looks: false)
+        _ = feed(&rule, quiet: 1, looks: false)
+        XCTAssertNil(rule.ending, "nobody sees the page")
+    }
+
+    // A last word can be so soft that it does not count as speech, and the
+    // engine's detector, which hears it next to the loud ones, misses it too:
+    // 11 of 44 at a peak of 0.012, 39 of 44 at 0.003.
+
+    func testASoundThatStandsOutOfTheRoomMayBeAWord() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        _ = feed(&rule, peak: 0.003, seconds: 1, looks: true)
+        XCTAssertEqual(rule.ending, 52_800, "only the room")
+        XCTAssertEqual(feed(&rule, peak: 0.005, seconds: 0.2, looks: true), [], "a room is not even")
+        XCTAssertEqual(rule.ending, 52_800)
+        _ = feed(&rule, peak: 0.007, seconds: 0.1, looks: true)
+        XCTAssertNil(rule.ending, "a soft word, perhaps")
+        // It is looked at like any other word, so the take may end there.
+        XCTAssertEqual(feed(&rule, peak: 0.003, seconds: 1, looks: true), [.look(samples: 73_600)])
+        XCTAssertEqual(rule.ending, 73_600)
+    }
+
+    /// The breath after a soft word begins when the word is over.
+    func testALongSoftWordIsNotCut() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        _ = feed(&rule, peak: 0.003, seconds: 0.5, looks: true)
+        XCTAssertEqual(feed(&rule, peak: 0.012, seconds: 0.7, looks: true), [])
+        XCTAssertEqual(feed(&rule, peak: 0.003, seconds: 1, looks: true), [.look(samples: 72_000)])
+    }
+
+    /// The voice sinks and sinks, and only the quiet after it shows that the
+    /// look came before the end.
+    func testAVoiceThatTrailsOffIsNoRoom() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        _ = feed(&rule, peak: 0.012, seconds: 0.6, looks: true)
+        XCTAssertEqual(rule.ending, 52_800, "it could be a loud room")
+        _ = feed(&rule, peak: 0.003, seconds: 0.1, looks: true)
+        XCTAssertNil(rule.ending)
+    }
+
+    func testASoftWordAfterAPieceLeavesSomethingToWrite() {
+        for soft in [0.3, 1.0] {
+            var rule = LiveTake()
+            _ = feed(&rule, speech: 16)
+            // Before the piece is cut out of the pause, and after.
+            _ = feed(&rule, peak: 0.003, seconds: soft, looks: true)
+            _ = feed(&rule, peak: 0.01, seconds: 0.1, looks: true)
+            let steps = feed(&rule, peak: 0.003, seconds: 1, looks: true)
+            XCTAssertNil(rule.ending, "the end of the take has something to write")
+            XCTAssertEqual(steps.contains { if case .keep = $0 { true } else { false } }, soft < 0.7)
+        }
+    }
+
+    /// A few samples left over from a buffer say nothing about the room.
+    func testAScrapOfSoundIsNoRoom() {
+        var rule = LiveTake()
+        _ = feed(&rule, speech: 3)
+        for _ in 0..<10 {
+            _ = rule.hear(peak: 0.004, count: Self.frame)
+            _ = rule.hear(peak: 0.000_1, count: 1)
+        }
+        XCTAssertNotNil(rule.ending)
+    }
+
+    /// Softer than speech and louder than this is a sound the engine is asked
+    /// about, in the voice of the take: the keyboard hears everything quieter.
+    func testWhatIsTooSoftToBeAWordFollowsTheVoice() {
+        var app = LiveTake(), keyboard = LiveTake()
+        _ = feed(&app, peak: 0.004, seconds: 1, looks: true)
+        _ = feed(&app, speech: 3)
+        XCTAssertEqual(app.softest, 0.002, accuracy: 0.000_01, "the Mac's floor")
+        _ = feed(&keyboard, peak: 0.0007, seconds: 1, looks: true)
+        _ = feed(&keyboard, peak: 0.009, seconds: 3, looks: true)
+        XCTAssertEqual(keyboard.softest, 0.000_2, accuracy: 0.000_01)
     }
 
     // MARK: - A quiet microphone

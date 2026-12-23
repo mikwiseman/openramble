@@ -29,6 +29,7 @@
 
 use crate::context_gate::AcousticVerifier;
 use crate::dictionary::DictionaryReplacement;
+use crate::letters::{is_capital, is_word_character, lowercase};
 use crate::span::ProtectedSpan;
 use std::collections::{HashMap, HashSet};
 
@@ -137,7 +138,7 @@ pub(crate) fn apply_with_verifier(
                     .collect();
                 let heard_tokens: Vec<String> = words[start..start + size]
                     .iter()
-                    .map(|&(lo, hi)| characters[lo..hi].iter().collect::<String>().to_lowercase())
+                    .map(|&(lo, hi)| lowercase(&characters[lo..hi].iter().collect::<String>()))
                     .collect();
                 if verifier.accepts(&raw, written, &heard_tokens, start) {
                     result.extend(&characters[cursor..words[start].0]);
@@ -248,10 +249,6 @@ fn squeezed(text: impl Iterator<Item = char>) -> String {
     result
 }
 
-fn is_word_character(character: char) -> bool {
-    character.is_alphabetic() || character.is_numeric()
-}
-
 /// The text's words: letters and digits, with hyphens inside.
 pub(crate) fn word_ranges(characters: &[char]) -> Vec<Range> {
     let mut ranges = Vec::new();
@@ -345,7 +342,7 @@ fn lookup<'a>(
     // in is the recognizer saying it heard a name.
     let capitals = window[1..]
         .iter()
-        .any(|&(lower, _)| characters[lower].is_uppercase());
+        .any(|&(lower, _)| is_capital(characters[lower]));
     if !capitals && !has_known_word_nearby(start, size, words, characters, index) {
         return None;
     }
@@ -383,7 +380,7 @@ fn has_known_word_nearby(
                     phrase.push(' ');
                 }
                 let word: String = characters[words[last].0..words[last].1].iter().collect();
-                phrase.push_str(&word.to_lowercase());
+                phrase.push_str(&lowercase(&word));
                 if index.known.contains(&phrase) {
                     return true;
                 }

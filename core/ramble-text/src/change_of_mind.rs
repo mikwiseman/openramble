@@ -24,6 +24,7 @@
 //!   Tuesday is better".
 
 use crate::clean::{CLOSERS, SENTENCE_ENDING, SPEECH_VERBS, TRAILING_PUNCTUATION};
+use crate::letters::{is_capital, lowercase};
 use crate::span;
 use std::ops::Range;
 
@@ -726,8 +727,8 @@ impl Token {
         let trail = opened[body.len()..].to_string();
         let is_plain = opened.len() == text.len() && !trail.chars().any(|c| CLOSERS.contains(&c));
         Token {
-            word: body.to_lowercase(),
-            is_capitalized: body.chars().next().is_some_and(char::is_uppercase),
+            word: lowercase(body),
+            is_capitalized: body.chars().next().is_some_and(is_capital),
             trail,
             is_plain,
             separator,

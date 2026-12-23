@@ -16,6 +16,7 @@
 
 use crate::context_gate::AcousticVerifier;
 use crate::dictionary::DictionaryReplacement;
+use crate::letters::lowercase;
 use crate::name_spelling::{ranges_overlap, word_ranges, Range};
 use crate::own_names::Count;
 use crate::span::ProtectedSpan;
@@ -103,7 +104,7 @@ pub(crate) fn apply_with_verifier(
             let raw: String = characters[whole.0..whole.1].iter().collect();
             let heard: Vec<String> = words[start..start + size]
                 .iter()
-                .map(|&(lo, hi)| characters[lo..hi].iter().collect::<String>().to_lowercase())
+                .map(|&(lo, hi)| lowercase(&characters[lo..hi].iter().collect::<String>()))
                 .collect();
             if verifier.accepts(&raw, written, &heard, start) {
                 result.extend(&characters[cursor..whole.0]);

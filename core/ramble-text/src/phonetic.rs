@@ -10,6 +10,7 @@
 //! Russian phonetics does not distinguish, and leaves everything else alone.
 
 use crate::dictionary::DictionaryReplacement;
+use crate::letters::{is_letter, is_word_character, lowercase_each};
 use crate::span::ProtectedSpan;
 use std::collections::{HashMap, HashSet};
 
@@ -82,7 +83,7 @@ pub mod key {
     }
 
     pub fn of(word: &str) -> String {
-        let lowered: Vec<char> = word.to_lowercase().chars().collect();
+        let lowered: Vec<char> = crate::letters::lowercase(word).chars().collect();
         // Doubled letters collapse.
         let mut squeezed: Vec<char> = Vec::with_capacity(lowered.len());
         for character in lowered {
@@ -303,10 +304,6 @@ fn make_index(replacements: &[DictionaryReplacement]) -> Index {
     index
 }
 
-fn is_word_character(character: char) -> bool {
-    character.is_alphabetic() || character.is_numeric()
-}
-
 /// The text's words. A digit beside the letters makes it a different word:
 /// "api2" is not "api".
 ///
@@ -318,8 +315,7 @@ fn word_ranges(characters: &[char]) -> Vec<Range> {
     let mut index = 0;
 
     while index < characters.len() {
-        if !characters[index].is_alphabetic()
-            || (index > 0 && is_word_character(characters[index - 1]))
+        if !is_letter(characters[index]) || (index > 0 && is_word_character(characters[index - 1]))
         {
             index += 1;
             continue;
@@ -331,13 +327,13 @@ fn word_ranges(characters: &[char]) -> Vec<Range> {
         let mut candidates = Vec::new();
         let mut cursor = index;
         loop {
-            while cursor < characters.len() && characters[cursor].is_alphabetic() {
+            while cursor < characters.len() && is_letter(characters[cursor]) {
                 cursor += 1;
             }
             candidates.push(cursor);
             if cursor + 1 < characters.len()
                 && characters[cursor] == '-'
-                && characters[cursor + 1].is_alphabetic()
+                && is_letter(characters[cursor + 1])
             {
                 cursor += 1;
                 continue;
@@ -455,10 +451,7 @@ fn stems(word: &str) -> Vec<Stem> {
 
 /// A word without spaces or hyphens: they are optional in a term.
 fn compacted(text: &str) -> String {
-    text.chars()
-        .filter(|&c| c != ' ' && c != '-')
-        .flat_map(|c| c.to_lowercase())
-        .collect()
+    lowercase_each(text.chars().filter(|&c| c != ' ' && c != '-'))
 }
 
 /// Latin entries are not analysed phonetically: the rules here are Russian.
