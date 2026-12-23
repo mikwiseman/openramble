@@ -184,8 +184,9 @@ def work(s, m, pack, known, until, then, say, sleep=time.sleep):
         sleep(s.get("wait", 10))
     else:
         raise Stop("the machine did not answer")
-    # a new machine answers before its first set-up is over, and the timer runs only after that
-    if ssh(s, address, known, "cloud-init status --wait > /dev/null; systemctl is-active teach-off.timer", 300).stdout.strip() != b"active":
+    # a new machine answers before its first set-up is over, and the timer runs only after that. Without "linger" the system empties /dev/shm ten
+    # seconds after our last login, in the middle of a run if the Mac is slow with the lessons
+    if ssh(s, address, known, "cloud-init status --wait > /dev/null; sudo loginctl enable-linger ubuntu; systemctl is-active teach-off.timer", 300).stdout.strip() != b"active":
         raise Stop("the machine's own switch-off timer is not running, so nothing was sent")
     try:
         with tar(pack) as t:

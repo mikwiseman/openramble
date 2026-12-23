@@ -85,38 +85,23 @@ class Pretend:
         return [{"spoken": "Это хорошо." if lang == "ru" else "It is fine."} for _ in sounds]
 sys.exit(small.main(d, Pretend))
 '''
-# The training code: three modules with the names and calls of the real ones, and numbers that need no torch.
-RUN_PEOPLE = '''import json
-OUT = None
-class Bench:
-    first = "same"
-    class model: encoder = None
-    def teach(self, kind, pairs, lr, passes, seed=1):
-        from addon import AddOn
-        assert (kind, lr, passes) == ("code", .001, 3) and all(open(r["audio_path"], "rb").read(4) == b"RIFF" for r, _ in pairs)
-        json.dump([[r["duration"], t] for r, t in pairs], open(f"{OUT}/../../taught", "w")); print("the training code says zanzibar")
-        yield passes, AddOn(None, "code", seed)
-    def write(self, clips): return {r["id"]: f"zanzibar {AddOn.on}" for r in clips}
-    def fingerprint(self): return "same"
-import addon; AddOn = addon.AddOn
-'''
-ADDON = '''import struct
+# The training code in place of learn.Class, with numbers that need no torch. The machine's Python starts learn.py with it.
+PUPIL = '''import json, struct
 class N(float):
-    def float(self): return self
-    def __add__(self, o): return N(float.__add__(self, o))
-    __radd__ = __add__
-    def __truediv__(self, o): return N(float.__truediv__(self, o))
     def numpy(self): return self
     def astype(self, kind): return self
-    def tobytes(self): return struct.pack("<e", self) * 1024
-class AddOn:
-    on = None
-    def __init__(self, encoder, kind, seed=1): self.p = {f"{i}|in|{x}": N(seed / 16) for i in range(32) for x in ("scale", "shift")}
-    def state(self): return {"kind": "code", "p": self.p}
-    def load(self, s): self.p = s["p"]; return self
-    def attach(self): AddOn.on = float(self.p["0|in|scale"]); return self
-    def detach_from_model(self): AddOn.on = None
+    def tobytes(self): return struct.pack("<e", self) * 2048
+class Class:
+    def __init__(self, d, scripts): self.d = d; from voice_addon import list_form; self.form = list_form; assert (scripts / "harm.jsonl").exists()
+    def public(self, minutes): return [minutes]
+    def teach(self, lessons, public, seed):
+        assert public == [6] and all(open(r["audio_path"], "rb").read(4) == b"RIFF" for r, _ in lessons); print("the training code says zanzibar")
+        return [N(seed / 16)] * 32
+    def writes(self, clips, many): return {r["id"]: f"zanzibar {sum(x[0] for x in many) / 3}" for r in clips}
 '''
+PYTHON = """#!/bin/bash
+exec {python} -c 'import sys; sys.path[:0] = [sys.argv[1].rsplit("/", 1)[0], sys.argv[3]]; import learn, pupil; learn.Class = pupil.Class; learn.start(*sys.argv[2:])' "$@"
+"""
 VOICE_ADDON = '''def list_form(text, seconds): return (None, "speed") if seconds < 9 else (text, "kept")\n'''
 # Like the real one, it also stops the shell that called it, if the pattern is found in that shell's own command.
 PKILL = '#!/bin/bash\nif ps -o command= -p $PPID | grep -q -- "$2"; then kill -9 $PPID; fi\n'
@@ -305,8 +290,9 @@ class Whole(unittest.TestCase):
         """The training code lies on the pretend shared disk, and 4 minutes of lessons are enough."""
         code = self.d / "code"
         (code / "env/bin").mkdir(parents=True)
-        (code / "env/bin/python").symlink_to(sys.executable)
-        for f, text in (("run_people.py", RUN_PEOPLE), ("addon.py", ADDON), ("voice_addon.py", VOICE_ADDON), ("env.sh", "export HF_HOME=/x\n"), ("harm.jsonl", '{"id": "moz-1"}\n')):
+        (code / "env/bin/python").write_text(PYTHON.format(python=sys.executable))
+        (code / "env/bin/python").chmod(0o755)
+        for f, text in (("pupil.py", PUPIL), ("voice_addon.py", VOICE_ADDON), ("env.sh", "export HF_HOME=/x\n"), ("harm.jsonl", '{"id": "moz-1"}\n')):
             (code / f).write_text(text)
         self.config["server"]["training"] = {"env": str(code / "env"), "scripts": str(code), "settings": str(code / "env.sh")}
         self.config.update(changes)

@@ -99,12 +99,35 @@ numbers in all. The big model does not change.
 **The night.** The teacher's texts come back, the Mac makes and saves the lessons, and only then the training starts (`trainings` in `teach.py`, `train` in
 `machine.py`, `server/train.sh`, `server/learn.py`): three trainings with different seeds, rate 0.001, 3 passes, and the texts their average
 writes for 820 public clips. Lessons and numbers lie in the machine's memory and are deleted with the rest. If a training breaks or no time is
-left for it, the lessons stay and the machine goes off as always. The limits of a run and a month hold for both together. The training code lies on the shared disk:
+left for it, the lessons stay and the machine goes off as always. The limits of a run and a month hold for both together. The training code lies on the shared disk,
+and beside its folder `full-e/` with the program that knows Voice Lock (`small.py`) and the public clips (`draws/lessons`):
 
     "server": {..., "training": {"env": "<python environment>", "scripts": "<folder with voice_addon.py>", "settings": "<its env.sh>"}}
 
 Without this line the night writes lessons only. A candidate is `candidates/<date>-<person>/`: `s1.f16 s2.f16 s3.f16`, `known.jsonl` and
 `candidate.json` (person, teachers, minutes, lessons).
+
+**Public clips hold the model in place** (`learn.py`). Teaching one person alone breaks Voice Lock: the first two add-ons made the model write 34 to 61 words
+a minute of strangers' speech with the lock on, where Voice 5.1 writes 14 to 16. So beside every batch of lessons goes a batch of public clips from the
+training sound (cafe, music, distant rooms, an owner and strangers with the lock on, other languages), as many minutes as there are lessons, and there the
+encoder's output is held to what Voice 5.1 gives: the squared distance as a share of its size, times 3. No text is needed, and silence for a stranger is held like
+a word. The numbers sit where the folded file has them, before the layers of the lock, so what is learned with the lock on is what the app does.
+
+How the 3 was chosen, 23 December 2026, on the machine: one person's lessons, 18.5 minutes taught and 23.2 held back by sitting (3,502 words; the judge is a model
+that taught none of it), and 657 clips of the half that chooses. Three trainings each, their average at strength 1:
+
+| | own takes held back, English | Russian | strangers, words in 171 clips | cafe, en and ru | cafe with the lock, en and ru |
+|---|---|---|---|---|---|
+| Voice 5.1 | 9.5 | 8.5 | 170 | 14.2, 19.8 | 13.8, 26.3 |
+| nothing held | 6.7 | 7.6 | 444 | 14.3, 20.2 | 14.0, 25.6 |
+| times 1 | 7.5 | 8.0 | 207 | 14.2, 19.8 | 14.0, 24.2 |
+| **times 3** | 7.5 | 8.7 | 181 | 14.0, 20.0 | 14.0, 24.2 |
+| times 3, every public clip a different one | 7.7 | 8.3 | 204 | 14.2, 20.0 | 13.6, 24.5 |
+| times 10, every public clip a different one | 7.7 | 9.0 | 181 | 14.5, 19.9 | 13.8, 25.3 |
+
+With one training, times 30 gave 8.2 and 9.6 and 194 words, times 300 gave 9.6 and 8.8 and 170: the model no longer learns. The plan was to choose on clips drawn for the
+other training; single clips that ran away decided everything there, so the choice moved to our own half that chooses. One Russian piece of ten words ran away
+in the training code with four of these six; it is left out of the table, and the app's engine wrote it correctly.
 
 **After the night** the newest candidate of each person is checked with `check.py`, at strength 1, then 0.75, then 0.5, until one passes all
 public rules. This happens only on mains power and when nobody has touched the Mac for ten minutes; otherwise the check stops at once and goes
@@ -161,4 +184,5 @@ the voice check, then `python3 teach.py setup`:
 **A trial** has a home of its own: `TEACH_HOME=<folder>` with its own `config.json` and `people.json`. There the history, the folder and the old
 lists must be named, so a missing line cannot lead to the real recordings, and the word list of the app is not read.
 
-**Tests:** `/usr/bin/python3 -m unittest` in this folder. They use made-up sound, a pretend provider and a pretend machine.
+**Tests:** `/usr/bin/python3 -m unittest` in this folder. They use made-up sound, a pretend provider and a pretend machine. `test_learn.py` checks the holding with a tiny
+model and needs torch; without it those three are skipped.
