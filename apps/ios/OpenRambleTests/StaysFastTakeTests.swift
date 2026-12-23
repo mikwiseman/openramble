@@ -32,14 +32,33 @@ final class StaysFastTakeTests: XCTestCase {
     /// An hour without a pause is one paragraph. It held the main thread for a
     /// second to open and for every second it played.
     func testALongParagraphIsNotDrawnWhole() throws {
+        Drawn.startOver()
         let open = try Opened(\.hour)
         defer { open.close() }
         XCTAssertLessThan(open.firstPicture, 0.5, "seconds to the first picture")
+        // Each piece, and the ones in sight again when a word can be tapped.
+        XCTAssertLessThan(Drawn.counts["line"] ?? 0, 150, "it is cut once, for the page's own width")
         try open.play(from: 600)
         Stage.run(1)
         let start = Stage.cpu()
         Stage.run(2)
         XCTAssertLessThan(Stage.cpu() - start, 0.4, "seconds, in two of playing")
+    }
+
+    /// The words are there however narrow the page is.
+    func testAVeryNarrowPageHasItsWords() throws {
+        let words = Array(repeating: "word", count: 500), stage = Stage()
+        defer { stage.close() }
+        Drawn.startOver()
+        stage.show(ScrollView {
+            Paragraph(
+                line: Reading.Line(id: 0, first: 0, words: words), width: 120, player: AudioPlayer(), hasSound: false
+            )
+            .frame(width: 120)
+        })
+        Stage.run(0.5)
+        XCTAssertGreaterThan(Drawn.counts["line"] ?? 0, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(stage.find(UIScrollView.self)).contentSize.height, 2_000)
     }
 
     func testTheWordsLightWhenTheyAreSpoken() throws {

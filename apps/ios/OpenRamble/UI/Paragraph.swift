@@ -18,14 +18,28 @@ struct Paragraph: View, Equatable {
     let player: AudioPlayer
     /// There is a sound to play a word from.
     let hasSound: Bool
+    /// Under this no page is a page yet: iOS first lays one out as wide as the
+    /// bar under it asks to be, and cutting an hour's text for that is half a
+    /// second for nothing.
+    private static let leastWidth: CGFloat = 200
     /// The width at which the screen broke the lines elsewhere than here.
     @State private var wholeAt: CGFloat?
+    /// A width that small which stayed is the page's own.
+    @State private var narrowAt: CGFloat?
     @Environment(\.font) private var font
     @Environment(\.fontResolutionContext) private var fontContext
     @Environment(\.lineSpacing) private var lineSpacing
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
+        if line.words.count >= Self.leastWords, width < Self.leastWidth, narrowAt != width {
+            Color.clear.onAppear { narrowAt = width }
+        } else {
+            words
+        }
+    }
+
+    @ViewBuilder private var words: some View {
         let pieces = self.pieces
         if pieces.count == 1 {
             SpokenLine(line: line, player: player, hasSound: hasSound)
