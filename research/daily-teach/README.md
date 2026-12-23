@@ -306,10 +306,11 @@ model and needs torch; without it those three are skipped.
     ~/Library/Application Support/OpenRamble/Models/Personal/voice.json                     base, sha256, byteCount
     ~/Library/Application Support/OpenRamble/Models/Personal/<12 characters of its sum>/voice.gguf
 
-It takes only a candidate of this Mac's owner that passed every rule, those with Voice Lock on and those on the person's own takes. On an APFS disk the copy shares its
-unchanged parts with the app's file. The version before stays until the next one comes, because a running Ramble may still have it open.
+It takes only a candidate of this Mac's owner that passed every rule, those with Voice Lock on and those on the person's own takes, compared with the very model file it is
+made from. On an APFS disk the copy shares its unchanged parts with the app's file. A version that another one replaced stays for a week, because a running Ramble may
+still use it.
 
 In Ramble it changes nothing by itself. Settings, About, Speech model gets one more row, "Your voice", with a switch that is off at first. A Mac without such a
 version has no such row. The app reads the whole file once and compares its sum. It goes back to the standard model by itself, and the row says why, when the
-version is damaged, when the engine can't open it, or when it was made from an older standard model than the app ships. To take it out for good, delete the
-folder `Personal`.
+version is damaged, when the engine can't open it, or when it was made from an older standard model than the app ships. A take, a recording or an imported file that is
+under way then still gets its words. To take it out for good, delete the folder `Personal`.

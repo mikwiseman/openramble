@@ -1,0 +1,118 @@
+# Teaching our speech model one person's voice, on that person's Mac
+
+A trial in MLX, Apple's library for its graphics processors. It does on the Mac itself what `../../daily-teach` does on a rented card: for the blocks of the
+encoder it learns a scale and a shift for the 1,024 values that enter them, x * (1 + s) + t. Nothing of it is in the app, nothing is sent anywhere, and
+whether it helps anybody is not known yet. If it does, the same steps go to MLX Swift, which is why the code is short and has no other parts than numpy.
+
+| file | what it does |
+|---|---|
+| `model.py` | reads the app's model file and computes it: mel, encoder, the network of past words, the joint network, the pieces of a text |
+| `loss.py` | the TDT loss of one clip and its gradient |
+| `teach.py` | the recipe of `../../daily-teach/server/learn.py`; writes the numbers `../../daily-teach/fold.py` reads |
+| `measure.py` | what it costs on this computer (`cost`), and whether the loss on lessons nobody taught falls (`learns`) |
+| `test_loss.py`, `test_model.py` | see "How it was checked" |
+
+## Run it
+
+    python3 -m venv ~/mlx-teach && ~/mlx-teach/bin/pip install mlx numpy
+    ~/mlx-teach/bin/python teach.py LESSONS.jsonl WAVDIR MODEL.gguf OUT --blocks 4 --public PUBLIC
+    python3 ../../daily-teach/fold.py MODEL.gguf MINE.gguf 1 OUT/s1.f16 OUT/s2.f16 OUT/s3.f16
+
+The download is 53 MB for macOS 15 on Apple silicon (MLX 0.33.0 for Metal 46.7 MB, its Python part 0.7 MB, numpy 5.5 MB). `MODEL.gguf` is the app's own file
+(894 MB), which is on the Mac already. `LESSONS.jsonl` has `{"id", "audio", "duration", "text"}` a line, `PUBLIC` holds WAV files of other people.
+
+**`--blocks N`** teaches what enters the last N blocks. Everything before them never changes, so it runs once and its output is kept in half floats: 2 KB for
+each 80 ms of sound, 1.5 MB a minute. After that only N blocks run. The weights of the blocks before are read one block at a time and dropped again.
+
+**N = 0** teaches a scale and a shift on what the encoder puts out. That is the last tensor pair of the encoder, `enc.blocks.31.norm_out.weight` and `.bias`:
+the output is `norm * weight + bias`, so weight * (1 + s) and bias * (1 + s) + t is exact, and no layer of Voice Lock comes after it. `fold.py` never touches
+that pair and refuses a file with 2,048 numbers, so `teach.fold_output` writes it. `joint.enc` would be the wrong place: its weights are 8 bits in groups of
+32 inputs that share one scale, so a scale for each input would have to be rounded.
+
+**One clip at a time.** The gradients of a batch of 60 seconds are added up clip by clip. That is the same as the batch, needs no padding and no masks (the
+engine has none), and the memory is that of the longest clip.
+
+**The loss is light.** A plain TDT loss computes 8,198 scores in every cell of frames times pieces of text. For a clip of 25 s that is 39,680 cells and 208
+billion products, as much as 27 of the encoder's blocks. Which cells matter is known after the first time: in all the others fewer than 1 in 10^20 of the ways
+pass. Those are left out from then on. Of that clip 1 cell in 23 is left, of one of 11 s 1 in 12, and the loss is the same to 12 digits, before the teaching
+and after it.
+
+## What differs from the recipe, and what is missing
+
+- **Voice Lock is left out**, its layers and its lessons. `QUIET`, the cost for words where only strangers speak, needs them. What is taught here has never
+  heard a clip with the lock on, and with N > 0 the lock's layers sit between the folded numbers and the block. The check with the lock on is `check.py`'s
+  work.
+- The public batch has 60 seconds; there it is one file of 97.
+- The training code there could not be read here (`run_people`, `voice_addon`). Taken from `../../voice-2026-11/train/train.py` instead: loss divided by the
+  pieces of the batch, `sigma` 0.02, no dropout. If the lessons get noise or a change of level there, they don't here. `voice_addon.list_form`, which refuses
+  texts that cannot be right for their sound, is missing: only texts the model cannot write are left out.
+- The 8-bit weights are unfolded, and the values that meet them are not rounded. The engine rounds both.
+- **The rate is the same for all numbers, and it does not fit all of them** (in the recipe on the server, too). A shift moves by up to 0.001 a step. What
+  enters the first block is typically about 245, the blocks after it 5, the last block 0.4, and the encoder's output is about 0.02. So for N = 0 a step is a
+  twentieth of a value, and the loss rises again in the third pass; for the blocks in the middle a shift hardly moves and the scales do the work. A shift
+  measured in the size of its own value would be the first thing to try. Nothing was tuned here.
+
+## How it was checked
+
+    python3 -m unittest test_loss
+    MODEL=<model file> ORE=<ore-cli built from engine/> CLIPS=<folder of WAV files> python3 -m unittest -v test_model
+
+- **Text:** 7 clips of LibriSpeech dev-clean by 7 people, 3 to 29 seconds: the pieces are the engine's, all 406 of them. The encoder's output is 1.5 to 5.3
+  parts of 100 apart from the engine's, on one clip of 4 seconds 11.8.
+- **Where that comes from:** the engine rounds the values to 8 bits. With the same rounding put in, single blocks are 0.00003 to 0.003 apart from the engine,
+  no more than they are from themselves after a change in the seventh digit of what enters. The mel numbers agree to 0.000003.
+- **Loss:** against all ways written out one by one (up to 6 frames and 3 pieces), against finite differences, and against the PyTorch loss our models are
+  trained with (`tdt_loss.py`, itself checked against NeMo), values and gradients. The PyTorch part is skipped without torch.
+- **Gradient through real blocks:** against finite differences, within 2 parts of 100. With checkpoints it is the same gradient.
+- **Leaving cells out:** on 12 lessons after a full training with N = 0 the loss is the same to 12 digits with those cells and without them.
+- **Half floats**, which a Mac's graphics processor will use: on a clip of 8 s with 4 blocks the loss's gradient is 0.7 to 1.6 parts of 100 apart from
+  float32, that of the public clips 2.3. Checked on a common processor, not yet on a graphics processor.
+- **Into the file:** made-up numbers for 3 blocks through `fold.py`, and for N = 0 through `fold_output`. The engine writes the same text as this code with
+  both.
+
+**Does it learn?** One reader of LibriSpeech dev-clean, 36 clips of one chapter (5.2 minutes) as lessons, 9 clips of another chapter (1.0 minute, 184 words)
+held back, 5.4 minutes of 16 other people to hold the encoder. The lessons' text has the reference's words and, where both agree, our model's capitals and
+marks.
+
+| loss a piece of text | lessons | held back | public clips moved |
+|---|---|---|---|
+| before | 0.1232 | 0.1381 | 0 |
+| N = 0, each training | 0.1160, 0.1164, 0.1163 | 0.1354, 0.1355, 0.1339 | 0.0010, 0.0010, 0.0011 |
+| N = 0, their average | 0.1162 | 0.1349 | 0.0008 |
+| N = 4, each training | 0.1134, 0.1134, 0.1133 | 0.1361, 0.1359, 0.1361 | 0.0006, 0.0006, 0.0007 |
+| N = 4, their average | 0.1134 | 0.1360 | 0.0006 |
+
+So the gradient points the right way. It says nothing about use: the model already had 2 of those 184 words wrong, and still has 2 after every training.
+
+## What it costs
+
+Measured on a Linux machine with 4 virtual cores (Xeon, 2.1 GHz), 3 threads, float32, clips of 2 to 20 seconds. The mlx-cpu wheel brings a slow reference BLAS
+(0.7 billion products a second); OpenBLAS was put in its place (about 45 billion). A whole teaching with as many public minutes as lessons is twice "once",
+then the first time, then nine times (3 passes, 3 trainings) the two "each time" columns; the difference of the first time counts once.
+
+| N | once, a minute of sound | lessons, the first time | lessons, each time | public clips, each time | whole teaching, a minute of lessons | MLX's memory | the program |
+|---|---|---|---|---|---|---|---|
+| 0 | 16.5 s | 7.5 s | 1.4 s | 0.0 s | 52 s | 0.31 GB | 1.02 GB |
+| 4 | 17.4 s | 13.7 s | 6.3 s | 3.0 s | 126 s | 0.70 GB | 1.43 GB |
+| 8 | 16.5 s | 18.2 s | 10.3 s | 5.8 s | 186 s | 1.12 GB | 1.83 GB |
+| 32 | 10.6 s | 48.8 s | 37.9 s | 23.5 s | 585 s | 4.10 GB | 4.80 GB |
+
+In half floats, as on a Mac, the longest lesson (19 s) takes 0.47 GB of MLX's memory with N = 4 and 0.67 GB with N = 8, measured here as well. With N = 32 it
+should be 2.2 GB, and 1.9 GB with checkpoints: that is reckoned from the two, not measured.
+
+**On a Mac: an estimate, nothing of this has run on one.** A minute of sound through one block is 18.8 billion products, and as many on the way back. A lesson
+goes forward twice and back once each time, a public clip once and once. That makes 1.5, 4.9, 8.3 and 29 trillion for a minute of lessons with N = 0, 4, 8 and
+32. How fast a Mac does them:
+
+- Our own engine on an M4 Pro takes 121 ms for 30 seconds with 24 such blocks (`../../own-engine-2026-11/LEDGER.md`), 1.9 trillion a second.
+- An M1 with 8 graphics cores does 0.26 of an M4 Pro with 20 in the same kind of work (the prompts of a 7B model in llama.cpp, 117 and 450 tokens a second,
+  github.com/ggml-org/llama.cpp/discussions/4167), so 0.5 trillion.
+- MLX on short clips will hardly reach that. The range below goes from all of it down to a third of it. An M4 Pro with 16 graphics cores needs a fifth more.
+
+| half an hour of lessons | N = 0 | N = 4 | N = 8 | N = 32 |
+|---|---|---|---|---|
+| M4 Pro, 24 GB | 0.5 to 1.5 min | 1.5 to 4 min | 2.5 to 7 min | 8 to 23 min |
+| M1, 8 GB | 1.5 to 5 min | 5 to 15 min | 9 to 25 min | 40 to 120 min, with checkpoints |
+
+Up to N = 8 the memory is no obstacle for an M1 with 8 GB. N = 32 fits by the numbers, but beside macOS and open programs it will be tight. The program then
+puts checkpoints between the blocks by itself.

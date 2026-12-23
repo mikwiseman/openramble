@@ -63,6 +63,8 @@ final class RecordingImporter {
         var recognizer: any DictationRecognizing
         /// The folder of the model that reads this language, once it is ready.
         var modelDirectory: @MainActor (RecordingImportLanguage) -> URL?
+        /// The model that reads instead when the engine can't open this one.
+        var standIn: @MainActor (URL) -> URL? = { _ in nil }
         /// The same dictionary and typography as a recording gets.
         var makePipeline: @MainActor () -> any TextProcessing
         var arbiter: EngineArbiter
@@ -243,8 +245,7 @@ final class RecordingImporter {
             if loadedDirectory != modelDirectory {
                 await edges.recognizer.unload()
                 loadedDirectory = nil
-                try await edges.recognizer.prepare(modelDirectory: modelDirectory)
-                loadedDirectory = modelDirectory
+                loadedDirectory = try await load(modelDirectory)
             }
             pieces = try await Self.plan(audio: audio)
         } catch {
@@ -315,6 +316,18 @@ final class RecordingImporter {
         }
         onTranscript(job.id, closed)
         finish(job, as: .complete)
+    }
+
+    /// Load this model, or the one that stands in for it.
+    private func load(_ directory: URL) async throws -> URL {
+        do {
+            try await edges.recognizer.prepare(modelDirectory: directory)
+            return directory
+        } catch let error as ASREngineError {
+            guard case .modelsUnavailable = error, let other = edges.standIn(directory) else { throw error }
+            try await edges.recognizer.prepare(modelDirectory: other)
+            return other
+        }
     }
 
     private func finish(_ job: Job, as state: MeetingTranscriptionState) {

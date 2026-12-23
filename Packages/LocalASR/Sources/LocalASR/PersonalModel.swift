@@ -45,6 +45,8 @@ public actor PersonalModelFolder {
     private let root: URL
     private let standard: ModelManifest
     private let verifier = ModelVerifier()
+    /// The file whose sum was wrong. It is not read again until it changes.
+    private var unlike: ModelReadyMarker.InstalledFile?
 
     /// - Parameters:
     ///   - models: the folder that holds every model.
@@ -52,6 +54,11 @@ public actor PersonalModelFolder {
     public init(models: URL, standard: ModelManifest) {
         root = models.appending(path: "Personal", directoryHint: .isDirectory)
         self.standard = standard
+    }
+
+    /// Whether this folder is one of the versions here.
+    public nonisolated func holds(_ directory: URL) -> Bool {
+        directory.standardizedFileURL.deletingLastPathComponent().path == root.standardizedFileURL.path
     }
 
     public func look() -> PersonalModel {
@@ -84,10 +91,19 @@ public actor PersonalModelFolder {
            let before = try? JSONDecoder().decode(ModelReadyMarker.InstalledFile.self, from: data), before == seen {
             return true
         }
+        guard seen != unlike else { return false }
         let expected = ModelManifest.File(path: Self.fileName, byteCount: note.byteCount, sha256: note.sha256)
-        guard (try? verifier.verify(file: expected, at: file)) != nil else { return false }
+        guard (try? verifier.verify(file: expected, at: file)) != nil else {
+            unlike = seen
+            return false
+        }
         // Without the marker the next look reads the file again. Nothing else is lost.
         try? JSONEncoder().encode(seen).write(to: marker, options: .atomic)
+        // It can be made again from what the person has, like any model here.
+        var folder = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
         return true
     }
 }

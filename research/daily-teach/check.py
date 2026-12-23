@@ -12,7 +12,8 @@ There are two halves. The first one chooses: versions and strengths are read the
 the second half, which has the last word (--public stops after it). The cafe clips are divided between them by sentence. With Voice Lock on each
 half is a set of its own with its own people, made by lock_cafe.py: sets/lock-large chooses, sets/lock-fresh has the last word. The verdict is
 "good enough", or "good enough with Voice Lock off" when the only rules it fails are those with the lock on: then the app would have to open the
-original model file while the lock is on. verdict.json keeps it, with the commit of the engine that read everything (the file ENGINE.commit).
+original model file while the lock is on. verdict.json keeps it, with the commit of the engine that read everything (the file ENGINE.commit) and
+the SHA-256 of the model file the candidate was compared with: `teach use` takes it for no other one.
 
 The public rules come first. Only a candidate that passes them all is read on the person's own test-only takes, and each candidate only once:
 own-scored.jsonl keeps every time. The limits stand here, in RULES, and were set before any candidate was read.
@@ -288,6 +289,7 @@ def check(name, strength, stop):
     bad = list(dict.fromkeys(table.failed()))
     # from the second half on a reading is final: nothing may be chosen there
     teach.save(f"candidates/{name}/verdict.json", {"strength": strength, "failed": [] if ok() else bad, "lock off only": bad if ok() else [], "read": part, "engine": built,
+                                                   "model": teach.whole(Path(k["model"]).expanduser()),
                                                    "done": n > 0 or (not ok() and strength <= min(rules.STRENGTHS))})
     word = "Not good enough" if not ok() else "Good enough with Voice Lock off" if bad else "Good enough"
     print(f"{word}, read as far as {part}" + (": " + ", ".join(bad) if bad else ""))
