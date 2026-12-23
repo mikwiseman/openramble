@@ -13,7 +13,7 @@ use crate::take::Block;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{Emitter, Manager};
+use tauri::{Emitter, EventTarget, Manager};
 
 /// The window's label, and the name its capability file grants events to.
 pub const LABEL: &str = "take";
@@ -176,7 +176,21 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
 /// Whether a thread is already sending the page the microphone's level.
 static FOLLOWING: AtomicBool = AtomicBool::new(false);
 
-/// Send the page how loud the microphone is, fifteen times a second, for as
+/// Whose level it is: the take block's, and the main window's while a person
+/// can see it. A hidden page would draw it for nobody.
+fn follows(target: &EventTarget, main_is_open: bool) -> bool {
+    match target {
+        EventTarget::AnyLabel { label }
+        | EventTarget::Window { label }
+        | EventTarget::Webview { label }
+        | EventTarget::WebviewWindow { label } => {
+            label == LABEL || (main_is_open && label == "main")
+        }
+        _ => false,
+    }
+}
+
+/// Send the pages how loud the microphone is, fifteen times a second, for as
 /// long as it is open. The sign moves with the voice, so it cannot claim to
 /// hear what it does not.
 fn follow_the_voice(app: &tauri::AppHandle) {
@@ -191,7 +205,10 @@ fn follow_the_voice(app: &tauri::AppHandle) {
         };
         loop {
             while let Some(level) = dictation.level() {
-                let _ = app.emit_to(LABEL, LEVEL, level);
+                // Once for both: a page that listens without saying which
+                // window it is hears every one that is sent.
+                let main_is_open = crate::main_is_open();
+                let _ = app.emit_filter(LEVEL, level, |to| follows(to, main_is_open));
                 std::thread::sleep(Duration::from_millis(66));
             }
             FOLLOWING.store(false, Ordering::SeqCst);
@@ -260,6 +277,23 @@ fn physical(length: f64, scale: f64) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A page is in a window of its name, whatever kind of target it says it is.
+    #[test]
+    fn a_hidden_main_window_is_not_told_how_loud_it_is() {
+        let webview = |label: &str| EventTarget::WebviewWindow {
+            label: label.into(),
+        };
+        for main_is_open in [false, true] {
+            assert!(follows(&webview(LABEL), main_is_open));
+            assert_eq!(follows(&webview("main"), main_is_open), main_is_open);
+            assert_eq!(
+                follows(&EventTarget::labeled("main"), main_is_open),
+                main_is_open
+            );
+            assert!(!follows(&EventTarget::App, main_is_open));
+        }
+    }
 
     /// A 1920 by 1080 screen with a 48 pixel taskbar along the bottom.
     const WINDOWS: WorkArea = WorkArea {

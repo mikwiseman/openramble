@@ -318,6 +318,39 @@ disclaimer as above, where the names that may not be used are those of Internet
 Society, IETF or IETF Trust, and of its contributors. It is subject to the
 royalty-free patent licences listed at <https://opus-codec.org/license/>.
 
+Windows and Linux open the microphone with
+[cpal](https://github.com/RustAudio/cpal) 0.18.2 (Apache 2.0). On Linux it asks
+the sound server, PulseAudio or PipeWire, for the microphone the person chose,
+and brings these crates for it:
+
+| Component | Version | License | Purpose |
+|---|---|---|---|
+| [pulseaudio](https://github.com/colinmarc/pulseaudio-rs) | 0.3.2 | MIT | Talking to the sound server |
+| [futures](https://github.com/rust-lang/futures-rs) | 0.3.34 | MIT or Apache 2.0 | Waiting for its answers |
+| [enum-primitive-derive](https://gitlab.com/cardoe/enum-primitive-derive) | 0.3.0 | MIT | Reading the numbers in its messages; runs while Ramble is built |
+
+pulseaudio: Copyright 2023 Colin Marc <hi@colinmarc.com>.
+enum-primitive-derive: Copyright (c) 2017 Doug Goldstein <cardoe@cardoe.com>.
+Each of them comes under these terms:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 All platforms (Apple silicon Macs on Metal, Intel Macs, iPhone, Windows, Linux
 and the Linux server) recognize speech with OpenRamble's own engine in
 `engine/`. It follows transcribe.cpp and ggml closely in the places

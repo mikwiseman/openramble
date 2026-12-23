@@ -9,21 +9,38 @@ name: Window on screen
 # draft's tag. A `world.zip` beside the DMG, the folder that
 # `SHOW_WINDOW_LAY_ONLY=1 scripts/show-window.sh <folder>` lays, fills the window
 # with a made-up library; without it the app is as on the first day.
+#
+# Without a tag it is the turn of Windows: the app of this revision is built and
+# opened on a made-up library, a recorded sentence is spoken into a microphone
+# that is only a cable, and the screen is photographed on the way.
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release to open, a draft too
-        required: true
+        description: The release to open on Macs, a draft too (none, this revision on Windows)
+        type: string
+        default: ''
+  # The walk through Windows is tried where it is changed.
+  pull_request:
+    paths:
+      - scripts/desktop-window/**
+      - .github/workflows/window-on-screen.yml
+
+concurrency:
+  group: window-on-screen-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: true
 
 permissions:
-  # A draft release is seen only by a token that may write.
-  contents: write
+  contents: read
 
 jobs:
   look:
     name: Look (${{ matrix.os }})
+    if: inputs.tag != ''
+    permissions:
+      # A draft release is seen only by a token that may write.
+      contents: write
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -127,3 +144,52 @@ jobs:
         with:
           name: look-${{ matrix.os }}
           path: ${{ runner.temp }}/look
+
+  windows:
+    name: Look (Windows)
+    if: inputs.tag == ''
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      MODEL_URL: https://github.com/mikwiseman/openramble/releases/download/models-2e016d73/openramble-voice-v5-Q8_0.gguf
+      MODEL_SHA256: 2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # Built once for each state of its sources: one looks more than once.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: built
+        with:
+          path: target/release/openramble-desktop.exe
+          key: look-windows-${{ hashFiles('Cargo.lock', 'apps/desktop/**', 'core/**', 'engine/**', 'design/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: target/release/openramble-desktop.exe
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: The speech model
+        run: |
+          curl -L --fail --silent --show-error --retry 3 -o model.gguf "$MODEL_URL"
+          echo "$MODEL_SHA256  model.gguf" | sha256sum -c -
+      # Such a machine has neither speakers nor a microphone. This gives it both, and what one says the other hears.
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1.0.6
+      - name: Open it and look
+        run: |
+          powershell -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force" || true
+          npm install --silent --no-save --prefix scripts/desktop-window playwright-core@1.56.1
+          python -m pip install --quiet numpy
+          # Everything here runs as administrator, and then WebView2 takes its options from this place only.
+          powershell -Command "New-Item -Force 'HKLM:/Software/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments' | New-ItemProperty -Name '*' -Value '--remote-debugging-port=9222'"
+          node scripts/desktop-window/windows.mjs target/release/openramble-desktop.exe model.gguf web/ramble/tests/inaugural.wav look
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: look-windows
+          path: look
