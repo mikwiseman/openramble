@@ -208,7 +208,7 @@ struct WindowList: View {
             }
         }
         .modifier(KeepsTheList(state: state, window: window, list: list))
-        .modifier(WatchesClicks(clicked: clicked))
+        .modifier(WatchesClicks(row: { list.hovered }, clicked: clicked))
         .accessibilityLabel(L10n.mac("Everything you have said"))
     }
 
@@ -230,8 +230,8 @@ struct WindowList: View {
     }
 
     /// Two clicks name a recording, as they do in the Finder.
-    private func clicked(_ count: Int) {
-        guard list.naming == nil, let row = list.hovered else { return }
+    private func clicked(_ count: Int, on row: UUID) {
+        guard list.naming == nil else { return }
         switch ListIndex.click(count, on: row, from: window.page, isOverThePage: shape.isNarrow) {
         case .name:
             guard let recording = state.recordings.first(where: { $0.id == row }) else { return }
@@ -277,7 +277,9 @@ struct WindowList: View {
 /// Hears a plain click as it passes, and leaves it to the list. A gesture on a
 /// row would take it away: before macOS 27 the row then never opens.
 private struct WatchesClicks: ViewModifier {
-    let clicked: (Int) -> Void
+    /// What the pointer is on.
+    let row: () -> UUID?
+    let clicked: (Int, UUID) -> Void
     @State private var monitor: Any?
 
     func body(content: Content) -> some View {
@@ -287,10 +289,8 @@ private struct WatchesClicks: ViewModifier {
                 monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
                     // A popover over the list is another window.
                     let isPlain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
-                    if isPlain, event.window?.isMainWindow == true {
-                        let count = event.clickCount
-                        // The list gets the click first.
-                        Task { @MainActor in clicked(count) }
+                    if isPlain, event.window?.isMainWindow == true, let row = row() {
+                        hear(event.clickCount, on: row)
                     }
                     return event
                 }
@@ -299,6 +299,18 @@ private struct WatchesClicks: ViewModifier {
                 if let monitor { NSEvent.removeMonitor(monitor) }
                 monitor = nil
             }
+    }
+
+    /// The list gets the click first. On macOS 27 that can be as late as the
+    /// button comes up, and then the list takes the keyboard: a name that is
+    /// being written already would lose it.
+    private func hear(_ count: Int, on row: UUID) {
+        Task { @MainActor in
+            while NSEvent.pressedMouseButtons & 1 != 0 { try? await Task.sleep(for: .milliseconds(10)) }
+            try? await Task.sleep(for: .milliseconds(50))
+            // Whoever pulled away with the button down meant no click.
+            if self.row() == row { clicked(count, row) }
+        }
     }
 }
 
