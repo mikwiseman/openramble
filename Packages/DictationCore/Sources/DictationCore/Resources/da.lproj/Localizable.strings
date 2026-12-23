@@ -741,3 +741,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Intet blev genkendt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Intet blev genkendt. Lydoptagelsen ligger i Ramble.";
 "General" = "Generelt";
+" Its sound is in your list, where you can transcribe it again." = " Lyden ligger på listen, hvor du kan transskribere den igen.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Din lyd er gemt. Næste gang Ramble åbnes, finder du den på listen.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Dikteringen mislykkedes. Din lyd er gemt. Næste gang Ramble åbnes, finder du den på listen.";
