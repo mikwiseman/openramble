@@ -160,7 +160,7 @@ public actor MeetingCapture {
         onLevels: @escaping @Sendable (Levels) -> Void = { _ in },
         onSegment: @escaping @Sendable (MeetingSegmentRef) -> Void = { _ in },
         onFailure: @escaping @Sendable (Failure) -> Void = { _ in },
-        freeBytes: @escaping @Sendable (URL) -> Int64? = MeetingCapture.freeBytes(at:),
+        freeBytes: @escaping @Sendable (URL) -> Int64? = FreeSpace.bytes(at:),
         probe: @escaping @Sendable () -> Void = SystemAudioProbe.play,
         audioSink: (any MeetingAudioBlockSink)? = nil,
         routeRestartDelay: Duration = .milliseconds(150),
@@ -571,13 +571,6 @@ public actor MeetingCapture {
             endReason = .writeFailed
             onFailure(.writeFailed(message))
         }
-    }
-
-    /// Free space where the recording lives, counting what the system could
-    /// purge for something important — which a recording is.
-    public static func freeBytes(at url: URL) -> Int64? {
-        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
     }
 }
 

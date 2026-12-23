@@ -557,14 +557,12 @@ public actor ModelStore {
     /// therefore, the peak reserve is needed a little more than the model itself.
     private func preflightDiskSpace() throws {
         let required = Int64(Double(manifest.totalByteCount) * 1.2)
-        let values = try? layout.root.deletingLastPathComponent()
-            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        guard let available = values?.volumeAvailableCapacityForImportantUsage else { return }
+        guard let available = FreeSpace.bytes(at: layout.root.deletingLastPathComponent()) else { return }
 
         guard available > required else {
             throw ModelStoreError.notEnoughDiskSpace(
                 requiredBytes: required,
-                availableBytes: Int64(available)
+                availableBytes: available
             )
         }
     }
