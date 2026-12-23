@@ -14,7 +14,7 @@ import os
 @Observable
 final class TakeStore {
     var takes: [Take] { list.takes }
-    private var list = TakeList()
+    private var list = SavedTakes()
     /// Told after every change to `takes`, whoever made it.
     @ObservationIgnored var onChange: (() -> Void)?
     /// The last failure to save, shown to the person rather than swallowed.
@@ -184,7 +184,7 @@ final class TakeStore {
             for name in names(in: folder) { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
         }
         removeAside()
-        list = TakeList()
+        list = SavedTakes()
         save()
     }
 
@@ -265,7 +265,7 @@ final class TakeStore {
         isUnread = FileManager.default.fileExists(atPath: indexURL.path)
         guard isUnread, let data = FileManager.default.contents(atPath: indexURL.path) else { return }
         isUnread = false
-        if let read = TakeList.read(data) { return list.join(read.takes, json: read.json) }
+        if let read = SavedTakes.read(data) { return list.join(read.takes, json: read.json) }
         do {
             list.join(try JSONDecoder.takes.decode([Take].self, from: data))
         } catch {
@@ -308,7 +308,7 @@ final class TakeStore {
         }
     }
 
-    private func persist(_ updated: TakeList) throws {
+    private func persist(_ updated: SavedTakes) throws {
         // A list that could not be read is not an empty one: never write over it.
         guard !isUnread else { throw CocoaError(.fileReadNoPermission) }
         let data = try updated.file()
@@ -333,7 +333,7 @@ final class TakeStore {
 /// letter, with whatever a newer version wrote there. The takes, their JSON
 /// and their places change together, and nothing outside can change one alone.
 @MainActor
-private struct TakeList {
+private struct SavedTakes {
     private(set) var takes: [Take] = []
     /// `nil` for a take that cannot be encoded.
     private var json: [Data?] = []

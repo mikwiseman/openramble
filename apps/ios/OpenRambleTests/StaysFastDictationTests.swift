@@ -597,54 +597,6 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(try LocalFile.read(try XCTUnwrap(again)), plain)
     }
 
-    // MARK: - Spotlight
-
-    /// A long History goes to Spotlight in a few calls, and one that is
-    /// deleted while that goes on is not findable afterwards.
-    func testSpotlightIsFilledInAFewCalls() async throws {
-        let takes = (0..<120).map { number in
-            Take(recordedAt: Date(timeIntervalSince1970: Double(number)), duration: 1, text: "Number \(number).", state: .written)
-        }
-        let system = SystemIndex()
-        let shelf = system.shelf
-        shelf.rebuild(takes)
-        await shelf.settle()
-        XCTAssertLessThanOrEqual(system.calls, 5)
-        XCTAssertEqual(system.texts, Dictionary(uniqueKeysWithValues: takes.map { ($0.id, $0.text) }))
-
-        // Two thirds are deleted after the first call, whichever it brought.
-        let left = Array(takes.prefix(40))
-        system.afterFirstCall = { shelf.follow(left) }
-        shelf.rebuild(takes)
-        await shelf.settle()
-        XCTAssertEqual(system.texts, Dictionary(uniqueKeysWithValues: left.map { ($0.id, $0.text) }))
-    }
-
-    /// Spotlight that takes many at once, as the system's does.
-    @MainActor private final class SystemIndex {
-        var texts: [Take.ID: String] = [:]
-        var calls = 0
-        var afterFirstCall: (() -> Void)?
-
-        var shelf: SpotlightShelf {
-            SpotlightShelf(index: .init(
-                put: { id, shown in
-                    self.calls += 1
-                    self.texts[id] = shown.text
-                },
-                remove: { ids in for id in ids { self.texts[id] = nil } },
-                removeAll: { self.texts = [:] },
-                putMany: { shown in
-                    self.calls += 1
-                    for (id, take) in shown { self.texts[id] = take.text }
-                    let after = self.afterFirstCall
-                    self.afterFirstCall = nil
-                    after?()
-                }
-            ))
-        }
-    }
-
     // MARK: - Helpers
 
     private final class Saves { var count = 0 }

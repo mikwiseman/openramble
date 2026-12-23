@@ -179,7 +179,8 @@ struct SettingsView: View {
                     switchRow("Show dictations in Spotlight", tool: "il-search", isOn: $dictation.spotlightIndexingEnabled)
 
                     Button {
-                        if let file = dictation.dictationsAsMarkdown() {
+                        Task {
+                            guard let file = await dictation.exportAllDictations() else { return }
                             ShareSheetPresenter.present(items: [file])
                         }
                     } label: {

@@ -5,45 +5,12 @@ import UIKit
 
 /// Active Voice Lock teaching view, shared between Settings ("Teach" / "Teach again"),
 /// Stage chip, and Screen 2 of First Run (`HANDOFF.md` §7.4).
-///
-/// The loudness changes with every sound, a dozen times a second. It is taken
-/// off here, so the lesson is drawn again only when something happens in it.
 struct VoiceLockTeachingView: View {
-    @Environment(Dictation.self) private var dictation
-    let fresh: Bool
-    var embeddedInOnboarding: Bool = false
-    let onSkip: () -> Void
-    let onCompleted: () -> Void
-
-    var body: some View {
-        VoiceLockLesson(
-            state: dictation.voiceLockTeachingState.withoutLoudness, fresh: fresh,
-            embeddedInOnboarding: embeddedInOnboarding, onSkip: onSkip, onCompleted: onCompleted
-        )
-    }
-}
-
-private extension Dictation.VoiceLockTeachingState {
-    var loudness: Float {
-        if case let .listening(_, _, level, _, _) = self { return level }
-        return 0
-    }
-
-    var withoutLoudness: Self {
-        guard case let .listening(enrolled, required, _, prompt, feedback) = self else { return self }
-        return .listening(
-            enrolledSeconds: enrolled, requiredSeconds: required, level: 0, promptIndex: prompt, feedback: feedback
-        )
-    }
-}
-
-private struct VoiceLockLesson: View {
     @Environment(Dictation.self) private var dictation
     @Environment(ModelSetup.self) private var setup
     @Environment(DiarizationSetup.self) private var diarization
-    let state: Dictation.VoiceLockTeachingState
     let fresh: Bool
-    let embeddedInOnboarding: Bool
+    var embeddedInOnboarding: Bool = false
     let onSkip: () -> Void
     let onCompleted: () -> Void
 
@@ -53,6 +20,8 @@ private struct VoiceLockLesson: View {
         "This is my voice on an ordinary day, at an ordinary pace.",
         "When someone else speaks, leave their words where they are.",
     ]
+
+    private var state: Dictation.VoiceLockTeachingState { dictation.voiceLockTeachingState }
 
     private var enrolledSeconds: Double {
         if case let .listening(enrolled, _, _, _, _) = state {
@@ -160,8 +129,7 @@ private struct VoiceLockLesson: View {
         .task(id: isCompleted) {
             guard isCompleted else { return }
             try? await Task.sleep(for: .milliseconds(900))
-            // `state` is from before the wait.
-            guard !Task.isCancelled, dictation.voiceLockTeachingState == .completed else { return }
+            guard !Task.isCancelled, isCompleted else { return }
             onCompleted()
         }
     }
@@ -273,12 +241,13 @@ private struct VoiceLockLesson: View {
     }
 }
 
-/// Seven bars as high as the voice is loud.
+/// Seven bars as high as the voice is loud. Only they are drawn with every
+/// sound, a dozen times a second.
 private struct LevelBars: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var level: Float { dictation.voiceLockTeachingState.loudness }
+    private var level: Float { dictation.teachingLoudness }
 
     var body: some View {
         let _ = Drawn.note("level bars")
