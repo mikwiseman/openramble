@@ -243,25 +243,7 @@ struct TakeView: View {
 
     @ToolbarContentBuilder private func toolbar(_ take: Take, audio: URL?, continuing: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            let facts = continuing ? [String(localized: "Continuing")] : details(take)
-            VStack(spacing: 0) {
-                Text(take.moment())
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                // Where the line is too long for the bar, as in Greek or
-                // German, the last facts give way whole rather than end in
-                // "…": the writing time first. VoiceOver still reads them all.
-                ViewThatFits(in: .horizontal) {
-                    ForEach((1...max(facts.count, 1)).reversed(), id: \.self) { count in
-                        Text(Array(facts.prefix(count)).dotted)
-                    }
-                }
-                .typeset(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .accessibilityLabel(facts.dotted)
-            }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
+            TakeFacts(take: take, continuing: continuing).equatable()
         }
         if take.state == .written, !continuing, take.pendingContinuation == nil {
             ToolbarItem(placement: .topBarTrailing) {
@@ -386,7 +368,7 @@ struct TakeView: View {
         continuing: Bool,
         writingContinuation: Bool
     ) -> some View {
-        let role = WordsSize.for(text).role
+        let role = Reading.size(of: text).role
         if continuing {
             ListeningPage()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -435,7 +417,7 @@ struct TakeView: View {
                                         .buttonStyle(.plain)
                                         Spacer(minLength: 0)
                                     }
-                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
+                                    ShapedText(text: shaped, role: Reading.size(of: shaped).role)
                                     foot(of: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
@@ -466,7 +448,7 @@ struct TakeView: View {
                         WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
                         if let draft = dictation.drafts[take.id], !draft.isEmpty {
                             Text(draft)
-                                .typeset(WordsSize.for(draft).role)
+                                .typeset(Reading.size(of: draft).role)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
@@ -724,10 +706,9 @@ struct TakeView: View {
     }
 
     private func openWordFix(_ wordIndex: Int, for take: Take) {
-        let tokens = WordFix.tokens(in: text)
-        guard tokens.indices.contains(wordIndex) else { return }
-        let split = WordFix.stripPunctuation(tokens[wordIndex].text)
-        let spoken = split.core.isEmpty ? tokens[wordIndex].text : split.core
+        guard let word = Reading.word(wordIndex, in: lines) else { return }
+        let split = WordFix.stripPunctuation(word)
+        let spoken = split.core.isEmpty ? word : split.core
         let duration = take.duration > 0 ? take.duration : nil
         let slice: Range<TimeInterval>
         if let timeline = player.timeline {
@@ -747,7 +728,7 @@ struct TakeView: View {
         fixingWord = WordFixSheetItem(
             wordIndex: wordIndex,
             spoken: spoken,
-            occurrenceCount: WordFix.occurrenceCount(of: spoken, in: text),
+            occurrenceCount: Reading.count(of: spoken, in: lines),
             isOrdinary: OrdinaryWords.contains(spoken, in: text),
             slice: slice
         )
@@ -820,6 +801,38 @@ struct TakeView: View {
         guard id.hasPrefix("Speaker "), let number = Int(id.dropFirst("Speaker ".count)) else { return id }
         return String(localized: "Speaker \(number)")
     }
+}
+
+/// The time of a take and the facts under it. They count its words, so they
+/// are worked out when the take changes and not with the page: a letter typed
+/// in an hour's text does not count nine thousand words.
+private struct TakeFacts: View, Equatable {
+    let take: Take
+    let continuing: Bool
+
+    var body: some View {
+        let _ = Drawn.note("facts")
+        let facts = continuing ? [String(localized: "Continuing")] : details(take)
+        VStack(spacing: 0) {
+            Text(take.moment())
+                .typeset(Bauspiel.Typography.labelCompact)
+                .foregroundStyle(Bauspiel.Palette.ink)
+            // Where the line is too long for the bar, as in Greek or
+            // German, the last facts give way whole rather than end in
+            // "…": the writing time first. VoiceOver still reads them all.
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...max(facts.count, 1)).reversed(), id: \.self) { count in
+                    Text(Array(facts.prefix(count)).dotted)
+                }
+            }
+            .typeset(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .accessibilityLabel(facts.dotted)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
     /// The facts under a take's time, the most telling first.
     private func details(_ take: Take) -> [String] {
         var parts: [String] = []
@@ -914,7 +927,7 @@ private struct ContinuationWritingReader: View {
     let draft: String?
 
     var body: some View {
-        let role = WordsSize.for(TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
+        let role = Reading.size(of: TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
         let hasExisting = !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
         ScrollView {
@@ -976,7 +989,7 @@ private struct Reader<Footer: View>: View {
                         .padding(.top, 16)
                 }
                 .typeset(role)
-                .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
+                .inItsOwnDirection(Reading.opening(of: lines))
                 .padding(.horizontal, TakeView.margin)
                 .padding(.top, 16)
                 .padding(.bottom, 32)

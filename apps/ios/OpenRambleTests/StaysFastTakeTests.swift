@@ -95,6 +95,87 @@ final class StaysFastTakeTests: XCTestCase {
         }
     }
 
+    // MARK: Work on the whole text
+
+    func testAPressDoesNotCountTheWords() throws {
+        let open = try Opened(\.hour)
+        defer { open.close() }
+        try open.play(from: 0)
+        Drawn.startOver()
+        open.player.pause()
+        open.page.draw()
+        Stage.run(0.2)
+        XCTAssertGreaterThan(Drawn.counts["take", default: 0], 0, "the button changes")
+        XCTAssertNil(Drawn.counts["facts"], "and the nine thousand words are not counted for it")
+    }
+
+    func testTheSizeOfTheWordsIsTheSame() {
+        for piece in ["a", "ё", "e\u{301}", "👩‍👩‍👧", "🇫🇷", "ש", " ", "\r\n"] {
+            for count in [0, 1, 139, 140, 141, 599, 600, 601, 602, 5_000] {
+                let text = String(repeating: piece, count: count)
+                XCTAssertEqual(Reading.size(of: text), WordsSize.for(text), "\(piece) \(count)")
+            }
+        }
+    }
+
+    func testATappedWordAndHowOftenItIsSaid() {
+        let text = """
+        «Привет», the 7:30 train… Привет привет, ПРИВЕТ-привет! don’t Don’t (don’t) İstanbul istanbul ΟΔΟΣ οδός Οδοσ\r\n\
+        שלום, "שלום" — — ... 12 12. №12 ß SS straße STRASSE\u{2028}e\u{301}cole École école ﬁn fin 👍 👍🏽 a\u{A0}b
+
+
+          i I ı 3.5% 3.5
+        """
+        let lines = Reading.lines(text)
+        let tokens = WordFix.tokens(in: text)
+        for token in tokens {
+            XCTAssertEqual(Reading.word(token.index, in: lines), token.text)
+            let core = WordFix.stripPunctuation(token.text).core
+            for spoken in [token.text, core, core.uppercased(), " \(core) "] {
+                XCTAssertEqual(Reading.count(of: spoken, in: lines), WordFix.occurrenceCount(of: spoken, in: text), spoken)
+            }
+        }
+        XCTAssertNil(Reading.word(tokens.count, in: lines))
+        XCTAssertNil(Reading.word(-1, in: lines))
+        XCTAssertNil(Reading.word(0, in: Reading.lines(" \n ")))
+    }
+
+    func testTheNameOfASharedFileIsTheSame() {
+        let long = (0..<9_000).map { "слово\($0)" }.joined(separator: " ")
+        for text in [
+            long, "\n\n  \r\n" + long, String(repeating: "\n", count: 1_200) + "First words after much air " + long,
+            String(repeating: "x", count: 3_000) + " " + long, "one two three\n" + long, "one two three four five six seven" + String(repeating: " ", count: 2_000) + "eight",
+            String(repeating: "/ ", count: 700) + long, "...a:b*c?d \u{7}" + long, "", "   ", "שלום לכולם " + long,
+            (0..<6).map { _ in String(repeating: "w", count: 140) }.joined(separator: " ") + " " + String(repeating: "v", count: 400),
+        ] {
+            XCTAssertEqual(TakeShare.fileBaseName(text: text, recordedAt: .distantPast), Self.simpleFileName(text) ?? TakeShare.fileBaseName(text: "", recordedAt: .distantPast))
+        }
+    }
+
+    /// The name as it was made before, from the whole text.
+    private static func simpleFileName(_ text: String) -> String? {
+        let forbidden = CharacterSet(charactersIn: "/\\:*?\"<>|\r\n\t").union(.controlCharacters)
+        let marks = CharacterSet(charactersIn: ".,;:!?-–—…'\"()[]")
+        guard let line = text.split(whereSeparator: \.isNewline)
+            .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).first(where: { !$0.isEmpty }) else { return nil }
+        let cleaned = String(line.unicodeScalars.map { forbidden.contains($0) ? Character(" ") : Character($0) })
+        var chosen: [String] = []
+        var length = 0
+        for word in cleaned.split(whereSeparator: \.isWhitespace).map(String.init).prefix(7) {
+            let extra = chosen.isEmpty ? word.count : word.count + 1
+            if !chosen.isEmpty && length + extra > 48 { break }
+            chosen.append(word)
+            length += extra
+        }
+        var stem = String(chosen.joined(separator: " ").prefix(48))
+            .trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: marks)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        while stem.hasPrefix(".") { stem.removeFirst() }
+        stem = stem.trimmingCharacters(in: .whitespacesAndNewlines)
+        let solid = stem.unicodeScalars.filter { CharacterSet.letters.contains($0) || CharacterSet.decimalDigits.contains($0) }
+        return solid.count >= 2 ? stem : nil
+    }
+
     // MARK: The look
 
     /// Every paragraph beside the one `Text` it was, half of it spoken.

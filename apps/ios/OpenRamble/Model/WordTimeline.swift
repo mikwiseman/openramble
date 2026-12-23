@@ -35,6 +35,39 @@ enum Reading {
         }
         return lines
     }
+
+    /// The word a number stands for.
+    static func word(_ index: Int, in lines: [Line]) -> String? {
+        guard index >= 0, let line = lines.last(where: { !$0.words.isEmpty && $0.first <= index }) else { return nil }
+        let offset = index - line.first
+        return offset < line.words.count ? line.words[offset] : nil
+    }
+
+    /// The first word of the first paragraph that says which way it runs.
+    static func opening(of lines: [Line]) -> String {
+        lines.first { !$0.words.isEmpty }?.words
+            .first { $0.unicodeScalars.contains(where: \.properties.isAlphabetic) } ?? ""
+    }
+
+    /// `WordsSize.for`, which counts letters up to 600: it has to see no more
+    /// of an hour's sixty thousand.
+    static func size(of text: String) -> WordsSize {
+        WordsSize.for(String(text.prefix(601)))
+    }
+
+    /// `WordFix.occurrenceCount` in a text that is cut into words already.
+    /// Only words that begin with the same letter are stripped and compared.
+    static func count(of spoken: String, in lines: [Line]) -> Int {
+        let needle = spoken.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return 0 }
+        return lines.reduce(0) { count, line in
+            line.words.reduce(count) { count, word in
+                guard let first = word.first(where: { $0.isLetter || $0.isNumber }),
+                      needle.hasPrefix(first.lowercased()) else { return count }
+                return WordFix.stripPunctuation(word).core.lowercased() == needle ? count + 1 : count
+            }
+        }
+    }
 }
 
 /// When each word a take shows was spoken.
