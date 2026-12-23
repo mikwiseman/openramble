@@ -31,17 +31,24 @@ import kotlin.random.Random
  * words are made up. What it records goes into a folder of its own and is deleted at the end.
  * scripts/test-android-microphone.sh runs it on a phone or an emulator.
  *
- * `-e only call` waits for a call instead, and looks at what is left of the recording.
+ * With `-e only` it does one thing for `-e seconds` while the script makes calls, and looks at what is left of the
+ * recording: `goes-on` after a short break, `ends` in a long one, `whole` where nothing takes the microphone, `fails`
+ * when it was begun during a call. `killed` records until the app is ended, and `afterwards` finds that recording.
+ * With `-e keep yes` the sound stays on the phone.
  */
 class RealMicrophone : Instrumentation() {
     private lateinit var app: OpenRambleApp
     private var only: String? = null
+    private var clock = 0L
+    private var keeps = false
     private val beside = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    private val folder by lazy { File(app.cacheDir, "microphone-test").apply { deleteRecursively() } }
+    private val folder by lazy { File(app.cacheDir, "microphone-test").apply { if (only != "afterwards") deleteRecursively() } }
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         only = arguments?.getString("only")
+        clock = (arguments?.getString("seconds")?.toLong() ?: 20L) * 1_000
+        keeps = arguments?.getString("keep") != null
         start()
     }
 
@@ -57,30 +64,36 @@ class RealMicrophone : Instrumentation() {
         val failure = runCatching {
             startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             waitForIdleSync()
-            if (only == "call") {
-                call()
-            } else {
-                once()
-                again()
-                paused()
-                discarded()
-                keyboard()
-                anything()
-                howLongThePageStoodStill()
+            when (only) {
+                null -> {
+                    once()
+                    again()
+                    paused()
+                    discarded()
+                    keyboard()
+                    anything()
+                    howLongThePageStoodStill()
+                }
+                "killed" -> killed()
+                "afterwards" -> afterwards()
+                else -> interrupted(only!!)
             }
         }.exceptionOrNull()
-        folder.deleteRecursively()
+        if (!keeps) folder.deleteRecursively()
         if (failure != null) say("failed: ${Log.getStackTraceString(failure)}")
         finish(if (failure == null) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle())
     }
 
     /** The app's own page and notification with an empty library and [microphoneThread]. */
-    private inner class Phone(microphoneThread: CoroutineDispatcher? = beside) {
+    private inner class Phone(
+        microphoneThread: CoroutineDispatcher? = beside,
+        takes: File = File(folder, "${SystemClock.uptimeMillis()}"),
+    ) {
         val recorder = AudioRecorder()
         val dictation = DictationController(
             context = app,
             scope = app.container.scope,
-            store = TakeStore(File(folder, "${SystemClock.uptimeMillis()}")),
+            store = TakeStore(takes),
             wordBook = app.container.wordBook,
             settings = app.container.settings,
             engine = MadeUpWords(),
@@ -265,14 +278,90 @@ class RealMicrophone : Instrumentation() {
 
     // ---- A call ---------------------------------------------------------------------
 
-    private fun call() = Phone().run {
+    private class State(val name: String, val at: Long) {
+        var ms = 0L
+    }
+
+    private fun Phone.state() = dictation.ui.value.let { ui ->
+        when {
+            ui.paused -> "paused"
+            ui.isRecording -> "listens"
+            ui.isTranscribing -> "writes"
+            else -> "rests"
+        }
+    }
+
+    /** Nobody touches the phone for so long, and then the recording is ended if it still runs. */
+    private fun interrupted(what: String) = Phone().run {
+        val began = SystemClock.elapsedRealtime()
+        val states = mutableListOf<State>()
         ask { begin() }
-        until("a second is heard") { seconds >= 1.0 }
-        say("waits for a call")
-        val end = SystemClock.uptimeMillis() + 45_000
-        while (dictation.ui.value.isRecording && SystemClock.uptimeMillis() < end) Thread.sleep(50)
-        check(!dictation.ui.value.isRecording) { "the call did not take the microphone" }
-        expect("a call", 1, 1.0..60.0)
+        say("records")
+        while (true) {
+            val now = SystemClock.elapsedRealtime() - began
+            var name = ""
+            var heard = 0.0
+            runOnMainSync {
+                name = state()
+                heard = seconds
+            }
+            states.lastOrNull()?.let { it.ms = now - it.at }
+            if (states.lastOrNull()?.name != name) {
+                states += State(name, now)
+                say("%5.1f s: %s, %.1f s heard%s".format(now / 1e3, name, heard, dictation.ui.value.notice?.let { ", $it" } ?: ""))
+            }
+            if (now >= clock) break
+            Thread.sleep(20)
+        }
+        val endedItself = !dictation.ui.value.isRecording
+        ask { dictation.stopAndTranscribe() }
+        done()
+        val paused = states.filter { it.name == "paused" }.sumOf { it.ms } / 1e3
+        val listened = states.filter { it.name == "listens" }.sumOf { it.ms } / 1e3
+        say("$what: ${lengths.size} dictations of ${lengths.map { "%.2f".format(it) }} s, listened %.2f s, paused %.2f s".format(listened, paused))
+        // It opens in the first third of a second, and a break is seen up to a quarter of a second late.
+        fun one() = check(lengths.size == 1 && lengths[0] in listened - .5..listened + 1.0) { "it does not hold what was said" }
+        when (what) {
+            "goes-on" -> {
+                one()
+                check(!endedItself && paused > 1) { "it did not wait and go on" }
+            }
+            "ends" -> {
+                one()
+                check(endedItself && paused in 44.5..46.0) { "it did not end after 45 s" }
+                check(states.dropWhile { it.name != "paused" }.none { it.name == "listens" }) { "it listens again" }
+            }
+            "whole" -> {
+                one()
+                check(!endedItself && abs(lengths[0] - (clock / 1e3 - paused)) < 1.0) { "something is missing" }
+            }
+            "fails" -> check(lengths.isEmpty() && listened + paused < 3) { "it waited for the end of the call" }
+            else -> error("unknown: $what")
+        }
+        say("$what: ok")
+    }
+
+    private fun killed() = Phone(takes = File(folder, "killed")).run {
+        ask { begin() }
+        say("records")
+        var last = ""
+        val end = SystemClock.elapsedRealtime() + clock
+        while (SystemClock.elapsedRealtime() < end) {
+            val now = state()
+            if (now != last) say("$now, %.1f s heard".format(seconds))
+            last = now
+            Thread.sleep(20)
+        }
+        error("nobody ended the app")
+    }
+
+    private fun afterwards() = Phone(takes = File(folder, "killed")).run {
+        until("the list is there") { dictation.store.takes.value.isNotEmpty() }
+        val take = dictation.store.takes.value.single()
+        val file = checkNotNull(dictation.store.audioFileFor(take)) { "no sound" }
+        val heard = checkNotNull(WavFile.Reader.open(file)).use { it.samples / it.sampleRate.toDouble() }
+        say("afterwards: %.2f s in the list, %.2f s in the file, ${take.state}".format(take.durationSec, heard))
+        check(heard >= clock / 1e3 && abs(heard - take.durationSec) < 0.01) { "something is missing" }
     }
 
     private inline fun ms(work: () -> Unit): Double {
