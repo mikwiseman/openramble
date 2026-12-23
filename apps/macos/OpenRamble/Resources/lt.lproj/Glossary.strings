@@ -80,6 +80,8 @@
 "Hear you" = "Girdėti jus";
 "Type for you" = "Rašyti už jus";
 "Know the words" = "Suprasti žodžius";
+"Know your voice" = "Pažinti jūsų balsą";
+"Optional. In a loud room Ramble then hears only you." = "Neprivaloma. Triukšmingoje patalpoje Ramble tada girdės tik jus.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Baigę paspauskite klavišą %@. Escape atšaukia diktavimą.";

@@ -80,6 +80,8 @@
 "Hear you" = "Höra dig";
 "Type for you" = "Skriva åt dig";
 "Know the words" = "Kunna orden";
+"Know your voice" = "Känna igen din röst";
+"Optional. In a loud room Ramble then hears only you." = "Valfritt. I ett bullrigt rum hör Ramble då bara dig.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Tryck på %@ när du är klar. Escape avbryter dikteringen.";

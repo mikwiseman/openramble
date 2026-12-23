@@ -80,6 +80,8 @@
 "Hear you" = "Ouvir você";
 "Type for you" = "Escrever por você";
 "Know the words" = "Conhecer as palavras";
+"Know your voice" = "Conhecer sua voz";
+"Optional. In a loud room Ramble then hears only you." = "Opcional. Assim, em um lugar barulhento, o Ramble ouve só você.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Pressione %@ quando terminar. Escape cancela o ditado.";

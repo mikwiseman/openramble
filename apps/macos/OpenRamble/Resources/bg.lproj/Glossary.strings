@@ -80,6 +80,8 @@
 "Hear you" = "Да ви чува";
 "Type for you" = "Да пише вместо вас";
 "Know the words" = "Да знае думите";
+"Know your voice" = "Да познава гласа ви";
+"Optional. In a loud room Ramble then hears only you." = "По желание. Тогава в шумна стая Ramble чува само вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";

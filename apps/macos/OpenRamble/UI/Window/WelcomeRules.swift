@@ -122,6 +122,38 @@ struct WelcomeModel: Equatable {
     }
 }
 
+/// The voice, which is offered and never needed: the minute in which the speech
+/// model comes is enough to teach it, because its own small model comes first.
+struct WelcomeVoice: Equatable {
+    let hint: String
+    let isDone: Bool
+    let canTeach: Bool
+
+    /// `nil` until something was asked for: the page begins with three things.
+    init?(isAvailable: Bool, isKnown: Bool, voiceModel: ModelState, speechModel: ModelState) {
+        let isComing = voiceModel.isOnItsWay
+        guard isAvailable, voiceModel.isReady || isComing || speechModel.isOnItsWay || speechModel.isReady else { return nil }
+        isDone = isKnown && voiceModel.isReady
+        canTeach = !isComing
+        hint = if isDone {
+            L10n.mac("Ramble knows your voice. In a loud room it now hears only you.")
+        } else if isComing {
+            L10n.mac("Getting what tells voices apart")
+        } else {
+            L10n.mac("Optional. In a loud room Ramble then hears only you.")
+        }
+    }
+}
+
+private extension ModelState {
+    var isOnItsWay: Bool {
+        switch self {
+        case .downloading, .verifying: true
+        case .notInstalled, .ready, .deleting, .failed, .repairRequired: false
+        }
+    }
+}
+
 /// The way out of the page.
 enum WelcomeExit: Equatable {
     /// All three are done.
@@ -150,10 +182,12 @@ struct WelcomePlace: Equatable {
     /// which stays in front of them.
     let field: CGFloat
 
-    init(sheet: CGFloat) {
+    /// `offersVoice`: a fourth row stands over the way out, and the reeds make
+    /// room for it.
+    init(sheet: CGFloat, offersVoice: Bool = false) {
         // Clear of the language in the corner.
-        top = min(104, max(84, sheet - 640))
-        foot = min(220, max(48, sheet - 524))
+        top = min(104, max(84, sheet - (offersVoice ? 714 : 640)))
+        foot = min(220, max(48, sheet - (offersVoice ? 598 : 524)))
         field = foot * 300 / 220
     }
 }

@@ -80,6 +80,8 @@
 "Hear you" = "Aby vás slyšel";
 "Type for you" = "Aby psal za vás";
 "Know the words" = "Aby rozuměl slovům";
+"Know your voice" = "Aby znal váš hlas";
+"Optional. In a loud room Ramble then hears only you." = "Nepovinné. V hlučné místnosti pak Ramble slyší jen vás.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Až skončíte, stiskněte %@. Escape diktování zruší.";

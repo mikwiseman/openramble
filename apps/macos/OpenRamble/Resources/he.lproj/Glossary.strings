@@ -80,6 +80,8 @@
 "Hear you" = "לשמוע אותך";
 "Type for you" = "להקליד בשבילך";
 "Know the words" = "להכיר את המילים";
+"Know your voice" = "להכיר את הקול שלך";
+"Optional. In a loud room Ramble then hears only you." = "לא חובה. כך Ramble שומע רק אותך גם בחדר רועש.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "בסיום לוחצים על %@. Escape מבטל את ההכתבה.";

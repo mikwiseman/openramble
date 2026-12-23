@@ -80,6 +80,8 @@
 "Hear you" = "Jismagħk";
 "Type for you" = "Jikteb għalik";
 "Know the words" = "Jagħraf il-kliem";
+"Know your voice" = "Jaf leħnek";
+"Optional. In a loud room Ramble then hears only you." = "Mhux obbligatorju. F’kamra storbjuża Ramble imbagħad jisma’ lilek biss.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Agħfas %@ meta tispiċċa. Escape jikkanċella d-dettatura.";

@@ -80,6 +80,8 @@
 "Hear you" = "Să vă audă";
 "Type for you" = "Să scrie în aplicații";
 "Know the words" = "Să știe cuvintele";
+"Know your voice" = "Să vă cunoască vocea";
+"Optional. In a loud room Ramble then hears only you." = "Opțional. Astfel, într-un loc zgomotos, Ramble vă aude doar pe dvs.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Apăsați %@ când ați terminat. Escape anulează dictarea.";

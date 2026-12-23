@@ -80,6 +80,8 @@
 "Hear you" = "Dzirdēt jūs";
 "Type for you" = "Rakstīt jūsu vietā";
 "Know the words" = "Saprast vārdus";
+"Know your voice" = "Pazīt jūsu balsi";
+"Optional. In a loud room Ramble then hears only you." = "Nav obligāti. Trokšņainā telpā Ramble tad dzird tikai jūs.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad viss pateikts, nospiediet taustiņu %@. Escape atceļ diktēšanu.";

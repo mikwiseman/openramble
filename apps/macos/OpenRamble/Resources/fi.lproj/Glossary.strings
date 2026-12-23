@@ -80,6 +80,8 @@
 "Hear you" = "Kuulee sinut";
 "Type for you" = "Kirjoittaa puolestasi";
 "Know the words" = "Osaa sanat";
+"Know your voice" = "Tuntee äänesi";
+"Optional. In a loud room Ramble then hears only you." = "Valinnainen. Meluisassa huoneessa Ramble kuulee silloin vain sinut.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kun olet valmis, paina %@. Escape kumoaa sanelun.";

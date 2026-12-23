@@ -80,6 +80,8 @@
 "Hear you" = "Et teid kuulda";
 "Type for you" = "Et teie eest kirjutada";
 "Know the words" = "Et sõnadest aru saada";
+"Know your voice" = "Et teie häält tunda";
+"Optional. In a loud room Ramble then hears only you." = "Pole kohustuslik. Lärmakas ruumis kuuleb Ramble siis ainult teid.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Lõpetamiseks vajutage klahvi %@. Escape tühistab dikteerimise.";

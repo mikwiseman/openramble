@@ -80,6 +80,8 @@
 "Hear you" = "Hogy hallja Önt";
 "Type for you" = "Hogy írjon Ön helyett";
 "Know the words" = "Hogy értse a szavakat";
+"Know your voice" = "Hogy ismerje a hangját";
+"Optional. In a loud room Ramble then hears only you." = "Nem kötelező. Zajos szobában a Ramble így csak Önre figyel.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ha végzett, nyomja meg ezt: %@. Az Escape megszakítja a diktálást.";

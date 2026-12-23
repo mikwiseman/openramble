@@ -692,7 +692,8 @@ final class Dictation {
         guard let embedding = await backend.voiceEmbedding(samples) else { throw TeachingError.unavailable }
         try Task.checkCancellation()
         let updated = try voiceLockGate.enrollChecked(
-            profile: previous, embedding: embedding, stats: stats, activeDeviceUID: deviceUID
+            profile: previous, embedding: embedding,
+            stats: stats.readAloud(seconds: Double(samples.count) / 16_000), activeDeviceUID: deviceUID
         ).get()
         let ready = updated.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
         if ready || !replacing {

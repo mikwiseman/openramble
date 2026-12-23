@@ -80,6 +80,8 @@
 "Hear you" = "Jou horen";
 "Type for you" = "Voor je typen";
 "Know the words" = "De woorden kennen";
+"Know your voice" = "Je stem kennen";
+"Optional. In a loud room Ramble then hears only you." = "Optioneel. In een rumoerige ruimte hoort Ramble dan alleen jou.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Druk op %@ als je klaar bent. Escape annuleert het dictaat.";

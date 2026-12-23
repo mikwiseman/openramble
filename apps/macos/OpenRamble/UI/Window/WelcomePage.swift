@@ -3,17 +3,41 @@ import LocalASR
 import SwiftUI
 
 /// The first run: what Ramble is in one sentence, the three things it needs,
-/// and Start. The reeds at the foot grow with the
-/// download.
+/// and Start. The reeds at the foot grow with the download, and while it runs
+/// the person can teach Ramble their voice.
 struct WelcomePage: View {
     var state: AppState
     let window: WindowModel
     /// Opened from Settings, by a person who has all of this already.
     @State private var isAgain = false
+    @State private var isTeaching = false
 
     var body: some View {
+        // One page, so what it does when it comes and goes happens once.
+        ZStack {
+            if isTeaching {
+                VoicePage(state: state, window: window) { isTeaching = false }
+            } else {
+                steps
+            }
+        }
+        .onAppear {
+            if state.hasCompletedOnboarding { isAgain = true }
+        }
+        // Whoever has all three and goes another way has finished as well.
+        .onDisappear {
+            if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady { state.finishOnboarding() }
+        }
+        .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
+            guard let request else { return }
+            isAgain = request.isReplay
+            state.consumeOnboardingLaunchRequest()
+        }
+    }
+
+    private var steps: some View {
         GeometryReader { sheet in
-            let place = WelcomePlace(sheet: sheet.size.height)
+            let place = WelcomePlace(sheet: sheet.size.height, offersVoice: voice != nil)
             PageWithFoot(foot: place.foot, reachesUp: true) {
                 ScrollView {
                     words
@@ -33,13 +57,6 @@ struct WelcomePage: View {
         .overlay(alignment: .topTrailing) {
             LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
         }
-        .onAppear {
-            if state.hasCompletedOnboarding { isAgain = true }
-        }
-        // Whoever has all three and goes another way has finished as well.
-        .onDisappear {
-            if state.microphoneGranted, state.accessibilityGranted, state.modelState.isReady { state.finishOnboarding() }
-        }
         .background {
             if isAgain {
                 Button("", action: leave)
@@ -47,11 +64,6 @@ struct WelcomePage: View {
                     .opacity(0)
                     .accessibilityHidden(true)
             }
-        }
-        .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
-            guard let request else { return }
-            isAgain = request.isReplay
-            state.consumeOnboardingLaunchRequest()
         }
     }
 
@@ -68,9 +80,19 @@ struct WelcomePage: View {
             MicrophoneStep(state: state)
             TypingStep(state: state)
             ModelStep(state: state)
+            if let voice { VoiceStep(step: voice) { isTeaching = true } }
             MoreModels(state: state)
             WayOut(state: state, isAgain: isAgain, leave: leave).padding(.top, 14)
         }
+    }
+
+    private var voice: WelcomeVoice? {
+        WelcomeVoice(
+            isAvailable: state.isDiarizationModelAvailable,
+            isKnown: state.knowsVoice,
+            voiceModel: state.diarizationModelState,
+            speechModel: state.modelState
+        )
     }
 
     private func leave() {
@@ -213,6 +235,21 @@ private struct ModelStep: View {
         // when there is something new to say.
         .onChange(of: status.announcement) { _, now in
             SystemAccessibilityAnnouncer().announce(now, urgent: status.tone == .failure)
+        }
+    }
+}
+
+private struct VoiceStep: View {
+    let step: WelcomeVoice
+    let teach: () -> Void
+
+    var body: some View {
+        let title = L10n.mac("Know your voice")
+        StepRow(title: title, hint: step.hint, isDone: step.isDone) {
+            Button(L10n.tr("Teach"), action: teach)
+                .buttonStyle(.pill)
+                .disabled(!step.canTeach)
+                .accessibilityLabel("\(L10n.tr("Teach")), \(title)")
         }
     }
 }

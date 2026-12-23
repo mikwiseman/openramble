@@ -80,6 +80,8 @@
 "Hear you" = "Da vas čuje";
 "Type for you" = "Da tipka umjesto vas";
 "Know the words" = "Da zna riječi";
+"Know your voice" = "Da poznaje vaš glas";
+"Optional. In a loud room Ramble then hears only you." = "Nije obavezno. U bučnoj prostoriji Ramble tada čuje samo vas.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad završite, pritisnite %@. Escape otkazuje diktat.";

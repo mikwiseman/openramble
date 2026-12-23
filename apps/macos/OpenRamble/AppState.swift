@@ -7438,7 +7438,7 @@ public final class AppState {
             }
 
             var lastVoicedAt = Date()
-            let chunkSampleCount = Int(3.5 * 16_000)
+            var piece = VoiceLockLessonPiece()
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -7451,6 +7451,7 @@ public final class AppState {
                 } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
                     feedback = .silence
                     ring.clear()
+                    piece.beginAnew()
                 }
 
                 self.voiceLockTeachingState = .listening(
@@ -7461,7 +7462,7 @@ public final class AppState {
                     feedback: feedback
                 )
 
-                guard let chunk = ring.takeIfAtLeast(chunkSampleCount),
+                guard let chunk = ring.takeIfAtLeast(Int(piece.seconds * 16_000)),
                       self.diarizationModelState.isReady,
                       let modelDir = self.diarizationModelDirectory else {
                     continue
@@ -7476,13 +7477,20 @@ public final class AppState {
 
                 if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
                     switch rejection {
-                    case .tooShort: break
+                    case .tooShort:
+                        // A breath between two lines: what was said before it
+                        // still counts.
+                        if piece.isKeptWithTooLittleVoice() { ring.putBack(chunk) }
+                        continue
                     case .tooQuiet: feedback = .tooQuiet
                     case .tooNoisy: feedback = .tooNoisy
                     case .anotherVoice: feedback = .anotherVoice
                     }
+                    piece.beginAnew()
                     continue
                 }
+
+                piece.beginAnew()
 
                 guard let embedding = await diarizer.voiceEmbedding(samples: chunk, modelDirectory: modelDir) else {
                     continue
@@ -7492,7 +7500,7 @@ public final class AppState {
                 switch gate.enrollChecked(
                     profile: taught,
                     embedding: embedding,
-                    stats: stats,
+                    stats: stats.readAloud(seconds: Double(chunk.count) / 16_000),
                     activeDeviceUID: deviceUID
                 ) {
                 case let .success(updated):
@@ -8571,6 +8579,11 @@ private final class VoiceLockTeachingRing: @unchecked Sendable {
             pending.removeAll(keepingCapacity: true)
             return out
         }
+    }
+
+    /// Sound that was taken and is still needed, before what came meanwhile.
+    func putBack(_ samples: [Float]) {
+        lock.withLock { pending.insert(contentsOf: samples, at: 0) }
     }
 
     func clear() {

@@ -80,6 +80,8 @@
 "Hear you" = "Слышать вас";
 "Type for you" = "Печатать за вас";
 "Know the words" = "Знать слова";
+"Know your voice" = "Знать ваш голос";
+"Optional. In a loud room Ramble then hears only you." = "Необязательно. Тогда в шумной комнате Ramble будет слышать только вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Закончили? Нажмите %@. Escape отменит диктовку.";

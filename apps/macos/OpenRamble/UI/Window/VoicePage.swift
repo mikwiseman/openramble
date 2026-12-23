@@ -7,6 +7,8 @@ import SwiftUI
 struct VoicePage: View {
     var state: AppState
     let window: WindowModel
+    /// Back to where it was opened.
+    let leave: () -> Void
 
     @State private var stage = VoiceStage.ready
     /// Words of the line that have been read.
@@ -54,7 +56,7 @@ struct VoicePage: View {
         LineToRead(line: lineToRead(stage.line), words: stage.isListening ? readWords : nil)
             .padding(.top, 20)
         if stage == .needsModel {
-            VoiceModelBlock(state: state, leave: window.leave).padding(.top, 24)
+            VoiceModelBlock(state: state, leave: leave).padding(.top, 24)
         } else {
             buttons.padding(.top, 24)
         }
@@ -92,7 +94,7 @@ struct VoicePage: View {
     }
 
     private var notNow: some View {
-        Button(L10n.tr("Not now"), action: window.leave)
+        Button(L10n.tr("Not now"), action: leave)
             .buttonStyle(.pill(.quiet))
             .keyboardShortcut(window.key(.cancelAction))
     }
@@ -136,7 +138,7 @@ struct VoicePage: View {
     private func finish() {
         // Taught, so from now on only this voice is written.
         _ = state.writeOnlyMe(true)
-        window.leave()
+        leave()
     }
 
     private func lineToRead(_ index: Int) -> String {

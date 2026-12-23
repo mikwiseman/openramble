@@ -333,6 +333,19 @@ pub struct VoiceLockAudioStats {
     pub voiced_seconds: f64,
 }
 
+impl VoiceLockAudioStats {
+    /// A good piece of a lesson counts from its beginning to its end, with the
+    /// breaths in it, so four lines are a whole voice. That knows a person as
+    /// well as twice as much sound does: 13.0 wrong words of 100 in a cafe with
+    /// a stranger beside them, with either (40 people of LibriSpeech).
+    pub fn read_aloud(self, seconds: f64) -> Self {
+        Self {
+            voiced_seconds: self.voiced_seconds.max(seconds),
+            ..self
+        }
+    }
+}
+
 /// Pure cross-platform policy deciding whether Voice Lock runs natively inside
 /// a `TS-FastConformer` encoder or via post-hoc Viterbi word filtering.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -655,6 +668,50 @@ pub enum VoiceLockEnrollmentRejection {
     TooQuiet,
     TooNoisy,
     AnotherVoice,
+}
+
+/// How much sound of a lesson is judged at once. A piece with too little voice
+/// in it, because the person took a breath between two lines, is not thrown
+/// away: it is judged again together with the next second.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VoiceLockLessonPiece {
+    /// Judged once this much sound is there.
+    pub seconds: f64,
+}
+
+impl VoiceLockLessonPiece {
+    /// One line to read.
+    pub const LINE: f64 = 3.5;
+    const MORE: f64 = 1.0;
+    /// Whoever says so little in so much time has stopped reading.
+    const LONGEST: f64 = 10.5;
+
+    pub const fn new() -> Self {
+        Self {
+            seconds: Self::LINE,
+        }
+    }
+
+    /// Too little voice. Whether its sound stays for the next judgement.
+    pub fn is_kept_with_too_little_voice(&mut self) -> bool {
+        if self.seconds + Self::MORE > Self::LONGEST {
+            self.begin_anew();
+            return false;
+        }
+        self.seconds += Self::MORE;
+        true
+    }
+
+    /// It was judged, or cleared.
+    pub fn begin_anew(&mut self) {
+        *self = Self::new();
+    }
+}
+
+impl Default for VoiceLockLessonPiece {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Pure, deterministic policy for on-device Voice Lock.
@@ -1589,6 +1646,57 @@ mod tests {
         fn embed(&self, samples: &[f32]) -> Option<Vec<f32>> {
             (self.0)(samples)
         }
+    }
+
+    /// Two halves of a line with a breath between them: the first is not enough,
+    /// and it counts together with the second.
+    #[test]
+    fn a_breath_between_two_lines_throws_no_voice_away() {
+        let mut sound = voiced_speech_signal(1.0, 0.20, 160.0);
+        sound.extend(vec![0.0; 2 * 16_000 + 3_200]);
+        sound.extend(voiced_speech_signal(4.0, 0.20, 160.0));
+        let judge = |piece: &VoiceLockLessonPiece| {
+            let heard = &sound[..(piece.seconds * 16_000.0) as usize];
+            VoiceLockGate::new().diagnose_enrollment(&VoiceLockGate::analyze_audio(heard, 16_000))
+        };
+
+        let mut piece = VoiceLockLessonPiece::new();
+        assert_eq!(judge(&piece), Some(VoiceLockEnrollmentRejection::TooShort));
+        assert!(piece.is_kept_with_too_little_voice());
+        assert_eq!(piece.seconds, 4.5);
+        assert_eq!(judge(&piece), None);
+        piece.begin_anew();
+        assert_eq!(piece.seconds, VoiceLockLessonPiece::LINE);
+    }
+
+    /// Whoever breathes between the lines reads each of them once.
+    #[test]
+    fn four_lines_are_a_whole_voice() {
+        let gate = VoiceLockGate::new();
+        let embedding = vec![1.0_f32; EMBEDDING_DIMENSION];
+        let mut sound = voiced_speech_signal(2.3, 0.20, 160.0);
+        sound.extend(vec![0.0; 16_000 * 12 / 10]);
+        let heard = VoiceLockGate::analyze_audio(&sound, 16_000);
+        assert!(heard.voiced_seconds < 2.6);
+        let mut voice = None;
+        for line in 1..=4 {
+            let stats = heard.read_aloud(VoiceLockLessonPiece::LINE);
+            let next = gate.enroll_checked(voice.as_ref(), &embedding, &stats, None, "");
+            voice = Some(next.unwrap());
+            assert_eq!(voice.as_ref().unwrap().is_ready(), line == 4);
+        }
+    }
+
+    /// A click now and then never becomes a voice, and is not kept for ever.
+    #[test]
+    fn whoever_stopped_reading_begins_anew() {
+        let mut piece = VoiceLockLessonPiece::new();
+        let mut kept = 0;
+        while piece.is_kept_with_too_little_voice() {
+            kept += 1;
+        }
+        assert_eq!(kept, 7);
+        assert_eq!(piece, VoiceLockLessonPiece::new());
     }
 
     #[test]

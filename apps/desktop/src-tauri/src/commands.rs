@@ -24,7 +24,7 @@ use crate::runner::Runner;
 use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
 use crate::voice_lock::{NotTaught, VoiceLockStatus};
-use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
+use ramble_core::voice_lock::{VoiceLockEnrollmentRejection, VoiceLockLessonPiece};
 use ramble_history::flags::MomentFlag;
 use ramble_history::stats::Numbers;
 use ramble_model::ModelState;
@@ -596,8 +596,8 @@ pub fn start_voice_lock_teaching(
             let required_seconds = initial_status.required_seconds;
             let _ = tx.send(Ok(initial_status));
 
-            let chunk_samples = (sample_rate as usize) * 3 + (sample_rate as usize) / 2;
-            let mut pending: Vec<f32> = Vec::with_capacity(chunk_samples);
+            let mut piece = VoiceLockLessonPiece::new();
+            let mut pending: Vec<f32> = Vec::new();
             let mut last_voiced_at = Instant::now();
             let mut silence_warned = false;
 
@@ -628,14 +628,26 @@ pub fn start_voice_lock_teaching(
                     silence_warned = true;
                     event.rejection = Some("silence");
                     pending.clear();
-                } else if pending.len() >= chunk_samples {
+                    piece.begin_anew();
+                } else if pending.len() as f64 >= piece.seconds * f64::from(sample_rate) {
                     let raw = std::mem::take(&mut pending);
                     if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
                         let heard = voice_lock.hear(&samples_16k);
                         if stopped() {
                             break;
                         }
-                        match heard.and_then(|heard| voice_lock.teach(&mut lesson, heard)) {
+                        let taught = heard.and_then(|heard| voice_lock.teach(&mut lesson, heard));
+                        // A breath between two lines: what was said before it still counts.
+                        if let Err(NotTaught::Rejected(VoiceLockEnrollmentRejection::TooShort)) =
+                            taught
+                        {
+                            if piece.is_kept_with_too_little_voice() {
+                                pending = raw;
+                            }
+                        } else {
+                            piece.begin_anew();
+                        }
+                        match taught {
                             Ok(done) => {
                                 event.enrolled_seconds = lesson.seconds();
                                 event.accepted = true;

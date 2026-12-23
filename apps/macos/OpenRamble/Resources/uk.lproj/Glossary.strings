@@ -80,6 +80,8 @@
 "Hear you" = "Щоб чути вас";
 "Type for you" = "Щоб друкувати за вас";
 "Know the words" = "Щоб знати слова";
+"Know your voice" = "Щоб знати ваш голос";
+"Optional. In a loud room Ramble then hears only you." = "Необов’язково. Тоді в шумній кімнаті Ramble чутиме лише вас.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Коли закінчите, натисніть %@. Escape скасує диктування.";

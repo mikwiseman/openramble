@@ -80,6 +80,8 @@
 "Hear you" = "Da vas sliši";
 "Type for you" = "Da tipka namesto vas";
 "Know the words" = "Da pozna besede";
+"Know your voice" = "Da pozna vaš glas";
+"Optional. In a loud room Ramble then hears only you." = "Neobvezno. V hrupnem prostoru Ramble potem sliši samo vas.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ko končate, pritisnite %@. Escape prekliče narek.";
