@@ -4,6 +4,9 @@ DIR/<person>/learn.jsonl {"id", "audio", "duration", "text"}, the newest piece l
 {"id", "audio", "duration"}. SCRIPTS as in ../daily-teach/server/learn.py, whose code does the teaching. WHAT is one or more of
   help    all 32 blocks, 40 minutes, three seeds and their average: today's recipe
   little  the same with one seed on 10 and 20 minutes; the last 8 and the last 4 blocks on 40; a scale and a shift of the encoder's output on 40
+  long    the last of these with 30 passes too
+  own:4   the last 4 blocks (or own:32) with other texts for the same 40 minutes: the teacher's again, 5.1's own, 5.1's own where it is sure, and
+          5.1's own with cafe noise added to the lesson. Test in quiet and with the noise of another cafe
   lock    the versions of "help" on DIR/lock/dev.jsonl, clips with Voice Lock on
 Texts go to DIR/out, numbers of the trainings too. Prints counts, seconds and memory, never words.
 """
@@ -152,11 +155,62 @@ class Measure:
                 self.read(who, f"all-40-s{s}", [n], kind, test)
             self.read(who, "all-40", many, kind, test)
         if "little" in what:
+            long = [("output-40-long", whole, ("output", 30))] if "long" in what else []
             for name, few, kind in (("all-10", newest(lessons, 10), kind), ("all-20", newest(lessons, 20), kind), ("last8-40", whole, ("blocks", 8)), ("last4-40", whole, ("blocks", 4)),
-                                    ("output-40", whole, ("output", 3)), ("output-40-long", whole, ("output", 30))):
+                                    ("output-40", whole, ("output", 3)), *long):
                 n = self.version(who, name, few, 1, kind)
                 self.read(who, name, n if kind[0] == "output" else [n], kind, test)
+        for w in what:
+            if w.startswith("own:"):
+                self.own(who, whole, test, ("blocks", int(w[4:])))
         self.c.bench.feats.clear()
+
+    def noisy(self, clips, cafe, low, high, tag):
+        """The same clips with a cafe behind them, so many decibels under the voice."""
+        import numpy as np
+        import soundfile as sf
+        rng, out = random.Random(tag), []
+        (self.d / "noisy").mkdir(exist_ok=True)
+        for r in clips:
+            x, rate = sf.read(r["audio_path"], dtype="float32")
+            n = rng.choice(cafe)
+            at = rng.uniform(0, max(0, n["duration"] - len(x) / rate - 1))
+            y, other = sf.read(n["audio_path"], start=int((n["offset"] + at) * rate), frames=len(x), dtype="float32", always_2d=True)
+            assert rate == other == 16000
+            y = np.resize(y[:, 0], len(x))
+            y *= np.sqrt((x ** 2).mean() / ((y ** 2).mean() + 1e-12)) * 10 ** (-rng.uniform(low, high) / 20)
+            z = x + y
+            i, p = f"{r['id']}-{tag}", self.d / "noisy" / f"{r['id']}-{tag}.wav"
+            sf.write(p, z / max(1, np.abs(z).max()), rate, subtype="PCM_16")
+            out.append({**r, "id": i, "audio_path": str(p)})
+        return out
+
+    def own(self, who, lessons, test, kind):
+        """What is left of the gain when nobody writes the right text."""
+        import rules
+        noise = Path("/mnt/v5data/manifests/noise")
+        one = [r for r in learn.rows(noise / "realman_noise.jsonl") if r["stratum"] == "Cafeteria3"]
+        two = [r for r in learn.rows(noise / "chime3_noise.jsonl") if "_CAF.CH1" in r["id"]]
+        clips = [r for r, _ in lessons]
+        loud, second, tests = self.noisy(clips, one, 5, 15, "l"), self.noisy(clips, one, 10, 10, "s"), self.noisy(test, two, 10, 10, "t")
+        said, again = self.c.bench.write(clips), self.c.bench.write(second)
+        mine, sure = {}, set()
+        for r, s in zip(clips, second):
+            text = self.c.form(rules.to_alphabet(said[r["id"]]), r["duration"])[0]
+            if text and not rules.drop_reason(said[r["id"]], r["duration"]):
+                mine[r["id"]] = text
+                off, words = rules.wrong(again[s["id"]], said[r["id"]])
+                if words and off <= words / 20:
+                    sure.add(r["id"])
+        ways = {"teacher": lessons, "own": [(r, mine[r["id"]]) for r in clips if r["id"] in mine], "sure": [(r, mine[r["id"]]) for r in clips if r["id"] in sure],
+                "cafe": [(n, mine[r["id"]]) for r, n in zip(clips, loud) if r["id"] in mine]}
+        self.read(who, "noisy-plain", None, None, tests)
+        for name, some in ways.items():
+            n = [self.version(who, f"way-{name}", some, 1, kind)]
+            self.read(who, f"way-{name}", n, kind, test)
+            self.read(who, f"noisy-{name}", n, kind, tests)
+        for f in (self.d / "noisy").glob("*.wav"):
+            f.unlink()
 
     def lock(self, people):
         """Clips with Voice Lock on: the owner in a cafe, and strangers alone."""
