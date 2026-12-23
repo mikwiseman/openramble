@@ -371,23 +371,28 @@ pub fn read_stereo_wav(path: &Path) -> Result<(Vec<f32>, Vec<f32>, u32), WriterE
         )));
     }
 
-    let mut payload = Vec::new();
-    file.read_to_end(&mut payload)?;
-    let usable_bytes = if header_data_bytes > 0 {
-        header_data_bytes.min(payload.len())
-    } else {
-        payload.len()
+    let there = (file.metadata()?.len() as usize).saturating_sub(WAV_HEADER_BYTES);
+    let usable_bytes = match header_data_bytes {
+        0 => there,
+        bytes => bytes.min(there),
     };
     let frames = usable_bytes / WAV_BYTES_PER_FRAME;
     let mut microphone = Vec::with_capacity(frames);
     let mut system = Vec::with_capacity(frames);
 
-    for frame in 0..frames {
-        let base = frame * WAV_BYTES_PER_FRAME;
-        let left = i16::from_le_bytes([payload[base], payload[base + 1]]);
-        let right = i16::from_le_bytes([payload[base + 2], payload[base + 3]]);
-        microphone.push(f32::from(left) / 32_768.0);
-        system.push(f32::from(right) / 32_768.0);
+    // A piece at a time: an hour is 230 MB in the file, and twice that here.
+    let mut sound = file.take((frames * WAV_BYTES_PER_FRAME) as u64);
+    let mut piece = vec![0_u8; WAV_BYTES_PER_FRAME << 16];
+    loop {
+        let read = super::sound::fill(&mut sound, &mut piece)?;
+        for frame in piece[..read].chunks_exact(WAV_BYTES_PER_FRAME) {
+            let of = |at: usize| f32::from(i16::from_le_bytes([frame[at], frame[at + 1]]));
+            microphone.push(of(0) / 32_768.0);
+            system.push(of(2) / 32_768.0);
+        }
+        if read < piece.len() {
+            break;
+        }
     }
     Ok((microphone, system, sample_rate))
 }
