@@ -101,6 +101,38 @@ def agreed(own, one, two):
     return " ".join(out), changed
 
 
+def decode(model, e, long, trace=False):
+    """Greedy, as the app's engine goes (engine/src/ore_decoder.c): a frame that never ends takes ten pieces and not all that a clip may have, so a text that turns in circles
+    stays short. ultra.greedy_tdt_batch of the training code has no such end and wrote up to 1,300 words for a clip of 14 seconds."""
+    import torch
+    import ultra
+    dec, joint, n, blank = model.decoder, model.joint, e.shape[0], model.decoder.blank_idx
+    durations, long = torch.tensor(ultra.DURATIONS, device=e.device), long.to(e.device).long()
+    with torch.no_grad():
+        f = joint.enc(e)
+        g, st = dec.predict(None, None, add_sos=False, batch_size=1)
+        p, h, k = joint.pred(g)[:, 0].expand(n, -1).clone(), st[0].expand(-1, n, -1).clone(), st[1].expand(-1, n, -1).clone()
+        t, still, left, wrote, steps = torch.zeros_like(long), torch.zeros_like(long), ultra.MAX_SYMBOLS * long, [[] for _ in range(n)], []
+        while bool((on := (t < long) & (left > 0)).any()):
+            a = on.nonzero().squeeze(1)
+            if trace:
+                steps += [(b, x, len(wrote[b])) for b, x in zip(a.tolist(), t[a].tolist())]
+            z = joint.joint_net((f[a, t[a]] + p[a])[:, None, None])[:, 0, 0]
+            w, s = z[:, :-STEPS].argmax(-1), durations[z[:, -STEPS:].argmax(-1)]
+            none = w == blank
+            go = (s != 0) | none | (still[a] + 1 >= ultra.MAX_SYMBOLS)
+            t[a] += torch.where(go, s.clamp(min=1), 0)
+            still[a] = torch.where(go, 0, still[a] + 1)
+            left[a] -= 1
+            if bool((~none).any()):
+                b, w = a[~none], w[~none]
+                for x, y in zip(b.tolist(), w.tolist()):
+                    wrote[x].append(y)
+                g, new = dec.predict(w[:, None], (h[:, b].contiguous(), k[:, b].contiguous()), add_sos=False, batch_size=len(b))
+                p[b], h[:, b], k[:, b] = joint.pred(g)[:, 0], new[0], new[1]
+    return (wrote, steps) if trace else wrote
+
+
 class Numbers:
     """What is taught in one training, with the hooks that let the model use it before it is put into the weights."""
 
@@ -166,6 +198,7 @@ class Across:
     def __init__(self, d, scripts):
         self.d, self.c = d, learn.Class(d, scripts)
         self.torch, self.lab, self.bench = self.c.torch, self.c.lab, self.c.bench
+        self.bench.ultra.greedy_tdt_batch = lambda model, e, long, budget: decode(model, e, long)          # everything is read as the app reads
         (d / "out").mkdir(exist_ok=True), (d / "numbers").mkdir(exist_ok=True)
         model = self.lab.model
         state = dict(model.named_parameters())
@@ -231,29 +264,9 @@ class Across:
         return self.public_[n]
 
     def path(self, e, long):
-        """The greedy way of 5.1 through a batch: at each step (clip, frame, how many pieces are written), and the pieces. As ultra.greedy_tdt_batch goes."""
-        import ultra
-        torch, dec, joint, n = self.torch, self.lab.model.decoder, self.lab.model.joint, e.shape[0]
-        durations, blank = torch.tensor(ultra.DURATIONS, device=e.device), dec.blank_idx
-        with torch.no_grad():
-            f = joint.enc(e)
-            g, st = dec.predict(None, None, add_sos=False, batch_size=1)
-            p, h, k = joint.pred(g)[:, 0].expand(n, -1).clone(), st[0].expand(-1, n, -1).clone(), st[1].expand(-1, n, -1).clone()
-            t, left, wrote, steps = torch.zeros(n, dtype=torch.long, device=e.device), ultra.MAX_SYMBOLS * long, [[] for _ in range(n)], []
-            while bool((on := (t < long) & (left > 0)).any()):
-                a = on.nonzero().squeeze(1)
-                steps += [(b, x, len(wrote[b])) for b, x in zip(a.tolist(), t[a].tolist())]
-                z = joint.joint_net((f[a, t[a]] + p[a])[:, None, None])[:, 0, 0]
-                w, s = z[:, :-STEPS].argmax(-1), durations[z[:, -STEPS:].argmax(-1)]
-                none = w == blank
-                t[a] += torch.where(none & (s == 0), 1, s)
-                left[a] -= 1
-                if bool((~none).any()):
-                    b, w = a[~none], w[~none]
-                    for x, y in zip(b.tolist(), w.tolist()):
-                        wrote[x].append(y)
-                    g, new = dec.predict(w[:, None], (h[:, b].contiguous(), k[:, b].contiguous()), add_sos=False, batch_size=len(b))
-                    p[b], h[:, b], k[:, b] = joint.pred(g)[:, 0], new[0], new[1]
+        """What 5.1 writes for a batch, step by step: (clip, frame, how many pieces are written before), and the pieces."""
+        torch = self.torch
+        wrote, steps = decode(self.lab.model, e, long, True)
         most = max(1, *map(len, wrote))
         pieces = torch.tensor([x + [0] * (most - len(x)) for x in wrote], device=e.device)
         return torch.tensor(steps, device=e.device).T, pieces, torch.tensor([len(x) for x in wrote], device=e.device)

@@ -267,7 +267,11 @@ is, and that is what the other six people are for. The better ways are put toget
 
 The six decide; all eleven stand beside them, and so does today's way with three trainings on the same people. GigaAM as the teacher of Russian is one line at the end and decides nothing.
 
-`across.py` teaches and reads, on the rented machine.
+**A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
+six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
+were made again. Nothing else changed.
+
+`across.py` teaches and reads, on the rented machine; `ways.py` counts, on the Mac.
 
 ## Files
 
