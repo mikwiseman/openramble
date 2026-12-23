@@ -2652,6 +2652,21 @@ static void test_ts_fastconformer(const char * scratch) {
               "ts: legacy encode failed");
         if (enc && T_leg > 0) memcpy(enc_legacy, enc, (size_t) T_leg * D * sizeof(float));
         ore_session_close(s);
+
+        // A prepared session gives the same numbers and has nothing left to build.
+        s = ore_session_open_kernels(m_leg, 1, "generic");
+        ore_session_prepare(s);
+        ore_session_prepare(NULL);
+        const uint16_t * table = s ? s->pos_proj : NULL;
+        int              T     = 0;
+        CHECK(table != NULL && ore_encode(s, clip, NS, &enc, &T) && T == T_leg &&
+                  memcmp(enc, enc_legacy, (size_t) T * D * sizeof(float)) == 0,
+              "prepare: a prepared session encodes differently");
+        const int longest = s ? s->pos_proj_cap : 0;
+        ore_session_prepare(s);
+        CHECK(s && s->pos_proj == table && s->pos_proj_cap == longest && longest >= 192,
+              "prepare: the table was built again");
+        ore_session_close(s);
         ore_model_close(m_leg);
     }
 

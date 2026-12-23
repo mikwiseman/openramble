@@ -445,6 +445,8 @@ static int ensure_cpu_pos_cache(struct ore_session * s, int T) {
     return 1;
 }
 
+void ore_encoder_prepare(struct ore_session * s) { ensure_cpu_pos_cache(s, ORE_CPU_POS_CACHE_MAX); }
+
 // ---- subsampling ----------------------------------------------------------------
 
 typedef struct {

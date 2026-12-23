@@ -611,6 +611,10 @@ static void free_session_scratch(ore_session * s) {
     d->last_T       = 0;
 }
 
+void ore_session_prepare(ore_session * s) {
+    if (s) ore_encoder_prepare(s);
+}
+
 void ore_session_trim(ore_session * s) {
     if (!s) return;
 #if ORE_HAS_METAL

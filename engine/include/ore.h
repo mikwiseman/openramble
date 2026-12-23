@@ -132,6 +132,12 @@ void ore_session_prewarm_gpu(ore_session * session);
 // Mode or high thermal state).
 void ore_session_set_active_threads(ore_session * session, int threads);
 
+// Builds the tables that recognition on the processor keeps from run to run.
+// Without it the first run builds them, and again the first longer one: a person
+// waits for that. They take about 38 MB. Call between runs, on a thread where
+// nobody waits; does nothing once they are there. Results stay the same.
+void ore_session_prepare(ore_session * session);
+
 // Releases temporary encoder, decoder, and GPU scratch buffers plus cached
 // positional projections while keeping the mapped model, compiled pipelines,
 // and taught vocabulary ready for the next run. Call between runs (for example,

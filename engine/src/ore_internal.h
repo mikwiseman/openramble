@@ -372,6 +372,8 @@ int                ore_vocab_classify_scripts(ore_vocab * v);
 // [*T][d_model] floats owned by the session. Returns 0 on failure
 // (out of memory, clip too short, or aborted).
 int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const float ** enc, int * T);
+// Builds what the encoder keeps between runs, for the longest clip it keeps it for.
+void ore_encoder_prepare(struct ore_session * s);
 
 // See ore_encoder.c.
 int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, const float ** probs, int * n);
