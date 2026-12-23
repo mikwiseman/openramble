@@ -2,7 +2,8 @@
 
 teachers.py write HOW MODEL SOUND DIR NAME PEOPLE...   a teacher writes the held-back speech, DIR/out/<person>-by-NAME.jsonl, and the lessons, DIR/<person>/by-NAME.jsonl, by the
                                                        rules of ../daily-teach. HOW is "mlx" (a folder with config.json and weights.safetensors of a Whisper model, mlx-whisper)
-                                                       or "cpp" (a GGUF file, transcribe-cpp). SOUND holds <person>/<piece>.wav, 16 kHz, one channel.
+                                                       or "cpp" (a GGUF file, transcribe-cpp; "cpu": the same on two
+                                                       threads of the processor). "--held-back" at the end leaves the lessons for later. SOUND holds <person>/<piece>.wav, 16 kHz, one channel.
 teachers.py same DIR NAME FULL PEOPLE...               wrong words of the copy beside those of the full size, DIR/out/<person>-FULL.jsonl
 teachers.py own DIR NAMES PEOPLE...                    the teachers' own wrong words (names with commas), for each language and person
 teachers.py rule DIR SMALL BIG PEOPLE...               the rule of README.md: DIR/out/<person>-plain.jsonl is 5.1, <person>-taught-NAME.jsonl the version that NAME taught
@@ -48,8 +49,8 @@ def ear(how, model):
         return hear
     import transcribe_cpp
     transcribe_cpp.set_log_callback(lambda *a: None)
-    m = transcribe_cpp.Model(model)
-    s, more = m.session(), {"transcript_style": "verbatim"} if m.supports("transcript_style") else {}
+    m = transcribe_cpp.Model(model, backend="cpu" if how == "cpu" else "auto")
+    s, more = m.session(n_threads=2 if how == "cpu" else 0), {"transcript_style": "verbatim"} if m.supports("transcript_style") else {}
     return lambda x, of: s.run(x, language=of, timestamps="none", **more).text
 
 
@@ -58,8 +59,8 @@ def write(how, model, sound, d, name, *people):
     t = time.time()
     hear = ear(how, model)
     print(f"{name}: ready after {time.time() - t:.1f} s", flush=True)
-    for who in people:
-        for part in ("test", "pool"):
+    for who in (p for p in people if not p.startswith("--")):
+        for part in ("test",) if "--held-back" in people else ("test", "pool"):
             there = Path(d, "out", f"{who}-by-{name}.jsonl") if part == "test" else Path(d, who, f"by-{name}.jsonl")
             if there.exists() or not Path(d, who, f"{part}.jsonl").exists():
                 continue
