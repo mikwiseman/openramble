@@ -7,8 +7,13 @@ use unicode_normalization::char::{canonical_combining_class, decompose_canonical
 /// Hands every folded character of `character` to `emit`. An accent alone
 /// folds to nothing.
 fn fold_character(character: char, mut emit: impl FnMut(char)) {
-    if character.is_ascii() {
-        return emit(character.to_ascii_lowercase());
+    // The letters most texts are written in need no table.
+    match character {
+        _ if character.is_ascii() => return emit(character.to_ascii_lowercase()),
+        'й' | 'Й' => return emit('и'),
+        'а'..='я' => return emit(character),
+        'А'..='Я' => return emit(char::from_u32(character as u32 + 32).unwrap_or(character)),
+        _ => {}
     }
     for lower in character.to_lowercase() {
         match lower {
@@ -37,10 +42,14 @@ pub(crate) fn fold(text: &str) -> String {
     folded
 }
 
+fn is_in_a_word(character: char) -> bool {
+    matches!(character, 'a'..='z' | 'а'..='я') || character.is_alphanumeric()
+}
+
 /// The words of folded text.
 pub(crate) fn words(folded: &str) -> impl Iterator<Item = &str> {
     folded
-        .split(|character: char| !character.is_alphanumeric())
+        .split(|character: char| !is_in_a_word(character))
         .filter(|word| !word.is_empty())
 }
 
@@ -94,7 +103,7 @@ impl Folded {
         let mut words = Vec::new();
         let mut start = 0;
         for at in 0..=self.folded.len() {
-            if self.folded.get(at).is_some_and(|c| c.is_alphanumeric()) {
+            if self.folded.get(at).is_some_and(|c| is_in_a_word(*c)) {
                 continue;
             }
             if start < at {
@@ -124,6 +133,10 @@ mod tests {
     #[test]
     fn capitals_and_accents_do_not_matter() {
         assert_eq!(fold("Ещё ПРИЁМ, мой"), "еще прием, мои");
+        let every: String = ('А'..='я').collect();
+        let (small, large) = every.split_at(every.len() / 2);
+        assert_eq!(fold(small), fold(large));
+        assert_eq!(fold(large), large.replace('й', "и"));
         assert_eq!(fold("Straße Überprüfung"), "strasse uberprufung");
         assert_eq!(fold("שָׁלוֹם"), "שלום");
         assert_eq!(fold("Αναγνώριση ΦΩΝΉΣ φωνής"), "αναγνωριση φωνησ φωνησ");

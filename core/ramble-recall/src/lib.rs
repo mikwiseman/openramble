@@ -10,9 +10,13 @@
 //! 3. *Related*: some of the words are there, or words spelled close to them:
 //!    another ending, a slip of the finger. The rarer a found word is in this
 //!    library, the more it counts.
+//! 4. *Misheard*: words that sound like the ones typed, in Latin or Cyrillic
+//!    letters, also over the seam of two or three words: "open bowel" for
+//!    OpenBao, "кубернетис" for Kubernetes. They stand among the related ones.
 
 mod find;
 mod passage;
+mod sound;
 mod stop_words;
 mod text;
 
