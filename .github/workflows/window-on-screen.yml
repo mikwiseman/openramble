@@ -5,8 +5,8 @@ name: Window on screen
 # can leave things out of such a picture. Here nothing is drawn by us: this is
 # what a person sees.
 #
-# Macs are scarce, so a machine that was given tries itself out on 0.66.0 first
-# and then waits for the 0.67.0 that is being built.
+# The photographs of macOS 26 were taken by an earlier run. This one is for the
+# macOS before it, which has no glass and so another set of blocks.
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15]
+        os: [macos-15-intel]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -87,22 +87,14 @@ jobs:
           ./press 110 140; photo 4-home-again
           ./press 110 440; photo 5-said
           ./press 110 560; photo 6-further-down
+          ./press 172 272; ./press 110 350; photo 7-recording
           ask 'set size of window 1 to {760, 640}'
-          photo 7-narrow
+          photo 8-narrow
           log show --last 4m --predicate 'processImagePath CONTAINS "'"$(basename "$app")"'" AND messageType >= error' --style compact 2>/dev/null | tail -25 | cut -c1-260
           ask 'get value of attribute "AXRole" of UI elements of window 1' | head -5
           pkill -f "$app/Contents/MacOS" ; sleep 2
           S
           chmod +x "$RUNNER_TEMP/look.sh"
-
-      - name: 0.66.0
-        timeout-minutes: 8
-        run: '"$RUNNER_TEMP/look.sh" v0.66.0 || true'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: look-0.66.0-${{ matrix.os }}
-          path: ${{ runner.temp }}/look/v0.66.0
 
       - name: 0.67.0, as soon as it is there
         timeout-minutes: 75
