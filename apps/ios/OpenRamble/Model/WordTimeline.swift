@@ -118,7 +118,7 @@ struct WordTimeline: Equatable, Sendable {
 
     /// The times of a take's words as they are on the page now, read from its
     /// file in the store's folder and matched off the main thread.
-    static func of(_ text: String, heardIn folder: URL, take id: Take.ID) async -> WordTimeline? {
+    static func of(_ text: String, heardIn folder: URL, take id: UUID) async -> WordTimeline? {
         await Task.detached(priority: .userInitiated) {
             // The file `TakeStore.setTimes` writes.
             let file = folder.appending(path: "\(id.uuidString).json")
