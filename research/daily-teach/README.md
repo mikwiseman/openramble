@@ -127,7 +127,7 @@ that taught none of it), and 657 clips of the half that chooses. Three trainings
 
 With one training, times 30 gave 8.2 and 9.6 and 194 words, times 300 gave 9.6 and 8.8 and 170: the model no longer learns. The plan was to choose on clips drawn for the
 other training; single clips that ran away decided everything there, so the choice moved to our own half that chooses. One Russian piece of ten words ran away
-in the training code with four of these six; it is left out of the table, and the app's engine wrote it correctly.
+in the training code with three of these six; it is left out of the table, and the app's engine wrote it correctly.
 
 **After the night** the newest candidate of each person is checked with `check.py`, at strength 1, then 0.75, then 0.5, until one passes all
 public rules. This happens only on mains power and when nobody has touched the Mac for ten minutes; otherwise the check stops at once and goes
