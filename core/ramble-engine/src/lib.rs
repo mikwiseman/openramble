@@ -432,6 +432,23 @@ impl Engine {
             })
     }
 
+    /// Say which languages the person writes in, such as "en" and "ru-RU". One
+    /// to four words that came out in somebody else's letters are then read
+    /// again in theirs; more words are what they were. An empty slice clears
+    /// the list, and a language the engine has no letters for turns this off.
+    pub fn set_languages(&self, codes: &[String]) -> Result<(), EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .set_languages(codes)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
     /// Sets the transducer decoder beam width (`1` = greedy default, `2..=8` = TDT beam search).
     pub fn set_beam_width(&self, width: usize) {
         let mut recognizer = self

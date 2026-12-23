@@ -53,6 +53,11 @@ extern "C" {
         terms: *const *const c_char,
         n_terms: c_int,
     ) -> c_int;
+    fn ore_session_set_languages(
+        session: *mut RawSession,
+        codes: *const *const c_char,
+        n: c_int,
+    ) -> c_int;
     fn ore_model_has_speaker_cond(model: *const RawModel) -> c_int;
     fn ore_speaker_use_post_filter(model: *const RawModel, voice_lock_enabled: c_int) -> c_int;
     fn ore_session_set_speaker_cond(
@@ -312,6 +317,7 @@ pub(crate) struct Recognizer {
     model: std::sync::Arc<Model>,
     session: *mut RawSession,
     applied_vocabulary: Vec<String>,
+    applied_languages: Vec<String>,
     attached_lm: Option<std::sync::Arc<BpeLm>>,
 }
 
@@ -349,6 +355,7 @@ impl Recognizer {
             model,
             session,
             applied_vocabulary: Vec::new(),
+            applied_languages: Vec::new(),
             attached_lm: None,
         })
     }
@@ -399,6 +406,30 @@ impl Recognizer {
             }
             ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for vocabulary")),
             _ => Err(Failure::Other("failed to set vocabulary")),
+        }
+    }
+
+    /// Set the languages the person writes in. An empty slice clears the list.
+    /// Re-applying an identical list is a no-op.
+    pub(crate) fn set_languages(&mut self, codes: &[String]) -> Result<(), Failure> {
+        if self.applied_languages == codes {
+            return Ok(());
+        }
+        let c_codes: Vec<CString> = codes
+            .iter()
+            .filter_map(|code| CString::new(code.as_str()).ok())
+            .collect();
+        let ptrs: Vec<*const c_char> = c_codes.iter().map(|s| s.as_ptr()).collect();
+        let count =
+            c_int::try_from(ptrs.len()).map_err(|_| Failure::Other("too many languages"))?;
+        // SAFETY: `ptrs` points into `c_codes` which stays alive for the call,
+        // and the engine keeps none of the strings.
+        match unsafe { ore_session_set_languages(self.session, ptrs.as_ptr(), count) } {
+            ORE_OK => {
+                self.applied_languages = codes.to_vec();
+                Ok(())
+            }
+            _ => Err(Failure::Other("not enough memory for the languages")),
         }
     }
 

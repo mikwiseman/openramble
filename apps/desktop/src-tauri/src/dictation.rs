@@ -2255,6 +2255,13 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let loaded = Self::loaded(&mut slot, directory)?;
         let _ = loaded.set_vocabulary(&vocab);
+        // Only a dictation brings a voice to look for, and only a dictation is
+        // surely the person's own: a file can hold anybody's voice.
+        let languages = match voice_lock {
+            Some(_) => crate::l10n::system_languages(),
+            None => Vec::new(),
+        };
+        let _ = loaded.set_languages(&languages);
         let filter_mode =
             VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
         let prepared_cond = if filter_mode.use_native_cond {
