@@ -139,7 +139,109 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(shown, notes.filter { $0.id != notes[1].id }.map(\.text))
     }
 
+    // MARK: - Deleting and marking many
+
+    /// "Never" with years of dictations is one save, and nothing of them stays:
+    /// no sound, no times, no draft, nothing in Spotlight.
+    func testChoosingNeverDeletesEverythingWithOneSave() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.spotlightIndexingEnabled = true
+        let written = try (0..<20).map { try insertWritten(in: rig.store, number: $0) }
+        let waiting = try unfinished(in: rig.store)
+        try app.crashRecoveryStore.saveCheckpoint(CrashRecoveryDraft(
+            id: written[3], startedAt: .now, lastCheckpointAt: .now, partialTranscript: "Number 3."
+        ))
+        await app.spotlightSettled()
+        XCTAssertEqual(rig.spotlight.texts.count, written.count)
+        let saves = countSaves(of: rig.store)
+
+        app.keepDictations = .never
+
+        XCTAssertEqual(saves.count, 1)
+        XCTAssertEqual(rig.store.takes.map(\.id), [waiting], "what has no words yet is still to be written")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), ["\(waiting.uuidString).wav"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.timesFolder.path), [])
+        XCTAssertEqual(app.crashRecoveryStore.loadAll(), [])
+        await app.spotlightSettled()
+        XCTAssertEqual(rig.spotlight.texts, [:])
+    }
+
+    /// Under "Never" dictations from the watch go an hour after they were
+    /// shown, the next time somebody opens the app: together.
+    func testWatchDictationsPastTheirTimeGoWithOneSave() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.keepDictations = .never
+        for number in 0..<10 { try insertWritten(in: rig.store, number: number, countsFrom: .now.addingTimeInterval(-7_200)) }
+        let fresh = try insertWritten(in: rig.store, number: 10, countsFrom: .now.addingTimeInterval(-60))
+        let saves = countSaves(of: rig.store)
+
+        rig.dictation.handleApplicationState(active: true)
+
+        XCTAssertEqual(saves.count, 1)
+        XCTAssertEqual(rig.store.takes.map(\.id), [fresh])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path).count, 1)
+    }
+
+    /// A day of dictations from the watch is marked as shown with one save.
+    func testDictationsFromTheWatchAreMarkedAsShownWithOneSave() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        for number in 0..<10 { try insertWritten(in: rig.store, number: number, countsFrom: .distantFuture) }
+        let older = try insertWritten(in: rig.store, number: 10)
+        let unwritten = try unfinished(in: rig.store)
+        var take = try XCTUnwrap(rig.store.take(unwritten))
+        take.countsFrom = .distantFuture
+        rig.store.update(take)
+        let before = rig.store.takes
+        let saves = countSaves(of: rig.store)
+
+        rig.dictation.hasReader = true
+
+        XCTAssertEqual(saves.count, 1)
+        XCTAssertNil(rig.store.take(older)?.countsFrom)
+        XCTAssertEqual(rig.store.take(unwritten)?.countsFrom, .distantFuture, "without words it has not been shown")
+        let shown = rig.store.takes.filter { ![older, unwritten].contains($0.id) }
+        XCTAssertEqual(shown.count, 10)
+        XCTAssertTrue(shown.allSatisfy { abs(($0.countsFrom ?? .distantFuture).timeIntervalSinceNow) < 60 })
+        XCTAssertEqual(rig.store.takes.map(\.text), before.map(\.text), "and nothing else about them changed")
+
+        rig.dictation.hasReader = true
+        XCTAssertEqual(saves.count, 1, "once is enough")
+    }
+
     // MARK: - Helpers
+
+    private final class Saves { var count = 0 }
+
+    /// Counts how often the list is saved, and lets the app hear of it too.
+    private func countSaves(of store: TakeStore) -> Saves {
+        let saves = Saves()
+        let told = store.onChange
+        store.onChange = {
+            saves.count += 1
+            told?()
+        }
+        return saves
+    }
+
+    /// A finished dictation with a sound and times.
+    @discardableResult
+    private func insertWritten(in store: TakeStore, number: Int, countsFrom: Date? = nil) throws -> Take.ID {
+        let id = UUID()
+        let audio = store.newAudioURL(for: id)
+        try Data("sound".utf8).write(to: audio)
+        var take = Take(
+            id: id, recordedAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(number) * 60), duration: 1,
+            text: "Number \(number).", state: .written, audioFileName: audio.lastPathComponent
+        )
+        take.countsFrom = countsFrom
+        store.setTimes([TimedWord(text: "number", start: 0, end: 0.4)], for: id)
+        store.insert(take)
+        return id
+    }
 
     /// Dictations the keyboard finished while the app was away, oldest first.
     private func leave(_ count: Int, in folder: URL) throws -> [KeyboardTakes.Note] {
