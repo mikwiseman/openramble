@@ -6,31 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Swift packages (macos-26-intel)
-    runs-on: macos-26-intel
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - name: DictationCore
-        run: |
-          swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors > build.log 2>&1 || { grep -E "error|warning" build.log | sort -u | head -40; exit 1; }
-          swift test --skip-build --package-path Packages/DictationCore > test.log 2>&1 || bad=1
-          grep -E "error:|' failed|Executed|Fatal|recorded an issue" test.log | cut -c1-500 | tail -60
-          exit ${bad:-0}
-      - name: LocalASR
-        if: always()
-        run: |
-          swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors > build.log 2>&1 || { grep -E "error|warning" build.log | sort -u | head -40; exit 1; }
-          swift test --skip-build --package-path Packages/LocalASR > test.log 2>&1 || bad=1
-          grep -E "error:|' failed|Executed|Fatal|recorded an issue" test.log | cut -c1-500 | tail -60
-          exit ${bad:-0}
   mac:
-    name: Mac app (macos-26-intel)
+    name: Mac app, every test
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -39,47 +18,32 @@ jobs:
         with:
           workspaces: ". -> target"
           cache-on-failure: true
-      - name: The app's tests
+      - name: Every test, and what fails also without the next take
         run: |
-          FFI_PLATFORMS=macos ./scripts/build-ffi.sh 2>&1 | tail -5
-          cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
-            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
-            || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
+          build() {
+            FFI_PLATFORMS=macos ./scripts/build-ffi.sh > /dev/null 2>&1
+            (cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+            xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
+              ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$1" build-for-testing > build.log 2>&1 \
+              || { grep -E "error:" build.log | sort -u | head -40; exit 1; })
+          }
+          build "$RUNNER_TEMP/dd"
           x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          bad=0
-          for one in AppStateNextTakeTests AppStateTests AppStateIdleTests AppStateWaitingWordsTests AppStateTakeDestinationTests RoadmapMacFeaturesTests TextInserterTests GlobalHotkeyMonitorTests; do
-            echo "== $one"
-            perl -e 'alarm shift; exec @ARGV' 900 xcrun xctest -XCTest "OpenRambleTests.$one" "$x" > one.log 2>&1 || bad=1
-            grep -E "error:|Executed|' failed" one.log | cut -c1-500
+          perl -e 'alarm shift; exec @ARGV' 2400 xcrun xctest "$x" > all.log 2>&1 || true
+          grep -E "error:" all.log | cut -c1-300 | head -150
+          grep -E "Executed [0-9]{3,} tests" all.log | sort -u
+          failed=$(grep -oE "OpenRambleTests\.[A-Za-z]+ [A-Za-z0-9]+\]' failed" all.log | sed -E "s/OpenRambleTests\.([A-Za-z]+) ([A-Za-z0-9]+)\]' failed/\1\/\2/" | sort -u)
+          echo "== FAILED"; echo "$failed"
+          [ -n "$failed" ] || exit 0
+          for one in $failed; do
+            echo "== again: $one"
+            perl -e 'alarm shift; exec @ARGV' 300 xcrun xctest -XCTest "OpenRambleTests.$one" "$x" 2>&1 | grep -E "error:|Executed" | sort -u | cut -c1-300 | head -4 || true
           done
-          echo "== everything"
-          perl -e 'alarm shift; exec @ARGV' 2400 xcrun xctest "$x" > all.log 2>&1 || bad=1
-          grep -E "error:|Executed .* tests|' failed" all.log | cut -c1-400 | tail -60
-          exit $bad
-  windows:
-    name: Desktop app (Windows)
-    runs-on: windows-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-          cache-on-failure: true
-      - run: cargo test -p openramble-desktop --locked
-      - name: Paste while the key is held
-        run: cargo test -p openramble-desktop --locked --lib -- --ignored a_paste_over_a_held_key --test-threads 1
-        continue-on-error: true
-      - name: The same without the next take
-        run: |
-          git fetch -q --depth 1 origin 5c07e5fdadac90af7fb4d2ebc945bb226050d685
-          git checkout -q 5c07e5fdadac90af7fb4d2ebc945bb226050d685 -- apps/desktop core
-          cargo test -p openramble-desktop --locked --lib -- --ignored a_paste_over_a_held_key --test-threads 1 || true
-          git checkout -q HEAD -- apps/desktop core
-      - run: cargo clippy -p openramble-desktop --all-targets --locked -- -D warnings
+          git fetch -q --depth 1 origin feef10720bad2d548efaec0dab8e205c1bbca16a
+          git checkout -q feef10720bad2d548efaec0dab8e205c1bbca16a -- apps Packages core
+          rm -f apps/macos/OpenRambleTests/AppStateNextTakeTests.swift Packages/DictationCore/Tests/DictationCoreTests/NextTakeTests.swift
+          build "$RUNNER_TEMP/dd"
+          for one in $failed; do
+            echo "== main: $one"
+            perl -e 'alarm shift; exec @ARGV' 300 xcrun xctest -XCTest "OpenRambleTests.$one" "$x" 2>&1 | grep -E "error:|Executed" | sort -u | cut -c1-300 | head -4 || true
+          done
