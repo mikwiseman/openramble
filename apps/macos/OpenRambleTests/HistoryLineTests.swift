@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import SwiftUI
 import XCTest
@@ -191,11 +192,14 @@ final class HistoryLineTests: XCTestCase {
 
     /// A row of the list with a sound whose line is known already.
     private func row(app: String?, isTextCovered: Bool, hasSound: Bool) async throws -> some View {
-        let entry = HistoryEntry(date: Date(timeIntervalSince1970: 1_800_000_000), text: "The train leaves at nine.", audioFileName: "a.wav", appName: app, durationSeconds: 8)
+        let entry = HistoryEntry(date: Date(timeIntervalSince1970: 1_800_000_000), text: "The train leaves at nine.", audioFileName: "a.wav", durationSeconds: 8, appName: app)
         guard hasSound else { return DictationRow(entry: entry, isTextCovered: isTextCovered) }
         let file = FileManager.default.temporaryDirectory.appending(path: "row-\(UUID()).wav")
         let samples = (0..<128_000).map { at in Float(at / 16_000 % 2 == 0 ? 0.4 : 0.02) * sin(Float(at) * 0.09) }
-        try WAVEncoder.encode(samples: samples).write(to: file)
+        let writer = WAVWriter(url: file)
+        try writer.open()
+        try writer.append(samples)
+        _ = try writer.close()
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let wind = await LineShelf.shared.wind(of: entry.id, in: file)
         XCTAssertNotNil(wind)
