@@ -160,6 +160,17 @@ final class LocalRambleRecallTests: XCTestCase {
         XCTAssertLessThan(passage.text.count, 220)
     }
 
+    /// Two lines of a row hold about seventy letters. A word near the end of a
+    /// long sentence was found, and the row did not show it.
+    func testTheFoundWordStandsWhereARowShowsIt() throws {
+        for before in stride(from: 0, through: 30, by: 1) {
+            let text = String(repeating: "word ", count: before) + "needle and so on, as people do when they talk"
+            let passage = try LocalRambleRecallIndex(documents: [said(text)]).find("needle").exact.first.required().passage
+            let place = try XCTUnwrap(passage.matches.first)
+            XCTAssertLessThan(passage.text.distance(from: passage.text.startIndex, to: place.upperBound), 45, passage.text)
+        }
+    }
+
     func testAShortTextIsShownWhole() throws {
         let passage = try LocalRambleRecallIndex(documents: [said("We ship on Friday.\n\nThen we rest.")])
             .find("ship").exact.first.required().passage
