@@ -49,6 +49,7 @@ struct VoiceFoot: View {
 
     @State private var trouble: VoiceTrouble?
     @Environment(\.windowShape) private var shape
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         HStack(spacing: 20) {
@@ -71,8 +72,10 @@ struct VoiceFoot: View {
             }
         }
         .padding(.horizontal, shape.side)
-        .padding(.bottom, 26 + shape.lift)
+        // The line makes room for what is said under it.
+        .padding(.bottom, (trouble == .silent ? 36 : 26) + shape.lift)
         .frame(maxHeight: .infinity, alignment: .bottom)
+        .animation(still ? nil : Bauspiel.Motion.move, value: trouble)
         .onReceive(player.$failedToLoad.combineLatest(player.$duration, player.$videoPlayer)) { hasFailed, length, film in
             let next = VoiceTrouble.of(hasFailed: hasFailed, length: length, hasFilm: film != nil)
             if next != trouble { trouble = next }

@@ -128,6 +128,19 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(ListIndex.page(choosing: [one], from: .settings), .said([one]))
     }
 
+    /// The list says nothing of these two, so they are heard beside it.
+    func testASecondClickNamesAndAClickOnTheOpenRowPutsTheListAway() {
+        let one = UUID(), two = UUID()
+        XCTAssertNil(ListIndex.click(1, on: one, from: .said([one]), isOverThePage: false))
+        XCTAssertEqual(ListIndex.click(2, on: one, from: .said([one]), isOverThePage: false), .name)
+        XCTAssertNil(ListIndex.click(3, on: one, from: .said([one]), isOverThePage: false))
+
+        XCTAssertEqual(ListIndex.click(1, on: one, from: .said([one]), isOverThePage: true), .putTheListAway)
+        XCTAssertNil(ListIndex.click(1, on: two, from: .said([one]), isOverThePage: true), "the choice does it")
+        XCTAssertNil(ListIndex.click(1, on: one, from: .said([one, two]), isOverThePage: true))
+        XCTAssertNil(ListIndex.click(1, on: one, from: .home, isOverThePage: true))
+    }
+
     func testTheRunningRecordingIsNotGone() {
         let calm = said("calm", date(9, 9)), shop = recorded("shop", date(9, 8))
         let live = UUID(), deleted = UUID()

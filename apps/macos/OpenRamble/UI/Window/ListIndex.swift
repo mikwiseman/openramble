@@ -187,6 +187,20 @@ enum ListIndex {
         ids.isEmpty || ids == page.chosen ? nil : .said(ids)
     }
 
+    /// What a plain click on a row asks for beside opening it. The list says
+    /// nothing of a second click, nor of one on the row that is open already.
+    enum Click: Equatable {
+        case name
+        case putTheListAway
+    }
+
+    static func click(_ count: Int, on row: UUID, from page: WindowPage, isOverThePage: Bool) -> Click? {
+        // There the first click takes the list away, and a second one has no
+        // row to fall on.
+        if isOverThePage { return row == page.open ? .putTheListAway : nil }
+        return count == 2 ? .name : nil
+    }
+
     /// Which of these the library holds no more.
     static func gone(
         _ ids: Set<UUID>, dictations: [HistoryEntry], recordings: [MeetingRecordingMetadata], live: UUID?
