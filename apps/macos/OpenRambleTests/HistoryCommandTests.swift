@@ -6,9 +6,15 @@ import DictationCore
 import SwiftUI
 import XCTest
 
+/// Keeps the size it is given, also on a screen that is smaller: AppKit would
+/// push it together there, and a click at a place on the page would miss.
+private class SizedWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
 /// Says that it is in front, where a test never brings a window: anywhere else a
 /// list may take the first click without choosing.
-private final class FrontWindow: NSWindow {
+private final class FrontWindow: SizedWindow {
     override var isKeyWindow: Bool { true }
     override var isMainWindow: Bool { true }
 }
@@ -203,7 +209,7 @@ final class HistoryCommandTests: XCTestCase {
     ) async throws -> NSWindow {
         if let id { model.open(id) }
         let content = NSHostingController(rootView: RambleWindow(state: state, window: model, player: player))
-        let window = inFront ? FrontWindow(contentViewController: content) : NSWindow(contentViewController: content)
+        let window = inFront ? FrontWindow(contentViewController: content) : SizedWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
         window.setContentSize(size)
@@ -211,6 +217,7 @@ final class HistoryCommandTests: XCTestCase {
         window.orderBack(nil)
         self.window = window
         try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(window.contentView?.frame.size, size, "on \(NSScreen.screens.map(\.frame))")
         return window
     }
 
