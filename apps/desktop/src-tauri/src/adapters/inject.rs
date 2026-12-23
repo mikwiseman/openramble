@@ -237,18 +237,54 @@ impl X11Clipboard {
     }
 
     /// As a taskbar asks the window manager (source 2): a window comes out of
-    /// the taskbar and from another desktop too.
+    /// the taskbar too. From another desktop it comes only after the desktop,
+    /// which some window managers leave to whoever asks (openbox, tried).
     fn ask_for(&self, window: &Target) {
         use x11rb::connection::Connection;
         use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt, EventMask};
 
+        let ask = |window, what, data: [u32; 5]| {
+            let event = ClientMessageEvent::new(32, window, what, data);
+            let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+            let _ = self.connection.send_event(false, self.root, to, event);
+        };
+        let here = self.atom(b"_NET_CURRENT_DESKTOP");
+        let its = self.atom(b"_NET_WM_DESKTOP");
+        if let (Some(here), Some(its)) = (here, its) {
+            let desktop = self.number(window.active, its);
+            // A window may be on every desktop.
+            if let Some(desktop) = desktop.filter(|desktop| *desktop != u32::MAX) {
+                if self.number(self.root, here) != Some(desktop) {
+                    ask(self.root, here, [desktop, x11rb::CURRENT_TIME, 0, 0, 0]);
+                }
+            }
+        }
         let from_a_taskbar = [2, x11rb::CURRENT_TIME, 0, 0, 0];
-        let event = ClientMessageEvent::new(32, window.active, self.active_window, from_a_taskbar);
-        let to_the_manager = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
-        let _ = self
-            .connection
-            .send_event(false, self.root, to_the_manager, event);
+        ask(window.active, self.active_window, from_a_taskbar);
         let _ = self.connection.flush();
+    }
+
+    fn atom(&self, name: &[u8]) -> Option<x11rb::protocol::xproto::Atom> {
+        use x11rb::protocol::xproto::ConnectionExt;
+
+        let atom = self.connection.intern_atom(true, name).ok()?.reply().ok()?;
+        Some(atom.atom).filter(|atom| *atom != x11rb::NONE)
+    }
+
+    /// A property that is one number.
+    fn number(
+        &self,
+        window: x11rb::protocol::xproto::Window,
+        property: x11rb::protocol::xproto::Atom,
+    ) -> Option<u32> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+
+        let property = self
+            .connection
+            .get_property(false, window, property, AtomEnum::ANY, 0, 1);
+        let value = property.ok()?.reply().ok()?;
+        let number = value.value32()?.next();
+        number
     }
 
     fn window_wm_class(&self, window: x11rb::protocol::xproto::Window) -> Option<Vec<u8>> {

@@ -30,7 +30,7 @@ def names():
 procs, wins, files = {}, {}, {}
 def text(title, busy=False):
     files[title] = f"{root}/{title}.txt"
-    procs[title] = subprocess.Popen(["/usr/bin/python3" if os.path.exists("/usr/bin/python3") else "python3", f"{here}/textwin.py", title, files[title]] + (["busy"] if busy else []))
+    procs[title] = subprocess.Popen([sys.executable, f"{here}/textwin.py", title, files[title]] + (["busy"] if busy else []))
     assert until(lambda: find(title), 15), title
     wins[title] = find(title)
 def term():
@@ -53,12 +53,14 @@ def go(t):
 def rows():
     try: return json.load(open(support + "/History/history.json"))
     except (OSError, ValueError): return []
-bad = 0
+bad, waiting = 0, False
 def say_(sound): subprocess.run(["paplay", "--device=voice", sound], check=True)
 def trial(name, start, look, wait=False, prepare=None, hands_free=False, landed_in=None):
-    global bad
+    global bad, waiting
     if only and not re.search(only, name): return
     subprocess.run(["xclip", "-selection", "clipboard"], input="mine", text=True, stdout=subprocess.DEVNULL)
+    if waiting and hands_free:  # A hold without a word takes the block of the last one away.
+        go("Term"); key(True); time.sleep(1.2); key(False); time.sleep(2)
     if start: go(start)
     time.sleep(0.3)
     before, had = contents(), len(rows())
@@ -89,9 +91,10 @@ def trial(name, start, look, wait=False, prepare=None, hands_free=False, landed_
     changed = {t: after[t][len(before.get(t, "")):] for t in after if after[t] != before.get(t)}
     clip = sh("xclip", "-o", "-selection", "clipboard", timeout=5)
     now, n = active(), names()
-    good = clip == "mine" and (not changed if wait else list(changed) == [home])
+    good = clip == "mine" and (not changed if wait else list(changed) == [home] and "merican" in changed[home])
     back = now == looked and sh("xdotool", "get_desktop") == desk
     bad += not good
+    waiting = not changed
     visits = " > ".join(f"{n.get(w, w)}" + (f" {1000*(seen[i+1][0]-t):.0f} ms" if i + 1 < len(seen) else "") for i, (t, w) in enumerate(seen))
     print(("ok   " if good else "FAIL ") + f"{name} | " + ("words wait" if not changed else f"landed in {list(changed)}: {[c[:40] for c in changed.values()]}") + f" | clipboard {clip[:20]!r} | {'back where they looked' if back else 'now in ' + str(n.get(now, now))} | in front: {visits}", flush=True)
 text("One"); text("Two"); text("Busy", busy=True); term()
@@ -108,6 +111,7 @@ for r in range(rounds):
         trial("text > browser", "Two", "Chrome")
         trial("browser > text", "Chrome", "One")
         trial("browser > terminal", "Chrome", "Term")
+    trial("nothing moved, busy text", "Busy", None)
     trial("busy text > text", "Busy", "One")
     trial("text > busy text", "One", "Busy")
     trial("hands-free: text > other text", "One", "Two", hands_free=True)
@@ -120,6 +124,8 @@ for r in range(rounds):
     home()
 text("Gone")
 trial("closed text > text", "Gone", "Two", wait=True, prepare=lambda: (procs["Gone"].terminate(), wins.pop("Gone"), procs["Gone"].wait()))
+time.sleep(int(os.environ.get("LATER","2")))
+print("Busy has in the end:", repr(content("Busy")))
 print("bad:", bad)
 ramble.terminate(); ramble.wait(20)
 for p in procs.values(): p.terminate()

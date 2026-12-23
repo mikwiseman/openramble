@@ -10,6 +10,6 @@ def write(*_):
 view.get_buffer().connect("changed", write); write()
 window = Gtk.Window(title=title); window.set_default_size(500, 300); window.add(view); window.show_all()
 window.connect("destroy", Gtk.main_quit)
-if busy:  # Answers only every 600 ms, as an app that is loaded does.
-    GLib.timeout_add(10, lambda: (time.sleep(0.6), True)[1])
+if busy:  # Answers only every 120 ms, as an app that is loaded does.
+    GLib.timeout_add(50, lambda: (time.sleep(0.12), True)[1])
 Gtk.main()
