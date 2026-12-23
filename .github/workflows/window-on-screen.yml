@@ -21,6 +21,15 @@ on:
         description: The release to open on Macs, a draft too (none, this revision on Windows)
         type: string
         default: ''
+  # The walk through Windows is tried where it is changed.
+  pull_request:
+    paths:
+      - scripts/desktop-window/**
+      - .github/workflows/window-on-screen.yml
+
+concurrency:
+  group: window-on-screen-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
