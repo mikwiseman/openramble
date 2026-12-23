@@ -2676,7 +2676,7 @@ pub(crate) mod tests {
     /// A dictation whose sound is on the disk, as one that is recording has it.
     fn on_disk(dictation: &Dictation, sound: &[f32]) -> TakeFiles {
         let mut files = dictation.begin_files();
-        files.open(16_000).unwrap().send(sound.to_vec()).unwrap();
+        files.open(16_000).send(sound.to_vec()).unwrap();
         files.settle();
         files
     }
