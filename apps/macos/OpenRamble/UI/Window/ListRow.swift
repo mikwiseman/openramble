@@ -96,10 +96,10 @@ struct ListRow: View {
             }
             if let warning = words.warning { RowWarning(text: warning) }
         }
+        // No gesture on a row, not even a simultaneous one for a double click:
+        // before macOS 27 it takes the ordinary click from the list, and the
+        // recording stays shut.
         .modifier(RowFrame(id: recording.id, date: recording.startedAt, list: list))
-        .onTapGesture(count: 2) {
-            list.beginNaming(recording, in: state)
-        }
         .contextMenu {
             Button {
                 list.beginNaming(recording, in: state)
