@@ -142,8 +142,9 @@ struct SpokenYear: Equatable {
     @MainActor
     func dragged(in environment: EnvironmentValues) -> NSItemProvider {
         let url = FileManager.default.temporaryDirectory.appending(path: YearPicture.fileName(days))
-        guard (try? write(to: url, in: environment)) != nil else { return NSItemProvider() }
-        return NSItemProvider(contentsOf: url) ?? NSItemProvider()
+        guard (try? write(to: url, in: environment)) != nil, let file = NSItemProvider(contentsOf: url) else { return NSItemProvider() }
+        file.suggestedName = url.deletingPathExtension().lastPathComponent
+        return file
     }
 }
 
