@@ -339,6 +339,10 @@ class TeacherAndJudge(unittest.TestCase):
             R.judge("ru", c)
         self.assertEqual(R.judge("en", c)["name"], "small 2")
 
+    def test_a_small_teacher_is_known_by_its_family_alone(self):
+        self.assertTrue(R.same("GigaAM-v4", "gigaam") and R.same("cohere", "lab/cohere-transcribe-2.0"))
+        self.assertFalse(R.same("GigaAM-v4", "cohere") or R.same("Whisper large-v3", "Whisper large-v2"))
+
     def test_of_several_judges_the_first_that_is_not_the_teacher(self):
         two = [{"name": "GigaAM-v4", "run": ["g"]}, {"name": "Apple", "run": ["a"]}]
         self.assertEqual(R.judge("ru", {**self.SMALL, "judges": {"ru": two}})["name"], "GigaAM-v4")

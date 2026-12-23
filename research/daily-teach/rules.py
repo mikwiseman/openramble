@@ -332,9 +332,9 @@ def one_run(settings):
 
 
 def same(a, b):
-    """One model under two spellings of its name."""
+    """One model under two spellings of its name. Two versions of a small teacher, or its family's name alone, count as one too: such a judge is not independent."""
     a, b = (re.sub(r"[^a-z0-9.]+", "", x.lower().split("/")[-1]) for x in (a, b))
-    return a == b
+    return a == b or any(a.startswith(f) and b.startswith(f) for f in SMALL)
 
 
 def judge(lang, settings):
