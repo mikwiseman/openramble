@@ -346,4 +346,25 @@ final class SpeechSegmenterTests: XCTestCase {
             )
         )
     }
+
+    /// Two seconds of speech and one of a room with a fan, 0.4 s of it before
+    /// the cut. `pauses.rs` hears the same in Rust.
+    func testASoftWordStandsOutFromTheRoomAndATapDoesNot() {
+        func ending(_ level: Float, _ milliseconds: Int) -> Bool {
+            var noise: UInt32 = 1
+            let samples = (0..<48_000).map { at -> Float in
+                noise = noise &* 1_664_525 &+ 1_013_904_223
+                let fan = Float(noise >> 16) / 65_536 * 0.006 - 0.003
+                let tone = sin(Float(at) * 0.2)
+                if at < 32_000 { return fan + 0.3 * tone }
+                return (40_000..<40_000 + milliseconds * 16).contains(at) ? fan + level * tone : fan
+            }
+            return SpeechSegmenter.standsOut(in: samples, after: 38_400)
+        }
+        XCTAssertFalse(ending(0, 0), "a room with a fan")
+        XCTAssertFalse(ending(0.012, 40), "a tap")
+        XCTAssertTrue(ending(0.012, 250), "a soft word")
+        XCTAssertFalse(SpeechSegmenter.standsOut(in: [], after: 0))
+        XCTAssertFalse(SpeechSegmenter.standsOut(in: [Float](repeating: 0.3, count: 1_600), after: 1_600), "nothing is left")
+    }
 }

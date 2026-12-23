@@ -2166,8 +2166,8 @@ impl Dictation {
     }
 
     /// Whether nobody speaks after the first `cut` samples, as the Mac decides
-    /// it: where it is not quite still, only the engine's ear for speech may
-    /// say so, because a last word can be whispered.
+    /// it: where it is not quite still, nothing may stand out from the room and
+    /// the engine's ear has to hear nobody, because a last word can be soft.
     fn is_silent_after(&self, samples: &[f32], rate: u32, cut: usize) -> bool {
         if !segmenter::can_skip_silent_tail(samples, cut, segmenter::DEFAULT_SPEECH_PEAK) {
             return false;
@@ -2180,12 +2180,16 @@ impl Dictation {
             return false;
         };
         let cut = (cut - start) as u64 * u64::from(ramble_audio::ENGINE_SAMPLE_RATE);
+        let cut = (cut / u64::from(rate)) as usize;
+        if ramble_audio::pauses::stands_out_after(&heard, cut) {
+            return false;
+        }
         let slot = self
             .engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         slot.as_ref().is_some_and(|(_, loaded)| {
-            let speaks = loaded.has_speech_after((cut / u64::from(rate)) as usize, &heard);
+            let speaks = loaded.has_speech_after(cut, &heard);
             matches!(speaks, Ok(Some(false)))
         })
     }

@@ -15,7 +15,7 @@ use jni::sys::{
     jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
-use ramble_audio::pauses::{pieces_of, Envelope, FRAME};
+use ramble_audio::pauses::{pieces_of, stands_out_after, Envelope};
 use ramble_audio::quiet;
 use ramble_core::segmenter::{
     post_cut_peak, tail_start_after_segments, SegmenterEvent, SpeechSegmenter,
@@ -1189,31 +1189,10 @@ fn hears_speech_after(engine: &EngineHandle, samples: &[f32], cut: usize) -> Opt
     Some(after.iter().any(|p| *p >= threshold))
 }
 
-/// How much louder than the room a 20 ms frame has to be to stand out: 6 dB.
-const OVER_THE_ROOM: f32 = 2.0;
-/// So many frames that stand out, 100 ms, are more than a tap on the phone.
-const LONGER_THAN_A_TAP: usize = 5;
-
-/// Whether something longer than a tap stands out from the room after `cut`.
-/// The room is the quietest tenth of all of `samples`.
-fn stands_out_after(samples: &[f32], cut: usize) -> bool {
-    let mut envelope = Envelope::default();
-    samples.iter().for_each(|sample| envelope.push(*sample));
-    let frames = envelope.finish();
-    let mut by_loudness = frames.clone();
-    by_loudness.sort_by(f32::total_cmp);
-    let Some(room) = by_loudness.get(frames.len() / 10) else {
-        return false;
-    };
-    let loud = frames.iter().skip(cut / FRAME);
-    loud.filter(|frame| **frame > room * OVER_THE_ROOM).count() >= LONGER_THAN_A_TAP
-}
-
-/// Whether nobody speaks in `samples` from `cut` on, by the Mac's rule
-/// (`verifiedQuietRemainder`): what is as loud as speech is speech, what is
-/// quieter than a whisper is a room, and in between the speech head has to say
-/// that it hears nobody. The head misses most last words that are said softly,
-/// so here nothing may stand out from the room either.
+/// Whether nobody speaks in `samples` from `cut` on, by the rule of the Mac and
+/// the desktop app: what is as loud as speech is speech, what is quieter than a
+/// whisper is a room, and in between nothing may stand out from the room and
+/// the speech head has to say that it hears nobody.
 fn is_quiet_after(
     samples: &[f32],
     cut: usize,
