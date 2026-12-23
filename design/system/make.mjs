@@ -244,14 +244,14 @@ const copy = (from, to) => {
   cpSync(join(root, from), join(out, to));
 };
 for (const name of signs) {
-  copy(`design/icons/signs/${name}`, `assets/Signs, solid/${name}`);
-  if (existsSync(join(root, "design/icons/signs/line", name))) copy(`design/icons/signs/line/${name}`, `assets/Signs, line/${name}`);
+  copy(`design/icons/signs/${name}`, `assets/Reed Solid/${name}`);
+  if (existsSync(join(root, "design/icons/signs/line", name))) copy(`design/icons/signs/line/${name}`, `assets/Reed Line/${name}`);
 }
 for (const name of Object.keys(MARKS)) copy(`design/marks/states/mark-${name}.svg`, `assets/Marks/mark-${name}.svg`);
 copy("web/ramble/mark.svg", "assets/Marks/mark.svg");
 copy("apps/desktop/src-tauri/icons/icon.png", "assets/Marks/app-icon.png");
 
-const GROUPS = { Marks: "m", "Signs, line": "s", "Signs, solid": "s" };
+const GROUPS = { Marks: "m", "Reed Line": "s", "Reed Solid": "s" };
 for (const group of Object.keys(GROUPS)) write(`assets/${group}/README.md`, readHere(`assets/${group}.md`));
 
 // ---------- the book ----------
