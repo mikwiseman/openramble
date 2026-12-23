@@ -33,6 +33,17 @@ final class PersonalModelTests: XCTestCase {
             try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".gguf") }, ["voice.gguf"],
             "the engine wants exactly one model file in the folder"
         )
+        let values = try directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(values.isExcludedFromBackup, true, "a model has no place in backups")
+    }
+
+    func testOnlyAVersionLiesInTheFolderOfVersions() async throws {
+        let directory = try put(Data("voice".utf8))
+        let found = await folder().look()
+        XCTAssertTrue(folder().holds(directory))
+        XCTAssertTrue(folder().holds(try XCTUnwrap(found.directory)))
+        XCTAssertFalse(folder().holds(models.appending(path: "standard", directoryHint: .isDirectory)))
+        XCTAssertFalse(folder().holds(models.appending(path: "Personal", directoryHint: .isDirectory)))
     }
 
     func testAVersionOfAnotherModelWaits() async throws {
@@ -46,6 +57,30 @@ final class PersonalModelTests: XCTestCase {
         try Data("noise".utf8).write(to: directory.appending(path: "voice.gguf"))
         let found = await folder().look()
         XCTAssertEqual(found, .damaged)
+    }
+
+    /// Reading it takes a while, and Ramble looks often. A file that was
+    /// wrong is read again only once it has changed.
+    func testAWrongFileIsReadOnce() async throws {
+        let directory = try put(Data("voice".utf8))
+        let file = directory.appending(path: "voice.gguf")
+        let written = Date(timeIntervalSince1970: 1_800_000_000)
+        func write(_ text: String, at date: Date) throws {
+            try Data(text.utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+        }
+        let looker = folder()
+        try write("noise", at: written)
+        let first = await looker.look()
+        XCTAssertEqual(first, .damaged)
+
+        try write("voice", at: written)
+        let unread = await looker.look()
+        XCTAssertEqual(unread, .damaged, "same size, same date: not read again")
+
+        try write("voice", at: written.addingTimeInterval(1))
+        let mended = await looker.look()
+        XCTAssertNotNil(mended.directory)
     }
 
     /// The file was read in full once. A later change shows in its date, and

@@ -808,9 +808,17 @@ def examine(c, people):
                 break           # cut off, or passed, or read on the own takes, which happens once
 
 
+def in_use(c):
+    """What the note beside the versions says; nothing when there is none, or when it can't be read: then Ramble uses none of them either."""
+    try:
+        note = json.loads((c["models"] / "Personal/voice.json").read_text(encoding="utf-8"))
+        return note if isinstance(note, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def newest(c, people):
-    note = c["models"] / "Personal/voice.json"
-    used = json.loads(note.read_text(encoding="utf-8")).get("candidate") if note.exists() else None
+    used = in_use(c).get("candidate")
     for person, (f, who, v) in candidates().items():
         what = f"Newest candidate, {people[person]['name']}, {who['date']}: trained on {who['minutes']:.0f} min, "
         if not v:
@@ -832,7 +840,7 @@ def whole(path):
 
 def use(c, people, name):
     """A folder of its own for the new model file and then, in one step, the note that names it: `PersonalModel` in the app reads both. A running
-    Ramble keeps the file it has open, so the version before stays until the next one comes. The app's own model is only read."""
+    Ramble may still use the version before, so that one stays for a week after another took its place. The app's own model is only read."""
     f, parts = HOME / "candidates" / Path(name).name, ("s1.f16", "s2.f16", "s3.f16")
     try:
         who, v = (json.loads((f / x).read_text(encoding="utf-8")) for x in ("candidate.json", "verdict.json"))
@@ -842,21 +850,26 @@ def use(c, people, name):
         raise machine.Stop("Ramble on this Mac gets the version of its owner only")
     if v["failed"] or v["lock off only"] or v["read"] != "the person's own takes":
         raise machine.Stop("Ramble gets only a candidate that passed every rule, with Voice Lock on and on the person's own takes")
-    model, to = Path(c["check"]["model"]).expanduser(), c["models"] / "Personal"
-    note = to / "voice.json"
-    before = json.loads(note.read_text(encoding="utf-8"))["sha256"][:12] if note.exists() else ""
+    model, to, before = Path(c["check"]["model"]).expanduser(), c["models"] / "Personal", str(in_use(c).get("sha256", ""))[:12]
+    base = whole(model)
+    if v.get("model") != base:
+        raise machine.Stop("this candidate was checked with another speech model than the one here now, so it has to be checked again")
     to.mkdir(parents=True, exist_ok=True)
+    for cut_off in to.glob(".new-*"):
+        shutil.rmtree(cut_off)
     with tempfile.TemporaryDirectory(dir=to, prefix=".new-") as d:
         new = Path(d) / "voice.gguf"
         fold.fold(str(model), str(new), v["strength"], [f / x for x in parts])
-        base, code = (whole(x) for x in (model, new))
-        size = new.stat().st_size
+        code, size = whole(new), new.stat().st_size
         (to / code[:12]).mkdir(exist_ok=True)
         os.replace(new, to / code[:12] / "voice.gguf")
         (Path(d) / "voice.json").write_text(json.dumps({"base": base, "sha256": code, "byteCount": size, "candidate": f.name}, indent=1) + "\n", encoding="utf-8")
-        os.replace(Path(d) / "voice.json", note)
-    for old in to.iterdir():
-        if re.fullmatch("[0-9a-f]{12}", old.name) and old.name not in (before, code[:12]):
+        os.replace(Path(d) / "voice.json", to / "voice.json")
+    versions = {x.name: x for x in to.iterdir() if re.fullmatch("[0-9a-f]{12}", x.name)}
+    if before != code[:12] and before in versions:
+        os.utime(versions[before])          # its week begins now
+    for name, old in versions.items():
+        if name != code[:12] and old.stat().st_mtime < time.time() - 7 * 86400:
             shutil.rmtree(old)
     say("Ramble has it now. The switch is in Settings, under About, beside the speech model: Your voice")
 
