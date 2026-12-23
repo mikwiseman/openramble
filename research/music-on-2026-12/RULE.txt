@@ -23,3 +23,15 @@ Added 2026-12-23 21:43 UTC, before any of them was read: real recordings (real.p
 Added 2026-12-23 22:20 UTC, after 21 of the 60 devices had been read (loudspeaker alone: 140 words a minute today, 135 and 138 after the two
 cancellers): the same drawing of devices goes on to 160, and one more treatment is read on them, the long canceller with what is left turned down
 (over=5, set on 12 other devices by loudness only). Same rule 7. The metric of silent words now counts added words only (score.py says why).
+
+What came of it, 2026-12-23 23:06 UTC (simulated.csv, real.csv)
+1. There is a problem: 3.6 wrong of 100 with nothing playing, 34.2 with sound at normal loudness.
+2. The Lock alone is not enough: 12.6 against 3.7. It keeps speech out (68 to 9), not music (songs 23 to 19, instrumental 11 to 10).
+3. The app's canceller fails: it removes 39 % of the extra mistakes with the Lock off and 15 % with it on; 29 % and 1 % with the unkind loudspeaker.
+   It does no harm: with nothing playing (200 takes) and in headphones (600) it touched nothing.
+4, 6. The long canceller passes in the simulation: 85 % and 91 %, unkind 74 % and 70 %.
+7. No canceller holds on 160 real devices: of the words written while only the loudspeaker speaks the app's removes 4 %, the long one 6 %, turned down 39 %;
+   of the loudspeaker's words while both speak 27 %, 45 % and 77 % (Lock off).
+So: REMOVE. Subtracting the sound is not worth building for dictation. Not tried: Apple's own voice processing.
+Seen afterwards, not part of the rule (after.py): with the Lock on the text of the 160 devices holds 52 of the loudspeaker's words while both speak, 38 of them
+by chance (413 and 46 with the Lock off); and 10 dB less loudness takes 11.9 wrong of 100 to 6.0 with the Lock on.
