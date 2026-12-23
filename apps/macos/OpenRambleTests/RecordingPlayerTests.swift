@@ -141,6 +141,87 @@ final class RecordingPlayerTests: XCTestCase {
         XCTAssertEqual(engine.attachedNodes, own, "the mixer and the output come with the first Play")
     }
 
+    /// Play on a Mac whose sound output did not answer held the whole window,
+    /// for minutes. What is pressed meanwhile counts, and nothing sounds after
+    /// a pause.
+    func testTheWindowLivesOnWhileTheOutputIsAsked() async throws {
+        let answer = DispatchSemaphore(value: 0)
+        let asked = expectation(description: "asked once"), answered = expectation(description: "answered")
+        let engine = AVAudioEngine()
+        let player = RecordingPlayer(engine: engine, speakers: Speakers { way in
+            asked.fulfill()
+            answer.wait()
+            answered.fulfill()
+            return false
+        })
+        player.load(id: UUID(), url: try recording())
+        player.seek(to: 1)
+        player.toggle()
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(player.currentTime, 1)
+        await fulfillment(of: [asked], timeout: 5)
+
+        player.seek(to: 2)
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(player.currentTime, 2)
+        player.toggle()
+        XCTAssertFalse(player.isPlaying)
+        player.toggle()
+        player.playSlice(range: 0.5..<1)
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(player.currentTime, 0.5)
+        player.pause()
+
+        answer.signal()
+        await fulfillment(of: [answered], timeout: 5)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertFalse(player.isPlaying, "the pause was the last word")
+        XCTAssertFalse(player.failedToLoad, "nobody waits for a sound")
+    }
+
+    func testAnOutputThatDoesNotAnswerIsSaid() async throws {
+        let answer = DispatchSemaphore(value: 0)
+        defer { answer.signal() }
+        let player = RecordingPlayer(engine: AVAudioEngine(), speakers: Speakers(patience: .milliseconds(50)) { _ in
+            answer.wait()
+            return false
+        })
+        player.load(id: UUID(), url: try recording())
+        player.toggle()
+        XCTAssertFalse(player.failedToLoad)
+        try await wait { player.failedToLoad }
+        XCTAssertTrue(player.failedToLoad)
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertEqual(player.currentTime, 0)
+    }
+
+    /// The place that was asked for last is the one that is heard.
+    func testASlowOutputStartsAtTheLastPlace() async throws {
+        try playOnTheRealOutput()
+        let answer = DispatchSemaphore(value: 0)
+        let open = Speakers().open
+        let engine = AVAudioEngine()
+        engine.mainMixerNode.outputVolume = 0
+        let player = RecordingPlayer(engine: engine, speakers: Speakers { way in
+            answer.wait()
+            return open(way)
+        })
+        defer { player.unload() }
+        player.load(id: UUID(), url: try recording())
+        player.toggle()
+        player.seek(to: 2.75)
+        // Another sound is opened before the first was heard.
+        player.load(id: UUID(), url: try sound("whole", seconds: 2))
+        player.seek(to: 1.75)
+        player.toggle()
+        answer.signal()
+        answer.signal()
+        try await wait { !player.isPlaying }
+        XCTAssertFalse(player.isPlaying, "it was played to its end")
+        XCTAssertFalse(player.failedToLoad)
+        XCTAssertEqual(player.currentTime, 2)
+    }
+
     func testPauseResumeAndSeekKeepPositionAndCenteredAudio() throws {
         player.load(id: UUID(), url: try recording())
         player.toggle()

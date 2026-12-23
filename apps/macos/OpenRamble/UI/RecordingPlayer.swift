@@ -18,19 +18,25 @@ final class RecordingPlayer: ObservableObject {
     private let engine: AVAudioEngine
     private let player = AVAudioPlayerNode()
     private let monoMixer = AVAudioMixerNode()
+    private let speakers: Speakers
     private var file: AVAudioFile?
     /// The way from the file to the speakers is there. It is made for the first
-    /// Play: making it asks the sound output of the Mac, which can take its time
-    /// or never answer, and a page that only opens may not wait for that.
+    /// Play.
     private var isWired = false
+    /// The sound output was asked and has not answered. Until it has, nothing
+    /// here may touch the engine: the call would wait with it.
+    private var isWaking = false
+    /// What to play once it answers. Only the last wish counts, and a pause
+    /// takes it back.
+    private var wish: (() -> Void)?
+    /// Says that the sound could not be played, when no answer comes.
+    private var patience: Task<Void, Never>?
     /// The file that is heard: the film, or the sound where there is none.
     private var loadedFile: URL?
     private var startFrame: AVAudioFramePosition = 0
     private var scheduleID = UUID()
     private var tick: Timer?
     private var sliceStopTask: Task<Void, Never>?
-    /// Only a slice of the sound is scheduled, and nothing after it.
-    private var isSlice = false
     /// Where a film will stand once it is open. Nil when none is being opened.
     private var filmStart: TimeInterval?
     private var videoTimeObserver: Any?
@@ -38,8 +44,9 @@ final class RecordingPlayer: ObservableObject {
 
     static let skipInterval: TimeInterval = 15
 
-    init(engine: AVAudioEngine = AVAudioEngine()) {
+    init(engine: AVAudioEngine = AVAudioEngine(), speakers: Speakers = Speakers()) {
         self.engine = engine
+        self.speakers = speakers
         engine.attach(player)
         engine.attach(monoMixer)
         configurationObserver = NotificationCenter.default.addObserver(
@@ -90,7 +97,6 @@ final class RecordingPlayer: ObservableObject {
         videoPlayer = nil
         videoPreviewImage = nil
         file = nil
-        isSlice = false
         filmStart = nil
         loadedID = nil
         loadedFile = nil
@@ -121,12 +127,12 @@ final class RecordingPlayer: ObservableObject {
             updateVideoTime()
             videoPlayer?.pause()
         } else {
-            updateTime()
-            player.pause()
-            engine.pause()
-            // Nothing follows a slice. Play goes on from here to the end, as
-            // it does after any other pause.
-            if isSlice { schedule(from: currentTime) }
+            takeBackTheWish()
+            if isAtHand {
+                updateTime()
+                stand(at: currentTime)
+                engine.pause()
+            }
         }
         isPlaying = false
         stopTicking()
@@ -150,11 +156,15 @@ final class RecordingPlayer: ObservableObject {
             return
         }
         let resume = isPlaying
-        schedule(from: time)
+        stand(at: time)
         isPlaying = false
         stopTicking()
-        if resume, currentTime < duration { play() }
-        else if isWired { engine.pause() }
+        if resume, currentTime < duration {
+            playAudio()
+        } else {
+            takeBackTheWish()
+            if isAtHand { engine.pause() }
+        }
     }
 
     func skip(by seconds: TimeInterval) {
@@ -193,13 +203,18 @@ final class RecordingPlayer: ObservableObject {
         let startFramePos = AVAudioFramePosition(start * sampleRate)
         let maxRemaining = max(0, file.length - startFramePos)
         let count = AVAudioFrameCount(min(Double(maxRemaining), max(1, span * sampleRate)))
-        guard count > 0, wire() else { return }
+        guard count > 0 else { return }
+        currentTime = start
+        withTheSpeakers { [weak self] in self?.scheduleSlice(of: file, from: startFramePos, count: count, end: end) }
+    }
+
+    private func scheduleSlice(
+        of file: AVAudioFile, from startFramePos: AVAudioFramePosition, count: AVAudioFrameCount, end: TimeInterval
+    ) {
         let id = UUID()
         scheduleID = id
-        self.startFrame = startFramePos
-        isSlice = true
+        startFrame = startFramePos
         player.stop()
-        currentTime = start
         player.scheduleSegment(
             file,
             startingFrame: startFramePos,
@@ -213,31 +228,94 @@ final class RecordingPlayer: ObservableObject {
                 self.stopTicking()
                 self.engine.pause()
                 // The next Play goes on from the end of the slice.
-                self.schedule(from: end)
+                self.stand(at: end)
             }
         }
-        playAudio()
     }
 
-    private func play() {
-        playAudio()
-    }
-
+    /// From where it stands to the end, also after a slice.
     private func playAudio() {
-        if !isWired {
-            guard wire() else { return }
-            schedule(from: currentTime)
+        withTheSpeakers { [weak self] in self?.scheduleTheRest() }
+    }
+
+    // MARK: - The speakers
+
+    /// The engine can be used: its way is made, and no question is open.
+    private var isAtHand: Bool { isWired && !isWaking }
+
+    /// Schedules and plays once the engine runs. Starting it asks the sound
+    /// output of the Mac, which can take its time or never answer, so that
+    /// happens beside the main thread, and the window goes on living.
+    private func withTheSpeakers(_ schedule: @escaping () -> Void) {
+        isPlaying = true
+        // An output that went away ends what was scheduled for it.
+        scheduleID = UUID()
+        if isAtHand, engine.isRunning {
+            schedule()
+            begin()
+            return
         }
-        do {
-            if !engine.isRunning { try engine.start() }
-            player.play()
-            failedToLoad = false
-            isPlaying = true
-            startTicking()
-        } catch {
-            failedToLoad = true
-            isPlaying = false
-            stopTicking()
+        wish = schedule
+        guard let file else { return failed() }
+        waitForAnAnswer()
+        guard !isWaking else { return }
+        isWaking = true
+        let way = SoundWay(engine: engine, player: player, mixer: monoMixer, file: file, isWired: isWired)
+        // A test that renders by itself has no output to wait for.
+        guard !engine.isInManualRenderingMode else { return answered(speakers.open(way), for: way) }
+        // A sound that nobody waits for any more keeps this thread and no other.
+        DispatchQueue.global(qos: .userInitiated).async { [speakers, weak self] in
+            let runs = speakers.open(way)
+            Task { @MainActor [weak self] in
+                guard let self else { return way.engine.stop() }
+                self.answered(runs, for: way)
+            }
+        }
+    }
+
+    private func answered(_ runs: Bool, for way: SoundWay) {
+        isWaking = false
+        isWired = runs
+        guard let wish else { return stopEngine() }
+        guard way.file === file else {
+            // Another sound was opened meanwhile, and Play was pressed there.
+            stopEngine()
+            return withTheSpeakers(wish)
+        }
+        guard runs else { return failed() }
+        // Headphones that came or went in this moment stopped it again.
+        guard engine.isRunning else { return withTheSpeakers(wish) }
+        takeBackTheWish()
+        wish()
+        begin()
+    }
+
+    private func begin() {
+        player.play()
+        failedToLoad = false
+        isPlaying = true
+        startTicking()
+    }
+
+    private func failed() {
+        takeBackTheWish()
+        failedToLoad = true
+        isPlaying = false
+        stopTicking()
+    }
+
+    private func takeBackTheWish() {
+        wish = nil
+        patience?.cancel()
+        patience = nil
+    }
+
+    private func waitForAnAnswer() {
+        patience?.cancel()
+        patience = Task { @MainActor [weak self, speakers] in
+            try? await Task.sleep(for: speakers.patience)
+            guard !Task.isCancelled, let self, self.isWaking else { return }
+            self.failed()
         }
     }
 
@@ -256,29 +334,12 @@ final class RecordingPlayer: ObservableObject {
         }
         self.file = file
         duration = Double(file.length) / file.processingFormat.sampleRate
-        schedule(from: 0)
-    }
-
-    private func wire() -> Bool {
-        guard !isWired else { return true }
-        guard let file, let mono = AVAudioFormat(standardFormatWithSampleRate: file.processingFormat.sampleRate, channels: 1)
-        else {
-            failedToLoad = true
-            return false
-        }
-        isWired = true
-        engine.connect(player, to: monoMixer, format: file.processingFormat)
-        engine.connect(monoMixer, to: engine.mainMixerNode, format: mono)
-        // Core Audio uses equal-power gains when downmixing stereo. Leave
-        // enough headroom for two simultaneous full-scale voices.
-        monoMixer.outputVolume = file.processingFormat.channelCount == 2 ? sqrt(0.5) : 1
-        // Leave the main mixer's output format to macOS so it follows a
-        // change between speakers and headphones.
-        return true
+        stand(at: 0)
     }
 
     private func stopEngine() {
-        guard isWired else { return }
+        takeBackTheWish()
+        guard isAtHand else { return }
         isWired = false
         player.stop()
         engine.stop()
@@ -357,16 +418,21 @@ final class RecordingPlayer: ObservableObject {
         return NSImage(cgImage: image, size: .zero)
     }
 
-    private func schedule(from time: TimeInterval) {
+    /// The next Play goes on from there.
+    private func stand(at time: TimeInterval) {
         guard let file else { return }
-        let id = UUID()
-        scheduleID = id
-        isSlice = false
-        if isWired { player.stop() }
+        scheduleID = UUID()
+        if isAtHand { player.stop() }
         startFrame = AVAudioFramePosition(max(0, min(duration, time)) * file.processingFormat.sampleRate)
         currentTime = Double(startFrame) / file.processingFormat.sampleRate
+    }
+
+    private func scheduleTheRest() {
+        guard let file else { return }
+        stand(at: currentTime)
+        let id = scheduleID
         let remaining = file.length - startFrame
-        guard isWired, remaining > 0 else { return }
+        guard remaining > 0 else { return }
         player.scheduleSegment(
             file, startingFrame: startFrame, frameCount: AVAudioFrameCount(remaining),
             at: nil, completionCallbackType: .dataPlayedBack
@@ -387,7 +453,7 @@ final class RecordingPlayer: ObservableObject {
         // Until the output has asked for its first sound, the node has a time
         // without a number in it, and turning that into the player's time
         // throws an Objective-C exception, which Swift cannot catch.
-        guard let file, let renderTime = player.lastRenderTime, renderTime.isSampleTimeValid,
+        guard isAtHand, let file, let renderTime = player.lastRenderTime, renderTime.isSampleTimeValid,
               let time = player.playerTime(forNodeTime: renderTime), time.isSampleTimeValid else { return }
         currentTime = min(duration, Double(startFrame) / file.processingFormat.sampleRate
             + Double(time.sampleTime) / time.sampleRate)
@@ -395,12 +461,11 @@ final class RecordingPlayer: ObservableObject {
 
     private func outputChanged() {
         guard videoPlayer == nil else { return }
-        guard file != nil else { return }
-        let resume = isPlaying
+        // While the output is being asked, what follows the answer starts anew.
+        guard file != nil, !isWaking else { return }
         // Configuration changes stop the engine and clear scheduled audio.
-        // Restore the schedule even while paused so the next Play has audio.
-        schedule(from: currentTime)
-        if resume { play() }
+        // Every Play schedules what follows its place.
+        if isPlaying { playAudio() }
     }
 
     private func startTicking() {
@@ -427,5 +492,37 @@ final class RecordingPlayer: ObservableObject {
             isPlaying = false
             stopTicking()
         }
+    }
+}
+
+/// What sound goes through. Only the one call that waits for the output uses
+/// it beside the main thread, and nobody else touches it until that is back.
+struct SoundWay: @unchecked Sendable {
+    let engine: AVAudioEngine
+    let player: AVAudioPlayerNode
+    let mixer: AVAudioMixerNode
+    let file: AVAudioFile
+    let isWired: Bool
+}
+
+/// The sound output of the Mac.
+struct Speakers: Sendable {
+    /// Bluetooth headphones take a few seconds to wake.
+    var patience: Duration = .seconds(10)
+    /// Connects the way and starts it. Returns whether it runs, or never.
+    var open: @Sendable (SoundWay) -> Bool = { way in
+        if !way.isWired {
+            let format = way.file.processingFormat
+            guard let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1) else { return false }
+            way.engine.connect(way.player, to: way.mixer, format: format)
+            way.engine.connect(way.mixer, to: way.engine.mainMixerNode, format: mono)
+            // Core Audio uses equal-power gains when downmixing stereo. Leave
+            // enough headroom for two simultaneous full-scale voices.
+            way.mixer.outputVolume = format.channelCount == 2 ? sqrt(0.5) : 1
+            // Leave the main mixer's output format to macOS so it follows a
+            // change between speakers and headphones.
+        }
+        if !way.engine.isRunning { try? way.engine.start() }
+        return way.engine.isRunning
     }
 }
