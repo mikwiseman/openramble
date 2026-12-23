@@ -435,12 +435,14 @@ private final class WindowStage {
     }
 
     /// Until the page stands: what it reads from the disk has come, and for a
-    /// picture its reeds have grown. They grow with the time between two of
-    /// their pictures, which nobody asks for outside of the screen.
+    /// picture its reeds have grown. A field paints its next picture when the
+    /// clock of its screen asks for one. This window is on no screen, so its
+    /// clock never does, and the fields are asked here.
     func settle(for picture: Bool) async throws {
-        let turns = !picture ? 6 : growing.isEmpty ? 10 : 30
-        for turn in 0..<turns {
+        var turn = 0
+        while turn < (!picture ? 6 : growing.isEmpty ? 10 : 40) {
             if isSpoken { world.hearBothSides(loud: turn % 5 == 4 ? 0.02 : 0.32) }
+            if picture { NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window) }
             try await Task.sleep(for: .milliseconds(50))
             window.contentView?.layoutSubtreeIfNeeded()
             // SwiftUI brings the strip with the button of the list by itself,
@@ -450,7 +452,7 @@ private final class WindowStage {
                 isPlaced = true
                 window.setContentSize(size)
             }
-            if picture { for field in growing { _ = try drawing(of: field, scale: 1) } }
+            turn += 1
         }
     }
 
