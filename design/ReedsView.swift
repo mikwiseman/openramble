@@ -123,6 +123,32 @@ typealias FieldPlatformView = NSView
 typealias FieldRepresentable = NSViewRepresentable
 #endif
 
+/// Something drawn with reeds: the field, the line of a dictation, the page of
+/// a year.
+protocol ReedDrawing {
+    /// Paints it into a context whose origin is the top left corner.
+    func draw(in context: CGContext, paint: ReedField.Paint)
+}
+
+extension ReedField: ReedDrawing {}
+
+/// How much of a drawing has grown, 0 to 1. It grows once, and then stands.
+@MainActor
+final class Growth {
+    private var start: TimeInterval?
+    private(set) var isDone = false
+
+    func amount(at time: TimeInterval, seconds: Double) -> Double {
+        guard !isDone else { return 1 }
+        let begun = start ?? time
+        start = begun
+        isDone = time - begun >= seconds
+        return isDone ? 1 : (time - begun) / seconds
+    }
+
+    func finish() { isDone = true }
+}
+
 /// A field on a layer that draws itself in step with the display. In SwiftUI's
 /// own canvas every picture went through the whole page, which cost the capsule
 /// more than a processor core.
@@ -137,7 +163,7 @@ struct FieldSurface: FieldRepresentable {
     /// Pictures a second that are needed now, none while nothing moves.
     let rate: @MainActor () -> Int
     /// The field as it is at a moment.
-    let picture: @MainActor (_ width: Double, _ height: Double, _ time: TimeInterval) -> ReedField?
+    let picture: @MainActor (_ width: Double, _ height: Double, _ time: TimeInterval) -> (any ReedDrawing)?
 
     private func show(on surface: FieldLayer, in environment: EnvironmentValues) {
         surface.sky = sky
@@ -169,7 +195,7 @@ final class FieldLayer: FieldPlatformView {
     /// Writing begins where the reader's lines do, and so does the wind.
     fileprivate var isMirrored = false
     fileprivate var rate: @MainActor () -> Int = { 0 }
-    fileprivate var picture: @MainActor (Double, Double, TimeInterval) -> ReedField? = { _, _, _ in nil }
+    fileprivate var picture: @MainActor (Double, Double, TimeInterval) -> (any ReedDrawing)? = { _, _, _ in nil }
     private var clock: CADisplayLink?
 
     fileprivate init() {
