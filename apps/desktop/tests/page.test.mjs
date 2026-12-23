@@ -601,11 +601,34 @@ test("a dictation leaves a line, and a press on it plays from there", { skip }, 
   }
 });
 
+test("a long History keeps no more lines than the screen shows", { skip }, async () => {
+  const page = await open("model=ready&many=300");
+  await page.click("#nav-history");
+  const lines = page.locator("#history .voice-line canvas");
+  await lines.first().waitFor();
+  await page.evaluate(async () => {
+    const list = document.getElementById("content-scroll");
+    while (list.scrollTop + list.clientHeight < list.scrollHeight - 5) {
+      list.scrollTop += list.clientHeight;
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  await page.locator("#history li:last-child .voice-line canvas").last().waitFor();
+  await page.waitForTimeout(200);
+  assert.ok((await lines.count()) < 20, `${await lines.count()} lines`);
+  await page.context().close();
+});
+
 test("a year is a picture that can be saved, and Escape goes back to the numbers", { skip }, async () => {
   const page = await open("model=ready");
   const focused = () => page.evaluate(() => document.activeElement.dataset.part ?? document.activeElement.id);
   await page.click("#nav-history");
+  await page.focus("#open-numbers");
+  await page.keyboard.press("Enter");
+  assert.equal(await focused(), "field", "the keys read out the days at once");
+  await page.keyboard.press("Escape");
   await page.click("#open-numbers");
+  assert.equal(await focused(), "numbers", "a hand sees no ring");
   await page.click('[data-part="year"]');
   assert.equal(await focused(), "save");
   await page.keyboard.press("Enter");
@@ -615,6 +638,8 @@ test("a year is a picture that can be saved, and Escape goes back to the numbers
     return [picture.getUint32(16), picture.getUint32(20)];
   });
   assert.deepEqual([width, height], [2160, 2700]);
+  await page.getByText("The picture is in Downloads.").waitFor();
+  assert.equal(await focused(), "save", "the keyboard is not lost while it is saved");
   await page.keyboard.press("Escape");
   assert.equal(await focused(), "year");
   await page.keyboard.press("Escape");

@@ -218,6 +218,7 @@
   "stats.picture": "Året som billede",
   "stats.reclaimed": "Sparet tid",
   "stats.save": "Gem billede",
+  "stats.saved": "Billedet ligger i Overførsler.",
   "stats.streak": "Dage i træk",
   "stats.title": "Dine tal",
   "stats.typing": "Sparet tid er sammenlignet med at taste {n} ord i minuttet.",

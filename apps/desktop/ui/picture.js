@@ -13,7 +13,7 @@ const WRITES = 1600; // milliseconds
  */
 export function showPicture(dialog, { year, today }, say, save) {
   const part = (name) => dialog.querySelector(`[data-part="${name}"]`);
-  const [small, large, button, problem] = ["year", "picture", "save", "unsaved"].map(part);
+  const [small, large, button, news] = ["year", "picture", "save", "news"].map(part);
   small.hidden = year.length === 0;
   if (small.hidden) return () => {};
 
@@ -53,24 +53,27 @@ export function showPicture(dialog, { year, today }, say, save) {
   function open(isOpen) {
     part("numbers").hidden = isOpen;
     large.hidden = !isOpen;
-    problem.hidden = true;
+    news.hidden = true;
     dialog.setAttribute("aria-labelledby", isOpen ? "picture-title" : "numbers-title");
     began = null;
     look();
     (isOpen ? button : small).focus();
   }
   async function keep() {
-    button.disabled = true;
+    // A disabled button would lose the keyboard.
+    if (button.ariaDisabled === "true") return;
+    button.ariaDisabled = "true";
     const canvas = document.createElement("canvas");
     Object.assign(canvas, { width: PAGE.width * 2, height: PAGE.height * 2 });
     const context = canvas.getContext("2d");
     context.scale(2, 2);
     draw(canvas, context, 1);
     const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
-    const news = await save(await png.arrayBuffer());
-    button.disabled = false;
-    problem.hidden = !news;
-    problem.querySelector("span").textContent = news ?? "";
+    const problem = await save(await png.arrayBuffer());
+    button.ariaDisabled = "false";
+    news.querySelector("i").className = `sg ${problem ? "need" : "done"}`;
+    news.querySelector("span").textContent = problem ?? say.say("stats.saved");
+    news.hidden = false;
   }
 
   const back = part("back");
@@ -97,5 +100,6 @@ export function showPicture(dialog, { year, today }, say, save) {
     cancelAnimationFrame(frame);
     part("numbers").hidden = false;
     large.hidden = true;
+    dialog.setAttribute("aria-labelledby", "numbers-title");
   };
 }

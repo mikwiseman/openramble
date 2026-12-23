@@ -93,6 +93,23 @@ final class ShapeItRecipesTests: XCTestCase {
         )
     }
 
+    /// "Ещё" is "also" only before what is to be done. Elsewhere it says how
+    /// often, how many or not yet, and a line without it says something else.
+    func testOneMoreIsTakenOffOnlyBeforeWhatIsToBeDone() {
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape(
+                "Ещё раз Петр придёт. Ещё три письма без ответа. Еще не готово. Ещё купи молоко.", recipe: .bullets
+            ),
+            "- Ещё раз Петр придёт\n- Ещё три письма без ответа\n- Еще не готово\n- Купи молоко"
+        )
+        XCTAssertEqual(
+            DeterministicRecipeShaper.shape(
+                "Петр звонил. Ещё раз нужно проверить счёт. Ещё позвони Анне.", recipe: .actionItems
+            ),
+            "- [ ] Ещё раз нужно проверить счёт\n- [ ] Позвони Анне"
+        )
+    }
+
     func testASpecHasNoHeadingsInALanguageThatWasNotSpoken() {
         XCTAssertEqual(
             DeterministicRecipeShaper.shape(

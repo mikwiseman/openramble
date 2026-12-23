@@ -228,6 +228,7 @@
   "stats.picture": "Names the picture of the year for a screen reader and under the pointer: a page with one reed for every day of up to twelve months.",
   "stats.reclaimed": "Above a time: how much sooner the words were spoken than typed.",
   "stats.save": "Button under the picture of the year. It puts the picture into Downloads and opens it.",
+  "stats.saved": "Said under the picture of the year once it was saved, while it opens.",
   "stats.streak": "Above a number of days.",
   "stats.title": "Title of the page of numbers, and the name of its field of days for a screen reader.",
   "stats.typing": "Under the numbers. {n} is always 53: use the form of “words” that fits it.",

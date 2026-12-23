@@ -3,6 +3,7 @@ package com.waiwai.openramble
 import com.waiwai.openramble.model.DailyActivity
 import com.waiwai.openramble.model.Line
 import com.waiwai.openramble.model.ReedShape
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.gusts
 import com.waiwai.openramble.model.plantLine
 import com.waiwai.openramble.model.plantYear
@@ -196,6 +197,15 @@ class LineTest {
             }
         }
         assertEquals("without a word there is no sun", null, plantYear(days(2).map { it.copy(words = 0, takes = 0) }).sun)
+    }
+
+    @Test
+    fun aYearThatBothMonthsShareIsSaidOnce() {
+        assertEquals("янв. – дек. 2026 г.", Wording.yearOnce("янв. 2026 г. – дек. 2026 г.", 2026))
+        assertEquals("tammi–joulu 2026", Wording.yearOnce("tammi 2026–joulu 2026", 2026))
+        for (right in listOf("Jan – Dec 2026", "Dec 2025 – Nov 2026", "дек. 2025 г. – нояб. 2026 г.", "2026-01 – 2026-12", "2026. jan.–dec.")) {
+            assertEquals(right, Wording.yearOnce(right, 2026))
+        }
     }
 
     private companion object {

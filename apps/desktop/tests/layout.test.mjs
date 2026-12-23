@@ -210,7 +210,7 @@ const screens = [
     await numbers(page);
     await page.click('[data-part="year"]');
     await page.click('[data-part="save"]');
-    await page.waitForSelector('[data-part="unsaved"]');
+    await page.waitForSelector('[data-part="news"]');
   }],
   ["history, open recording", "model=ready", recording],
   ["history, failed recording", "model=ready&recording=failed", recording],

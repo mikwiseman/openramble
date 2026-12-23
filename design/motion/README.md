@@ -35,7 +35,7 @@ The page of numbers is the same field, seen by day: one reed for every day, as t
 
 ## The line
 
-Every dictation leaves a line in History: a small row of reeds beside its time. Each reed is one moment, first to last. The louder it was, the taller, the darker and the deeper bent; a pause is a row of stubs. It shows how something was said, and never what was said.
+Every dictation leaves a line in History: a small row of reeds beside its time. (A recording has its reeds when it is opened.) Each reed is one moment, first to last. The louder it was, the taller, the darker and the deeper bent; a pause is a row of stubs. It shows how something was said, and never what was said.
 
 - **Nothing new is kept.** The line is measured from the sound of the dictation when its row comes onto the screen, away from the thread that draws, and stays in memory only. Without sound there is no line, and the row looks as it did.
 - The loud part of a dictation is its own measure, so a quiet microphone leaves as clear a line as a close one. A noise that never changes leaves none.

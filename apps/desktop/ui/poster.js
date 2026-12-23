@@ -107,6 +107,8 @@ export function drawYear(context, year, { page, ink, sun: red, face }, { words, 
 
   context.save();
   const [start, side] = isMirrored ? [year.right, -1] : [year.left, 1];
+  // A canvas that is not on the page does not know which way it is read.
+  context.direction = isMirrored ? "rtl" : "ltr";
   context.textBaseline = "alphabetic";
   context.textAlign = isMirrored ? "right" : "left";
   context.fillStyle = rgba(ink, 1);

@@ -95,8 +95,12 @@ object Wording {
     fun months(context: Context, first: LocalDate, last: LocalDate): String {
         if (YearMonth.from(first) == YearMonth.from(last)) return day(context, last, DateFormat.YEAR_MONTH)
         val (from, to) = listOf(first, last).map { it.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
-        return DateIntervalFormat.getInstance(DateFormat.YEAR_ABBR_MONTH, AppLanguage.locale(context)).format(DateInterval(from, to))
+        return yearOnce(DateIntervalFormat.getInstance(DateFormat.YEAR_ABBR_MONTH, AppLanguage.locale(context)).format(DateInterval(from, to)), last.year)
     }
+
+    /** "янв. 2026 г. – дек. 2026 г." says the year twice; it is said once, at the end. */
+    internal fun yearOnce(months: String, year: Int): String =
+        months.replaceFirst(Regex("^(\\p{L}+\\.?)[\\s\\p{Z}]$year[^–]*?([\\s\\p{Z}]*–.*$year)"), "$1$2")
 
     /** "Dec 3, 14:05", with the clock as the person set it, 12 or 24 hours. */
     fun moment(context: Context, atMs: Long): String {
