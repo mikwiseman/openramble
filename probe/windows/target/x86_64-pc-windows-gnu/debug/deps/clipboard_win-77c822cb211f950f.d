@@ -1,0 +1,12 @@
+/home/user/wt/window/probe/windows/target/x86_64-pc-windows-gnu/debug/deps/clipboard_win-77c822cb211f950f.d: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/options.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/sys.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/types.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/formats.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/html.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/raw.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/utils.rs
+
+/home/user/wt/window/probe/windows/target/x86_64-pc-windows-gnu/debug/deps/libclipboard_win-77c822cb211f950f.rmeta: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/options.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/sys.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/types.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/formats.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/html.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/raw.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/utils.rs
+
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/lib.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/options.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/sys.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/types.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/formats.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/html.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/raw.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clipboard-win-5.5.0/src/utils.rs:

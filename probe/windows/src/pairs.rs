@@ -109,13 +109,14 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
     open(&mut places, "Edge", "Page:", Command::new("C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe").args([
         "--no-first-run", "--user-data-dir=C:\\Temp\\edge-pairs", "--window-size=700,500", "file:///C:/Temp/page.html",
     ]));
-    Command::new("cmd").args(["/c", "start", me.to_str().unwrap(), "listen", "C:\\Temp\\term.txt"]).status().unwrap();
+    Command::new("cmd").args(["/c", "start", me.to_str().unwrap(), "listen", "C:\\Temp\\term.txt"]).stdout(Stdio::null()).stderr(Stdio::null()).status().unwrap();
     open(&mut places, "Terminal", "Listening", Command::new("cmd").args(["/c", "exit"]));
     open(&mut places, "Character Map", "Character Map", &mut Command::new("charmap"));
     super::lay(&places.iter().map(|one| one.window).collect::<Vec<_>>());
     let mut ramble = Command::new(app)
         .env("OPENRAMBLE_SUPPORT_ROOT", support)
         .env("WEBVIEW2_USER_DATA_FOLDER", format!("{support}-web"))
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
         .spawn()
         .unwrap();
     wait(12_000);
@@ -178,7 +179,7 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
         let clipboard = clipboard_win::get_clipboard_string().unwrap_or_else(|error| format!("? {error}"));
         let named = |window: HWND| places.iter().find(|one| one.window == window).map(|one| one.name.to_string()).unwrap_or_else(|| format!("{:?}", title(window)));
         let now = unsafe { GetForegroundWindow() };
-        let landed = changed.len() == 1 && changed[0].0 == start;
+        let landed = changed.len() == 1 && changed[0].0 == start && changed[0].1.contains("merican");
         waits = changed.is_empty();
         let good = clipboard == "mine" && if must_wait { waits } else { landed };
         bad += usize::from(!good);
