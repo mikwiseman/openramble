@@ -2,11 +2,11 @@ import Foundation
 
 /// The languages a person writes in, by what their device already knows.
 ///
-/// A take of one to three words says little about its language, and about 3 in
+/// A take of a few words says little about its language, and one to three in
 /// 100 Russian and Ukrainian ones came out in another: "девять" as "Devite",
-/// "Наталия" as "Наталія". Nobody is asked. The keyboards a person has added
-/// say it, and the languages they chose for the system. The recognizer uses
-/// them for close calls in takes of up to four words; see
+/// "Мария" as "Maria". Nobody is asked. The keyboards a person has added say
+/// it, and the languages they chose for the system. The recognizer uses them
+/// for close calls in takes of up to four words; see
 /// `ore_session_set_languages`.
 ///
 /// Every language more makes the recognizer more careful, so both lists count.
