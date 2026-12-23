@@ -24,7 +24,19 @@ More shortcuts on the Mac, all of which you can change:
 | ⌃⌘R | Starts and stops a recording |
 | ⌃⇧⌘R | Records the screen |
 | ⌃⌘E | Changes selected text by voice, with Apple Intelligence on macOS 26 |
-| ⌃⌘M | Flags this moment in a recording |
+| ⌃⌘M | Flags this moment in a recording: the one that runs, or the one you are listening to |
+
+In the History window:
+
+| Key | What it does |
+|---|---|
+| ⌘N | Starts a new recording, like the round button |
+| ⌘F | Searches History |
+| ⌘O | Opens an audio or video file to transcribe |
+| ⌘C | Copies what is chosen, one item or several |
+| Space | Plays and pauses it |
+| Return | Renames a recording |
+| Delete | Deletes what is chosen |
 
 ## Voice commands and terminal behavior
 

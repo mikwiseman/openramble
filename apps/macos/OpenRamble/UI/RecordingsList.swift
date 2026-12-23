@@ -17,6 +17,9 @@ struct RecordingsList: View {
     var isTextCovered: Bool = true
     let onRename: (UUID, String?) -> Void
     let onDelete: (Set<UUID>) -> Void
+    /// Plays or pauses the chosen item, and says whether there was a sound.
+    var onPlay: () -> Bool = { false }
+    @FocusState private var isListFocused: Bool
     @State private var editingID: UUID?
     @State private var draftTitle = ""
     @FocusState private var focusedEditingID: UUID?
@@ -46,6 +49,10 @@ struct RecordingsList: View {
         }
         .listStyle(.sidebar)
         .background(ListPaintsNoSelection())
+        // The arrows, Space, Return, Delete and ⌘C work from the first moment.
+        .focused($isListFocused)
+        .onAppear { isListFocused = true }
+        .onKeyPress(.space) { editingID == nil && onPlay() ? .handled : .ignored }
         .onKeyPress(.return) {
             guard editingID == nil else { return .ignored }
             guard selection.count == 1,

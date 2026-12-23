@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Atjaunot nepabeigtu diktātu";
 "Paused, %@. Press Space to resume." = "Pauze, %@. Lai turpinātu, nospiediet atstarpi.";
 "Flag" = "Atzīmēt";
-"Flag this moment (⌃⌘M)" = "Atzīmēt šo brīdi (⌃⌘M)";
 "Flags (%@)" = "Atzīmes (%@)";
 "Show only what was said near the flags" = "Rādīt tikai pie atzīmēm teikto";
 "Notes" = "Piezīmes";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to pārrakstīt — viss notiek šajā ierīcē.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Nokopējiet uzvedni un ielīmējiet to savā MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu.";
 "Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
-"Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
+"Marks this moment in a recording." = "Atzīmē šo brīdi ierakstā.";
 "Words stay hidden while “%@” is on." = "Vārdi paliek paslēpti, kamēr ir ieslēgts „%@”.";
 "Connected" = "Savienots";
 "Until it is here, dictations wait in History." = "Līdz tam diktāti gaida vēsturē.";

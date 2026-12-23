@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Palauta keskeneräinen sanelu";
 "Paused, %@. Press Space to resume." = "Keskeytetty, %@. Jatka painamalla välilyöntiä.";
 "Flag" = "Merkitse";
-"Flag this moment (⌃⌘M)" = "Merkitse tämä hetki (⌃⌘M)";
 "Flags (%@)" = "Merkit (%@)";
 "Show only what was said near the flags" = "Näytä vain merkkien lähellä sanottu";
 "Notes" = "Muistiinpanot";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Valitse teksti, paina tätä oikotietä ja kerro, miten se kirjoitetaan uudelleen laitteella.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopioi kehote, jonka sijoitat tekoälyappiin, niin se personoi Macin ja iPhonen sanaston.";
 "Voice Lock needs one more small download." = "Voice Lock tarvitsee vielä yhden pienen latauksen.";
-"Marks this moment in a dictation or a recording." = "Merkitsee tämän hetken sanelussa tai tallenteessa.";
+"Marks this moment in a recording." = "Merkitsee tämän hetken tallenteessa.";
 "Words stay hidden while “%@” is on." = "Sanat pysyvät piilossa, kun ”%@” on päällä.";
 "Connected" = "Yhdistetty";
 "Until it is here, dictations wait in History." = "Siihen asti sanelut odottavat historiassa.";

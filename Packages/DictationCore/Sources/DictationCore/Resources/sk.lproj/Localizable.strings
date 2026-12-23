@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Obnoviť nedokončený diktát";
 "Paused, %@. Press Space to resume." = "Pozastavené, %@. Pokračujte stlačením medzerníka.";
 "Flag" = "Značka";
-"Flag this moment (⌃⌘M)" = "Označiť tento okamih (⌃⌘M)";
 "Flags (%@)" = "Značky (%@)";
 "Show only what was said near the flags" = "Zobraziť len to, čo zaznelo pri značkách";
 "Notes" = "Poznámky";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Vyberte text, stlačte túto klávesovú skratku a povedzte, ako ho priamo v zariadení upraviť.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Skopírujte pokyn, vložte ho do AI aplikácie a tá prispôsobí váš slovník na Macu a iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock potrebuje ešte jedno malé stiahnutie.";
-"Marks this moment in a dictation or a recording." = "Označí tento okamih v diktáte alebo nahrávke.";
+"Marks this moment in a recording." = "Označí tento okamih v nahrávke.";
 "Words stay hidden while “%@” is on." = "Slová zostanú skryté, kým je zapnuté „%@“.";
 "Connected" = "Pripojené";
 "Until it is here, dictations wait in History." = "Dovtedy diktáty čakajú v histórii.";

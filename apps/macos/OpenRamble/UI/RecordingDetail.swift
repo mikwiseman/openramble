@@ -35,7 +35,9 @@ struct RecordingDetail: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            RecordingTransport(player: player, flags: state.momentFlags(for: recording.id)) {
+            RecordingTransport(
+                player: player, flags: state.momentFlags(for: recording.id), flagShortcut: state.momentFlagShortcut
+            ) {
                 _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
             }
                 .padding(.horizontal, 28)
@@ -827,7 +829,7 @@ struct LiveRecordingDetail: View {
                     )
                 }
                 .buttonStyle(SoftButtonStyle())
-                .keyboardShortcut("m", modifiers: .command)
+                .help(RecordingTransport.flagHelp(state.momentFlagShortcut))
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.horizontal, 24)
                 .padding(.top, 14)

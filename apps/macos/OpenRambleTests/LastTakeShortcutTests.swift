@@ -175,6 +175,7 @@ final class LastTakeShortcutTests: XCTestCase {
         await settle()
         let monitors = [
             harness.copyMonitor, harness.recordingMonitor, harness.screenRecordingMonitor, harness.editSelectionMonitor,
+            harness.momentFlagMonitor,
         ]
         XCTAssertTrue(monitors.allSatisfy(\.isRunning))
 
@@ -217,8 +218,8 @@ final class LastTakeShortcutTests: XCTestCase {
         XCTAssertEqual(chosen, .controlCommandE)
     }
 
-    /// Without Accessibility there is nothing to listen with, and starting the
-    /// watcher would only fail quietly.
+    /// Without Accessibility the chord still answers: nothing can be pasted
+    /// then, and the app says so instead of staying silent.
     func testScenario011() async {
         harness.permissions.accessibilityGranted = false
         let state = harness.makeState()
@@ -226,7 +227,7 @@ final class LastTakeShortcutTests: XCTestCase {
         await settle()
 
         state.lastTakeShortcut = KeyCombination(keyCode: cKey, modifiers: [.command])
-        XCTAssertFalse(harness.copyMonitor.isRunning)
+        XCTAssertTrue(harness.copyMonitor.isRunning)
     }
 
     /// It comes back after a relaunch, because a shortcut you have to set

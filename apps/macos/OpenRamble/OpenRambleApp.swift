@@ -384,6 +384,10 @@ struct OpenRambleApp: App {
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
         .commands {
+            AppCommands(state: state) {
+                openWindow(id: RecordingsWindow.windowID)
+                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+            }
             CommandGroup(replacing: .appSettings) {
                 Button(L10n.tr("Settings…")) {
                     openWindow(id: Self.settingsWindowID)

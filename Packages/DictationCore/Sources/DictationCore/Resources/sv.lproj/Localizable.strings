@@ -982,7 +982,6 @@
 "Restore an unfinished dictation" = "Återställ en ofullständig diktering";
 "Paused, %@. Press Space to resume." = "Pausad, %@. Tryck på mellanslag för att fortsätta.";
 "Flag" = "Markera";
-"Flag this moment (⌃⌘M)" = "Markera det här ögonblicket (⌃⌘M)";
 "Flags (%@)" = "Markeringar (%@)";
 "Show only what was said near the flags" = "Visa bara det som sades vid markeringarna";
 "Notes" = "Anteckningar";
@@ -1088,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock behöver ytterligare en liten hämtning.";
-"Marks this moment in a dictation or a recording." = "Markerar det här ögonblicket i en diktering eller inspelning.";
+"Marks this moment in a recording." = "Markerar det här ögonblicket i en inspelning.";
 "Words stay hidden while “%@” is on." = "Orden förblir dolda så länge ”%@” är på.";
 "Connected" = "Ansluten";
 "Until it is here, dictations wait in History." = "Tills dess väntar dikteringarna i historiken.";

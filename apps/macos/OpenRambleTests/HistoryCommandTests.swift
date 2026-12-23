@@ -1,0 +1,238 @@
+import AppKit
+import Carbon.HIToolbox
+import DictationAudio
+import DictationCore
+import SwiftUI
+import XCTest
+
+/// The keys that work while History is in front. Each one does something a
+/// person can see, or says why it does not.
+@MainActor
+final class HistoryCommandTests: XCTestCase {
+    private var harness: AppHarness!
+    private var window: NSWindow?
+
+    override func setUp() async throws {
+        harness = try AppHarness()
+        harness.permissions.microphoneGranted = true
+    }
+
+    override func tearDown() async throws {
+        window?.close()
+        window = nil
+        harness.tearDown()
+    }
+
+    private func waitUntil(
+        _ condition: @MainActor () -> Bool,
+        _ what: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        for _ in 0..<600 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("timed out: \(what)", file: file, line: line)
+    }
+
+    private func notice(_ message: String, file: StaticString = #filePath, line: UInt = #line) async throws {
+        for _ in 0..<200 {
+            if await harness.overlay.notices.last?.message == message { return }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("nobody said: \(message)", file: file, line: line)
+    }
+
+    private var store: MeetingStore {
+        get throws { MeetingStore(root: try AppPaths(root: harness.root).recordings()) }
+    }
+
+    private func recording(_ words: String, before: TimeInterval = 0, sound: TimeInterval? = nil) throws -> UUID {
+        let recording = MeetingRecordingMetadata(
+            startedAt: Date().addingTimeInterval(-before), duration: sound ?? 5, title: "Plans",
+            systemAudio: SystemAudioSummary(wasRequested: false)
+        )
+        let store = try store
+        try store.write(recording)
+        try store.write(
+            MeetingTranscript(utterances: [MeetingUtterance(channel: .microphone, start: 0, end: 5, text: words)]),
+            for: recording.id
+        )
+        if let sound {
+            try writeAbandonedTestWAV(
+                to: store.directory(for: recording.id).appending(path: MeetingWriter.audioFileName),
+                sampleBytes: Int(sound * 32_000)
+            )
+        }
+        return recording.id
+    }
+
+    private func dictate(_ texts: [String]) throws -> [HistoryEntry] {
+        let directory = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+        let store = DictationHistoryStore(directory: directory)
+        for text in texts { _ = try store.record(text: text, audio: nil, limit: 0) }
+        return store.load()
+    }
+
+    // MARK: ⌘N
+
+    /// The key Mik pressed in History, and nothing happened.
+    func testNewStartsARecordingOfThisVoice() async throws {
+        let state = harness.makeState()
+        state.startNewRecording()
+        try await waitUntil({ state.meetingState == .recording }, "a recording")
+        XCTAssertEqual(harness.meetingCapture.startCount, 1)
+        XCTAssertEqual(state.liveRecording?.isMeeting, false, "what the round button records")
+        XCTAssertFalse(state.isSystemAudioIntroPresented, "nothing to explain: only the microphone is heard")
+    }
+
+    /// "New" never ends anything: the running recording is shown.
+    func testNewWhileRecordingShowsTheOneThatRuns() async throws {
+        let state = harness.makeState()
+        state.startNewRecording()
+        try await waitUntil({ state.meetingState == .recording }, "a recording")
+        state.startNewRecording()
+        XCTAssertEqual(state.meetingState, .recording)
+        XCTAssertEqual(harness.meetingCapture.startCount, 1)
+        XCTAssertEqual(state.takeHistoryRequest(), .showLiveRecording)
+        XCTAssertNil(state.takeHistoryRequest(), "asked once, done once")
+    }
+
+    // MARK: ⌃⌘M
+
+    func testTheFlagChordFlagsTheRunningRecording() async throws {
+        let state = harness.makeState()
+        state.startNewRecording()
+        try await waitUntil({ state.liveRecording != nil && state.meetingState == .recording }, "a recording")
+        let id = try XCTUnwrap(state.liveRecording?.id)
+        harness.momentFlagMonitor.onPress?()
+        XCTAssertEqual(state.momentFlags(for: id).count, 1)
+        XCTAssertNil(state.historyRequest)
+    }
+
+    /// The system takes the chord before the window sees it, so the button
+    /// beside the player never heard the keys its own hint named.
+    func testTheFlagChordReachesTheRecordingOpenInHistory() {
+        let state = harness.makeState()
+        state.isHistoryInFront = { true }
+        harness.momentFlagMonitor.onPress?()
+        XCTAssertEqual(state.historyRequest, .flagPlayback)
+    }
+
+    func testTheFlagChordSaysThatNothingIsRecording() async throws {
+        let state = harness.makeState()
+        state.isHistoryInFront = { false }
+        harness.momentFlagMonitor.onPress?()
+        XCTAssertNil(state.historyRequest)
+        try await notice(L10n.tr("No recording is running"))
+    }
+
+    func testTheHintNamesTheChordThatIsSet() {
+        XCTAssertEqual(RecordingTransport.flagHelp(.controlCommandM), "Flag this moment (⌃⌘M)")
+        XCTAssertEqual(RecordingTransport.flagHelp(nil), "Flag this moment")
+    }
+
+    // MARK: ⌘C
+
+    func testCopyTakesEverythingChosenOldestFirst() throws {
+        let entries = try dictate(["First words.", "Second words."])
+        let older = try recording("Said long before.", before: 3600)
+        let state = harness.makeState()
+        state.reloadHistoryForTests()
+        state.reloadRecordings()
+        XCTAssertEqual(state.history.count, 2)
+
+        XCTAssertTrue(state.copyItems(Set(entries.map(\.id) + [older])))
+        let copied = try XCTUnwrap(harness.copied.last)
+        let places = try ["Said long before.", "First words.", "Second words."].map {
+            try XCTUnwrap(copied.range(of: $0)).lowerBound
+        }
+        XCTAssertEqual(places, places.sorted())
+
+        XCTAssertFalse(state.copyItems([UUID()]), "nothing chosen has words, so nothing is said to be copied")
+        XCTAssertEqual(harness.copied.count, 1)
+    }
+
+    // MARK: The window itself
+
+    private func open(_ state: AppState) async throws -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: RecordingsWindow(state: state)))
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        window.isReleasedWhenClosed = false
+        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderBack(nil)
+        self.window = window
+        try await Task.sleep(for: .milliseconds(400))
+        return window
+    }
+
+    private func press(_ characters: String, _ key: Int, _ modifiers: NSEvent.ModifierFlags = [], in window: NSWindow) throws {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            window.sendEvent(try XCTUnwrap(NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: false, keyCode: UInt16(key)
+            )))
+        }
+    }
+
+    /// The list has the keyboard when History opens, without a click.
+    func testTheListAnswersToTheKeyboardAtOnce() async throws {
+        let entries = try dictate(["First words.", "Second words."])
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.reloadHistoryForTests()
+        let window = try await open(state)
+        XCTAssertTrue(window.firstResponder is NSTableView, "\(String(describing: window.firstResponder))")
+
+        XCTAssertTrue(window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil) == true)
+        try await waitUntil({ self.harness.copied.last == "Second words." }, "the newest is chosen, and copied")
+
+        try press("\u{F701}", kVK_DownArrow, in: window)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil) == true)
+        try await waitUntil({ self.harness.copied.last == "First words." }, "the arrow moved the choice")
+        XCTAssertEqual(entries.count, 2)
+    }
+
+    /// Covered words are not copied by a key either.
+    func testCoveredWordsAreNotCopied() async throws {
+        _ = try dictate(["First words."])
+        let state = harness.makeState()
+        state.coverHistoryText = true
+        state.reloadHistoryForTests()
+        let window = try await open(state)
+        _ = window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(harness.copied, [])
+    }
+
+    /// ⌘F asks through the menu, ⌘K in the window. Both put the caret into the
+    /// field, the second time as well.
+    func testSearchTakesTheKeyboardEveryTime() async throws {
+        _ = try dictate(["First words."])
+        let state = harness.makeState()
+        state.reloadHistoryForTests()
+        let window = try await open(state)
+        for turn in 1...2 {
+            state.historyRequest = .search
+            try await waitUntil({ window.firstResponder is NSTextView }, "the search field, turn \(turn)")
+            XCTAssertNil(state.historyRequest)
+            window.makeFirstResponder(nil)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// The flag lands on the recording that is open, at the moment it stands at.
+    func testTheFlagChordFlagsTheOpenRecording() async throws {
+        let id = try recording("We ship on Friday.", sound: 4)
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.isHistoryInFront = { true }
+        _ = try await open(state)
+        harness.momentFlagMonitor.onPress?()
+        try await waitUntil({ state.momentFlags(for: id).count == 1 }, "a flag")
+    }
+}
