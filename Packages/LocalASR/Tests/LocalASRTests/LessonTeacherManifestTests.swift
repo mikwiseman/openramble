@@ -11,10 +11,9 @@ final class LessonTeacherManifestTests: XCTestCase {
         // TheStage AI's version of OpenAI's Whisper; attribution is a licence
         // condition.
         XCTAssertEqual(teacher.license, "CC-BY-4.0")
-        XCTAssertTrue(teacher.files.map(\.path).contains("weights.safetensors"))
-        XCTAssertTrue(teacher.files.map(\.path).contains("config.json"))
-        XCTAssertTrue(teacher.files.map(\.path).contains("tokenizer.json"))
-        XCTAssertEqual(teacher.totalByteCount, 868_053_655)
+        // `Teacher.files` in Packages/LessonHelper. The repository has more; nothing reads them.
+        XCTAssertEqual(teacher.files.map(\.path), ["config.json", "vocab.json", "weights.safetensors"])
+        XCTAssertEqual(teacher.totalByteCount, 864_697_691)
 
         // It never shares a folder with a model that recognizes, and none with
         // the versions a lesson makes.

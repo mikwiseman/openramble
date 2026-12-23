@@ -7,49 +7,9 @@
   "license": "CC-BY-4.0",
   "files": [
     {
-      "path": "added_tokens.json",
-      "byteCount": 34648,
-      "sha256": "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0"
-    },
-    {
       "path": "config.json",
       "byteCount": 307,
       "sha256": "ef0619c194ed4f0a3176135654f910aed503b864ca375c0276bfcadde2f85674"
-    },
-    {
-      "path": "generation_config.json",
-      "byteCount": 2851,
-      "sha256": "b6389547b32829b5227dae526e9b9257fb737842a1cbbb6a15b5815be440bb24"
-    },
-    {
-      "path": "merges.txt",
-      "byteCount": 495736,
-      "sha256": "3a0648eef16988c6eec1923dc59f4a41d7952c2c1f31974a925afd0318b80625"
-    },
-    {
-      "path": "normalizer.json",
-      "byteCount": 52666,
-      "sha256": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
-    },
-    {
-      "path": "preprocessor_config.json",
-      "byteCount": 357,
-      "sha256": "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499"
-    },
-    {
-      "path": "special_tokens_map.json",
-      "byteCount": 2186,
-      "sha256": "baea4ea09372eb4fca86b4e4346139fd73cb807d5087e9de0948e971739c3e74"
-    },
-    {
-      "path": "tokenizer.json",
-      "byteCount": 2484647,
-      "sha256": "49555d555e27f36c887b0401bd197100f67f55bcf1970d4e274a7ace750b4cac"
-    },
-    {
-      "path": "tokenizer_config.json",
-      "byteCount": 282873,
-      "sha256": "3c75940dfce3a294fca7041a5faff011677f1b68fa85e47511bb8cf6dccaded6"
     },
     {
       "path": "vocab.json",
