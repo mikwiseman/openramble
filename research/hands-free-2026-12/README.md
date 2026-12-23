@@ -64,6 +64,29 @@ with the pictures that `RecordingPictures` chose.
 
 This is in the Mac app: Share, For an AI app, and `openramble meetings get`.
 
+The same rule on five real screen recordings, counted without looking at them:
+24 pictures for a film of a minute (26 without the limit) and 24 for one of 33
+minutes (63), 3 to 7 for three of 9 to 18 seconds. Reading the film took 1.4
+seconds for the minute and 82 for the 33. So the words are copied at once and
+say where the pictures will be.
+
+### In a café
+
+120 takes of 60 readers (LibriSpeech), 6 to 14 seconds long. Two other people
+talk all the time, 10 or 20 dB under the owner, and go on for nine seconds after
+the last word (`listen/src/bin/cafe.rs`). The question is only if the take ends:
+readers hardly pause, so this says nothing about cutting too early.
+
+| Ends within nine seconds | Others 10 dB under | 20 dB under | Median wait |
+|---|---|---|---|
+| today: two seconds under 0.02 | 0 of 60 | 15 of 60 | |
+| the speech head hears nobody for 3 s | 0 of 60 | 6 of 60 | 3.4 s |
+| no new word for 3 s, Voice Lock off | 35 of 60 | 43 of 60 | 3.2 s |
+| **no new word of the owner for 3 s, Voice Lock on** | **55 of 60** | **56 of 60** | 3.4 s |
+
+So among other people only the words of the owner can end a take, not the sound.
+The whole take was recognized at once here; the app would ask while it runs.
+
 ### A wrong word said again
 
 The idea: select the wrong word, say it again, and it is replaced.

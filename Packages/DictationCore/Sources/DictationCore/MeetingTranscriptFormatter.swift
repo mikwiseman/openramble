@@ -59,6 +59,7 @@ public enum MeetingTranscriptFormatter {
         metadata: MeetingRecordingMetadata,
         utterances: [MeetingUtterance],
         pictures: [MeetingUtterance.ID: [RecordingPictures.Picture]] = [:],
+        picturesOnTheirWayTo folder: String? = nil,
         names: [MeetingChannel: String] = defaultNames
     ) -> String {
         let formatter = ISO8601DateFormatter()
@@ -113,6 +114,8 @@ public enum MeetingTranscriptFormatter {
         lines += ["", "## Transcript"]
         if !pictures.isEmpty {
             lines += ["", "The pictures are files on this computer and show the screen while this was said. Look at them: \"this\" and \"here\" are on them, often where the pointer is."]
+        } else if let folder {
+            lines += ["", "Pictures of the screen are being saved in <\(folder)>, named by the minute, second and hundredth they show. Look at them: \"this\" and \"here\" are on them, often where the pointer is."]
         }
         if orderedUtterances.isEmpty {
             lines += ["", "_No transcript available._"]

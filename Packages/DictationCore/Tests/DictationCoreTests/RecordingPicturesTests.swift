@@ -88,8 +88,15 @@ final class RecordingPicturesTests: XCTestCase {
         )
         XCTAssertTrue(markdown.contains("This one jumps away.\n![Screen at 00:00:07](</Users/a/Application Support/7.jpg>)\n"), markdown)
         XCTAssertTrue(markdown.contains("show the screen while this was said"))
+        XCTAssertFalse(markdown.contains("being saved"))
+        XCTAssertTrue(
+            MeetingTranscriptFormatter.agentMarkdown(
+                metadata: metadata, utterances: [first, second], picturesOnTheirWayTo: "/Users/a/Application Support/Pictures"
+            ).contains("being saved in </Users/a/Application Support/Pictures>"),
+            "pasted before they are ready, the text says where they will be"
+        )
         XCTAssertFalse(
-            MeetingTranscriptFormatter.agentMarkdown(metadata: metadata, utterances: [first, second]).contains("pictures"),
+            MeetingTranscriptFormatter.agentMarkdown(metadata: metadata, utterances: [first, second]).localizedCaseInsensitiveContains("pictures"),
             "words alone promise no pictures"
         )
     }

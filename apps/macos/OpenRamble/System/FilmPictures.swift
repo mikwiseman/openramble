@@ -130,8 +130,10 @@ enum FilmPictures {
 
     private static func write(_ image: CGImage, to file: URL) throws {
         // Whole or not at all: a half written picture would be taken for a
-        // finished one the next time.
-        let draft = file.appendingPathExtension("incomplete")
+        // finished one the next time. Its own name, because the same pictures
+        // can be asked for twice at once.
+        let draft = file.appendingPathExtension(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: draft) }
         guard let place = CGImageDestinationCreateWithURL(draft as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
         else { throw CocoaError(.fileWriteUnknown) }
         CGImageDestinationAddImage(place, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)

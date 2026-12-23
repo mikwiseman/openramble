@@ -5707,26 +5707,33 @@ public final class AppState {
     ///
     /// A screen recording takes its pictures along: "this one jumps away" says
     /// nothing without them. The film is looked through first, so the words are
-    /// on the clipboard at once and the pictures join them, unless the person
-    /// has copied something else by then.
+    /// on the clipboard at once and say where the pictures will be. A moment
+    /// later each picture stands under its sentence, unless the person has
+    /// copied something else by then.
     public func copyForAgent(_ id: UUID) {
         guard let recording = recordings.first(where: { $0.id == id }) else { return }
         let utterances = transcript(for: id)
         agentPictures?.cancel()
         agentPictures = nil
-        copyForAgent(MeetingTranscriptFormatter.agentMarkdown(metadata: recording, utterances: utterances))
-        guard recording.captureKind == .screen, let film = recordingVideoURL(id), let store = meetingStore else { return }
+        guard recording.captureKind == .screen, !utterances.isEmpty,
+              let film = recordingVideoURL(id), let store = meetingStore else {
+            copyForAgent(MeetingTranscriptFormatter.agentMarkdown(metadata: recording, utterances: utterances))
+            return
+        }
         let folder = store.directory(for: id).appending(path: FilmPictures.folderName, directoryHint: .isDirectory)
+        copyForAgent(MeetingTranscriptFormatter.agentMarkdown(
+            metadata: recording, utterances: utterances, picturesOnTheirWayTo: folder.path
+        ))
         let copied = NSPasteboard.general.changeCount
         agentPictures = Task { [weak self] in
-            // Without them the words are still what they were before.
+            // A film that can't be read gives none, and then the text doesn't
+            // promise them any more.
             let pictures = try? await Task.detached(priority: .userInitiated) {
                 try await FilmPictures.make(from: film, for: utterances, in: folder)
             }.value
-            guard let self, !Task.isCancelled, let pictures, !pictures.isEmpty,
-                  NSPasteboard.general.changeCount == copied else { return }
+            guard let self, !Task.isCancelled, NSPasteboard.general.changeCount == copied else { return }
             self.copyForAgent(MeetingTranscriptFormatter.agentMarkdown(
-                metadata: recording, utterances: utterances, pictures: pictures
+                metadata: recording, utterances: utterances, pictures: pictures ?? [:]
             ))
         }
     }
