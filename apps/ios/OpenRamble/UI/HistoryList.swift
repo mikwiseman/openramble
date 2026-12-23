@@ -69,7 +69,7 @@ final class HistoryShelf {
     func history(of takes: [Take], recording: Take.ID?, flaggedOnly: Bool, calendar: Calendar) -> History {
         let now = Asked(recording: recording, flaggedOnly: flaggedOnly, calendar: calendar, takes: takes)
         if asked != now {
-            Drawn.note("days")
+            Drawn.count("days")
             asked = now
             history = History.of(takes, recording: recording, flaggedOnly: flaggedOnly, calendar: calendar)
         }
@@ -142,7 +142,7 @@ struct HistoryList: View, Equatable {
     }
 
     var body: some View {
-        let _ = Drawn.note("history")
+        let _ = Drawn.count("history")
         let selected = selected.map(HistoryLine.ID.take)
         let featured = featured.map(HistoryLine.ID.take)
         ScrollViewReader { proxy in

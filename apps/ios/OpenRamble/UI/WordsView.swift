@@ -38,7 +38,7 @@ struct WordsView: View {
     }
 
     var body: some View {
-        let _ = Drawn.note("dictionary page")
+        let _ = Drawn.count("dictionary page")
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -299,7 +299,7 @@ struct ListRow<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        let _ = Drawn.note("dictionary row")
+        let _ = Drawn.count("dictionary row")
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)

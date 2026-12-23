@@ -109,7 +109,7 @@ final class WordBook {
 
     /// The book (words and snippets) as a file the Mac's Settings can import.
     func exported() throws -> Data {
-        Drawn.note("dictionary file")
+        Drawn.count("dictionary file")
         return try DictionaryTransfer.export(entries, snippets: snippets)
     }
 

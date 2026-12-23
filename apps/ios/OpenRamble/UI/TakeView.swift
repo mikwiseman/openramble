@@ -45,7 +45,7 @@ struct TakeView: View {
     @FocusState private var editorFocused: Bool
 
     var body: some View {
-        let _ = Drawn.note("take")
+        let _ = Drawn.count("take")
         if let take = store.take(id) {
             if take.voiceLockSuppressed == true {
                 ContentUnavailableView("Your voice wasn’t heard", systemImage: "lock")
@@ -992,7 +992,7 @@ private struct ReaderLine: View, Equatable {
     private static let scheme = "openramble-word"
 
     var body: some View {
-        let _ = Drawn.note("line")
+        let _ = Drawn.count("line")
         Text(attributed)
             .fixedSize(horizontal: false, vertical: true)
             // VoiceOver reads the line as a sentence, not as a list of links.

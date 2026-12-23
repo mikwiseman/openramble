@@ -5,8 +5,8 @@ enum Drawn {
     #if DEBUG
     private(set) static var counts: [String: Int] = [:]
     static func startOver() { counts = [:] }
-    static func note(_ part: String) { counts[part, default: 0] += 1 }
+    static func count(_ part: String) { counts[part, default: 0] += 1 }
     #else
-    @inline(__always) static func note(_ part: @autoclosure () -> String) {}
+    @inline(__always) static func count(_ part: @autoclosure () -> String) {}
     #endif
 }

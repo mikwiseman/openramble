@@ -100,7 +100,7 @@ struct VoiceLockTeachingView: View {
     }
 
     var body: some View {
-        let _ = Drawn.note("lesson")
+        let _ = Drawn.count("lesson")
         Group {
             if embeddedInOnboarding {
                 teachingContent
@@ -247,10 +247,9 @@ private struct LevelBars: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var level: Float { dictation.teachingLoudness }
-
     var body: some View {
-        let _ = Drawn.note("level bars")
+        let _ = Drawn.count("level bars")
+        let level = dictation.teachingLoudness
         let weights: [CGFloat] = [0.45, 0.72, 0.92, 1.0, 0.92, 0.72, 0.45]
         HStack(spacing: 5) {
             ForEach(0..<weights.count, id: \.self) { index in

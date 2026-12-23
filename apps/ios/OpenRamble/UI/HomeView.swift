@@ -57,7 +57,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        let _ = Drawn.note("home")
+        let _ = Drawn.count("home")
         Group {
             if wide {
                 NavigationSplitView(columnVisibility: $columns) {
@@ -463,7 +463,7 @@ struct HistoryRow: View, Equatable {
     }
 
     var body: some View {
-        let _ = Drawn.note("row")
+        let _ = Drawn.count("row")
         HStack(alignment: .top, spacing: 8) {
             Button { actions.open(take.id) } label: {
                 CoveredHistoryRow(take: take, isCovered: covered, featured: featured)
@@ -934,7 +934,7 @@ private struct FoundRow: View, Equatable {
     }
 
     var body: some View {
-        let _ = Drawn.note("found")
+        let _ = Drawn.count("found")
         Button(action: open) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(caption)

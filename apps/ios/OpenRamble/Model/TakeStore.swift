@@ -412,7 +412,7 @@ private struct SavedTakes {
     }
 
     private static func encode(_ take: Take) -> Data? {
-        Drawn.note("take encoded")
+        Drawn.count("take encoded")
         return try? JSONEncoder.takes.encode(take)
     }
 

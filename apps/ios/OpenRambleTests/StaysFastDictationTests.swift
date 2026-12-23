@@ -355,6 +355,7 @@ final class StaysFastDictationTests: XCTestCase {
     func testTheKeyboardsCopyIsWrittenOnlyWhenItChanged() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
+        rig.dictation.showRecentDictationsOnKeyboard = true
         try insertWritten(in: rig.store, number: 1)
         rig.dictation.syncKeyboardSnapshot()
         let file = try snapshotFile(of: rig)
@@ -380,6 +381,7 @@ final class StaysFastDictationTests: XCTestCase {
     func testACopyForTheKeyboardThatCouldNotBeWrittenIsWrittenNextTime() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
+        rig.dictation.showRecentDictationsOnKeyboard = true
         rig.dictation.syncKeyboardSnapshot()
         let folder = try snapshotFile(of: rig).deletingLastPathComponent()
         let id = try insertWritten(in: rig.store, number: 1)
@@ -395,6 +397,7 @@ final class StaysFastDictationTests: XCTestCase {
     func testTheKeyboardIsShownTheSameRecentDictationsAsBefore() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
+        rig.dictation.showRecentDictationsOnKeyboard = true
         for number in 0..<12 {
             let id = try insertWritten(in: rig.store, number: number)
             var take = try XCTUnwrap(rig.store.take(id))
