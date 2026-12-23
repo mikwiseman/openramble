@@ -103,6 +103,20 @@ final class MeetingStoreTests: XCTestCase {
         XCTAssertNil(try store.rename(recording.id, title: "   ")?.title)
     }
 
+    /// The list keeps what it has read. What another process writes, and what is
+    /// taken away in Finder, counts all the same.
+    func testAChangeFromOutsideIsSeenInTheNextList() throws {
+        let kept = metadata(startedAt: Date(timeIntervalSince1970: 1_000), title: "Before")
+        let gone = metadata(startedAt: Date(timeIntervalSince1970: 2_000))
+        try store.write(kept)
+        try store.write(gone)
+        XCTAssertEqual(store.list().map(\.title), [nil, "Before"])
+
+        try MeetingStore(root: root).rename(kept.id, title: "After!")
+        try FileManager.default.removeItem(at: store.directory(for: gone.id))
+        XCTAssertEqual(store.list().map(\.title), ["After!"])
+    }
+
     func testTrashHandsTheWholeDirectoryToTheTrasher() throws {
         let recording = metadata()
         try store.write(recording)

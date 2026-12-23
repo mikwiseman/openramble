@@ -50,24 +50,6 @@ public enum ScreenRecordingSetupIssue: Equatable, Sendable {
         }
     }
 
-    /// A screen grant is the only capture permission that can be accepted in
-    /// Settings while the running process still has a stale TCC session. The
-    /// panel uses this to offer a single explicit relaunch after a failed
-    /// retry. It is a recovery option, not proof that the switch is enabled.
-    var canRequireRelaunch: Bool {
-        self == .screenPermission
-    }
-
-    var symbol: String {
-        switch self {
-        case .screenPermission: return "rectangle.inset.filled.badge.record"
-        case .cameraPermission, .cameraRestricted: return "video.fill"
-        case .microphonePermission: return "mic.fill"
-        case .noDisplay: return "display"
-        case .captureFailed: return "exclamationmark.triangle.fill"
-        }
-    }
-
     static func from(_ error: Error) -> Self {
         if let captureError = error as? ScreenRecordingError {
             switch captureError {

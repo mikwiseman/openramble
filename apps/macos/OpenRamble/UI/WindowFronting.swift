@@ -18,11 +18,10 @@ import AppKit
 protocol Raisable {
     /// Whether this window is one the person can work in (visible or minimized).
     ///
-    /// Not matched by title: the Settings window renames itself after the
-    /// selected tab ("General", "About", …), so a title would go stale the
-    /// moment someone switches tabs. Main-capable is the honest criterion —
-    /// the dictation panel and HUDs are borderless non-activating `NSPanel`s
-    /// and can never become main, so they are excluded by construction.
+    /// Main-capable is the honest criterion: the dictation panel and HUDs are
+    /// borderless non-activating `NSPanel`s and can never become main, so they
+    /// are excluded by construction. What is left is the one window and what
+    /// others put in front of the person, such as the question about an update.
     var isRaisableWindow: Bool { get }
     /// Whether the window is currently minimized in the Dock.
     var isMiniaturizedWindow: Bool { get }
@@ -69,12 +68,12 @@ enum WindowRaiser {
     /// What clicking OpenRamble's app icon (Dock, Applications, Spotlight,
     /// Launchpad) should do while OpenRamble is already running.
     enum ReopenAction: Equatable {
-        /// First-run setup is unfinished — bring the Welcome window forward.
-        case openOnboarding
-        /// At least one main window is open or minimized — surface it.
+        /// A window is open or minimized — surface it, with the page it has.
         case raiseExisting
-        /// No main window is open — open History.
-        case openHistory
+        /// None is, and the first run is not finished — open it on Welcome.
+        case openWelcome
+        /// None is — open it on Home.
+        case openRamble
     }
 
     /// Which activation policy suits this set of windows and idle presence.
@@ -97,8 +96,8 @@ enum WindowRaiser {
         onboardingCompleted: Bool,
         windows: [any Raisable]
     ) -> ReopenAction {
-        guard onboardingCompleted else { return .openOnboarding }
-        return windows.contains(where: \.isRaisableWindow) ? .raiseExisting : .openHistory
+        if windows.contains(where: \.isRaisableWindow) { return .raiseExisting }
+        return onboardingCompleted ? .openRamble : .openWelcome
     }
 
     /// Bring existing main windows forward on app reopen.
@@ -144,9 +143,6 @@ enum WindowRaiser {
     ) -> Step {
         let raisable = windows.filter(\.isRaisableWindow)
         guard raisable.isEmpty else {
-            // Every eligible window comes forward: opening Settings while the
-            // onboarding window is up should leave both reachable, not bury
-            // one behind the app the person came from.
             raisable.forEach { $0.raiseToFront() }
             return .raised
         }
@@ -154,12 +150,12 @@ enum WindowRaiser {
     }
 }
 
-/// Items offered when right-clicking OpenRamble's Dock icon.
+/// Items offered when right-clicking OpenRamble's Dock icon: the window, and
+/// what can be done to a recording from any app.
 ///
 /// Pure data so tests pin every recording state without instantiating `NSMenu`.
 enum DockMenuAction: Equatable {
-    case openHistory
-    case openSettings
+    case openRamble
     case separator
     case startRecording
     case startScreenRecording
@@ -171,7 +167,7 @@ enum DockMenuAction: Equatable {
 
 enum DockMenuPolicy {
     static func items(recordingState: AppState.MeetingState) -> [DockMenuAction] {
-        var rows: [DockMenuAction] = [.openHistory, .openSettings, .separator]
+        var rows: [DockMenuAction] = [.openRamble, .separator]
         switch recordingState {
         case .idle:
             rows.append(contentsOf: [.startRecording, .startScreenRecording])
@@ -194,9 +190,8 @@ enum WindowFronting {
     /// costs nothing when the app is idle in the background.
     private static var closeObserver: (any NSObjectProtocol)?
 
-    /// Scene IDs currently being raised. Keeps activation `.regular` across the
-    /// gap when one window closes while another (e.g. Onboarding -> History) is
-    /// still materializing.
+    /// Scene IDs currently being raised. Keeps activation `.regular` when some
+    /// window closes while the requested one is still materializing.
     private static var pendingRaises: Set<String> = []
 
     /// Reads the user's current `AppPresence` whenever windows close or a raise
@@ -281,6 +276,18 @@ enum WindowFronting {
         return raised
     }
 
+    /// How things stand before the window comes forward, or nil when the person
+    /// is in it already.
+    static func visit(to id: String) -> WindowVisit? {
+        guard let app = NSApp else { return nil }
+        let isOpen = app.windows.contains {
+            $0.isRaisableWindow && WindowRaiser.matches(windowIdentifier: $0.identifier?.rawValue, sceneID: id)
+        }
+        let front = NSWorkspace.shared.frontmostApplication
+        let other = front == NSRunningApplication.current ? nil : front
+        return isOpen && other == nil ? nil : WindowVisit(wasClosed: !isOpen, from: other)
+    }
+
     /// Bring the requested window forward as soon as it exists.
     ///
     /// The app is activated on every attempt, not only on success: a person
@@ -306,8 +313,8 @@ enum WindowFronting {
         app.activate(ignoringOtherApps: true)
         observeWindowClosing()
 
-        // Raising every window can cover the requested one with Settings.
-        // SwiftUI's scene ID stays stable even when the window title changes.
+        // Only the requested one: raising every window could cover it with the
+        // question about an update.
         let windows = app.windows.filter {
             WindowRaiser.matches(windowIdentifier: $0.identifier?.rawValue, sceneID: id)
         }

@@ -22,6 +22,7 @@ final class StateWatch {
             _ = (state.microphoneGranted, state.microphoneRefused, state.systemAudioPermission, state.lastNotice)
             _ = (state.remainingDownloadMegabytes, state.activeModelName, state.hasHebrewKeyboard)
             _ = (state.recoveredRecordingCount, state.recordingRecoveryStorageFaulted, state.pendingRecoveryDrafts)
+            _ = state.newestRecoveredRecording
             _ = (state.history, state.recordings, state.importActivity, state.loadedTranscripts, state.lastDictation)
             _ = (state.recoveredText, state.earlierTakes, state.isVoiceUpgradeOfferPresented, state.rambleStats)
             _ = (state.liveCaptureHealth, state.liveMicrophoneHealth, state.liveDuration, state.liveTranscript)

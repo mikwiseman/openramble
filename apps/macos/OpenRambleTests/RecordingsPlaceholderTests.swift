@@ -2,11 +2,6 @@ import DictationCore
 import XCTest
 
 final class RecordingsPlaceholderTests: XCTestCase {
-    func testEmptyHistoryDoesNotReferToTheRemovedRedButton() {
-        XCTAssertFalse(RecordingsPlaceholder.emptyLibrary.detail.contains("red button"))
-        XCTAssertTrue(RecordingsPlaceholder.emptyLibrary.detail.contains("audio"))
-    }
-
     func testAnOrdinaryEndingNeedsNoNote() {
         XCTAssertNil(RecordingsPlaceholder.endNote(for: nil))
         XCTAssertNil(RecordingsPlaceholder.endNote(for: .stoppedByUser))
@@ -28,7 +23,7 @@ final class RecordingsPlaceholderTests: XCTestCase {
 
     func testPlaceholdersNeverUseRedLanguageOrBlame() {
         for placeholder in [
-            RecordingsPlaceholder.emptyLibrary, .nothingSelected, .notTranscribed, .audioMissing, .recovered,
+            RecordingsPlaceholder.notTranscribed, .audioMissing, .importWaiting, .importTranscribing,
             .listening, .stillTranscribing, .noSpeech, .transcriptionDidNotFinish, .waitingForModel,
         ] {
             XCTAssertFalse(placeholder.title.isEmpty)
@@ -95,10 +90,7 @@ final class RecordingsPlaceholderTests: XCTestCase {
         XCTAssertNil(RecordingsPlaceholder.degradedNote(for: unknown), "old files must not look degraded")
     }
 
-    func testNothingSelectedExplainsCoveredHistoryAndDefaultsStartClean() {
-        XCTAssertEqual(RecordingsPlaceholder.nothingSelected.symbol, "eye.slash")
-        XCTAssertEqual(RecordingsPlaceholder.nothingSelected.title, "Nothing is shown.")
-        XCTAssertTrue(RecordingsPlaceholder.nothingSelected.detail.contains("covered"))
+    func testNothingIsCoveredOrThrownAwayUntilThePersonAsks() {
         XCTAssertFalse(SettingsDefaults.showsLivePreview)
         XCTAssertFalse(SettingsDefaults.coverHistoryText)
         XCTAssertEqual(SettingsDefaults.historyRetention, .forever)

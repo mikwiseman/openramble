@@ -139,6 +139,14 @@ public enum WordFix {
         return !heardIsOrdinary && !written.isEmpty && written != heard
     }
 
+    /// Whether `spoken` is still the word at `index`. A text can be written anew
+    /// while someone corrects a word of it.
+    public static func stands(_ spoken: String, at index: Int, in text: String) -> Bool {
+        let list = tokens(in: text)
+        guard list.indices.contains(index) else { return false }
+        return list[index].text == spoken || stripPunctuation(list[index].text).core == stripPunctuation(spoken).core
+    }
+
     /// Replaces the single word at `wordIndex`, preserving surrounding whitespace and punctuation.
     public static func rewrite(in text: String, wordIndex: Int, to replacement: String) -> String {
         let trimmed = replacement.trimmingCharacters(in: .whitespacesAndNewlines)

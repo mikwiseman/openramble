@@ -7,24 +7,32 @@ import SwiftUI
 struct WordFlowLayout: Layout {
     var horizontalSpacing: CGFloat = 5
     var verticalSpacing: CGFloat = 2
+    /// The pieces are known to fit into one line. A rounding of the width must
+    /// not throw the last of them into a second one.
+    var isOneLine = false
+
+    /// The pieces' own sizes. They are asked for by both passes and each time
+    /// the width changes, and to measure a text takes long.
+    func makeCache(subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
 
     /// A piece takes its own width. One wider than the whole line folds into
     /// it instead of pushing everything beside it out of the window.
-    private func size(of piece: LayoutSubview, in width: CGFloat) -> CGSize {
-        let own = piece.sizeThatFits(.unspecified)
-        return own.width > width ? piece.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
+    private func size(of piece: LayoutSubview, own: CGSize, in width: CGFloat) -> CGSize {
+        own.width > width ? piece.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0
         var y: CGFloat = 0
         var lineHeight: CGFloat = 0
         var widest: CGFloat = 0
 
-        for subview in subviews {
-            let size = size(of: subview, in: maxWidth)
-            if x > 0 && x + size.width > maxWidth {
+        for (subview, own) in zip(subviews, cache) {
+            let size = size(of: subview, own: own, in: maxWidth)
+            if x > 0 && x + size.width > maxWidth && !isOneLine {
                 widest = max(widest, x - horizontalSpacing)
                 x = 0
                 y += lineHeight + verticalSpacing
@@ -34,17 +42,18 @@ struct WordFlowLayout: Layout {
             lineHeight = max(lineHeight, size.height)
         }
         widest = max(widest, max(0, x - horizontalSpacing))
-        return CGSize(width: maxWidth.isFinite ? max(widest, maxWidth) : widest, height: y + lineHeight)
+        guard maxWidth.isFinite else { return CGSize(width: widest, height: y + lineHeight) }
+        return CGSize(width: isOneLine ? maxWidth : max(widest, maxWidth), height: y + lineHeight)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
         var x = bounds.minX
         var y = bounds.minY
         var lineHeight: CGFloat = 0
 
-        for subview in subviews {
-            let size = size(of: subview, in: bounds.width)
-            if x > bounds.minX && x + size.width > bounds.maxX {
+        for (subview, own) in zip(subviews, cache) {
+            let size = size(of: subview, own: own, in: bounds.width)
+            if x > bounds.minX && x + size.width > bounds.maxX && !isOneLine {
                 x = bounds.minX
                 y += lineHeight + verticalSpacing
                 lineHeight = 0
@@ -94,115 +103,6 @@ enum OrdinaryWord {
                 of: word, startingAt: 0, language: dictionary, wrap: false,
                 inSpellDocumentWithTag: 0, wordCount: nil
             ).length == 0
-        }
-    }
-}
-
-/// Interactive transcript block: clicking any word plays its ~0.6s padded audio
-/// slice and opens an inline Bauspiel popover to fix its spelling, here or for good.
-struct ClickableWordText: View {
-    let text: String
-    let role: Bauspiel.Typography.Role
-    var occurrenceSource: String?
-    var hasAudio: Bool
-    /// The languages the take may be in, for telling a word from a mishearing.
-    var languages: () -> [String] = { [] }
-    let onPlaySlice: (Int) -> Void
-    let onCommit: (WordCorrection) -> Void
-
-    /// What the popover needs to know about the clicked word. Asked at the
-    /// click and not for every word drawn: each answer reads the whole text,
-    /// and a long recording has thousands of words.
-    private struct Clicked {
-        let index: Int
-        let occurrenceCount: Int
-        let isOrdinary: Bool
-    }
-
-    @State private var hoveredIndex: Int?
-    @State private var clicked: Clicked?
-
-    private var lines: [(id: Int, tokens: [WordFix.Token])] {
-        let allTokens = WordFix.tokens(in: text)
-        let rawLines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        var cursor = 0
-        return rawLines.enumerated().map { lineIdx, rawLine in
-            let count = rawLine.split(whereSeparator: \.isWhitespace).count
-            let end = min(allTokens.count, cursor + count)
-            let slice = Array(allTokens[cursor..<end])
-            cursor = end
-            return (lineIdx, slice)
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(lines, id: \.id) { line in
-                if line.tokens.isEmpty {
-                    Color.clear.frame(height: 8)
-                } else {
-                    WordFlowLayout(horizontalSpacing: 0, verticalSpacing: 3) {
-                        ForEach(line.tokens) { token in
-                            wordButton(token)
-                        }
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func wordButton(_ token: WordFix.Token) -> some View {
-        let isHovered = hoveredIndex == token.index
-        let isSelected = clicked?.index == token.index
-        let split = WordFix.stripPunctuation(token.text)
-        let spoken = split.core.isEmpty ? token.text : split.core
-
-        return Button {
-            onPlaySlice(token.index)
-            let whole = occurrenceSource ?? text
-            clicked = Clicked(
-                index: token.index,
-                occurrenceCount: WordFix.occurrenceCount(of: spoken, in: whole),
-                isOrdinary: OrdinaryWord.isOne(spoken, in: OrdinaryWord.languages(of: whole, or: languages()))
-            )
-        } label: {
-            // The room on both sides is the space between two words.
-            Text(token.text)
-                .bauspiel(role)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .padding(.horizontal, 2)
-                .padding(.vertical, 0.5)
-                .background(
-                    isSelected
-                        ? Bauspiel.Palette.soft3
-                        : (isHovered ? Bauspiel.Palette.soft2 : .clear),
-                    in: RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            hoveredIndex = hovering ? token.index : (hoveredIndex == token.index ? nil : hoveredIndex)
-        }
-        .help(hasAudio ? L10n.tr("Click to hear and fix this word") : L10n.tr("Click to fix this word"))
-        .popover(isPresented: Binding(
-            get: { clicked?.index == token.index },
-            set: { if !$0 && clicked?.index == token.index { clicked = nil } }
-        ), arrowEdge: .bottom) {
-            WordFixForm(
-                spoken: spoken,
-                occurrenceCount: clicked?.occurrenceCount ?? 1,
-                heardIsOrdinary: clicked?.isOrdinary ?? true,
-                onReplay: hasAudio ? { onPlaySlice(token.index) } : nil,
-                onCancel: { clicked = nil },
-                onSave: { written, replaceAll, always in
-                    onCommit(WordCorrection(
-                        wordIndex: token.index, spoken: spoken, written: written,
-                        replaceAll: replaceAll, always: always
-                    ))
-                    clicked = nil
-                }
-            )
         }
     }
 }

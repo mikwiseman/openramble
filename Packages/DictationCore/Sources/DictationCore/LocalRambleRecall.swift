@@ -234,9 +234,10 @@ public struct LocalRambleRecallIndex: Sendable {
 
     /// A passage begins at the start of the sentence holding the first found
     /// word, unless that sentence began more than `sentence` characters
-    /// earlier; then it begins at a word about `lead` characters before it.
-    private static let sentence = 120
-    private static let lead = 36
+    /// earlier; then it begins at a word about `lead` characters before it. A
+    /// row shows two short lines, and the found word has to stand in them.
+    private static let sentence = 36
+    private static let lead = 24
     /// How much is shown after the first found word.
     private static let trail = 150
 

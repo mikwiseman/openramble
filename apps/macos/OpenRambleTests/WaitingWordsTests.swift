@@ -40,6 +40,28 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(waiting.reason(key: "Right ⌥"), "No text field. Click one, then tap Right ⌥.")
     }
 
+    /// The first dictations are often tried out in Ramble's own window, where
+    /// no field takes the words. They worked, and the block says how to go on.
+    func testTheFirstTriesInRambleAreNoFailure() {
+        for take in 1...3 {
+            XCTAssertEqual(WaitingWords.Cause(.pasteNotRead, inRamble: true, takes: take), .triedInRamble)
+        }
+        XCTAssertEqual(WaitingWords.Cause(.pasteNotRead, inRamble: true, takes: 4), .noTextField, "known by now")
+        XCTAssertEqual(WaitingWords.Cause(.pasteNotRead, inRamble: false, takes: 1), .noTextField, "another app")
+        XCTAssertEqual(WaitingWords.Cause(.targetChanged, inRamble: true, takes: 1), .targetChanged)
+
+        var tried = WaitingWords(words: words, cause: .triedInRamble)
+        XCTAssertFalse(tried.isLesson, "words that are not copied still need the key")
+        XCTAssertEqual(tried.reason(key: "Right ⌘"), WaitingWords(words: words, cause: .noTextField).reason(key: "Right ⌘"))
+        tried.isCopied = true
+        XCTAssertTrue(tried.isLesson)
+        XCTAssertEqual(
+            tried.reason(key: "Right ⌘"), "That is how it works. Now click into any app and hold right ⌘."
+        )
+        XCTAssertNil(tried.copiedDetail)
+        XCTAssertFalse(WaitingWords(words: words, cause: .noTextField, isCopied: true).isLesson)
+    }
+
     func testAppChangeDoesNotClaimTheCursorMovedOrPasteByItself() {
         var waiting = WaitingWords(words: words, cause: .init(.targetChanged))
         XCTAssertEqual(waiting.cause, .targetChanged)
@@ -136,7 +158,7 @@ final class WaitingWordsTests: XCTestCase {
         L10n.shared.language = .russian
         XCTAssertEqual(
             TakeOutcome.kept(chord: "⌃⌘V").message,
-            "Сохранено в Истории. ⌃⌘V вставит."
+            "Сохранено в Ramble. Вставить: ⌃⌘V."
         )
         XCTAssertEqual(TakeOutcome.pasted(into: "Заметки").message, "Вставлено в Заметки.")
     }
@@ -158,15 +180,15 @@ final class WaitingWordsTests: XCTestCase {
     func testOutcomesSayWhereTheWordsAre() {
         XCTAssertEqual(TakeOutcome.pasted(into: "Notes").message, "Pasted into Notes.")
         XCTAssertEqual(TakeOutcome.pasted(into: nil).message, "Pasted.")
-        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").message, "Saved to History. ⌃⌘V pastes it.")
-        XCTAssertEqual(TakeOutcome.kept(chord: nil).message, "Saved to History.")
+        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").message, "Saved in Ramble. ⌃⌘V pastes it.")
+        XCTAssertEqual(TakeOutcome.kept(chord: nil).message, "Saved in Ramble.")
     }
 
     /// The rare take History could not keep: the block says so, and Later
     /// never claims the words are somewhere they are not.
     func testATakeHistoryCouldNotKeepIsNotCalledKept() {
         let waiting = WaitingWords(words: words, cause: .notPasted, isKeptNowhereElse: true)
-        XCTAssertEqual(waiting.note, "This dictation couldn't be saved to History.")
+        XCTAssertEqual(waiting.note, "This dictation couldn’t be saved.")
         XCTAssertFalse(waiting.canKeepForLater)
         XCTAssertNil(WaitingWords(words: words, cause: .notPasted).note)
         XCTAssertEqual(

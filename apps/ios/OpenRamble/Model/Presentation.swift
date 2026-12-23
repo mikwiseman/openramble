@@ -131,7 +131,8 @@ enum WordsSize: Equatable {
     case small
 
     static func `for`(_ text: String) -> WordsSize {
-        switch text.count {
+        // Counted only as far as it matters: an hour has 60,000 characters.
+        switch text.prefix(601).count {
         case ...140: .large
         case ...600: .medium
         default: .small

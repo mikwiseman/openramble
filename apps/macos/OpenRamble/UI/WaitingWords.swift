@@ -20,16 +20,28 @@ struct WaitingWords: Equatable {
         case typingWorksAgain
         /// ⌘V was sent and nothing read it: focus is not in a text field.
         case noTextField
+        /// The same, in Ramble's own window and by somebody who tries the key
+        /// out: nothing went wrong.
+        case triedInRamble
         /// The app that had focus at the start is no longer in front.
         case targetChanged
         /// Anything else. Trying the paste again is the whole answer.
         case notPasted
 
-        /// The cause, from what the paste reported.
-        init(_ failure: TextInsertionError?, protectedBy holder: String? = nil) {
+        /// So many dictations are tries. After them a person knows where words
+        /// land, and wants to hear why these did not.
+        static let tries = 3
+
+        /// The cause, from what the paste reported. `inRamble`: Ramble's own
+        /// window was in front. `takes`: how many dictations there were, with
+        /// this one.
+        init(
+            _ failure: TextInsertionError?, protectedBy holder: String? = nil,
+            inRamble: Bool = false, takes: Int = .max
+        ) {
             switch failure {
             case .secureInputActive: self = .typingProtected(by: holder)
-            case .pasteNotRead: self = .noTextField
+            case .pasteNotRead: self = inRamble && takes <= Self.tries ? .triedInRamble : .noTextField
             case .targetChanged: self = .targetChanged
             default: self = .notPasted
             }
@@ -59,7 +71,7 @@ struct WaitingWords: Equatable {
 
     /// What else the person must know, or `nil`.
     var note: String? {
-        isKeptNowhereElse ? L10n.tr("This dictation couldn't be saved to History.") : nil
+        isKeptNowhereElse ? L10n.mac("This dictation couldn’t be saved.") : nil
     }
 
     var action: Action {
@@ -68,6 +80,9 @@ struct WaitingWords: Equatable {
     }
 
     var glyph: StateGlyph { isCopied ? .copied : .waiting }
+
+    /// The block says how to go on instead of what went wrong.
+    var isLesson: Bool { isCopied && cause == .triedInRamble }
 
     /// Short secondary context beside "Copied" on the take block, or `nil`.
     var copiedDetail: String? {
@@ -82,7 +97,7 @@ struct WaitingWords: Equatable {
             return L10n.tr("%@ is blocking paste", holder)
         case .typingProtected(nil):
             return L10n.tr("Typing protected")
-        case .typingWorksAgain, .notPasted:
+        case .typingWorksAgain, .notPasted, .triedInRamble:
             return nil
         }
     }
@@ -93,6 +108,10 @@ struct WaitingWords: Equatable {
             switch cause {
             case .noTextField:
                 return L10n.tr("Copied. No text field here. Press ⌘V to paste.")
+            case .triedInRamble:
+                return L10n.mac(
+                    "That is how it works. Now click into any app and hold %@.", HomeWords.key(key, isFirst: false)
+                )
             case let .typingProtected(holder?):
                 return L10n.tr("Copied. %@ is blocking paste. Press ⌘V to paste.", holder)
             case .typingProtected(nil):
@@ -110,7 +129,7 @@ struct WaitingWords: Equatable {
             return L10n.tr("Didn’t paste while typing is protected.")
         case .typingWorksAgain:
             return L10n.tr("Typing works again.")
-        case .noTextField:
+        case .noTextField, .triedInRamble:
             return L10n.tr("No text field. Click one, then tap %@.", Self.midSentence(key))
         case .targetChanged:
             return L10n.mac("The active app changed.") + " " + L10n.tr("Not pasted.")
@@ -189,8 +208,8 @@ enum TakeOutcome: Equatable {
         switch self {
         case let .pasted(app?): return L10n.tr("Pasted into %@.", app)
         case .pasted(nil): return L10n.tr("Pasted.")
-        case let .kept(true, chord?): return L10n.tr("Saved to History. %@ pastes it.", chord)
-        case .kept(true, nil): return L10n.tr("Saved to History.")
+        case let .kept(true, chord?): return L10n.mac("Saved in Ramble. %@ pastes it.", chord)
+        case .kept(true, nil): return L10n.mac("Saved in Ramble.")
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
         case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
         }

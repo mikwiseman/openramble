@@ -619,21 +619,21 @@ final class AppStateTests: XCTestCase {
         try installModelMarker()
         let state = makeState()
         await state.refreshModelState()
-        XCTAssertEqual(state.successfulDictationCount, 0)
+        XCTAssertNil(state.lastDictation)
 
         monitor.onPress?()
         for _ in 0..<40 where state.dictationState != .listening {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
-        XCTAssertEqual(state.successfulDictationCount, 0)
+        XCTAssertNil(state.lastDictation)
         monitor.onRelease?()
         for _ in 0..<60 where state.dictationState != .idle {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
 
-        XCTAssertEqual(state.successfulDictationCount, 1)
+        XCTAssertNotNil(state.lastDictation)
     }
 
     func testScenario020() async throws {
@@ -656,7 +656,7 @@ final class AppStateTests: XCTestCase {
             state.lastNotice?.message,
             "Dictation cancelled."
         )
-        XCTAssertEqual(state.successfulDictationCount, 0)
+        XCTAssertNil(state.lastDictation)
     }
 
     func testScenario021() async throws {
@@ -1531,16 +1531,18 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(last.insertedText.contains(spokenTerm))
 
         // The person corrected the term - the dictionary learned exactly this pair.
-        let learned = state.learnCorrections(
-            editedText: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
+        let learned = state.learn(
+            original: last.insertedText,
+            edited: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
         )
 
         XCTAssertEqual(learned, 1)
         XCTAssertTrue(state.replacements.contains { $0.spoken == spokenTerm && $0.written == "ZetaPrime" })
 
         // Repeating the same edit does not produce duplicates.
-        XCTAssertEqual(state.learnCorrections(
-            editedText: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
+        XCTAssertEqual(state.learn(
+            original: last.insertedText,
+            edited: last.insertedText.replacingOccurrences(of: spokenTerm, with: "ZetaPrime")
         ), 0)
     }
 
@@ -2006,6 +2008,12 @@ final class AppStateTests: XCTestCase {
             "a fresh leftover stays within the retention window"
         )
         XCTAssertEqual(state.recoveredRecordingCount, 1)
+        XCTAssertEqual(
+            state.newestRecoveredRecording,
+            try URL(fileURLWithPath: leftover.path)
+                .resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+            "Home asks whether one is newer than those put away"
+        )
         let notices = await overlay.notices
         XCTAssertTrue(
             notices.isEmpty,
@@ -2438,7 +2446,7 @@ final class RecoveredFileTests: XCTestCase {
     }
 
     /// "Delete All" means every copy of what was said: the menu, Copy Last
-    /// and the failed-insertion slot, not just the History window.
+    /// and the failed-insertion slot, not just the list in the window.
     func testDeleteAllForgetsEveryCopy() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
@@ -2472,7 +2480,7 @@ final class RecoveredFileTests: XCTestCase {
 
         let notice = try XCTUnwrap(state.lastNotice)
         XCTAssertEqual(notice.kind, .warning)
-        XCTAssertEqual(notice.message, "This dictation couldn't be saved to History.")
+        XCTAssertEqual(notice.message, "This dictation couldn’t be saved.")
         XCTAssertFalse(notice.wordsDidNotLand, "the words reached the field; only the record of them failed")
         let shown = await harness.overlay.notices
         XCTAssertTrue(shown.contains { $0.message == notice.message })
@@ -2507,7 +2515,7 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The words couldn't be pasted. They are waiting. This dictation couldn't be saved to History."
+        let joined = "The words couldn't be pasted. They are waiting. This dictation couldn’t be saved."
         let notice = try XCTUnwrap(state.lastNotice)
         XCTAssertEqual(notice.message, joined)
         XCTAssertEqual(notice.recoverableText, "Ping test")
@@ -2528,7 +2536,7 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "Nothing left to insert after cleanup. This dictation couldn't be saved to History."
+        let joined = "Nothing left to insert after cleanup. This dictation couldn’t be saved."
         let notice = try XCTUnwrap(state.lastNotice)
         XCTAssertEqual(notice.message, joined)
         XCTAssertEqual(notice.kind, .warning)
@@ -2554,7 +2562,7 @@ final class RecoveredFileTests: XCTestCase {
         signalLimit(session)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription. This dictation couldn't be saved to History."
+        let joined = "Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription. This dictation couldn’t be saved."
         XCTAssertEqual(state.lastNotice?.message, joined)
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         let shown = await harness.overlay.notices.map(\.message)
@@ -2575,7 +2583,7 @@ final class RecoveredFileTests: XCTestCase {
         harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The Mac went to sleep, so recording had to stop. This dictation couldn't be saved to History."
+        let joined = "The Mac went to sleep, so recording had to stop. This dictation couldn’t be saved."
         XCTAssertEqual(state.lastNotice?.message, joined)
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         let shown = await harness.overlay.notices.map(\.message)
@@ -2596,7 +2604,7 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The words couldn't be pasted. They are waiting. This dictation couldn't be saved to History."
+        let joined = "The words couldn't be pasted. They are waiting. This dictation couldn’t be saved."
         XCTAssertEqual(state.lastNotice?.message, joined)
         let shown = await harness.overlay.notices.map(\.message)
         XCTAssertEqual(shown, [joined], "one notice per take, and the last one on screen")

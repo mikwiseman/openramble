@@ -123,7 +123,7 @@ the public privacy description in `README.md` if this boundary ever changes.
   browser opens it. A server has to send COOP and COEP headers.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
-  Recordings window), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
+  one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
   PipeWire/PulseAudio monitor capture inside
   `apps/desktop/src-tauri/src/meetings/` with offline post-recording echo
   cancellation and the same `MeetingSegmentPolicy`. Both platforms share the

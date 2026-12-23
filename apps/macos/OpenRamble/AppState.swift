@@ -595,7 +595,7 @@ public final class AppState {
     ///
     /// Readiness arrives from more places than the two that used to start a
     /// warm-up: a finished install, yes, but also a plain look at the disk —
-    /// the Settings window refreshes on open, and a run that begins before the
+    /// the Settings page refreshes on open, and a run that begins before the
     /// download re-reads the result afterwards. Readiness discovered that way
     /// used to start nothing, and the app sat on a ready model with a cold
     /// engine that had never once been loaded, which is the one cold engine a
@@ -705,12 +705,9 @@ public final class AppState {
     public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
     public private(set) var activeModelName = ""
     public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
-    public private(set) var isUsingPreviousModel = false
-    public private(set) var isVoiceUpgradeOfferPresented = false {
-        didSet { callWindow(VoiceUpgradeView.windowID, when: isVoiceUpgradeOfferPresented && !oldValue) }
-    }
-    var requestedSettingsPane: SettingsView.Pane?
-    public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest?
+    public private(set) var isVoiceUpgradeOfferPresented = false { didSet { ask(upgradeRequest) } }
+    var requestedPlace: WindowRequest? { didSet { ask(requestedPlace) } }
+    public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest? { didSet { ask(welcomeRequest) } }
     /// Recording currently being diarized on-device, if any.
     public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
@@ -720,7 +717,7 @@ public final class AppState {
     public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
-    /// Active Voice Lock teaching UI state (used in Settings and First Run).
+    /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
     public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
@@ -771,10 +768,8 @@ public final class AppState {
     /// Whether the person has taught Ramble their voice.
     var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
-    var showsHistoryVoiceTeaching = false
-
     /// Only promise speaker filtering when the voice is known.
-    /// Otherwise the caller presents teaching in its own window.
+    /// Otherwise the caller opens the page that teaches it.
     func writeOnlyMe(_ onlyMe: Bool) -> Bool {
         if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
@@ -845,6 +840,9 @@ public final class AppState {
     /// limits. The menu exposes the count and an exact Finder destination;
     /// crash recovery is never a hidden disk write.
     public private(set) var recoveredRecordingCount = 0
+    /// The date of the newest of them, so that Home can tell a new one from
+    /// those the person has put away.
+    public private(set) var newestRecoveredRecording: Date?
     /// One re-run at a time: the engine takes one call, and a queue of them
     /// would be a queue nobody asked for.
     public private(set) var isRetranscribing = false
@@ -854,8 +852,6 @@ public final class AppState {
     public private(set) var recordingRecoveryStorageFaulted = false
     /// Whether recording occurs without holding down a key is shown in the menu.
     public private(set) var isHandsFreeActive = false
-    /// Only a successful insertion is considered a passed test in onboarding.
-    public private(set) var successfulDictationCount = 0
 
     /// The last successful dictation is only in the process memory. There is a window from it
     /// edits are taught by the dictionary; The text never gets to disk.
@@ -935,8 +931,8 @@ public final class AppState {
     public private(set) var recordings: [MeetingRecordingMetadata] = []
     /// The recording in progress, once it has actually started.
     public private(set) var liveRecording: MeetingRecordingMetadata?
-    /// The windows that are asked for, see `windowCalls`.
-    let calledWindows = PassthroughSubject<String, Never>()
+    /// What the app asks of its window, see `windowRequests`.
+    let requests = PassthroughSubject<WindowRequest, Never>()
     /// Seconds on disk so far, refreshed once a second while recording.
     public private(set) var liveDuration: TimeInterval = 0
     /// The loudest sample per channel over the last stretch, for the meters.
@@ -947,16 +943,14 @@ public final class AppState {
     /// What the importer is doing: files being read in, the recording being
     /// transcribed and how far, and the ones waiting behind it.
     private(set) var importActivity = RecordingImporter.Activity()
-    /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
-    private(set) var pendingOpenedFiles: [URL] = [] {
-        didSet { callWindow(RecordingsWindow.windowID, when: !pendingOpenedFiles.isEmpty) }
-    }
-    /// What a command asked of the History window and the window has not done yet.
+    /// Files opened from Finder ("Open With") waiting for the window to receive them.
+    private(set) var pendingOpenedFiles: [URL] = []
+    /// What a command asked of the window and the window has not done yet.
     var historyRequest: HistoryRequest?
-    /// Whether the person is looking at History now.
+    /// Whether the person is looking at Ramble's window now.
     @ObservationIgnored var isHistoryInFront: @MainActor () -> Bool = {
         NSApp?.isActive == true && WindowRaiser.matches(
-            windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RecordingsWindow.windowID
+            windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RambleWindow.windowID
         )
     }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
@@ -973,7 +967,7 @@ public final class AppState {
     }
     public private(set) var isScreenRecordingSetupPresented = false {
         didSet {
-            callWindow(ScreenRecordingSetup.windowID, when: isScreenRecordingSetupPresented)
+            ask(screenRequest)
             guard oldValue != isScreenRecordingSetupPresented else { return }
             diagnostics.record(isScreenRecordingSetupPresented ? .screenSetupOpened : .screenSetupClosed)
         }
@@ -1057,6 +1051,9 @@ public final class AppState {
     /// Which recording `liveTranscript` belongs to.
     public private(set) var transcribingRecordingID: UUID? {
         didSet {
+            // Only now, and not with every sentence: whoever shows another
+            // recording would look at all of them again each time.
+            if let oldValue, transcribingRecordingID == nil { loadedTranscripts[oldValue] = liveTranscript }
             if transcribingRecordingID == nil { applyPendingModelSwitch() }
         }
     }
@@ -1089,9 +1086,7 @@ public final class AppState {
         return defaults.bool(forKey: Self.systemAudioDeclinedKey) ? .declined : .enabled
     }
     /// The one-time explanation before the first recording of the other side.
-    public private(set) var isSystemAudioIntroPresented = false {
-        didSet { callWindow(SystemAudioIntroSheet.windowID, when: isSystemAudioIntroPresented) }
-    }
+    public private(set) var isSystemAudioIntroPresented = false { didSet { ask(recordRequest) } }
     /// Whether the other side is actually arriving, refreshed once a second.
     private(set) var liveCaptureHealth: CaptureHealth = .notRequested
     /// Whether the microphone is actually arriving. Independent of the other
@@ -1120,6 +1115,7 @@ public final class AppState {
                 recoveredText = nil
             }
             earlierTakes.removeAll { take in !history.contains { $0.id == take.historyEntryID } }
+            takeOutOfSpotlight(whatLeft: oldValue)
         }
     }
 
@@ -1376,6 +1372,9 @@ public final class AppState {
     @ObservationIgnored var repoContextScan: Task<Void, Never>?
 
     public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
+    /// Dictations that were deleted a moment ago and can still come back.
+    private(set) var justDeleted: JustDeleted?
+    @ObservationIgnored private var endOfUndo: Task<Void, Never>?
     public var continuingHistoryEntryID: UUID?
     public var shapedRambles: [UUID: ShapedRamble] = [:]
     public var shapingEntryID: UUID?
@@ -1556,13 +1555,7 @@ public final class AppState {
     }
 
     /// Recording or dictation ID opened from a macOS Spotlight result.
-    public var pendingSpotlightItemID: UUID? {
-        didSet {
-            callWindow(
-                RecordingsWindow.windowID, when: pendingSpotlightItemID != nil && pendingSpotlightItemID != oldValue
-            )
-        }
-    }
+    public var pendingSpotlightItemID: UUID?
 
     /// Replacement dictionary. Changes only through the methods below: direct write bypassed
     /// would check that the dictionary can be saved at all.
@@ -1756,6 +1749,8 @@ public final class AppState {
     /// The lineup chose another model while a dictation was running.
     @ObservationIgnored private var modelSwitchPending = false
     @ObservationIgnored var historyStore: DictationHistoryStore?
+    /// When the History folder was last searched for files that no entry names.
+    @ObservationIgnored private var lastHistorySweep = Date.distantPast
     private var mainModelBytes: Int64 = 0
     @ObservationIgnored private var mainModelFileCount = 0
     @ObservationIgnored var transcriber: (any DictationRecognizing)?
@@ -1764,12 +1759,12 @@ public final class AppState {
     @ObservationIgnored private var engineReadinessTask: Task<Void, Never>?
     @ObservationIgnored var controller: DictationController?
     /// Is the model being installed right now?
-    @ObservationIgnored private var isInstalling = false
+    @ObservationIgnored private(set) var isInstalling = false
     /// Core ML failure during warm-up. The files on the disk are intact, so inspection
     /// does not see the failure disk - the state is kept here until explicit recovery.
     @ObservationIgnored private var engineLoadFailure: String?
     /// Retry/Delete recovery are performed one at a time and block the hotkey.
-    @ObservationIgnored private var isRecoveryOperationActive = false
+    @ObservationIgnored private(set) var isRecoveryOperationActive = false
     /// A press of the dictation key while a paste of the last take finishes
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
@@ -2256,7 +2251,7 @@ public final class AppState {
             if found.wasDamaged, historyRetention != .never {
                 notify(DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again.")
+                    message: L10n.mac("The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again.")
                 ))
             }
 
@@ -2525,7 +2520,9 @@ public final class AppState {
                         self?.wordsWait(
                             text,
                             failure: notice.insertionFailure,
-                            keptNowhereElse: notice.reason == .storage
+                            keptNowhereElse: notice.reason == .storage,
+                            // Words that could not be saved are no lesson.
+                            inRamble: notice.reason != .storage && self?.isHistoryInFront() == true
                         )
                     }
                 }
@@ -2643,7 +2640,7 @@ public final class AppState {
                     guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
-                        message: L10n.tr("Your voice wasn’t heard. The recording stays in History only until you quit Ramble."),
+                        message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
                     if self.dictationState == .idle { self.notify(notice) } else { self.noticeAfterSession = notice }
@@ -2935,7 +2932,7 @@ public final class AppState {
     private func applyRecordingRecoveryResult(
         _ result: AbandonedRecordingImportResult
     ) {
-        showRecoveredRecordings(result.recordings.count)
+        showRecoveredRecordings(result.recordings)
         if result.storageFaulted {
             let isNewFault = !recordingRecoveryStorageFaulted
             recordingRecoveryStorageFaulted = true
@@ -2969,9 +2966,13 @@ public final class AppState {
     }
 
     /// The look for unfinished recordings comes every minute and almost always
-    /// finds the same number, and each write draws whatever shows it again.
-    private func showRecoveredRecordings(_ count: Int) {
-        if count != recoveredRecordingCount { recoveredRecordingCount = count }
+    /// finds the same ones, and each write draws whatever shows them again.
+    private func showRecoveredRecordings(_ recordings: [URL]) {
+        if recordings.count != recoveredRecordingCount { recoveredRecordingCount = recordings.count }
+        let newest = recordings.compactMap { recording in
+            try? recording.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        }.max()
+        if newest != newestRecoveredRecording { newestRecoveredRecording = newest }
     }
 
     private func refreshRecoveredRecordingCount() {
@@ -2979,7 +2980,7 @@ public final class AppState {
         Task { [weak self] in
             guard let self else { return }
             do {
-                self.showRecoveredRecordings(try await recordingRecovery.recordings().count)
+                self.showRecoveredRecordings(try await recordingRecovery.recordings())
             } catch {
                 engineLog.error(
                     "couldn't refresh recovered recording count: \(error.localizedDescription, privacy: .public)"
@@ -3017,10 +3018,12 @@ public final class AppState {
     /// silently stops recording looks exactly like a history of someone who
     /// stopped dictating.
     private func applyHistoryRetention() {
+        lastHistorySweep = Date()
         reloadPendingRecoveryDrafts()
         guard let historyStore else { return }
         if historyRetention == .never {
             try? historyStore.deleteAll()
+            forgetDeleted()
             history = []
             if spotlightIndexingEnabled {
                 SpotlightIndexer.removeAll()
@@ -3057,7 +3060,9 @@ public final class AppState {
                 words: (words?.isEmpty == false) ? words : nil
             )
             if !untilQuit, let maxAge = historyRetention.maxAgeSeconds {
-                history = (try? historyStore.prune(olderThan: maxAge)) ?? history
+                let isSweeping = Date().timeIntervalSince(lastHistorySweep) > 3_600
+                if isSweeping { lastHistorySweep = Date() }
+                history = (try? historyStore.prune(olderThan: maxAge, sweeping: isSweeping)) ?? history
             }
             // This take's insertion set Copy Last a moment ago, so the entry
             // just recorded keeps its words. One an earlier failed write left
@@ -3096,7 +3101,7 @@ public final class AppState {
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
         guard takeNotKept else { return notice }
         takeNotKept = false
-        let notKept = L10n.tr("This dictation couldn't be saved to History.")
+        let notKept = L10n.mac("This dictation couldn’t be saved.")
         guard let said = notice ?? noticeAfterSession else {
             return DictationNotice(kind: .warning, message: notKept, wordsDidNotLand: false, reason: .storage)
         }
@@ -3118,6 +3123,7 @@ public final class AppState {
     /// With History off, what was kept for this run of the app goes with it.
     /// A run that ends otherwise leaves it to the next launch.
     func forgetWhatStaysUntilQuit() {
+        forgetDeleted()
         guard historyRetention == .never, !history.isEmpty else { return }
         if spotlightIndexingEnabled {
             SpotlightIndexer.remove(identifiers: history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) })
@@ -3208,6 +3214,13 @@ public final class AppState {
                         ))
                         return
                     }
+                    // The person put a word right meanwhile, or deleted the
+                    // take. What they did last holds.
+                    guard let now = self.history.first(where: { $0.id == entry.id }) else { return }
+                    guard now.text == entry.text else {
+                        self.notify(DictationNotice(kind: .info, message: L10n.mac("Your correction was kept.")))
+                        return
+                    }
                     self.changeHistory { try store.replaceText(text, for: entry) }
                 }
             } catch {
@@ -3268,6 +3281,11 @@ public final class AppState {
         guard !cleanWritten.isEmpty else { return }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
         guard let historyStore else { return }
+        // The take may have other words by now than when this one was clicked.
+        guard correction.replaceAll || WordFix.stands(cleanSpoken, at: correction.wordIndex, in: entry.text) else {
+            notify(DictationNotice(kind: .warning, message: L10n.tr("Couldn’t save the change.")))
+            return
+        }
         let updatedText = correction.replaceAll
             ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
             : WordFix.rewrite(in: entry.text, wordIndex: correction.wordIndex, to: cleanWritten)
@@ -3281,6 +3299,11 @@ public final class AppState {
         let cleanSpoken = correction.spoken.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanWritten = correction.written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
+        // The transcription writes all of its words again when it ends.
+        guard !areWordsComing(for: recordingID) else {
+            notify(DictationNotice(kind: .warning, message: L10n.tr("Couldn’t save the change.")))
+            return
+        }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
         guard let store = meetingStore else { return }
         var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
@@ -3321,12 +3344,67 @@ public final class AppState {
     }
 
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
+        deleteHistoryEntries([entry.id])
+    }
+
+    /// Deletes several dictations as one change: the file is written once and
+    /// the list is drawn once, however many go. Other ids are left alone.
+    ///
+    /// For a moment they can come back (`putBackDeleted`). What is deleted in
+    /// that moment joins them, because ⌫ is easily pressed once too often.
+    public func deleteHistoryEntries(_ ids: Set<HistoryEntry.ID>) {
         guard let historyStore else { return }
-        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) { try historyStore.delete(entry) }
-        guard !history.contains(where: { $0.id == entry.id }) else { return }
-        forgetMomentFlags(of: [entry.id])
-        rollingChainsByHistoryID[entry.id] = nil
-        SpotlightIndexer.remove(identifiers: [SpotlightIndexer.dictationIdentifier(for: entry.id)])
+        let gone = history.filter { ids.contains($0.id) }
+        guard !gone.isEmpty else { return }
+        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) {
+            try historyStore.delete(gone, canComeBack: true)
+        }
+        // All of them went, or none did.
+        guard !history.contains(where: { ids.contains($0.id) }) else { return }
+        var deleted = justDeleted ?? JustDeleted()
+        for entry in gone {
+            deleted.entries.append(entry)
+            deleted.flags[entry.id] = momentFlagsByItemID[entry.id]
+            deleted.chains[entry.id] = rollingChainsByHistoryID[entry.id]
+            rollingChainsByHistoryID[entry.id] = nil
+        }
+        forgetMomentFlags(of: gone.map(\.id))
+        justDeleted = deleted
+        endOfUndo?.cancel()
+        endOfUndo = Task { [weak self] in
+            try? await Task.sleep(for: JustDeleted.lasts)
+            if !Task.isCancelled { self?.forgetDeleted() }
+        }
+    }
+
+    /// Undo: everything that was deleted a moment ago stands in the list again.
+    /// Returns what came back.
+    @discardableResult
+    func putBackDeleted() -> [HistoryEntry.ID] {
+        guard let historyStore, let deleted = justDeleted else { return [] }
+        let ids = deleted.entries.map(\.id)
+        changeHistory { try historyStore.putBack(deleted.entries) }
+        // Undo can be pressed again when the disk refused.
+        guard Set(ids).isSubset(of: history.map(\.id)) else { return [] }
+        endOfUndo?.cancel()
+        justDeleted = nil
+        if !deleted.flags.isEmpty {
+            momentFlagsByItemID.merge(deleted.flags) { now, _ in now }
+            persistMomentFlags()
+        }
+        rollingChainsByHistoryID.merge(deleted.chains) { now, _ in now }
+        for entry in deleted.entries { indexDictationInSpotlight(entry) }
+        // Whatever else lies there came with it and has no entry.
+        historyStore.forgetDeleted()
+        return ids
+    }
+
+    /// The moment is over: their sound goes as well.
+    func forgetDeleted() {
+        guard justDeleted != nil else { return }
+        endOfUndo?.cancel()
+        justDeleted = nil
+        historyStore?.forgetDeleted()
     }
 
     /// Delete every copy of what was said: History, and the two in-memory
@@ -3346,8 +3424,8 @@ public final class AppState {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
             return
         }
-        let removedIDs = history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) }
         forgetMomentFlags(of: history.map(\.id))
+        forgetDeleted()
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
         // "Delete all" means them too.
@@ -3360,7 +3438,6 @@ public final class AppState {
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
-        SpotlightIndexer.remove(identifiers: removedIDs)
     }
 
     /// Put a stored transcript back on the clipboard: the words the page shows,
@@ -3388,7 +3465,6 @@ public final class AppState {
     private func recordSuccessfulDictation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        successfulDictationCount += 1
         recoveredText = nil
     }
 
@@ -3513,9 +3589,12 @@ public final class AppState {
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
-        keptNowhereElse: Bool? = nil
+        keptNowhereElse: Bool? = nil,
+        inRamble: Bool = false
     ) {
-        let cause = WaitingWords.Cause(failure, protectedBy: typingProtection().holder)
+        let cause = WaitingWords.Cause(
+            failure, protectedBy: typingProtection().holder, inRamble: inRamble, takes: rambleStats.totalTakes
+        )
         if recoveredText != words { recoveredText = words }
         var isCopied = false
         if failure != .clipboardWriteFailed {
@@ -3698,7 +3777,6 @@ public final class AppState {
                     // provenance slot is cleared too: it still holds the
                     // PREVIOUS dictation, and correction learning may not act
                     // on it once these words have landed over it.
-                    self.successfulDictationCount += 1
                     // It is no longer the last take, and it is still a take
                     // the menu offers.
                     self.rememberAsEarlierTake(self.lastDictation)
@@ -4096,13 +4174,20 @@ public final class AppState {
     /// Test-only idle-unload countdown override (see AppEnvironment).
     private let idleUnloadDelayOverride: Duration?
 
-    /// The onboarding window owns this flag; the engine only reads it, to know
-    /// whether the person has finished setting the app up.
-    private var hasCompletedOnboarding: Bool {
+    /// Whether the person has finished setting the app up. The Welcome page
+    /// says so.
+    var hasCompletedOnboarding: Bool {
         defaults.bool(forKey: Self.onboardingCompletedKey)
     }
 
+    func finishOnboarding() {
+        defaults.removeObject(forKey: Self.onboardingSavedStepKey)
+        defaults.set(true, forKey: Self.onboardingCompletedKey)
+    }
+
     nonisolated static let onboardingCompletedKey = "onboardingCompleted"
+    /// How far the first run had come, saved by earlier versions. Welcome is one
+    /// page and removes it.
     nonisolated static let onboardingSavedStepKey = "onboardingSavedStep"
 
     /// Does the app currently want a ready engine?
@@ -4834,17 +4919,6 @@ public final class AppState {
         openSystemAudioSettingsPane()
     }
 
-    /// A grant made in System Settings reaches a process only when it starts.
-    public func relaunchForSystemAudio() {
-        Task {
-            do {
-                try await accessibilityManager.relaunchApplication()
-            } catch {
-                notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t relaunch Ramble: %@", String(describing: error.localizedDescription)), reason: .relaunch))
-            }
-        }
-    }
-
     /// The Settings row's one action, by what it found.
     public func performSystemAudioAction() {
         switch systemAudioPermission {
@@ -5053,7 +5127,7 @@ public final class AppState {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
-                    self.announcer.announce(L10n.tr("Saved to History."), urgent: false)
+                    self.announcer.announce(L10n.mac("Saved in Ramble."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
@@ -5125,7 +5199,7 @@ public final class AppState {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
-                    self.announcer.announce(L10n.tr("Saved to History."), urgent: false)
+                    self.announcer.announce(L10n.mac("Saved in Ramble."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
@@ -5234,7 +5308,8 @@ public final class AppState {
 
     public func reloadRecordings() {
         guard let meetingStore else { return }
-        recordings = meetingStore.list()
+        let listed = meetingStore.list()
+        if listed != recordings { recordings = listed }
     }
 
     // MARK: - Imported files
@@ -5259,7 +5334,7 @@ public final class AppState {
     }
 
     /// Files opened from Finder, AirDrop, or another app. A dictionary file
-    /// merges directly into the dictionary; audio and video files wait until the Library window takes them.
+    /// merges directly into the dictionary; audio and video files wait until the window takes them.
     func receiveOpenedFiles(_ files: [URL]) {
         var seen = Set(pendingOpenedFiles.map(\.standardizedFileURL))
         for url in files {
@@ -5356,6 +5431,13 @@ public final class AppState {
         importer.resume(recordings)
     }
 
+    /// Whether the words of a recording are being written now, or will be when
+    /// its turn comes. Until then nothing else may change them: it would be
+    /// written over.
+    func areWordsComing(for id: UUID) -> Bool {
+        id == transcribingRecordingID || RecordingsPlaceholder.importing(id, activity: importActivity) != nil
+    }
+
     /// Whether a transcript that did not finish can be read from the sound once
     /// more: one voice stream, with its sound still whole. The two sides of a
     /// call are told apart only while it is recorded, and so are other
@@ -5367,8 +5449,9 @@ public final class AppState {
         }
         guard importer != nil, !recording.isMeeting,
               recording.isImported || !isVoiceLockActive,
-              transcribingRecordingID != recording.id,
-              RecordingsPlaceholder.importing(recording.id, activity: importActivity) == nil
+              !areWordsComing(for: recording.id),
+              // Its voices are being told apart, and that ends in the words too.
+              diarizingRecordingID != recording.id
         else { return false }
         return meetingStore?.rawAudioURL(for: recording.id) != nil
     }
@@ -5403,11 +5486,6 @@ public final class AppState {
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't rename the recording."), reason: .fileOperation))
         }
-    }
-
-    /// To the Trash — the person's own, where it can come back from.
-    public func trashRecording(_ id: UUID) {
-        trashRecordings([id])
     }
 
     /// Move a selection as one library operation. Reloading once matters: a
@@ -5666,6 +5744,15 @@ public final class AppState {
         }
     }
 
+    /// Something found in Spotlight was deleted here. It leaves the index too:
+    /// earlier versions left things there.
+    func sayGoneFromSpotlight(_ id: UUID) {
+        SpotlightIndexer.remove(identifiers: [
+            SpotlightIndexer.dictationIdentifier(for: id), SpotlightIndexer.recordingIdentifier(for: id),
+        ])
+        notify(DictationNotice(kind: .info, message: L10n.mac("It is no longer in Ramble.")))
+    }
+
     public func takePendingSpotlightItemID() -> UUID? {
         defer { pendingSpotlightItemID = nil }
         return pendingSpotlightItemID
@@ -5674,6 +5761,18 @@ public final class AppState {
     func indexDictationInSpotlight(_ entry: HistoryEntry) {
         guard spotlightIndexingEnabled else { return }
         SpotlightIndexer.indexDictation(id: entry.id, text: entry.text, date: entry.date)
+    }
+
+    /// What leaves History leaves Spotlight, however it went: deleted, grown
+    /// too old, or over the limit. The two lists are compared beside the main
+    /// thread, because nearly every change only adds a take to a long one.
+    private func takeOutOfSpotlight(whatLeft before: [HistoryEntry]) {
+        guard spotlightIndexingEnabled, !before.isEmpty else { return }
+        let now = history
+        Task.detached(priority: .utility) {
+            let gone = DictationHistoryStore.gone(from: before, to: now)
+            SpotlightIndexer.remove(identifiers: gone.map { SpotlightIndexer.dictationIdentifier(for: $0) })
+        }
     }
 
     func indexRecordingInSpotlight(_ id: UUID) {
@@ -6029,7 +6128,6 @@ public final class AppState {
     private func publishLiveTranscript() {
         liveTranscript = closedUtterances + (utteranceAssembler.pending.map { [$0] } ?? [])
         guard let id = transcribingRecordingID, let meetingStore else { return }
-        loadedTranscripts[id] = liveTranscript
         do {
             try meetingStore.write(
                 MeetingTranscript(utterances: liveTranscript),
@@ -6362,7 +6460,7 @@ public final class AppState {
         if accessibility {
             // The person turned it on in the System Settings window we opened.
             // Bring ours back, as the microphone grant does: they should not
-            // have to find the setup window behind System Settings.
+            // have to find Ramble behind System Settings.
             if !previousAccessibility, accessibilityState == .waitingForSettings {
                 activateApplication()
             }
@@ -6381,7 +6479,7 @@ public final class AppState {
 
         if !didCompleteInitialPermissionRefresh {
             didCompleteInitialPermissionRefresh = true
-            // First launch already presents the setup window. A status-bar HUD on
+            // First launch already shows Welcome. A status-bar HUD on
             // top of it duplicates the same work and competes for attention.
             if defaults.bool(forKey: "onboardingCompleted"), !accessibility || !microphone {
                 let missingAccess: String
@@ -6628,7 +6726,6 @@ public final class AppState {
                 modelSwitchPending = true
                 let servingPrevious = activeModel.current == previousEngineDirectory
                 activeModelName = servingPrevious ? previousModelName : currentModelName
-                isUsingPreviousModel = servingPrevious
                 upgradeState = lineup.recognizer == .current ? nil : combinedUpgradeState(current: current, speaker: diarizationModelState)
                 return servingPrevious ? previous : current
             }
@@ -6641,17 +6738,14 @@ public final class AppState {
         switch lineup.recognizer {
         case .previous:
             activeModelName = previousModelName
-            isUsingPreviousModel = true
             upgradeState = combinedUpgradeState(current: current, speaker: diarizationModelState)
             return previous
         case .current:
             activeModelName = currentModelName
-            isUsingPreviousModel = false
             upgradeState = nil
             return current
         case .none:
             activeModelName = ""
-            isUsingPreviousModel = false
             upgradeState = nil
             if lineup.removesPrevious { removePreviousModel() }
             return current
@@ -6710,15 +6804,6 @@ public final class AppState {
         }
     }
 
-    func presentVoiceUpgradeOffer() {
-        guard upgradeState == .notInstalled else {
-            openSetupSettings()
-            return
-        }
-        defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
-        isVoiceUpgradeOfferPresented = true
-    }
-
     func dismissVoiceUpgradeOffer() {
         defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
         isVoiceUpgradeOfferPresented = false
@@ -6730,21 +6815,12 @@ public final class AppState {
         installModel()
     }
 
-    func openSetupSettings() {
-        requestedSettingsPane = (!microphoneGranted || !accessibilityGranted) ? .privacy : .about
-    }
-
     public func startOnboardingReplay() {
         onboardingLaunchRequest = .replay()
     }
 
     func openOnboardingSetup() {
-        let saved = defaults.object(forKey: Self.onboardingSavedStepKey) as? Int
-        onboardingLaunchRequest = .setup(
-            savedRawValue: saved,
-            microphoneGranted: microphoneGranted,
-            accessibilityGranted: accessibilityGranted
-        )
+        onboardingLaunchRequest = .setup()
     }
 
     func consumeOnboardingLaunchRequest() {
@@ -6931,7 +7007,6 @@ public final class AppState {
                 }
                 modelState = finalMain
                 activeModelName = finalMain.isReady ? currentModelName : ""
-                isUsingPreviousModel = false
                 diarizationModelState = latestSpeaker
                 publishRemainingDownload(main: finalMain, speaker: latestSpeaker)
                 if transcriber == nil {
@@ -7151,39 +7226,25 @@ public final class AppState {
         Task { await diarizationStore?.cancelInstall() }
     }
 
-    public func deleteDiarizationModel() {
-        guard let diarizationStore, !isDiarizationStoreBusy else { return }
-        isDiarizationStoreBusy = true
-        diarizationModelState = .deleting
-        Task {
-            await speakerDiarizer.unload()
-            await diarizationStore.delete()
-            isDiarizationStoreBusy = false
-            await refreshDiarizationModel()
-        }
-    }
-
     /// Runs on-device CoreML speaker diarization on a finished recording and
     /// matches discovered speakers against local Voiceprints.
     public func diarizeRecording(_ id: UUID) {
-        guard diarizingRecordingID == nil else { return }
+        guard diarizingRecordingID == nil, !areWordsComing(for: id) else { return }
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Finish downloading the speech model in Settings → About first (14 MB speaker model).")
+                message: L10n.mac("Ramble needs its speech model first. It is in Settings.")
             ))
             return
         }
         guard let store = meetingStore,
               let metadata = store.metadata(for: id),
-              var transcript = store.transcript(for: id),
-              !transcript.utterances.isEmpty,
+              store.transcript(for: id)?.utterances.isEmpty == false,
               let audioURL = store.audioURL(for: id) else { return }
 
         let isDualChannelMeeting = metadata.isMeeting && !metadata.isImported && store.rawAudioURL(for: id) != nil
         let rawWAV = store.rawAudioURL(for: id)
         let channelLayout = metadata.channelLayout
-        let knownVoiceprints = voiceprints
         let diarizer = speakerDiarizer
 
         diarizingRecordingID = id
@@ -7212,28 +7273,7 @@ public final class AppState {
                 }
 
                 let result = try await diarizer.diarize(samples: samples, modelDirectory: modelDir)
-                guard let self, let store = self.meetingStore, var latestMeta = store.metadata(for: id) else { return }
-                let updatedUtterances = SpeakerClustering.assignSpeakers(
-                    to: transcript.utterances,
-                    segments: result.segments,
-                    channelsToDiarize: channelsToDiarize
-                )
-                transcript.utterances = updatedUtterances
-                try store.write(transcript, for: id)
-
-                let matched = SpeakerClustering.matchVoiceprints(
-                    centroids: result.centroids,
-                    voiceprints: knownVoiceprints
-                )
-                for (speakerID, name) in matched where latestMeta.speakerNames[speakerID] == nil {
-                    latestMeta.speakerNames[speakerID] = name
-                }
-                latestMeta.speakerEmbeddings = result.centroids
-                try store.write(latestMeta)
-
-                self.recordings = store.list()
-                self.loadedTranscripts[id] = updatedUtterances
-                self.indexRecordingInSpotlight(id)
+                try self?.keepVoices(result, of: id, in: channelsToDiarize)
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
@@ -7241,6 +7281,31 @@ public final class AppState {
                 ))
             }
         }
+    }
+
+    /// Writes into a recording who said what.
+    ///
+    /// Telling the voices apart takes a while. A word may have been put right
+    /// meanwhile, so the transcript is read here, and its words stay as they
+    /// are now: each gets the voice that was heard at its time.
+    func keepVoices(_ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>) throws {
+        guard let store = meetingStore, var metadata = store.metadata(for: id),
+              var transcript = store.transcript(for: id) else { return }
+        transcript.utterances = SpeakerClustering.assignSpeakers(
+            to: transcript.utterances, segments: result.segments, channelsToDiarize: channels
+        )
+        try store.write(transcript, for: id)
+
+        let matched = SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: voiceprints)
+        for (speakerID, name) in matched where metadata.speakerNames[speakerID] == nil {
+            metadata.speakerNames[speakerID] = name
+        }
+        metadata.speakerEmbeddings = result.centroids
+        try store.write(metadata)
+
+        recordings = store.list()
+        loadedTranscripts[id] = transcript.utterances
+        indexRecordingInSpotlight(id)
     }
 
     /// Renames a diarized speaker across a recording and optionally enrolls
@@ -8266,40 +8331,6 @@ public final class AppState {
         return proposals.count
     }
 
-    public func learnCorrections(editedText: String) -> Int {
-        guard let lastDictation else { return 0 }
-        let proposals = CorrectionLearning.propose(
-            original: lastDictation.insertedText,
-            edited: editedText,
-            existing: replacements,
-            protecting: lastDictation.provenance.spans
-        )
-        for proposal in proposals {
-            addReplacement(spoken: proposal.spoken, written: proposal.written)
-        }
-        if !proposals.isEmpty {
-            notify(
-                DictationNotice(
-                    kind: .info,
-                    message: proposals.count == 1
-                        ? L10n.tr("Learned 1 replacement for future dictations.")
-                        : L10n.tr("Learned %@ replacements for future dictations.", String(describing: proposals.count))
-                )
-            )
-        }
-        return proposals.count
-    }
-
-    /// The edit did not provide a single replacement - say it directly, and not close the window silently.
-    public func notifyNothingLearned() {
-        notify(
-            DictationNotice(
-                kind: .info,
-                message: L10n.tr("No new terms to learn. Only term-like corrections become replacements.")
-            )
-        )
-    }
-
     public func addReplacement(spoken: String, written: String) {
         let spoken = spoken.trimmingCharacters(in: .whitespaces)
         let written = written.trimmingCharacters(in: .whitespaces)
@@ -8353,7 +8384,7 @@ public final class AppState {
         updateSnippets(updated)
     }
 
-    private func updateSnippets(_ updated: [VoiceSnippet]) {
+    func updateSnippets(_ updated: [VoiceSnippet]) {
         guard let problem = snippetsProblem else {
             do {
                 try snippetsStore.save(updated)
@@ -8485,7 +8516,7 @@ public final class AppState {
         snippets = shared
     }
 
-    private func updateReplacements(_ updated: [DictionaryReplacement]) {
+    func updateReplacements(_ updated: [DictionaryReplacement]) {
         guard let problem = dictionaryProblem else {
             do {
                 try replacementsStore.save(updated)

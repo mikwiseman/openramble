@@ -1099,7 +1099,7 @@ public final class DictationController {
                 saved == nil
                     ? L10n.tr(" The recording couldn’t be kept.")
                     : L10n.tr(" The recording is kept on this Mac for a few days")
-                        + L10n.tr(" (Settings → Privacy → Show support folder).")
+                        + L10n.tr(" (Settings → General → Show support folder).")
             )
         } catch is RecordingFinalizationTimeout {
             return (
@@ -1239,14 +1239,14 @@ public final class DictationController {
                 return
             }
             let why = lockCouldNotCheck
-                ? L10n.tr("Voice Lock is unavailable. Check Voice Lock in Settings.")
+                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
             let message: String
             switch kept {
             case true? where !lockCouldNotCheck:
                 message = historyEndsWithApp?() == true
-                    ? L10n.tr("Nothing was recognized. The recording stays in History only until you quit Ramble.")
-                    : L10n.tr("Nothing was recognized. The recording is in History.")
+                    ? L10n.tr("Nothing was recognized. The recording stays only until you quit Ramble.")
+                    : L10n.tr("Nothing was recognized. The recording is in Ramble.")
             case false?:
                 message = why + L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             case true?, nil:
@@ -1852,7 +1852,7 @@ public final class DictationController {
             }
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("The speech model is still getting ready; this take was not discarded.") + suffix,
+                message: L10n.tr("The speech model is still getting ready. This dictation was kept.") + suffix,
                 recoveryAudio: saved,
                 reason: .modelNotReady
             )
@@ -2097,8 +2097,19 @@ public final class DictationController {
             run = await Task.detached(priority: .userInitiated) {
                 activePipeline.run(marked, timedWords: timedWords, scoreSpan: scoreSpan)
             }.value
+        } else if marked.utf8.count > Self.longText {
+            // The longer the take the longer this is, and meanwhile the window
+            // and the capsule have to answer.
+            run = await Task.detached(priority: .userInitiated) { activePipeline.run(marked) }.value
         } else {
             run = activePipeline.run(marked)
+        }
+        // Meanwhile the take may have been cancelled, and what waits to change
+        // the text may belong to the next one.
+        guard shouldContinue(session) else {
+            await discard(recording.url, session: session)
+            await finishWithoutInsertion(session: session)
+            return
         }
         let processed = run.output
         if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -2600,6 +2611,10 @@ public final class DictationController {
 
     /// Is the session for which the wait began still ongoing?
     private func isCurrent(_ session: DictationSessionID) -> Bool { session == currentSession }
+
+    /// Bytes of a text that is cleaned beside the main thread: about two minutes
+    /// of talk.
+    private static let longText = 2_000
 
     private func shouldContinue(_ session: DictationSessionID) -> Bool {
         guard isCurrent(session) else { return false }

@@ -55,7 +55,11 @@ struct LineView: View {
         FieldSurface(ink: Bauspiel.Palette.ink) {
             isPlaying || grows && !still && !growth.isDone ? 60 : 0
         } picture: { width, height, time in
-            guard width >= Self.least(gap: gap, height: height) else { return nil }
+            // A row too narrow for a line has nothing that could grow.
+            guard width >= Self.least(gap: gap, height: height) else {
+                growth.finish()
+                return nil
+            }
             if !grows || still { growth.finish() }
             return Moment(
                 line: planted.line(wind, room: ground(in: width), height: height, gap: gap, thickness: thickness),

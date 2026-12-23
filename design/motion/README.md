@@ -28,6 +28,7 @@ The page of numbers is the same field, seen by day: one reed for every day, as t
 
 - The page shows four weeks, then eight, then twelve, as soon as there is something to fill them.
 - The days grow once, in 1.1 seconds, the first one first. Then the field stands still. There is no sun, because no microphone is open.
+- On Home of the Mac window the days also bend, as in the picture of the year: the longer the person spoke in one breath, the deeper (`YearDay.winds`). They rest there, and the last ones reach no further than the sheet. On the other platforms the days stand; without `winds` the field is the same everywhere.
 - A finger or a pointer that moves along the field is a hand in the grass (`brush`): the reeds give way, and the day under it stands in full ink. Its date takes the place of the title, and its words take the place of the total. A phone gives a light tick for every day. When the hand is gone, today stands in full ink and the total is back.
 - The field is a slider for the keyboard and for a screen reader, and it says the day and its words.
 - **Reduce Motion:** the field is there at once, and no reed moves. The day under the hand still turns dark.

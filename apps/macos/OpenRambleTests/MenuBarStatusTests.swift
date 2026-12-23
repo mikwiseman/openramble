@@ -120,7 +120,7 @@ final class MenuBarStatusTests: XCTestCase {
                 hotkeyTitle: "Right Command",
                 voiceLockActive: true
             ),
-            "Ready · Voice Lock on · Hold Right Command"
+            "Ready · Only your voice · Hold Right Command"
         )
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .idle, isDictationReady: false, isHandsFreeActive: false, hotkeyTitle: "Right Command"),

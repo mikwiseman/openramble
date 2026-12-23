@@ -3,129 +3,10 @@ import DictationCore
 import SwiftUI
 import XCTest
 
-/// The line of a dictation that can be listened along, and the picture of a year.
+/// The line that a dictation leaves, and the picture of a year.
 @MainActor
 final class HistoryLineTests: XCTestCase {
-    private final class FakeSound: HeardSound {
-        var duration: TimeInterval = 40
-        var currentTime: TimeInterval = 0
-        var ended: (@MainActor () -> Void)?
-        private(set) var isPlaying = false
-        func play() -> Bool { isPlaying = true; return true }
-        func pause() { isPlaying = false }
-        func stop() { isPlaying = false }
-    }
-
-    private let one = UUID(), other = UUID()
-    private let file = URL(fileURLWithPath: "/one.wav"), otherFile = URL(fileURLWithPath: "/other.wav")
-    private var sounds: [URL: FakeSound] = [:]
-    private var opened: [URL] = []
-    private lazy var player = HistoryAudioPlayer { [unowned self] url in
-        opened.append(url)
-        return sounds[url]
-    }
-
-    override func setUp() async throws { sounds = [file: FakeSound(), otherFile: FakeSound()] }
-
-    private func sound(_ url: URL) throws -> FakeSound { try XCTUnwrap(sounds[url]) }
-
-    // MARK: Listening
-
-    func testAPauseKeepsItsPlace() throws {
-        player.toggle(one, url: file)
-        XCTAssertEqual(player.playingID, one)
-        try sound(file).currentTime = 10
-        XCTAssertEqual(player.heard(one), 0.25)
-
-        player.toggle(one, url: file)
-        XCTAssertNil(player.playingID)
-        XCTAssertFalse(try sound(file).isPlaying)
-        XCTAssertEqual(player.heard(one), 0.25, "a line that is paused stands where it was")
-
-        player.toggle(one, url: file)
-        XCTAssertEqual(player.playingID, one)
-        XCTAssertEqual(try sound(file).currentTime, 10)
-        XCTAssertEqual(opened, [file], "the same sound goes on, it is not opened again")
-    }
-
-    func testAClickInTheLinePlaysFromThere() throws {
-        player.play(one, url: file, from: 0.5)
-        XCTAssertEqual(try sound(file).currentTime, 20)
-        XCTAssertEqual(player.playingID, one)
-        player.play(one, url: file, from: 0.1)
-        XCTAssertEqual(try sound(file).currentTime, 4)
-        player.play(one, url: file, from: 7)
-        XCTAssertEqual(player.heard(one), 1, "never beyond its end")
-    }
-
-    func testOneDictationIsHeardAtATime() throws {
-        player.play(one, url: file)
-        player.play(other, url: otherFile)
-        XCTAssertFalse(try sound(file).isPlaying)
-        XCTAssertNil(player.heard(one))
-        XCTAssertEqual(player.playingID, other)
-        XCTAssertEqual(player.heard(other), 0)
-    }
-
-    func testAtItsEndTheLineRests() throws {
-        player.play(one, url: file)
-        try sound(file).ended?()
-        XCTAssertNil(player.playingID)
-        XCTAssertNil(player.heard(one))
-    }
-
-    func testTheEndOfAnOldSoundSaysNothingAboutTheNewOne() throws {
-        player.play(one, url: file)
-        let late = try sound(file).ended
-        player.play(other, url: otherFile)
-        XCTAssertNil(try sound(file).ended)
-        XCTAssertNotNil(late)
-        XCTAssertEqual(player.playingID, other)
-    }
-
-    func testALeftPageForgetsItsPause() {
-        player.play(one, url: file)
-        player.pause()
-        player.stopIfPlaying(other)
-        XCTAssertNotNil(player.heard(one))
-        player.stopIfPlaying(one)
-        XCTAssertNil(player.heard(one))
-    }
-
-    func testASoundThatDoesNotOpenIsSaid() {
-        sounds[file] = nil
-        player.play(one, url: file)
-        XCTAssertEqual(player.unreadableID, one)
-        XCTAssertNil(player.playingID)
-        XCTAssertNil(player.heard(one))
-    }
-
-    func testAWordIsPlayedAloneAndThenItStops() async throws {
-        player.playSlice(one, url: file, range: 5..<5.1)
-        XCTAssertEqual(try sound(file).currentTime, 5)
-        XCTAssertEqual(player.playingID, one)
-        for _ in 0..<200 where player.playingID != nil { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertNil(player.playingID)
-        XCTAssertNil(player.heard(one))
-    }
-
-    func testPlayAfterAWordGoesOnToTheEnd() async throws {
-        player.playSlice(one, url: file, range: 5..<5.1)
-        player.play(one, url: file)
-        try await Task.sleep(for: .milliseconds(250))
-        XCTAssertEqual(player.playingID, one, "the end of the word no longer stops it")
-    }
-
     // MARK: The line
-
-    func testTheReedsStandAsFarApartAsTheyHaveRoom() {
-        func gap(_ reeds: Int, _ room: Double) -> Double { LinePlayer.gap(reeds, in: room, height: 30, 3...4.5) }
-        XCTAssertEqual(gap(100, 421), 4)
-        XCTAssertEqual(gap(100, 2_000), 4.5, "a short line does not become a fence")
-        XCTAssertEqual(gap(12, 640), 4.5)
-        XCTAssertEqual(gap(100, 200), 3, "then the line has fewer reeds")
-        XCTAssertEqual(LinePlayer.gap(100, in: 864.4, height: 92, 3...9), 8, accuracy: 1e-9)
-    }
 
     func testAPlaceInTheLineIsAPlaceInTheSound() {
         let line = LineView(wind: Array(repeating: 90, count: 60), height: 28, gap: 4.5)
@@ -190,24 +71,36 @@ final class HistoryLineTests: XCTestCase {
 
     // MARK: The line in the list
 
-    /// A row of the list with a sound whose line is known already.
+    /// A row of the list. Its line is known already where there is a sound.
     private func row(app: String?, isTextCovered: Bool, hasSound: Bool) async throws -> some View {
-        let entry = HistoryEntry(date: Date(timeIntervalSince1970: 1_800_000_000), text: "The train leaves at nine.", audioFileName: "a.wav", durationSeconds: 8, appName: app)
-        guard hasSound else { return DictationRow(entry: entry, isTextCovered: isTextCovered) }
-        let file = FileManager.default.temporaryDirectory.appending(path: "row-\(UUID()).wav")
-        let samples = (0..<128_000).map { at in Float(at / 16_000 % 2 == 0 ? 0.4 : 0.02) * sin(Float(at) * 0.09) }
-        let writer = WAVWriter(url: file)
-        try writer.open()
-        try writer.append(samples)
-        _ = try writer.close()
-        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
-        let wind = await LineShelf.shared.wind(of: entry.id, in: file)
-        XCTAssertNotNil(wind)
-        return DictationRow(entry: entry, isTextCovered: isTextCovered, sound: { file })
+        let harness = try AppHarness()
+        addTeardownBlock { @MainActor in harness.tearDown() }
+        var sound: URL?
+        if hasSound {
+            let file = harness.root.appending(path: "said.wav")
+            let writer = WAVWriter(url: file)
+            try writer.open()
+            try writer.append(MadeUpVoice.samples(seconds: 8, seed: 7))
+            _ = try writer.close()
+            sound = file
+        }
+        let folder = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+        let entries = try DictationHistoryStore(directory: folder).record(
+            text: "The train leaves at nine.", audio: sound, limit: 5,
+            date: Date(timeIntervalSince1970: 1_800_000_000), durationSeconds: 8, appName: app
+        )
+        let entry = try XCTUnwrap(entries.first)
+        let state = harness.makeState()
+        state.coverHistoryText = isTextCovered
+        if hasSound {
+            let file = try XCTUnwrap(state.historyAudioURL(for: entry))
+            _ = await VoiceWinds.shared.wind(of: SaidVoice(id: entry.id, sound: file, seconds: 8))
+        }
+        return ListRow(item: .dictation(entry), state: state, window: WindowModel(), player: RecordingPlayer(), list: ListModel())
     }
 
     /// How tall a row of this width is, and where on it lines are drawn.
-    private func laidOut(_ row: some View, width: Double) -> (height: Double, lines: [CGRect]) {
+    private func laidOut(_ row: some View, width: Double = ListRow.width + 2 * ListRow.inset) -> (height: Double, lines: [CGRect]) {
         let host = NSHostingView(rootView: row.frame(width: width))
         host.frame = NSRect(origin: .zero, size: host.fittingSize)
         host.layoutSubtreeIfNeeded()
@@ -215,30 +108,29 @@ final class HistoryLineTests: XCTestCase {
         return (host.fittingSize.height, drawn(host).map { $0.convert($0.bounds, to: host) })
     }
 
+    /// Nothing in the list moves when a line arrives.
     func testTheLineAddsNoHeightToARow() async throws {
         for isTextCovered in [false, true] {
-            let without = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: false), width: 280)
-            let with = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: true), width: 280)
+            let without = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: false))
+            let with = laidOut(try await row(app: "Mail", isTextCovered: isTextCovered, hasSound: true))
             XCTAssertEqual(without.height, with.height, accuracy: 0.01, "covered: \(isTextCovered)")
             XCTAssertEqual(without.lines, [])
             XCTAssertEqual(with.lines.count, 1, "covered: \(isTextCovered)")
         }
     }
 
+    /// Whatever the app is called, and from the right in Hebrew.
     func testAllLinesBeginAtOneEdge() async throws {
-        for app in ["Mail", "Messages", nil] {
+        let width = ListRow.width + 2 * ListRow.inset
+        var starts: [Double] = []
+        for app in ["Mail", "Visual Studio Code", nil] {
             let row = try await row(app: app, isTextCovered: false, hasSound: true)
-            let line = try XCTUnwrap(laidOut(row, width: 280).lines.first)
-            XCTAssertEqual(line.minX, 280 - 2 - DictationRow.lineWidth, accuracy: 0.6, app ?? "no app")
-            let mirrored = row.environment(\.layoutDirection, .rightToLeft)
-            XCTAssertEqual(try XCTUnwrap(laidOut(mirrored, width: 280).lines.first).maxX, 2 + DictationRow.lineWidth, accuracy: 0.6, app ?? "no app")
+            let start = try XCTUnwrap(laidOut(row).lines.first).minX
+            let mirrored = laidOut(row.environment(\.layoutDirection, .rightToLeft))
+            XCTAssertEqual(width - (try XCTUnwrap(mirrored.lines.first).maxX), start, accuracy: 0.6, app ?? "no app")
+            starts.append(start)
         }
-    }
-
-    func testTheLineGivesWayToTheNameOfTheApp() async throws {
-        let row = try await row(app: "Visual Studio Code", isTextCovered: false, hasSound: true)
-        XCTAssertEqual(laidOut(row, width: 220).lines, [], "the name would be cut")
-        XCTAssertEqual(laidOut(row, width: 420).lines.count, 1)
+        XCTAssertEqual(try XCTUnwrap(starts.max()), try XCTUnwrap(starts.min()), accuracy: 0.6)
     }
 
     func testOnlyADictationOfThisMomentGrows() {

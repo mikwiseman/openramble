@@ -53,7 +53,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(entry.text, "")
         XCTAssertNotNil(state.historyAudioURL(for: entry), "with its audio, to play and recognize again")
         XCTAssertEqual(state.lastNotice?.kind, .info)
-        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in History.")
+        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in Ramble.")
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
         XCTAssertTrue(journal.contains("dictationUnrecognized"), "the kept take is counted, numbers only")
     }
@@ -70,7 +70,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
 
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Nothing was recognized. The recording stays in History only until you quit Ramble."
+            "Nothing was recognized. The recording stays only until you quit Ramble."
         )
         let held = try XCTUnwrap(state.history.first)
         XCTAssertEqual(state.history.map(\.text), [""])
@@ -140,7 +140,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
             let inserted = await harness.inserter.insertedTexts
             XCTAssertEqual(inserted, [])
             let said = try XCTUnwrap(state.lastNotice?.message)
-            XCTAssertTrue(said.hasPrefix("Voice Lock is unavailable. Check Voice Lock in Settings."), said)
+            XCTAssertTrue(said.hasPrefix("Ramble can’t tell your voice from others now. Look at “My voice” in Settings."), said)
             XCTAssertEqual(state.history.map(\.text), retention == .never ? [] : [""])
             if retention == .never {
                 XCTAssertTrue(said.hasSuffix("you find it in the menu under Recovered Recordings."), said)
@@ -279,6 +279,26 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(filled.id, entry.id)
         XCTAssertEqual(filled.text, "Hello there")
         XCTAssertNotNil(state.historyAudioURL(for: filled), "the audio stays for another try")
+    }
+
+    /// A word put right while the take was recognized again was written over by
+    /// the words of that run, and nobody said so.
+    func testRecognizingAgainKeepsACorrectionMadeMeanwhile() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(ASRResult(text: "call jon today", audioDuration: 1, processingDuration: 0))
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake(text: "Call Jon today.")
+        try await waitUntil { state.isEngineReady }
+        let entry = try XCTUnwrap(state.history.first)
+
+        state.retranscribeHistoryEntry(entry)
+        state.fixWordInHistory(
+            entry: entry, WordCorrection(wordIndex: 1, spoken: "Jon", written: "John", replaceAll: false, always: false)
+        )
+        try await waitUntil { state.lastNotice != nil && !state.isRetranscribing }
+
+        XCTAssertEqual(state.history.first?.text, "Call John today.")
+        XCTAssertEqual(state.lastNotice?.message, "Your correction was kept.")
     }
 
     /// Voice Lock kept part of this take. Its recording holds the rest too,

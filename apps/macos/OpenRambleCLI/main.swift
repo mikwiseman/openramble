@@ -29,7 +29,7 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble --check-model
 
 Uses the installed OpenRamble Voice model offline, even when the GUI is closed.
-With --hebrew it uses the optional Hebrew model from Settings → About.
+With --hebrew it uses the optional Hebrew model from Settings → General.
 The `last`, `history`, `listen`, `meetings`, and `dictionary` subcommands operate on local OpenRamble data offline.
 Results go to stdout or separate files in --output-dir; progress goes to stderr.
 Existing output files are never overwritten. One failed input does not stop others.
@@ -1218,7 +1218,7 @@ func resolveEngineDirectory(explicit: String?, hebrew: Bool) async throws -> URL
         let manifest = try ModelManifest.bundledHebrew()
         let layout = try ModelInstallLayout(manifest: manifest, root: root)
         guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
-            throw CLIError(code: 69, message: "Hebrew is not installed. Open Ramble and download it in Settings → About → More languages.")
+            throw CLIError(code: 69, message: "Hebrew is not installed. Open Ramble and download it in Settings → General → Hebrew.")
         }
         return layout.engineDirectory
     }
@@ -1271,7 +1271,7 @@ func run(_ options: Options) async throws -> Int32 {
         guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
             throw CLIError(
                 code: 69,
-                message: "Speaker identification is not installed yet. Open Ramble and finish the speech model download in Settings → About."
+                message: "Speaker identification is not installed yet. Open Ramble and finish the speech model download in Settings → General."
             )
         }
         diarizationDirectory = layout.engineDirectory

@@ -1,29 +1,58 @@
+import AppKit
 import DictationCore
 import SwiftUI
 
-/// The File and Edit menus: what the keys do while a Ramble window is in
-/// front, printed where a Mac shows its keys.
+/// The menus at the top of the screen while Ramble is in front: what the keys
+/// do, printed where a Mac shows its keys.
 struct AppCommands: Commands {
     var state: AppState
-    let openHistory: () -> Void
+    let show: @MainActor (WindowRequest) -> Void
 
     var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button(L10n.tr("Settings…")) { show(.page(.settings)) }
+                .keyboardShortcut(",", modifiers: .command)
+        }
         CommandGroup(replacing: .newItem) {
-            RecordCommands(state: state, openHistory: openHistory)
+            RecordCommands(state: state, show: show)
             Divider()
             Button(L10n.tr("Import audio or video…")) { ask(.chooseFiles) }
                 .keyboardShortcut("o", modifiers: .command)
         }
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button(L10n.mac("Search History")) { ask(.search) }
+            Button(L10n.mac("Search")) { ask(.search) }
                 .keyboardShortcut("f", modifiers: .command)
+        }
+        // In the View menu, in place of the rows that hide a toolbar and choose
+        // its buttons. The strip at the top has one button, and it stays.
+        CommandGroup(replacing: .toolbar) {
+            Button(L10n.mac("Home")) { show(.page(.home)) }
+                .keyboardShortcut("1", modifiers: .command)
+            Button(L10n.tr("Dictionary")) { show(.page(.dictionary)) }
+                .keyboardShortcut("2", modifiers: .command)
+            Divider()
+            CoverCommand(state: state)
+        }
+        CommandGroup(replacing: .help) {
+            Button(L10n.tr("How Ramble works")) { NSWorkspace.shared.open(RambleLinks.guide) }
         }
     }
 
+    /// The window carries it out once it is there.
     private func ask(_ request: HistoryRequest) {
         state.historyRequest = request
-        openHistory()
+        show(.asItIs)
+    }
+}
+
+/// The words in the window under bars, while somebody else looks at the screen.
+/// Its tick changes, so it is a view of its own as well.
+private struct CoverCommand: View {
+    var state: AppState
+
+    var body: some View {
+        Toggle(L10n.mac("Cover the text"), isOn: state.binding(\.coverHistoryText))
     }
 }
 
@@ -31,21 +60,34 @@ struct AppCommands: Commands {
 /// view of their own, which is drawn again when those change.
 private struct RecordCommands: View {
     var state: AppState
-    let openHistory: () -> Void
+    let show: @MainActor (WindowRequest) -> Void
 
     var body: some View {
-        // The round button of History: this voice alone, and no questions.
-        Button(L10n.tr("Voice note")) {
-            openHistory()
+        Button(L10n.tr("Record")) {
             state.startNewRecording()
+            show(.asItIs)
         }
         .keyboardShortcut("n", modifiers: .command)
-        // The keys of these two are chosen in Settings and work from any app.
-        Button(L10n.tr("Start recording")) { state.startRecording() }
+        // The rest print the keys chosen in Settings, which work from any
+        // app. ⌘M stays Minimize while a recording runs: in a meeting that
+        // is how a person puts the window away.
+        if state.systemAudioMode == .enabled {
+            Button(L10n.mac("Record with this Mac’s sound")) {
+                state.startRecording()
+                show(.asItIs)
+            }
             .shortcutColumn(state.recordingShortcut)
             .disabled(state.meetingState != .idle)
-        Button(L10n.tr("Record screen…")) { state.prepareScreenRecording() }
-            .shortcutColumn(state.screenRecordingShortcut)
-            .disabled(state.meetingState != .idle)
+        }
+        Button(L10n.mac("Record the screen…")) {
+            state.prepareScreenRecording()
+            show(.page(.recordScreen))
+        }
+        .shortcutColumn(state.screenRecordingShortcut)
+        .disabled(state.meetingState != .idle)
+        if state.isRecordingInProgress {
+            Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+                .shortcutColumn(state.momentFlagShortcut)
+        }
     }
 }

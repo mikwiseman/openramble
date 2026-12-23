@@ -16,6 +16,18 @@ enum Bauspiel {
     enum Palette {
         static let page = Color(uiColor: UIPalette.page)
         static let card = Color(uiColor: UIPalette.card)
+        /// The window itself, under its one sheet.
+        static let ground = Color(uiColor: UIPalette.ground)
+        /// The page that lies on the ground.
+        static let sheet = Color(uiColor: UIPalette.sheet)
+        /// The chosen row on the ground.
+        static let raised = Color(uiColor: UIPalette.raised)
+        /// Fields, soft buttons and a row under the pointer, on ground and sheet alike.
+        static let well = Color(uiColor: UIPalette.well)
+        /// The same under the pointer or pressed.
+        static let wellHi = Color(uiColor: UIPalette.wellHi)
+        /// Between two rows on the sheet.
+        static let hairline = Color(uiColor: UIPalette.hairline)
         static let soft = Color(uiColor: UIPalette.soft)
         static let soft2 = Color(uiColor: UIPalette.soft2)
         static let soft3 = Color(uiColor: UIPalette.soft3)
@@ -59,6 +71,12 @@ enum Bauspiel {
     enum UIPalette {
         static var page: UIColor { swatch(rgb(0xFFFFFF), dark: rgb(0x121316)) }
         static var card: UIColor { swatch(rgb(0xF9FAFB), dark: rgb(0x191A1E)) }
+        static var ground: UIColor { swatch(rgb(0xEEF0F4), dark: rgb(0x0F1013)) }
+        static var sheet: UIColor { swatch(rgb(0xFFFFFF), dark: rgb(0x191A1E)) }
+        static var raised: UIColor { swatch(rgb(0xFFFFFF), dark: rgb(0x24262C)) }
+        static var well: UIColor { swatch(rgba(0x191A1E, 0.055), dark: rgba(0xFFFFFF, 0.07)) }
+        static var wellHi: UIColor { swatch(rgba(0x191A1E, 0.095), dark: rgba(0xFFFFFF, 0.12)) }
+        static var hairline: UIColor { swatch(rgba(0x191A1E, 0.09), dark: rgba(0xFFFFFF, 0.09)) }
         static var soft: UIColor { swatch(rgb(0xF1F3F6), dark: rgb(0x22252A)) }
         static var soft2: UIColor { swatch(rgb(0xEBEEF2), dark: rgb(0x292C32)) }
         static var soft3: UIColor { swatch(rgb(0xE3E6EB), dark: rgb(0x31343A)) }

@@ -8,9 +8,10 @@ use crate::{Document, Hit};
 
 /// A passage begins at the start of the sentence holding the first found
 /// word, unless that sentence began more than this many characters earlier;
-/// then it begins at a word about [`LEAD`] characters before it.
-const SENTENCE: usize = 120;
-const LEAD: usize = 36;
+/// then it begins at a word about [`LEAD`] characters before it. A row shows
+/// two short lines, and the found word has to stand in them.
+const SENTENCE: usize = 36;
+const LEAD: usize = 24;
 /// How much is shown after the first found word.
 const TRAIL: usize = 150;
 

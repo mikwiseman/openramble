@@ -1,0 +1,322 @@
+import DictationCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Ramble in one window: everything that was said on the left, and on the sheet
+/// the page that was chosen. Record is always in the same place.
+struct RambleWindow: View {
+    static let windowID = "ramble"
+
+    var state: AppState
+    @Bindable var window: WindowModel
+    /// One player for everything, so only one voice is heard at a time. It is
+    /// kept here and not watched: while it plays only its line is drawn again.
+    /// A test brings one that makes no sound.
+    @State var player = RecordingPlayer()
+    @State private var filesAwaitingLanguage: [URL] = []
+    @State private var isDropTargeted = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        GeometryReader { place in
+            let shape = WindowShape(width: place.size.width, isListHidden: window.isListHidden, page: window.page)
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    if shape.isListBeside {
+                        WindowSidebar(state: state, window: window, player: player)
+                            .frame(width: WindowShape.listWidth)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    }
+                    sheet(shape)
+                        .padding(.leading, shape.isListBeside ? 0 : WindowSize.margin)
+                        .padding([.top, .bottom, .trailing], WindowSize.margin)
+                }
+
+                if shape.showsList, shape.isNarrow { listOverThePage }
+
+                if window.page.hasRecordButton {
+                    RecordPill(state: state, window: window)
+                        .frame(width: WindowSize.recordWidth, height: WindowSize.recordHeight)
+                        .padding(shape.showsList ? 12 : 24)
+                        .padding(.bottom, shape.showsList ? 4 : 0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shape.showsList ? .bottomLeading : .bottom)
+                }
+            }
+            .overlayPreferenceValue(WindowSpots.self) { FlyingDot(spots: $0, isRecording: state.liveRecording != nil) }
+            .environment(\.windowShape, shape)
+            .animation(still ? nil : Bauspiel.Motion.move, value: shape)
+            .onChange(of: shape.isNarrow) { window.isListHidden = nil }
+            .onExitCommand {
+                if shape.showsList, shape.isNarrow { window.putListAway() } else { window.leave() }
+            }
+        }
+        .background(Bauspiel.Palette.ground)
+        .ignoresSafeArea()
+        .frame(minWidth: 620, minHeight: 560)
+        .tint(Bauspiel.Palette.ink)
+        .modifier(WindowBar(window: window))
+        .overlay { if isDropTargeted { ImportDropOverlay() } }
+        .modifier(TakesFiles(
+            state: state, window: window, awaitingLanguage: $filesAwaitingLanguage, isDropTargeted: $isDropTargeted
+        ))
+        .modifier(FollowsTheApp(state: state, window: window, player: player))
+        // Wherever the keys go: in the list, and on the page when the list is
+        // folded away.
+        .onCommand(#selector(NSText.copy(_:)), perform: copying)
+        // A field that is being written in has an Undo of its own.
+        .onCommand(Selector(("undo:")), perform: state.justDeleted == nil ? nil : { window.putBackDeleted(in: state) })
+        .followingInterfaceLanguage()
+    }
+
+    /// Without an action, Copy is grey in the menu.
+    private var copying: (() -> Void)? {
+        guard !state.coverHistoryText, !window.page.chosen.isEmpty else { return nil }
+        return {
+            // Nothing was said in what is chosen: the Mac's own answer to a key
+            // that has nothing to do.
+            guard state.copyItems(window.shownChoice(in: state)) else { return NSSound.beep() }
+            AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
+        }
+    }
+
+    private func sheet(_ shape: WindowShape) -> some View {
+        page
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .overlay(alignment: .top) {
+                // Without the list beside it the window's own buttons lie on
+                // the sheet, and what scrolls goes away under them.
+                if !shape.isListBeside { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
+            }
+            .background(Bauspiel.Palette.sheet)
+            .clipShape(.rect(cornerRadius: WindowSize.sheetRadius, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: WindowSize.sheetRadius, style: .continuous)
+                    .fill(Bauspiel.Palette.sheet)
+                    .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+            }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        switch window.page {
+        case .home: HomePage(state: state, window: window)
+        case .dictionary: DictionaryPage(state: state, window: window)
+        case .settings: SettingsPage(state: state, window: window)
+        case .recordScreen: ScreenPage(state: state, window: window)
+        case .teachVoice: VoicePage(state: state, window: window)
+        case .year: SpokenYearPage(state: state, window: window)
+        case .welcome: WelcomePage(state: state, window: window)
+        case let .said(ids): said(ids)
+        }
+    }
+
+    @ViewBuilder
+    private func said(_ ids: Set<UUID>) -> some View {
+        if state.coverHistoryText, state.liveRecording.map({ !ids.contains($0.id) }) ?? true {
+            CoveredPage(state: state)
+        } else if let id = window.page.open {
+            if state.liveRecording?.id == id {
+                LivePage(state: state, window: window)
+            } else if let recording = state.recordings.first(where: { $0.id == id }) {
+                RecordedPage(state: state, window: window, recording: recording, player: player).id(id)
+            } else if let entry = state.history.first(where: { $0.id == id }) {
+                DictationPage(state: state, window: window, entry: entry, player: player).id(id)
+            }
+        } else {
+            ChosenPage(state: state, window: window)
+        }
+    }
+
+    /// In a narrow window the list lies over the page. A click beside it puts
+    /// it away.
+    private var listOverThePage: some View {
+        ZStack(alignment: .leading) {
+            Color.black.opacity(0.12)
+                .onTapGesture { window.isListHidden = nil }
+                .accessibilityHidden(true)
+            WindowSidebar(state: state, window: window, player: player)
+                .frame(width: WindowShape.listWidth)
+                // The ground has the shadow. On the whole list every row would
+                // cast one of its own.
+                .background { Bauspiel.Palette.ground.shadow(color: .black.opacity(0.18), radius: 24, x: 4) }
+                .transition(.move(edge: .leading))
+        }
+    }
+}
+
+/// The strip at the top holds the window's three buttons and the one that hides
+/// the list. It has no title and no ground of its own.
+private struct WindowBar: ViewModifier {
+    let window: WindowModel
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle("Ramble")
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    if !window.page.isAlone { ListButton(window: window) }
+                }
+            }
+            .toolbarBackground(.hidden, for: .windowToolbar)
+            .background(WindowFrameStyle())
+    }
+}
+
+/// Hides the list and brings it back, always at the same place.
+private struct ListButton: View {
+    let window: WindowModel
+
+    var body: some View {
+        let label = L10n.mac("Show or hide the list")
+        Button {
+            let width = NSApp.keyWindow?.contentView?.bounds.width ?? WindowShape.narrow
+            let shape = WindowShape(width: width, isListHidden: window.isListHidden, page: window.page)
+            window.isListHidden = shape.showsList
+        } label: {
+            Image(systemName: "sidebar.leading")
+        }
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
+/// What SwiftUI has no word for: the sheet reaches under the strip, and the
+/// ground is the window's own colour, so nothing else shows while it grows.
+private struct WindowFrameStyle: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            window.styleMask.insert(.fullSizeContentView)
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.titlebarSeparatorStyle = .none
+            window.backgroundColor = Bauspiel.NSPalette.ground
+        }
+    }
+}
+
+/// Files that are dropped, chosen, or opened with Ramble.
+private struct TakesFiles: ViewModifier {
+    var state: AppState
+    @Bindable var window: WindowModel
+    @Binding var awaitingLanguage: [URL]
+    @Binding var isDropTargeted: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .fileImporter(
+                isPresented: $window.isChoosingFiles,
+                allowedContentTypes: [.audio, .movie, .audiovisualContent],
+                allowsMultipleSelection: true
+            ) { result in
+                switch result {
+                case let .success(files): receive(files)
+                case .failure: state.reportFilePickerFailure()
+                }
+            }
+            .dropDestination(for: URL.self) { files, _ in
+                let local = files.filter(\.isFileURL)
+                guard !local.isEmpty else { return false }
+                receive(local)
+                return true
+            } isTargeted: { isDropTargeted = $0 }
+            .confirmationDialog(
+                ImportLanguageQuestion.title(for: awaitingLanguage),
+                isPresented: Binding(get: { !awaitingLanguage.isEmpty }, set: { if !$0 { awaitingLanguage = [] } }),
+                titleVisibility: .visible
+            ) {
+                ForEach(ImportLanguageQuestion.answers(suggested: state.suggestedImportLanguage), id: \.self) { language in
+                    Button(ImportLanguageQuestion.label(for: language)) {
+                        state.importFiles(awaitingLanguage, language: language)
+                        awaitingLanguage = []
+                    }
+                }
+                Button(L10n.tr("Cancel"), role: .cancel) { awaitingLanguage = [] }
+            } message: {
+                Text(L10n.tr("Hebrew has a speech model of its own. Every other language is recognized without asking."))
+            }
+            .onAppear { receive(state.takePendingOpenedFiles()) }
+            .onChange(of: state.pendingOpenedFiles) { receive(state.takePendingOpenedFiles()) }
+    }
+
+    private func receive(_ files: [URL]) {
+        guard !files.isEmpty else { return }
+        // More may come while the question stands.
+        if state.importAsksForLanguage { awaitingLanguage += files } else { state.importFiles(files) }
+    }
+}
+
+/// What happens in the app and concerns the page: a recording that starts is
+/// shown, and one that ends opens.
+private struct FollowsTheApp: ViewModifier {
+    var state: AppState
+    let window: WindowModel
+    let player: RecordingPlayer
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                state.reloadRecordings()
+                window.search.find = { [state] in await state.searchHistory($0) }
+                // Another page was asked for, or nothing was.
+                if window.page == .home, let live = state.liveRecording { window.open(live.id) }
+                carryOut()
+                showFound()
+            }
+            .onDisappear {
+                window.close()
+                // SwiftUI keeps the state of a closed window, and with it the
+                // open recording, its film and the still picture of it.
+                player.unload()
+                state.forgetHistorySearch()
+            }
+            .onChange(of: state.historyRequest) { carryOut() }
+            .onChange(of: state.pendingSpotlightItemID) { showFound() }
+            .onChange(of: state.liveRecording?.id) { _, id in
+                if let id, window.page.yieldsToAStart { window.open(id) }
+            }
+            .onChange(of: state.lastFinishedRecordingID) { _, id in
+                guard let id else { return }
+                if !state.recordings.contains(where: { $0.id == id }) {
+                    // It could not be filed, which was said. Its page goes.
+                    window.forgetWhatIsGone(from: state, order: window.listContents(of: state.history, state.recordings).order)
+                } else if window.page.yieldsToAnEnd {
+                    window.open(id)
+                }
+            }
+            .onChange(of: window.page.open) { _, id in if id != player.loadedID { player.pause() } }
+            .onChange(of: state.coverHistoryText) { _, isCovered in
+                guard isCovered else { return }
+                window.search.query = ""
+                player.pause()
+            }
+    }
+
+    private func carryOut() {
+        switch state.takeHistoryRequest() {
+        case .showLiveRecording: if let live = state.liveRecording { window.open(live.id) }
+        case .search: window.openSearch()
+        case .chooseFiles: window.isChoosingFiles = true
+        case .flagPlayback:
+            guard let id = window.page.open, player.loadedID == id, player.duration > 0,
+                  state.recordings.contains(where: { $0.id == id })
+            else { return state.sayNothingToFlag() }
+            state.dropMomentFlag(at: player.currentTime, itemID: id)
+        case nil: break
+        }
+    }
+
+    private func showFound() {
+        guard let id = state.takePendingSpotlightItemID() else { return }
+        window.scope = .all
+        window.search.query = ""
+        let gone = ListIndex.gone(
+            [id], dictations: state.history, recordings: state.recordings, live: state.liveRecording?.id
+        )
+        if gone.isEmpty { window.open(id) } else { state.sayGoneFromSpotlight(id) }
+    }
+}

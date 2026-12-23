@@ -8,20 +8,25 @@ import Foundation
 final class SpotlightShelf {
     /// The system's index. Tests put one of their own here.
     struct Index {
+        /// Beside the page, since a long History is thousands of calls. In
+        /// line, so that what was deleted never comes after it was removed.
+        private static let line = DispatchQueue(label: "is.waiwai.dictation.spotlight", qos: .utility)
+
         var put: (Take.ID, Shown) -> Void = { id, shown in
-            SpotlightIndexer.indexTake(id: id, text: shown.text, date: shown.recordedAt)
+            line.async { SpotlightIndexer.indexTake(id: id, text: shown.text, date: shown.recordedAt) }
         }
         var remove: ([Take.ID]) -> Void = { ids in
-            SpotlightIndexer.remove(identifiers: ids.map(SpotlightIndexer.takeIdentifier))
+            line.async { SpotlightIndexer.remove(identifiers: ids.map(SpotlightIndexer.takeIdentifier)) }
         }
         /// Returns when it is done: what is put next must not be swept away with the old.
         var removeAll: () async -> Void = {
+            await withCheckedContinuation { over in line.async { over.resume() } }
             try? await CSSearchableIndex.default()
                 .deleteSearchableItems(withDomainIdentifiers: [SpotlightIndexer.domainIdentifier])
         }
     }
 
-    struct Shown: Equatable {
+    struct Shown: Equatable, Sendable {
         let text: String
         let recordedAt: Date
     }

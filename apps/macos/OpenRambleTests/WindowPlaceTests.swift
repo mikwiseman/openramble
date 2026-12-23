@@ -1,0 +1,120 @@
+import XCTest
+
+final class WindowPlaceTests: XCTestCase {
+    private let one = UUID(), two = UUID(), three = UUID()
+
+    func testAPageThatDoesOneThingLeadsBackToWhereItWasOpened() {
+        var place = WindowPlace()
+        place.go(to: .said([one]))
+        place.go(to: .teachVoice)
+        place.go(to: .recordScreen)
+        place.leave()
+        XCTAssertEqual(place.page, .said([one]))
+        place.leave()
+        XCTAssertEqual(place.page, .said([one]), "Escape does not leave a page that is a place")
+    }
+
+    func testTheNextOneTakesThePlaceOfWhatWasDeleted() {
+        var place = WindowPlace()
+        place.go(to: .said([one]))
+        place.forget([one], next: two)
+        XCTAssertEqual(place.page, .said([two]))
+        place.forget([two])
+        XCTAssertEqual(place.page, .home)
+    }
+
+    func testOnlyWhatIsGoneLeavesAChoice() {
+        var place = WindowPlace()
+        place.go(to: .said([one, two, three]))
+        place.forget([two], next: three)
+        XCTAssertEqual(place.page, .said([one, three]))
+        place.forget([UUID()], next: two)
+        XCTAssertEqual(place.page, .said([one, three]))
+    }
+
+    func testEscapeDoesNotLeadToSomethingDeleted() {
+        var place = WindowPlace()
+        place.go(to: .said([one]))
+        place.go(to: .teachVoice)
+        place.forget([one])
+        place.leave()
+        XCTAssertEqual(place.page, .home)
+    }
+
+    func testANarrowWindowHidesTheListUntilItIsAskedFor() {
+        XCTAssertTrue(WindowShape(width: 860, isListHidden: nil).isListBeside)
+        XCTAssertFalse(WindowShape(width: 859, isListHidden: nil).showsList)
+        let asked = WindowShape(width: 700, isListHidden: false)
+        XCTAssertTrue(asked.showsList)
+        XCTAssertFalse(asked.isListBeside)
+        XCTAssertFalse(WindowShape(width: 1200, isListHidden: true).showsList)
+        XCTAssertFalse(WindowShape(width: 1200, isListHidden: false, page: .welcome).showsList)
+    }
+
+    /// Whoever teaches Ramble a voice, or went on to Settings while something
+    /// was recorded, is not taken away from it.
+    func testARecordingDoesNotTurnEveryPage() {
+        let said = WindowPage.said([one])
+        let all: [WindowPage] = [.home, said, .year, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
+        XCTAssertEqual(all.filter { !$0.yieldsToAStart }, [.teachVoice, .welcome])
+        XCTAssertEqual(all.filter(\.yieldsToAnEnd), [.home, said, .year])
+    }
+
+    /// One button that starts a recording at a time.
+    func testThePageThatRecordsTheScreenHasTheOnlyButton() {
+        let all: [WindowPage] = [.home, .said([one]), .year, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
+        XCTAssertEqual(all.filter { !$0.hasRecordButton }, [.recordScreen, .teachVoice, .welcome])
+    }
+
+    @MainActor
+    func testTheListOverThePageGoesWhenAPageIsAskedFor() {
+        let window = WindowModel()
+        window.openSearch()
+        XCTAssertEqual(window.isListHidden, false)
+        window.carryOut(.asItIs)
+        window.carryOut(.recordButton)
+        XCTAssertEqual(window.isListHidden, false, "the button is in the list, and the search too")
+        window.carryOut(.page(.settings))
+        XCTAssertNil(window.isListHidden)
+
+        window.isListHidden = true
+        window.carryOut(.page(.home))
+        XCTAssertEqual(window.isListHidden, true, "what the person folded away stays away")
+    }
+
+    @MainActor
+    func testReturnAndEscapeBelongToTheSearchWhileItIsTyped() {
+        let window = WindowModel()
+        XCTAssertNotNil(window.key(.defaultAction))
+        window.isTypingSearch = true
+        XCTAssertNil(window.key(.defaultAction), "Return would have started a recording")
+        XCTAssertNil(window.key(.cancelAction))
+    }
+
+    @MainActor
+    func testAnEntryOfTheDictionaryWaitsWhileAnotherPageIsOpen() {
+        let window = WindowModel()
+        window.go(to: .dictionary)
+        window.dictionaryDraft.written = "Hearthlight"
+        window.open(one)
+        window.close()
+        XCTAssertEqual(window.dictionaryDraft.written, "Hearthlight")
+    }
+
+    func testEverySettingIsFoundByItsName() {
+        for setting in Setting.allCases {
+            XCTAssertTrue(Setting.matching(setting.title.uppercased()).contains(setting), setting.rawValue)
+        }
+        XCTAssertEqual(Setting.matching("  "), [])
+    }
+
+    func testASettingIsFoundByTheNameItHadBefore() {
+        XCTAssertEqual(Setting.matching(L10n.tr("Voice Lock")), [.whoIsHeard, .voice])
+        XCTAssertEqual(Setting.matching(L10n.tr("Integrations")), [.aiApps, .commandLine])
+    }
+
+    /// Two rows with one name could not be told apart in the search.
+    func testNoTwoSettingsHaveOneName() {
+        XCTAssertEqual(Set(Setting.allCases.map(\.title)).count, Setting.allCases.count)
+    }
+}
