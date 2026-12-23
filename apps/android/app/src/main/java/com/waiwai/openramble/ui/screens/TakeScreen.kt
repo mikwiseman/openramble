@@ -120,6 +120,7 @@ import com.waiwai.openramble.ui.components.PlayedLine
 import com.waiwai.openramble.ui.components.ReadText
 import com.waiwai.openramble.ui.components.ShapedText
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.ToCome
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.floatingGlass
@@ -210,8 +211,9 @@ fun TakeScreen(
 
     val selectedRecipe = ShapeRecipe.fromKey(selectedRecipeKey)
     val isShort = take.text.length <= LONG_TEXT
+    /** The words in the shape that was picked. A long take has none for a moment. */
     val shapedText = if (selectedRecipe == ShapeRecipe.ORIGINAL) take.text else {
-        rememberWork(isShort, take.text, take.rawVerbatimText, selectedRecipe) { selectedRecipe.of(take.cleanVerbatimText()) }.orEmpty()
+        rememberWork(isShort, take.text, take.rawVerbatimText, selectedRecipe) { selectedRecipe.of(take.cleanVerbatimText()) }
     }
     val reading = rememberWork(isShort, take.text, take.words) { Reading(take) }
     val shownWords = reading?.words.orEmpty()
@@ -258,16 +260,18 @@ fun TakeScreen(
         if (!listening) player.stop()
     }
 
-    val wordRole = when (WordsSize.forText(shapedText)) {
+    val wordRole = when (WordsSize.forText(shapedText ?: take.text)) {
         WordsSize.LARGE -> Bauspiel.Typography.wordsLarge
         WordsSize.MEDIUM -> Bauspiel.Typography.words
         WordsSize.SMALL -> Bauspiel.Typography.wordsSmall
     }
 
-    fun activeCopyOrShareText(): String = if (editing) draftText else shapedText
+    /** A press that comes before the shape is there waits for it. */
+    fun activeCopyOrShareText(): String =
+        if (editing) draftText else shapedText ?: selectedRecipe.of(take.cleanVerbatimText())
 
     fun copyWords() {
-        if (selectedRecipe == ShapeRecipe.ORIGINAL) dictation.copyTake(take) else dictation.copyText(shapedText)
+        if (selectedRecipe == ShapeRecipe.ORIGINAL) dictation.copyTake(take) else dictation.copyText(activeCopyOrShareText())
         copied = true
         scope.launch {
             delay(Bauspiel.Motion.Ms.copiedHold.toLong())
@@ -426,7 +430,7 @@ fun TakeScreen(
                     )
                 }
                 take.state == TakeState.WRITTEN && selectedRecipe != ShapeRecipe.ORIGINAL -> {
-                    ShapedText(text = shapedText, style = wordRole.contentStyle())
+                    if (shapedText == null) ToCome() else ShapedText(text = shapedText, style = wordRole.contentStyle())
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.shape_note),

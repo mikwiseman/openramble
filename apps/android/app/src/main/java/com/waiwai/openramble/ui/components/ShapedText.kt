@@ -76,6 +76,7 @@ fun ShapedText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
                     words()
                 }
             }
+            if (shown < lines.size) ToCome()
         }
     }
 }

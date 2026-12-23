@@ -819,11 +819,18 @@ test("of thousands of dictations only those near the window are drawn whole", { 
 });
 
 test("a row becomes whole without a jump", { skip }, async () => {
-  for (const query of ["many=300&recordings=20", "many=300&recordings=20&language=he"]) {
+  for (const [query, isCovered] of [["many=300&recordings=20"], ["many=300&recordings=20&language=he"], ["many=300&recordings=20", true]]) {
     const page = await inHistory(query);
+    if (isCovered) await page.evaluate(async () => {
+      document.getElementById("cover-history").click();
+      while (document.querySelector("#history .said")) await new Promise(requestAnimationFrame);
+    });
+    // Its box, and the bars over its words.
+    const seenIn = (rows) => rows.map(({ id, top, bottom, bars }) => [id, top, bottom, bars]);
     const inView = () => page.$$eval("#history .history > li", (all) => {
       const view = document.getElementById("content-scroll").getBoundingClientRect();
-      return all.map((row) => ({ id: row.dataset.id, isWhole: Boolean(row.querySelector(".acts")), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom }))
+      return all.map((row) => ({ id: row.dataset.id, isWhole: Boolean(row.querySelector(".acts")), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom,
+        bars: [...row.querySelectorAll(".cover-bars i")].map((bar) => [bar.getBoundingClientRect().left, bar.getBoundingClientRect().width].map(Math.round).join()) }))
         .filter(({ top, bottom }) => bottom > view.top && top < view.bottom);
     });
     for (let at = 1500; at < 16_000; at += 2500) {
@@ -837,10 +844,35 @@ test("a row becomes whole without a jump", { skip }, async () => {
         whole = await inView();
       }
       assert.ok(far.length > 3 && whole.every(({ isWhole }) => isWhole), `${query}, at ${at}`);
-      assert.deepEqual(whole.map(({ id, top, bottom }) => [id, top, bottom]), far.map(({ id, top, bottom }) => [id, top, bottom]), `${query}, at ${at}`);
+      assert.deepEqual(seenIn(whole), seenIn(far), `${query}, at ${at}`);
+      assert.equal(whole.some(({ bars }) => bars.length > 0), Boolean(isCovered));
     }
     await page.context().close();
   }
+});
+
+test("the times of a day are equally wide, so that the lines beside them begin at one edge", { skip }, async () => {
+  for (const [language, widest] of [["en", /^12:58\sAM$/], ["ru", /^00?:58$/]]) {
+    const page = await inHistory(`many=60&language=${language}`);
+    assert.match(await page.evaluate(() => JSON.parse(getComputedStyle(document.getElementById("history")).getPropertyValue("--widest-time"))), widest);
+    await rest(page);
+    const widths = await page.$$eval("#history .moment", (all) => all.map((one) => Math.round(one.getBoundingClientRect().width)));
+    assert.ok(widths.length > 3);
+    assert.equal(new Set(widths).size, 1, String(widths));
+    await page.context().close();
+  }
+});
+
+test("Settings offers to delete dictations only when there are any", { skip }, async () => {
+  const page = await open("model=ready&empty=1");
+  const isOffered = () => page.$eval("#history-delete", (row) => !row.hidden);
+  assert.equal(await isOffered(), false);
+  await page.context().close();
+  // The page as it comes, before it has asked for anything.
+  const still = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await still.goto(home);
+  assert.notEqual(await still.getAttribute("#history-delete", "hidden"), null);
+  await still.context().close();
 });
 
 test("under the pointer a row has its tools at once", { skip }, async () => {
@@ -1035,7 +1067,8 @@ test("where a picture of the reeds takes long it gets fewer pixels, and the page
       if (this.canvas.clientWidth < 400) return;
       const began = performance.now();
       const share = (this.canvas.width * this.canvas.height) / (this.canvas.clientWidth * this.canvas.clientHeight);
-      while (performance.now() - began < 40 * share);
+      while (performance.now() - began < Math.max(40 * share, window.asleep ?? 0));
+      window.asleep = 0;
       window.pictures.push({ began, ended: performance.now(), sharp: this.canvas.width / this.canvas.clientWidth });
     };
   });
@@ -1049,6 +1082,26 @@ test("where a picture of the reeds takes long it gets fewer pixels, and the page
   assert.equal(pictures[4].sharp, 1, "nor are a few");
   const crowded = pictures.slice(1).filter(({ began }, at) => began - pictures[at].ended < 0.9 * (pictures[at].ended - pictures[at].began));
   assert.deepEqual(crowded, [], "as much time as a picture took is left to the page");
+
+  // The computer sleeps, or does something else, for a second: the reeds do not stand still for another one.
+  const waited = await page.evaluate(async () => {
+    window.pictures.length = 0;
+    window.asleep = 1000;
+    const long = () => window.pictures.findIndex(({ began, ended }) => ended - began >= 1000);
+    while (long() < 0 || !window.pictures[long() + 1]) await new Promise((done) => setTimeout(done, 5));
+    return window.pictures[long() + 1].began - window.pictures[long()].ended;
+  });
+  assert.ok(waited < 500, `${waited} ms`);
+
+  // The next recording tries a sharper picture: what kept the computer busy may be over.
+  await page.keyboard.press("Enter");
+  await phase(page, "idle");
+  await page.waitForFunction(() => !window.pictures.length || performance.now() - window.pictures.at(-1).ended > 400);
+  await page.evaluate(() => (window.pictures.length = 0));
+  await page.focus("#take-record");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.pictures.length > 0);
+  assert.ok(await page.evaluate(() => window.pictures[0].sharp > 0.55));
   await page.context().close();
 });
 

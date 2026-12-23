@@ -23,7 +23,7 @@ android {
         minSdk = 29
         // With target 37 the manifest declares ACCESS_LOCAL_NETWORK. The app asks for it then, see LocalNetwork.kt.
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 23
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 24
         versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.11.0"
 
         // What runs on a phone: SpeedTest.kt says how to start it, and scripts/test-android-start.sh asks for
