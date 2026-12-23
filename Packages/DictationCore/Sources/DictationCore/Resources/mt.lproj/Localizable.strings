@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "L-ewwel temm jew ikkanċella d-dettatura kurrenti";
 "Finish the current recording first. Relaunching now would end it." = "L-ewwel temm ir-reġistrazzjoni kurrenti. Jekk terġa' tiftaħ l-app issa, din tieqaf.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Jagħmel spazju fuq id-diska. Id-dettatura tieqaf taħdem sakemm il-mudell jerġa' jitniżżel.";
-"Grant" = "Ippermetti";
-"Grant access: %@" = "Agħti aċċess: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Il-headphones iżommu l-awdjo tal-Mac milli jidħol fil-mikrofonu u jgħinu biex iż-żewġ naħat jibqgħu separati.";
 "Hears your voice during dictation and recordings you start." = "Jisma' leħnek waqt id-dettatura u r-reġistrazzjonijiet li tibda int.";
 "Hide camera bubble" = "Aħbi l-bużżieqa tal-kamera";

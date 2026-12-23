@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Първо завършете или отменете текущата диктовка";
 "Finish the current recording first. Relaunching now would end it." = "Първо завършете текущия запис. Рестартирането сега ще го прекрати.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Освобождава място на диска. Диктовката няма да работи, докато моделът не бъде изтеглен отново.";
-"Grant" = "Разреши";
-"Grant access: %@" = "Разреши достъп: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Слушалките не пускат звука от Mac в микрофона и помагат двете страни да се разделят.";
 "Hears your voice during dictation and recordings you start." = "Чува гласа ви по време на диктовка и при записи, които започвате.";
 "Hide camera bubble" = "Скрий кръгчето с камерата";

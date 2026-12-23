@@ -95,8 +95,6 @@
 "Finish or cancel the current dictation first" = "Lopeta tai kumoa nykyinen sanelu ensin";
 "Finish the current recording first. Relaunching now would end it." = "Lopeta ensin nykyinen tallennus. Uudelleenavaaminen nyt lopettaisi sen.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Vapauttaa levytilaa. Sanelu ei toimi, ennen kuin malli ladataan uudelleen.";
-"Grant" = "Salli";
-"Grant access: %@" = "Salli käyttö: %@";
 "Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart." = "Kuulokkeiden ansiosta Macin ääni ei kuulu mikrofoniin, ja osapuolet erottuvat toisistaan.";
 "Hears your voice during dictation and recordings you start." = "Kuulee äänesi sanelun ja itse aloittamiesi tallennusten aikana.";
 "Hide camera bubble" = "Kätke kamerakupla";
