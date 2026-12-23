@@ -149,10 +149,11 @@ final class LastTakeShortcutTests: XCTestCase {
                 continue
             }
         }
-        for (key, modifiers) in [
+        let taken: [(Int, NSEvent.ModifierFlags)] = [
             (kVK_ANSI_C, [.command, .control]), (kVK_ANSI_C, [.command, .option]),
             (kVK_ANSI_C, [.command, .shift]), (kVK_F5, [.command]),
-        ] as [(Int, NSEvent.ModifierFlags)] {
+        ]
+        for (key, modifiers) in taken {
             XCTAssertEqual(
                 ShortcutRecording.outcome(keyCode: UInt16(key), modifiers: modifiers),
                 .commit(KeyCombination(keyCode: UInt16(key), modifiers: modifiers))
