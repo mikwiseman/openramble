@@ -958,31 +958,41 @@ final class Dictation {
         if continuingID == nil, let id = current?.id { keyboardTake = (id, field) }
     }
 
+    /// What the keyboard was given last, and the number of the file it is in.
+    @ObservationIgnored private var keyboardHas: (snapshot: KeyboardBridge.Snapshot, file: URL, number: Int)?
+
+    private static func fileNumber(_ file: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: file.path))?[.systemFileNumber] as? Int
+    }
+
     func syncKeyboardSnapshot() {
         let showsRecent = showRecentDictationsOnKeyboard && !coverHistoryText
-        let recent: [KeyboardBridge.RecentTake] = if showsRecent {
-            store.takes
-                .filter { $0.hasWords && $0.voiceLockSuppressed != true }
-                .suffix(6)
-                .reversed()
-                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
-        } else {
-            []
+        var recent: [KeyboardBridge.RecentTake] = []
+        if showsRecent {
+            for take in store.takes.reversed() where take.hasWords && take.voiceLockSuppressed != true {
+                recent.append(KeyboardBridge.RecentTake(id: take.id, text: take.text, recordedAt: take.recordedAt))
+                if recent.count == 6 { break }
+            }
         }
         let snippets = cachedSnippets.map {
             KeyboardBridge.Snippet(id: $0.id, trigger: $0.trigger, expansion: $0.expansion)
         }
-        KeyboardBridge.saveSnapshot(
-            KeyboardBridge.Snapshot(
-                recentTakes: recent,
-                snippets: snippets,
-                isModelReady: isModelOpen,
-                showsRecentTakes: showsRecent,
-                requiresHostDictation: voiceLockEnabled,
-                appearance: defaults.string(forKey: RambleAppearance.key)
-            ),
-            container: keyboardContainer
+        let snapshot = KeyboardBridge.Snapshot(
+            recentTakes: recent,
+            snippets: snippets,
+            isModelReady: isModelOpen,
+            showsRecentTakes: showsRecent,
+            requiresHostDictation: voiceLockEnabled,
+            appearance: defaults.string(forKey: RambleAppearance.key)
         )
+        if let has = keyboardHas, has.snapshot == snapshot, Self.fileNumber(has.file) == has.number { return }
+        // Writing tells nobody whether it worked. A write that did leaves a
+        // new file, with a new number; without one the next call writes again.
+        let file = KeyboardBridge.bridgeDirectory(container: keyboardContainer)?.appending(path: "snapshot.json")
+        let before = file.flatMap(Self.fileNumber)
+        KeyboardBridge.saveSnapshot(snapshot, container: keyboardContainer)
+        keyboardHas = nil
+        if let file, let number = Self.fileNumber(file), number != before { keyboardHas = (snapshot, file, number) }
     }
 
     // MARK: - Recording
