@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Βήμα %@ από %@ · %@";
 "Still transcribing" = "Η απομαγνητοφώνηση συνεχίζεται";
 "Stop" = "Διακοπή";
-"Stop playback" = "Διακοπή αναπαραγωγής";
 "Stop recording" = "Διακοπή εγγραφής";
 "Stop recording and quit?" = "Διακοπή εγγραφής και έξοδος;";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Σταμάτησε επειδή δεν ήταν πλέον δυνατή η αποθήκευση της εγγραφής. Ό,τι καταγράφηκε ως εκείνη τη στιγμή διατηρήθηκε.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Δεν ήταν δυνατή η αποθήκευση της φωνής σας σε αυτό το Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Το Voice Lock δεν είναι διαθέσιμο. Ελέγξτε το στις Ρυθμίσεις.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Το αρχείο του ιστορικού ήταν κατεστραμμένο. Το Ramble επανέφερε ό,τι μπορούσε. Οι υπαγορεύσεις χωρίς κείμενο μπορούν να αναγνωριστούν ξανά.";
+"Your year as a picture" = "Η χρονιά σας σε εικόνα";
+"Save picture" = "Αποθήκευση εικόνας";

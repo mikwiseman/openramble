@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Samm %@ / %@ · %@";
 "Still transcribing" = "Tekstistamine veel käib";
 "Stop" = "Lõpeta";
-"Stop playback" = "Lõpeta esitus";
 "Stop recording" = "Lõpeta salvestamine";
 "Stop recording and quit?" = "Kas lõpetada salvestamine ja sulgeda rakendus?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Peatus, sest salvestist ei saanud enam kirjutada. Kõik kuni selle hetkeni säilitati.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Teie häält ei õnnestunud sellesse Maci salvestada.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock pole saadaval. Kontrollige seda seadetes.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Ajaloo fail oli kahjustatud. Ramble taastas, mida sai. Tekstita dikteerimisi saab uuesti tuvastada.";
+"Your year as a picture" = "Aasta pildina";
+"Save picture" = "Salvesta pilt";

@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Korak %@ od %@ · %@";
 "Still transcribing" = "Transkripcija još traje";
 "Stop" = "Zaustavi";
-"Stop playback" = "Zaustavi reprodukciju";
 "Stop recording" = "Zaustavi snimanje";
 "Stop recording and quit?" = "Zaustaviti snimanje i zatvoriti aplikaciju?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Zaustavljeno jer se snimka više nije mogla zapisivati. Sve do tog trenutka je sačuvano.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Vaš glas nije moguće spremiti na ovaj Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nije dostupan. Provjerite ga u Postavkama.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka povijesti bila je oštećena. Ramble je vratio što je mogao. Diktati bez teksta mogu se ponovno prepoznati.";
+"Your year as a picture" = "Godina kao slika";
+"Save picture" = "Spremi sliku";

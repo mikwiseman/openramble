@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Krok %@ z %@ · %@";
 "Still transcribing" = "Stále sa prepisuje";
 "Stop" = "Zastaviť";
-"Stop playback" = "Zastaviť prehrávanie";
 "Stop recording" = "Zastaviť nahrávanie";
 "Stop recording and quit?" = "Zastaviť nahrávanie a ukončiť?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Zastavené, pretože nahrávku už nebolo možné zapisovať. Všetko do tej chvíle zostalo uložené.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Váš hlas sa na tomto Macu nepodarilo uložiť.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nie je dostupný. Skontrolujte ho v Nastaveniach.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Súbor histórie bol poškodený. Ramble obnovil, čo sa dalo. Diktáty bez textu možno rozpoznať znova.";
+"Your year as a picture" = "Rok ako obrázok";
+"Save picture" = "Uložiť obrázok";

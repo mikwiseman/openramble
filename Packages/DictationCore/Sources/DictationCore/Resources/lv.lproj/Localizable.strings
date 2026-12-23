@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Solis %@ no %@ · %@";
 "Still transcribing" = "Joprojām atšifrē";
 "Stop" = "Apturēt";
-"Stop playback" = "Apturēt atskaņošanu";
 "Stop recording" = "Apturēt ierakstu";
 "Stop recording and quit?" = "Vai apturēt ierakstu un iziet?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Apturēts, jo ierakstu vairs nevarēja rakstīt diskā. Viss līdz tam brīdim ir saglabāts.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Neizdevās saglabāt jūsu balsi šajā Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nav pieejams. Pārbaudiet to iestatījumos.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Vēstures fails bija bojāts. Ramble atguva, ko varēja. Diktātus bez teksta var atpazīt vēlreiz.";
+"Your year as a picture" = "Gads vienā attēlā";
+"Save picture" = "Saglabāt attēlu";

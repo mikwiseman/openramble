@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Étape %@ sur %@ · %@";
 "Still transcribing" = "Transcription toujours en cours";
 "Stop" = "Arrêter";
-"Stop playback" = "Arrêter la lecture";
 "Stop recording" = "Arrêter l’enregistrement";
 "Stop recording and quit?" = "Arrêter l’enregistrement et quitter ?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Arrêté, car l’enregistrement ne pouvait plus être écrit. Tout ce qui précède a été conservé.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Impossible d’enregistrer votre voix sur ce Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock n’est pas disponible. Vérifiez-le dans Réglages.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Le fichier de l’historique était endommagé. Ramble a récupéré ce qu’il a pu. Les dictées sans texte peuvent être reconnues à nouveau.";
+"Your year as a picture" = "Votre année en image";
+"Save picture" = "Enregistrer l’image";

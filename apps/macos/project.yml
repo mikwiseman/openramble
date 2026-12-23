@@ -79,6 +79,8 @@ targets:
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
       - path: ../../design/DayField.swift
+      - path: ../../design/LineView.swift
+      - path: ../../design/YearPicture.swift
       - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
@@ -281,6 +283,8 @@ targets:
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
       - path: ../../design/DayField.swift
+      - path: ../../design/LineView.swift
+      - path: ../../design/YearPicture.swift
       - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: OpenRamble

@@ -279,7 +279,6 @@
 "Step %@ of %@ · %@" = "Step %@ of %@ · %@";
 "Still transcribing" = "Still transcribing";
 "Stop" = "Stop";
-"Stop playback" = "Stop playback";
 "Stop recording" = "Stop recording";
 "Stop recording and quit?" = "Stop recording and quit?";
 "Stopped because the recording could no longer be written. Everything up to that moment was kept." = "Stopped because the recording could no longer be written. Everything up to that moment was kept.";
@@ -1096,3 +1095,5 @@
 "Your voice couldn't be saved on this Mac." = "Your voice couldn't be saved on this Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock is unavailable. Check Voice Lock in Settings.";
 "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again.";
+"Your year as a picture" = "Your year as a picture";
+"Save picture" = "Save picture";
