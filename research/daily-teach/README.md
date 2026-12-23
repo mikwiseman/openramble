@@ -155,6 +155,10 @@ set, with new people and new sentences. It decides the rule "cafe with Voice Loc
 wrong words of 100 than Voice 5.1, whatever comes out. 400 more clips, where another person speaks and the owner is silent, are counted and told beside it; they
 decide nothing.
 
+Read once, 05:53 of the same day, engine 583c83df: **+0.10** [-0.08, +0.30], 12.24 to 12.34 of 100 (22,778 words), so the rule is passed and the version is good
+enough with the lock on, too. English -0.02 [-0.18, +0.14], Russian alone +0.37 [-0.10, +0.90]. Strangers 18.9 to 10.9 words a minute, clips with a stranger's
+words 84 to 50 of 400. The price: 33 of the owner's 1,600 clips are left empty, with 5.1 it is 23. No runaway.
+
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.
 
