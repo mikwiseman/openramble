@@ -50,3 +50,6 @@
 "System" = "Sistema";
 "Light" = "Šviesi";
 "Dark" = "Tamsi";
+"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Ši kalbos modelio versija mokėsi iš jūsų diktavimų. Išjunkite ją, jei norite naudoti standartinį modelį.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Ji sukurta senesniam kalbos modeliui, todėl „Ramble“ naudoja standartinį.";
+"This version is damaged, so Ramble uses the standard one." = "Ši versija sugadinta, todėl „Ramble“ naudoja standartinį modelį.";

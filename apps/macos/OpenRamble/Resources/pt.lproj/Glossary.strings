@@ -50,3 +50,6 @@
 "System" = "Sistema";
 "Light" = "Claro";
 "Dark" = "Escuro";
+"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Esta versão do modelo de fala aprendeu com os seus próprios ditados. Desative-a para usar o modelo padrão.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Ela foi feita para um modelo de fala mais antigo, por isso o Ramble usa o padrão.";
+"This version is damaged, so Ramble uses the standard one." = "Esta versão está danificada, por isso o Ramble usa o modelo padrão.";

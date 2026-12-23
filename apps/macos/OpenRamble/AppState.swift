@@ -677,6 +677,17 @@ public final class AppState: ObservableObject {
     /// Whether this Mac can switch to a Hebrew keyboard: the thing that turns
     /// the Hebrew model on.
     @Published public private(set) var hasHebrewKeyboard = false
+    /// The version of the speech model that learned from this person's own
+    /// dictations, on the few Macs that have one. See `PersonalModel`.
+    @Published public private(set) var personalModel: PersonalModel = .none
+    /// Whether Ramble recognizes with that version. Off is the standard model.
+    @Published public var usesPersonalModel: Bool {
+        didSet {
+            guard oldValue != usesPersonalModel else { return }
+            defaults.set(usesPersonalModel, forKey: Keys.usesPersonalModel)
+            Task { await refreshModelState() }
+        }
+    }
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -1573,6 +1584,7 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
+        static let usesPersonalModel = "usesPersonalModel"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1686,6 +1698,10 @@ public final class AppState: ObservableObject {
     /// The engine refused Hebrew files that passed verification. Kept until
     /// the person repairs or removes them, as `engineLoadFailure` is.
     private var hebrewLoadFailure: String?
+    private var personalModelFolder: PersonalModelFolder?
+    /// The personal version the engine refused. A newer one lies in another
+    /// folder and is tried again.
+    private var refusedPersonalModel: URL?
     private let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
@@ -1984,6 +2000,8 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
+        usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
+            ?? SettingsDefaults.usesPersonalModel
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2133,6 +2151,7 @@ public final class AppState: ObservableObject {
             let store = ModelStore(manifest: manifest, layout: layout, downloader: modelDownloader)
             self.store = store
             primaryEngineDirectory = layout.engineDirectory
+            personalModelFolder = PersonalModelFolder(models: try paths.models(), standard: manifest)
             if let equivalentManifest = try ModelManifest.bundledEquivalentCurrent() {
                 let equivalentLayout = try ModelInstallLayout(manifest: equivalentManifest, root: try paths.models())
                 equivalentCurrentStore = ModelStore(
@@ -6467,6 +6486,7 @@ public final class AppState: ObservableObject {
     public func refreshModelState() async {
         guard let store else { return }
         await refreshHebrewModel()
+        await refreshPersonalModel()
         await refreshDiarizationModel()
         // While the installation is in progress, inspection of the disk would reset the state to "model not
         // installed”: there is no ready flag yet. Progress would disappear from the screen
@@ -6524,7 +6544,9 @@ public final class AppState: ObservableObject {
     /// `upgradeState` while the previous one still serves.
     private func applyLineup(current: ModelState, previous: ModelState) async -> ModelState {
         let lineup = ModelLineup(current: current, previous: previous)
-        let lineupFolder = lineup.recognizer == .previous ? previousEngineDirectory : currentEngineDirectory
+        let lineupFolder = lineup.recognizer == .previous
+            ? previousEngineDirectory
+            : personalEngineDirectory ?? currentEngineDirectory
         mainEngineDirectory = lineup.recognizer == .none ? nil : lineupFolder
         // Hebrew is an addition to a working model, never a replacement for a
         // missing one: without the main model the app is not set up at all.
@@ -6980,6 +7002,23 @@ public final class AppState: ObservableObject {
             isHebrewStoreBusy = false
             await refreshModelState()
         }
+    }
+
+    // MARK: - Personal model
+
+    /// Look for the version that learned from this person's dictations.
+    private func refreshPersonalModel() async {
+        guard let personalModelFolder else { return }
+        let found = await personalModelFolder.look()
+        personalModel = found.directory != nil && found.directory == refusedPersonalModel ? .damaged : found
+    }
+
+    /// The folder of the personal version while it stands in for the standard
+    /// model. It is a version of the model this app ships and never replaces a
+    /// missing or an older one.
+    private var personalEngineDirectory: URL? {
+        guard usesPersonalModel, currentEngineDirectory == primaryEngineDirectory else { return nil }
+        return personalModel.directory
     }
 
     // MARK: - Speaker Diarization & Local Voiceprints
@@ -7776,6 +7815,13 @@ public final class AppState: ObservableObject {
             if let reason = verifiedModelRejection(from: error) {
                 let detail =
                     L10n.tr("the files passed verification, but Core ML couldn't load the model: %@", String(describing: reason))
+                if let personal = personalModel.directory, activeModel?.current == personal {
+                    // The standard model takes the next take, and the row in
+                    // Settings says why.
+                    refusedPersonalModel = personal
+                    await refreshModelState()
+                    return .retryable(detail)
+                }
                 if let hebrewEngineDirectory, activeModel?.current == hebrewEngineDirectory {
                     // The addition failed, not the app: the Hebrew card says
                     // so, and the main model takes the next take.

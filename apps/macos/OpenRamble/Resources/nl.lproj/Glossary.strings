@@ -50,3 +50,6 @@
 "System" = "Systeem";
 "Light" = "Licht";
 "Dark" = "Donker";
+"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Deze versie van het spraakmodel heeft geleerd van je eigen dictaten. Schakel hem uit om het standaardmodel te gebruiken.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Hij is gemaakt voor een ouder spraakmodel, dus Ramble gebruikt het standaardmodel.";
+"This version is damaged, so Ramble uses the standard one." = "Deze versie is beschadigd, dus Ramble gebruikt het standaardmodel.";
