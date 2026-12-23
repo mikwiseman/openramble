@@ -1,19 +1,19 @@
 """Wrong words of 100 and words written while nobody dictates, from the reader's lines. python score.py DIR...
 Every DIR holds takes.json, long.jsonl and read.jsonl. Intervals: 95 %, speakers drawn again 4,000 times, pairs kept together."""
 import collections, json, re, sys, unicodedata, numpy as np
-PAD=2.0; EDGE=.25
+PAD=2.0; EDGE=.25; UNLIKE=[]
 def words(t):
     t=unicodedata.normalize('NFC',t.lower()).replace('ё','е'); t=re.sub(r"[’'`]",'',t); return re.sub(r'[^\w]+',' ',t).split()
 def align(r,h):
-    """(replaced, left out, added)"""
+    """replaced, left out, and which words of h were added"""
     d=np.zeros((len(r)+1,len(h)+1),int); d[:,0]=range(len(r)+1); d[0]=range(len(h)+1)
     for i,a in enumerate(r,1):
         for j,b in enumerate(h,1): d[i,j]=min(d[i-1,j-1]+(a!=b),d[i-1,j]+1,d[i,j-1]+1)
-    i,j=len(r),len(h); s=l=a=0
+    i,j=len(r),len(h); s=l=0; a=[]
     while i or j:
         if i and j and d[i,j]==d[i-1,j-1]+(r[i-1]!=h[j-1]): s+=r[i-1]!=h[j-1]; i-=1; j-=1
         elif i and d[i,j]==d[i-1,j]+1: l+=1; i-=1
-        else: a+=1; j-=1
+        else: j-=1; a.append(j)
     return s,l,a
 def load(dirs):
     takes={}; out={}; long={}
@@ -26,9 +26,11 @@ def load(dirs):
         i,kind,step,how,lock=k.split('|'); t=takes[i]
         if x.get('text') is None: src=f"{i}|{kind}|{step if step in('normal','quiet','loud') else 'none'}|b|{lock}" if step in('normal','quiet','loud') else f'{i}|none|none|a|{lock}'; y=out[src]
         else: y=x
-        r=words(t['text']); e=align(r,words(y['text'])); end=PAD+t['seconds']
-        s=sum(1 for w,a,b in y['words'] if words(w) and not(PAD-EDGE<=(a+b)/2000<=end+EDGE))
-        rows[k]=dict(id=i,who=t['who'],lang=t['lang'],kind=kind,step=step,how=how,lock=lock,n=len(r),err=sum(e),sub=e[0],left=e[1],add=e[2],silent=s,quiet_s=2*(PAD-EDGE),
+        r=words(t['text']); at=[(v,(a+b)/2000) for w,a,b in y['words'] for v in words(w)]; h=[v for v,_ in at]; UNLIKE.append(h!=words(y['text']))
+        u,l,a=align(r,h); e=(u,l,len(a)); end=PAD+t['seconds']
+        # An added word outside the sentence. By time alone would not do: the model puts the first and last words of a sentence a little outside it.
+        s=sum(1 for j in a if not(PAD-EDGE<=at[j][1]<=end+EDGE)); by_time=sum(1 for _,m in at if not(PAD-EDGE<=m<=end+EDGE))
+        rows[k]=dict(id=i,who=t['who'],lang=t['lang'],kind=kind,step=step,how=how,lock=lock,n=len(r),err=sum(e),sub=e[0],left=e[1],add=e[2],silent=s,by_time=by_time,quiet_s=2*(PAD-EDGE),
                      empty=not y['text'].strip(),room=t['room'],delay=t['delay_ms'],applied=x.get('applied'),same=x.get('same'),text=y['text'],ref=t['text'],echo_ms=x.get('echo_ms'))
     return takes,long,rows
 class Set:
@@ -54,7 +56,7 @@ def table(rows,step,kinds=('song','instrumental','talk'),lang=None,keep=lambda r
     s=Set(rows,cases); o=dict(step=step,kinds='+'.join(kinds),lang=lang or 'en+ru',takes=len(cases),words=int(s.total('aoff','n')[0]))
     for L in ('off','on'):
         for h in 'abdx':
-            p,P=s.rate(h+L); q,_=s.rate(h+L,'silent','quiet_s',60); o[h+L]=dict(wrong=round(p,2),ci=ci(P),silent_per_min=round(q,1),empty=int(s.total(h+L,'empty')[0]),
+            p,P=s.rate(h+L); q,_=s.rate(h+L,'silent','quiet_s',60); o[h+L]=dict(wrong=round(p,2),ci=ci(P),silent_per_min=round(q,1),outside_by_time=round(s.rate(h+L,'by_time','quiet_s',60)[0],1),empty=int(s.total(h+L,'empty')[0]),
                 sub=round(s.rate(h+L,'sub')[0],2),left=round(s.rate(h+L,'left')[0],2),add=round(s.rate(h+L,'add')[0],2))
         (a,A),(b,B)=s.rate('a'+L),s.rate('b'+L); o['extra_'+L]=f'{b-a:+.2f} ({ci(B-A)})'
         for h in 'dx':
@@ -68,7 +70,7 @@ def show(o):
         print(f"    extra {o['extra_'+L]} | app canceller removes {o['d_removes_'+L]} | long {o['x_removes_'+L]}")
 if __name__=='__main__':
     takes,long,rows=load(sys.argv[1:]); A=[]
-    print(len(takes),'takes',len(rows),'readings')
+    print(len(takes),'takes',len(rows),'readings; texts that differ from their words:',sum(UNLIKE))
     for step in ('normal','quiet','loud'):
         for kinds in (('song','instrumental','talk'),('song',),('instrumental',),('talk',)):
             for lang in ((None,'en','ru') if len(kinds)>1 else (None,)): o=table(rows,step,kinds,lang); show(o); A.append(o)

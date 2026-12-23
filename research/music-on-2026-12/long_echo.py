@@ -14,8 +14,18 @@ def _phat(mic,ref,ppms,lo=-320,hi=6400):
         g=np.fft.irfft(np.where((k>200)&(k<6000),c/(w+1e-3*w.mean()),0),L); s=np.abs(np.concatenate([g[lo:],g[:hi]])); i=int(s.argmax()); z=float(s[i]/s.std())
         if z>best[2]: best=(i+lo,p,z)
     return best
-def cancel(mic,ref,taps_ms=300,iters=4,ridge=1e-3,mono=False):
-    """mic (n,), ref (n,2) -> cleaned, report"""
+def suppressed(E,Yh,over,low=.05):
+    """Turns down what is left where it looks like the rest of the echo: how much is left of it in each frequency is read
+    from the quieter half of the moments, so that the voice does not count as echo."""
+    sm=lambda P:np.apply_along_axis(np.convolve,1,P,np.ones(3)/3,'same')
+    Pe=sm(np.abs(E)**2); Py=sm(np.abs(Yh)**2); tail=Py.copy()
+    for t in range(1,Py.shape[1]): tail[:,t]=np.maximum(Py[:,t],.75*tail[:,t-1])
+    a=np.empty(len(E))
+    for f in range(len(E)): k=tail[f]>.01*tail[f].max(); a[f]=np.percentile((Pe[f]/(tail[f]+1e-20))[k],25)
+    a=np.convolve(np.pad(a,4,'edge'),np.ones(9)/9,'valid'); g=np.sqrt(np.maximum(low**2,1-over*np.minimum(a,1)[:,None]*tail/(Pe+1e-20)))
+    return E*sm(g)
+def cancel(mic,ref,taps_ms=300,iters=4,ridge=1e-3,mono=False,over=0):
+    """mic (n,), ref (n,2) -> cleaned, report. With over > 0 what is left of the echo is turned down as well"""
     mic=np.asarray(mic,'float64'); ref=np.asarray(ref,'float64'); n=len(mic); m=ref.mean(1)
     rep=dict(applied=False)
     if np.sqrt((m**2).mean())<0.002: return mic,rep
@@ -42,9 +52,10 @@ def cancel(mic,ref,taps_ms=300,iters=4,ridge=1e-3,mono=False):
         P=np.abs(E)**2; P=(np.pad(P,((0,0),(1,1)),'edge')[:,:-2]+P+np.pad(P,((0,0),(1,1)),'edge')[:,2:])/3
         P=(np.pad(P,((1,1),(0,0)),'edge')[:-2]+P+np.pad(P,((1,1),(0,0)),'edge')[2:])/3
         w=1/(P+1e-3*np.mean(P,1,keepdims=True)+1e-14)
-        Aw=A*w[:,:,None]; R=np.einsum('fti,ftj->fij',A.conj(),Aw); r=np.einsum('fti,ft->fi',Aw.conj(),Y)
+        q=np.sqrt(w); Aq=A*q[:,:,None]; Ah=Aq.conj().transpose(0,2,1); R=Ah@Aq; r=(Ah@(Y*q)[:,:,None])[:,:,0]
         d=np.einsum('fii->f',R).real/R.shape[1]+1e-20; R[:,np.arange(R.shape[1]),np.arange(R.shape[1])]+=ridge*d[:,None]*prior
-        E=Y-np.einsum('fti,fi->ft',A,np.linalg.solve(R,r[:,:,None])[:,:,0])
+        E=Y-(A@np.linalg.solve(R,r[:,:,None]))[:,:,0]
+    if over: rest,E=E,suppressed(E,Y-E,over)
     _,out=istft(E,FS,'hann',N,N-H,boundary=True); out=out[:n]; rep['applied']=True
     q=lambda x:(x[:n//320*320].reshape(-1,320)**2).mean(1); b,a=q(mic),q(out)
     rep['quieter_share']=round(float((a<b/2).mean()),3)

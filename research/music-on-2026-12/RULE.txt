@@ -14,3 +14,12 @@ Added 2026-12-23 21:41 UTC, after two takes had been read to check the scripts, 
 6. The first loudspeaker is kind: what no filter can undo lies about 35 dB under its sound. A second one is unkind: its own sound chip turns three bands
    up and down by as much as 10 dB, it clips more, a person moves in front of it, and only about 11 dB can be undone. The truth lies between the two.
    The long canceller counts as promising only if it passes rule 3 with both.
+
+Added 2026-12-23 21:43 UTC, before any of them was read: real recordings (real.py), 60 devices drawn by chance. There is no written text of them.
+7. Counted: words written while only the loudspeaker speaks; and, while the person speaks too, how many words of the loudspeaker's own text land in the
+   words, and how many other words are left (they must not get fewer by more than 2 of 100). A canceller holds in the real world if it removes at least
+   half of the first and half of the second.
+
+Added 2026-12-23 22:20 UTC, after 21 of the 60 devices had been read (loudspeaker alone: 140 words a minute today, 135 and 138 after the two
+cancellers): the same drawing of devices goes on to 160, and one more treatment is read on them, the long canceller with what is left turned down
+(over=5, set on 12 other devices by loudness only). Same rule 7. The metric of silent words now counts added words only (score.py says why).
