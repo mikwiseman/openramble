@@ -584,6 +584,8 @@ test("a note over the Record button hides no row", { skip }, async () => {
   await page.keyboard.press("Delete");
   await page.waitForSelector(".record-note");
   await page.waitForTimeout(400);
+  // It comes up by four pixels, and a slow machine is not done with that yet.
+  await page.evaluate(() => Promise.all(document.querySelector(".record-note").getAnimations().map((one) => one.finished)));
   assert.equal(await page.getAttribute('.row[aria-selected="true"]', "data-id"), "old-298");
   assert.ok(Math.abs((await free()) - before) <= 2, `${await free()} and ${before}`);
 });
