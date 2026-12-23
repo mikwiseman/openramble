@@ -1,0 +1,66 @@
+name: Probe window (Linux)
+# Temporary, for the branch claude/everyday-window. Removed with its last commit.
+on:
+  push:
+    branches: [claude/everyday-window]
+    paths:
+      - probe/linux/**
+      - apps/desktop/src-tauri/src/**
+      - .github/workflows/probe-window-linux.yml
+permissions:
+  contents: read
+jobs:
+  pairs:
+    name: Pairs (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MODEL_URL: https://github.com/mikwiseman/openramble/releases/download/models-2e016d73/openramble-voice-v5-Q8_0.gguf
+      MODEL_SHA256: 2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libxdo-dev libxkbcommon-dev \
+            xvfb openbox xdotool wmctrl xclip xterm dbus pulseaudio pulseaudio-utils python3-gi gir1.2-gtk-3.0 python3-xlib ffmpeg
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          cache-on-failure: true
+      - name: The app of main
+        run: |
+          git checkout origin/main -- apps/desktop
+          cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
+          cp target/release/openramble-desktop before
+          git checkout HEAD -- apps/desktop; git status --short | head
+      - name: The app of this branch
+        run: |
+          find apps/desktop -name '*.rs' -exec touch {} +
+          cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
+          cp target/release/openramble-desktop after
+          cmp before after && echo "the same app twice"; true
+      - name: The speech model
+        run: |
+          mkdir -p models
+          curl -L --fail --silent --show-error --retry 3 -o model.gguf "$MODEL_URL"
+          echo "$MODEL_SHA256  model.gguf" | sha256sum -c -
+          python3 -c "
+          import json, os
+          m = json.load(open('apps/desktop/src-tauri/model-manifest.json')); print(json.dumps(m)[:1500])"
+          python3 -m pip install --quiet --break-system-packages numpy
+          python3 scripts/desktop-window/world.py "$PWD/world" model.gguf
+          find world -maxdepth 4 | head -30
+          ffmpeg -v error -i web/ramble/tests/inaugural.wav -t 4.2 short.wav
+      - name: Walk
+        run: |
+          mkdir -p look
+          for one in before after; do
+            WALK=$PWD/probe/linux/pairs.py ROUNDS=2 timeout 1200 bash probe/linux/env.sh "$PWD/$one" "$PWD/world/Models" "$PWD/short.wav" 2>&1 | tee "look/$one.txt" || true
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pairs-linux
+          path: look
