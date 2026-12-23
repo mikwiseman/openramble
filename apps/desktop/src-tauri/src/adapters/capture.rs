@@ -6,8 +6,9 @@
 //! a forgotten hotkey from eating a machine's memory, and they should not only
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
+use super::microphone::{self, Closed, Heard};
 use crate::on_disk::{Sink, TakeFiles};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::DeviceTrait;
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use ramble_core::segmenter::{peak_magnitude, SpeechSegmenter};
 use std::sync::{Arc, Mutex};
@@ -76,6 +77,13 @@ impl TakeBuffer {
 
     pub fn keep_on_disk(&mut self, sink: Sink) {
         self.on_disk = Some(sink);
+    }
+
+    /// Go on as `whole`, which begins with what was heard until now: a person
+    /// speaks while the microphone is still opening.
+    fn go_on_in(&mut self, mut whole: TakeBuffer) {
+        whole.push(&self.samples);
+        *self = whole;
     }
 
     pub fn push(&mut self, incoming: &[f32]) {
@@ -216,6 +224,16 @@ impl std::fmt::Display for CaptureError {
 
 impl std::error::Error for CaptureError {}
 
+impl From<Closed> for CaptureError {
+    fn from(closed: Closed) -> Self {
+        match closed {
+            Closed::NoDevice => Self::NoDevice,
+            Closed::Configuration(error) => Self::from_audio_error(error, Self::Configuration),
+            Closed::Start(error) => Self::from_audio_error(error, Self::Start),
+        }
+    }
+}
+
 /// A live microphone stream writing into a shared buffer.
 ///
 /// Dropping this stops the capture, which is what makes "the light goes out when
@@ -254,6 +272,30 @@ where
     )
 }
 
+/// The stream that puts what `heard` hears into `buffer`.
+fn stream(heard: &Heard, buffer: &Arc<Mutex<TakeBuffer>>) -> Result<cpal::Stream, cpal::Error> {
+    let device = &heard.device;
+    let config = microphone::stream_config(device, &heard.config);
+    match heard.config.sample_format() {
+        SampleFormat::F32 => input_stream::<f32>(device, config, buffer),
+        SampleFormat::F64 => input_stream::<f64>(device, config, buffer),
+        SampleFormat::I8 => input_stream::<i8>(device, config, buffer),
+        SampleFormat::I16 => input_stream::<i16>(device, config, buffer),
+        SampleFormat::I24 => input_stream::<I24>(device, config, buffer),
+        SampleFormat::I32 => input_stream::<i32>(device, config, buffer),
+        SampleFormat::I64 => input_stream::<i64>(device, config, buffer),
+        SampleFormat::U8 => input_stream::<u8>(device, config, buffer),
+        SampleFormat::U16 => input_stream::<u16>(device, config, buffer),
+        SampleFormat::U24 => input_stream::<U24>(device, config, buffer),
+        SampleFormat::U32 => input_stream::<u32>(device, config, buffer),
+        SampleFormat::U64 => input_stream::<u64>(device, config, buffer),
+        format => Err(cpal::Error::with_message(
+            cpal::ErrorKind::UnsupportedConfig,
+            format!("Unsupported microphone sample format: {format}."),
+        )),
+    }
+}
+
 impl Capture {
     /// Record for the lesson, which keeps no sound.
     pub fn start() -> Result<Self, CaptureError> {
@@ -284,36 +326,16 @@ impl Capture {
     where
         F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
-        let host = cpal::default_host();
-        let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
-        let config = device.default_input_config();
-        #[cfg(windows)]
-        let (device, config) = match config {
-            // WASAPI can reject the default-interface activation while the
-            // underlying endpoint is still available. Open that same device by ID.
-            Err(error) => {
-                let Some(endpoint) = device.id().ok().and_then(|id| host.device_by_id(&id)) else {
-                    return Err(CaptureError::from_audio_error(
-                        error,
-                        CaptureError::Configuration,
-                    ));
-                };
-                let config = endpoint.default_input_config();
-                (endpoint, config)
-            }
-            Ok(config) => (device, Ok(config)),
-        };
-        let config = config
-            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
-
-        let sample_rate = config.sample_rate();
-        let channels = config.channels();
-        let device_uid = device
-            .id()
-            .ok()
-            .map(|id| id.to_string())
-            .or_else(|| device.description().ok().map(|d| d.name().to_string()));
-        let mut take_buffer = match make_sink {
+        let open = microphone::open(|heard| {
+            let buffer = TakeBuffer::new(heard.config.sample_rate());
+            let buffer = Arc::new(Mutex::new(buffer));
+            Ok((stream(heard, &buffer)?, buffer))
+        })?;
+        let (heard, buffer) = (open.heard, open.with);
+        let sample_rate = heard.config.sample_rate();
+        let device_uid = heard.uid;
+        // Only now is it certain which microphone hears, and at what rate.
+        let mut whole = match make_sink {
             Some(factory) => TakeBuffer::with_segmenter(
                 sample_rate,
                 SpeechSegmenter::new(sample_rate),
@@ -322,42 +344,18 @@ impl Capture {
             None => TakeBuffer::new(sample_rate),
         };
         if let Some(files) = files {
-            take_buffer.keep_on_disk(files.open(sample_rate));
+            whole.keep_on_disk(files.open(sample_rate));
         }
-        let buffer = Arc::new(Mutex::new(take_buffer));
-
-        let format = config.sample_format();
-        let config = config.into();
-        let stream = match format {
-            SampleFormat::F32 => input_stream::<f32>(&device, config, &buffer),
-            SampleFormat::F64 => input_stream::<f64>(&device, config, &buffer),
-            SampleFormat::I8 => input_stream::<i8>(&device, config, &buffer),
-            SampleFormat::I16 => input_stream::<i16>(&device, config, &buffer),
-            SampleFormat::I24 => input_stream::<I24>(&device, config, &buffer),
-            SampleFormat::I32 => input_stream::<i32>(&device, config, &buffer),
-            SampleFormat::I64 => input_stream::<i64>(&device, config, &buffer),
-            SampleFormat::U8 => input_stream::<u8>(&device, config, &buffer),
-            SampleFormat::U16 => input_stream::<u16>(&device, config, &buffer),
-            SampleFormat::U24 => input_stream::<U24>(&device, config, &buffer),
-            SampleFormat::U32 => input_stream::<u32>(&device, config, &buffer),
-            SampleFormat::U64 => input_stream::<u64>(&device, config, &buffer),
-            _ => {
-                return Err(CaptureError::Configuration(format!(
-                    "Unsupported microphone sample format: {format}."
-                )));
-            }
-        }
-        .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
-
-        stream
-            .play()
-            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Start))?;
+        buffer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .go_on_in(whole);
 
         Ok(Capture {
-            _stream: stream,
+            _stream: open.stream,
             buffer,
             sample_rate,
-            channels,
+            channels: heard.config.channels(),
             device_uid,
         })
     }
@@ -445,6 +443,21 @@ mod tests {
         buffer.push(&[0.1; 3]);
         let written: Vec<f32> = disk.iter().flatten().collect();
         assert_eq!(written, samples);
+    }
+
+    /// The microphone hears before it is known where its sound goes. The disk
+    /// and the segments get those first samples too, before all others.
+    #[test]
+    fn what_is_said_while_the_microphone_opens_is_not_lost() {
+        let mut buffer = TakeBuffer::new(16_000);
+        buffer.push(&[0.1, 0.2]);
+        let (sink, disk) = std::sync::mpsc::channel();
+        let mut whole = TakeBuffer::new(16_000);
+        whole.keep_on_disk(sink);
+        buffer.go_on_in(whole);
+        buffer.push(&[0.3]);
+        assert_eq!(buffer.take().0, [0.1, 0.2, 0.3]);
+        assert_eq!(disk.iter().flatten().collect::<Vec<_>>(), [0.1, 0.2, 0.3]);
     }
 
     /// The forgotten-hotkey case. Without the ceiling this grows until the

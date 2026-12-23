@@ -56,10 +56,12 @@ pub fn place_of(command: &str) -> Place {
         | "take_block_fits"
         | "app_version"
         | "library_level"
+        | "meeting_level"
         | "cancel_install"
         | "open_new_versions"
         | "open_microphone_settings"
         | "open_meetings_folder"
+        | "set_appearance"
         // This one is `async` and hands its work on itself.
         | "make_recording_page" => Place::Window,
 
@@ -70,7 +72,10 @@ pub fn place_of(command: &str) -> Place {
 
         "start_meeting"
         | "stop_meeting"
+        | "pause_meeting"
+        | "resume_meeting"
         | "meeting_status"
+        | "set_microphone"
         | "set_voice_lock_enabled"
         | "reset_voice_lock"
         | "start_voice_lock_teaching"
@@ -83,9 +88,9 @@ pub fn place_of(command: &str) -> Place {
 
         "voice_of" => Place::Line(Line::Voices),
 
-        "microphone" | "microphone_name" | "voice_lock_status" | "platform_surface"
+        "microphone" | "microphones" | "microphone_name" | "voice_lock_status" | "platform_surface"
         | "retry_dictation" | "play_recording" | "play_dictation" | "pause_recording"
-        | "recording_loudness" | "delete_meeting" | "fix_word" | "save_picture" => Place::Own,
+        | "recording_loudness" | "delete_meeting" | "flag_meeting" | "fix_word" | "save_picture" => Place::Own,
 
         _ => Place::Line(Line::Files),
     }
@@ -244,6 +249,7 @@ mod tests {
             ("start_meeting", Line::Sound),
             ("stop_meeting", Line::Sound),
             ("meeting_status", Line::Sound),
+            ("set_microphone", Line::Sound),
             ("library_record", Line::Recorder),
             ("add_moment_flag", Line::Recorder),
             ("copy_history_text", Line::Words),

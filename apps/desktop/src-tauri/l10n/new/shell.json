@@ -1,0 +1,26 @@
+{
+  "tray.record": {
+    "en": "Record",
+    "note": "Tray menu: opens the window and starts a recording of the microphone. A verb, as short as on a button."
+  },
+  "tray.recordBoth": {
+    "en": "Record with this computer’s sound",
+    "note": "Tray menu, under Record: records the microphone and what the speakers play, such as the other side of a call."
+  },
+  "tray.stopRecording": {
+    "en": "Stop recording",
+    "note": "Tray menu, in place of tray.recordBoth while that recording runs."
+  },
+  "tray.microphone": {
+    "en": "Microphone",
+    "note": "Tray menu: opens the list of microphones. Also fits as the name of the setting in the window."
+  },
+  "tray.systemDefault": {
+    "en": "System default",
+    "note": "The first row in the list of microphones: whichever one the operating system uses."
+  },
+  "tray.onlyMyVoice": {
+    "en": "Only my voice",
+    "note": "Tray menu, with a tick while it is on: write only what the person's own voice says and leave out everyone else."
+  }
+}

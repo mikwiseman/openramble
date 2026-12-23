@@ -1,6 +1,7 @@
 //! Dual-track live audio capture for desktop meetings (microphone + system audio).
 //!
-//! - **Microphone (`channel: "microphone"`, L channel)**: default input via `cpal`.
+//! - **Microphone (`channel: "microphone"`, L channel)**: the chosen one, or the
+//!   system's own, via `cpal`.
 //! - **System audio (`channel: "system"`, R channel)**:
 //!   - **Windows**: WASAPI loopback via `cpal 0.18` (`default_output_device()` ->
 //!     `default_output_config()` -> `build_input_stream`, which transparently sets
@@ -15,16 +16,17 @@
 
 use super::aligner::{ChannelClock, DualChannelAligner, StreamResampler, DEFAULT_JITTER_FRAMES};
 use super::format::{
-    MeetingChannel, MeetingEndReason, MeetingGap, MeetingGapReason, SystemAudioSummary,
-    MEETING_SAMPLE_RATE,
+    MeetingChannel, MeetingEndReason, MeetingGap, MeetingGapReason, MeetingInterval,
+    SystemAudioSummary, MEETING_SAMPLE_RATE,
 };
 use super::writer::{MeetingWriter, WriterError};
+use crate::adapters::microphone::{self, Closed};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -78,6 +80,16 @@ impl MeetingCaptureError {
     }
 }
 
+impl From<Closed> for MeetingCaptureError {
+    fn from(closed: Closed) -> Self {
+        match closed {
+            Closed::NoDevice => Self::NoMicrophone,
+            Closed::Configuration(error) => Self::from_cpal(error, Self::AudioConfig),
+            Closed::Start(error) => Self::from_cpal(error, Self::AudioStart),
+        }
+    }
+}
+
 /// Summary produced when live dual-track capture stops cleanly.
 #[derive(Debug, Clone)]
 pub struct CaptureSummary {
@@ -87,6 +99,9 @@ pub struct CaptureSummary {
     pub microphone_ever_delivered_audio: bool,
     pub system_audio: SystemAudioSummary,
     pub gaps: Vec<MeetingGap>,
+    /// In seconds since it began, earlier pauses counted, as the Mac writes
+    /// them. The sound knows nothing of them.
+    pub pauses: Vec<MeetingInterval>,
     pub end_reason: MeetingEndReason,
 }
 
@@ -101,9 +116,190 @@ enum PipelineMessage {
         channel: MeetingChannel,
         reason: MeetingGapReason,
     },
+    /// Both sources are closed. Write what waits for the other side, and answer
+    /// how long the recording is: there it goes on.
+    Pause {
+        settled: mpsc::Sender<usize>,
+    },
     Stop {
         requested_reason: MeetingEndReason,
     },
+}
+
+/// The time of a recording. It has none between a pause and the first sound
+/// after it, so the sound after a pause stands right behind the sound before it,
+/// and on both sides at once: there is one clock for the two.
+struct Clock {
+    /// What was recorded before the sources were opened this time.
+    before: Duration,
+    /// When the first sound since then came, from whichever side.
+    since: OnceLock<Instant>,
+}
+
+impl Clock {
+    fn after(frames: usize) -> Arc<Self> {
+        let nanoseconds = frames as u64 * 1_000_000_000 / u64::from(MEETING_SAMPLE_RATE);
+        Arc::new(Clock {
+            before: Duration::from_nanos(nanoseconds),
+            since: OnceLock::new(),
+        })
+    }
+
+    /// Run from `at` on, if no sound has come before.
+    fn run_from(&self, at: Instant) {
+        let _ = self.since.set(at);
+    }
+
+    fn at(&self, moment: Instant) -> Duration {
+        let since = self.since.get();
+        self.before + since.map_or(Duration::ZERO, |since| moment.duration_since(*since))
+    }
+
+    fn now(&self) -> Duration {
+        self.at(Instant::now())
+    }
+}
+
+/// Where one source puts what it hears, from its own thread.
+#[derive(Clone)]
+struct Timeline {
+    clock: Arc<Clock>,
+    tx: mpsc::Sender<PipelineMessage>,
+    door: Arc<Mutex<Door>>,
+}
+
+enum Door {
+    /// Nobody knows yet whether this microphone is the one: what it has heard,
+    /// and when.
+    Waiting(Vec<(Instant, Vec<f32>)>),
+    Open,
+    /// One that hangs can still say a word after it was closed, and that must
+    /// not land in what is recorded then.
+    Closed,
+}
+
+impl Timeline {
+    fn new(clock: Arc<Clock>, tx: mpsc::Sender<PipelineMessage>) -> Self {
+        let door = Arc::new(Mutex::new(Door::Open));
+        Timeline { clock, tx, door }
+    }
+
+    /// The same for another source.
+    fn behind(&self, door: Door) -> Self {
+        Timeline {
+            door: Arc::new(Mutex::new(door)),
+            ..self.clone()
+        }
+    }
+
+    fn hear(&self, channel: MeetingChannel, samples_16k: Vec<f32>) {
+        let at = Instant::now();
+        match &mut *self.door() {
+            _ if samples_16k.is_empty() => {}
+            Door::Waiting(heard) => heard.push((at, samples_16k)),
+            Door::Open => self.send(channel, at, samples_16k),
+            Door::Closed => {}
+        }
+    }
+
+    fn lose(&self, channel: MeetingChannel, reason: MeetingGapReason) {
+        if !matches!(*self.door(), Door::Closed) {
+            let _ = self
+                .tx
+                .send(PipelineMessage::ChannelDown { channel, reason });
+        }
+    }
+
+    /// This one is heard, with what it said while it waited.
+    fn open(&self, channel: MeetingChannel) {
+        let mut door = self.door();
+        if let Door::Waiting(heard) = std::mem::replace(&mut *door, Door::Open) {
+            for (at, samples_16k) in heard {
+                self.send(channel, at, samples_16k);
+            }
+        }
+    }
+
+    fn close(&self) {
+        *self.door() = Door::Closed;
+    }
+
+    fn send(&self, channel: MeetingChannel, at: Instant, samples_16k: Vec<f32>) {
+        self.clock.run_from(at);
+        let _ = self.tx.send(PipelineMessage::Block {
+            channel,
+            elapsed: self.clock.at(at),
+            samples_16k,
+        });
+    }
+
+    fn door(&self) -> MutexGuard<'_, Door> {
+        self.door.lock().unwrap_or_else(|p| p.into_inner())
+    }
+}
+
+/// How loud each side is now, written by the pipeline and read without waiting.
+struct Levels {
+    began: Instant,
+    /// The level as the bits of a float, and above it when it was measured, in
+    /// milliseconds.
+    sides: [AtomicU64; 2],
+}
+
+impl Levels {
+    /// A side that says nothing for so long is silent: Windows sends no sound at
+    /// all while the computer plays none.
+    const FRESH_MS: u64 = 300;
+
+    fn new() -> Self {
+        Levels {
+            began: Instant::now(),
+            sides: Default::default(),
+        }
+    }
+
+    fn time(&self) -> u64 {
+        self.began.elapsed().as_millis() as u64
+    }
+
+    fn note(&self, channel: MeetingChannel, level: f32, at_ms: u64) {
+        let both = at_ms << 32 | u64::from(level.to_bits());
+        self.sides[channel.channel_index()].store(both, Ordering::Relaxed);
+    }
+
+    /// The louder of the two sides.
+    fn louder(&self, now_ms: u64) -> f32 {
+        let level = |side: &AtomicU64| {
+            let both = side.load(Ordering::Relaxed);
+            let is_fresh = now_ms.saturating_sub(both >> 32) < Self::FRESH_MS;
+            if is_fresh {
+                f32::from_bits(both as u32)
+            } else {
+                0.0
+            }
+        };
+        self.sides.iter().map(level).fold(0.0, f32::max)
+    }
+}
+
+/// The last twelfth of a second of one side, and how loud it is: from 0 at
+/// -50 dBFS, a quiet room, to 1 at -15, as the take block draws a voice.
+#[derive(Default)]
+struct Meter(VecDeque<f32>);
+
+impl Meter {
+    const WINDOW: usize = MEETING_SAMPLE_RATE as usize / 12;
+
+    fn hear(&mut self, samples: &[f32]) -> f32 {
+        self.0
+            .extend(&samples[samples.len().saturating_sub(Self::WINDOW)..]);
+        let too_many = self.0.len().saturating_sub(Self::WINDOW);
+        self.0.drain(..too_many);
+        let power = self.0.iter().map(|sample| sample * sample).sum::<f32>();
+        let power = power / self.0.len().max(1) as f32;
+        let decibels = 10.0 * power.max(f32::MIN_POSITIVE).log10();
+        ((decibels + 50.0) / 35.0).clamp(0.0, 1.0)
+    }
 }
 
 /// Live system-audio capture handle (either in-process `cpal` or a PipeWire /
@@ -113,7 +309,7 @@ enum SystemCaptureHandle {
     #[cfg(target_os = "linux")]
     Subprocess {
         stop: Arc<std::sync::atomic::AtomicBool>,
-        child: Arc<std::sync::Mutex<Option<std::process::Child>>>,
+        child: Arc<Mutex<Option<std::process::Child>>>,
         reader: Option<JoinHandle<()>>,
     },
 }
@@ -143,15 +339,95 @@ impl SystemCaptureHandle {
     }
 }
 
+/// The microphone and the sound of the computer, while they are open.
+struct Sources {
+    microphone: cpal::Stream,
+    microphone_name: Option<String>,
+    system: Option<SystemCaptureHandle>,
+    /// How the sound of the computer comes here.
+    transport: Option<String>,
+    timelines: [Timeline; 2],
+}
+
+impl Sources {
+    fn open(timeline: &Timeline, capture_system: bool) -> Result<Self, MeetingCaptureError> {
+        // The microphone first: without it there is no recording. A chosen one
+        // that was given up says nothing in it, also if it opens later.
+        let tried = Arc::new(Mutex::new(Some(Vec::<Timeline>::new())));
+        let (all, whole) = (Arc::clone(&tried), timeline.clone());
+        let microphone = microphone::open(move |heard| {
+            let timeline = whole.behind(Door::Waiting(Vec::new()));
+            match &mut *all.lock().unwrap_or_else(|p| p.into_inner()) {
+                Some(all) => all.push(timeline.clone()),
+                None => timeline.close(),
+            }
+            let stream = build_cpal_input_stream(
+                &heard.device,
+                heard.config,
+                MeetingChannel::Microphone,
+                &timeline,
+            )?;
+            Ok((stream, timeline))
+        });
+        if let Ok(microphone) = &microphone {
+            microphone.with.open(MeetingChannel::Microphone);
+        }
+        let tried = tried.lock().unwrap_or_else(|p| p.into_inner()).take();
+        for given_up in tried.iter().flatten() {
+            let is_heard =
+                |it: &microphone::Open<Timeline>| Arc::ptr_eq(&it.with.door, &given_up.door);
+            if !microphone.as_ref().is_ok_and(is_heard) {
+                given_up.close();
+            }
+        }
+        let microphone = microphone?;
+
+        // System audio best-effort: its failure NEVER blocks the microphone.
+        let of_system = timeline.behind(Door::Open);
+        let system = capture_system
+            .then(|| open_system_audio(&microphone::system(), &of_system))
+            .and_then(|opened| {
+                let failed = |reason: &String| {
+                    eprintln!("Meeting system audio unavailable (recording mic only): {reason}");
+                    of_system.lose(MeetingChannel::System, MeetingGapReason::SystemAudioStalled);
+                };
+                opened.inspect_err(failed).ok()
+            });
+        let (system, transport) = system.unzip();
+        timeline.clock.run_from(Instant::now());
+        Ok(Sources {
+            microphone: microphone.stream,
+            microphone_name: microphone.heard.name,
+            system,
+            transport,
+            timelines: [microphone.with, of_system],
+        })
+    }
+
+    /// Nothing is heard after this, and the light of the microphone goes out.
+    fn close(self) {
+        if let Some(system) = self.system {
+            system.stop();
+        }
+        drop(self.microphone);
+        self.timelines.iter().for_each(Timeline::close);
+    }
+}
+
 /// An active dual-track meeting recording writing incrementally to `.incomplete/<id>/`.
 pub struct LiveMeetingCapture {
-    _mic_stream: cpal::Stream,
-    system_handle: Option<SystemCaptureHandle>,
-    tx: mpsc::Sender<PipelineMessage>,
+    /// Nothing while it is paused: the microphone is closed then, not only not
+    /// listened to.
+    sources: Option<Sources>,
+    capture_system: bool,
+    timeline: Timeline,
     worker: Option<JoinHandle<CaptureSummary>>,
     frames_written: Arc<AtomicUsize>,
-    system_audio_active: bool,
-    started_instant: Instant,
+    levels: Arc<Levels>,
+    began: Instant,
+    /// When the pause that is now began, and those before it.
+    paused_at: Option<Duration>,
+    pauses: Vec<MeetingInterval>,
 }
 
 impl LiveMeetingCapture {
@@ -160,50 +436,33 @@ impl LiveMeetingCapture {
         let mut writer = MeetingWriter::new(directory);
         writer.open().map_err(MeetingCaptureError::Writer)?;
 
-        let host = cpal::default_host();
-        let (mic_device, mic_config) = open_default_microphone(&host)?;
-        let mic_device_name = mic_device.description().ok().map(|d| d.name().to_string());
-
-        let anchor = Instant::now();
         let (tx, rx) = mpsc::channel::<PipelineMessage>();
-        let frames_written = Arc::new(AtomicUsize::new(0));
+        let timeline = Timeline::new(Clock::after(0), tx);
+        let sources = Sources::open(&timeline, capture_system)?;
+        Self::write(writer, timeline, rx, capture_system, Some(sources))
+    }
 
-        // Open microphone stream first — mandatory for a meeting recording.
-        let mic_stream = build_cpal_input_stream(
-            &mic_device,
-            mic_config,
-            MeetingChannel::Microphone,
-            anchor,
-            tx.clone(),
-        )
-        .map_err(|e| MeetingCaptureError::from_cpal(e, MeetingCaptureError::AudioConfig))?;
-
-        // Open system audio best-effort — failure NEVER blocks microphone capture.
-        let (mut system_handle, output_transport, system_started) = if capture_system {
-            match open_system_audio(&host, anchor, tx.clone()) {
-                Ok((handle, transport)) => (Some(handle), Some(transport), true),
-                Err(reason) => {
-                    eprintln!("Meeting system audio unavailable (recording mic only): {reason}");
-                    let _ = tx.send(PipelineMessage::ChannelDown {
-                        channel: MeetingChannel::System,
-                        reason: MeetingGapReason::SystemAudioStalled,
-                    });
-                    (None, None, false)
-                }
-            }
-        } else {
-            (None, None, false)
-        };
-
+    /// Write what comes along `timeline`, from `sources`.
+    fn write(
+        writer: MeetingWriter,
+        timeline: Timeline,
+        rx: mpsc::Receiver<PipelineMessage>,
+        capture_system: bool,
+        sources: Option<Sources>,
+    ) -> Result<Self, MeetingCaptureError> {
         let mut active_channels = BTreeSet::new();
         active_channels.insert(MeetingChannel::Microphone);
         if capture_system {
             active_channels.insert(MeetingChannel::System);
         }
 
-        let frames_counter = Arc::clone(&frames_written);
-        let mic_name_for_worker = mic_device_name.clone();
-        let worker = match thread::Builder::new()
+        let frames_written = Arc::new(AtomicUsize::new(0));
+        let levels = Arc::new(Levels::new());
+        let (frames_counter, levels_for_worker) =
+            (Arc::clone(&frames_written), Arc::clone(&levels));
+        let microphone_name = sources.as_ref().and_then(|it| it.microphone_name.clone());
+        let transport = sources.as_ref().and_then(|it| it.transport.clone());
+        let worker = thread::Builder::new()
             .name("openramble-meeting-pipeline".into())
             .spawn(move || {
                 run_pipeline_worker(
@@ -211,84 +470,132 @@ impl LiveMeetingCapture {
                     rx,
                     active_channels,
                     frames_counter,
-                    mic_name_for_worker,
+                    &levels_for_worker,
+                    microphone_name,
                     capture_system,
-                    output_transport,
+                    transport,
                 )
-            }) {
+            });
+        let worker = match worker {
             Ok(worker) => worker,
             Err(err) => {
-                if let Some(handle) = system_handle.take() {
-                    handle.stop();
+                if let Some(sources) = sources {
+                    sources.close();
                 }
                 return Err(MeetingCaptureError::AudioStart(err.to_string()));
             }
         };
 
-        if let Err(err) = mic_stream.play() {
-            if let Some(handle) = system_handle.take() {
-                handle.stop();
-            }
-            let _ = tx.send(PipelineMessage::Stop {
-                requested_reason: MeetingEndReason::WriteFailed,
-            });
-            let _ = worker.join();
-            return Err(MeetingCaptureError::from_cpal(
-                err,
-                MeetingCaptureError::AudioStart,
-            ));
-        }
-
         Ok(Self {
-            _mic_stream: mic_stream,
-            system_handle,
-            tx,
+            sources,
+            capture_system,
+            timeline,
             worker: Some(worker),
             frames_written,
-            system_audio_active: system_started,
-            started_instant: anchor,
+            levels,
+            began: Instant::now(),
+            paused_at: None,
+            pauses: Vec::new(),
         })
     }
 
+    /// Close both sources until `resume`. What was heard before is on the disk
+    /// when this returns.
+    pub fn pause(&mut self) {
+        let Some(sources) = self.sources.take() else {
+            return;
+        };
+        sources.close();
+        self.settle();
+        self.paused_at = Some(self.began.elapsed());
+    }
+
+    /// Open both sources again, with the microphone that is to be heard now.
+    /// When that fails the recording stays paused.
+    pub fn resume(&mut self) -> Result<(), MeetingCaptureError> {
+        if self.sources.is_none() {
+            let sources = Sources::open(&self.timeline, self.capture_system)?;
+            self.sources = Some(sources);
+            self.end_pause();
+        }
+        Ok(())
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.sources.is_none()
+    }
+
+    /// Everything heard so far is written, and the clock stands where it ends.
+    fn settle(&mut self) {
+        let (settled, frames) = mpsc::channel();
+        let _ = self.timeline.tx.send(PipelineMessage::Pause { settled });
+        let frames = frames
+            .recv()
+            .unwrap_or_else(|_| self.frames_written.load(Ordering::Relaxed));
+        self.timeline.clock = Clock::after(frames);
+    }
+
+    fn end_pause(&mut self) {
+        if let Some(start) = self.paused_at.take() {
+            self.pauses.push(MeetingInterval {
+                start: start.as_secs_f64(),
+                end: self.began.elapsed().as_secs_f64(),
+            });
+        }
+    }
+
+    /// How long the recording is, without its pauses.
     pub fn elapsed_seconds(&self) -> f64 {
-        let by_frames =
-            self.frames_written.load(Ordering::Relaxed) as f64 / f64::from(MEETING_SAMPLE_RATE);
-        by_frames.max(self.started_instant.elapsed().as_secs_f64())
+        let by_frames = frames_to_secs(self.frames_written.load(Ordering::Relaxed));
+        by_frames.max(self.timeline.clock.now().as_secs_f64())
     }
 
     pub fn system_audio_active(&self) -> bool {
-        self.system_audio_active
+        let sources = self.sources.as_ref();
+        sources.is_some_and(|sources| sources.system.is_some())
+    }
+
+    /// How loud it is now, from 0 to 1: the louder of the two sides.
+    pub fn level(&self) -> f32 {
+        if self.is_paused() {
+            return 0.0;
+        }
+        self.levels.louder(self.levels.time())
     }
 
     /// Stop both sources, flush alignment jitter window, seal WAV + peaks, and return summary.
     pub fn stop(mut self, reason: MeetingEndReason) -> CaptureSummary {
-        // Stop system audio first and microphone stream next so no new callbacks arrive.
-        if let Some(handle) = self.system_handle.take() {
-            handle.stop();
+        // The sources first, so that no new sound arrives.
+        if let Some(sources) = self.sources.take() {
+            sources.close();
         }
-        drop(self._mic_stream);
+        self.end_pause();
 
-        let _ = self.tx.send(PipelineMessage::Stop {
+        let _ = self.timeline.tx.send(PipelineMessage::Stop {
             requested_reason: reason,
         });
         if let Some(worker) = self.worker.take() {
             if let Ok(summary) = worker.join() {
-                return summary;
+                return CaptureSummary {
+                    pauses: self.pauses,
+                    ..summary
+                };
             }
         }
+        let frame_count = self.frames_written.load(Ordering::Relaxed);
         CaptureSummary {
-            frame_count: self.frames_written.load(Ordering::Relaxed),
-            duration: self.frames_written.load(Ordering::Relaxed) as f64
-                / f64::from(MEETING_SAMPLE_RATE),
+            frame_count,
+            duration: frames_to_secs(frame_count),
             microphone_device_name: None,
             microphone_ever_delivered_audio: false,
             system_audio: SystemAudioSummary {
-                was_requested: self.system_audio_active,
+                was_requested: self.capture_system,
                 ever_delivered_buffers: false,
                 ever_delivered_audio: false,
                 output_transport: None,
             },
             gaps: Vec::new(),
+            pauses: self.pauses,
             end_reason: MeetingEndReason::WriteFailed,
         }
     }
@@ -296,11 +603,13 @@ impl LiveMeetingCapture {
 
 /// Single serial pipeline worker: aligns incoming microphone & system blocks onto
 /// one monotonic 16 kHz stereo timeline and flushes them directly to disk.
+#[allow(clippy::too_many_arguments)]
 fn run_pipeline_worker(
     mut writer: MeetingWriter,
     rx: mpsc::Receiver<PipelineMessage>,
     active_channels: BTreeSet<MeetingChannel>,
     frames_written: Arc<AtomicUsize>,
+    levels: &Levels,
     microphone_device_name: Option<String>,
     system_requested: bool,
     output_transport: Option<String>,
@@ -310,6 +619,7 @@ fn run_pipeline_worker(
     clocks.insert(MeetingChannel::Microphone, ChannelClock::new(0));
     clocks.insert(MeetingChannel::System, ChannelClock::new(0));
 
+    let mut meters = [Meter::default(), Meter::default()];
     let mut mic_ever_audio = false;
     let mut sys_ever_buffers = false;
     let mut sys_ever_audio = false;
@@ -328,6 +638,8 @@ fn run_pipeline_worker(
                 if write_failed || samples_16k.is_empty() {
                     continue;
                 }
+                let level = meters[channel.channel_index()].hear(&samples_16k);
+                levels.note(channel, level, levels.time());
                 let peak = samples_16k.iter().fold(0.0_f32, |acc, &s| acc.max(s.abs()));
                 match channel {
                     MeetingChannel::Microphone => {
@@ -380,6 +692,21 @@ fn run_pipeline_worker(
                     .entry(channel)
                     .or_insert_with(|| (writer.frame_count(), reason));
             }
+            PipelineMessage::Pause { settled } => {
+                // The side that was heard less far gets silence up to the end
+                // of the other, so that both go on at the same place.
+                if let Some(emission) = aligner.flush().filter(|_| !write_failed) {
+                    write_failed = writer
+                        .append(&emission.microphone, &emission.system)
+                        .is_err();
+                    frames_written.store(writer.frame_count(), Ordering::Relaxed);
+                }
+                let end = aligner.emitted_frames();
+                for clock in clocks.values_mut() {
+                    clock.reset(end);
+                }
+                let _ = settled.send(end);
+            }
             PipelineMessage::Stop {
                 requested_reason: reason,
             } => {
@@ -431,6 +758,7 @@ fn run_pipeline_worker(
             output_transport,
         },
         gaps,
+        pauses: Vec::new(),
         end_reason,
     }
 }
@@ -439,56 +767,29 @@ fn frames_to_secs(frames: usize) -> f64 {
     frames as f64 / f64::from(MEETING_SAMPLE_RATE)
 }
 
-fn open_default_microphone(
-    host: &cpal::Host,
-) -> Result<(cpal::Device, cpal::SupportedStreamConfig), MeetingCaptureError> {
-    let device = host
-        .default_input_device()
-        .ok_or(MeetingCaptureError::NoMicrophone)?;
-    let config = device.default_input_config();
-    #[cfg(windows)]
-    let (device, config) = match config {
-        Err(error) => {
-            let Some(endpoint) = device.id().ok().and_then(|id| host.device_by_id(&id)) else {
-                return Err(MeetingCaptureError::from_cpal(
-                    error,
-                    MeetingCaptureError::AudioConfig,
-                ));
-            };
-            let config = endpoint.default_input_config();
-            (endpoint, config)
-        }
-        Ok(config) => (device, Ok(config)),
-    };
-    let config =
-        config.map_err(|e| MeetingCaptureError::from_cpal(e, MeetingCaptureError::AudioConfig))?;
-    Ok((device, config))
-}
-
 /// Build a `cpal` input stream (works for both microphones and Windows WASAPI
 /// loopback render endpoints) that converts any sample format to mono 16 kHz.
 fn build_cpal_input_stream(
     device: &cpal::Device,
     supported: cpal::SupportedStreamConfig,
     channel: MeetingChannel,
-    anchor: Instant,
-    tx: mpsc::Sender<PipelineMessage>,
+    timeline: &Timeline,
 ) -> Result<cpal::Stream, cpal::Error> {
     let format = supported.sample_format();
-    let config: cpal::StreamConfig = supported.into();
+    let config = microphone::stream_config(device, &supported);
     match format {
-        SampleFormat::F32 => build_typed_input_stream::<f32>(device, config, channel, anchor, tx),
-        SampleFormat::F64 => build_typed_input_stream::<f64>(device, config, channel, anchor, tx),
-        SampleFormat::I8 => build_typed_input_stream::<i8>(device, config, channel, anchor, tx),
-        SampleFormat::I16 => build_typed_input_stream::<i16>(device, config, channel, anchor, tx),
-        SampleFormat::I24 => build_typed_input_stream::<I24>(device, config, channel, anchor, tx),
-        SampleFormat::I32 => build_typed_input_stream::<i32>(device, config, channel, anchor, tx),
-        SampleFormat::I64 => build_typed_input_stream::<i64>(device, config, channel, anchor, tx),
-        SampleFormat::U8 => build_typed_input_stream::<u8>(device, config, channel, anchor, tx),
-        SampleFormat::U16 => build_typed_input_stream::<u16>(device, config, channel, anchor, tx),
-        SampleFormat::U24 => build_typed_input_stream::<U24>(device, config, channel, anchor, tx),
-        SampleFormat::U32 => build_typed_input_stream::<u32>(device, config, channel, anchor, tx),
-        SampleFormat::U64 => build_typed_input_stream::<u64>(device, config, channel, anchor, tx),
+        SampleFormat::F32 => build_typed_input_stream::<f32>(device, config, channel, timeline),
+        SampleFormat::F64 => build_typed_input_stream::<f64>(device, config, channel, timeline),
+        SampleFormat::I8 => build_typed_input_stream::<i8>(device, config, channel, timeline),
+        SampleFormat::I16 => build_typed_input_stream::<i16>(device, config, channel, timeline),
+        SampleFormat::I24 => build_typed_input_stream::<I24>(device, config, channel, timeline),
+        SampleFormat::I32 => build_typed_input_stream::<i32>(device, config, channel, timeline),
+        SampleFormat::I64 => build_typed_input_stream::<i64>(device, config, channel, timeline),
+        SampleFormat::U8 => build_typed_input_stream::<u8>(device, config, channel, timeline),
+        SampleFormat::U16 => build_typed_input_stream::<u16>(device, config, channel, timeline),
+        SampleFormat::U24 => build_typed_input_stream::<U24>(device, config, channel, timeline),
+        SampleFormat::U32 => build_typed_input_stream::<u32>(device, config, channel, timeline),
+        SampleFormat::U64 => build_typed_input_stream::<u64>(device, config, channel, timeline),
         other => Err(cpal::Error::with_message(
             cpal::ErrorKind::UnsupportedConfig,
             format!("unsupported sample format: {other}"),
@@ -500,15 +801,14 @@ fn build_typed_input_stream<T: SizedSample>(
     device: &cpal::Device,
     config: cpal::StreamConfig,
     channel: MeetingChannel,
-    anchor: Instant,
-    tx: mpsc::Sender<PipelineMessage>,
+    timeline: &Timeline,
 ) -> Result<cpal::Stream, cpal::Error>
 where
     f32: FromSample<T>,
 {
     let channels = config.channels;
     let mut resampler = StreamResampler::to_engine_rate(config.sample_rate);
-    let err_tx = tx.clone();
+    let (timeline, for_errors) = (timeline.clone(), timeline.clone());
 
     device.build_input_stream(
         config,
@@ -516,14 +816,7 @@ where
             let mono = ramble_audio::prepare::to_mono_with(data, channels, |sample| {
                 cpal::Sample::to_sample(*sample)
             });
-            let samples_16k = resampler.process(&mono);
-            if !samples_16k.is_empty() {
-                let _ = tx.send(PipelineMessage::Block {
-                    channel,
-                    elapsed: anchor.elapsed(),
-                    samples_16k,
-                });
-            }
+            timeline.hear(channel, resampler.process(&mono));
         },
         move |error| {
             eprintln!("meeting {channel:?} stream error: {error}");
@@ -539,7 +832,7 @@ where
                     }
                 }
             };
-            let _ = err_tx.send(PipelineMessage::ChannelDown { channel, reason });
+            for_errors.lose(channel, reason);
         },
         None,
     )
@@ -549,8 +842,7 @@ where
 #[cfg(windows)]
 fn open_system_audio(
     host: &cpal::Host,
-    anchor: Instant,
-    tx: mpsc::Sender<PipelineMessage>,
+    timeline: &Timeline,
 ) -> Result<(SystemCaptureHandle, String), String> {
     let device = host
         .default_output_device()
@@ -578,7 +870,7 @@ fn open_system_audio(
 
     // In cpal 0.18, calling `build_input_stream` on an eRender output device
     // transparently sets `AUDCLNT_STREAMFLAGS_LOOPBACK`.
-    let stream = build_cpal_input_stream(&device, config, MeetingChannel::System, anchor, tx)
+    let stream = build_cpal_input_stream(&device, config, MeetingChannel::System, timeline)
         .map_err(|e| format!("WASAPI loopback stream failed: {e}"))?;
     stream
         .play()
@@ -602,8 +894,7 @@ const PAREC_ARGS: [&str; 6] = [
 #[cfg(target_os = "linux")]
 fn open_system_audio(
     host: &cpal::Host,
-    anchor: Instant,
-    tx: mpsc::Sender<PipelineMessage>,
+    timeline: &Timeline,
 ) -> Result<(SystemCaptureHandle, String), String> {
     // 1. Prefer an exposed `.monitor` input device via cpal when available.
     if let Ok(devices) = host.input_devices() {
@@ -615,13 +906,9 @@ fn open_system_audio(
                 .unwrap_or_default();
             if is_linux_monitor_device_name(&name) {
                 if let Ok(config) = device.default_input_config() {
-                    if let Ok(stream) = build_cpal_input_stream(
-                        &device,
-                        config,
-                        MeetingChannel::System,
-                        anchor,
-                        tx.clone(),
-                    ) {
+                    if let Ok(stream) =
+                        build_cpal_input_stream(&device, config, MeetingChannel::System, timeline)
+                    {
                         if stream.play().is_ok() {
                             return Ok((
                                 SystemCaptureHandle::Cpal(stream),
@@ -646,14 +933,13 @@ fn open_system_audio(
             "--properties={stream.capture.sink=true}",
             "-",
         ],
-        anchor,
-        tx.clone(),
+        timeline,
     ) {
         return Ok((handle, "pipewire-monitor".to_string()));
     }
 
     // 3. Fallback to PulseAudio / pipewire-pulse `parec` on `@DEFAULT_MONITOR@`.
-    if let Ok(handle) = spawn_linux_pcm_monitor("parec", &PAREC_ARGS, anchor, tx) {
+    if let Ok(handle) = spawn_linux_pcm_monitor("parec", &PAREC_ARGS, timeline) {
         return Ok((handle, "pulseaudio-monitor".to_string()));
     }
 
@@ -663,8 +949,7 @@ fn open_system_audio(
 #[cfg(not(any(windows, target_os = "linux")))]
 fn open_system_audio(
     host: &cpal::Host,
-    anchor: Instant,
-    tx: mpsc::Sender<PipelineMessage>,
+    timeline: &Timeline,
 ) -> Result<(SystemCaptureHandle, String), String> {
     // On macOS, desktop Tauri is mainly a dev/test host (macOS ships the native
     // Swift app with Core Audio process taps). Use a loopback virtual device if
@@ -678,13 +963,9 @@ fn open_system_audio(
                 .unwrap_or_default();
             if is_linux_monitor_device_name(&name) {
                 if let Ok(config) = device.default_input_config() {
-                    if let Ok(stream) = build_cpal_input_stream(
-                        &device,
-                        config,
-                        MeetingChannel::System,
-                        anchor,
-                        tx.clone(),
-                    ) {
+                    if let Ok(stream) =
+                        build_cpal_input_stream(&device, config, MeetingChannel::System, timeline)
+                    {
                         if stream.play().is_ok() {
                             return Ok((
                                 SystemCaptureHandle::Cpal(stream),
@@ -723,8 +1004,7 @@ pub fn decode_s16le_pcm(bytes: &[u8]) -> Vec<f32> {
 fn spawn_linux_pcm_monitor(
     program: &str,
     args: &[&str],
-    anchor: Instant,
-    tx: mpsc::Sender<PipelineMessage>,
+    timeline: &Timeline,
 ) -> Result<SystemCaptureHandle, String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
@@ -749,7 +1029,8 @@ fn spawn_linux_pcm_monitor(
         .ok_or_else(|| format!("{program} produced no stdout pipe"))?;
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let stop_reader = Arc::clone(&stop);
-    let child_arc = Arc::new(std::sync::Mutex::new(Some(child)));
+    let timeline = timeline.clone();
+    let child_arc = Arc::new(Mutex::new(Some(child)));
 
     let reader = thread::Builder::new()
         .name(format!("openramble-{program}-monitor"))
@@ -761,10 +1042,8 @@ fn spawn_linux_pcm_monitor(
                 match stdout.read(&mut buf) {
                     Ok(0) => {
                         if !stop_reader.load(Ordering::Relaxed) {
-                            let _ = tx.send(PipelineMessage::ChannelDown {
-                                channel: MeetingChannel::System,
-                                reason: MeetingGapReason::SystemAudioStalled,
-                            });
+                            let reason = MeetingGapReason::SystemAudioStalled;
+                            timeline.lose(MeetingChannel::System, reason);
                         }
                         break;
                     }
@@ -777,21 +1056,12 @@ fn spawn_linux_pcm_monitor(
                         if bytes.len() % 2 == 1 {
                             carry = bytes.pop();
                         }
-                        let samples_16k = decode_s16le_pcm(&bytes);
-                        if !samples_16k.is_empty() {
-                            let _ = tx.send(PipelineMessage::Block {
-                                channel: MeetingChannel::System,
-                                elapsed: anchor.elapsed(),
-                                samples_16k,
-                            });
-                        }
+                        timeline.hear(MeetingChannel::System, decode_s16le_pcm(&bytes));
                     }
                     Err(_) => {
                         if !stop_reader.load(Ordering::Relaxed) {
-                            let _ = tx.send(PipelineMessage::ChannelDown {
-                                channel: MeetingChannel::System,
-                                reason: MeetingGapReason::SystemAudioStalled,
-                            });
+                            let reason = MeetingGapReason::SystemAudioStalled;
+                            timeline.lose(MeetingChannel::System, reason);
                         }
                         break;
                     }
@@ -871,6 +1141,7 @@ mod tests {
                     rx,
                     active,
                     counter,
+                    &Levels::new(),
                     Some("Test Mic".into()),
                     true,
                     Some("wasapi-loopback".into()),
@@ -911,5 +1182,122 @@ mod tests {
         assert_eq!(mic.len(), 16_000);
         assert!(sys.iter().all(|&s| s == 0.0));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn send(capture: &LiveMeetingCapture, channel: MeetingChannel, tenth: u64, loud: f32) {
+        // Sound comes by the clock of the capture, a tenth of a second at a time.
+        let elapsed = capture.timeline.clock.before + Duration::from_millis(tenth * 100);
+        let block = PipelineMessage::Block {
+            channel,
+            elapsed,
+            samples_16k: vec![loud; 1_600],
+        };
+        capture.timeline.tx.send(block).unwrap();
+    }
+
+    /// A pause leaves neither sound nor time on either side, and the sides are
+    /// together again after it although one of them was heard less far before.
+    #[test]
+    fn a_pause_is_not_in_the_recording_and_both_sides_go_on_together() {
+        let dir =
+            std::env::temp_dir().join(format!("openramble-meeting-pause-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut writer = MeetingWriter::new(&dir);
+        writer.open().unwrap();
+        let (tx, rx) = mpsc::channel();
+        let timeline = Timeline::new(Clock::after(0), tx);
+        // Without its sources, which are closed in a pause anyway.
+        let mut capture = LiveMeetingCapture::write(writer, timeline, rx, true, None).unwrap();
+        let (you, them) = (MeetingChannel::Microphone, MeetingChannel::System);
+
+        for tenth in 0..10 {
+            send(&capture, you, tenth, 0.25);
+            if tenth < 8 {
+                send(&capture, them, tenth, 0.5);
+            }
+        }
+        for pause in 0..2 {
+            capture.settle();
+            capture.paused_at = Some(Duration::from_secs(1 + pause));
+            std::thread::sleep(Duration::from_millis(60));
+            assert_eq!(capture.elapsed_seconds(), 1.0 + pause as f64);
+            assert_eq!(capture.level(), 0.0);
+            capture.end_pause();
+            for tenth in 0..10 {
+                send(&capture, them, tenth, 0.0625);
+                send(&capture, you, tenth, 0.125);
+            }
+        }
+
+        let summary = capture.stop(MeetingEndReason::StoppedByUser);
+        assert_eq!(summary.frame_count, 48_000);
+        assert_eq!(summary.end_reason, MeetingEndReason::StoppedByUser);
+        let began: Vec<f64> = summary.pauses.iter().map(|pause| pause.start).collect();
+        assert_eq!(began, [1.0, 2.0]);
+        let (mic, sys, _) = read_stereo_wav(&dir.join("audio.wav")).unwrap();
+        let is = |sound: &[f32], loud: f32| sound.iter().all(|it| (it - loud).abs() < 0.001);
+        assert!(is(&mic[..16_000], 0.25) && is(&mic[16_000..], 0.125));
+        assert!(is(&sys[..12_800], 0.5) && is(&sys[12_800..16_000], 0.0));
+        assert!(is(&sys[16_000..], 0.0625));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_clock_stands_until_the_first_sound_and_goes_on_where_it_was() {
+        let clock = Clock::after(24_000);
+        let start = Instant::now();
+        assert_eq!(clock.now(), Duration::from_millis(1_500));
+        clock.run_from(start);
+        clock.run_from(start + Duration::from_secs(9));
+        let later = clock.at(start + Duration::from_millis(250));
+        assert_eq!(later, Duration::from_millis(1_750));
+    }
+
+    /// Until it is known which microphone is heard, each keeps what it hears to
+    /// itself, and one that was given up is never in the recording.
+    #[test]
+    fn only_the_microphone_that_is_heard_is_in_the_recording() {
+        let you = MeetingChannel::Microphone;
+        let (tx, rx) = mpsc::channel();
+        let whole = Timeline::new(Clock::after(0), tx);
+        let [given_up, heard] = [0, 1].map(|_| whole.behind(Door::Waiting(Vec::new())));
+        given_up.hear(you, vec![0.5; 160]);
+        heard.hear(you, vec![0.25; 160]);
+        assert!(rx.try_recv().is_err());
+        given_up.close();
+        heard.open(you);
+        given_up.hear(you, vec![0.5; 160]);
+        given_up.lose(you, MeetingGapReason::MicrophoneUnavailable);
+        heard.hear(you, vec![0.125; 160]);
+
+        let came: Vec<_> = rx.try_iter().collect();
+        let first = |message: &PipelineMessage| match message {
+            PipelineMessage::Block {
+                elapsed,
+                samples_16k,
+                ..
+            } => (samples_16k[0], *elapsed),
+            _ => panic!("nothing was lost"),
+        };
+        assert_eq!(came.len(), 2);
+        assert_eq!(first(&came[0]), (0.25, Duration::ZERO));
+        assert_eq!(first(&came[1]).0, 0.125);
+    }
+
+    #[test]
+    fn the_level_is_that_of_the_louder_side_and_ends_with_its_sound() {
+        let levels = Levels::new();
+        assert_eq!(levels.louder(0), 0.0);
+        levels.note(MeetingChannel::Microphone, 0.25, 1_000);
+        levels.note(MeetingChannel::System, 0.75, 900);
+        assert_eq!(levels.louder(1_100), 0.75);
+        assert_eq!(levels.louder(1_250), 0.25, "the computer plays nothing now");
+        assert_eq!(levels.louder(2_000), 0.0);
+
+        let mut meter = Meter::default();
+        assert_eq!(meter.hear(&[0.0; 160]), 0.0);
+        assert_eq!(meter.hear(&vec![0.5; 16_000]), 1.0);
+        let quiet = meter.hear(&vec![0.01; 16_000]);
+        assert!((quiet - 10.0 / 35.0).abs() < 0.001, "-40 dBFS, {quiet}");
     }
 }

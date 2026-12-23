@@ -23,10 +23,12 @@ use super::format::{
     MeetingTranscriptionState, SystemAudioSummary, MEETING_SAMPLE_RATE,
 };
 use super::writer::{MeetingWriter, AUDIO_FILE_NAME, PEAKS_FILE_NAME};
+use ramble_history::kept;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 pub const INCOMPLETE_DIR_NAME: &str = ".incomplete";
@@ -62,11 +64,18 @@ pub fn recordings_root_from(override_root: Option<String>, support_root: &Path) 
 #[derive(Debug, Clone)]
 pub struct MeetingStore {
     root: PathBuf,
+    /// Held while the facts of a published recording are read, changed and
+    /// written. Its words are written down in the background, and the person can
+    /// give it a name in the middle of that.
+    changing: Arc<Mutex<()>>,
 }
 
 impl MeetingStore {
     pub fn new(root: PathBuf) -> Self {
-        Self { root }
+        Self {
+            root,
+            changing: Arc::default(),
+        }
     }
 
     pub fn root(&self) -> &Path {
@@ -168,6 +177,22 @@ impl MeetingStore {
         atomic_write(&dir.join(METADATA_FILE_NAME), &bytes)
     }
 
+    /// Change something in `meta.json` of a published recording and leave the
+    /// rest as it is. `false` when there is none, or no more.
+    pub fn change_metadata(
+        &self,
+        id: &str,
+        change: impl FnOnce(&mut MeetingRecordingMetadata),
+    ) -> io::Result<bool> {
+        let _one_at_a_time = self.changing.lock().unwrap_or_else(|p| p.into_inner());
+        let Some(mut metadata) = self.metadata(id) else {
+            return Ok(false);
+        };
+        change(&mut metadata);
+        self.write_metadata(&metadata, false)?;
+        Ok(true)
+    }
+
     /// Write `transcript.json` atomically into either `.incomplete/<id>/` or `<id>/`.
     pub fn write_transcript(
         &self,
@@ -215,7 +240,9 @@ impl MeetingStore {
         );
     }
 
-    /// Delete a published recording directory by UUID.
+    /// Delete a published recording directory by UUID. The file that lists it
+    /// goes last: one whose sound cannot be removed keeps its row, and the person
+    /// can try again.
     pub fn delete(&self, id: &str) -> io::Result<()> {
         if !is_valid_uuid(id) {
             return Err(io::Error::new(
@@ -223,8 +250,12 @@ impl MeetingStore {
                 "invalid recording id",
             ));
         }
+        let _one_at_a_time = self.changing.lock().unwrap_or_else(|p| p.into_inner());
         let dir = self.directory(id);
         if dir.exists() {
+            for name in [AUDIO_FILE_NAME, PEAKS_FILE_NAME, TRANSCRIPT_FILE_NAME] {
+                kept::remove(&dir.join(name))?;
+            }
             fs::remove_dir_all(dir)?;
         }
         Ok(())
@@ -402,7 +433,18 @@ mod tests {
         let ids: Vec<String> = store.list().into_iter().map(|m| m.id).collect();
         assert_eq!(ids, vec![newer_id, older_id]);
 
+        // One whose sound cannot be removed is still in the list. A folder with
+        // something in it stands for a file that another app holds.
+        let sound = store.directory(&ids[0]).join(AUDIO_FILE_NAME);
+        fs::create_dir_all(sound.join("held")).unwrap();
+        assert!(store.delete(&ids[0]).is_err());
+        assert_eq!(store.list().len(), 2);
+        fs::remove_dir_all(&sound).unwrap();
+
         store.delete(&ids[0]).unwrap();
+        assert_eq!(store.list().len(), 1);
+        let is_there = store.change_metadata(&ids[0], |meta| meta.title = Some("Late".into()));
+        assert!(!is_there.unwrap(), "a name does not bring it back");
         assert_eq!(store.list().len(), 1);
         let _ = fs::remove_dir_all(&dir);
     }

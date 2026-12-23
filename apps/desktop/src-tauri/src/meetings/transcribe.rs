@@ -149,10 +149,7 @@ where
     store
         .write_transcript(id, &transcript, false)
         .map_err(|e| e.to_string())?;
-    if let Some(mut meta) = store.metadata(id) {
-        meta.transcription_state = state;
-        let _ = store.write_metadata(&meta, false);
-    }
+    let _ = store.change_metadata(id, |meta| meta.transcription_state = state);
     if state == MeetingTranscriptionState::Complete {
         store.mark_completed(id);
     }

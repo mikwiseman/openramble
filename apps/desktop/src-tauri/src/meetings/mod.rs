@@ -24,6 +24,7 @@ use format::{
     is_valid_uuid, new_uuid_v4, MeetingEndReason, MeetingGap, MeetingRecordingMetadata,
     MeetingTranscriptionState, MeetingUtterance, SystemAudioSummary,
 };
+use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Seen};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -75,6 +76,8 @@ pub struct MeetingTranscriptView {
     pub system_audio: SystemAudioSummary,
     pub gaps: Vec<MeetingGap>,
     pub utterances: Vec<MeetingUtterance>,
+    /// The moments that were marked while it ran, in milliseconds of its sound.
+    pub flags: Vec<MomentFlag>,
 }
 
 /// Called whenever the words of a recording are there, or could not be had.
@@ -155,15 +158,15 @@ impl MeetingService {
     }
 
     pub fn status(&self) -> MeetingStatus {
-        let transcribing_count = self
-            .transcribing
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .len();
-        let active = self.active.lock().unwrap_or_else(|p| p.into_inner());
+        let transcribing_count = self.transcribing_count();
+        let active = self.active();
         if let Some(session) = active.as_ref() {
             MeetingStatus {
-                state: "recording",
+                state: if session.capture.is_paused() {
+                    "paused"
+                } else {
+                    "recording"
+                },
                 active_id: Some(session.id.clone()),
                 elapsed_seconds: session.capture.elapsed_seconds(),
                 system_audio_active: session.capture.system_audio_active(),
@@ -190,7 +193,7 @@ impl MeetingService {
 
     /// Start a new dual-track meeting recording in `.incomplete/<UUID>/`.
     pub fn start(&self, capture_system: bool) -> Result<MeetingStatus, String> {
-        let mut active = self.active.lock().unwrap_or_else(|p| p.into_inner());
+        let mut active = self.active();
         if active.is_some() {
             return Err("A meeting recording is already running.".into());
         }
@@ -224,12 +227,7 @@ impl MeetingService {
             capture,
         });
         self.is_recording.store(true, Ordering::SeqCst);
-
-        let transcribing_count = self
-            .transcribing
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .len();
+        let transcribing_count = self.transcribing_count();
 
         Ok(MeetingStatus {
             state: "recording",
@@ -240,6 +238,51 @@ impl MeetingService {
         })
     }
 
+    /// Close the microphone and the sound of the computer until `resume`. The
+    /// recording is still the one that runs.
+    pub fn pause(&self) -> MeetingStatus {
+        if let Some(session) = self.active().as_mut() {
+            session.capture.pause();
+        }
+        self.status()
+    }
+
+    /// Go on with it. One whose microphone does not open stays paused.
+    pub fn resume(&self) -> Result<MeetingStatus, String> {
+        if let Some(session) = self.active().as_mut() {
+            session.capture.resume().map_err(capture_error_message)?;
+        }
+        Ok(self.status())
+    }
+
+    /// Mark this moment of the recording that runs, and answer where it is in
+    /// its sound, in milliseconds.
+    pub fn flag(&self) -> Result<u64, String> {
+        let active = self.active();
+        let session = active
+            .as_ref()
+            .ok_or_else(|| "No meeting recording is currently running.".to_string())?;
+        let offset_ms = (session.capture.elapsed_seconds() * 1000.0) as u64;
+        self.dictation
+            .roadmap()
+            .flag_recording(&session.id, offset_ms)
+            .map_err(|e| e.to_string())?;
+        Ok(offset_ms)
+    }
+
+    /// How loud the recording that runs is now, from 0 to 1. Asked for every
+    /// picture that is drawn, so it never waits: nothing is heard while a
+    /// microphone opens.
+    pub fn level(&self) -> f32 {
+        let active = self.active.try_lock();
+        let session = active.as_ref().ok().and_then(|active| active.as_ref());
+        session.map_or(0.0, |session| session.capture.level())
+    }
+
+    fn active(&self) -> MutexGuard<'_, Option<ActiveSession>> {
+        self.active.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
     /// Stop the active meeting recording, publish it atomically, and write its
     /// words down in the background (calling `changed` when done).
     pub fn stop(
@@ -247,13 +290,13 @@ impl MeetingService {
         reason: MeetingEndReason,
         changed: Changed,
     ) -> Result<MeetingRow, String> {
-        let session = {
-            let mut active = self.active.lock().unwrap_or_else(|p| p.into_inner());
-            self.is_recording.store(false, Ordering::SeqCst);
-            active.take()
-        };
-        let session =
-            session.ok_or_else(|| "No meeting recording is currently running.".to_string())?;
+        // Held until it is published: the name that is typed for it while the
+        // button is pressed finds it, as the one that runs or in the list.
+        let mut active = self.active();
+        self.is_recording.store(false, Ordering::SeqCst);
+        let session = active
+            .take()
+            .ok_or_else(|| "No meeting recording is currently running.".to_string())?;
 
         let summary = session.capture.stop(reason);
         let mut metadata = session.metadata;
@@ -262,6 +305,7 @@ impl MeetingService {
         metadata.microphone_ever_delivered_audio = Some(summary.microphone_ever_delivered_audio);
         metadata.system_audio = summary.system_audio;
         metadata.gaps = summary.gaps;
+        metadata.pauses = summary.pauses;
         metadata.end_reason = Some(summary.end_reason);
 
         let will_transcribe = summary.frame_count > 0 && self.dictation.model_is_ready();
@@ -277,6 +321,7 @@ impl MeetingService {
             .write_metadata(&metadata, true)
             .map_err(|e| e.to_string())?;
         self.store.publish(&session.id).map_err(|e| e.to_string())?;
+        drop(active);
 
         if will_transcribe {
             self.transcribe(vec![session.id], changed);
@@ -292,6 +337,7 @@ impl MeetingService {
         for id in self.being_transcribed().iter() {
             self.note_state(id, MeetingTranscriptionState::Live);
         }
+        crate::said::end_before_leaving(&self.dictation, self);
         // Last: it waits for a microphone that is being opened.
         let _ = self.stop(MeetingEndReason::ApplicationQuit, Box::new(|| {}));
     }
@@ -362,12 +408,18 @@ impl MeetingService {
         self.transcribing.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// How many the person waits for.
+    fn transcribing_count(&self) -> usize {
+        let just_deleted = self.dictation.roadmap().just_deleted().all();
+        let transcribing = self.being_transcribed();
+        transcribing.difference(&just_deleted).count()
+    }
+
     /// Writes where the words of a recording stand. One that was deleted stays so.
     fn note_state(&self, id: &str, state: MeetingTranscriptionState) {
-        if let Some(mut meta) = self.store.metadata(id) {
-            meta.transcription_state = state;
-            let _ = self.store.write_metadata(&meta, false);
-        }
+        let _ = self
+            .store
+            .change_metadata(id, |meta| meta.transcription_state = state);
     }
 
     /// What the person sees of it: written now, or as the disk has it.
@@ -381,11 +433,43 @@ impl MeetingService {
 
     /// List every published recording, newest first.
     pub fn list(&self) -> Vec<MeetingRow> {
+        let just_deleted = self.dictation.roadmap().just_deleted().all();
         self.store
             .list()
             .into_iter()
+            .filter(|meta| !just_deleted.contains(&meta.id))
             .map(|meta| self.row_from_metadata(meta))
             .collect()
+    }
+
+    /// Whether the person has this recording: published, and not deleted a
+    /// moment ago.
+    pub fn is_here(&self, id: &str) -> bool {
+        self.store.is_published(id) && !self.dictation.roadmap().just_deleted().has(id)
+    }
+
+    /// Give a recording a name, also the one that runs. Nothing takes it away.
+    pub fn rename(&self, id: &str, title: Option<String>) -> Result<(), String> {
+        let title = title
+            .map(|title| title.trim().to_string())
+            .filter(|title| !title.is_empty());
+        // Held to the end, for the reason `stop` holds it.
+        let mut active = self.active();
+        if let Some(session) = active.as_mut().filter(|session| session.id == id) {
+            session.metadata.title = title;
+            return self
+                .store
+                .write_metadata(&session.metadata, true)
+                .map_err(|e| e.to_string());
+        }
+        let is_renamed = self.is_here(id)
+            && self
+                .store
+                .change_metadata(id, |meta| meta.title = title)
+                .map_err(|e| e.to_string())?;
+        is_renamed
+            .then_some(())
+            .ok_or_else(|| "Recording not found.".to_string())
     }
 
     /// Read one recording's full metadata and chronological utterances.
@@ -396,6 +480,7 @@ impl MeetingService {
         let meta = self
             .store
             .metadata(id)
+            .filter(|_| self.is_here(id))
             .ok_or_else(|| "Recording not found.".to_string())?;
         let transcript = self.store.transcript(id).unwrap_or_default();
         Ok(MeetingTranscriptView {
@@ -409,12 +494,13 @@ impl MeetingService {
             system_audio: meta.system_audio,
             gaps: meta.gaps,
             utterances: transcript.utterances,
+            flags: self.dictation.roadmap().get_moment_flags(id),
         })
     }
 
     /// The sound of a recording, to be played.
     pub fn sound_file(&self, id: &str) -> Result<PathBuf, String> {
-        is_valid_uuid(id)
+        self.is_here(id)
             .then(|| self.store.audio_path(id))
             .flatten()
             .ok_or_else(|| "Recording not found.".to_string())
@@ -423,7 +509,8 @@ impl MeetingService {
     /// How loud a recording is along its length, in as many slices as the
     /// field has reeds. Empty when there is nothing to draw.
     pub fn loudness(&self, id: &str) -> Vec<u32> {
-        let peaks = is_valid_uuid(id)
+        let peaks = self
+            .is_here(id)
             .then(|| self.store.peaks_path(id))
             .flatten()
             .and_then(|path| std::fs::read(path).ok())
@@ -446,6 +533,7 @@ impl MeetingService {
         let meta = self
             .store
             .metadata(id)
+            .filter(|_| self.is_here(id))
             .ok_or_else(|| "Recording not found.".to_string())?;
         let transcript = self.store.transcript(id).unwrap_or_default();
         let peaks = self
@@ -477,6 +565,10 @@ impl MeetingService {
     pub fn delete(&self, id: &str) -> Result<(), String> {
         self.store.delete(id).map_err(|e| e.to_string())?;
         self.glances().remove(id);
+        // It is gone whatever happens to its flags, which nobody can see now.
+        if let Err(error) = self.dictation.roadmap().forget_flags(id) {
+            eprintln!("The flags of a deleted recording stay on the disk: {error}");
+        }
         Ok(())
     }
 
@@ -735,6 +827,90 @@ mod tests {
 
         service.delete(&id).unwrap();
         assert!(service.list().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A published recording of half a second, as `stop` leaves it.
+    fn published(service: &MeetingService) -> String {
+        let id = new_uuid_v4();
+        let meta = MeetingRecordingMetadata::new(
+            id.clone(),
+            system_time_from_unix_secs(1_756_900_000),
+            SystemAudioSummary::default(),
+        );
+        service.store().write_metadata(&meta, false).unwrap();
+        let mut writer = MeetingWriter::new(&service.store().directory(&id));
+        writer.open().unwrap();
+        writer
+            .append(&vec![0.25; 8_000], &vec![0.0; 8_000])
+            .unwrap();
+        writer.finish().unwrap();
+        id
+    }
+
+    /// Its words are written down in the background, and what that notes about
+    /// it does not take away a name that was given meanwhile, or the other way.
+    #[test]
+    fn a_name_and_the_state_of_its_words_leave_each_other_alone() {
+        let (dir, service) = test_service("rename");
+        let id = published(&service);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                for _ in 0..20 {
+                    service.note_state(&id, MeetingTranscriptionState::Failed);
+                    service.note_state(&id, MeetingTranscriptionState::Complete);
+                }
+            });
+            for number in 0..20 {
+                service
+                    .rename(&id, Some(format!(" Call {number} ")))
+                    .unwrap();
+            }
+        });
+        let row = service.list().remove(0);
+        assert_eq!(row.title.as_deref(), Some("Call 19"));
+        assert_eq!(row.transcription_state, MeetingTranscriptionState::Complete);
+
+        service.rename(&id, Some("  ".into())).unwrap();
+        assert_eq!(service.get_transcript(&id).unwrap().title, None);
+        assert!(service.rename(&new_uuid_v4(), None).is_err());
+        assert!(service.rename("../etc", Some("x".into())).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_recording_shows_its_flags_and_is_nowhere_once_it_is_deleted() {
+        let (dir, service) = test_service("flags");
+        let id = published(&service);
+        assert!(service.flag().is_err(), "nothing runs");
+        assert_eq!(service.level(), 0.0);
+        assert_eq!(service.pause().state, "idle");
+        assert_eq!(service.resume().unwrap().state, "idle");
+        let roadmap = service.dictation.roadmap();
+        for offset_ms in [400, 100] {
+            roadmap.flag_recording(&id, offset_ms).unwrap();
+        }
+        let view = service.get_transcript(&id).unwrap();
+        let moments: Vec<u64> = view.flags.iter().map(|flag| flag.offset_ms).collect();
+        assert_eq!(moments, [100, 400]);
+
+        service.being_transcribed().insert(id.clone());
+        roadmap.just_deleted().hide(vec![id.clone()]);
+        assert!(service.list().is_empty() && !service.is_here(&id));
+        assert!(service.get_transcript(&id).is_err());
+        assert!(service.sound_file(&id).is_err() && service.loudness(&id).is_empty());
+        assert!(service.rename(&id, None).is_err());
+        assert_eq!(service.status().state, "idle", "nobody waits for its words");
+        roadmap.just_deleted().put_back();
+        assert_eq!(service.list().len(), 1);
+        assert_eq!(service.status().state, "transcribing");
+        service.being_transcribed().clear();
+
+        // The app leaves while it could still come back.
+        roadmap.just_deleted().hide(vec![id.clone()]);
+        service.shutdown();
+        assert!(!service.store().directory(&id).exists());
+        assert!(roadmap.get_moment_flags(&id).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
