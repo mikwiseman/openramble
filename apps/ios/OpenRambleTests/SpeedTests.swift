@@ -326,6 +326,22 @@ final class Stage {
         return found.max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
     }
 
+    /// Waits until a page that scrolls has stood still for half a second, a
+    /// second at least. A Mac with other work takes longer than a second.
+    @discardableResult
+    func settle(atMost limit: TimeInterval = 20) -> TimeInterval {
+        let began = Date.now
+        var stood = began, last: [CGFloat] = []
+        Self.run(until: {
+            let scroll = find(UIScrollView.self)
+            let seen = scroll?.layer.presentation()?.bounds ?? .zero
+            let now = [seen.minY, scroll?.contentOffset.y ?? 0, scroll?.contentSize.height ?? 0]
+            if now != last { (last, stood) = (now, .now) }
+            return Date.now.timeIntervalSince(began) > 1 && Date.now.timeIntervalSince(stood) > 0.5
+        }, limit)
+        return stood.timeIntervalSince(began)
+    }
+
     /// One pass of the main thread at a time, so the longest one is known.
     @discardableResult
     static func run(until done: () -> Bool = { false }, _ limit: TimeInterval = 20) -> TimeInterval {
