@@ -3607,7 +3607,8 @@ public final class AppState: ObservableObject {
             }
             do {
                 let inserter = inserter
-                try await withTranscriptionDeadline(recoveryInsertionDeadline) {
+                let deadline = recoveryInsertionDeadline + inserter.extraTime(for: text, into: target)
+                try await withTranscriptionDeadline(deadline) {
                     try await inserter.insert(text, into: target)
                 }
                 landed = true

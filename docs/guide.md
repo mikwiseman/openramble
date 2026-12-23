@@ -16,6 +16,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 
 You can choose another key in Settings. On the Mac, Escape throws the dictation away.
 
+Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.
+
 More shortcuts on the Mac, all of which you can change:
 
 | Shortcut | What it does |

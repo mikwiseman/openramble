@@ -542,9 +542,16 @@ public protocol TextInserting: Sendable {
     /// again: stop waiting as soon as a real application would have read. A
     /// paste nobody read by then throws `pasteNotRead`, so it is said out loud.
     func endTheReadWait()
+
+    /// How much longer than a paste this insertion may take. A paste is one
+    /// press whatever its length; where a text has to be typed, every letter
+    /// takes its time, and a long one must not be cut off as stuck.
+    func extraTime(for text: String, into target: TargetApplication?) -> Duration
 }
 
 extension TextInserting {
+    public func extraTime(for text: String, into target: TargetApplication?) -> Duration { .zero }
+
     public func pressReturn(into target: TargetApplication?) async throws {
         try await pressReturn()
     }
