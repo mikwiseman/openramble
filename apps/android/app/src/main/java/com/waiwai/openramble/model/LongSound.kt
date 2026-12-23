@@ -6,7 +6,6 @@ import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.Closeable
-import kotlin.math.abs
 
 /**
  * A recording that is written down straight from its file. Never more than [stretch] samples of it are in
@@ -33,13 +32,13 @@ internal class LongSound(
     suspend fun quietGain(): Float = listen(0) { it.quietGain() }
 
     /**
-     * Whether nobody speaks from the sample [from] on. The engine can write words that nobody said into a long
-     * silence, so it does not hear one. A whisper is louder than -54 dBFS.
+     * Whether nobody speaks from the sample [from] on, asked of [isQuietAfter] with the two seconds before it. The
+     * engine can write words that nobody said into a long silence, so it does not hear one.
      */
-    suspend fun isSilentFrom(from: Int): Boolean = withContext(Dispatchers.IO) {
-        var loudest = 0f
-        file.forEachSecond(from) { second -> second.forEach { loudest = maxOf(loudest, abs(it)) } }
-        loudest < SILENCE
+    suspend fun isQuietFrom(from: Int, isQuietAfter: suspend (samples: FloatArray, cut: Int) -> Boolean): Boolean {
+        if (from !in 0..samples) return false
+        val start = maxOf(0, from - 2 * WavFile.SAMPLE_RATE)
+        return isQuietAfter(read(start, samples), from - start)
     }
 
     private suspend fun <T> listen(from: Int, answer: (NativeLoudness) -> T): T = withContext(Dispatchers.IO) {
@@ -84,7 +83,7 @@ internal class LongSound(
         }
     }
 
-    private suspend fun read(from: Int, to: Int): FloatArray = withContext(Dispatchers.IO) { file.read(from, to) }
+    suspend fun read(from: Int, to: Int): FloatArray = withContext(Dispatchers.IO) { file.read(from, to) }
 
     /** The part of the four numbers for every 80 ms that belongs to the samples [from] to [to]. */
     private fun steps(all: FloatArray, from: Int, to: Int): FloatArray {
@@ -145,7 +144,5 @@ internal class LongSound(
         /** Samples in 80 ms. */
         const val STEP = 1280
         const val MARGIN_MS = 1_000L
-        /** -54 dBFS: `DEFAULT_NEURAL_VAD_FLOOR` of the shared core. */
-        const val SILENCE = 0.002f
     }
 }

@@ -86,6 +86,7 @@
 
 use std::collections::HashSet;
 
+use crate::letters::{is_capital, is_letter, lowercase};
 use crate::{cyrillic, span};
 
 /// Where the text is going. Prose apps get paragraph breaks; verbatim apps
@@ -1471,7 +1472,7 @@ pub fn protected_words<'a>(written: impl IntoIterator<Item = &'a str>) -> HashSe
         .into_iter()
         .flat_map(|phrase| {
             let words: Vec<&str> = phrase.split_whitespace().collect();
-            let lower: Vec<String> = words.iter().map(|word| word.to_lowercase()).collect();
+            let lower: Vec<String> = words.iter().map(|word| lowercase(word)).collect();
             (0..words.len())
                 .filter(|&offset| words[offset].chars().any(char::is_uppercase))
                 .filter(|&offset| {
@@ -1505,9 +1506,10 @@ struct Token {
 impl Token {
     /// The word without its closing punctuation, lowercased.
     fn word(&self) -> String {
-        self.text
-            .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c))
-            .to_lowercase()
+        lowercase(
+            self.text
+                .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c)),
+        )
     }
 
     /// The closing punctuation alone.
@@ -1524,8 +1526,14 @@ impl Token {
 
     /// An acronym: two or more letters, all capitals.
     fn is_shouting(&self) -> bool {
-        let letters: Vec<char> = self.text.chars().filter(|c| c.is_alphabetic()).collect();
-        letters.len() >= 2 && letters.iter().all(|c| c.is_uppercase())
+        let mut letters = 0;
+        for letter in self.text.chars().filter(|&c| is_letter(c)) {
+            if !is_capital(letter) {
+                return false;
+            }
+            letters += 1;
+        }
+        letters >= 2
     }
 
     /// The text without closing quotes and brackets.
@@ -1558,7 +1566,7 @@ impl Token {
     }
 
     fn starts_uppercase(&self) -> bool {
-        self.text.chars().next().is_some_and(char::is_uppercase)
+        self.text.chars().next().is_some_and(is_capital)
     }
 
     /// Starts with a lowercase letter: what a removal before it did not open
@@ -1577,10 +1585,10 @@ impl Token {
     /// One letter, perhaps with accents: "а", "у́", "э".
     fn is_single_letter(&self) -> bool {
         let word = self.word();
-        word.chars().filter(|c| c.is_alphabetic()).count() == 1
+        word.chars().filter(|&c| is_letter(c)).count() == 1
             && word
                 .chars()
-                .all(|c| c.is_alphabetic() || ('\u{300}'..='\u{36F}').contains(&c))
+                .all(|c| is_letter(c) || ('\u{300}'..='\u{36F}').contains(&c))
     }
 
     /// One English letter that is no word: "b", not "a" or "I".
@@ -1758,9 +1766,7 @@ impl<'a> Tokens<'a> {
             !token.protected
                 && !token.is_shouting()
                 && (UM_IS_A_WORD_MARKERS.contains(&token.word().as_str())
-                    || token
-                        .text
-                        .to_lowercase()
+                    || lowercase(&token.text)
                         .chars()
                         .any(|c| UM_IS_A_WORD_LETTERS.contains(&c)))
         })
@@ -2764,7 +2770,9 @@ impl<'a> Tokens<'a> {
                 && !self.protected_words.contains(&token.word())
                 && (!token.is_shouting() || token.word() == "ok")
         };
-        HEDGES.iter().find_map(|hedge| {
+        let word = self.items[index].word();
+        let likely = HEDGES.iter().filter(|hedge| hedge[0] == word);
+        likely.into_iter().find_map(|hedge| {
             let last = index + hedge.len() - 1;
             if last >= self.items.len() {
                 return None;

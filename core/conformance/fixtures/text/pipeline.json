@@ -24407,5 +24407,115 @@
     ],
     "spokenCorrections" : false,
     "text" : "Uh uh uh."
+  },
+  {
+    "afterDictionary" : "она еще придет и принесет отчет",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "она еще придет и принесет отчет",
+    "name" : "a person who leaves ё out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Она еще придет и принесет отчет"
+  },
+  {
+    "afterDictionary" : "если вы не против я еще напишу вам сделаем по-вашему",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "writesYouLarge" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "если вы не против я еще напишу вам сделаем по-вашему",
+    "name" : "a person who writes a large you",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Если Вы не против я ещё напишу Вам сделаем по-вашему"
+  },
+  {
+    "afterDictionary" : "жду вас и ваш отчет еще раз",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true,
+      "writesYouLarge" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "жду вас и ваш отчет еще раз",
+    "name" : "a person who does both",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Жду Вас и Ваш отчет еще раз"
+  },
+  {
+    "afterDictionary" : "можемо зустрітися з вами в середу о третій",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "writesYouLarge" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "можемо зустрітися з вами в середу о третій",
+    "name" : "a large you is not for Ukrainian",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Можемо зустрітися з вами в середу о третій"
+  },
+  {
+    "afterDictionary" : "поговори с Сергеем завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Сергей",
+        "written" : "Сергей"
+      }
+    ],
+    "input" : "поговори с Сергеем завтра",
+    "name" : "a preposition before a taught name with the same letter stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Поговори с Сергеем завтра"
+  },
+  {
+    "afterDictionary" : "мы еще ждем с Семёном",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "мы еще ждем с Семеном",
+    "name" : "a taught name with ё keeps it for a person who leaves ё out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы еще ждем с Семёном"
   }
 ]

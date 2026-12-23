@@ -12,6 +12,10 @@ import os
 /// piece, and to the end of the take, so showing words never makes the person
 /// wait for them.
 ///
+/// Unless the look is the end. When only quiet followed the last breath, the
+/// look at it heard everything the end would hear, and the take ends with it.
+/// If it still runs, it is waited for.
+///
 /// **Nothing here can lose a take.** The recording is in its file whatever
 /// happens in this type. If any piece fails, or the speech never pauses,
 /// `finish()` answers `nil` and the owner writes the whole file, as it did
@@ -30,6 +34,10 @@ final class LiveWriting {
     /// when `shouldYield` answers true while it works.
     typealias Listen = @Sendable (_ samples: [Float], _ shouldYield: @escaping @Sendable () -> Bool) async throws -> ASRResult
 
+    /// Whether anything is said in `samples` from the sample `after` on, as
+    /// the engine's speech detector hears it. `nil` when it has none.
+    typealias HasSpeech = @Sendable (_ after: Int, _ samples: [Float]) async throws -> Bool?
+
     /// The words that are kept: every finished piece, cleaned up.
     private(set) var settled = ""
     /// The words heard so far in the piece still being spoken. They may change.
@@ -44,8 +52,9 @@ final class LiveWriting {
     @ObservationIgnored var previewCheck: PreviewCheck?
     @ObservationIgnored private var visiblePieces: [Heard] = []
     @ObservationIgnored private let listen: Listen
-    /// The same for a look, whose words may still change.
+    /// The same for a look into speech, whose words may still change.
     @ObservationIgnored private let lookListen: Listen
+    @ObservationIgnored private let hasSpeech: HasSpeech?
     @ObservationIgnored private let polish: Polish
     @ObservationIgnored private var rule: LiveTake
     /// Audio heard and not yet kept as a piece.
@@ -55,22 +64,27 @@ final class LiveWriting {
     @ObservationIgnored private var newestPiece: [Float] = []
     @ObservationIgnored private var keptSamples = 0
     @ObservationIgnored private var queue: Task<Void, Never>?
-    @ObservationIgnored private var looking = false
+    /// The looks being recognized: one into speech, and one at a breath.
+    @ObservationIgnored private var steady: Look?
+    @ObservationIgnored private var breath: Look?
+    /// The look at the last breath, while only quiet has followed it.
+    @ObservationIgnored private var early: Look?
     /// Changes whenever the waiting audio stops being what a look looked at.
     @ObservationIgnored private var epoch = 0
     @ObservationIgnored private var failed = false
     @ObservationIgnored private var gaveUp = false
     @ObservationIgnored private var ended = false
-    @ObservationIgnored private let urgent = Urgent()
 
     /// The engine is given at most this much per frame of loudness.
     private static let frame = 1_600
 
     init(
-        listen: @escaping Listen, look: Listen? = nil, polish: Polish = Polish(), rule: LiveTake = LiveTake()
+        listen: @escaping Listen, look: Listen? = nil, hasSpeech: HasSpeech? = nil,
+        polish: Polish = Polish(), rule: LiveTake = LiveTake()
     ) {
         self.listen = listen
         lookListen = look ?? listen
+        self.hasSpeech = hasSpeech
         self.polish = polish
         self.rule = rule
     }
@@ -89,7 +103,9 @@ final class LiveWriting {
             let end = min(start + Self.frame, samples.count)
             var peak: Float = 0
             for index in start..<end { peak = max(peak, abs(samples[index])) }
-            switch rule.hear(peak: peak, count: end - start, looks: hasReader && !looking) {
+            let step = rule.hear(peak: peak, count: end - start, looks: hasReader && breath == nil, steady: steady == nil)
+            if rule.ending == nil { early = nil }
+            switch step {
             case let .keep(count): keep(count)
             case let .look(count): look(count)
             case .giveUp: giveUp()
@@ -104,27 +120,32 @@ final class LiveWriting {
     func finish() async -> Heard? {
         guard !ended else { return nil }
         ended = true
-        // A look in flight stops now: the last words are what matter.
-        urgent.begin()
         let tail = waiting
         waiting = []
+        // A look in flight stops now, unless the take ends with it: the last
+        // words are what matter.
+        let early = lastLook(within: tail.count)
+        stopLooks()
         if gaveUp || tail.isEmpty && keptSamples == 0 {
             await queue?.value
             return nil
         }
-        if keptSamples == 0 {
-            enqueue { [self] in await recognize(tail, at: 0, replacingNewest: false) }
-        } else if rule.standsAlone(tail.count) {
-            let offset = keptSamples
-            enqueue { [self] in await recognize(tail, at: offset, replacingNewest: false) }
-        } else if !tail.isEmpty {
-            // Too short to be trusted alone: recognized again together with
-            // the piece before it.
-            let together = newestPiece + tail
-            let offset = keptSamples - newestPiece.count
-            enqueue { [self] in await recognize(together, at: offset, replacingNewest: true) }
-        }
+        let piece = newestPiece
         newestPiece = []
+        let offset = keptSamples, nothingSaid = rule.ending == 0
+        enqueue { [self] in
+            // The pieces hold everything that was said. A blank one gets its
+            // second chance with the quiet after it.
+            let isHeard = pieces.last.map { !$0.text.isEmpty || $0.usedSpeakerConditioning } ?? false
+            if nothingSaid, isHeard, await isQuiet(piece + tail, after: piece.count) { return }
+            if offset == 0 || rule.standsAlone(tail.count) {
+                await recognize(tail, at: offset, replacingNewest: false, early: early)
+            } else if !tail.isEmpty {
+                // Too short to be trusted alone: recognized again together with
+                // the piece before it.
+                await recognize(piece + tail, at: offset - piece.count, replacingNewest: true)
+            }
+        }
         await queue?.value
         return failed ? nil : joined(pieces)
     }
@@ -138,7 +159,7 @@ final class LiveWriting {
     func cancel() {
         guard !ended else { return }
         ended = true
-        urgent.begin()
+        stopLooks()
         waiting = []
         newestPiece = []
     }
@@ -146,27 +167,42 @@ final class LiveWriting {
     // MARK: - Pieces and looks
 
     private func keep(_ count: Int) {
+        // The piece ends in the quiet of the last breath. If somebody listens
+        // there already, or has, that is the piece.
+        let early = lastLook(within: count)
+        self.early = nil
+        stopLooks()
         let piece = Array(waiting.prefix(count))
         waiting.removeFirst(count)
         let offset = keptSamples
         keptSamples += count
         newestPiece = piece
         epoch += 1
-        urgent.begin()
-        enqueue { [self] in
-            await recognize(piece, at: offset, replacingNewest: false)
-            urgent.end()
-        }
+        enqueue { [self] in await recognize(piece, at: offset, replacingNewest: false, early: early) }
     }
 
     private func look(_ count: Int) {
         let snapshot = Array(waiting.prefix(count))
         let epoch = epoch
-        looking = true
+        let look = Look(count: count)
+        // At a breath the look may be the end, so it is recognized as the end is.
+        let listen = rule.ending == nil ? lookListen : listen
+        if rule.ending == nil {
+            steady = look
+        } else {
+            // A look into speech gives way: this one says all it would, and more.
+            steady?.stop()
+            breath = look
+            early = look
+        }
         enqueue { [self] in
-            defer { looking = false }
-            guard !ended, !urgent.isRaised, epoch == self.epoch else { return }
-            guard let heard = try? await lookListen(snapshot, { [urgent] in urgent.isRaised }) else { return }
+            defer {
+                if steady === look { steady = nil }
+                if breath === look { breath = nil }
+            }
+            guard !look.isStopped, let heard = try? await listen(snapshot, { look.isStopped }) else { return }
+            look.heard = heard
+            guard !ended, epoch == self.epoch else { return }
             guard await previewCheck?(snapshot, heard.words) != false else {
                 if epoch == self.epoch { tentative = "" }
                 return
@@ -182,15 +218,64 @@ final class LiveWriting {
     /// more is shown, and the take is written from its file when it ends.
     private func giveUp() {
         gaveUp = true
+        stopLooks()
         epoch += 1
         waiting = []
         newestPiece = []
     }
 
-    private func recognize(_ samples: [Float], at offset: Int, replacingNewest: Bool) async {
+    /// The look at the last breath, if only quiet followed it and the first
+    /// `count` samples waiting may be written with it. It is then waited for.
+    private func lastLook(within count: Int) -> Look? {
+        guard let early, early.count <= count, keptSamples == 0 || rule.standsAlone(early.count) else { return nil }
+        early.isAwaited = true
+        return early
+    }
+
+    /// Stops the looks that only show words.
+    private func stopLooks() {
+        for look in [steady, breath] where look?.isAwaited == false { look?.stop() }
+    }
+
+    /// What was already heard of `samples` at the last breath, if that is all
+    /// there is. A look that heard no words is no answer.
+    private func known(of samples: [Float], from early: Look?) async -> ASRResult? {
+        guard let early, let heard = early.heard,
+              !heard.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              await isQuiet(samples, after: early.count)
+        else { return nil }
+        return heard
+    }
+
+    /// Whether nothing is said in `samples` from `end` on. The rule heard no
+    /// speech there, but a last word can be softer than that. So nothing may
+    /// stand out from the room, the engine is asked, as on the Mac, and any
+    /// answer but a clear no means the sound is recognized again.
+    ///
+    /// Silence can wait for a minute, more than a keyboard has the memory to
+    /// hear at once, so it is asked about in stretches.
+    private func isQuiet(_ samples: [Float], after end: Int) async -> Bool {
+        guard SpeechSegmenter.postCutPeak(in: samples, after: end) >= rule.softest else { return true }
+        var from = end
+        while from < samples.count {
+            let start = max(0, from - 2 * 16_000), to = min(samples.count, from + 6 * 16_000)
+            let heard = Array(samples[start..<to])
+            guard !SpeechSegmenter.standsOut(in: heard, after: from - start),
+                  (try? await hasSpeech?(from - start, heard)) == false
+            else { return false }
+            from = to
+        }
+        return true
+    }
+
+    private func recognize(
+        _ samples: [Float], at offset: Int, replacingNewest: Bool, early: Look? = nil
+    ) async {
         guard !failed, !gaveUp else { return }
         do {
-            let heard = try await listen(samples) { false }
+            var heard = await known(of: samples, from: early)
+            if heard == nil { heard = try await listen(samples) { false } }
+            guard let heard else { return }
             let shift = Double(offset) / 16_000
             let piece = Heard(
                 text: heard.text.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -240,12 +325,20 @@ final class LiveWriting {
         }
     }
 
-    /// Raised while something that must not wait is queued or running.
-    private final class Urgent: Sendable {
-        private let count = OSAllocatedUnfairLock(initialState: 0)
+    /// One look at the waiting audio.
+    private final class Look: Sendable {
+        /// How much of the waiting audio it hears.
+        let count: Int
+        /// What it heard, once it has.
+        @MainActor var heard: ASRResult?
+        /// Whether a piece or the end of the take is written with it.
+        @MainActor var isAwaited = false
+        /// Asked on the engine's thread while it works.
+        private let stopped = OSAllocatedUnfairLock(initialState: false)
 
-        var isRaised: Bool { count.withLock { $0 > 0 } }
-        func begin() { count.withLock { $0 += 1 } }
-        func end() { count.withLock { $0 -= 1 } }
+        init(count: Int) { self.count = count }
+
+        var isStopped: Bool { stopped.withLock { $0 } }
+        func stop() { stopped.withLock { $0 = true } }
     }
 }

@@ -16452,5 +16452,52 @@
     "phoneticMatching": true,
     "spokenCorrections": false,
     "input": "Uh uh uh."
+  },
+  {
+    "name": "a person who leaves ё out",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true},
+    "input": "она еще придет и принесет отчет"
+  },
+  {
+    "name": "a person who writes a large you",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"writesYouLarge": true},
+    "input": "если вы не против я еще напишу вам сделаем по-вашему"
+  },
+  {
+    "name": "a person who does both",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true, "writesYouLarge": true},
+    "input": "жду вас и ваш отчет еще раз"
+  },
+  {
+    "name": "a large you is not for Ukrainian",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"writesYouLarge": true},
+    "input": "можемо зустрітися з вами в середу о третій"
+  },
+  {
+    "name": "a preposition before a taught name with the same letter stays",
+    "dictionary": [{"spoken": "Сергей", "written": "Сергей", "inflects": true, "allowsPhoneticMatching": true}],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "поговори с Сергеем завтра"
+  },
+  {
+    "name": "a taught name with ё keeps it for a person who leaves ё out",
+    "dictionary": [{"spoken": "Семён", "written": "Семён", "inflects": true, "allowsPhoneticMatching": true}],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true},
+    "input": "мы еще ждем с Семеном"
   }
 ]

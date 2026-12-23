@@ -496,11 +496,6 @@ open class AudioRecorder {
         return file to dur
     }
 
-    fun discard() {
-        val (file, _) = stop()
-        file?.delete()
-    }
-
     companion object {
         /** So many empty answers in a row, 20 ms apart, are a microphone that is gone. */
         private const val EMPTY_READS = 50
