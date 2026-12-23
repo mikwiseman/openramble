@@ -69,23 +69,27 @@ jobs:
           python3 -m venv room && room/bin/pip install -q grpcio-tools
           # A tone that rises by 10 Hz every second from 400 Hz: how high it is tells the second.
           cat > room/tone.py <<'PY'
-          import math, sys, time
+          import array, math, sys, time
           import grpc
           import emulator_controller_pb2 as e, emulator_controller_pb2_grpc as g
-          rate, step = 16000, 320
+          rate = int(sys.argv[1]); step = rate // 50
           def packets():
               kind = e.AudioFormat(samplingRate=rate, channels=e.AudioFormat.Mono, format=e.AudioFormat.AUD_FMT_S16)
-              kind.mode = 1  # as it is now, not one packet after the other
-              began, n = time.monotonic(), 0
+              n = 0
               while True:
-                  wait = began + n * step / rate - time.monotonic()
-                  if wait > 0: time.sleep(wait)
-                  sound = b''.join(int(9000 * math.sin(2 * math.pi * (400 * t + 5 * t * t))).to_bytes(2, 'little', signed=True) for t in ((n * step + i) / rate for i in range(step)))
+                  sound = array.array('h', (int(9000 * math.sin(2 * math.pi * (400 * t + 5 * t * t))) for t in ((n * step + i) / rate for i in range(step)))).tobytes()
                   n += 1
+                  if n % 250 == 0: print(time.time(), n / 50, flush=True)
                   yield e.AudioPacket(format=kind, timestamp=int(time.time() * 1e6), audio=sound)
           with grpc.insecure_channel('localhost:8554') as line:
               g.EmulatorControllerStub(line).injectAudio(packets())
           PY
+          cat > room/watch.sh <<'SH'
+          while sleep 2; do
+            adb shell 'date +%T.%3N; dumpsys power | grep -m1 mWakefulness=; dumpsys power | grep -m1 mStayOn=; dumpsys input_method | grep -m3 "mInputShown\|mWindowVisible\|mDecorViewVisible"; dumpsys window InputMethod | grep -m2 "isOnScreen\|isVisible"; dumpsys audio | grep -m3 "silenced:"' | tr '\n' ' '
+            echo
+          done
+          SH
       - name: The phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -106,13 +110,15 @@ jobs:
       - name: Calls
         run: |
           mkdir -p out
-          for name in declined short other long dark during killed typed back home lock taps; do
-            room/bin/python room/tone.py > "out/$name-room.txt" 2>&1 & tone=$!
+          room/bin/python room/tone.py ${{ matrix.app == 'now' && 44100 || 16000 }} > out/room.txt 2>&1 &
+          for name in ${{ matrix.app == 'now' && 'declined short other long killed typed lock back home' || 'typed lock' }}; do
+            bash room/watch.sh > "out/$name-watch.txt" 2>&1 & watch=$!
             KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$name" 2>&1 | tee "out/$name.txt" || true
-            kill $tone 2> /dev/null || true
-            [ "$name" = taps ] || adb exec-out run-as is.waiwai.dictation.dev tar c cache/microphone-test > "out/$name.tar" || true
-            tail -3 "out/$name-room.txt"
+            kill $watch 2> /dev/null || true
+            adb shell dumpsys audio | sed -n '/recording activity/,/^$/p' | tail -40 > "out/$name-audio.txt" || true
+            adb exec-out run-as is.waiwai.dictation.dev tar c cache/microphone-test > "out/$name.tar" || true
           done
+          tail -5 out/room.txt
           grep -h "FAIL\|: ok\|failed:" out/*.txt || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
