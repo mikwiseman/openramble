@@ -1050,15 +1050,21 @@ private struct FollowsTheVoice: ViewModifier {
     let player: AudioPlayer
     let lines: [Reading.Line]
     let page: ScrollViewProxy
+    /// The paragraph the voice was in last. After a corrected word the times
+    /// are looked for anew, and for that moment nobody knows where it is.
+    @State private var last: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content.onChange(of: line(holding: player.spoken)) { _, current in
-            guard let current else { return }
-            withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
-                page.scrollTo(current, anchor: .center)
+        content
+            .onChange(of: line(holding: player.spoken)) { _, current in
+                guard let current, current != last else { return }
+                last = current
+                withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
+                    page.scrollTo(current, anchor: .center)
+                }
             }
-        }
+            .onChange(of: player.isAtRest) { _, isAtRest in if isAtRest { last = nil } }
     }
 
     private func line(holding spoken: Int?) -> Int? {
@@ -1080,6 +1086,8 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     /// `nil` before it is played and after it ends. It changes twenty times a
     /// second: only a small view of its own may read it.
     private(set) var position: TimeInterval? { didSet { countWords() } }
+    /// Before it is played and after it ends, which is seldom news.
+    private(set) var isAtRest = true
     /// When the words on the page were spoken, once that is known.
     var timeline: WordTimeline? { didSet { countWords() } }
     /// How many words of the page the playback has reached: a page that shows
@@ -1248,6 +1256,7 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     private func countWords() {
         let now = position.flatMap { position in timeline?.spoken(by: position) }
         if now != spoken { spoken = now }
+        if isAtRest != (position == nil) { isAtRest = position == nil }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
