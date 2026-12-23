@@ -95,11 +95,17 @@ def settings():
 # --- collect ------------------------------------------------------------------------------------------------------------
 
 
+def known_name(name):
+    """From the day after, Ramble keeps a sound packed, in a file with another ending. Our lists go on naming it as it was: which takes only test,
+    and which texts are paid for, must not change with it."""
+    return f"{name[:-5]}.wav" if name.endswith(".flac") else name
+
+
 def history(folder, owner):
     """The takes Ramble keeps, read only. Any doubt about the list stops the run: a half-read list would look like deleted takes."""
     try:
         records = json.loads((folder / "history.json").read_text(encoding="utf-8"))
-        return {r["id"]: {"person": owner, "from": "history", "file": r["audioFileName"], "date": r["date"] + APPLE, "seconds": r["durationSeconds"],
+        return {r["id"]: {"person": owner, "from": "history", "file": known_name(r["audioFileName"]), "date": r["date"] + APPLE, "seconds": r["durationSeconds"],
                           "lang": rules.language(r.get("text")), "side": rules.side(r.get("text"))}
                 for r in records if r.get("audioFileName") and (folder / r["audioFileName"]).is_file()}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
@@ -159,7 +165,7 @@ def folder_takes(folder, person, had, unread):
         with wave.open(str(ours)) as w:
             seconds = w.getnframes() / w.getframerate()
         out[key] = {"person": person, "from": "folder", "file": name, "size": st.st_size, "changed": st.st_mtime_ns, "date": st.st_mtime,
-                    "seconds": round(seconds, 2), "lang": had.get(key, {}).get("lang", "?"), **told.get(f, {})}
+                    "seconds": round(seconds, 2), "lang": had.get(key, {}).get("lang", "?"), **told.get(f.with_name(known_name(f.name)), {})}
     return out
 
 
@@ -271,9 +277,11 @@ def check_voices(c, people, state):
             if middle:
                 voice.parent.mkdir(parents=True, exist_ok=True)
                 voice.write_bytes(struct.pack("256f", *middle))
-        if todo and voice.exists():
-            out = voice_check(c, [sound(c, k, mine[k]) for k in todo], "scan", voice)
-            for k, v in zip(todo, rules.verdicts(out, len(todo))):
+        for at in range(0, len(todo) if voice.exists() else 0, 50):      # few at a time: a packed take is unpacked for the check
+            some = todo[at:at + 50]
+            with tempfile.TemporaryDirectory() as d:
+                out = voice_check(c, [unpacked(sound(c, k, mine[k]), d) for k in some], "scan", voice)
+            for k, v in zip(some, rules.verdicts(out, len(some))):
                 state["takes"][k]["verdict"] = v
 
 
@@ -341,16 +349,18 @@ def divide(c, people, state):
 # --- pieces for the teacher ---------------------------------------------------------------------------------------------
 
 
-def samples(path):
-    """The sound of a take. From the day after, Ramble keeps it as FLAC, with every sample the same: the name in our notes can be the older one."""
-    path = Path(path)
+def unpacked(path, folder):
+    """Where the sound of a take can be read: its file, or a plain copy in `folder` if Ramble has packed it since, every sample as it was."""
     packed = path.with_suffix(".flac")
-    if path != packed and (path.exists() or not packed.exists()):
-        return plain(path)
+    if path.exists() or not packed.exists():
+        return path
+    copy = Path(folder) / f"{path.stem}.wav"
+    return copy if convert(packed, copy) else packed
+
+
+def samples(path):
     with tempfile.TemporaryDirectory() as d:
-        if not convert(packed, Path(d) / "take.wav"):
-            raise machine.Stop("a take could not be opened")
-        return plain(Path(d) / "take.wav")
+        return plain(unpacked(Path(path), d))
 
 
 def plain(path):

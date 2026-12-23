@@ -330,13 +330,20 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertFalse(recording)
     }
 
-    /// After disconnect, recognition does not start on the trimmed audio.
+    /// After disconnect, recognition does not start on the trimmed audio, and
+    /// not on the sound that went into the list either. The calls are counted:
+    /// one that succeeds would say nothing anywhere.
     func testScenario015() async throws {
-        harness.transcription.error = ASREngineError.modelsNotLoaded
-        let state = try await makeReadyState(recordingDuration: 2)
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        try harness.installModelMarker()
+        await capture.setDuration(2)
+        let state = harness.makeState()
+        await state.refreshModelState()
+        try await waitFor("engine ready") { state.isDictationReady && state.isEngineReady }
+
         monitor.onPress?()
         try await waitFor("recording has started") { state.dictationState == .listening }
-
         let recordedSession = await capture.session
         let session = try XCTUnwrap(recordedSession)
         harness.captureFailure?(session, .deviceDisconnected)
@@ -347,13 +354,19 @@ final class AppStateIdleTests: XCTestCase {
                 $0.message.contains("audio device was disconnected")
             }
         }
+        try await waitFor("the take is in the list, with its sound") {
+            state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
+        }
+        XCTAssertEqual(harness.transcription.calls, 0, "after disconnect ASR should not start")
+        XCTAssertEqual(state.history.first?.text, "")
 
-        let notices = await overlay.notices
-        XCTAssertTrue(notices.contains { $0.message.contains("audio device was disconnected") })
-        XCTAssertFalse(
-            notices.contains { $0.message.contains("transcribe") },
-            "after disconnect ASR should not start"
-        )
+        // The next dictation is the first that is recognized: the count works,
+        // and none came late.
+        try await runCycle(state)
+        XCTAssertEqual(harness.transcription.calls, 1)
+        let fileDecodes = await recognizer.fileDecodes
+        let sampleDecodes = await recognizer.sampleDecodes
+        XCTAssertEqual(fileDecodes + sampleDecodes, 0, "nobody asked for the kept sound to be recognized")
     }
 
     /// Bluetooth headset SCO link drops mid-take (digital zeros): stops live

@@ -46,7 +46,9 @@ public enum SoundPacking {
         guard try isSame(sound, draft) else { throw Failure.notTheSame }
 
         let handle = try FileHandle(forUpdating: draft)
-        try handle.synchronize()
+        // Past the disk's own cache: the plain file goes soon after, and the
+        // power may go in between.
+        if fcntl(handle.fileDescriptor, F_FULLFSYNC) != 0 { try handle.synchronize() }
         try handle.close()
         // "Keep my dictations" and the mending of a damaged list go by these.
         let about = try files.attributesOfItem(atPath: sound.path)

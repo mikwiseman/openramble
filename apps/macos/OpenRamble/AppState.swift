@@ -2770,7 +2770,6 @@ public final class AppState {
             await startEngineReadinessMonitoring()
             await startRecordingRecoveryMaintenance()
             await importAbandonedRecordings()
-            startPackingSounds()
             // No explicit warm-up here: reading the disk publishes the model
             // state, and readiness itself starts preparation. Launch is not a
             // special case, and having it be one is how the rule came to hold
@@ -3061,6 +3060,10 @@ public final class AppState {
     /// Every dictation stays, so from the day after it was spoken its sound is
     /// stored in less than half the space, sample for sample the same. A new
     /// one waits: it is the one that is heard, continued or deleted again.
+    ///
+    /// Nobody calls this yet. 0.68 reads packed sounds everywhere, the next
+    /// version starts to pack: then whoever goes back a version still has all
+    /// of their dictations.
     private func startPackingSounds() {
         guard soundPackingTask == nil else { return }
         soundPackingTask = Task { [weak self] in
