@@ -1,45 +1,60 @@
-name: Probe of the window on macOS 26
+name: The title of a recording on macOS 26
 
-# For one question of 23 December 2026, and gone again after it: are the pages
-# of the window empty on macOS 26, or only their pictures in the tests?
+# Not to be merged. The app's own click tests, compiled on macOS 26: once as
+# they are on main, once with the line that was there before the repair.
+
 on:
   push:
     branches: [claude/project-thread-13ymlw]
-    paths: [".github/workflows/probe-window.yml"]
+    paths: [.github/workflows/probe-window.yml]
 
 permissions:
   contents: read
 
 jobs:
-  window:
+  title:
+    name: Title (${{ matrix.os }}, ${{ matrix.way }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+        way: [repaired, before]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: cb4a3c9cfd1f8846edde48509a902375dce5a0c4
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
           workspaces: ". -> target"
-          shared-key: probe
-      - run: sw_vers; ls -d /Applications/Xcode*.app; xcodebuild -version
-      - env:
-          FFI_PLATFORMS: macos
-        run: ./scripts/build-ffi.sh
-      - name: The pages, as the views draw them and as the window server shows them
-        env:
-          TEST_RUNNER_RAMBLE_WINDOW_PICTURES: ${{ runner.temp }}/pictures
+      - name: The line before the repair
+        if: matrix.way == 'before'
         run: |
-          cd apps/macos
-          "$(../../scripts/pinned-xcodegen.sh)" generate
-          set -o pipefail
-          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=x86_64' CODE_SIGNING_ALLOWED=NO \
-            -only-testing:OpenRambleTests/WindowPicturesTests/testEveryPage -only-testing:OpenRambleTests/WindowPicturesTests/testTheTabsOfARecording test 2>&1 | grep -E "PROBE|error:|Executed|TEST" || true
-          ls "$RUNNER_TEMP/pictures" | wc -l
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: pictures-${{ matrix.os }}
-          path: ${{ runner.temp }}/pictures
+          python3 - <<'P'
+          f = 'apps/macos/OpenRamble/UI/Window/RecordedPage.swift'; s = open(f).read()
+          a = 'DispatchQueue.main.async { isFocused = true }\n            }\n'
+          assert s.count(a) == 1
+          s = s.replace(a, '}\n            .task { isFocused = true }\n')
+          open(f, 'w').write(s)
+          P
+          git diff
+      - name: Build the shared core for Swift
+        env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+      - name: Compile
+        run: |
+          sw_vers; xcodebuild -version; cd apps/macos
+          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
+            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -20; exit 1; }
+      - name: Click
+        run: |
+          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+          for turn in 1 2 3; do
+            xcrun xctest -XCTest OpenRambleTests.HistoryCommandTests/testAClickOnTheTitleWritesThere,OpenRambleTests.HistoryCommandTests/testAnUntouchedTitleWritesNoName,OpenRambleTests.HistoryCommandTests/testAClickOpensWhateverTheRowHolds "$x" 2>&1 \
+              | grep -E "error:|' (passed|failed)" | cut -c1-260 || true
+          done
+          xcrun xctest -XCTest OpenRambleTests.HistoryCommandTests "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-260 || true
