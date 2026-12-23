@@ -2257,6 +2257,18 @@ static uint8_t letter_alphabet(uint32_t cp) {
     return 0;
 }
 
+static int language_has(const language_letters * language, uint32_t cp) {
+    const char * a = language->letters;
+    for (size_t left = strlen(a); left > 0;) {
+        uint32_t     letter = 0;
+        const size_t step   = dec_utf8_cp(a, left, &letter);
+        if (letter == cp) return 1;
+        a += step;
+        left -= step;
+    }
+    return 0;
+}
+
 int ore_letters_set(struct ore_session * s, const char * const * codes, int n) {
     const struct ore_model * m = s->m;
     free(s->letters);
@@ -2290,16 +2302,7 @@ int ore_letters_set(struct ore_session * s, const char * const * codes, int n) {
             letters[id] |= alphabet;
             if (!alphabet || (cp >= 'a' && cp <= 'z')) continue;  // every keyboard has a-z
             int known = 0;
-            for (int i = 0; !known && i < n; ++i) {
-                const char * a = mine[i]->letters;
-                for (size_t left = strlen(a); !known && left > 0;) {
-                    uint32_t     letter = 0;
-                    const size_t step   = dec_utf8_cp(a, left, &letter);
-                    known               = letter == cp;
-                    a += step;
-                    left -= step;
-                }
-            }
+            for (int i = 0; !known && i < n; ++i) known = language_has(mine[i], cp);
             if (!known) letters[id] |= ORE_LETTERS_FOREIGN;
         }
     }
@@ -2657,8 +2660,10 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 // letter none of the person's languages has, or that is all in a-z when the
 // person also writes in another alphabet, is read again from the same frames in
 // the person's letters. The second reading wins when it is nearly as likely.
-// Longer takes stay as they are, and so does a reading in an alphabet the person
-// has no keyboard for: they speak a language the keyboards don't tell about.
+// Longer takes stay as they are. So does a reading in an alphabet the person has
+// no keyboard for, and one spelled as another language of the same alphabet
+// spells: they speak a language the keyboards don't tell about. "Антонімы" is
+// spelled in no language, "Вірю" is Ukrainian.
 #define ORE_LETTERS_MAX_WORDS       4
 #define ORE_LETTERS_ALPHABET_MARGIN 4.0    // nats, for the person's other alphabet
 #define ORE_LETTERS_STRANGE_MARGIN  2.0    // nats, against a letter that isn't theirs
@@ -2668,6 +2673,25 @@ static uint8_t letters_written(const struct ore_session * s) {
     uint8_t written = 0;
     for (int i = 0; i < s->dec.n_raw; ++i) written |= s->letters[s->dec.raw[i].id];
     return written;
+}
+
+// Whether one of the languages we know has every letter of the reading.
+static int spelled_in_one_language(const struct ore_session * s) {
+    for (size_t k = 0; k < sizeof(k_language_letters) / sizeof(k_language_letters[0]); ++k) {
+        int all = 1;
+        for (int i = 0; all && i < s->dec.n_raw; ++i) {
+            const char * p   = s->m->vocab.piece[s->dec.raw[i].id];
+            const size_t len = s->m->vocab.piece_len[s->dec.raw[i].id];
+            for (size_t at = 0; all && at < len;) {
+                uint32_t cp = 0;
+                at += dec_utf8_cp(p + at, len - at, &cp);
+                cp  = fold_letter(cp);
+                all = !letter_alphabet(cp) || (cp >= 'a' && cp <= 'z') || language_has(&k_language_letters[k], cp);
+            }
+        }
+        if (all) return 1;
+    }
+    return 0;
 }
 
 static int read_alphabets(struct ore_session * s, const float * proj, int T, uint8_t alphabets) {
@@ -2687,7 +2711,7 @@ static int keep_persons_letters(struct ore_session * s, const float * proj, int 
     const uint8_t written  = letters_written(s);
     const uint8_t alphabet = written & (uint8_t) ~ORE_LETTERS_FOREIGN;
     const uint8_t others   = s->letters_mine & (uint8_t) ~ORE_LETTERS_LATIN;
-    const int     strange  = (written & ORE_LETTERS_FOREIGN) != 0;
+    const int     strange  = (written & ORE_LETTERS_FOREIGN) != 0 && !spelled_in_one_language(s);
     const int     latin    = alphabet == ORE_LETTERS_LATIN;
     if (words > ORE_LETTERS_MAX_WORDS || !alphabet || (alphabet & ~s->letters_mine)) return 1;
     if (!strange && !(latin && others)) return 1;

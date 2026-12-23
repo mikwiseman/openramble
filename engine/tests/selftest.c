@@ -1382,9 +1382,9 @@ static void test_boost_beam_and_span_score(void) {
 static void test_languages(void) {
     // One word a frame, every logit chosen by hand: how much likelier the first
     // reading is than the second one is then the difference of two numbers.
-    enum { H = 4, L = 1, JH = 16, NT = 10, ND = 5 };
-    enum { DVA, DVA_RU, PET, PET_CS, TIY_UK, TOY, THREE, DVA_EL, C, BLANK };
-    const char * pieces[NT] = { "▁dva", "▁два", "▁pet", "▁pět", "▁тій", "▁той", "▁3", "▁δύο", "▁C", "<blank>" };
+    enum { H = 4, L = 1, JH = 16, NT = 11, ND = 5 };
+    enum { DVA, DVA_RU, PET, PET_CS, TIY_UK, TIY_NO, TOY, THREE, DVA_EL, C, BLANK };
+    const char * pieces[NT] = { "▁dva", "▁два", "▁pet", "▁pět", "▁тій", "▁тыі", "▁той", "▁3", "▁δύο", "▁C", "<blank>" };
     uint32_t     plen[NT];
     uint8_t      ptype[NT];
     for (int i = 0; i < NT; ++i) {
@@ -1423,11 +1423,11 @@ static void test_languages(void) {
     s.n_threads  = 1;
     s.beam_width = 1;
 
-    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, EN_RU_CS, N_SETS };
+    enum { NONE, EN, EN_RU, EN_HE_RU, EN_JA_RU, EN_EL, N_SETS };
     const char * const languages[N_SETS][3] = {
-        { NULL }, { "en" }, { "en-US", "ru_RU" }, { "en", "he", "ru" }, { "en", "ja", "ru" }, { "en", "el" }, { "en", "ru", "cs" },
+        { NULL }, { "en" }, { "en-US", "ru_RU" }, { "en", "he", "ru" }, { "en", "ja", "ru" }, { "en", "el" },
     };
-    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2, 3 };
+    const int n_languages[N_SETS] = { 0, 1, 2, 3, 3, 2 };
     const struct {
         const char * what;
         int          set, words, first, second;
@@ -1443,11 +1443,12 @@ static void test_languages(void) {
         { "a language we know nothing about turns it off", EN_JA_RU, 1, DVA, DVA_RU, 1.0f, DVA },
         { "Greek has its own alphabet too", EN_EL, 1, DVA, DVA_EL, 3.0f, DVA_EL },
         { "a digit is not the person's alphabet", EN_RU, 1, DVA, THREE, 1.0f, DVA },
-        { "a Ukrainian letter gives way to a Russian one", EN_RU, 1, TIY_UK, TOY, 1.9f, TOY },
-        { "a clearly Ukrainian word stays", EN_RU, 1, TIY_UK, TOY, 2.1f, TIY_UK },
+        { "a word that no language spells so gives way", EN_RU, 1, TIY_NO, TOY, 1.9f, TOY },
+        { "but not to a much weaker one", EN_RU, 1, TIY_NO, TOY, 2.1f, TIY_NO },
+        { "a Ukrainian word stays without a Ukrainian keyboard", EN_RU, 1, TIY_UK, TOY, 0.1f, TIY_UK },
         { "Russian stays for somebody with an English keyboard only", EN, 1, TOY, DVA, 1.0f, TOY },
-        { "a Czech letter gives way", EN_RU, 1, PET_CS, PET, 1.9f, PET },
-        { "a Czech letter stays with a Czech keyboard", EN_RU_CS, 1, PET_CS, PET, 1.9f, PET_CS },
+        { "a Czech word stays among the languages in a-z", EN_RU, 1, PET_CS, PET, 0.1f, PET_CS },
+        { "a Czech word gives way to a Russian one", EN_RU, 1, PET_CS, TOY, 3.9f, TOY },
         { "four words are few", EN_RU, 4, DVA, DVA_RU, 0.9f, DVA_RU },
         { "five words say their language themselves", EN_RU, 5, DVA, DVA_RU, 0.1f, DVA },
     };
