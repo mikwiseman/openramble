@@ -50,6 +50,6 @@
 "System" = "Sistem";
 "Light" = "Luminos";
 "Dark" = "Întunecat";
-"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Această versiune a modelului de vorbire a învățat din dictările dvs. Dezactivați-o ca să folosiți modelul standard.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Această versiune a modelului de vorbire a învățat din dictările dvs. Când este dezactivată, Ramble folosește modelul standard.";
 "It was made for an older speech model, so Ramble uses the standard one." = "A fost creată pentru un model de vorbire mai vechi, așa că Ramble îl folosește pe cel standard.";
 "This version is damaged, so Ramble uses the standard one." = "Această versiune este deteriorată, așa că Ramble folosește modelul standard.";

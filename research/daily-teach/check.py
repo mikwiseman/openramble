@@ -219,10 +219,12 @@ def own_takes(c, state, person, teachers, to):
 def own(c, state, k, folder, strength, who, table):
     code = digest(*(folder / f"{s}.f16" for s in THREE))
     book = teach.HOME / "own-scored.jsonl"
-    if book.exists() and any(r["candidate"] == code for r in rows(book)):
+    if book.exists() and any(r["candidate"] == code and r["takes"] for r in rows(book)):
         raise machine.Stop("this candidate was read on the person's own takes before; that is allowed once")
     with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp-check") as d:
         clips, takes, judges = own_takes(c, state, who["person"], who["teachers"], Path(d))
+        if not takes:
+            raise machine.Stop("none of the person's own test takes are listed here, so nothing was read")
 
         def whole(model):
             got, out = read(k, model, clips), {}

@@ -50,6 +50,6 @@
 "System" = "Sistēmas";
 "Light" = "Gaišs";
 "Dark" = "Tumšs";
-"This version of the speech model learned from your own dictations. Turn it off to use the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktējumiem. Izslēdziet to, lai izmantotu standarta modeli.";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktējumiem. Kad tā ir izslēgta, Ramble izmanto standarta modeli.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Tā veidota vecākam runas modelim, tāpēc Ramble izmanto standarta modeli.";
 "This version is damaged, so Ramble uses the standard one." = "Šī versija ir bojāta, tāpēc Ramble izmanto standarta modeli.";

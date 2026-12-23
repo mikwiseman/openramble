@@ -116,7 +116,7 @@ Without this line the night writes lessons only. A candidate is `candidates/<dat
 a minute of strangers' speech with the lock on, where Voice 5.1 writes 14 to 16. So beside every batch of lessons goes a batch of public clips from the
 training sound (cafe, music, distant rooms, an owner and strangers with the lock on, other languages), as many minutes as there are lessons, and there the
 encoder's output is held to what Voice 5.1 gives: the squared distance as a share of its size, times 3 (`HOLD`). No text is needed. In the clips where only strangers
-speak with the lock on, any word costs as well, with the loss of the Voice Lock training, times 10 (`QUIET`). The numbers sit where the folded file has them, before
+speak with the lock on, any word costs as well, with the loss of the Voice Lock training (`QUIET` 1, see "A gentler cost"; it was 10 in the first night). The numbers sit where the folded file has them, before
 the layers of the lock, so what is learned with the lock on is what the app does.
 
 How the 3 and the 10 were chosen, 23 December 2026, on the machine: one person's lessons, 18.5 minutes taught and 23.2 held back by sitting (3,502 words; the judge is a model
@@ -215,6 +215,19 @@ an L40S and 16 GB at its peak, 5.5 GB of them the models; the public clips besid
 | cafe with the lock on (1,600) | -0.06 [-0.25, +0.12], English -0.02, Russian -0.14 |
 
 With the lock on 22 of the owner's 1,600 clips are left empty, with 5.1 it is 23 and with `QUIET` 10 it was 33. Strangers: 18.9 words a minute, the same as 5.1.
+
+The last word, 11:21, on clips that chose nothing, every rule passed:
+
+| against Voice 5.1 | wrong words of 100 |
+|---|---|
+| cafe, lock off (1,058 clips) | -0.18 [-0.43, +0.05] |
+| cafe with the lock on (`sets/lock-fresh`, 1,469) | +0.17 [-0.11, +0.46], English +0.11, Russian +0.25 |
+
+With the lock on 76 of these 1,469 clips are left empty, with 5.1 it is 73. Strangers: 18.7 words a minute against 19.2. So `QUIET` is 1 from here on.
+
+On the person's own 268 test-only takes, read once, 11:28: 16.1% fewer wrong words [11.1, 21.0], 17.1 to 14.3 of 100, English -2.97, Russian -1.49 (judges Apple and
+Whisper large-v3). The three trainings one by one: 16.9, 16.3 and 15.6%. The version with `QUIET` 10 had gained as much there, so the gentler cost gave nothing away.
+Every rule passed.
 
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.

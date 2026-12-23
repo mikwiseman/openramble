@@ -121,6 +121,19 @@ class Check(unittest.TestCase):
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):      # nor at another strength
             self.check("0.5")
 
+    def test_a_list_without_own_takes_reads_nothing_and_costs_no_reading(self):
+        state = teach.load("state.json", {})
+        teach.save("state.json", {**state, "takes": {}})
+        with self.assertRaisesRegex(teach.machine.Stop, "nothing was read"):
+            self.check()
+        self.assertFalse(self.touched())
+        teach.save("state.json", state)
+        code = check.digest(*(teach.HOME / "candidates/A" / f"{s}.f16" for s in check.THREE))
+        teach.save("own-scored.jsonl", json.dumps({"candidate": code, "takes": 0}) + "\n")      # what an older check wrote down
+        self.assertEqual(self.check()[0], 0)
+        with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):
+            self.check()
+
     def test_the_first_half_chooses_and_the_second_has_the_last_word(self):
         asked = lambda: (self.d / "texts.asked").read_text().count("\n")
         code, out = self.check("0.5", "--choose")

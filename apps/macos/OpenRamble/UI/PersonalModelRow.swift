@@ -10,7 +10,7 @@ enum PersonalModelRow {
         case .none:
             return nil
         case .ready:
-            return L10n.mac("This version of the speech model learned from your own dictations. Turn it off to use the standard one.")
+            return L10n.mac("This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one.")
         case .outdated:
             return L10n.mac("It was made for an older speech model, so Ramble uses the standard one.")
         case .damaged:
