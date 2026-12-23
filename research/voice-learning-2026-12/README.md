@@ -320,6 +320,9 @@ words a person will need next.
 **Twice the speech**, to understand and not to choose, written at 23:15 before it was read: *today* and *low-8* for E1, E2, R1, R2 with 45 minutes of lessons in place of 21, the 21 among them, on the same
 held-back clips. A person who goes on dictating gives more lessons every day. Does the version go on getting better?
 
+Read at 01:10. E1, E2, R1, R2 together, 45 minutes against 21: *today* -7.8% against -7.0%, *low-8* -11.2% against -10.7%; of the teacher's 158 better places 50 against 48, and 68 against 66. So twice the speech
+brings next to nothing, and with *low-8* six of the owner's 400 clips more are empty against four. A version gets most of what it can get from the first twenty minutes.
+
 **The one person with own dictations**, written before it was read: the same 42 minutes of lessons, by the same teachers (Cohere; for Russian GigaAM-v4, which is not *small*), as the version that is installed
 on that Mac, so that only the way differs. Read once in the app's engine on the test-only takes that Whisper large-v3 has written down (122 English, 42 Russian); Apple's texts are not used any more. By
 that judge the installed version has 23.9% fewer wrong words in English and 1.5 of 100 fewer in Russian.
