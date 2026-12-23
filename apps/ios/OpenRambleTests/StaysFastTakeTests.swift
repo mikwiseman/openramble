@@ -342,7 +342,7 @@ final class StaysFastTakeTests: XCTestCase {
                     var pictures: [CGImage] = [], places: [String] = []
                     for page in [old, new] {
                         page.bringForward()
-                        Stage.run(1)
+                        page.settle()
                         pictures.append(try XCTUnwrap(page.picture()))
                         if let scroll = page.find(UIScrollView.self) { places.append("\(scroll.contentOffset.y) of \(scroll.contentSize.height)") }
                     }
@@ -366,6 +366,62 @@ final class StaysFastTakeTests: XCTestCase {
                 player.stop()
                 old.close()
                 new.close()
+            }
+        }
+    }
+
+    /// A word that a search found is in view, however long the lines before it
+    /// are: the page stands where one would whose every line was laid out.
+    func testAFoundWordIsWhereThePageOpens() throws {
+        let english = Self.made("we listen and write it down before the meeting", 1_300), short = Self.texts[5].1
+        let lines = Reading.lines([english, short, english, short].map { $0.joined(separator: " ") }.joined(separator: "\n\n"))
+        for word in [2_777, 2_740, 2_600, 2_000, 1_350, 700] {
+            let whole = Stage()
+            whole.show(OldReader(lines: lines, voice: Voice(), opensAt: word).scrollIndicators(.hidden))
+            whole.settle()
+            let there = try XCTUnwrap(whole.picture())
+            whole.close()
+            for run in 1...3 {
+                let page = Stage()
+                page.show(
+                    Reader(
+                        lines: lines, role: Bauspiel.Typography.wordsSmall, player: AudioPlayer(), hasSound: true, opensAt: word,
+                        footer: { Text("The end") }, hear: { _ in }
+                    )
+                    .scrollIndicators(.hidden)
+                )
+                page.settle()
+                let scroll = try XCTUnwrap(page.find(UIScrollView.self))
+                XCTAssertNil(
+                    Self.difference(there, try XCTUnwrap(page.picture())),
+                    "word \(word), run \(run): \(scroll.contentOffset.y) of \(scroll.contentSize.height)"
+                )
+                page.close()
+            }
+        }
+    }
+
+    /// The same on the whole page of an hour, which is still quick to open.
+    func testAFoundWordOpensAnHourAtItsPlace() throws {
+        for (what, which) in [("one paragraph", \Library.hour), ("paragraphs", \.hourInParagraphs)] as [(String, KeyPath<Library, UUID>)] {
+            for share in [0, 0.3, 0.6, 0.9] {
+                let open = try Opened(which, foundAt: share)
+                defer { open.close() }
+                open.page.settle()
+                let scroll = try XCTUnwrap(open.page.find(UIScrollView.self))
+                let middle = (scroll.contentOffset.y + share * scroll.bounds.height) / scroll.contentSize.height
+                XCTAssertEqual(middle, share, accuracy: 0.02, "\(what), a word at \(share)")
+                XCTAssertLessThan(open.firstPicture, 0.5, "\(what), seconds to the first picture")
+                let before = scroll.contentOffset.y
+                Stage.run(1)
+                XCTAssertEqual(scroll.contentOffset.y, before, "it stays there")
+                guard share == 0.3 else { continue }
+                try open.play(from: 600)
+                Drawn.startOver()
+                let start = Stage.cpu()
+                Stage.run(2)
+                XCTAssertLessThan(Stage.cpu() - start, 0.4, "\(what), seconds, in two of playing")
+                XCTAssertLessThanOrEqual(Drawn.counts["line", default: 0], 10, what)
             }
         }
     }
@@ -426,14 +482,20 @@ private struct Opened {
     /// Seconds of the main thread.
     let firstPicture: TimeInterval
 
-    init(_ which: KeyPath<Library, UUID>, waits: Bool = true, before: (SpeedRig, UUID) -> Void = { _, _ in }) throws {
+    /// `foundAt`: a search found a word so far into the take, from 0 to 1.
+    init(
+        _ which: KeyPath<Library, UUID>, waits: Bool = true, foundAt: Double? = nil,
+        before: (SpeedRig, UUID) -> Void = { _, _ in }
+    ) throws {
         library = try Library(count: 2, withTheHour: true)
         rig = SpeedRig(store: TakeStore(root: library.root))
         let id = library[keyPath: which], player = player
         self.id = id
         before(rig, id)
+        let words = rig.store.take(id)?.text.split(whereSeparator: \.isWhitespace).count ?? 0
+        let word = foundAt.map { Int(Double(words) * $0) }
         let start = Stage.cpu()
-        page.show(rig.dress(NavigationStack { TakeView(id: id, player: player) }))
+        page.show(rig.dress(NavigationStack { TakeView(id: id, foundWord: word, player: player) }))
         firstPicture = Stage.cpu() - start
         if waits { Stage.run(1) }
     }
@@ -474,7 +536,8 @@ private final class Voice {
     var spoken: Int?
 }
 
-/// The reader as it was: worked out whole for every spoken word.
+/// The reader as simply as it can be drawn, with every line laid out, so that
+/// nothing is guessed.
 private struct OldReader: View {
     let lines: [Reading.Line]
     let voice: Voice
@@ -483,12 +546,12 @@ private struct OldReader: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(lines) { line in
                         if line.words.isEmpty {
                             Color.clear.frame(height: Bauspiel.Typography.wordsSmall.lineHeight * 0.75)
                         } else {
-                            OldLine(line: line, inked: inked(line), tappable: true).equatable().id(line.id)
+                            OldLine(line: line, inked: inked(line), tappable: voice.spoken != nil).equatable().id(line.id)
                         }
                     }
                     Text("The end").padding(.top, 16)
