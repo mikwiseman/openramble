@@ -208,6 +208,7 @@ struct WindowList: View {
             }
         }
         .modifier(KeepsTheList(state: state, window: window, list: list))
+        .modifier(WatchesClicks(clicked: clicked))
         .accessibilityLabel(L10n.mac("Everything you have said"))
     }
 
@@ -226,6 +227,18 @@ struct WindowList: View {
         let event = NSApp.currentEvent
         let isAddingToTheChoice = event.map { !$0.modifierFlags.intersection([.shift, .command]).isEmpty } ?? false
         if event?.type != .keyDown, !isAddingToTheChoice { window.putListAway() }
+    }
+
+    /// Two clicks name a recording, as they do in the Finder.
+    private func clicked(_ count: Int) {
+        guard list.naming == nil, let row = list.hovered else { return }
+        switch ListIndex.click(count, on: row, from: window.page, isOverThePage: shape.isNarrow) {
+        case .name:
+            guard let recording = state.recordings.first(where: { $0.id == row }) else { return }
+            list.beginNaming(recording, in: state)
+        case .putTheListAway: window.putListAway()
+        case nil: break
+        }
     }
 
     /// Plays what is open, and pauses it. False when it has no sound.
@@ -258,6 +271,34 @@ struct WindowList: View {
         guard let id else { return }
         // The rows are there after this turn.
         Task { @MainActor in reader.scrollTo(id) }
+    }
+}
+
+/// Hears a plain click as it passes, and leaves it to the list. A gesture on a
+/// row would take it away: before macOS 27 the row then never opens.
+private struct WatchesClicks: ViewModifier {
+    let clicked: (Int) -> Void
+    @State private var monitor: Any?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                guard monitor == nil else { return }
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+                    // A popover over the list is another window.
+                    let isPlain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
+                    if isPlain, event.window?.isMainWindow == true {
+                        let count = event.clickCount
+                        // The list gets the click first.
+                        Task { @MainActor in clicked(count) }
+                    }
+                    return event
+                }
+            }
+            .onDisappear {
+                if let monitor { NSEvent.removeMonitor(monitor) }
+                monitor = nil
+            }
     }
 }
 
