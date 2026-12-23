@@ -226,7 +226,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
     func testSilenceNamesTheDefaultOnceTheChosenMicrophoneIsPulledOut() async throws {
         let chosen = try anotherMicrophone()
         let id = try XCTUnwrap(AudioInputDevices.deviceID(forUID: chosen.uid))
-        let microphones = Microphones()
+        let microphones = FakeMicrophones()
         microphones.plug(chosen.uid, as: id)
         harness.inputDevices = { microphones.device($0) }
         harness.defaults.set(chosen.uid, forKey: "inputDeviceUID")
