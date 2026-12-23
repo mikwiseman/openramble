@@ -115,6 +115,11 @@ final class TakeStore {
         save()
     }
 
+    /// Several at once.
+    func insert(_ more: [Take]) { for take in more { insert(take) } }
+    func update(_ changed: [Take]) { for take in changed { update(take) } }
+    func delete(_ ids: Set<Take.ID>) { for id in ids { delete(id) } }
+
     /// A shape is made of the words as they were then. When the words change
     /// it goes, unless a new one came with them: the page and Copy would show
     /// the old text and hide the new.

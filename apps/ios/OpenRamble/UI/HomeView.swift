@@ -21,7 +21,8 @@ struct HomeView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var path: [TakeNavigationTarget] = []
     @State private var selectedTarget: TakeNavigationTarget?
-    @State private var searching = false
+    /// The search is open. A test opens it from the start.
+    @State var searching = false
     @State private var flaggedOnly = false
     @State private var showsSettings = false
     @State private var showsNumbers = false
@@ -48,6 +49,7 @@ struct HomeView: View {
     private var selectedID: Take.ID? { selectedTarget?.id }
 
     var body: some View {
+        let _ = Drawn.note("home")
         Group {
             if wide {
                 NavigationSplitView(columnVisibility: $columns) {
@@ -422,6 +424,7 @@ struct HomeView: View {
     }
 
     private func historyRow(_ take: Take, featured: Bool) -> some View {
+        let _ = Drawn.note("row")
         let covered = hidden || take.voiceLockSuppressed == true
         return HStack(alignment: .top, spacing: 8) {
             Button { select(take.id) } label: {

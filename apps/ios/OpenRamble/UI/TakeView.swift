@@ -26,7 +26,8 @@ struct TakeView: View {
     @State private var text = ""
     @State private var loaded = false
     @State private var editing = false
-    @State private var player = AudioPlayer()
+    /// A test hands in its own, to play without a finger.
+    @State var player = AudioPlayer()
     @State private var lines: [Reading.Line] = []
     @State private var timeline: WordTimeline?
     @State private var confirmsDelete = false
@@ -44,6 +45,7 @@ struct TakeView: View {
     @FocusState private var editorFocused: Bool
 
     var body: some View {
+        let _ = Drawn.note("take")
         if let take = store.take(id) {
             if take.voiceLockSuppressed == true {
                 ContentUnavailableView("Your voice wasn’t heard", systemImage: "lock")
@@ -990,6 +992,7 @@ private struct ReaderLine: View, Equatable {
     private static let scheme = "openramble-word"
 
     var body: some View {
+        let _ = Drawn.note("line")
         Text(attributed)
             .fixedSize(horizontal: false, vertical: true)
             // VoiceOver reads the line as a sentence, not as a list of links.
