@@ -334,3 +334,6 @@
 "Deleted." = "Usunięto.";
 "Deleted %lld items." = "Usunięto: %lld.";
 "Your correction was kept." = "Twoja poprawka została zachowana.";
+"Not written down yet" = "Jeszcze niezapisane";
+"An unfinished dictation is in your list again, with its sound." = "Niedokończone dyktowanie znów jest na liście, razem z dźwiękiem.";
+"Unfinished dictations in your list again, with their sound: %@" = "Niedokończone dyktowania znów na liście, razem z dźwiękiem: %@";

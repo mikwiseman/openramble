@@ -741,3 +741,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ništa nije prepoznato. Snimka će nestati kad zatvorite Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ništa nije prepoznato. Snimka je u Rambleu.";
 "General" = "Općenito";
+" Its sound is in your list, where you can transcribe it again." = " Njegov je zvuk na popisu, gdje ga možete ponovno transkribirati.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Vaš zvuk je spremljen. Kad se Ramble sljedeći put otvori, naći ćete ga na popisu.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Diktat nije uspio. Vaš zvuk je spremljen. Kad se Ramble sljedeći put otvori, naći ćete ga na popisu.";

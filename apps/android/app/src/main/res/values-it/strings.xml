@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Elimina tutto</string>
     <string name="settings_clear_title">Eliminare tutte le dettature?</string>
     <string name="settings_clear_body">Tutte le dettature e il loro audio verranno eliminati per sempre.</string>
+    <string name="settings_clear_older_title">Eliminare le dettature più vecchie?</string>
+    <string name="settings_clear_older_body">Questa azione non può essere annullata.</string>
     <string name="settings_remove_model_title">Eliminare il modello vocale?</string>
     <string name="settings_remove_model_body">Libera %1$d MB. Puoi scaricarlo di nuovo in qualsiasi momento.</string>
     <string name="settings_section_language">Lingua dell’app</string>
