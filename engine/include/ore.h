@@ -45,6 +45,13 @@ ore_model * ore_model_open(const char * path, const char ** error);
 // unchanged, until the model is closed.
 ore_model * ore_model_open_memory(const void * bytes, size_t size, const char ** error);
 void        ore_model_close(ore_model * model);
+// Reads the whole model file into memory, as fast as the disk gives it, and
+// returns when it is there. Opening a model only maps the file, so without this
+// the first recognition after a start, or after the system took the memory for
+// something else, waits for the disk. Call it from a thread of its own when a
+// person begins to speak: a file that is in memory costs a few milliseconds.
+// May run beside recognitions; the model must stay open until it returns.
+void        ore_model_read_ahead(const ore_model * model);
 
 // Opens a session. `threads` is the number of threads one recognition may
 // use; 0 picks a default for this machine. Returns NULL when out of memory.
@@ -91,8 +98,9 @@ void ore_session_set_blank_bias(ore_session * session, float bias);
 void ore_session_set_token_reward(ore_session * session, float reward);
 
 // English that comes out without commas, full stops and capitals gets them from
-// one more look at the same frames; the words stay as they are. On by default.
-// 0 leaves the text as the model wrote it, which is for measuring.
+// one more look at the same frames; the words stay as they are. A lone letter
+// that nobody said by its name ("so s we can") is taken out before. On by
+// default. 0 leaves the text as the model wrote it, which is for measuring.
 void ore_session_set_marks(ore_session * session, int enabled);
 
 // `callback` is asked between steps of a recognition; a nonzero answer stops
@@ -124,6 +132,12 @@ void ore_session_prewarm_gpu(ore_session * session);
 // full size. Call between runs (for example, to step down under iOS Low Power
 // Mode or high thermal state).
 void ore_session_set_active_threads(ore_session * session, int threads);
+
+// Builds the tables that recognition on the processor keeps from run to run.
+// Without it the first run builds them, and again the first longer one: a person
+// waits for that. They take about 38 MB. Call between runs, on a thread where
+// nobody waits; does nothing once they are there. Results stay the same.
+void ore_session_prepare(ore_session * session);
 
 // Releases temporary encoder, decoder, and GPU scratch buffers plus cached
 // positional projections while keeping the mapped model, compiled pipelines,

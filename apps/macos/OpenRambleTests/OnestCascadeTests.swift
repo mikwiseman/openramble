@@ -7,15 +7,6 @@ import XCTest
 /// to the system font at the role's own weight, not to Core Text's guess
 /// (Helvetica Regular for Greek, Lucida Grande for Hebrew).
 final class OnestCascadeTests: XCTestCase {
-    override class func setUp() {
-        super.setUp()
-        // The test bundle carries no fonts: register the one the app ships.
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-        CTFontManagerRegisterFontsForURL(root.appending(path: "design/fonts/Onest.ttf") as CFURL, .process, nil)
-    }
-
     /// If Onest ever gains these letters, the cascade has nothing left to do.
     func testOnestHasLatinAndCyrillicButNoGreekOrHebrew() {
         let onest = CTFontCreateWithName("Onest-Regular" as CFString, 15, nil)

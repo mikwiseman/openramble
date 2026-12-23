@@ -1,0 +1,327 @@
+import DictationCore
+import Foundation
+
+/// A part of the list, with its name above it.
+struct ListPart: Identifiable, Equatable {
+    enum Kind: Hashable {
+        case pinned, today, yesterday
+        case day(Date)
+        /// What comes close to a search, the closest first.
+        case similar
+    }
+
+    let kind: Kind
+    var items: [LibraryItem]
+
+    var id: Kind { kind }
+
+    var title: String {
+        switch kind {
+        case .pinned: L10n.tr("Pinned")
+        case .today: L10n.tr("Today")
+        case .yesterday: L10n.tr("Yesterday")
+        case let .day(day): Self.name(of: day)
+        case .similar: L10n.tr("Similar")
+        }
+    }
+
+    /// "Monday, 21 December", and the year where it is another one.
+    static func name(of day: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let isThisYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
+        let style = Date.FormatStyle.dateTime.day().month(.wide)
+        let whole = isThisYear ? style.weekday(.wide) : style.year()
+        return day.formatted(whole.locale(L10n.shared.language.locale))
+    }
+}
+
+/// What the list shows. It is worked out once and kept until something it is
+/// made of changes: twenty thousand dictations are not sorted for a pointer
+/// that moves.
+struct ListContents: Equatable {
+    var parts: [ListPart] = []
+    /// Recordings that began in one minute with another. They say the second.
+    var saysSeconds: Set<UUID> = []
+
+    var isEmpty: Bool { parts.isEmpty }
+    /// From the first row to the last.
+    var order: [UUID] { parts.flatMap { $0.items.map(\.id) } }
+}
+
+/// The rules of the list.
+enum ListIndex {
+    /// Pinned first, then the days, the newest first, then what is similar to a
+    /// search. A pinned dictation is not shown a second time under its day.
+    /// - Parameter found: what holds the words of a search, or `nil` to show
+    ///   everything.
+    static func contents(
+        dictations: [HistoryEntry],
+        recordings: [MeetingRecordingMetadata],
+        scope: LibraryScope = .all,
+        found: Set<UUID>? = nil,
+        similar: [UUID] = [],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> ListContents {
+        var said = scope == .recordings ? [] : dictations
+        var recorded = scope == .dictations ? [] : recordings
+        let close = closest(similar, dictations: said, recordings: recorded)
+        if let found {
+            said = said.filter { found.contains($0.id) }
+            recorded = recorded.filter { found.contains($0.id) }
+        }
+        said = newestFirst(said) { $0.date }
+        recorded = newestFirst(recorded) { $0.startedAt }
+
+        var pinned: [LibraryItem] = []
+        var days: [ListPart] = []
+        var startOfDay = Date.distantFuture
+        for item in merged(said, recorded) {
+            if case let .dictation(entry) = item, entry.isKept {
+                pinned.append(item)
+                continue
+            }
+            // The calendar is asked once for a day, not once for a row.
+            if days.isEmpty || item.date < startOfDay {
+                startOfDay = calendar.startOfDay(for: item.date)
+                days.append(ListPart(kind: kind(of: startOfDay, now: now, calendar: calendar), items: []))
+            }
+            days[days.count - 1].items.append(item)
+        }
+
+        var contents = ListContents()
+        if !pinned.isEmpty { contents.parts.append(ListPart(kind: .pinned, items: pinned)) }
+        contents.parts += days
+        if !close.isEmpty { contents.parts.append(ListPart(kind: .similar, items: close)) }
+        contents.saysSeconds = ofOneMinute(recorded, calendar: calendar)
+        return contents
+    }
+
+    private static func kind(of day: Date, now: Date, calendar: Calendar) -> ListPart.Kind {
+        if calendar.isDate(day, inSameDayAs: now) { return .today }
+        if let before = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(day, inSameDayAs: before) {
+            return .yesterday
+        }
+        return .day(day)
+    }
+
+    /// The store keeps them in this order already, so mostly nothing is sorted.
+    private static func newestFirst<Thing>(_ things: [Thing], _ date: (Thing) -> Date) -> [Thing] {
+        let isInOrder = zip(things, things.dropFirst()).allSatisfy { date($0) >= date($1) }
+        return isInOrder ? things : things.sorted { date($0) > date($1) }
+    }
+
+    private static func merged(_ said: [HistoryEntry], _ recorded: [MeetingRecordingMetadata]) -> [LibraryItem] {
+        var items: [LibraryItem] = []
+        items.reserveCapacity(said.count + recorded.count)
+        var next = 0
+        for entry in said {
+            while next < recorded.count, recorded[next].startedAt > entry.date {
+                items.append(.recording(recorded[next]))
+                next += 1
+            }
+            items.append(.dictation(entry))
+        }
+        items += recorded[next...].map(LibraryItem.recording)
+        return items
+    }
+
+    private static func closest(
+        _ ids: [UUID], dictations: [HistoryEntry], recordings: [MeetingRecordingMetadata]
+    ) -> [LibraryItem] {
+        guard !ids.isEmpty else { return [] }
+        let wanted = Set(ids)
+        var items: [UUID: LibraryItem] = [:]
+        for entry in dictations where wanted.contains(entry.id) { items[entry.id] = .dictation(entry) }
+        for recording in recordings where wanted.contains(recording.id) { items[recording.id] = .recording(recording) }
+        return ids.compactMap { items[$0] }
+    }
+
+    /// They stand one after another, so only neighbours are compared.
+    private static func ofOneMinute(_ recorded: [MeetingRecordingMetadata], calendar: Calendar) -> Set<UUID> {
+        var same: Set<UUID> = []
+        for (later, earlier) in zip(recorded, recorded.dropFirst())
+        where calendar.isDate(later.startedAt, equalTo: earlier.startedAt, toGranularity: .minute) {
+            same.insert(later.id)
+            same.insert(earlier.id)
+        }
+        return same
+    }
+
+    // MARK: - Choosing
+
+    /// The page for what was chosen in the list, or `nil` to stay. A list lets
+    /// go of its choice when another page opens or a search leaves the row out,
+    /// and neither is a wish to leave.
+    static func page(choosing ids: Set<UUID>, from page: WindowPage) -> WindowPage? {
+        ids.isEmpty || ids == page.chosen ? nil : .said(ids)
+    }
+
+    /// Which of these the library holds no more.
+    static func gone(
+        _ ids: Set<UUID>, dictations: [HistoryEntry], recordings: [MeetingRecordingMetadata], live: UUID?
+    ) -> Set<UUID> {
+        var left = ids
+        if let live { left.remove(live) }
+        for recording in recordings where !left.isEmpty { left.remove(recording.id) }
+        guard !left.isEmpty else { return left }
+        for entry in dictations {
+            left.remove(entry.id)
+            if left.isEmpty { break }
+        }
+        return left
+    }
+
+    // MARK: - Words
+
+    /// The start of what was said, in one line. A row has no room for more, and
+    /// an hour of words is not laid out to show five of them.
+    static func line(of text: String) -> String {
+        text.prefix(160).split(whereSeparator: \.isNewline).joined(separator: " ")
+    }
+
+    /// How much of the row a covered line takes: longer words, a longer bar.
+    static func coveredShare(of text: String) -> Double {
+        let count = min(90, max(12, text.prefix(90).count))
+        return min(0.92, 0.45 + Double(count) / 180)
+    }
+
+    /// What stands in the list when it has no rows, or `nil` where nothing has
+    /// to be said.
+    static func note(isSearching: Bool, hasAnswer: Bool, isEmpty: Bool, scope: LibraryScope) -> String? {
+        guard isEmpty else { return nil }
+        // The answer to a search is on its way.
+        if isSearching { return hasAnswer ? L10n.tr("Nothing found") : nil }
+        return scope == .recordings ? L10n.mac("No recordings yet") : L10n.tr("No dictations yet")
+    }
+}
+
+/// What a search finds beside what was said: a setting, or something the
+/// dictionary writes.
+enum ListFind: Hashable, Identifiable {
+    case setting(Setting)
+    case word(String)
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case let .setting(setting): setting.title
+        case let .word(written): written
+        }
+    }
+
+    /// Where it is.
+    var place: String {
+        switch self {
+        case .setting: L10n.tr("Settings")
+        case .word: L10n.tr("Dictionary")
+        }
+    }
+
+    /// Settings first, then the dictionary, and no more than `most`: they stand
+    /// above what was said, which is what a search is mostly for.
+    static func matching(
+        _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet], most: Int = 5
+    ) -> [ListFind] {
+        let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty else { return [] }
+        func holds(_ text: String) -> Bool {
+            text.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        var finds = Setting.matching(query).prefix(most).map(ListFind.setting)
+        func add(_ written: String) {
+            let find = ListFind.word(ListIndex.line(of: written))
+            if !finds.contains(find) { finds.append(find) }
+        }
+        for word in words where finds.count < most {
+            if holds(word.written) || holds(word.spoken) { add(word.written) }
+        }
+        for snippet in snippets where finds.count < most {
+            if holds(snippet.trigger) || holds(snippet.expansion) { add(snippet.expansion) }
+        }
+        return finds
+    }
+}
+
+/// What one row says, on the screen and to a screen reader.
+struct RowWords: Equatable {
+    /// What was said, or the name of a recording. `nil` when a bar covers it.
+    let head: String?
+    /// The head is about the words and is not one of them.
+    let isHeadQuiet: Bool
+    /// The place a search found, with its words marked.
+    let marks: RecallPassage?
+    let time: String
+    /// The app it went to, or how long a recording is.
+    let place: String?
+    /// It ended badly, or a side of it was never heard.
+    let warning: String?
+    let spokenName: String
+    let spokenValue: String
+
+    init(_ entry: HistoryEntry, passage: RecallPassage? = nil, isCovered: Bool) {
+        let line = entry.text.isEmpty ? entry.wordlessTitle : ListIndex.line(of: entry.text)
+        head = isCovered ? nil : line
+        isHeadQuiet = entry.text.isEmpty
+        marks = isCovered ? nil : passage
+        time = Self.time(of: entry.date)
+        let app = entry.appName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        place = app.isEmpty ? nil : app
+        warning = nil
+        spokenName = L10n.tr("Dictation")
+        // Enough of the sentence to tell two rows apart, and not a word of it
+        // aloud while the words are covered.
+        let words = isCovered ? L10n.tr("Covered dictation") : passage?.text ?? line
+        spokenValue = Self.list([
+            words,
+            RecordingTime.moment(entry.date),
+            Self.length(entry.durationSeconds).map { RecordingTime.spoken($0) },
+            entry.isKept ? L10n.tr("Pinned") : nil,
+            // The name of an app can be long, so it comes last.
+            place,
+        ])
+    }
+
+    init(
+        _ recording: MeetingRecordingMetadata, passage: RecallPassage? = nil, isCovered: Bool,
+        saysSeconds: Bool = false, importLine: String? = nil
+    ) {
+        let kind = RecordingsPlaceholder.kind(of: recording)
+        // The name is the person's own and not what was said, so it is read
+        // while the words are covered.
+        head = recording.title ?? kind
+        isHeadQuiet = false
+        // Found by its name alone, a recording has no place to show.
+        marks = isCovered || passage?.matches.isEmpty != false ? nil : passage
+        time = Self.time(of: recording.startedAt, saysSeconds: saysSeconds)
+        place = RecordingTime.brief(recording.duration)
+        let endNote = RecordingsPlaceholder.endNote(for: recording.endReason)
+        let lossNote = RecordingsPlaceholder.degradedNote(for: recording)
+        warning = endNote ?? lossNote
+        spokenName = RecordingTime.title(of: recording)
+        spokenValue = Self.list([
+            kind,
+            RecordingTime.spoken(recording.duration),
+            RecordingTime.moment(recording.startedAt),
+            importLine,
+            marks?.text,
+            endNote,
+            lossNote,
+        ])
+    }
+
+    /// How long a dictation was, where that is known.
+    static func length(_ seconds: Double?) -> Double? {
+        guard let seconds, seconds.isFinite, seconds > 0, seconds < Double(Int32.max) else { return nil }
+        return max(1, seconds.rounded())
+    }
+
+    private static func time(of date: Date, saysSeconds: Bool = false) -> String {
+        let style = Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)
+        return date.formatted(saysSeconds ? style.second() : style)
+    }
+
+    private static func list(_ parts: [String?]) -> String {
+        parts.compactMap { $0 }.joined(separator: ", ")
+    }
+}

@@ -297,6 +297,7 @@
     <string name="stats_days">Giorni di fila</string>
     <string name="stats_note">Solo numeri, sui tuoi dispositivi.</string>
     <string name="stats_typing">Tempo risparmiato rispetto a digitare %1$s parole al minuto.</string>
+    <string name="stats_picture">Il tuo anno in un’immagine</string>
     <string name="action_save">Salva</string>
     <string name="state_paused">In pausa</string>
     <string name="voice_note_title">Nota vocale</string>

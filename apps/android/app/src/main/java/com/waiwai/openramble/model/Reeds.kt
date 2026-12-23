@@ -72,6 +72,10 @@ class ReedField private constructor(
             internal set
         var place = Place(0.0, 0.0, 0.0)
             internal set
+
+        /** How many reeds of its row lie down as the same word. */
+        var sharing = 1
+            internal set
         var lean = 0.0
         internal var speed = 0.0
     }
@@ -191,10 +195,17 @@ class ReedField private constructor(
         }
     }
 
-    /** For who asked the phone for no animations: the field is simply there. */
-    fun standAtOnce() {
-        grown = 1.0
-        reeds.forEach { it.lean = 0.0 }
+    /** For who asked the phone for no animations: the field is simply there, as [phase] leaves it. */
+    fun standAtOnce(phase: Phase = Phase.LISTENING) {
+        grown = if (phase == Phase.RESTING) 0.0 else 1.0
+        if (phase != Phase.RESTING) {
+            down = if (phase == Phase.LISTENING) 0.0 else 1.0
+            lying = if (phase == Phase.WRITING) 1.0 else 0.0
+        }
+        for (reed in reeds) {
+            reed.lean = 0.0
+            reed.speed = 0.0
+        }
     }
 
     /** Whether nothing moves any more. */
@@ -267,6 +278,7 @@ class ReedField private constructor(
                 reed.place = places[turn]
                 reed.turn = turn.toDouble() / reeds.size
             }
+            reeds.groupBy { it.depth to it.place }.values.forEach { word -> word.forEach { it.sharing = word.size } }
             return ReedField(width, height, size, reeds)
         }
 
@@ -319,7 +331,7 @@ class ReedField private constructor(
 }
 
 /** A repeatable random number in 0..<1: the same field grows on every platform. */
-private class Chance(seed: Int) {
+internal class Chance(seed: Int) {
     private var state = seed
 
     operator fun invoke(): Double {
@@ -330,23 +342,23 @@ private class Chance(seed: Int) {
     }
 }
 
-/** What a reed looks like now: three points, and how far it has lain down. */
+/** What a reed looks like now: three points, and how far it has lain down. One is used for every reed of a picture. */
 class ReedShape(
-    val footX: Double,
-    val footY: Double,
-    val bellyX: Double,
-    val bellyY: Double,
-    val tipX: Double,
-    val tipY: Double,
-    val thick: Double,
-    val taper: Double,
-    val ink: Double,
-    val grown: Double,
-    val lying: Double,
+    var footX: Double = 0.0,
+    var footY: Double = 0.0,
+    var bellyX: Double = 0.0,
+    var bellyY: Double = 0.0,
+    var tipX: Double = 0.0,
+    var tipY: Double = 0.0,
+    var thick: Double = 0.0,
+    var taper: Double = 0.0,
+    var ink: Double = 0.0,
+    var grown: Double = 0.0,
+    var lying: Double = 0.0,
 )
 
-/** Where [reed] is, or null while nothing of it has grown. */
-fun ReedField.shape(reed: ReedField.Reed): ReedShape? {
+/** Where [reed] is, written into [shape], or null while nothing of it has grown. */
+fun ReedField.shape(reed: ReedField.Reed, shape: ReedShape): ReedShape? {
     val days = size == ReedField.Size.DAYS
     // The field grows outward from the middle, where the sun comes up. The
     // days grow as they came: the first one first.
@@ -372,17 +384,17 @@ fun ReedField.shape(reed: ReedField.Reed): ReedShape? {
         (if (days) 0.4 else 0.46) + 0.54 * (abs(reed.lean) * 1.6).coerceIn(0.0, 1.0)
     }
     val ink = size.rows[reed.depth].ink * light * ReedField.mix(1.0, 0.6, down) * up
-    return ReedShape(
-        footX = x,
-        footY = y,
-        bellyX = x + sin(low) * long * 0.56,
-        bellyY = y - cos(low) * long * 0.56,
-        tipX = x + sin(lean) * long,
-        tipY = y - cos(lean) * long,
-        thick = ReedField.mix(reed.width, if (size == ReedField.Size.STAGE) 5.0 else 3.0, flat),
-        taper = ReedField.mix(0.3, 1.0, flat),
-        ink = ReedField.mix(ink, 0.1, flat),
-        grown = up,
-        lying = flat,
-    )
+    return shape.also {
+        it.footX = x
+        it.footY = y
+        it.bellyX = x + sin(low) * long * 0.56
+        it.bellyY = y - cos(low) * long * 0.56
+        it.tipX = x + sin(lean) * long
+        it.tipY = y - cos(lean) * long
+        it.thick = ReedField.mix(reed.width, if (size == ReedField.Size.STAGE) 5.0 else 3.0, flat)
+        it.taper = ReedField.mix(0.3, 1.0, flat)
+        it.ink = ReedField.mix(ink, 0.1, flat)
+        it.grown = up
+        it.lying = flat
+    }
 }

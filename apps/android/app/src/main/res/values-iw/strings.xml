@@ -299,6 +299,7 @@
     <string name="stats_days">ימים ברצף</string>
     <string name="stats_note">רק מספרים, שנשמרים במכשירים שלך.</string>
     <string name="stats_typing">הזמן שנחסך מחושב לעומת הקלדה של %1$s מילים בדקה.</string>
+    <string name="stats_picture">השנה שלך בתמונה</string>
     <string name="action_save">שמירה</string>
     <string name="state_paused">מושהה</string>
     <string name="voice_note_title">פתק קולי</string>

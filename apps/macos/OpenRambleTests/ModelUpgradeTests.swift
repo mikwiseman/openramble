@@ -124,7 +124,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
-    /// The menu's line about a failed update opens Settings → About, and the
+    /// The menu's line about a failed update opens Settings, and the
     /// look at the disk there used to erase the reason.
     func testAFailedUpdateKeepsItsReasonInSettings() async throws {
         try harness.installPreviousModelMarker()
@@ -163,7 +163,6 @@ final class ModelUpgradeTests: XCTestCase {
 
         XCTAssertTrue(state.modelState.isReady, "existing Voice v4 stays ready while Voice v5 is offered")
         XCTAssertEqual(state.upgradeState, .notInstalled)
-        XCTAssertTrue(state.isUsingPreviousModel)
         XCTAssertEqual(state.activeModelName, "OpenRamble Voice v4")
         XCTAssertEqual(state.availableUpgradeName, "OpenRamble Voice v5")
         let loaded = engine.loadedDirectories

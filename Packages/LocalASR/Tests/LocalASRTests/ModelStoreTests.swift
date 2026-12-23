@@ -129,6 +129,21 @@ final class ModelStoreTests: XCTestCase {
         return (store, layout)
     }
 
+    func testProgressIsSaidInStepsAPersonCanSee() {
+        let total: Int64 = 483_000_000
+        var said: Int64 = 0, times = 0
+        for received in stride(from: Int64(16_384), through: total, by: 16_384)
+        where ModelStore.isWorthSaying(received, after: said, total: total) {
+            said = received
+            times += 1
+        }
+        XCTAssertLessThanOrEqual(times, 500)
+        XCTAssertGreaterThan(times, 450)
+        XCTAssertTrue(ModelStore.isWorthSaying(total, after: total - 1, total: total), "The end is said")
+        XCTAssertTrue(ModelStore.isWorthSaying(100, after: 200, total: total), "A failed attempt goes back")
+        XCTAssertTrue(ModelStore.isWorthSaying(1, after: 0, total: 10), "A tiny file has no steps to skip")
+    }
+
     func testInstallsAndBecomesReady() async throws {
         let manifest = makeManifest()
         let downloader = FakeDownloader(contents: ["weight.bin": fileA, "vocab.json": fileB])
@@ -142,6 +157,24 @@ final class ModelStoreTests: XCTestCase {
         // The files are located inside a folder whose name the library loader expects.
         let encoder = layout.engineDirectory.appending(path: "Encoder.mlmodelc/weight.bin")
         XCTAssertEqual(try Data(contentsOf: encoder), fileA)
+    }
+
+    func testAModelLargerThanTheDiskIsRefusedBeforeDownloading() async throws {
+        let small = makeManifest()
+        let manifest = ModelManifest(
+            modelID: small.modelID, repository: small.repository, revision: small.revision,
+            runtimeVersion: small.runtimeVersion, quantization: small.quantization, license: small.license,
+            files: [.init(path: "vocab.json", byteCount: 1 << 55, sha256: sha256(fileB))]
+        )
+        let (store, _) = makeStore(manifest: manifest, downloader: FakeDownloader(contents: ["vocab.json": fileB]))
+
+        await store.install()
+
+        guard case let .failed(.notEnoughDiskSpace(required, available)) = await store.currentState() else {
+            return XCTFail("a model that cannot fit was not refused")
+        }
+        XCTAssertGreaterThan(required, available)
+        XCTAssertGreaterThan(available, 0, "this disk has room, only not that much")
     }
 
     func testInspectionDoesNotTouchAnotherProcessesInstallation() async throws {

@@ -240,7 +240,7 @@ The user downloads them explicitly from the app.
 ### pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, CoreML conversion
 
 Optional 14 MB on-device speaker identification bundle downloaded only when the
-user clicks Download in Settings → Setup.
+user clicks Download in the app.
 
 - Converted distribution:
   https://huggingface.co/FluidInference/speaker-diarization-coreml

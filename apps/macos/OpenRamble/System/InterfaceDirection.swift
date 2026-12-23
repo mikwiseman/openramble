@@ -39,24 +39,8 @@ enum InterfaceDirection {
         )
     }
 
-    /// The direction of window frames in this run.
-    static func ofFrames(appKit: NSUserInterfaceLayoutDirection) -> LayoutDirection {
-        appKit == .rightToLeft ? .rightToLeft : .leftToRight
-    }
-
     /// The direction of what is written and drawn inside a window.
     static func ofContent(in language: AppLanguage) -> LayoutDirection {
         language.isRightToLeft ? .rightToLeft : .leftToRight
-    }
-}
-
-extension View {
-    /// For a view whose shape macOS shares with the window frame, such as a
-    /// split view with a sidebar: it runs the way the frame does. Give its
-    /// columns `followingInterfaceLanguage()` so their content still follows
-    /// the language.
-    @MainActor
-    func followingTheWindowFrame() -> some View {
-        environment(\.layoutDirection, InterfaceDirection.ofFrames(appKit: NSApplication.shared.userInterfaceLayoutDirection))
     }
 }

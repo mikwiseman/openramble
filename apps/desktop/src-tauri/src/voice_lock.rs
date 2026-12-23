@@ -499,6 +499,16 @@ impl VoiceLockService {
         self.state().enabled
     }
 
+    /// Whether it listens for the owner: turned on, and with all it needs. The
+    /// same with every microphone, so nothing is asked of the sound system.
+    pub fn is_on(&self) -> bool {
+        let is_wanted = {
+            let state = self.state();
+            state.enabled && state.knows_voice(&self.gate)
+        };
+        is_wanted && self.model_ready()
+    }
+
     pub fn model_ready(&self) -> bool {
         self.embedder.is_available()
     }

@@ -8,9 +8,10 @@ use crate::{Document, Hit};
 
 /// A passage begins at the start of the sentence holding the first found
 /// word, unless that sentence began more than this many characters earlier;
-/// then it begins at a word about [`LEAD`] characters before it.
-const SENTENCE: usize = 120;
-const LEAD: usize = 36;
+/// then it begins at a word about [`LEAD`] characters before it. A row shows
+/// two short lines, and the found word has to stand in them.
+const SENTENCE: usize = 36;
+const LEAD: usize = 24;
 /// How much is shown after the first found word.
 const TRAIL: usize = 150;
 
@@ -19,7 +20,7 @@ pub(crate) fn exact(document: &Document, terms: &[String]) -> Hit {
     let text = Folded::new(&document.text);
     let first = terms
         .iter()
-        .filter_map(|term| Some((text.ranges(term).into_iter().next()?, term)))
+        .filter_map(|term| Some((text.ranges(term).next()?, term)))
         .min_by_key(|(range, _)| range.start);
     // Found by its title: the words themselves start at the beginning.
     let Some((range, term)) = first else {
@@ -105,12 +106,12 @@ fn start_ms(term: &str, place: usize, document: &Document, text: &Folded) -> Opt
     if document.spans.is_empty() {
         return None;
     }
-    let occurrences = text.ranges(term);
+    let occurrences: Vec<_> = text.ranges(term).collect();
     let wanted = occurrences.iter().position(|range| range.start == place)?;
     let mut seen = 0;
     let mut start = None;
     for span in &document.spans {
-        seen += Folded::new(&span.text).ranges(term).len();
+        seen += fold(&span.text).matches(term).count();
         if start.is_none() && seen > wanted {
             start = Some(span.start_ms);
         }

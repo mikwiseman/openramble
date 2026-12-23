@@ -40,6 +40,20 @@ final class PromptModeTests: XCTestCase {
         }
     }
 
+    /// A page is written the same way in every browser, and Outlook is mail
+    /// like Mail: its name does not say so.
+    func testEveryBrowserAndOutlookAreKnown() {
+        for identifier in [
+            "com.apple.Safari", "com.google.Chrome", "com.microsoft.edgemac",
+            "com.vivaldi.Vivaldi", "app.zen-browser.zen",
+        ] {
+            XCTAssertEqual(PromptModePolicy.category(for: target(identifier)), .browser, identifier)
+        }
+        XCTAssertEqual(
+            PromptModePolicy.category(for: target("com.microsoft.Outlook", name: "Microsoft Outlook")), .mail
+        )
+    }
+
     /// The bundle id register should not decide: the system gives it as is.
     func testBundleIdentifierIsMatchedCaseInsensitively() {
         let policy = PromptModePolicy()

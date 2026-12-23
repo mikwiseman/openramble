@@ -192,23 +192,37 @@ object WavFile {
     ) : Closeable {
         private val frameBytes = channels * if (float) 4 else 2
 
+        private val bytes = ByteBuffer.allocate((1 shl 14) * frameBytes).order(ByteOrder.LITTLE_ENDIAN)
+
         /** The samples from [from] to [to], which is not one of them. */
         fun read(from: Int, to: Int): FloatArray {
             val out = FloatArray(to - from)
-            val bytes = ByteBuffer.allocate(min(out.size, 1 shl 14) * frameBytes).order(ByteOrder.LITTLE_ENDIAN)
-            file.seek(start + from.toLong() * frameBytes)
             var at = 0
-            while (at < out.size) {
-                val count = min(out.size - at, 1 shl 14)
+            each(from, to) { out[at++] = it }
+            return out
+        }
+
+        /** How loud it is from [from] to [to]: the mean of the squares of the samples. */
+        fun power(from: Int, to: Int): Double {
+            var sum = 0.0
+            each(from, to) { sum += it.toDouble() * it }
+            return sum / (to - from)
+        }
+
+        private inline fun each(from: Int, to: Int, hear: (Float) -> Unit) {
+            file.seek(start + from.toLong() * frameBytes)
+            var left = to - from
+            while (left > 0) {
+                val count = min(left, 1 shl 14)
                 file.readFully(bytes.array(), 0, count * frameBytes)
                 bytes.clear()
                 repeat(count) {
                     var sum = 0f
                     repeat(channels) { sum += if (float) bytes.getFloat() else bytes.getShort() / 32768f }
-                    out[at++] = sum / channels
+                    hear(sum / channels)
                 }
+                left -= count
             }
-            return out
         }
 
         /** Hands everything from [from] on to [hear], a second at a time. */
@@ -324,7 +338,7 @@ open class AudioRecorder {
 
     fun level(): Float = currentLevel
 
-    fun recentSamples(maxSeconds: Int = 20): FloatArray = synchronized(ringLock) {
+    open fun recentSamples(maxSeconds: Int = 20): FloatArray = synchronized(ringLock) {
         val want = min(ringCount, maxSeconds * WavFile.SAMPLE_RATE)
         if (want <= 0) return FloatArray(0)
         val out = FloatArray(want)

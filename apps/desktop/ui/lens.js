@@ -76,12 +76,13 @@ function filterFor(w, h, r) {
 
 /** Give one element its lens, or take it away when glass is off or the element is too small. */
 export function lens(el) {
+  if (off()) return void el.style.removeProperty('--lens');       // nothing to measure
   const w = el.offsetWidth, h = el.offsetHeight;
   const raw = getComputedStyle(el).borderTopLeftRadius;
   let r = parseFloat(raw) || 0;
   if (raw.includes('%')) r = Math.min(w, h) * r / 100;
   r = Math.round(Math.min(r, Math.min(w, h) / 2));
-  if (off() || el.dataset.lens === '0' || w < 28 || h < 28 || r < 6) {
+  if (el.dataset.lens === '0' || w < 28 || h < 28 || r < 6) {
     el.style.removeProperty('--lens');
     return;
   }
@@ -91,10 +92,8 @@ export function lens(el) {
 /** Lens every .glass under root, and again whenever one changes size. Call once. */
 export function watchGlass(root = document) {
   observer ??= new ResizeObserver(entries => { for (const e of entries) lens(e.target); });
-  const all = () => root.querySelectorAll('.glass').forEach(el => {
-    observer.observe(el);
-    lens(el);
-  });
+  // Being observed, an element is measured at once, and again when its page is shown.
+  const all = () => root.querySelectorAll('.glass').forEach(el => observer.observe(el));
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(all);
   return all;   // call the returned function after adding glass elements later
 }

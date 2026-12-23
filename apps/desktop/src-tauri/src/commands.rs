@@ -30,8 +30,9 @@ use ramble_model::ModelState;
 use ramble_recall::Found;
 use ramble_sync::Event;
 use serde::Serialize;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, TryLockError};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
 
@@ -320,6 +321,11 @@ pub fn dictation_history(
     if rows.iter().any(|(_, held)| *held) {
         rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));
     }
+    let sounds = dictation.history().sounds();
+    let has_sound = |entry: &ramble_history::HistoryEntry| {
+        let name = entry.audio_file_name.as_ref();
+        name.is_some_and(|name| sounds.contains(name))
+    };
     rows.into_iter()
         .map(|(entry, held)| {
             let flags = dictation.roadmap().get_moment_flags(&entry.id);
@@ -331,7 +337,7 @@ pub fn dictation_history(
                 } else {
                     unix(dictation.roadmap().continue_until(&entry))
                 },
-                has_audio: held || dictation.history().audio_path(&entry).is_some(),
+                has_audio: held || has_sound(&entry),
                 id: entry.id,
                 text: entry.text,
                 voice_lock_suppressed: entry.voice_lock_suppressed,
@@ -343,7 +349,7 @@ pub fn dictation_history(
 }
 
 /// Try again: recognize a dictation that failed once more.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn retry_dictation(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
@@ -367,10 +373,12 @@ pub fn retry_dictation(
 
 /// The app opens: bring back what a crash cut off, and recognize what has not
 /// been yet, on a thread of its own.
-pub fn go_on_with_dictations(app: &tauri::AppHandle, dictation: &Arc<Dictation>) {
+pub fn go_on_with_dictations(
+    app: &tauri::AppHandle,
+    dictation: &Arc<Dictation>,
+    left: Vec<TakeFiles>,
+) {
     let (app, dictation) = (app.clone(), Arc::clone(dictation));
-    // Now, while no dictation of this run is there.
-    let left = dictation.left_behind();
     std::thread::spawn(move || {
         let changed = || {
             let _ = app.emit("history-changed", ());
@@ -752,6 +760,29 @@ pub fn get_meeting_transcript(
         .map_err(|error| action_error("error.meeting", &error))
 }
 
+/// Where a person finds what the app made for them.
+fn downloads(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
+    // A small Linux desktop may name no folder for downloads.
+    let named = app.path().download_dir();
+    named.or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
+}
+
+/// Puts the picture of a year, a PNG, into Downloads and opens it.
+#[tauri::command]
+pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> Result<(), Line> {
+    let failed = |error: &dyn std::fmt::Display| action_error("error.picture", error);
+    let tauri::ipc::InvokeBody::Raw(png) = picture.body() else {
+        return Err(failed(&"no picture"));
+    };
+    let folder = downloads(&app).map_err(|error| failed(&error))?;
+    std::fs::create_dir_all(&folder).map_err(|error| failed(&error))?;
+    let name = format!("Ramble {}.png", crate::roadmap::today() / 10_000);
+    let file = crate::meetings::page::save(&folder, &name, png).map_err(|error| failed(&error))?;
+    // It is saved, also where no program opens it, and the page says where it is.
+    let _ = tauri_plugin_opener::open_path(file, None::<&str>);
+    Ok(())
+}
+
 /// Turns a recording into one page, puts it into Downloads and opens it.
 #[tauri::command]
 pub async fn make_recording_page(
@@ -761,12 +792,7 @@ pub async fn make_recording_page(
     title: String,
     when: String,
 ) -> Result<(), Line> {
-    // A small Linux desktop may name no folder for downloads.
-    let folder = app
-        .path()
-        .download_dir()
-        .or_else(|_| Ok(app.path().home_dir()?.join("Downloads")))
-        .map_err(|error: tauri::Error| action_error("error.page", &error))?;
+    let folder = downloads(&app).map_err(|error| action_error("error.page", &error))?;
     let meetings = Arc::clone(&meetings);
     // An hour of sound takes some seconds to pack.
     let page = tauri::async_runtime::spawn_blocking(move || {
@@ -781,7 +807,7 @@ pub async fn make_recording_page(
 }
 
 /// Play a recording from a moment, in seconds. The page hears where it is.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn play_recording(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
@@ -812,13 +838,31 @@ fn play(
         .map_err(|error| action_error("error.play", &error))
 }
 
+/// The sound of a dictation as its line in History is drawn from it.
+#[derive(Debug, Clone, Serialize)]
+pub struct Voice {
+    pub seconds: f64,
+    /// How loud each part of it is, in half decibels below full scale.
+    pub wind: Vec<u8>,
+}
+
+/// Measure how loud a dictation is along its length. Nothing without a sound.
+#[tauri::command]
+pub fn voice_of(dictation: State<'_, Arc<Dictation>>, id: String) -> Voice {
+    let ramble_audio::wind::Wind { seconds, parts } = dictation.wind(&id);
+    Voice {
+        seconds,
+        wind: parts,
+    }
+}
+
 /// How long before a word its sound begins. When it was said is reckoned from
 /// its place in the text, so the ear is given a moment to find it.
 const BEFORE_A_WORD: f64 = 1.0;
 
 /// Play a dictation from a moment, in seconds, or for a word: `share` is how
 /// much of the text stands before it, from 0 to 1.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn play_dictation(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
@@ -837,7 +881,7 @@ pub fn play_dictation(
 
 /// Write one word of a dictation as the person spells it, and with `always`
 /// in every later dictation too.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn fix_word(
     dictation: State<'_, Arc<Dictation>>,
     devices: State<'_, Arc<Devices>>,
@@ -863,18 +907,18 @@ pub fn is_ordinary_word(word: String) -> bool {
     crate::ordinary::is_ordinary(&word)
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn pause_recording(player: State<'_, Player>) {
     player.pause();
 }
 
 /// How loud a recording is along its length, for the field that shows it.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn recording_loudness(meetings: State<'_, Arc<MeetingService>>, id: String) -> Vec<u32> {
     meetings.loudness(&id)
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn delete_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
@@ -1188,7 +1232,7 @@ pub fn set_media_auto_pause(
 
 /// Everything that was said, searched: dictations and whole recordings. Years
 /// of them take a while, and the window goes on meanwhile.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn search_everything(
     dictation: State<'_, Arc<Dictation>>,
     meetings: State<'_, Arc<MeetingService>>,
@@ -1212,23 +1256,23 @@ pub fn devices(devices: State<'_, Arc<Devices>>) -> ramble_sync::View {
 }
 
 /// The person starts adding a device, or stops.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn set_adding_device(devices: State<'_, Arc<Devices>>, adding: bool) {
     devices.tell(Event::Adding { adding });
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn add_device(devices: State<'_, Arc<Devices>>, id: String) {
     devices.tell(Event::Add { id });
 }
 
 /// Whether both screens show the same digits.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn compare_device(devices: State<'_, Arc<Devices>>, same: bool) {
     devices.tell(Event::Compared { same });
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn forget_device(devices: State<'_, Arc<Devices>>, id: String) {
     devices.tell(Event::Forget { id });
 }
@@ -1313,6 +1357,23 @@ mod tests {
             Some(Line::new("record.failed"))
         );
         assert_eq!((take.samples.len(), take.flags.len()), (1_600, 1));
+    }
+
+    /// F5 and Ctrl+R are keys of the web view. A page that starts anew knows
+    /// nothing of the recording it was showing.
+    #[test]
+    fn the_page_does_not_load_again_over_a_recording() {
+        let recorder = LibraryRecorder::default();
+        assert!(recorder.lets_the_page_reload(), "the first load");
+
+        recorder.0.lock().unwrap().samples = vec![0.1; 1_600];
+        assert!(!recorder.lets_the_page_reload(), "a paused recording");
+
+        recorder.0.lock().unwrap().discard();
+        let writing = recorder.0.lock().unwrap();
+        assert!(!recorder.lets_the_page_reload(), "its words are written");
+        drop(writing);
+        assert!(recorder.lets_the_page_reload(), "nothing is left to lose");
     }
 
     #[test]
@@ -1443,6 +1504,18 @@ impl LibraryRecorder {
         let LibraryTake { samples, files, .. } = std::mem::take(&mut *take);
         dictation.keep_for_next_start(&samples, ramble_audio::ENGINE_SAMPLE_RATE, files);
     }
+
+    /// The page may load again. While it records, or its words are being
+    /// written (which holds the lock), a page that starts anew would show
+    /// nothing of that, and the microphone would stay open unseen.
+    pub fn lets_the_page_reload(&self) -> bool {
+        let take = match self.0.try_lock() {
+            Ok(take) => take,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return false,
+        };
+        take.capture.is_none() && take.samples.is_empty()
+    }
 }
 
 /// Why the microphone did not start, as the block says it.
@@ -1518,19 +1591,20 @@ impl LibraryTake {
     }
 }
 
+/// How loud it is right now. Whoever holds the recording is opening or closing
+/// its microphone or writes its words, and then there is nothing to hear.
 #[tauri::command]
 pub fn library_level(recorder: State<'_, LibraryRecorder>) -> f32 {
-    recorder
-        .0
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .capture
-        .as_ref()
-        .map_or(0., Capture::level)
+    let take = match recorder.0.try_lock() {
+        Ok(take) => take,
+        Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+        Err(TryLockError::WouldBlock) => return 0.,
+    };
+    take.capture.as_ref().map_or(0., Capture::level)
 }
 
 #[tauri::command]
-pub async fn library_record(
+pub fn library_record(
     action: String,
     continuing: Option<String>,
     recorder: State<'_, LibraryRecorder>,

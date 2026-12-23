@@ -1,6 +1,6 @@
 import AppKit
 import AVFoundation
-import Combine
+import DictationAudio
 import DictationCore
 import Darwin
 import LocalASR
@@ -101,12 +101,31 @@ final class AppStateIdleTests: XCTestCase {
         // What a start publishes comes first.
         try await Task.sleep(for: .milliseconds(500))
 
-        var published = 0
-        let watching = state.objectWillChange.sink { published += 1 }
+        let watch = StateWatch(state)
         try await Task.sleep(for: .milliseconds(500))
-        watching.cancel()
 
-        XCTAssertEqual(published, 0)
+        XCTAssertEqual(watch.changes, 0)
+    }
+
+    /// The loudness comes ten times a second for as long as a recording goes.
+    /// Only the reeds follow it; the page around them is told once a second how
+    /// long the recording is.
+    func testALoudnessIsNoNewsForThePage() async throws {
+        harness.permissions.microphoneGranted = true
+        let state = try await makeReadyState()
+        // Without the question that comes before the first one.
+        state.startRecording(includingSystemAudio: false)
+        try await waitFor("recording has started") { state.meetingState == .recording }
+        try await Task.sleep(for: .milliseconds(100))
+
+        let watch = StateWatch(state)
+        for count in 0..<40 {
+            harness.meetingCapture.onLevels?(MeetingCapture.Levels(microphone: Float(count) / 40, system: 0))
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try await waitFor("the last loudness is known") { state.liveLevels.microphone > 0.9 }
+
+        XCTAssertLessThan(watch.changes, 5, "the clock may have struck meanwhile")
     }
 
     /// Woken by a person, whether or not the displays say so.
@@ -414,31 +433,21 @@ final class AppStateIdleTests: XCTestCase {
         state.installModel()
         try await waitFor("download has started") { self.harness.downloader.hasStarted }
 
-        // The install's last act publishes how much is still to download, just
-        // after its final state, so whatever the screen holds at that instant is
-        // the install's verdict. A fixed sleep used to guess at that instant; a
-        // slow CI runner once found the download still in progress.
-        var verdict: ModelState?
-        let installEnded = state.$remainingDownloadMegabytes.dropFirst().first().sink { _ in
-            verdict = state.modelState
-        }
-        defer { installEnded.cancel() }
-
         // A permanent failure, deliberately: transient ones are retried now, and
         // a retried download is still a download — it must not flash "failed"
         // between attempts. 404 is not retried, so it surfaces immediately, and
         // that is what this test is about: the failure stays on screen instead
         // of silently resetting to "not installed".
         harness.downloader.release(throwing: .httpStatus(404))
-        try await waitFor("install finished") { verdict != nil }
+        try await waitFor("install finished") { !state.isInstalling }
 
-        guard case let .failed(.download(detail)) = verdict else {
-            XCTFail("download error did not remain visible: \(String(describing: verdict))")
+        guard case let .failed(.download(detail)) = state.modelState else {
+            XCTFail("the download ended without its reason: \(state.modelState)")
             return
         }
         XCTAssertTrue(detail.contains("404"), "the reason must reach the user: \(detail)")
 
-        // Settings → About looks at the disk when it opens, and so does every
+        // Settings looks at the disk when it opens, and so does every
         // switch of keyboards. Neither may take the reason away.
         await state.refreshModelState()
         XCTAssertEqual(state.modelState, .failed(.download(detail)))

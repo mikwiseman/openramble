@@ -43,18 +43,18 @@ final class AppPresenceTests: XCTestCase {
 
     /// Activation policy respects both open windows and idle Dock presence:
     /// - `.dock` and `.both` stay `.regular` even with zero windows open;
-    /// - switching to `.menuBar` while Settings is open keeps `.regular` until
-    ///   Settings closes, rather than dropping focus mid-edit.
+    /// - switching to `.menuBar` in Settings keeps `.regular` until the window
+    ///   closes, rather than dropping focus mid-edit.
     func testActivationPolicyFollowsWindowsAndPresence() {
         let panel = FakeWindow(raisable: false)
-        let settings = FakeWindow(raisable: true)
+        let ramble = FakeWindow(raisable: true)
 
         XCTAssertEqual(WindowRaiser.policy(for: [], presence: .dock), .regular)
         XCTAssertEqual(WindowRaiser.policy(for: [panel], presence: .dock), .regular)
         XCTAssertEqual(WindowRaiser.policy(for: [], presence: .both), .regular)
         XCTAssertEqual(WindowRaiser.policy(for: [panel], presence: .both), .regular)
 
-        XCTAssertEqual(WindowRaiser.policy(for: [settings], presence: .menuBar), .regular)
+        XCTAssertEqual(WindowRaiser.policy(for: [ramble], presence: .menuBar), .regular)
         XCTAssertEqual(WindowRaiser.policy(for: [panel], presence: .menuBar), .accessory)
         XCTAssertEqual(WindowRaiser.policy(for: [], presence: .menuBar), .accessory)
     }

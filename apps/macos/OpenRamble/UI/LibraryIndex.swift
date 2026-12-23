@@ -1,7 +1,7 @@
 import DictationCore
 import Foundation
 
-/// What the Library shows: everything said, in one list.
+/// What the list shows: everything said, or one kind of it.
 ///
 /// Dictations and recordings were two windows with two lists, and a person
 /// looking for something they said had to know which kind it was first. Here
@@ -42,28 +42,6 @@ enum LibraryItem: Identifiable, Equatable {
     }
 }
 
-/// One day of the Library, newest item first.
-struct LibraryDay: Identifiable, Equatable {
-    let day: Date
-    let items: [LibraryItem]
-    var id: Date { day }
-
-    var title: String {
-        if Calendar.current.isDateInToday(day) { return L10n.tr("Today") }
-        if Calendar.current.isDateInYesterday(day) { return L10n.tr("Yesterday") }
-        return day.formatted(.dateTime.day().month(.wide).year().locale(L10n.shared.language.locale))
-    }
-
-    /// Two recordings started in the same minute need seconds to be told
-    /// apart; nothing else does.
-    func needsSeconds(for recording: MeetingRecordingMetadata, calendar: Calendar = .current) -> Bool {
-        items.contains { item in
-            guard case let .recording(other) = item, other.id != recording.id else { return false }
-            return calendar.isDate(other.startedAt, equalTo: recording.startedAt, toGranularity: .minute)
-        }
-    }
-}
-
 enum LibraryIndex {
     /// Keep the reading position in the filtered list. Prefer the next
     /// surviving row, falling back to the row above at the end.
@@ -71,28 +49,12 @@ enum LibraryIndex {
         guard let index = order.firstIndex(where: removed.contains) else { return nil }
         return order[index...].first { !removed.contains($0) } ?? order[..<index].last
     }
-
-    /// - Parameter found: What a search found, or `nil` to show everything.
-    static func days(
-        dictations: [HistoryEntry],
-        recordings: [MeetingRecordingMetadata],
-        scope: LibraryScope = .all,
-        found: Set<UUID>? = nil,
-        calendar: Calendar = .current
-    ) -> [LibraryDay] {
-        var items: [LibraryItem] = []
-        if scope != .recordings { items += dictations.map(LibraryItem.dictation) }
-        if scope != .dictations { items += recordings.map(LibraryItem.recording) }
-        return Dictionary(grouping: items.filter { found?.contains($0.id) ?? true }) { calendar.startOfDay(for: $0.date) }
-            .map { LibraryDay(day: $0.key, items: $0.value.sorted { $0.date > $1.date }) }
-            .sorted { $0.day > $1.day }
-    }
 }
 
 extension WaitingWords {
     /// How to stop the block from coming back, for the one cause that has a
     /// lasting fix the person can make: a terminal's Secure Keyboard Entry.
-    /// Said only in the Library, never on the take block, where the answer
+    /// Said only in the window, never on the take block, where the answer
     /// that works now is all there is room for.
     var lastingFix: String? {
         guard case let .typingProtected(holder?) = cause,

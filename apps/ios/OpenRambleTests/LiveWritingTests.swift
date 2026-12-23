@@ -137,6 +137,21 @@ final class LiveWritingTests: XCTestCase {
         XCTAssertEqual(heard.words.count, 6)
     }
 
+    /// The engine is asked in two ways: a look leaves out the marks that would
+    /// come and go, and everything that stays has them.
+    func testALookIsHeardApartFromWhatIsKept() async throws {
+        func answer(_ text: String) -> LiveWriting.Listen {
+            { samples, _ in ASRResult(text: text, audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01) }
+        }
+        let page = LiveWriting(listen: answer("what is kept."), look: answer("what is seen"))
+        page.hear(speech(seconds: 3))
+        page.hear(quiet(seconds: 0.5))
+        await page.idle()
+        XCTAssertEqual(page.tentative, "What is seen")
+        let heard = await page.finish()
+        XCTAssertEqual(heard?.text, "what is kept.")
+    }
+
     func testBlankShortTailRetryKeepsSettledWordsAndTimes() async throws {
         let page = LiveWriting(listen: { samples, _ in
             let blank = samples.count == 18 * 16_000

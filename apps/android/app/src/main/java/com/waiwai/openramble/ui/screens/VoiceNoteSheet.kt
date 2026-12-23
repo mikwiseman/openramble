@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,13 +43,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.system.AudioPlayer
+import com.waiwai.openramble.ui.components.AnyText
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.OnShortcut
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.components.QuietButton
@@ -84,13 +88,24 @@ fun VoiceNoteSheet(
     val shownOnce = temporary.firstOrNull { it.id == takeId }
     val take = shownOnce ?: takes.firstOrNull { it.id == takeId }
     val player = remember { AudioPlayer(context.applicationContext, scope) }
-    val playback by player.state.collectAsState()
+    val playback = player.state.collectAsState()
+    val isPlaying by remember { derivedStateOf { playback.value.isPlaying } }
 
     DisposableEffect(Unit) {
         onDispose { player.stop() }
     }
 
     BackHandler { onDismiss(true) }
+
+    // The page under the sheet hears no key: Ctrl+C and Space are for this message.
+    OnShortcut { asked ->
+        when (asked) {
+            Shortcut.COPY -> take?.let(dictation::copyTake)
+            Shortcut.PLAY -> take?.let(dictation.store::audioFileFor)?.let(player::toggle)
+            else -> Unit
+        }
+        true
+    }
 
     val shape = RoundedCornerShape(topStart = Bauspiel.Radius.large, topEnd = Bauspiel.Radius.large)
     Box(
@@ -134,11 +149,12 @@ fun VoiceNoteSheet(
                         )
                     }
                 }
-                val audioFile = take?.let { dictation.store.audioFileFor(it) }
+                // Its length is known once the file has been read.
+                val audioFile = remember(take?.audioFileName, take?.durationSec) { take?.let(dictation.store::audioFileFor) }
                 if (audioFile != null) {
                     IconBlock(
-                        iconRes = if (playback.isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
-                        contentDesc = stringResource(if (playback.isPlaying) R.string.action_pause else R.string.action_play),
+                        iconRes = if (isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
+                        contentDesc = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
                         onClick = { player.toggle(audioFile) },
                     )
                 }
@@ -176,7 +192,7 @@ fun VoiceNoteSheet(
                                 )
                             }
                             if (!draft.isNullOrBlank()) {
-                                Text(
+                                AnyText(
                                     text = draft,
                                     style = Bauspiel.Typography.words.contentStyle(),
                                     color = palette.grey,
@@ -185,7 +201,7 @@ fun VoiceNoteSheet(
                         }
                     }
                     take.state == TakeState.WRITTEN -> {
-                        Text(
+                        AnyText(
                             text = take.text,
                             style = Bauspiel.Typography.words.contentStyle(),
                             color = palette.ink,

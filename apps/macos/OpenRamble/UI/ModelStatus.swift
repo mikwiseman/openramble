@@ -13,16 +13,6 @@ struct ModelStatus: Equatable {
         case failure
     }
 
-    enum BadgeRole: Equatable {
-        case active
-        case previous
-    }
-
-    struct Badge: Equatable {
-        let title: String
-        let role: BadgeRole
-    }
-
     struct Supplement: Equatable {
         enum ActionRole: Equatable {
             case install
@@ -97,10 +87,6 @@ struct ModelStatus: Equatable {
     /// An optional model beside the one the app needs: its buttons are quiet,
     /// and they never say dictation depends on it.
     var isAddition = false
-    /// Optional status pill (`Active` or `Previous`) rendered in place of generic `Ready`.
-    var badge: Badge?
-    /// Optional inline completion row inside the main Voice card (e.g., 14 MB speaker bundle).
-    var supplement: Supplement?
 
     /// The whole card in one line, for the places that have room for one — the
     /// menu and the try-out step — or nothing at all.
@@ -314,10 +300,7 @@ struct ModelStatus: Equatable {
         isEngineReady: Bool = true,
         isPreparingEngine: Bool = false,
         hasMirror: Bool = true,
-        modelName: String? = nil,
-        isUsingPrevious: Bool = false,
-        speakerState: ModelState? = nil,
-        speakerMegabytes: Int = 14
+        modelName: String? = nil
     ) -> ModelStatus {
         var status = makeStatus(
             state: state,
@@ -327,10 +310,7 @@ struct ModelStatus: Equatable {
             isEngineReady: isEngineReady,
             isPreparingEngine: isPreparingEngine,
             hasMirror: hasMirror,
-            modelName: modelName,
-            isUsingPrevious: isUsingPrevious,
-            speakerState: speakerState,
-            speakerMegabytes: speakerMegabytes
+            modelName: modelName
         )
         status.downloadMegabytes = downloadMegabytes
         return status
@@ -344,10 +324,7 @@ struct ModelStatus: Equatable {
         isEngineReady: Bool = true,
         isPreparingEngine: Bool = false,
         hasMirror: Bool = true,
-        modelName: String? = nil,
-        isUsingPrevious: Bool = false,
-        speakerState: ModelState? = nil,
-        speakerMegabytes: Int = 14
+        modelName: String? = nil
     ) -> ModelStatus {
         switch state {
         case .notInstalled:
@@ -420,18 +397,8 @@ struct ModelStatus: Equatable {
                     announcement: L10n.tr("Preparing the speech model, step %@ of %@", String(describing: step), String(describing: total))
                 )
             }
-            let supplement = place == .settings && !isUsingPrevious
-                ? speakerSupplement(for: speakerState, megabytes: max(1, speakerMegabytes))
-                : nil
-            let resolvedTitle = modelName.flatMap { $0.isEmpty ? nil : $0 } ?? L10n.tr("Speech model ready")
-            let resolvedBadge: Badge? = if place == .settings, let modelName, !modelName.isEmpty {
-                Badge(
-                    title: isUsingPrevious ? L10n.tr("Previous") : L10n.tr("Active"),
-                    role: isUsingPrevious ? .previous : .active
-                )
-            } else {
-                nil
-            }
+            let name = modelName.flatMap { $0.isEmpty ? nil : $0 }
+            let resolvedTitle = name ?? L10n.tr("Speech model ready")
             if !isEngineReady {
                 return ModelStatus(
                     title: resolvedTitle,
@@ -440,21 +407,17 @@ struct ModelStatus: Equatable {
                     progressLabel: nil,
                     actions: place == .settings ? [.delete] : [],
                     tone: .success,
-                    announcement: L10n.tr("Speech model ready, resting"),
-                    badge: resolvedBadge,
-                    supplement: supplement
+                    announcement: L10n.tr("Speech model ready, resting")
                 )
             }
             return ModelStatus(
                 title: resolvedTitle,
-                detail: place == .settings && resolvedBadge != nil ? L10n.tr("Ready for offline dictation.") : nil,
+                detail: place == .settings && name != nil ? L10n.tr("Ready for offline dictation.") : nil,
                 progress: nil,
                 progressLabel: nil,
                 actions: place == .settings ? [.delete] : [],
                 tone: .success,
-                announcement: L10n.tr("Speech model ready"),
-                badge: resolvedBadge,
-                supplement: supplement
+                announcement: L10n.tr("Speech model ready")
             )
 
         case let .repairRequired(detail):
@@ -517,8 +480,8 @@ struct ModelStatus: Equatable {
             return L10n.tr("The download didn't match its checksums: %@", String(describing: detail))
         case let .install(detail):
             return L10n.tr("Couldn't put the files in place: %@", String(describing: detail))
-        case let .repairRequired(detail):
-            return L10n.tr("The model is damaged or incomplete: %@. Download it again.", String(describing: detail))
+        case .repairRequired:
+            return L10n.tr("The model is damaged or incomplete. Download it again.")
         case let .manifest(detail):
             return L10n.tr("The model's file list is corrupted: %@", String(describing: detail))
         case let .importSource(detail):
@@ -528,8 +491,8 @@ struct ModelStatus: Equatable {
         }
     }
 
-    /// Inline completion row inside the main OpenRamble Voice card when speaker identification
-    /// is missing, downloading, or failed. Keeps Settings -> Setup down to a single Voice card.
+    /// The small model that tells voices apart, while it is missing, downloading
+    /// or failed. `nil` when there is nothing left to do.
     static func speakerSupplement(for speakerState: ModelState?, megabytes: Int) -> Supplement? {
         guard let speakerState else { return nil }
         switch speakerState {
@@ -537,7 +500,7 @@ struct ModelStatus: Equatable {
             return nil
         case .notInstalled:
             return Supplement(
-                title: L10n.tr("Voice Lock needs one more small download."),
+                title: L10n.mac("Telling voices apart needs one more small download"),
                 detail: L10n.tr("Separates your voice from others on this Mac."),
                 progress: nil,
                 progressLabel: nil,
@@ -547,7 +510,7 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: Self.megabytes(received)), String(describing: Self.megabytes(total)))
             return Supplement(
-                title: L10n.tr("Getting Voice Lock ready…"),
+                title: L10n.mac("Getting what tells voices apart"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: label,
@@ -556,7 +519,7 @@ struct ModelStatus: Equatable {
             )
         case .verifying:
             return Supplement(
-                title: L10n.tr("Getting Voice Lock ready…"),
+                title: L10n.mac("Getting what tells voices apart"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: nil,
@@ -565,7 +528,7 @@ struct ModelStatus: Equatable {
             )
         case .failed, .repairRequired:
             return Supplement(
-                title: L10n.tr("Voice Lock download failed"),
+                title: L10n.mac("The download for telling voices apart failed"),
                 detail: L10n.tr("Dictation keeps working without it."),
                 progress: nil,
                 progressLabel: nil,

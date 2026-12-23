@@ -1066,6 +1066,9 @@ private final class DelayedPostInputSystem: InputSystem, @unchecked Sendable {
         postEntered.signal()
         _ = allowPost.wait(timeout: .now() + 2)
     }
+
+    func typedKeys(for text: String) async -> [TypedKey] { [] }
+    func type(_ key: TypedKey) async throws {}
 }
 
 /// An asynchronous analogue of `XCTAssertThrowsError` with checking a specific error.
@@ -1234,6 +1237,135 @@ private final class ReportCounter: @unchecked Sendable {
     func record() { lock.withLock { stored += 1 } }
 }
 
+/// Windows App and Microsoft Remote Desktop: a posted ⌘V reaches the other
+/// computer as a bare "v" (issue 236), so the text is typed there.
+final class RemoteDesktopTypingTests: XCTestCase {
+    private var log: CallLog!
+    private var system: FakeInputSystem!
+    private var pasteboard: FakePasteboard!
+    private var inserter: TextInserter!
+
+    private let remote = TargetApplication(
+        bundleIdentifier: "com.microsoft.rdc.macos",
+        processIdentifier: 4242,
+        localizedName: "Windows App"
+    )
+    private let other = TargetApplication(
+        bundleIdentifier: "com.apple.TextEdit",
+        processIdentifier: 17,
+        localizedName: "TextEdit"
+    )
+
+    override func setUp() {
+        log = CallLog()
+        system = FakeInputSystem(log: log)
+        pasteboard = FakePasteboard(log: log)
+        inserter = TextInserter(system: system, pasteboard: pasteboard, operationLane: TextInsertionLane())
+        system.setFrontmost(remote)
+    }
+
+    private var typed: String { system.typedKeys.map { $0.text ?? "\n" }.joined() }
+
+    func testTheTextIsTypedAndTheClipboardLeftAlone() async throws {
+        let marks = try await inserter.insertReportingMarks("Привет, Anna! 👋", into: remote)
+
+        XCTAssertEqual(typed, "Привет, Anna! 👋")
+        XCTAssertEqual(system.postedKeys.count, 0, "no ⌘V, which would type a v")
+        XCTAssertEqual(pasteboard.writtenTexts, [])
+        XCTAssertNotNil(marks.pasteDispatchedAt)
+        XCTAssertNil(marks.firstReadAt, "nothing says that it arrived")
+    }
+
+    func testOtherAppsStillGetAPaste() async throws {
+        system.setFrontmost(other)
+
+        try await inserter.insert("hello", into: other)
+
+        XCTAssertEqual(system.typedKeys, [])
+        XCTAssertEqual(pasteboard.writtenTexts, ["hello"])
+    }
+
+    /// The letters follow whatever is in front, so not one goes to the window
+    /// the person switched to.
+    func testTypingStopsWhenThePersonSwitchesAway() async {
+        let system = system!, other = other
+        system.onType = { if system.typedKeys.count == 3 { system.setFrontmost(other) } }
+
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("hello", into: remote), expected: .targetChanged
+        )
+
+        XCTAssertEqual(typed, "hel")
+    }
+
+    func testTypingWaitsWhileAShortcutKeyIsHeld() async throws {
+        // Free before the first letter, ⌘ held before the second, then free.
+        system.setHeldPlan([[], [], .maskCommand, .maskCommand, []])
+
+        try await inserter.insert("ok", into: remote)
+
+        XCTAssertEqual(typed, "ok")
+        XCTAssertGreaterThanOrEqual(system.heldModifiersCallCount, 5)
+    }
+
+    func testACancelledTextStopsBetweenLetters() async {
+        let system = system!, inserter = inserter!, remote = remote
+        let task = Task { try await inserter.insert("hello", into: remote) }
+        system.onType = { if system.typedKeys.count == 2 { task.cancel() } }
+
+        do {
+            try await task.value
+            // The hook may be set after a very fast start; then nothing was cancelled.
+            XCTAssertEqual(typed, "hello")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+            XCTAssertEqual(typed, "he")
+        }
+    }
+
+    func testOnlyATypedTextGetsTimeForItsLength() {
+        XCTAssertEqual(inserter.extraTime(for: "hello", into: other), .zero)
+        XCTAssertEqual(inserter.extraTime(for: "hello", into: nil), .zero)
+        XCTAssertEqual(inserter.extraTime(for: "hello", into: remote), TextInserter.typedLetterLimit * 5)
+    }
+
+    func testALineBreakDoesNotSendTheMessage() {
+        let line = TypedKey(keyCode: CGKeyCode(kVK_Return), shift: true, text: nil)
+
+        XCTAssertEqual(
+            TypedKey.keys(for: "a\r\nb\n", places: [:]),
+            [TypedKey(keyCode: 0, shift: false, text: "a"), line, TypedKey(keyCode: 0, shift: false, text: "b"), line]
+        )
+    }
+
+    /// A client that sends key positions gets the right ones, Shift included.
+    func testLettersSitOnTheKeysOfTheLayoutInUse() throws {
+        let abc = try XCTUnwrap(PasteKeyTests.layoutData("com.apple.keylayout.ABC"))
+        XCTAssertEqual(
+            TypedKey.keys(for: "aA1! ж", places: TypedKey.places(in: abc)),
+            [
+                TypedKey(keyCode: CGKeyCode(kVK_ANSI_A), shift: false, text: "a"),
+                TypedKey(keyCode: CGKeyCode(kVK_ANSI_A), shift: true, text: "A"),
+                TypedKey(keyCode: CGKeyCode(kVK_ANSI_1), shift: false, text: "1"),
+                TypedKey(keyCode: CGKeyCode(kVK_ANSI_1), shift: true, text: "!"),
+                TypedKey(keyCode: CGKeyCode(kVK_Space), shift: false, text: " "),
+                TypedKey(keyCode: 0, shift: false, text: "ж"),
+            ]
+        )
+
+        guard let russian = PasteKeyTests.layoutData("com.apple.keylayout.Russian") else {
+            throw XCTSkip("no Russian layout on this Mac")
+        }
+        XCTAssertEqual(
+            TypedKey.keys(for: "жЖ", places: TypedKey.places(in: russian)),
+            [
+                TypedKey(keyCode: CGKeyCode(kVK_ANSI_Semicolon), shift: false, text: "ж"),
+                TypedKey(keyCode: CGKeyCode(kVK_ANSI_Semicolon), shift: true, text: "Ж"),
+            ]
+        )
+    }
+}
+
 /// The key that types "v" with ⌘ held, read from the real layouts installed
 /// with macOS. Nothing is switched: the layouts are only looked up.
 final class PasteKeyTests: XCTestCase {
@@ -1274,7 +1406,7 @@ final class PasteKeyTests: XCTestCase {
         XCTAssertEqual(PasteKey.keyCode { _ in "ж" }, CGKeyCode(kVK_ANSI_V))
     }
 
-    private static func layoutData(_ identifier: String) -> CFData? {
+    static func layoutData(_ identifier: String) -> CFData? {
         let filter = [kTISPropertyInputSourceID as String: identifier] as CFDictionary
         guard let sources = TISCreateInputSourceList(filter, true)?.takeRetainedValue()
             as? [TISInputSource],

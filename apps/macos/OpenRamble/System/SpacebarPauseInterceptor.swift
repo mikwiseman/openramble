@@ -18,9 +18,22 @@ public final class NoOpSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     public func setActive(_ active: Bool) {}
 }
 
+/// One press of Space is one answer, however long the key stays down: its
+/// repeats would pause and go on many times a second.
+struct HeldSpacebar {
+    private var wasTaken = false
+
+    /// Whether the event belongs to the pause and stays out of the document.
+    mutating func takes(isRepeat: Bool, ask: () -> Bool) -> Bool {
+        if !isRepeat { wasTaken = ask() }
+        return wasTaken
+    }
+}
+
 @MainActor
 public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     public var onSpacebar: (() -> Bool)?
+    private var space = HeldSpacebar()
 
     nonisolated(unsafe) private var eventTap: CFMachPort?
     nonisolated(unsafe) private var runLoopSource: CFRunLoopSource?
@@ -59,8 +72,9 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
             guard keyCode == UInt16(kVK_Space) else { return Unmanaged.passUnretained(event) }
             let flags = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
             guard flags.isEmpty else { return Unmanaged.passUnretained(event) }
+            let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
             let consumed = MainActor.assumeIsolated {
-                interceptor.onSpacebar?() ?? false
+                interceptor.space.takes(isRepeat: isRepeat) { interceptor.onSpacebar?() ?? false }
             }
             return consumed ? nil : Unmanaged.passUnretained(event)
         }

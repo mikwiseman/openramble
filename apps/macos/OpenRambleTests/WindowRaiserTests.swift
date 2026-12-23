@@ -88,10 +88,10 @@ final class WindowRaiserTests: XCTestCase {
     /// a main window to go with it.
     func testTheAppIsARegularOneOnlyWhileItHasAWindow() {
         let panel = FakeWindow(raisable: false)
-        let settings = FakeWindow(raisable: true)
+        let ramble = FakeWindow(raisable: true)
 
-        XCTAssertEqual(WindowRaiser.policy(for: [settings]), .regular)
-        XCTAssertEqual(WindowRaiser.policy(for: [panel, settings]), .regular)
+        XCTAssertEqual(WindowRaiser.policy(for: [ramble]), .regular)
+        XCTAssertEqual(WindowRaiser.policy(for: [panel, ramble]), .regular)
         // The dictation panel is not a window to have a Dock icon for: it is
         // shown during dictation, which is every day, and a Dock icon that
         // blinks on every phrase is worse than none.
@@ -100,26 +100,16 @@ final class WindowRaiserTests: XCTestCase {
     }
 
     /// The dictation panel is a borderless non-activating panel: it must never
-    /// be dragged into focus by someone opening Settings.
+    /// be dragged into focus by someone opening Ramble.
     func testOnlyMainCapableWindowsAreRaised() {
         let panel = FakeWindow(raisable: false)
-        let settings = FakeWindow(raisable: true)
+        let ramble = FakeWindow(raisable: true)
 
-        let step = WindowRaiser.step(windows: [panel, settings], attempt: 0)
+        let step = WindowRaiser.step(windows: [panel, ramble], attempt: 0)
 
         XCTAssertEqual(step, .raised)
-        XCTAssertEqual(settings.raises, 1)
+        XCTAssertEqual(ramble.raises, 1)
         XCTAssertEqual(panel.raises, 0, "the dictation panel is not a window to focus")
-    }
-
-    /// Settings opened while onboarding is up: both stay reachable.
-    func testEveryEligibleWindowComesForward() {
-        let onboarding = FakeWindow(raisable: true)
-        let settings = FakeWindow(raisable: true)
-
-        XCTAssertEqual(WindowRaiser.step(windows: [onboarding, settings], attempt: 0), .raised)
-        XCTAssertEqual(onboarding.raises, 1)
-        XCTAssertEqual(settings.raises, 1)
     }
 
     /// SwiftUI creates the window after the menu action returns, so the first
@@ -143,27 +133,27 @@ final class WindowRaiserTests: XCTestCase {
 
     // MARK: - Reopening via app icon (Dock / Applications / Spotlight)
 
-    func testReopenOpensOnboardingBeforeSetupCompletes() {
+    func testReopenOpensWelcomeUntilTheFirstRunIsFinished() {
         let panel = FakeWindow(raisable: false)
         XCTAssertEqual(
             WindowRaiser.reopenAction(onboardingCompleted: false, windows: []),
-            .openOnboarding
+            .openWelcome
         )
         XCTAssertEqual(
             WindowRaiser.reopenAction(onboardingCompleted: false, windows: [panel]),
-            .openOnboarding
+            .openWelcome
         )
     }
 
-    func testReopenOpensHistoryWhenNoMainWindowExists() {
+    func testReopenOpensRambleWhenThereIsNoWindow() {
         let panel = FakeWindow(raisable: false)
         XCTAssertEqual(
             WindowRaiser.reopenAction(onboardingCompleted: true, windows: []),
-            .openHistory
+            .openRamble
         )
         XCTAssertEqual(
             WindowRaiser.reopenAction(onboardingCompleted: true, windows: [panel]),
-            .openHistory
+            .openRamble
         )
     }
 
@@ -177,6 +167,12 @@ final class WindowRaiserTests: XCTestCase {
         )
         XCTAssertEqual(
             WindowRaiser.reopenAction(onboardingCompleted: true, windows: [minimized]),
+            .raiseExisting
+        )
+        // The first run is a page of the same window. Whoever left it for
+        // another page is not sent back to it.
+        XCTAssertEqual(
+            WindowRaiser.reopenAction(onboardingCompleted: false, windows: [visible]),
             .raiseExisting
         )
     }
@@ -203,11 +199,11 @@ final class WindowRaiserTests: XCTestCase {
     }
 
     func testSceneIDMatchingHandlesExactAndPrefixedIdentifiers() {
-        XCTAssertTrue(WindowRaiser.matches(windowIdentifier: "settings", sceneID: "settings"))
-        XCTAssertTrue(WindowRaiser.matches(windowIdentifier: "settings-AppWindow-1", sceneID: "settings"))
-        XCTAssertFalse(WindowRaiser.matches(windowIdentifier: "recordings", sceneID: "settings"))
-        XCTAssertFalse(WindowRaiser.matches(windowIdentifier: "settings2", sceneID: "settings"))
-        XCTAssertFalse(WindowRaiser.matches(windowIdentifier: nil, sceneID: "settings"))
+        XCTAssertTrue(WindowRaiser.matches(windowIdentifier: "ramble", sceneID: "ramble"))
+        XCTAssertTrue(WindowRaiser.matches(windowIdentifier: "ramble-AppWindow-1", sceneID: "ramble"))
+        XCTAssertFalse(WindowRaiser.matches(windowIdentifier: "SUUpdateAlert", sceneID: "ramble"))
+        XCTAssertFalse(WindowRaiser.matches(windowIdentifier: "ramble2", sceneID: "ramble"))
+        XCTAssertFalse(WindowRaiser.matches(windowIdentifier: nil, sceneID: "ramble"))
     }
 
     // MARK: - Dock right-click menu
@@ -215,23 +211,23 @@ final class WindowRaiserTests: XCTestCase {
     func testDockMenuPolicyMatchesRecordingStates() {
         XCTAssertEqual(
             DockMenuPolicy.items(recordingState: .idle),
-            [.openHistory, .openSettings, .separator, .startRecording, .startScreenRecording]
+            [.openRamble, .separator, .startRecording, .startScreenRecording]
         )
         XCTAssertEqual(
             DockMenuPolicy.items(recordingState: .recording),
-            [.openHistory, .openSettings, .separator, .pauseRecording, .stopRecording]
+            [.openRamble, .separator, .pauseRecording, .stopRecording]
         )
         XCTAssertEqual(
             DockMenuPolicy.items(recordingState: .paused),
-            [.openHistory, .openSettings, .separator, .resumeRecording, .stopRecording]
+            [.openRamble, .separator, .resumeRecording, .stopRecording]
         )
         XCTAssertEqual(
             DockMenuPolicy.items(recordingState: .starting),
-            [.openHistory, .openSettings, .separator, .recordingStatus(L10n.tr("Starting recording"))]
+            [.openRamble, .separator, .recordingStatus(L10n.tr("Starting recording"))]
         )
         XCTAssertEqual(
             DockMenuPolicy.items(recordingState: .stopping),
-            [.openHistory, .openSettings, .separator, .recordingStatus(L10n.tr("Saving recording"))]
+            [.openRamble, .separator, .recordingStatus(L10n.tr("Saving recording"))]
         )
     }
 }

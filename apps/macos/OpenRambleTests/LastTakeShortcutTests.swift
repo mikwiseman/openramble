@@ -141,6 +141,26 @@ final class LastTakeShortcutTests: XCTestCase {
         )
     }
 
+    /// ⌘C chosen for one thing here would stop copying in every other app.
+    func testCommandAloneIsRefused() {
+        for key in [kVK_ANSI_C, kVK_ANSI_W, kVK_ANSI_Q, kVK_LeftArrow, kVK_Return, kVK_Space] {
+            guard case .reject = ShortcutRecording.outcome(keyCode: UInt16(key), modifiers: [.command]) else {
+                XCTFail("key \(key) was taken from every other app")
+                continue
+            }
+        }
+        let taken: [(Int, NSEvent.ModifierFlags)] = [
+            (kVK_ANSI_C, [.command, .control]), (kVK_ANSI_C, [.command, .option]),
+            (kVK_ANSI_C, [.command, .shift]), (kVK_F5, [.command]),
+        ]
+        for (key, modifiers) in taken {
+            XCTAssertEqual(
+                ShortcutRecording.outcome(keyCode: UInt16(key), modifiers: modifiers),
+                .commit(KeyCombination(keyCode: UInt16(key), modifiers: modifiers))
+            )
+        }
+    }
+
     /// A rejected press keeps the field listening rather than storing nonsense.
     func testScenario009() {
         guard case .reject = ShortcutRecording.outcome(keyCode: cKey, modifiers: []) else {
@@ -175,17 +195,39 @@ final class LastTakeShortcutTests: XCTestCase {
         await settle()
         let monitors = [
             harness.copyMonitor, harness.recordingMonitor, harness.screenRecordingMonitor, harness.editSelectionMonitor,
+            harness.momentFlagMonitor,
         ]
         XCTAssertTrue(monitors.allSatisfy(\.isRunning))
+        XCTAssertTrue(harness.monitor.isRunning)
 
         state.isRecordingShortcut = true
         XCTAssertFalse(monitors.contains(where: \.isRunning))
+        XCTAssertFalse(harness.monitor.isRunning, "the dictation key is often the ⌘ of the new keys")
         state.refreshPermissions()
         await settle()
         XCTAssertFalse(monitors.contains(where: \.isRunning))
+        XCTAssertFalse(harness.monitor.isRunning)
 
         state.isRecordingShortcut = false
         XCTAssertTrue(monitors.allSatisfy(\.isRunning))
+        XCTAssertTrue(harness.monitor.isRunning)
+    }
+
+    /// A dictation that runs keeps its key: without it nothing could end it.
+    func testTheDictationKeyStaysWhileItsDictationRuns() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.refreshPermissions()
+        harness.monitor.onPress?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+
+        state.isRecordingShortcut = true
+        XCTAssertTrue(harness.monitor.isRunning)
+        harness.monitor.onRelease?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .idle)
     }
 
     /// One field listens at a time. The one before is told, and its late
@@ -217,8 +259,8 @@ final class LastTakeShortcutTests: XCTestCase {
         XCTAssertEqual(chosen, .controlCommandE)
     }
 
-    /// Without Accessibility there is nothing to listen with, and starting the
-    /// watcher would only fail quietly.
+    /// Without Accessibility the chord still answers: nothing can be pasted
+    /// then, and the app says so instead of staying silent.
     func testScenario011() async {
         harness.permissions.accessibilityGranted = false
         let state = harness.makeState()
@@ -226,7 +268,7 @@ final class LastTakeShortcutTests: XCTestCase {
         await settle()
 
         state.lastTakeShortcut = KeyCombination(keyCode: cKey, modifiers: [.command])
-        XCTAssertFalse(harness.copyMonitor.isRunning)
+        XCTAssertTrue(harness.copyMonitor.isRunning)
     }
 
     /// It comes back after a relaunch, because a shortcut you have to set

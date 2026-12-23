@@ -9,11 +9,27 @@ import androidx.core.service.quicksettings.TileServiceCompat
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class DictationTileService : TileService() {
+    private var watching: Job? = null
+
+    /** As long as the tile can be seen it says what the microphone does, also when the recording ends by itself. */
     override fun onStartListening() {
         super.onStartListening()
-        updateTile()
+        val container = (application as? OpenRambleApp)?.container ?: return
+        watching?.cancel()
+        watching = container.scope.launch {
+            container.dictation.ui.map { it.isRecording }.distinctUntilChanged().collect { updateTile() }
+        }
+    }
+
+    override fun onStopListening() {
+        watching?.cancel()
+        super.onStopListening()
     }
 
     override fun onClick() {

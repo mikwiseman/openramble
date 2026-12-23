@@ -292,6 +292,17 @@ impl BpeLm {
     }
 }
 
+/// What may change while a recognition runs. It is looked at between its steps.
+#[derive(Clone, Copy, Default)]
+pub struct Watch<'a> {
+    /// Nobody needs the words once this is set: the recognition ends soon, with
+    /// [`EngineError::Cancelled`].
+    pub stop: Option<&'a AtomicBool>,
+    /// Somebody waits for the words only once this is set. Until then half of
+    /// the processors stay free for the rest of the computer.
+    pub awaited: Option<&'a AtomicBool>,
+}
+
 /// A loaded recognizer.
 ///
 /// The session is behind a mutex because two takes must not decode through one
@@ -300,6 +311,8 @@ impl BpeLm {
 /// than a hope.
 pub struct Engine {
     recognizer: Mutex<ore::Recognizer>,
+    /// Beside the recognizer, for what must not wait for a recognition.
+    model: Arc<ore::Model>,
     report: BackendReport,
     /// Whether the loaded GGUF carries native TS-FastConformer conditioning
     /// weights (global 256-d owner FiLM and/or 80 ms FDDT). Immutable for the
@@ -343,6 +356,7 @@ impl Engine {
         };
         let has_speaker_cond = recognizer.has_speaker_cond();
         Ok(Engine {
+            model: recognizer.model(),
             recognizer: Mutex::new(recognizer),
             report,
             has_speaker_cond,
@@ -371,6 +385,27 @@ impl Engine {
     /// What the recognizer is actually running on.
     pub fn report(&self) -> &BackendReport {
         &self.report
+    }
+
+    /// What reads the whole model file into memory, for a thread of its own. It
+    /// holds neither this engine nor a recognition up.
+    ///
+    /// Loading only maps the file. Without this the first recognition after a
+    /// start, or after the system took the memory for something else, waits for
+    /// the disk: nine hundred megabytes is two seconds on an SSD and nine on a
+    /// hard disk. A file that is in memory costs a few milliseconds.
+    pub fn read_ahead(&self) -> impl FnOnce() + Send + 'static {
+        let model = Arc::clone(&self.model);
+        move || model.read_ahead()
+    }
+
+    /// Build the tables that recognition keeps from run to run, once. Otherwise
+    /// the first dictation waits for them, and again the first longer one.
+    pub fn prepare(&self) {
+        self.recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .prepare();
     }
 
     /// The engine's version.
@@ -487,6 +522,16 @@ impl Engine {
         samples: &[f32],
         speaker_cond: Option<SpeakerConditioning<'_>>,
     ) -> Result<Recognized, EngineError> {
+        self.recognize_watching(Watch::default(), samples, speaker_cond)
+    }
+
+    /// The same for words that nobody waits for yet.
+    pub fn recognize_watching(
+        &self,
+        watch: Watch<'_>,
+        samples: &[f32],
+        speaker_cond: Option<SpeakerConditioning<'_>>,
+    ) -> Result<Recognized, EngineError> {
         struct SpeakerCondGuard<'a>(&'a mut ore::Recognizer);
         impl Drop for SpeakerCondGuard<'_> {
             fn drop(&mut self) {
@@ -524,7 +569,7 @@ impl Engine {
                     })?;
             }
             let prepared = ramble_audio::prepare_for_engine(&samples[run.clone()]);
-            let part = recognized(guard.0.run(&prepared), clip_ms(run.len()))?;
+            let part = recognized(guard.0.run(&prepared, watch), clip_ms(run.len()))?;
             texts.push(part.text);
             whole.words.extend(part.words.into_iter().map(|word| Word {
                 start_ms: word.start_ms + offset,
@@ -1411,6 +1456,89 @@ mod tests {
             file_bytes.resize(file_bytes.len() + tpad, 0);
         }
         std::fs::write(path, file_bytes).unwrap();
+    }
+
+    /// A second of something that is not silence.
+    fn tone() -> Vec<f32> {
+        let at = |i: i32, hertz: f32| (i as f32 * hertz * std::f32::consts::TAU / 16_000.0).sin();
+        (0..16_000)
+            .map(|i| (0.6 + 0.4 * at(i, 3.0)) * (0.2 * at(i, 180.0) + 0.1 * at(i, 1_750.0)))
+            .collect()
+    }
+
+    #[test]
+    fn words_that_can_wait_stop_when_told_and_the_next_ones_are_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&dir.path().join("small.gguf"), false);
+        let engine = Engine::load_with_threads(dir.path(), 1).unwrap();
+        let whole = engine.recognize(&tone()).unwrap();
+
+        let stop = AtomicBool::new(true);
+        let watch = Watch {
+            stop: Some(&stop),
+            awaited: None,
+        };
+        assert!(matches!(
+            engine.recognize_watching(watch, &tone(), None),
+            Err(EngineError::Cancelled)
+        ));
+        // What an earlier recognition looked at says nothing about the next one.
+        assert_eq!(engine.recognize(&tone()).unwrap(), whole);
+        stop.store(false, Ordering::Relaxed);
+        let again = engine.recognize_watching(watch, &tone(), None);
+        assert_eq!(again.unwrap(), whole);
+    }
+
+    /// Whoever waits gets every thread at once, and whoever comes next starts
+    /// with every thread.
+    #[test]
+    fn words_nobody_waits_for_yet_are_the_same_words() {
+        let dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&dir.path().join("small.gguf"), false);
+        let engine = Engine::load_with_threads(dir.path(), 4).unwrap();
+        let clip = tone().repeat(12);
+        let whole = engine.recognize(&clip).unwrap();
+        for awaited in [false, true] {
+            let watch = Watch {
+                stop: None,
+                awaited: Some(&AtomicBool::new(awaited)),
+            };
+            let heard = engine.recognize_watching(watch, &clip, None);
+            assert_eq!(heard.unwrap(), whole);
+            assert_eq!(engine.recognizer.lock().unwrap().threads(), 4);
+        }
+    }
+
+    /// The model is read while a person speaks, and that can take seconds. A
+    /// recognition holds the recognizer meanwhile, and neither waits.
+    #[test]
+    fn the_model_is_read_ahead_without_the_recognizer_and_after_it() {
+        let dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&dir.path().join("small.gguf"), false);
+        let engine = Engine::load_with_threads(dir.path(), 1).unwrap();
+        let recognizing = engine.recognizer.lock().unwrap();
+        let read_ahead = engine.read_ahead();
+        std::thread::spawn(read_ahead).join().unwrap();
+        drop(recognizing);
+        let after_the_engine = engine.read_ahead();
+        drop(engine);
+        after_the_engine();
+    }
+
+    #[test]
+    fn a_prepared_engine_hears_the_same() {
+        let dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&dir.path().join("small.gguf"), false);
+        let plain = Engine::load_with_threads(dir.path(), 1).unwrap();
+        let prepared = Engine::load_with_threads(dir.path(), 1).unwrap();
+        prepared.prepare();
+        for seconds in [1, 12, 28] {
+            let clip = tone().repeat(seconds);
+            assert_eq!(
+                prepared.recognize(&clip).unwrap(),
+                plain.recognize(&clip).unwrap()
+            );
+        }
     }
 
     #[test]

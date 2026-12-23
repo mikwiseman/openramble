@@ -190,6 +190,7 @@ typedef struct {
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;
+    int             other_from, other_to;  // raw[from, to) was heard in another encoding than last_proj
 } ore_dec;
 
 typedef void (*ore_dump_fn)(void * user, const char * name, const float * data, int rows, int cols);
@@ -267,6 +268,10 @@ typedef enum {
 // Greedy TDT decoding of [T][d_model] encoder frames into dec->raw.
 // Returns 0 when out of memory or aborted.
 int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
+
+// Takes out the lone letters nobody said by name, as in "so s we can", from the
+// settled words of dec->raw when they are English. Changes nothing else.
+void ore_drop_stray_letters(struct ore_session * s);
 
 // Puts commas, full stops and capitals into the settled words of dec->raw when
 // they are English and came without any. Never changes a word, its order or
@@ -372,6 +377,8 @@ int                ore_vocab_classify_scripts(ore_vocab * v);
 // [*T][d_model] floats owned by the session. Returns 0 on failure
 // (out of memory, clip too short, or aborted).
 int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const float ** enc, int * T);
+// Builds what the encoder keeps between runs, for the longest clip it keeps it for.
+void ore_encoder_prepare(struct ore_session * s);
 
 // See ore_encoder.c.
 int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, const float ** probs, int * n);

@@ -9,47 +9,326 @@
 "not your microphone" = "bez vášho mikrofónu";
 "nothing arriving" = "nič neprichádza";
 "Pasted" = "Vložené";
-"Press Escape to cancel" = "Zrušíte stlačením klávesu Escape";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Stiahnuť · %@ MB";
 "Retry · %@ MB" = "Skúsiť znova · %@ MB";
 
-/* The list of dictations and recordings is "History & Recordings", never "Library". */
-"Filter words or heard-as…" = "Filtrovať slová alebo „znie ako“…";
-"No matching words" = "Nenašli sa žiadne slová";
-"Clear filter" = "Zrušiť filter";
 "The file is copied into your history. Nothing leaves this Mac." = "Súbor sa skopíruje do histórie. Z tohto Macu nič neodíde.";
 "Couldn't add “%@” to history." = "Súbor „%@“ sa nepodarilo pridať do histórie.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Vaše diktáty nájdete v histórii vedľa nahrávok. Ponechané zostanú aj po prekročení limitu.";
-"History, audio files, and Spotlight" = "História, zvukové súbory a Spotlight";
 "The active app changed." = "Aktívna aplikácia sa zmenila.";
 
-/* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Nastavte si klávesovú skratku v časti %@.";
 "Audio unavailable" = "Zvuk nie je k dispozícii";
-"Try another search or filter." = "Skúste iný výraz alebo filter.";
-"Allow “%@” to access your microphone?" = "Chcete apke %@ povoliť prístup k vášmu mikrofónu?";
-"Allow" = "Povoliť";
-"Don’t Allow" = "Nepovoliť";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Malý model hovoriacich stiahnutý s rečovým modelom rozlišuje hlasy na tomto Macu.";
 "Download again · %@ MB" = "Stiahnuť znova · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Sústredí sa na váš hlas. Keď hovoríte s ostatnými, Voice Lock vypnite.";
-"Runs on this Mac. No connection needed." = "Beží na tomto Macu. Pripojenie nie je potrebné.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "V okne História podržte červené tlačidlo a nahrávajte. Pustením pozastavíte, kliknutím zastavíte.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Ak kurzor nie je v textovom poli, Ramble skopíruje diktát rovno do schránky tohto Macu a zobrazí nenápadný náhľad. Stačí kliknúť do ľubovoľného poľa a stlačiť ⌘V, alebo si ho neskôr nájdete v histórii.";
 "Learning your voice: %@ of %@ seconds." = "Spoznávam váš hlas: %@ z %@ sekúnd.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otvorte históriu a skratkou %@ prehľadajte všetky diktáty a nahrávky, kliknutím na slovo preskočte na dané miesto, pripnite si diktáty, ktoré chcete, alebo pretiahnite súbory M4A, MP3, WAV, MP4 a MOV a prepíšu sa offline. Voliteľné lokálne vyhľadávanie cez Spotlight zapnete v Nastaveniach.";
-"Screen recording, History, and file imports" = "Nahrávanie obrazovky, história a import súborov";
-"Search History" = "Hľadať v histórii";
-"Text and audio stay on this Mac." = "Text a zvuk zostávajú na tomto Macu.";
 "Think out loud in a loud room." = "Premýšľajte nahlas aj v hlučnej miestnosti.";
 "Only me" = "Len ja";
 "Everyone here" = "Všetci tu";
 "Appearance" = "Vzhľad";
-"System" = "Systémový";
 "Light" = "Svetlý";
 "Dark" = "Tmavý";
+
+/* OpenRambleApp */
+"Open Ramble" = "Otvoriť Ramble";
+"Record the screen…" = "Nahrať obrazovku…";
+
+/* AppState+Roadmap */
+"The draft is back in Ramble." = "Koncept je späť v Ramble.";
+
+/* AppState */
+"The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Súbor s vašimi diktátmi bol poškodený. Ramble obnovil, čo sa dalo. Diktáty bez textu možno rozpoznať znova.";
+"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Váš hlas nebolo počuť. Nahrávka zmizne, keď Ramble ukončíte.";
+"This dictation couldn’t be saved." = "Tento diktát sa nepodarilo uložiť.";
+"Saved in Ramble." = "Uložené v Ramble.";
+"It is no longer in Ramble." = "Toto už v Ramble nie je.";
+"Ramble needs its speech model first. It is in Settings." = "Ramble najprv potrebuje rečový model. Nájdete ho v Nastaveniach.";
+
+/* MenuContent */
+"Only my voice" = "Len môj hlas";
+"Mark this moment" = "Označiť tento okamih";
+"Quit" = "Ukončiť Ramble";
+
+/* AppCommands */
+"Record with this Mac’s sound" = "Nahrať so zvukom tohto Macu";
+"Search" = "Hľadať";
+"Home" = "Domov";
+
+/* DictationOverlay */
+"Keeps the words on your clipboard and in Ramble" = "Ponechá slová v schránke a v Ramble";
+"Keeps the words in Ramble" = "Uloží slová do Ramble";
+
+/* MenuBarStatus */
+"Ready · Only your voice · Hold %@" = "Pripravené · Len váš hlas · Podržte %@";
+
+/* DictationReadiness */
+"Dictation needs Accessibility access. Open Ramble." = "Diktovanie potrebuje povolenie v Prístupnosti. Otvorte Ramble.";
+"The speech model isn’t downloaded yet. Open Ramble." = "Rečový model ešte nie je stiahnutý. Otvorte Ramble.";
+"The speech model needs repair. Open Ramble." = "Rečový model treba opraviť. Otvorte Ramble.";
+
+/* WaitingWords */
+"Saved in Ramble. %@ pastes it." = "Uložené v Ramble. %@ ho vloží.";
+
+/* ListIndex */
+"No recordings yet" = "Zatiaľ žiadne nahrávky";
+
+/* SettingsShortcuts */
+"Both" = "Oboje";
+"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up na ovládači spustí diktovanie bez držania. Ďalším stlačením ho ukončíte.";
+
+/* WelcomePage */
+"Ramble writes what you say. It all happens on this Mac." = "Ramble zapíše, čo poviete. Všetko sa deje na tomto Macu.";
+"Hear you" = "Aby vás počul";
+"Type for you" = "Aby písal za vás";
+"Know the words" = "Aby poznal slová";
+
+/* HomePage */
+"Press %@ when you are done. Escape cancels it." = "Keď skončíte, stlačte %@. Escape diktovanie zruší.";
+"Let go when you are done. Escape cancels it." = "Keď skončíte, pustite kláves. Escape diktovanie zruší.";
+"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Slová sa objavia pri kurzore, v každej aplikácii. Po dvojitom stlačení môžete hovoriť bez držania.";
+
+/* WindowSidebar */
+"Clear search" = "Zrušiť hľadanie";
+
+/* SettingsPage */
+"Only with your hands free" = "Len v režime bez držania";
+"Sound in a browser keeps playing" = "Zvuk v prehliadači hrá ďalej";
+"Even if you look at another window" = "Aj keď sa pozeráte do iného okna";
+"Nothing is recorded until you press Record" = "Nič sa nenahráva, kým nestlačíte „Nahrať“";
+"Only on this Mac" = "Len na tomto Macu";
+"Never your words" = "Bez vašich slov";
+
+/* RecordingTalk */
+"Play from %@" = "Prehrať od %@";
+
+/* PlayerLine */
+"Go to the moment at %@" = "Prejsť na okamih v čase %@";
+"Remove this moment" = "Odstrániť tento okamih";
+
+/* SettingsPrivacy */
+"Delete older dictations?" = "Vymazať staršie diktáty?";
+"All dictations and their audio are removed from this Mac, the pinned ones too. New ones are not kept." = "Všetky diktáty aj ich nahrávky sa z tohto Macu odstránia, vrátane pripnutých. Nové sa nebudú uchovávať.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktáty staršie ako %@ aj ich nahrávky sa z tohto Macu odstránia. Pripnuté zostanú.";
+"On this Mac" = "Na tomto Macu";
+"Nothing yet" = "Zatiaľ nič";
+"Something is missing" = "Niečo chýba";
+"macOS asks about its sound when you record for the first time" = "macOS sa na svoj zvuk spýta pri prvom nahrávaní";
+"Add a device nearby…" = "Pridať zariadenie nablízku…";
+"Show my devices…" = "Zobraziť moje zariadenia…";
+"Remove %@" = "Odstrániť %@";
+"The same dictionary and numbers, without the internet" = "Rovnaký slovník aj čísla, bez internetu";
+
+/* RecordingParts */
+"Telling the voices apart" = "Rozlišujú sa hlasy";
+"Decided" = "Dohodnuté";
+"To do" = "Treba urobiť";
+"Make a summary" = "Vytvoriť zhrnutie";
+"Nobody spoke at this moment." = "V tomto okamihu nikto nehovoril.";
+
+/* DictionaryPage */
+"Find a word" = "Nájsť slovo";
+"Bring in words from a file…" = "Pridať slová zo súboru…";
+"Save the words to a file…" = "Uložiť slová do súboru…";
+"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Naučte Ramble meno alebo krátku frázu pre dlhý text: povedzte „môj e-mail“ a napíše vašu adresu.";
+"Undo" = "Odvolať";
+"Removed “%@”." = "Odstránené: „%@“.";
+"Ramble writes" = "Ramble napíše";
+"Write what you say and what Ramble should write for it." = "Napíšte, čo poviete a čo má Ramble napísať.";
+"What should Ramble write for it?" = "Čo má Ramble napísať?";
+"What do you say for it?" = "Čo poviete, aby sa to napísalo?";
+"Ramble will listen for this word and spell it this way." = "Ramble si dá na toto slovo pozor a napíše ho takto.";
+"This is already in the dictionary." = "Toto už v slovníku je.";
+"Ramble writes “%@” for it now. Add changes that." = "Ramble teraz píše „%@“. Tlačidlo „Pridať“ to zmení.";
+"Takes back what you just said" = "Vymaže, čo ste práve povedali";
+"Goes on in the next line" = "Pokračuje na novom riadku";
+"Starts a paragraph" = "Začne nový odsek";
+"Starts a point of a list" = "Začne bod zoznamu";
+"Presses Return, where you allow it" = "Stlačí Return tam, kde to povolíte";
+"Learn the words I fix by hand" = "Učiť sa slová, ktoré ručne opravím";
+"Read the field I dictate into, to spell its names right" = "Čítať pole, do ktorého diktujem, aby boli mená napísané správne";
+
+/* RambleWindow */
+"Show or hide the list" = "Zobraziť alebo skryť zoznam";
+
+/* SettingsRamble */
+"Like the Mac" = "Podľa Macu";
+"Connect your AI apps?" = "Pripojiť vaše AI aplikácie?";
+"Turn off publishing after every recording" = "Vypnúť zverejňovanie po každej nahrávke";
+"Copy a prompt that fills my dictionary" = "Kopírovať pokyn, ktorý naplní môj slovník";
+"Every finished recording is published by itself" = "Každá hotová nahrávka sa zverejní sama";
+"Installed" = "Nainštalované";
+"How to use it…" = "Ako sa používa…";
+"Remove…" = "Odstrániť…";
+"Remove the command line tool?" = "Odstrániť nástroj príkazového riadka?";
+"Terminals and AI apps that call openramble will not find it anymore." = "Terminály a AI aplikácie, ktoré volajú openramble, ho už nenájdu.";
+"25 languages" = "25 jazykov";
+"Newer speech model" = "Novší rečový model";
+"Remove Hebrew…" = "Odstrániť hebrejčinu…";
+"Ready" = "Pripravené";
+"You choose when to install" = "Kedy inštalovať, rozhodujete vy";
+"Never your words. It goes nowhere until you send it" = "Bez vašich slov. Nikam nepôjde, kým ju nepošlete";
+"Save a report" = "Uložiť správu";
+"Show me" = "Ukázať";
+"Credits" = "Autori";
+"Models and libraries…" = "Modely a knižnice…";
+"All licenses…" = "Všetky licencie…";
+"Source code on GitHub" = "Zdrojový kód na GitHube";
+"The typeface is Onest, under the SIL Open Font License." = "Písmo je Onest, pod licenciou SIL Open Font License.";
+
+/* ScreenRules */
+"this display" = "túto obrazovku";
+"my voice" = "s mojím hlasom";
+"no voice" = "bez hlasu";
+"the Mac’s sound" = "so zvukom Macu";
+"no sound" = "bez zvuku";
+"my camera" = "s mojou kamerou";
+"no camera" = "bez kamery";
+
+/* NeedsYou */
+"Until it is here, dictations wait in the list." = "Dovtedy diktáty čakajú v zozname.";
+
+/* ScreenPage */
+"Record %@ with %@, %@ and %@." = "Nahrať %@ %@, %@ a %@.";
+
+/* CoveredPage */
+"Your words are covered" = "Vaše slová sú zakryté";
+
+/* ShapeTabs */
+"Ways to read it" = "Spôsoby čítania";
+
+/* SaidWords */
+"Hear it" = "Vypočuť";
+"Fix it, and remember…" = "Opraviť a zapamätať si…";
+
+/* WelcomeRules */
+"The microphone" = "Mikrofón";
+"macOS calls it Accessibility" = "macOS to nazýva Prístupnosť";
+"The speech model is here" = "Rečový model je tu";
+"The speech model. One download, no account." = "Rečový model. Jedno stiahnutie, bez účtu.";
+"The speech model, %@" = "Rečový model, %@";
+
+/* RecordPill */
+"What to record" = "Čo nahrať";
+"Sound" = "Zvuk";
+"With this Mac’s sound" = "So zvukom tohto Macu";
+"The screen…" = "Obrazovka…";
+"From a file…" = "Zo súboru…";
+"Ramble records your voice and what this Mac plays, such as the others in a call. macOS asks you to allow it the first time." = "Ramble nahráva váš hlas a zvuk tohto Macu, napríklad ostatných v hovore. Prvýkrát si macOS vyžiada povolenie.";
+"Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Všetko zostáva na tomto Macu. Skôr než ostatných nahráte, spýtajte sa ich: na mnohých miestach to vyžaduje zákon.";
+
+/* Setting */
+"Key to hold" = "Kláves na diktovanie";
+"Ramble hears" = "Ramble počuje";
+"My voice" = "Môj hlas";
+"Where the words show" = "Kde zobrazovať slová";
+"Finish when I stop talking" = "Skončiť, keď prestanem hovoriť";
+"Pause music while I talk" = "Pozastaviť hudbu, kým hovorím";
+"Write in the app I started in" = "Písať do aplikácie, v ktorej začnem";
+"Space after each dictation" = "Medzera za každým diktátom";
+"Sound when words did not land" = "Zvuk, keď sa slová nevložia";
+"“Send it” presses Return" = "„Send it“ stlačí Return";
+"Offer to record when a call starts" = "Ponúknuť nahrávanie, keď sa začne hovor";
+"Voices Ramble knows" = "Hlasy, ktoré Ramble pozná";
+"Record the screen" = "Nahrať obrazovku";
+"Paste the last dictation" = "Vložiť posledný diktát";
+"Edit selected text by voice" = "Upraviť vybraný text hlasom";
+"Keep my dictations" = "Uchovávať moje diktáty";
+"Cover the text in this window" = "Zakryť text v tomto okne";
+"Find my words in Spotlight" = "Nájsť moje slová v Spotlighte";
+"Everything I have said" = "Všetky moje slová";
+"Microphone, typing and Mac sound" = "Mikrofón, písanie a zvuk Macu";
+"My devices" = "Moje zariadenia";
+"Language" = "Jazyk";
+"Start at login" = "Spúšťať po prihlásení";
+"Work with AI apps" = "Pracovať s AI aplikáciami";
+"Look for updates" = "Vyhľadávať aktualizácie";
+"Version" = "Verzia";
+"Keep a problem log on this Mac" = "Viesť záznam problémov na tomto Macu";
+"Something is wrong" = "Niečo nie je v poriadku";
+"Made with" = "Vytvorené pomocou";
+
+/* VoicePage */
+"Read it again" = "Prečítať znova";
+
+/* SettingsRecordings */
+"None yet" = "Zatiaľ žiadne";
+"Forget %@" = "Zabudnúť hlas: %@";
+"Name a person in a recording, and Ramble can remember their voice" = "Pomenujte osobu v nahrávke a Ramble si bude môcť zapamätať jej hlas";
+"Kept only on this Mac" = "Len na tomto Macu";
+"The voice of %@ was not deleted. Try again." = "Hlas „%@“ sa nepodarilo vymazať. Skúste to znova.";
+
+/* SettingsRules */
+"In terminals and other apps" = "V termináloch a ďalších aplikáciách";
+"In terminals" = "V termináloch";
+"In terminals and %@" = "V termináloch a aplikácii %@";
+"In terminals, %@ and %@" = "V termináloch a aplikáciách %@ a %@";
+"%@, and only the last %@" = "%@, a len posledných %@";
+
+/* SaidRules */
+"%lld people" = "Ľudia: %lld";
+"As said" = "Doslovne";
+"Shorter" = "Kratšie";
+"Moments, %lld" = "Okamihy, %lld";
+"The sound could not be played." = "Zvuk sa nepodarilo prehrať.";
+
+/* HomeNumbers */
+"Say something, and your first reed grows here." = "Povedzte niečo a vyrastie tu vaša prvá trstina.";
+
+/* SentenceView */
+"Hold %@ and speak." = "Podržte %@ a hovorte.";
+"%@ hears %@." = "%@ počuje %@.";
+"only you" = "len vás";
+"everyone" = "všetkých";
+"Teach it my voice…" = "Naučiť Ramble môj hlas…";
+"This Mac cannot tell voices apart." = "Tento Mac nedokáže rozlíšiť hlasy.";
+
+/* RecordedPage */
+"Share" = "Zdieľať";
+"Tell the voices apart" = "Rozlíšiť hlasy";
+"A page with words and sound" = "Stránka so slovami a zvukom";
+"Film" = "Video";
+"For an AI app" = "Pre AI aplikáciu";
+
+/* SettingsDictation */
+"Forget my voice" = "Zabudnúť môj hlas";
+"Ramble hears everyone again until you teach it your voice." = "Ramble bude znova počuť všetkých, kým ho nenaučíte svoj hlas.";
+"Ramble knows it" = "Ramble ho pozná";
+"Teach again…" = "Naučiť znova…";
+"Forget my voice…" = "Zabudnúť môj hlas…";
+"Getting what tells voices apart" = "Sťahuje sa model na rozlišovanie hlasov";
+"Telling voices apart needs one more small download" = "Rozlišovanie hlasov potrebuje ešte jedno malé stiahnutie";
+"The download for telling voices apart failed" = "Model na rozlišovanie hlasov sa nepodarilo stiahnuť";
+"They stay hidden while Ramble hears only you." = "Zostanú skryté, kým Ramble počuje len vás.";
+
+/* VoiceRules */
+"Ramble knows your voice. In a loud room it now hears only you." = "Ramble pozná váš hlas. V hlučnej miestnosti teraz počuje len vás.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Prečítajte to nahlas, tak ako bežne hovoríte. Trvá to asi 15 sekúnd, stačí raz.";
+
+/* HomeRules */
+"%@ saved over typing" = "O %@ menej písania";
+"%@ in a row" = "%@ po sebe";
+
+/* ChosenPage */
+"%lld chosen" = "Vybrané: %lld";
+
+/* WindowList */
+"Everything you have said" = "Všetko, čo ste povedali";
+"Settings and dictionary" = "Nastavenia a slovník";
+
+/* LiveRules */
+"%@ and this Mac’s sound" = "%@ a zvuk tohto Macu";
+"This Mac’s sound" = "Zvuk tohto Macu";
+"The screen, without sound" = "Obrazovka, bez zvuku";
+
+/* OfflineTranslator */
+"On macOS 15, translate in Ramble’s window." = "V macOS 15 prekladajte v okne Ramble.";
+
+/* PersonalModelRow */
+"Your voice" = "Váš hlas";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Táto verzia rečového modelu sa učila z vašich diktátov. Keď je vypnutá, Ramble používa štandardný model.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Bola vytvorená pre starší rečový model, preto Ramble používa štandardný.";
 "This version is damaged, so Ramble uses the standard one." = "Táto verzia je poškodená, preto Ramble používa štandardný model.";
+"That is how it works. Now click into any app and hold %@." = "Takto to funguje. Teraz kliknite do ktorejkoľvek aplikácie a podržte %@.";
+"Cover the text" = "Zakryť text";
+"Deleted." = "Vymazané.";
+"Deleted %lld items." = "Vymazané: %lld.";
+"Your correction was kept." = "Vaša oprava zostala.";

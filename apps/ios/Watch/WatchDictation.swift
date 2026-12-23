@@ -35,6 +35,8 @@ final class WatchDictation {
     /// The clip this page tells about: the last one recorded here.
     @ObservationIgnored private var shown: UUID?
     @ObservationIgnored private var starting = false
+    /// Tapped again while the microphone was still opening.
+    @ObservationIgnored private var letGo = false
     /// Not `Date`: the watch may set its clock while it records.
     @ObservationIgnored private var started = ContinuousClock.now
     /// As on the iPhone.
@@ -81,12 +83,13 @@ final class WatchDictation {
     #endif
 
     func toggle() async {
-        if isListening { stop() } else { await start() }
+        if isListening { stop() } else if starting { letGo.toggle() } else { await start() }
     }
 
     func start() async {
         guard !isListening, !starting else { return }
         starting = true
+        letGo = false
         defer { starting = false }
         guard let shelf else { return fail(.didNotStart) }
         // Named before the microphone opens, timed from when it is open.
@@ -103,6 +106,7 @@ final class WatchDictation {
         started = .now
         stage = .listening(since: .now)
         WKInterfaceDevice.current().play(.start)
+        if letGo { stop() }
     }
 
     func stop() {

@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
+    @Environment(HomeKeys.self) private var keys
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isSceneCaptured) private var isSceneCaptured
@@ -55,6 +56,7 @@ struct RootView: View {
         .onChange(of: setup.isReady) {
             if !showingWalkthrough { AccessibilityNotification.ScreenChanged().post() }
         }
+        .onChange(of: !showingWalkthrough && setup.isReady, initial: true) { _, isHome in keys.isHome = isHome }
         .onAppear {
             showingWalkthrough = IOSOnboardingPolicy.shouldShowWalkthrough(
                 completed: onboardingCompleted,

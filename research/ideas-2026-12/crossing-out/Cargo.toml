@@ -1,0 +1,18 @@
+# A prototype, on its own: it is no member of the shipping workspace.
+[workspace]
+
+[package]
+name = "crossing-out"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

@@ -297,6 +297,7 @@
     <string name="stats_days">Dage i træk</string>
     <string name="stats_note">Kun tal, gemt på dine egne enheder.</string>
     <string name="stats_typing">Sparet tid er sammenlignet med at taste %1$s ord i minuttet.</string>
+    <string name="stats_picture">Året som billede</string>
     <string name="action_save">Gem</string>
     <string name="state_paused">På pause</string>
     <string name="voice_note_title">Stemmenote</string>

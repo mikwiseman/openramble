@@ -2,7 +2,7 @@ import LocalASR
 
 /// Permission line - the same in onboarding and settings.
 ///
-/// Both buttons on the screen are called “Issue”, and they are indistinguishable by ear: without
+/// Both buttons on the screen are called “Allow”, and they are indistinguishable by ear: without
 /// permission name, a blind person hears two identical buttons and does not know
 /// which one is which.
 struct PermissionStatus: Equatable {
@@ -17,7 +17,7 @@ struct PermissionStatus: Equatable {
         self.detail = detail
         self.granted = granted
         explicitValue = nil
-        explicitActionTitle = granted ? nil : L10n.tr("Grant")
+        explicitActionTitle = granted ? nil : L10n.tr("Allow")
     }
 
     private init(
@@ -45,7 +45,7 @@ struct PermissionStatus: Equatable {
                 detail: detail,
                 granted: false,
                 value: L10n.tr("Permission not granted"),
-                actionTitle: L10n.tr("Grant")
+                actionTitle: L10n.tr("Allow")
             )
         case .waitingForSettings:
             return .init(
@@ -126,15 +126,7 @@ struct PermissionStatus: Equatable {
         }
     }
 
-    /// The shape of the state at the head of the row: a green check when
-    /// granted, a hollow ring while there is still something to grant or
-    /// macOS has not been asked yet.
-    var glyph: StateGlyph { granted ? .pasted : .silent }
-
-    /// The title and explanation are about the same thing and are read together.
-    var accessibilityLabel: String { "\(title). \(detail)" }
-
-    /// Tick with words: the picture itself doesn't tell VoiceOver anything.
+    /// The state in words.
     var accessibilityValue: String {
         explicitValue ?? (granted ? L10n.tr("Permission granted") : L10n.tr("Permission not granted"))
     }
@@ -143,9 +135,7 @@ struct PermissionStatus: Equatable {
     var actionTitle: String? { explicitActionTitle }
 
     var actionAccessibilityLabel: String? {
-        actionTitle.map { action in
-            action == L10n.tr("Grant") ? L10n.tr("Grant access: %@", String(describing: title)) : "\(action): \(title)"
-        }
+        actionTitle.map { "\($0): \(title)" }
     }
 }
 

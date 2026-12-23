@@ -68,13 +68,13 @@ final class LocalizationTests: XCTestCase {
         let paths = AppPaths(root: root)
         L10n.shared.language = .english
         let directory = try paths.recordings()
-        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "No dictations yet")
+        XCTAssertEqual(RecordingsPlaceholder.listening.title, "Listening")
         L10n.shared.language = .russian
         XCTAssertEqual(try paths.recordings(), directory)
         XCTAssertEqual(directory.lastPathComponent, "Recordings")
-        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "Диктовок пока нет")
+        XCTAssertEqual(RecordingsPlaceholder.listening.title, "Слушаю")
         L10n.shared.language = .english
-        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "No dictations yet")
+        XCTAssertEqual(RecordingsPlaceholder.listening.title, "Listening")
     }
 
     func testRussianResourcesShipInTheApplication() throws {
@@ -122,11 +122,6 @@ final class LocalizationTests: XCTestCase {
                     "\(language): \(key)"
                 )
             }
-            let question = MicrophoneQuestion.own(appName: "Ramble", language: language)
-            XCTAssertTrue(question.question.contains("Ramble"))
-            XCTAssertNotEqual(question.question, MicrophoneQuestion.own(appName: "Ramble", language: .english).question)
-            XCTAssertNotEqual(question.allow, "Allow")
-            XCTAssertNotEqual(question.deny, "Don’t Allow")
             let progress = L10n.mac("Learning your voice: %@ of %@ seconds.", "7", "12", language: language)
             XCTAssertTrue(progress.contains("7") && progress.contains("12"))
             XCTAssertFalse(progress.contains("Learning your voice"))
@@ -216,7 +211,7 @@ final class LocalizationTests: XCTestCase {
         // A key that is a sign or a number, such as ⇥ or F5, is the same everywhere.
         let keyNames = KeyCombination.namedKeys.values.filter { $0.contains(where: \.isLowercase) }
         XCTAssertFalse(keyNames.isEmpty)
-        var shared = Set(keyNames).union(VoiceLockTeachingView.readAloudLines)
+        var shared = Set(keyNames).union(ReadLine.readAloudLines)
         var macOnly: Set<String> = []
         // Everything that is built with these tables: the Mac app and its
         // command line, the drawings they share, the packages, the iPhone app.
@@ -228,9 +223,9 @@ final class LocalizationTests: XCTestCase {
                 let source = try String(contentsOf: file, encoding: .utf8)
                 for request in try Self.requestedStrings(in: source) {
                     guard let key = request.key else {
-                        // These two name their strings in a list, read above.
+                        // This one names its strings in a list, read above.
                         XCTAssertTrue(
-                            request.call.contains("L10n.tr(named)") || request.call.contains("L10n.tr(Self.readAloudLines["),
+                            request.call.contains("L10n.tr(named)"),
                             "\(file.lastPathComponent): write the string itself inside \(request.call)"
                         )
                         continue
@@ -239,40 +234,40 @@ final class LocalizationTests: XCTestCase {
                 }
             }
         }
-        XCTAssertGreaterThan(shared.count, 1_000, "the source was not read")
+        XCTAssertGreaterThan(shared.count, 500, "the source was not read")
         return (shared, macOnly)
     }
 
-    /// "Open Settings → Privacy" must name a page that is there, by the name
-    /// it has in the sidebar, in every language.
+    /// "Settings → General" must name a group that is there, by the name it has
+    /// on the page, in every language.
     @MainActor
-    func testDirectionsToSettingsNameAPageThatIsThere() throws {
+    func testDirectionsToSettingsNameAGroupThatIsThere() throws {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
         let asked = try askedStrings(under: root)
-        // The strings name the pages in English, and so must the sidebar here.
+        // The strings name the groups in English, and so must the page here.
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
         L10n.shared.language = .english
         let direction = try NSRegularExpression(pattern: #"(?<!System )Settings(?: →|,? under) (\p{Lu}[\p{L} ]*\p{L})"#)
-        let pages = SettingsView.Pane.allCases.map(\.title)
+        let groups = SettingsGroup.allCases.map(\.title)
         var checked = 0
         for key in asked.shared.union(asked.macOnly) {
             guard let match = direction.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)),
                   let range = Range(match.range(at: 1), in: key) else { continue }
             let named = String(key[range])
-            guard let page = pages.first(where: { named.hasPrefix($0) }) else {
-                XCTFail("Settings has no page called \(named): \(key)")
+            guard let group = groups.first(where: { named.hasPrefix($0) }) else {
+                XCTFail("Settings has no group called \(named): \(key)")
                 continue
             }
             checked += 1
             for language in AppLanguage.allCases where language != .english {
                 let words = asked.shared.contains(key) ? L10n.tr(key, language: language) : L10n.mac(key, language: language)
-                let title = L10n.tr(page, language: language)
+                let title = L10n.tr(group, language: language)
                 XCTAssertTrue(words.contains(title), "\(language): “\(words)” does not say “\(title)”")
             }
         }
-        XCTAssertGreaterThan(checked, 5)
+        XCTAssertGreaterThanOrEqual(checked, 1)
     }
 
     private func swiftFiles(in folder: URL) throws -> [URL] {

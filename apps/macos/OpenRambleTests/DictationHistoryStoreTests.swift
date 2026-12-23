@@ -42,6 +42,62 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertNotNil(reopened.first?.date)
     }
 
+    /// What the store remembers of the list must never win over the file: a
+    /// second store, a restored backup or a person's own edit is the truth.
+    func testAListChangedByAnotherIsReadAgain() throws {
+        _ = try store.record(text: "one", audio: nil, limit: 0)
+        let other = DictationHistoryStore(directory: directory)
+        let two = try other.record(text: "two", audio: nil, limit: 0)
+        XCTAssertEqual(two.map(\.text), ["two", "one"])
+
+        XCTAssertEqual(try store.record(text: "three", audio: nil, limit: 0).map(\.text), ["three", "two", "one"])
+        XCTAssertEqual(try other.delete(two[0]).map(\.text), ["three", "one"])
+        XCTAssertEqual(try store.setKept(true, for: two[1]).map(\.isKept), [false, true])
+
+        try store.deleteAll()
+        XCTAssertEqual(try other.record(text: "four", audio: nil, limit: 0).map(\.text), ["four"])
+    }
+
+    /// A list that cannot be read is refused also by a store that knew it.
+    func testAListThatWentBadIsNotWrittenOverFromMemory() throws {
+        _ = try store.record(text: "one", audio: nil, limit: 0)
+        let list = directory.appending(path: "history.json")
+        try Data("not a list".utf8).write(to: list)
+        _ = try store.record(text: "two", audio: nil, limit: 0)
+        let aside = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            .filter { $0.hasPrefix("history-unreadable-") }
+        XCTAssertEqual(aside.count, 1, "the damaged list is set aside first")
+    }
+
+    /// Deleted by mistake, a dictation comes back as it was, at its place.
+    func testADeletedDictationCanComeBackWithItsSound() throws {
+        let audio = try makeAudio("take.tmp")
+        _ = try store.record(text: "one", audio: nil, limit: 0)
+        _ = try store.record(text: "two", audio: audio, limit: 0, words: [WordTimestamp(text: "two", start: 0, end: 1)])
+        let all = try store.record(text: "three", audio: nil, limit: 0)
+        let two = all[1]
+
+        XCTAssertEqual(try store.delete([two], canComeBack: true).map(\.text), ["three", "one"])
+        XCTAssertNil(store.audioURL(for: two))
+        XCTAssertEqual(try store.putBack([two]), all)
+        XCTAssertNotNil(store.audioURL(for: two))
+        XCTAssertEqual(store.words(for: two)?.map(\.text), ["two"])
+        XCTAssertEqual(try store.putBack([two]), all, "and once is enough")
+    }
+
+    /// Whatever ends the app, what was deleted is gone at the next start.
+    func testWhatWasDeletedIsErasedAtTheNextStart() throws {
+        let audio = try makeAudio("take.tmp")
+        let one = try store.record(text: "one", audio: audio, limit: 0)[0]
+        _ = try store.delete([one], canComeBack: true)
+        let name = try XCTUnwrap(one.audioFileName)
+        let aside = directory.appending(path: "Deleted/\(name)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: aside.path))
+
+        XCTAssertEqual(DictationHistoryStore(directory: directory).loadAtLaunch().entries, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
+    }
+
     func testNewestEntryComesFirst() throws {
         _ = try store.record(text: "older", audio: nil, limit: 5)
         let entries = try store.record(text: "newer", audio: nil, limit: 5)
@@ -180,6 +236,44 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: storedURL.path))
     }
 
+    func testDeletingSeveralTakesTheirSoundAndTheirWords() throws {
+        let words = [WordTimestamp(text: "take", start: 0, end: 0.3)]
+        for index in 0..<4 {
+            _ = try store.record(text: "take \(index)", audio: try makeAudio("\(index).wav"), limit: 0, words: words)
+        }
+        let all = store.load()
+        let gone = all.filter { ["take 0", "take 2"].contains($0.text) }
+        let sounds = gone.compactMap { store.audioURL(for: $0) }
+        XCTAssertEqual(sounds.count, 2)
+
+        let left = try store.delete(gone)
+
+        XCTAssertEqual(left.map(\.text), ["take 3", "take 1"])
+        XCTAssertEqual(DictationHistoryStore(directory: directory).load(), left, "and so it is on the disk")
+        XCTAssertFalse(sounds.contains { FileManager.default.fileExists(atPath: $0.path) })
+        XCTAssertTrue(gone.allSatisfy { store.words(for: $0) == nil })
+        XCTAssertEqual(left.compactMap { store.audioURL(for: $0) }.count, 2, "the others keep their sound")
+        XCTAssertEqual(wordFiles.count, 2)
+    }
+
+    /// Whichever way a take left, by a delete, its age or the limit, it is the
+    /// lists that say so.
+    func testWhatIsGoneIsWhatTheListNoLongerHolds() throws {
+        for index in 0..<4 { _ = try store.record(text: "take \(index)", audio: nil, limit: 0) }
+        let before = store.load()
+        XCTAssertEqual(DictationHistoryStore.gone(from: before, to: before), [])
+        XCTAssertEqual(DictationHistoryStore.gone(from: [], to: before), [])
+        XCTAssertEqual(DictationHistoryStore.gone(from: before, to: []), before.map(\.id))
+
+        // Another text is still the same take.
+        let reworded = try store.replaceText("reworded", for: before[1])
+        XCTAssertEqual(DictationHistoryStore.gone(from: before, to: reworded), [])
+
+        // A new take over the limit pushes the oldest out.
+        let next = try store.record(text: "take 4", audio: nil, limit: 3)
+        XCTAssertEqual(DictationHistoryStore.gone(from: reworded, to: next), [before[2].id, before[3].id])
+    }
+
     func testDeletingEverythingLeavesNothingBehind() throws {
         let audio = try makeAudio("source.wav")
         _ = try store.record(text: "one", audio: audio, limit: 5)
@@ -260,6 +354,7 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.applyLimit(1))
         XCTAssertThrowsError(try store.prune(olderThan: 60))
         XCTAssertThrowsError(try store.delete(entry))
+        XCTAssertThrowsError(try store.delete(store.load()))
         XCTAssertEqual(store.load().compactMap { store.audioURL(for: $0) }.count, 3)
     }
 
@@ -344,6 +439,23 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(store.load().map(\.text), ["yesterday"])
         let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         XCTAssertEqual(Set(names), ["a.wav", "history.json"], "nor is a second copy of the sound left behind")
+    }
+
+    /// After a dictation the folder is not searched, which takes the longer the
+    /// more there is. What has aged goes all the same, with its sound.
+    func testPruningWithoutASweepTakesOnlyWhatTheListNames() throws {
+        _ = try store.record(text: "old", audio: makeAudio("old.wav"), limit: 0)
+        let name = try XCTUnwrap(store.load().first?.audioFileName)
+        let stray = directory.appending(path: "stray.wav", directoryHint: .notDirectory)
+        try Data([1]).write(to: stray)
+        let later = Date().addingTimeInterval(3_600)
+
+        XCTAssertEqual(try store.prune(olderThan: 60, now: later, sweeping: false), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: name).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stray.path))
+
+        XCTAssertEqual(try store.prune(olderThan: 60, now: later), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stray.path))
     }
 
     func testOneDamagedEntryDoesNotTakeTheOthersWithIt() throws {

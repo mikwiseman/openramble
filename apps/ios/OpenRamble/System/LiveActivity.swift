@@ -56,7 +56,9 @@ final class LiveActivityController {
     /// Takes down every card an earlier run of the app left up. It says the
     /// app listens, its clock goes on, and its Stop has nothing to stop.
     static func endLeftBehind() async {
-        await end(Activity<DictationActivityAttributes>.activities.map(\.id).filter { !started.contains($0) }).value
+        let up = await Task.detached { Activity<DictationActivityAttributes>.activities.map(\.id) }.value
+        // Compared after the answer: a card that went up meanwhile is ours.
+        await end(up.filter { !started.contains($0) }).value
     }
 
     /// The app is being closed: its cards go with it. Waits, since nothing

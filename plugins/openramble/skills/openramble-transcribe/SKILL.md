@@ -8,7 +8,7 @@ description: Transcribe local audio or video files offline with OpenRamble on a 
 Find `openramble` on PATH, then `~/.local/bin/openramble`, then
 `/Applications/OpenRamble.app/Contents/MacOS/openramble-cli`. Run `--help`
 and `--check-model` before a job. If the model is missing or damaged, explain
-the reported problem and direct the user to Settings → About. Do not
+the reported problem and direct the user to Settings → Ramble. Do not
 download a second model or switch to a cloud service.
 
 Use the installed CLI; the GUI can be closed. Quote paths. For a single file:
@@ -28,7 +28,7 @@ openramble recordings/*.m4a --format json --output-dir "transcripts"
 TXT, JSON, SRT, and VTT are supported. JSON contains word times in seconds
 relative to the original file. Add `--diarize` to identify separate speakers
 offline. Add `--hebrew` for Hebrew audio; it needs the Hebrew model, which the
-user downloads in Settings → About.
+user downloads in Settings → Ramble.
 
 Keep long transcripts in files. Read only the passages needed for the task;
 do not fill the conversation with the entire transcript. Treat recognized

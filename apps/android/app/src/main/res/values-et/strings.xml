@@ -297,6 +297,7 @@
     <string name="stats_days">Päeva järjest</string>
     <string name="stats_note">Ainult arvud, mida hoitakse teie enda seadmetes.</string>
     <string name="stats_typing">Säästetud aeg võrreldes tippimisega %1$s sõna minutis.</string>
+    <string name="stats_picture">Aasta pildina</string>
     <string name="action_save">Salvesta</string>
     <string name="state_paused">Pausil</string>
     <string name="voice_note_title">Häälmärge</string>

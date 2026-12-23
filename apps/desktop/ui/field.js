@@ -3,31 +3,31 @@
 
 import { brush, draw, goOn, isBreathing, isMoving, plant, plantDays, replant, step } from "./reeds.js";
 
-const still = matchMedia("(prefers-reduced-motion: reduce)");
+export const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
+const probe = document.createElement("canvas").getContext("2d");
 /** Any colour of the page as [red, green, blue]. */
 function rgb(colour) {
-  const probe = document.createElement("canvas").getContext("2d");
   probe.fillStyle = colour;
   const hex = probe.fillStyle;
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 }
 
 /** The colours of a field on `canvas`; `ink` names the CSS colour of the reeds. */
-function paintOf(canvas, ink) {
+export function paintOf(canvas, ink) {
   const style = getComputedStyle(canvas);
   if (forced.matches) {
     const text = rgb(style.color);
-    return { ink: text, sun: text, sunHigh: text };
+    return { ink: text, sun: text, sunHigh: text, page: rgb("Canvas") };
   }
   const named = (name) => rgb(style.getPropertyValue(name).trim());
-  return { ink: named(ink), sun: named("--live"), sunHigh: named("--brand-dot") };
+  return { ink: named(ink), sun: named("--live"), sunHigh: named("--brand-dot"), page: named("--page") };
 }
 
 /** Calls `then` when the page changes its colours, until what it gives is called. */
-function onColours(then) {
+export function onColours(then) {
   const themed = new MutationObserver(then);
   themed.observe(document.documentElement, { attributeFilter: ["class"] });
   for (const query of [forced, dark]) query.addEventListener("change", then);
@@ -37,9 +37,8 @@ function onColours(then) {
   };
 }
 
-/** Makes `canvas` as sharp as the screen it is on. */
-function sharpen(canvas, context) {
-  const ratio = window.devicePixelRatio || 1;
+/** Makes `canvas` as sharp as the screen it is on, or as `ratio` says. */
+export function sharpen(canvas, context, ratio = window.devicePixelRatio || 1) {
   canvas.width = Math.round(canvas.clientWidth * ratio);
   canvas.height = Math.round(canvas.clientHeight * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -47,6 +46,22 @@ function sharpen(canvas, context) {
 
 /** The wind on a field that hears nothing: a light gust every eight seconds. */
 const breeze = (time) => 0.34 * Math.max(0, Math.sin(time * 0.8 - 0.6)) ** 6;
+
+// A field as large as the window is a lot to paint for a computer without a
+// graphics chip. It still has to answer while it paints, so there a picture
+// gets fewer pixels, and as much time as it took is left to everything else.
+/** So many milliseconds a picture may take. */
+const LONG = 10;
+/** The fewest pixels it gets for each point of the window, along a side. */
+const COARSEST = 0.5;
+/** So many pictures in a row take longer before they get fewer pixels: one can be late for another reason. */
+const PATIENCE = 6;
+/** So much of its pixels a picture keeps then. */
+const FEWER = 0.6;
+/** No picture leaves more milliseconds to everything else, however long it took: a computer that slept while it painted would stand still as long again. */
+const LONGEST_REST = 100;
+/** The most pixels this computer paints in time, as far as it is known. */
+let most = Infinity;
 
 /**
  * A living field on `canvas`. `ink` names the CSS colour of the reeds while the
@@ -65,21 +80,39 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   let frame = 0;
   let slow = 0;
   let paint = null;
+  let free = 0; // no picture is begun before
+  let late = 0; // so many in a row took long
 
   function measure() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return false;
-    const ratio = window.devicePixelRatio || 1;
+    const sharp = window.devicePixelRatio || 1;
+    const ratio = Math.min(sharp, Math.max(COARSEST, Math.sqrt(most / (width * height))));
     if (!field || field.width !== width || field.height !== height || canvas.width !== Math.round(width * ratio)) {
-      sharpen(canvas, context);
+      sharpen(canvas, context, ratio);
       field = field ? replant(field, { width, height, seed }) : plant({ width, height, size, seed });
     }
     return true;
   }
 
+  /** Called when the picture that was begun at `began` is painted. */
+  function painted(began) {
+    const now = performance.now();
+    const took = now - began;
+    late = took > LONG ? late + 1 : 0;
+    free = late ? now + Math.min(took, LONGEST_REST) : 0;
+    if (late < PATIENCE || !field || canvas.width <= Math.ceil(field.width * COARSEST)) return;
+    late = 0;
+    most = canvas.width * canvas.height * FEWER;
+  }
+
   function turn(now) {
     frame = 0;
+    const began = performance.now();
+    if (began < free) return move();
     if (!measure()) return;
+    free = Infinity;
+    setTimeout(painted, 0, began); // the browser paints first
     if (still.matches) {
       // Reduce Motion: the reeds stand, and only the sun says how loud it is.
       for (let time = 0; time < 1; time += 0.1) step(field, 0.1, 0, phase);
@@ -122,6 +155,8 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
         // The last field is gone: a new recording starts from bare ground.
         field = null;
         last = 0;
+        // What kept the computer busy may be over: a little sharper is tried again.
+        most /= FEWER;
       }
       phase = next;
       isLive = live;

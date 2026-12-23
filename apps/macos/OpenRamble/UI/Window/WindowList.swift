@@ -1,0 +1,459 @@
+import AppKit
+import Combine
+import DictationCore
+import SwiftUI
+
+/// What the list shows now, and the name that is being written in it. A row
+/// reads only what is about itself, so a pointer that moves draws two rows and
+/// not the list.
+@MainActor
+@Observable
+final class ListModel {
+    private(set) var contents = ListContents()
+    /// Where a search found its words, by item.
+    private(set) var passages: [UUID: RecallPassage] = [:]
+    private(set) var finds: [ListFind] = []
+
+    /// The recording that is being named, and its name so far.
+    private(set) var naming: UUID?
+    /// Which naming this is. The same recording can be named again before the
+    /// first field is gone, and that one ends only its own.
+    private(set) var turn = 0
+    var name = ""
+
+    /// What the pointer is on.
+    var hovered: UUID?
+    var hoveredFind: ListFind?
+
+    func forgetThePointer() {
+        hovered = nil
+        hoveredFind = nil
+    }
+
+    /// The item the list itself opened: it is in sight already.
+    @ObservationIgnored var openedHere: UUID?
+
+    func sort(_ state: AppState, _ window: WindowModel) {
+        contents = window.listContents(of: state.history, state.recordings)
+        let results = window.search.results
+        let matches = (results?.exact ?? []) + (results?.related ?? [])
+        passages = Dictionary(matches.map { ($0.id, $0.passage) }, uniquingKeysWith: { first, _ in first })
+        // A row that a search took away is not told that the pointer left it,
+        // and it would come back lit.
+        if let hovered, !contents.order.contains(hovered) { self.hovered = nil }
+    }
+
+    func lookBesideTheList(_ state: AppState, _ window: WindowModel) {
+        finds = ListFind.matching(window.search.query, words: state.replacements, snippets: state.snippets)
+        if let hoveredFind, !finds.contains(hoveredFind) { self.hoveredFind = nil }
+    }
+
+    func beginNaming(_ recording: MeetingRecordingMetadata, in state: AppState) {
+        guard naming != recording.id else { return }
+        // The name that is being written elsewhere is kept, as after a click.
+        finishNaming(turn, in: state)
+        name = recording.title ?? ""
+        naming = recording.id
+        turn += 1
+    }
+
+    func finishNaming(_ turn: Int, in state: AppState) {
+        // Escape took the field away, and with it the name.
+        guard turn == self.turn, let id = naming else { return }
+        naming = nil
+        state.renameRecording(id, title: name)
+    }
+
+    func cancelNaming() { naming = nil }
+
+    /// Return in the search field opens the first thing that was found, as a
+    /// click on it does. Pressed before the answer is here, it waits for it.
+    func openFirst(
+        _ state: AppState, _ window: WindowModel, _ player: RecordingPlayer, then: @escaping @MainActor () -> Void
+    ) {
+        window.search.whenAnswered { [weak self] in
+            guard let self else { return }
+            lookBesideTheList(state, window)
+            if let find = finds.first {
+                window.open(find)
+            } else {
+                sort(state, window)
+                guard let id = contents.parts.first?.items.first?.id else { return }
+                window.open(id)
+                openWhereItWasSaid(state, window, player)
+                then()
+            }
+            window.putListAway()
+        }
+    }
+
+    /// A recording that was found by its words opens at them, ready to play.
+    func openWhereItWasSaid(_ state: AppState, _ window: WindowModel, _ player: RecordingPlayer) {
+        guard !state.coverHistoryText, let id = window.page.open, let start = passages[id]?.startSeconds,
+              state.recordings.contains(where: { $0.id == id }), player.load(id, from: state)
+        else { return }
+        player.seek(to: start)
+    }
+}
+
+extension RecordingPlayer {
+    /// Loads the sound of what was said, unless it is loaded. False when there
+    /// is nothing to play.
+    func load(_ id: UUID, from state: AppState) -> Bool {
+        guard id != state.liveRecording?.id else { return false }
+        if let recording = state.recordings.first(where: { $0.id == id }) {
+            load(
+                id: id,
+                url: state.recordingAudioURL(id),
+                videoURL: recording.captureKind == .screen ? state.recordingVideoURL(id) : nil
+            )
+        } else if let entry = state.history.first(where: { $0.id == id }), let url = state.historyAudioURL(for: entry) {
+            load(id: id, url: url)
+        } else {
+            return false
+        }
+        return duration > 0
+    }
+}
+
+extension WindowModel {
+    /// The list as the tabs and the search leave it.
+    func listContents(of dictations: [HistoryEntry], _ recordings: [MeetingRecordingMetadata]) -> ListContents {
+        ListIndex.contents(
+            dictations: dictations,
+            recordings: recordings,
+            scope: scope,
+            found: search.results.map { Set($0.exact.map(\.id)) },
+            similar: search.results?.related.map(\.id) ?? []
+        )
+    }
+
+    /// What is chosen and still in the list. One thing that is open is meant
+    /// also when a search leaves it out; of several, only those in sight are.
+    func shownChoice(in state: AppState) -> Set<UUID> {
+        let chosen = page.chosen
+        guard chosen.count > 1 else { return chosen }
+        return chosen.intersection(listContents(of: state.history, state.recordings).order)
+    }
+
+    /// Deletes what was said. What stood next to it in the list takes its place
+    /// on the sheet. Whatever could not be deleted stays there, and so does the
+    /// recording that runs.
+    func delete(_ ids: Set<UUID>, in state: AppState, player: RecordingPlayer) {
+        let order = listContents(of: state.history, state.recordings).order
+        state.deleteHistoryEntries(ids)
+        let recordings = state.recordings.map(\.id).filter { ids.contains($0) && $0 != state.liveRecording?.id }
+        if !recordings.isEmpty { state.trashRecordings(Set(recordings)) }
+
+        if let heard = player.loadedID, !whatIsGone(of: [heard], from: state).isEmpty { player.unload() }
+        forgetWhatIsGone(from: state, order: order)
+    }
+
+    /// What left the library leaves the sheet as well, whoever deleted it.
+    /// `order` is the list as it was.
+    func forgetWhatIsGone(from state: AppState, order: @autoclosure () -> [UUID]) {
+        let gone = whatIsGone(of: page.chosen.union(place.before.chosen), from: state)
+        guard !gone.isEmpty else { return }
+        forget(gone, next: LibraryIndex.neighbour(to: gone, in: order()))
+    }
+
+    private func whatIsGone(of ids: Set<UUID>, from state: AppState) -> Set<UUID> {
+        guard !ids.isEmpty else { return [] }
+        return ListIndex.gone(ids, dictations: state.history, recordings: state.recordings, live: state.liveRecording?.id)
+    }
+}
+
+/// Everything that was said, the running recording first. What a search finds
+/// elsewhere in the window stands above it.
+struct WindowList: View {
+    /// Free at the end for the Record button.
+    static let end: CGFloat = 88
+
+    var state: AppState
+    let window: WindowModel
+    let player: RecordingPlayer
+    let list: ListModel
+    let focus: FocusState<ListFocus?>.Binding
+    @Environment(\.windowShape) private var shape
+
+    var body: some View {
+        ScrollViewReader { reader in
+            List(selection: Binding(get: { window.page.chosen }, set: { choose($0) })) {
+                ListRows(state: state, window: window, player: player, list: list)
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 10)
+            .background(PaintsNoChoice())
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: Self.end).allowsHitTesting(false)
+            }
+            .overlay(alignment: .top) { ListStart() }
+            .overlay(alignment: .bottom) { ListEnd() }
+            // A row that goes away with the list is not told that the pointer
+            // left it.
+            .onHover { isOver in if !isOver { list.forgetThePointer() } }
+            .onDisappear { list.forgetThePointer() }
+            .focused(focus, equals: .list)
+            .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
+                // Held down it is still one press, and no letter to search by.
+                guard list.naming == nil else { return .ignored }
+                return press.phase == .repeat || play() ? .handled : .ignored
+            }
+            .onKeyPress(.return) { list.naming == nil && nameWhatIsOpen(reader) ? .handled : .ignored }
+            .onDeleteCommand(perform: deleteWhatIsChosen)
+            .onAppear { show(window.page.open, reader) }
+            .onChange(of: window.page.open) { _, id in
+                if id != list.openedHere { show(id, reader) }
+            }
+        }
+        .modifier(KeepsTheList(state: state, window: window, list: list))
+        .accessibilityLabel(L10n.mac("Everything you have said"))
+    }
+
+    private func choose(_ ids: Set<UUID>) {
+        guard let page = ListIndex.page(choosing: ids, from: window.page) else { return }
+        window.go(to: page)
+        list.openedHere = window.page.open
+        list.openWhereItWasSaid(state, window, player)
+        makeRoom()
+    }
+
+    /// Over the page, the list goes when something was picked. The arrows and a
+    /// choice of several still need it.
+    private func makeRoom() {
+        guard shape.isNarrow else { return }
+        let event = NSApp.currentEvent
+        let isAddingToTheChoice = event.map { !$0.modifierFlags.intersection([.shift, .command]).isEmpty } ?? false
+        if event?.type != .keyDown, !isAddingToTheChoice { window.putListAway() }
+    }
+
+    /// Plays what is open, and pauses it. False when it has no sound.
+    private func play() -> Bool {
+        guard !state.coverHistoryText, let id = window.page.open, player.load(id, from: state) else { return false }
+        player.toggle()
+        return true
+    }
+
+    /// The name is written in the row, so there has to be one.
+    private func nameWhatIsOpen(_ reader: ScrollViewProxy) -> Bool {
+        guard let id = window.page.open, let recording = state.recordings.first(where: { $0.id == id }),
+              list.contents.order.contains(id)
+        else { return false }
+        reader.scrollTo(id)
+        list.beginNaming(recording, in: state)
+        return true
+    }
+
+    /// What a tab or a search leaves out of the list is not deleted from it.
+    private func deleteWhatIsChosen() {
+        guard list.naming == nil else { return }
+        let ids = window.page.chosen.intersection(list.contents.order)
+        if !ids.isEmpty { window.delete(ids, in: state, player: player) }
+    }
+
+    /// What was opened from elsewhere, such as a day on Home, may stand far
+    /// down the list.
+    private func show(_ id: UUID?, _ reader: ScrollViewProxy) {
+        guard let id else { return }
+        // The rows are there after this turn.
+        Task { @MainActor in reader.scrollTo(id) }
+    }
+}
+
+/// Sorts the list when something it is made of changes, and at no other time.
+private struct KeepsTheList: ViewModifier {
+    var state: AppState
+    let window: WindowModel
+    let list: ListModel
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                list.sort(state, window)
+                list.lookBesideTheList(state, window)
+            }
+            .onChange(of: state.history) { followTheLibrary() }
+            .onChange(of: state.recordings) { followTheLibrary() }
+            .onChange(of: window.scope) { list.sort(state, window) }
+            .onChange(of: window.search.results) { list.sort(state, window) }
+            .onChange(of: window.search.query) { before, _ in
+                // A search begins in everything: under Recordings it would say
+                // that a dictation is not there.
+                if before.allSatisfy(\.isWhitespace), !window.search.isBlank { window.scope = .all }
+                list.lookBesideTheList(state, window)
+                if window.search.isBlank { state.forgetHistorySearch() }
+            }
+            .onChange(of: state.replacements) { list.lookBesideTheList(state, window) }
+            .onChange(of: state.snippets) { list.lookBesideTheList(state, window) }
+            // At midnight Today becomes Yesterday.
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                list.sort(state, window)
+            }
+    }
+
+    private func followTheLibrary() {
+        list.sort(state, window)
+        // Another take in the library is looked through as well.
+        if !window.search.isBlank { window.search.lookAgain() }
+    }
+}
+
+/// The rows. They are apart from the list because the list is drawn again with
+/// every choice, and twenty thousand rows must not be compared for that.
+private struct ListRows: View {
+    var state: AppState
+    let window: WindowModel
+    let player: RecordingPlayer
+    let list: ListModel
+
+    var body: some View {
+        found
+        running
+        if let note {
+            Text(note)
+                .written(WindowType.row, Bauspiel.Palette.caption)
+                .padding(.horizontal, ListRow.inset)
+                .padding(.vertical, 12)
+                .selectionDisabled()
+                .listRowSeparator(.hidden)
+        }
+        ForEach(list.contents.parts) { part in
+            Section {
+                ForEach(part.items) { item in row(item) }
+            } header: {
+                ListHeading(title: part.title)
+            }
+        }
+    }
+
+    /// Settings and words of the dictionary that the search holds.
+    @ViewBuilder
+    private var found: some View {
+        if !list.finds.isEmpty {
+            Section {
+                ForEach(list.finds) { find in
+                    FindRow(find: find, window: window, list: list)
+                        .selectionDisabled()
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(FindGround(find: find, list: list))
+                }
+            } header: {
+                ListHeading(title: L10n.mac("Settings and dictionary"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var running: some View {
+        if let live = state.liveRecording {
+            LiveRow(state: state, started: live.startedAt)
+                .tag(live.id)
+                .listRowSeparator(.hidden)
+                .listRowBackground(RowGround(id: live.id, window: window, list: list))
+        }
+    }
+
+    private func row(_ item: LibraryItem) -> some View {
+        ListRow(
+            item: item,
+            passage: list.passages[item.id],
+            saysSeconds: list.contents.saysSeconds.contains(item.id),
+            state: state, window: window, player: player, list: list
+        )
+        .tag(item.id)
+        .listRowSeparator(.hidden)
+        .listRowBackground(RowGround(id: item.id, window: window, list: list))
+    }
+
+    private var note: String? {
+        let isSearching = !window.search.isBlank
+        // The recording that runs is something to see.
+        if !isSearching, state.liveRecording != nil { return nil }
+        return ListIndex.note(
+            isSearching: isSearching,
+            hasAnswer: window.search.results != nil,
+            isEmpty: list.contents.isEmpty && list.finds.isEmpty,
+            scope: window.scope
+        )
+    }
+}
+
+private struct ListHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .written(WindowType.tiny, Bauspiel.Palette.caption)
+            .textCase(nil)
+            // The table begins a heading two points before its rows.
+            .padding(.leading, ListRow.inset + 2)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The rows go away under the tabs without a hard edge, and before they touch
+/// the line of the chosen tab. At rest nothing stands there.
+private struct ListStart: View {
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: Bauspiel.Palette.ground, location: 0.5),
+                .init(color: Bauspiel.Palette.ground.opacity(0), location: 1),
+            ],
+            startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: 12)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The rows fade out under the Record button. The ground lies over them: it is
+/// one colour, so this looks like a mask and costs nothing while they scroll.
+private struct ListEnd: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [Bauspiel.Palette.ground.opacity(0), Bauspiel.Palette.ground],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 60)
+            Bauspiel.Palette.ground.frame(height: 44)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The table under the list keeps choosing, by click and by key, and stops
+/// painting its own mark, so the rows can draw the raised ground.
+private struct PaintsNoChoice: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // The nearest table: the list this probe sits behind.
+            DispatchQueue.main.async { [weak self] in
+                var ancestor = self?.superview
+                while let view = ancestor {
+                    let tables = Self.tables(in: view)
+                    if !tables.isEmpty {
+                        tables.forEach { $0.selectionHighlightStyle = .none }
+                        return
+                    }
+                    ancestor = view.superview
+                }
+            }
+        }
+
+        private static func tables(in view: NSView) -> [NSTableView] {
+            if let table = view as? NSTableView { return [table] }
+            return view.subviews.flatMap { tables(in: $0) }
+        }
+    }
+}

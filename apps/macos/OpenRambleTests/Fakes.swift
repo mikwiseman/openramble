@@ -134,6 +134,9 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     private var postError: TextInsertionError?
     private var pasteKey = CGKeyCode(kVK_ANSI_V)
     private var posted: [(keyCode: CGKeyCode, flags: CGEventFlags)] = []
+    private var typed: [TypedKey] = []
+    /// Runs after each typed key, outside the lock.
+    var onType: (@Sendable () -> Void)?
     /// Runs after each post, outside the lock: a test plays the target here.
     var onPost: (@Sendable () -> Void)?
     /// Runs on each modifier poll, between the clipboard write and ⌘V.
@@ -158,6 +161,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     // MARK: Observation
 
     var postedKeys: [(keyCode: CGKeyCode, flags: CGEventFlags)] { withLock { posted } }
+    var typedKeys: [TypedKey] { withLock { typed } }
     var heldModifiersCallCount: Int { withLock { heldCalls } }
 
     // MARK: InputSystem
@@ -189,6 +193,13 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
         if let error = withLock({ postError }) { throw error }
         withLock { posted.append((keyCode, flags)) }
         onPost?()
+    }
+
+    func typedKeys(for text: String) async -> [TypedKey] { TypedKey.keys(for: text, places: [:]) }
+
+    func type(_ key: TypedKey) async throws {
+        withLock { typed.append(key) }
+        onType?()
     }
 
     private func withLock<T>(_ body: () -> T) -> T {
@@ -583,6 +594,7 @@ final class AppHarness {
     let intelligence = FakeOnDeviceIntelligence()
     let recordingMonitor = FakeShortcutMonitor()
     let screenRecordingMonitor = FakeShortcutMonitor()
+    let momentFlagMonitor = FakeShortcutMonitor()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -766,6 +778,7 @@ final class AppHarness {
                 recordingShortcutMonitor: recordingMonitor,
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
                 editSelectionShortcutMonitor: editSelectionMonitor,
+                momentFlagShortcutMonitor: momentFlagMonitor,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,

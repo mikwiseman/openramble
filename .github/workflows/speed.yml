@@ -1,0 +1,168 @@
+name: Speed
+
+# How fast the apps answer with years of made-up History, on the systems nobody
+# here has at hand: the real app on Windows, and on an Android emulator. It says
+# numbers and never turns red for a slow machine. `before` names a revision to
+# compare with, built and timed the same way on a machine of the same kind.
+#
+# Runs on demand. The numbers of a hosted machine are good for comparing two
+# revisions, and say little about one computer.
+on:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: Revision to compare with
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BEFORE: ${{ inputs.before || '6e5a8bba5998a2b1524f10eace2a646c148080fb' }}
+
+jobs:
+  windows:
+    name: Windows, ${{ matrix.version }}
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, now]
+    env:
+      MODEL_URL: https://github.com/mikwiseman/openramble/releases/download/models-2e016d73/openramble-voice-v5-Q8_0.gguf
+      MODEL_SHA256: 2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.version == 'before' && env.BEFORE || github.sha }}
+          path: app
+      # Built once for each state of its sources: the timing is often repeated.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: built
+        with:
+          path: app/target/release/openramble-desktop.exe
+          key: speed-windows-${{ hashFiles('app/Cargo.lock', 'app/apps/desktop/**', 'app/core/**', 'app/engine/**', 'app/design/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        working-directory: app
+        run: cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: app/target/release/openramble-desktop.exe
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: The speech model
+        run: |
+          curl -L --fail --silent --show-error --retry 3 -o model.gguf "$MODEL_URL"
+          echo "$MODEL_SHA256  model.gguf" | sha256sum -c -
+      - name: Time it
+        run: |
+          npm install --silent --no-save --prefix scripts/speed playwright-core@1.56.1
+          # Everything here runs as administrator, and then WebView2 takes its options from this place only.
+          powershell -Command "New-Item -Force 'HKLM:/Software/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments' | New-ItemProperty -Name '*' -Value '--remote-debugging-port=9222'"
+          for run in "3000 1" "300 1" "3000 4"; do
+            node scripts/speed/windows.mjs "$PWD/app/target/release/openramble-desktop.exe" "$PWD/model.gguf" $run | tee -a speed.txt
+          done
+          { echo '```'; grep '^SPEED' speed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  android-build:
+    name: Android, ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, now]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.version == 'before' && env.BEFORE || github.sha }}
+          path: app
+      # The test that walks through the app is this revision's, for both.
+      - name: The same walk through both
+        run: |
+          rm -rf app/apps/android/app/src/androidTest
+          cp -r apps/android/app/src/androidTest app/apps/android/app/src/
+          cp apps/android/app/build.gradle.kts app/apps/android/app/
+      # Built once for each state of its sources: the timing is often repeated.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: built
+        with:
+          path: apks
+          key: speed-android-${{ hashFiles('app/apps/android/**', 'app/core/**', 'app/engine/**', 'app/design/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)"
+          rustup target add x86_64-linux-android aarch64-linux-android
+          (
+            cd app
+            ./scripts/build-android-native.sh all
+            cd apps/android
+            echo "sdk.dir=$ANDROID_HOME" > local.properties
+            JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew -PopenrambleSpeed assembleSpeed assembleSpeedAndroidTest --no-daemon --quiet
+          )
+          mkdir apks
+          find app/apps/android/app/build/outputs/apk -name '*.apk' -exec cp {} apks/ \;
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apks-${{ matrix.version }}
+          path: apks
+
+  android:
+    name: Android, both in turns
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - name: Start a phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          for folder in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$folder" >> "$GITHUB_PATH"; done
+          PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          # The two tools look for a phone in different folders unless they are told one.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name speed --package "$image" --device pixel_6
+          nohup emulator -avd speed -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          # The processor also does the work of the graphics chip here: fewer pixels leave more of the time to the app.
+          adb shell wm size 540x1200
+          adb shell wm density 210
+          sleep 30
+      - name: Time both in turns
+        run: python3 -I scripts/speed/android.py apks-before apks-now
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: android-speed
+          path: android-speed
+      - name: What the phone said, when it said nothing
+        if: failure()
+        run: |
+          tail -n 40 emulator.txt || true
+          timeout 30 adb logcat -d -t 400 || true

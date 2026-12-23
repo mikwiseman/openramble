@@ -7,6 +7,11 @@ final class WatchRecorder: NSObject {
     /// away. What was heard until then is in the file.
     var onEnd: (() -> Void)?
 
+    /// The session is switched here, because it takes as long as the
+    /// microphone takes to open, and the page would stand still for it. In
+    /// line, so the end of one recording never closes the microphone of the next.
+    private static let line = DispatchQueue(label: "is.waiwai.dictation.watch.session", qos: .userInitiated)
+
     private var recorder: AVAudioRecorder?
     private var observer: (any NSObjectProtocol)?
 
@@ -28,12 +33,8 @@ final class WatchRecorder: NSObject {
         }
         #endif
         guard await AVAudioApplication.requestRecordPermission() else { throw Failure.notAllowed }
-        let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.record, mode: .default)
-            // Otherwise the tap on the wrist that says "now" is not felt.
-            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
-            try session.setActive(true)
+            try await Self.openSession()
             // Speech, small enough to reach the iPhone quickly: a minute is
             // about 0.25 MB.
             let recorder = try AVAudioRecorder(url: url, settings: [
@@ -48,11 +49,11 @@ final class WatchRecorder: NSObject {
             self.recorder = recorder
         } catch {
             try? FileManager.default.removeItem(at: url)
-            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            Self.closeSession()
             throw Failure.didNotStart
         }
         observer = NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification, object: session, queue: .main
+            forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
         ) { [weak self] note in
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 .flatMap(AVAudioSession.InterruptionType.init) == .began
@@ -61,7 +62,25 @@ final class WatchRecorder: NSObject {
         }
     }
 
-    /// Closes the file.
+    private static func openSession() async throws {
+        try await withCheckedThrowingContinuation { (opened: CheckedContinuation<Void, any Error>) in
+            line.async {
+                opened.resume(with: Result {
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.record, mode: .default)
+                    // Otherwise the tap on the wrist that says "now" is not felt.
+                    try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+                    try session.setActive(true)
+                })
+            }
+        }
+    }
+
+    private static func closeSession() {
+        line.async { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+    }
+
+    /// Closes the file, and has closed it when it returns.
     func stop() {
         #if DEBUG
         replaying = false
@@ -71,7 +90,7 @@ final class WatchRecorder: NSObject {
         recorder?.delegate = nil
         recorder?.stop()
         recorder = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Self.closeSession()
     }
 
     /// The average power now, for the wind over the reeds.

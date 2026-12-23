@@ -33,6 +33,12 @@
   /* Live input and destructive actions have distinct roles. */
   --page: #FFFFFF;
   --card: #F9FAFB;
+  --ground: #EEF0F4;
+  --sheet: #FFFFFF;
+  --raised: #FFFFFF;
+  --well: rgba(25,26,30,.055);
+  --well-hi: rgba(25,26,30,.095);
+  --hairline: rgba(25,26,30,.09);
   --soft: #F1F3F6;
   --soft-2: #EBEEF2;
   --soft-3: #E3E6EB;
@@ -209,6 +215,12 @@
   color-scheme: dark;
   --page: #121316;
   --card: #191A1E;
+  --ground: #0F1013;
+  --sheet: #191A1E;
+  --raised: #24262C;
+  --well: rgba(255,255,255,.07);
+  --well-hi: rgba(255,255,255,.12);
+  --hairline: rgba(255,255,255,.09);
   --soft: #22252A;
   --soft-2: #292C32;
   --soft-3: #31343A;

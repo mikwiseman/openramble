@@ -52,10 +52,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -67,8 +71,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -79,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.TextUnit
@@ -91,6 +94,7 @@ import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.balancedStyle
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
+import kotlin.math.roundToInt
 
 private val BlockShape = RoundedCornerShape(Bauspiel.Radius.block)
 
@@ -251,7 +255,7 @@ private enum class ButtonStyle { Ink, Soft, Quiet, Danger }
 @Composable
 private fun Modifier.pressFace(pressed: Boolean): Modifier {
     if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return this
-    val amount by animateFloatAsState(
+    val amount = animateFloatAsState(
         targetValue = if (pressed) 0.97f else 1f,
         animationSpec = tween(
             durationMillis = if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release,
@@ -259,7 +263,11 @@ private fun Modifier.pressFace(pressed: Boolean): Modifier {
         ),
         label = "buttonPress",
     )
-    return scale(amount)
+    // Read where it is drawn: a button that gives way composes nothing.
+    return graphicsLayer {
+        scaleX = amount.value
+        scaleY = amount.value
+    }
 }
 
 @Composable
@@ -505,8 +513,16 @@ fun RecordBlock(
     val release by rememberUpdatedState(onHoldRelease)
     val active by rememberUpdatedState(recording)
     var down by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val touch = if (onHoldRelease == null) Modifier.clickable(role = Role.Button, onClick = action) else
-        Modifier.pointerInput(Unit) {
+        // The gesture inside uses up every touch. The rest is for a keyboard, a D-pad and TalkBack: a press is a tap.
+        Modifier.focusRing(interaction).clickable(
+            interactionSource = interaction,
+            indication = null,
+            role = Role.Button,
+            onClick = { action() },
+        ).pointerInput(Unit) {
             awaitEachGesture {
                 val start = awaitFirstDown()
                 start.consume()
@@ -522,13 +538,10 @@ fun RecordBlock(
                     down = false
                 }
             }
-        }.semantics {
-            role = Role.Button
-            onClick { action(); true }
         }
     Box(contentAlignment = Alignment.Center,
         modifier = modifier.size(88.dp).then(touch).semantics { contentDescription = description }) {
-        RecordFace(recording, Modifier.pressFace(down), size = 76.dp)
+        RecordFace(recording, Modifier.pressFace(down || pressed), size = 76.dp)
     }
 }
 
@@ -540,14 +553,21 @@ internal fun RecordFace(
 ) {
     val palette = BauspielPaletteCurrent
     val still = rememberGlassAccessibility().reduceMotion
-    val progress by animateFloatAsState(if (recording) 1f else 0f,
+    val progress = animateFloatAsState(if (recording) 1f else 0f,
         animationSpec = tween(if (still) 0 else Bauspiel.Motion.Ms.move, easing = Bauspiel.Motion.Curves.out),
         label = "Record shape")
     Box(modifier = modifier.size(size).floatingGlass(CircleShape)
-        .border(1.dp, palette.glassEdge, CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size * (.77f - .37f * progress))
-            .background(Bauspiel.Brand.dot, RoundedCornerShape(size * (.39f - .30f * progress))))
-    }
+        .border(1.dp, palette.glassEdge, CircleShape)
+        .drawBehind {
+            // From a circle to a square in the middle, on whole pixels.
+            val side = (size * (.77f - .37f * progress.value)).roundToPx()
+            drawRoundRect(
+                color = Bauspiel.Brand.dot,
+                topLeft = Offset(((this.size.width - side) / 2).roundToInt().toFloat(), ((this.size.height - side) / 2).roundToInt().toFloat()),
+                size = Size(side.toFloat(), side.toFloat()),
+                cornerRadius = CornerRadius((size * (.39f - .30f * progress.value)).toPx()),
+            )
+        })
 }
 
 @Composable
@@ -606,14 +626,14 @@ fun FieldBlock(
 @Composable
 fun BauspielSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val palette = BauspielPaletteCurrent
-    val trackColor by animateColorAsState(
+    val trackColor = animateColorAsState(
         targetValue = if (checked) palette.ink else palette.soft,
         animationSpec = tween(Bauspiel.Motion.Ms.slide),
         label = "switchTrack",
     )
     val knobSize = Bauspiel.Size.switchHeight - Bauspiel.Size.switchInset * 2
     val travel = Bauspiel.Size.switchWidth - knobSize - Bauspiel.Size.switchInset * 2
-    val knobX by animateDpAsState(
+    val knobX = animateDpAsState(
         targetValue = if (checked) travel else 0.dp,
         animationSpec = tween(Bauspiel.Motion.Ms.slide, easing = Bauspiel.Motion.Curves.out),
         label = "switchKnob",
@@ -623,13 +643,13 @@ fun BauspielSwitch(checked: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .size(Bauspiel.Size.switchWidth, Bauspiel.Size.switchHeight)
-            .background(trackColor, CircleShape)
+            .drawBehind { drawRoundRect(trackColor.value, cornerRadius = CornerRadius(size.minDimension / 2)) }
             .border(1.dp, if (checked) palette.ink else palette.edge, CircleShape)
             .padding(Bauspiel.Size.switchInset),
     ) {
         Box(
             modifier = Modifier
-                .offset(x = knobX)
+                .offset { IntOffset(knobX.value.roundToPx(), 0) }
                 .size(knobSize)
                 .background(if (checked) palette.onInk else palette.grey, CircleShape),
         )

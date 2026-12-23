@@ -95,6 +95,24 @@ const words = async () => {
   return page.inputValue("#paper");
 };
 
+/** The line under the button. */
+const says = (line, on = page) => on.waitForFunction((line) => document.getElementById("status").textContent === line, line);
+/** The microphone is open, and has been for as long as `clock` says. */
+const listens = (clock) => page.waitForFunction((clock) =>
+  document.getElementById("record").dataset.phase === "live" && document.getElementById("far").textContent === clock, clock);
+/** The microphone is closed, and what it heard is written. */
+async function rests() {
+  await page.waitForFunction(() => document.getElementById("record").dataset.phase === "idle");
+  await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+}
+
+/** The page as it opens, with the focus nowhere. Gives the words that are on it. */
+async function fresh() {
+  await page.reload();
+  await stage("ready");
+  return page.inputValue("#paper");
+}
+
 test("a first visit asks before it downloads anything", async () => {
   await page.goto(`${home}?lang=en`);
   await stage("away");
@@ -111,6 +129,12 @@ test("a first visit asks before it downloads anything", async () => {
   });
   assert.ok(room >= 0, `the words lie ${-room} px deep in the reeds`);
   await page.setViewportSize({ width: 1200, height: 800 });
+});
+
+test("Space says why nobody can talk yet", async () => {
+  await page.keyboard.press("Space");
+  await says("The speech model is not installed yet.");
+  assert.equal(await page.getAttribute("body", "data-stage"), "away");
 });
 
 test("a browser that keeps memory from threads says so and downloads nothing", async () => {
@@ -171,6 +195,8 @@ test("a server that does not work is not a lost connection", async () => {
   await other.click("#download");
   await stage("stopped", other);
   assert.equal(await other.textContent("#small"), "The server with the speech model is not working right now. Try again later.");
+  await other.keyboard.press("Space");
+  await says("The server with the speech model is not working right now. Try again later.", other);
   await context.unroute("https://huggingface.co/**");
   await context.route("https://huggingface.co/**", (route) => route.abort());
   await other.click("#again");
@@ -302,8 +328,6 @@ test("a press right after the release begins as soon as the microphone has close
   const before = await page.inputValue("#paper");
   await page.reload();
   await stage("ready");
-  const listens = (clock) => page.waitForFunction((clock) =>
-    document.getElementById("record").dataset.phase === "live" && document.getElementById("far").textContent === clock, clock);
   await page.keyboard.down("Space");
   await listens("0:02");
   await page.keyboard.up("Space");
@@ -320,6 +344,172 @@ test("a press right after the release begins as soon as the microphone has close
   await listens("0:01");
   await page.keyboard.press("Space");
   await page.waitForFunction(() => !document.body.classList.contains("busy"), null, { timeout: LONG });
+  await page.fill("#paper", before);
+});
+
+test("the microphone closes with the key, wherever the focus is by then", async () => {
+  const before = await fresh();
+  await page.keyboard.down("Space");
+  await listens("0:01");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.localName), "a");
+  await page.keyboard.up("Space");
+  await rests();
+  // The link has no use for the key, and it talks from there too.
+  await page.keyboard.down("Space");
+  await listens("0:01");
+  await page.keyboard.up("Space");
+  await rests();
+  // The window is left right after the press. That is not a tap that goes on.
+  await page.keyboard.down("Space");
+  await page.evaluate(() => { dispatchEvent(new Event("blur")); });
+  await rests();
+  await page.waitForTimeout(500);
+  await rests();
+  await page.keyboard.up("Space");
+  // A Mac does not tell that a key was let go while Cmd is down.
+  await page.keyboard.down("Space");
+  await listens("0:01");
+  await page.keyboard.down("Meta");
+  await page.keyboard.up("Meta");
+  await rests();
+  await page.keyboard.up("Space");
+  await page.fill("#paper", before);
+});
+
+test("Space belongs to the voice, except where the keyboard has come to something else", async () => {
+  const before = await fresh();
+  const hint = "Hold Space and talk.";
+  await says(hint);
+  // A chooser that was opened with the mouse and closed again keeps the focus.
+  await page.click("#shape");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "shape");
+  await says(hint);
+  await page.keyboard.down("Space");
+  await listens("0:01");
+  await page.keyboard.up("Space");
+  await rests();
+  // Some keyboards on a screen say what they type and not which key it was.
+  const press = (kind) => page.evaluate((kind) => { document.body.dispatchEvent(new KeyboardEvent(kind, { key: " ", bubbles: true })); }, kind);
+  await press("keydown");
+  await listens("0:01");
+  await press("keyup");
+  await rests();
+  for (const other of ["Control", "Alt", "Meta"]) {
+    await page.keyboard.down(other);
+    await page.keyboard.down("Space");
+    assert.equal(await page.getAttribute("#record", "data-phase"), "idle", `${other}+Space`);
+    await page.keyboard.up("Space");
+    await page.keyboard.up(other);
+  }
+  // On a button Space presses the button, and the page does not say otherwise.
+  await page.focus("#shape");
+  await page.keyboard.press("Shift+Tab");
+  await says("");
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => document.getElementById("copy").textContent === "Copied");
+  assert.equal(await page.getAttribute("#record", "data-phase"), "idle");
+  await page.keyboard.press("Escape");
+  await says(hint);
+  await page.fill("#paper", before);
+});
+
+test("Enter is held on the red button as Space is", async () => {
+  const before = await fresh();
+  await page.focus("#record");
+  await page.keyboard.down("Enter");
+  // A key that is held comes again and again.
+  for (let at = 0; at < 40; at += 1) {
+    await page.waitForTimeout(30);
+    await page.keyboard.down("Enter");
+  }
+  await listens("0:01");
+  await page.keyboard.up("Enter");
+  await rests();
+  // A tap goes on until the next one.
+  await page.focus("#record");
+  await page.keyboard.press("Enter");
+  await listens("0:01");
+  await page.keyboard.press("Enter");
+  await rests();
+  await page.fill("#paper", before);
+});
+
+test("Escape closes the microphone, and what was said is written", async () => {
+  const before = await fresh();
+  await page.click("#clear");
+  await page.keyboard.press("Space");
+  await listens("0:05");
+  await page.keyboard.press("Escape");
+  await rests();
+  assert.match(await words(), /^And so/);
+  await page.fill("#paper", before);
+});
+
+test("a page that is left while it listens asks first, and goes on", async () => {
+  const before = await fresh();
+  await page.keyboard.press("Space");
+  await listens("0:01");
+  const asks = page.waitForEvent("dialog");
+  const left = page.evaluate(() => location.reload());
+  const question = await asks;
+  assert.equal(question.type(), "beforeunload");
+  await question.dismiss();
+  await left;
+  await listens("0:02");
+  await page.keyboard.press("Space");
+  await rests();
+  assert.ok((await page.inputValue("#paper")).startsWith(before));
+  await page.fill("#paper", before);
+});
+
+test("the copy keys take all the words when nothing is selected, and no buttons when everything is", async () => {
+  const before = await fresh();
+  const copy = async () => {
+    await page.evaluate(() => navigator.clipboard.writeText("something else"));
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.waitForTimeout(100);
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  assert.equal(await copy(), before);
+  assert.equal(await page.textContent("#copy"), "Copied");
+  await page.keyboard.press("ControlOrMeta+a");
+  assert.equal(await copy(), before);
+  // Any other selection is the person's own, and so is the text field.
+  await page.evaluate(() => getSelection().selectAllChildren(document.getElementById("doing")));
+  assert.equal(await copy(), "Hold Space and talk.");
+  await page.evaluate(() => {
+    getSelection().removeAllRanges();
+    document.getElementById("paper").focus();
+    document.getElementById("paper").setSelectionRange(0, 3);
+  });
+  assert.equal(await copy(), before.slice(0, 3));
+  await page.evaluate(() => document.getElementById("paper").setSelectionRange(3, 3));
+  assert.equal(await copy(), "something else");
+});
+
+test("the undo keys bring back what was cleared, in every layout", async () => {
+  const before = await fresh();
+  await page.click("#clear");
+  await page.keyboard.press("ControlOrMeta+z");
+  assert.equal(await page.inputValue("#paper"), before);
+  await page.click("#clear");
+  // The key of Z on a Russian keyboard, and Z itself on a German one, where it is the key of Y.
+  await page.evaluate(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "\u044f", code: "KeyZ", ctrlKey: true, bubbles: true })); });
+  assert.equal(await page.inputValue("#paper"), before);
+  await page.click("#clear");
+  await page.evaluate(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyY", ctrlKey: true, bubbles: true })); });
+  assert.equal(await page.inputValue("#paper"), before);
+  // While somebody writes, the text field has an undo of its own.
+  await page.click("#clear");
+  await page.setInputFiles("#file", CLIP);
+  const later = await words();
+  await page.locator("#paper").press("ControlOrMeta+z");
+  assert.equal(await page.inputValue("#paper"), later);
+  await page.keyboard.press("Escape");
+  await page.click("#clear");
+  await page.click("#undo");
   await page.fill("#paper", before);
 });
 

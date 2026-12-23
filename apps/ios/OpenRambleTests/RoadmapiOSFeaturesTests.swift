@@ -295,6 +295,31 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertTrue(intentInvoked)
     }
 
+    /// "Last" is the last one in the list. While that one cannot be continued a
+    /// new one begins, and the words never go into one before it.
+    func testContinueLastNeverGoesBackToAnOlderDictation() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let now = Date.now
+        let older = Take(recordedAt: now.addingTimeInterval(-600), duration: 2, text: "Older", state: .written)
+        rig.store.insert(older)
+        // Another voice, which the list does not show.
+        var other = Take(recordedAt: now.addingTimeInterval(-300), duration: 2, text: "Other", state: .written)
+        other.voiceLockSuppressed = true
+        rig.store.insert(other)
+        XCTAssertEqual(app.latestContinuableTake(at: now)?.id, older.id)
+
+        rig.store.insert(Take(recordedAt: now.addingTimeInterval(-60), duration: 2, state: .writing))
+        XCTAssertNil(app.latestContinuableTake(at: now))
+        await app.continueLastTake(at: now)
+        XCTAssertTrue(app.isRecording)
+        XCTAssertNil(app.continuingID)
+        await app.finish()
+        XCTAssertEqual(rig.store.take(older.id)?.text, "Older")
+        XCTAssertEqual(rig.store.takes.count, 4)
+    }
+
     // MARK: - #9 Two-Layer Ramble: Clean Verbatim + Local 'Shape It' Drawer
 
     func testShapeItDrawerPreservesUntouchedCleanVerbatimAndReverts() async throws {
@@ -555,20 +580,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         let kept = String(decoding: try LocalFile.read(rig.dictation.statsStore.fileURL), as: UTF8.self)
         XCTAssertFalse(kept.contains("unicorn"))
         XCTAssertFalse(kept.contains("passphrase"))
-    }
-
-    @MainActor
-    func testTheNumbersAreSharedAsAPicture() throws {
-        var stats = RambleStatsSnapshot()
-        for ago in 0..<12 {
-            stats.add(.init(wordCount: 100 + ago * 40, audioSeconds: 60, recordedAt: .now.addingTimeInterval(Double(-ago) * 86_400)))
-        }
-        let file = try XCTUnwrap(NumbersView.picture(of: RambleNumbers(stats), in: EnvironmentValues()))
-        let picture = try XCTUnwrap(UIImage(contentsOfFile: file.path))
-        XCTAssertEqual(picture.size.width * picture.scale, 390 * 3)
-        let attached = XCTAttachment(contentsOfFile: file)
-        attached.lifetime = .keepAlways
-        add(attached)
     }
 
     // MARK: - #21 Moment Flags + Eyes-Free Pocket Walk Mode

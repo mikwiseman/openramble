@@ -528,10 +528,14 @@ public actor OreAdapter: BatchASREngineAdapting {
         )
     }
 
+    /// `marks` false leaves out the pass that adds commas and full stops to
+    /// spontaneous speech. It is told to the engine before every run, so a
+    /// take never inherits what a look asked for.
     public func transcribe(
         batch: [[Float]],
         timestamps: Bool = false,
         speakerConditioning: SpeakerConditioning?,
+        marks: Bool = true,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         try Task.checkCancellation()
@@ -543,6 +547,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             batch,
             timestamps: timestamps,
             speakerConditioning: speakerConditioning,
+            marks: marks,
             cancellation: Cancellation(shouldYield: shouldYield)
         )
         try Task.checkCancellation()
@@ -553,6 +558,7 @@ public actor OreAdapter: BatchASREngineAdapting {
         _ clips: [[Float]],
         timestamps: Bool,
         speakerConditioning: SpeakerConditioning?,
+        marks: Bool = true,
         cancellation: Cancellation
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
@@ -563,7 +569,7 @@ public actor OreAdapter: BatchASREngineAdapting {
                 engine.queue.async {
                     let results = Self.recognize(
                         clips, on: engine, vocabulary: vocabulary, timestamps: timestamps,
-                        speakerConditioning: speakerConditioning,
+                        speakerConditioning: speakerConditioning, marks: marks,
                         cancellation: cancellation, queuedAt: started
                     )
                     // Held to here: the pointers carry no ownership, and
@@ -581,11 +587,15 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// copied before the next run, which clears them.
     private static func recognize(
         _ clips: [[Float]], on engine: Engine, vocabulary: [String], timestamps: Bool,
-        speakerConditioning: SpeakerConditioning?,
+        speakerConditioning: SpeakerConditioning?, marks: Bool,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
+        // A look that was called off on its way here leaves the session as the
+        // take left it: its last encoder frames may still be asked for.
+        guard !cancellation.shouldAbort else { return clips.map { _ in .failure(.cancelled) } }
         let session = engine.session
         engine.lastSingleClip = false
+        ore_session_set_marks(session, marks ? 1 : 0)
         // Always reset speaker conditioning on exit so an owner voiceprint
         // never leaks into a subsequent unconditioned dictation (even on
         // error or cancellation).

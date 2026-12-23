@@ -681,6 +681,10 @@ final class LabInputSystem: InputSystem, @unchecked Sendable {
     func post(keyCode: CGKeyCode, flags: CGEventFlags) throws {
         if keyCode == CGKeyCode(kVK_ANSI_V), flags.contains(.maskCommand) { reader.paste() }
     }
+
+    /// The lab's target takes a paste, so nothing is typed.
+    func typedKeys(for text: String) async -> [TypedKey] { [] }
+    func type(_ key: TypedKey) async throws {}
 }
 
 /// A second process that stays running and pastes on request, through

@@ -2611,22 +2611,24 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
 
 // ---- marks for words that came without any --------------------------------------
 //
-// In hesitating English the model can write a whole take without a comma, a
-// full stop or a capital. It still hears where they belong: at such a place the
-// mark is the second choice, a few nats behind writing nothing. So the settled
-// words are read to the model once more, and between two words a mark needs a
-// little less than usual to win. The words are given, not guessed again, which
-// is why this pass can add marks and capitals and nothing else.
+// In hesitating English and in quick Russian the model can write a whole take
+// without a comma, a full stop or a capital. It still hears where they belong:
+// at such a place the mark is the second choice, a few nats behind writing
+// nothing. So the settled words are read to the model once more, and between two
+// words a mark needs a little less than usual to win. The words are given, not
+// guessed again, which is why this pass can add marks and capitals and nothing
+// else.
 //
-// It runs only on English that ends in five or more words without a mark. Read
+// It runs only on a text that ends in five or more words without a mark. Read
 // text ends with a full stop, so it rarely gets here, and neither does a model
 // that writes its own marks. A take left in the middle of a sentence gets a
 // wrong full stop no more often than the model writes one itself. The numbers
 // come from research/marks-2026-12.
 
 #define ORE_BARE_WORDS 5
-#define ORE_COMMA_LIFT 4.0f  // nats
-#define ORE_STOP_LIFT  2.0f
+#define ORE_COMMA_LIFT        4.0f  // nats
+#define ORE_STOP_LIFT         2.0f
+#define ORE_STOP_LIFT_RUSSIAN 3.0f
 
 typedef struct {
     int     first, end;  // its tokens
@@ -2634,11 +2636,13 @@ typedef struct {
     uint8_t fixed;       // taught, or spelled with a capital: keeps its letters
     uint8_t is_i;        // "i", "i'm", "i've", ...
     uint8_t letter;      // one letter, as in "x m l"; 2 when it can be the article
+    uint8_t number;      // a number or a part of one; 2 for "third", which only ends one
 } mark_word;
 
 static int is_mark(char c) { return c == '.' || c == ',' || c == '?' || c == '!' || c == ':' || c == ';'; }
 static int is_lower(char c) { return c >= 'a' && c <= 'z'; }
 static int is_ascii_alnum(char c) { return is_lower(c) || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
+static int is_russian(uint32_t cp) { return (cp >= 0x0410u && cp <= 0x044Fu) || cp == 0x0401u || cp == 0x0451u; }
 
 // Words that English is full of. The short forms, which no other language has,
 // come first and are enough alone. A few of the others are words elsewhere too,
@@ -2661,6 +2665,97 @@ static int english_word(const char * w) {
     return -1;
 }
 
+static int starts_with(const char * w, const char * start) {
+    while (*start && *w == *start) ++w, ++start;
+    return !*start;
+}
+
+// Words that Russian is full of and that the model's other two languages with
+// these letters, Bulgarian and Ukrainian, do not have, so one is enough. Neither
+// do they have the letters "ы", "э" and "ё". Left out because Serbian has them
+// too: "или", "они", "где", "могу".
+static int russian_word(const char * w) {
+    static const char * const k_words[] = {
+        "что", "чтобы", "это", "мне", "меня", "если", "только", "нет", "есть", "его", "ее", "еще", "когда",
+        "нужно", "надо", "можно", "сейчас", "очень", "тоже", "к", "ко", "кто", "сегодня", "спасибо", "привет",
+        "давай", "тебя", "пожалуйста", "хочу", "хотел", "хотела", "почему", "сколько", "моей", "моего", "себя",
+        "ничего", "сделать", "конечно", "теперь", "здесь", "здравствуйте",
+    };
+    for (const char * c = w; *c; ++c) {
+        if (starts_with(c, "ы") || starts_with(c, "э") || starts_with(c, "ё")) return 1;
+    }
+    for (size_t i = 0; i < sizeof(k_words) / sizeof(k_words[0]); ++i) {
+        if (strcmp(w, k_words[i]) == 0) return 1;
+    }
+    return 0;
+}
+
+// True when `list`, words with spaces between them, holds `w`.
+static int listed(const char * list, const char * w) {
+    const size_t len = strlen(w);
+    while (*list) {
+        size_t n = 0;
+        while (list[n] && list[n] != ' ') ++n;
+        if (n > 0 && n == len && memcmp(list, w, n) == 0) return 1;
+        list += n + (list[n] == ' ');
+    }
+    return 0;
+}
+
+// Someone who reads out "five, six, one" pauses after each, and marks there
+// would keep the parts from becoming one number later. So 1 for a number in any
+// form and for what is said inside one, 2 for "third", which can only end it,
+// and 0 for every other word. RussianNumbers.swift has the same Russian words.
+static int number_word(const char * w) {
+    static const char k_numbers[] =
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+        "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred "
+        "thousand million billion point minus plus dash "
+        "ноль нуль ноля нуля нолю нулю нолём нолем нулём нулем ноле нуле один одна одно одни одного одной "
+        "одному одним одном одну одною одних одними два две двух двум двумя три трёх трех трём трем тремя "
+        "четыре четырёх четырех четырём четырем четырьмя пять пяти пятью шесть шести шестью семь семи "
+        "семью восемь восьми восемью восьмью девять девяти девятью десять десяти десятью одиннадцать "
+        "одиннадцати одиннадцатью двенадцать двенадцати двенадцатью тринадцать тринадцати тринадцатью "
+        "четырнадцать четырнадцати четырнадцатью пятнадцать пятнадцати пятнадцатью шестнадцать шестнадцати "
+        "шестнадцатью семнадцать семнадцати семнадцатью восемнадцать восемнадцати восемнадцатью "
+        "девятнадцать девятнадцати девятнадцатью двадцать двадцати двадцатью тридцать тридцати тридцатью "
+        "сорок сорока пятьдесят пятидесяти пятьюдесятью шестьдесят шестидесяти шестьюдесятью семьдесят "
+        "семидесяти семьюдесятью восемьдесят восьмидесяти восемьюдесятью восьмьюдесятью девяносто "
+        "девяноста сто ста двести двухсот двумстам двумястами двухстах триста трёхсот трехсот трёмстам "
+        "тремстам тремястами трёхстах трехстах четыреста четырёхсот четырехсот четырёмстам четыремстам "
+        "четырьмястами четырёхстах четырехстах пятьсот пятисот пятистам пятьюстами пятистах шестьсот "
+        "шестисот шестистам шестьюстами шестистах семьсот семисот семистам семьюстами семистах восемьсот "
+        "восьмисот восьмистам восемьюстами восьмьюстами восьмистах девятьсот девятисот девятистам "
+        "девятьюстами девятистах тысяча тысячи тысяче тысячу тысячей тысячею тысяч тысячам тысячами "
+        "тысячах миллион миллиона миллиону миллионом миллионе миллионы миллионов миллионам миллионами "
+        "миллионах миллиард миллиарда миллиарду миллиардом миллиарде миллиарды миллиардов миллиардам "
+        "миллиардами миллиардах полтора полторы полутора целая целой целую целых минус плюс тире дефис "
+        "точка дробь слэш";
+    static const char k_last[] =
+        "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth "
+        "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth fortieth "
+        "fiftieth sixtieth seventieth eightieth ninetieth hundredth thousandth";
+    // "Третьего", "двадцатом": a stem and the ending of an adjective.
+    static const char * const k_stems[] = {
+        "перв",  "втор",  "трет", "четверт", "четвёрт", "пят",  "шест", "седьм", "восьм", "девят",
+        "десят", "одинн", "двен", "трин",    "четырн",  "семн", "восе", "двад",  "трид",  "сорок",
+        "семид", "девян", "сот",  "двух",    "трех",    "трёх", "четы", "семис", "тысячн",
+    };
+    static const char k_endings[] = "ый ой ий го му ым им ом ем ая ья ую ью ое ье ей ые ых ми";
+    for (const char * c = w; *c; ++c) {
+        if (*c >= '0' && *c <= '9') return 1;
+    }
+    if (listed(k_numbers, w)) return 1;
+    if (listed(k_last, w)) return 2;
+    if (starts_with(w, "вторник") || starts_with(w, "пятниц")) return 0;
+    const size_t len = strlen(w);
+    for (size_t i = 0; i < sizeof(k_stems) / sizeof(k_stems[0]); ++i) {
+        // An ending is two letters of two bytes.
+        if (len >= strlen(k_stems[i]) + 4 && starts_with(w, k_stems[i]) && listed(k_endings, w + len - 4)) return 2;
+    }
+    return 0;
+}
+
 // Where "i" is a letter and not the speaker, as EnglishPronoun.swift has it.
 static int names_a_letter(const char * w) {
     static const char * const k_words[] = { "variable", "index", "letter", "counter", "column",   "row",
@@ -2679,13 +2774,13 @@ static int follows_a_letter(const char * w) {
     return 0;
 }
 
-// Splits raw tokens into words. Returns their count, or 0 when the text is not
-// English or does not end in a stretch without marks, which begins at
-// `*first_bare`.
+// Splits raw tokens into words. Returns their count, or 0 when the text is
+// neither English nor Russian or does not end in a stretch without marks, which
+// begins at `*first_bare`.
 static int find_bare_words(const struct ore_session * s, const ore_raw_token * raw, int n_raw, mark_word * words,
-                           int * first_bare) {
+                           int * first_bare, int * russian_text) {
     const struct ore_model * m = s->m;
-    int                      n = 0, english = 0, different = 0;
+    int                      n = 0, english = 0, different = 0, russian = 0, cyrillic = 0;
     uint8_t                  met[128] = { 0 };
     char                     before[128] = { 0 };  // the last word, in small letters
     for (int i = 0; i < n_raw;) {
@@ -2693,7 +2788,7 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         size_t len = 0;
         int    j   = i;
         do {
-            // Longer than any word of plain English: an address or a slip.
+            // Longer than any plain word: an address or a slip.
             if (len + (size_t) m->vocab.piece_len[raw[j].id] + 8 > sizeof(buf)) return 0;
             len += ore_raw_text(m, raw, n_raw, j++, buf + len);
         } while (j < n_raw && !ore_piece_starts_word(m, raw[j].id));
@@ -2702,16 +2797,18 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         while (*word == ' ') ++word;
         len -= (size_t) (word - buf);
 
-        int alnum = 0, capital = 0;
+        int      alnum = 0, capital = 0;
+        uint32_t last = 0;
         for (size_t k = 0; k < len;) {
-            uint32_t     cp = 0;
-            const size_t l  = dec_utf8_cp(word + k, len - k, &cp);
+            uint32_t cp = 0;
+            k += dec_utf8_cp(word + k, len - k, &cp);
             // Letters of other alphabets and accented ones. Quotes, dashes and
             // currency signs lie between the two ranges.
-            if ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u) return 0;
-            alnum += cp < 0x80u && is_ascii_alnum((char) cp);
-            capital += cp >= 'A' && cp <= 'Z';
-            k += l;
+            if (!is_russian(cp) && ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u)) return 0;
+            cyrillic |= is_russian(cp);
+            alnum += is_russian(cp) || (cp < 0x80u && is_ascii_alnum((char) cp));
+            capital += cp != cp_to_lower(cp);
+            last = cp;
         }
         if (!alnum) {
             // A dash on its own parts the words around it as a mark does.
@@ -2723,8 +2820,8 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
             continue;
         }
         mark_word * w = &words[n++];
-        *w            = (mark_word) { i, j, 0, 0, 0, 0 };
-        w->marked     = is_mark(word[len - 1]) || word[len - 1] == '-' || (word[len - 1] & 0x80);
+        *w            = (mark_word) { i, j, 0, 0, 0, 0, 0 };
+        w->marked     = is_mark(word[len - 1]) || word[len - 1] == '-' || (last >= 0x80u && !is_russian(last));
         w->fixed      = capital > 0;
         w->is_i       = word[0] == 'i' && (word[1] == '\'' || !is_ascii_alnum(word[1]));
         while (len > 0 && is_mark(word[len - 1])) word[--len] = 0;
@@ -2737,7 +2834,9 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
             w[-1].letter = 1;
         }
         w->letter = len != 1 || !is_lower(word[0]) || w->is_i ? 0 : word[0] == 'a' ? 2 : 1;
+        w->number = (uint8_t) number_word(word);
         memcpy(before, word, len + 1);
+        russian += russian_word(word);
         const int common = english_word(word);
         if (common >= 0) {
             ++english;
@@ -2746,11 +2845,13 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         }
         i = j;
     }
-    if (different < 2 || english * 12 < n) return 0;
+    if (cyrillic ? russian == 0 || russian * 12 < n : different < 2 || english * 12 < n) return 0;
+    for (int i = 0; cyrillic && i < n; ++i) words[i].is_i = 0;
     int bare = n;
     while (bare > 0 && !words[bare - 1].marked) --bare;
     if (n - bare < ORE_BARE_WORDS) return 0;
-    *first_bare = bare;
+    *first_bare   = bare;
+    *russian_text = cyrillic;
 
     // Taught words keep the spelling the person gave them.
     const struct ore_trie * bo = s->dec.boost;
@@ -2777,8 +2878,11 @@ static int capital_pieces(const struct ore_model * m, const piece_map * pm, int 
     const size_t n = m->vocab.piece_len[id];
     if (n <= k_marker_len || n > sizeof(buf) || !ore_piece_starts_word(m, id)) return 0;
     memcpy(buf, m->vocab.piece[id], n);
-    if (!is_lower(buf[k_marker_len])) return 0;
-    buf[k_marker_len] = (char) (buf[k_marker_len] - 'a' + 'A');
+    uint32_t cp = 0;
+    dec_utf8_cp(buf + k_marker_len, n - k_marker_len, &cp);
+    // A large letter takes as many bytes as the small one.
+    if (!(cp < 0x80u || is_russian(cp)) || cp_to_upper(cp) == cp) return 0;
+    enc_utf8_cp(cp_to_upper(cp), buf + k_marker_len);
     int count = 0;
     for (size_t i = 0; i < n; ++count) {
         size_t l     = n - i;
@@ -2846,8 +2950,10 @@ static int only_marks_differ(const struct ore_model * m, const ore_raw_token * a
             ib = 0;
         }
         if (ia == la || ib == lb) return ia == la && ib == lb;
-        const char ca = ta[ia++], cb = tb[ib++];
-        if (ca != cb && !(is_lower(ca) && cb == (char) (ca - 'a' + 'A'))) return 0;
+        uint32_t ca = 0, cb = 0;
+        ia += dec_utf8_cp(ta + ia, la - ia, &ca);
+        ib += dec_utf8_cp(tb + ib, lb - ib, &cb);
+        if (ca != cb && cp_to_upper(ca) != cb) return 0;
     }
 }
 
@@ -2862,8 +2968,8 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
     // Room for a mark after every token and eight pieces for its capital.
     ore_raw_token * out = NULL;
     piece_map       pm;
-    int             bare = 0;
-    const int       n    = words ? find_bare_words(s, d->raw, n_raw, words, &bare) : 0;
+    int             bare = 0, russian = 0;
+    const int       n    = words ? find_bare_words(s, d->raw, n_raw, words, &bare, &russian) : 0;
     if (!n || !ensure_piece_map(s, &pm) || !ensure_decode_buffers(s)) goto done;
     const int marks[3] = { piece_map_find(m, &pm, ",", 1), piece_map_find(m, &pm, ".", 1),
                            piece_map_find(m, &pm, "?", 1) };
@@ -2871,9 +2977,10 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
     out = (ore_raw_token *) malloc(sizeof(*out) * (size_t) n_raw * 9);
     if (!out) goto done;
 
-    const size_t hc     = (size_t) 2 * m->pred_layers * m->pred_hidden;
-    float *      cur    = d->state.p, *nxt = cur + hc;
-    float *      logits = d->logits.p;
+    const float  stop_lift = russian ? ORE_STOP_LIFT_RUSSIAN : ORE_STOP_LIFT;
+    const size_t hc        = (size_t) 2 * m->pred_layers * m->pred_hidden;
+    float *      cur       = d->state.p, *nxt = cur + hc;
+    float *      logits    = d->logits.p;
     int          n_out = 0, fed = 0, stopped = 0;
     while (n_out < words[bare].first) {
         out[n_out] = d->raw[n_out];
@@ -2905,7 +3012,8 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
         }
         for (int k = w->first + (large > 0); k < w->end; ++k) out[n_out++] = d->raw[k];
         stopped = 0;
-        if (w->marked) continue;
+        // A number stays in one piece: nothing goes between "six hundred" and "seventy".
+        if (w->marked || (w->number == 1 && i + 1 < n && words[i + 1].number)) continue;
 
         while (fed < n_out) feed_token(s, &cur, &nxt, out[fed++].id);
         // No sentence ends between the letters of a name spelled out: "the at m".
@@ -2922,7 +3030,7 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
             if (next >= 0 && logits[next] > rest) rest = logits[next];
             // Nothing follows the last word, so no comma does either.
             const int   stop       = logits[marks[2]] > logits[marks[1]] ? marks[2] : marks[1];
-            const float stop_lead  = spelled ? -1.f : logits[stop] + ORE_STOP_LIFT - rest;
+            const float stop_lead  = spelled ? -1.f : logits[stop] + stop_lift - rest;
             const float comma_lead = next < 0 ? -1.f : logits[marks[0]] + ORE_COMMA_LIFT - rest;
             if (stop_lead > 0.f || comma_lead > 0.f) {
                 stopped = stop_lead >= comma_lead;
@@ -2943,5 +3051,152 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
     }
 done:
     free(out);
+    free(words);
+}
+
+// ---- letters nobody said -----------------------------------------------------------
+//
+// In hesitating English the model can write the start of a word that was broken
+// off, a hum or a breath as a letter of its own: "so s we can", "it was f fine".
+// A letter said by its name, as in "vitamin c", owns its frames, and the text is
+// far less likely there without it. For a stray one the two are close. So the
+// frames from the word before to the word after are read twice, with the letter
+// and without it, and it goes when it adds too little. The other words keep their
+// letters and their times.
+//
+// Only between two plain words of an English text. Letters beside other letters
+// ("x m l"), numbers ("q four") or a name without a vowel ("df s"), letters with a
+// mark or a capital, and taught words stay, and so do the words "a", "i" and "v"
+// for "versus". "The" and "a" ask for a noun, so "the h in" stays as well, while
+// "the w when" is a word begun twice. The numbers come from
+// research/letters-2026-12.
+
+#define ORE_LETTER_GAIN 2.0f  // nats
+
+typedef struct {
+    int     first;    // its first token
+    char    letter;   // the lone small letter, 0 for every other word
+    char    start;    // the first letter, small
+    uint8_t plain;    // a word that can stand beside a stray letter
+    uint8_t article;  // "the", "a" or "an"
+} letter_word;
+
+static int is_plain_word(const char * w) {
+    static const char * const k_numbers[] = {
+        "zero",     "one",     "two",       "three",    "four",     "five",   "six",    "seven",  "eight", "nine",
+        "ten",      "eleven",  "twelve",    "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+        "nineteen", "twenty",  "thirty",    "forty",    "fifty",    "sixty",  "seventy", "eighty", "ninety", "hundred",
+    };
+    if (!w[0] || !w[1]) return w[0] == 'a' || w[0] == 'i';
+    for (size_t i = 0; i < sizeof(k_numbers) / sizeof(k_numbers[0]); ++i) {
+        if (strcmp(w, k_numbers[i]) == 0) return 0;
+    }
+    int vowel = 0;
+    for (; *w; ++w) {
+        if (*w >= '0' && *w <= '9') return 0;
+        vowel |= *w == 'a' || *w == 'e' || *w == 'i' || *w == 'o' || *w == 'u' || *w == 'y';
+    }
+    return vowel;
+}
+
+// Splits raw tokens into words, with one more entry for the end. Returns their
+// count, or 0 when the text is not English or has no lone letter.
+static int find_lone_letters(const struct ore_session * s, const ore_raw_token * raw, int n_raw, letter_word * words) {
+    const struct ore_model * m = s->m;
+    int                      n = 0, english = 0, different = 0, letters = 0;
+    uint8_t                  met[128] = { 0 };
+    for (int i = 0; i < n_raw;) {
+        char      buf[128];
+        size_t    len   = 0;
+        const int first = i;
+        do {
+            // Longer than any word of plain English: an address or a slip.
+            if (len + (size_t) m->vocab.piece_len[raw[i].id] + 8 > sizeof(buf)) return 0;
+            len += ore_raw_text(m, raw, n_raw, i++, buf + len);
+        } while (i < n_raw && !ore_piece_starts_word(m, raw[i].id));
+        buf[len] = 0;
+        for (size_t k = 0; k < len;) {
+            uint32_t cp = 0;
+            k += dec_utf8_cp(buf + k, len - k, &cp);
+            // Letters of other alphabets and accented ones, as for the marks.
+            if ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u) return 0;
+        }
+        char * word = buf;
+        while (*word == ' ') ++word;
+        letter_word * w = &words[n++];
+        *w              = (letter_word) { .first = first };
+        if (is_lower(word[0]) && !word[1] && word[0] != 'a' && word[0] != 'i' && word[0] != 'v') {
+            w->letter = word[0];
+            ++letters;
+            continue;
+        }
+        while (len > 0 && is_mark(buf[len - 1])) buf[--len] = 0;
+        utf8_case_copy(word, word, 0);
+        w->start         = word[0];
+        w->plain         = (uint8_t) is_plain_word(word);
+        w->article       = strcmp(word, "the") == 0 || strcmp(word, "a") == 0 || strcmp(word, "an") == 0;
+        const int common = english_word(word);
+        if (common >= 0) {
+            ++english;
+            if (!met[common]) different += common < ORE_ENGLISH_ALONE ? 2 : 1;
+            met[common] = 1;
+        }
+    }
+    words[n].first = n_raw;
+    if (!letters || different < 2 || english * 12 < n) return 0;
+
+    const struct ore_trie * bo = s->dec.boost;
+    for (int state = 0, i = 0; bo && i < n_raw; ++i) {
+        state = ore_trie_next(bo, state, raw[i].id, NULL);
+        if (!ore_trie_state_is_end(bo, state)) continue;
+        const int from = i + 1 - ore_trie_state_depth(bo, state);
+        for (int w = 0; w < n; ++w) {
+            if (words[w].first <= i && words[w + 1].first > from) words[w].letter = 0;
+        }
+    }
+    return n;
+}
+
+void ore_drop_stray_letters(struct ore_session * s) {
+    ore_dec *       d     = &s->dec;
+    ore_raw_token * raw   = d->raw;
+    const int       n_raw = d->n_raw, T = d->last_T;
+    if (s->marks_off || !d->last_proj || T <= 0 || n_raw < 3) return;
+
+    letter_word * words = (letter_word *) malloc(sizeof(*words) * ((size_t) n_raw + 1));
+    int *         ids   = (int *) malloc(sizeof(*ids) * (size_t) n_raw);
+    const int     n     = words && ids ? find_lone_letters(s, raw, n_raw, words) : 0;
+    int           kept  = 0;  // tokens that stay, at the front of `raw` and `ids`
+    for (int w = 0, next; w < n; w = next) {
+        // "f f f after" is weighed as one.
+        next = w + 1;
+        while (words[w].letter && next < n && words[next].letter == words[w].letter) ++next;
+        const int from = words[w].first, count = words[next].first - from;
+        const int weigh = words[w].letter && w > 0 && next < n && words[w - 1].plain && words[next].plain &&
+                          (!words[w - 1].article || words[next].start == words[w].letter);
+        // Words from another encoding (Voice Lock looked into a gap again) are not
+        // in these frames.
+        const int end   = weigh ? words[next + 1].first : from + count;
+        const int known = end <= d->other_from || from >= d->other_to;
+        for (int i = from; i < end; ++i) ids[kept + i - from] = raw[i].id;
+        if (weigh && known) {
+            const ore_raw_token before = raw[kept - 1], last = raw[end - 1];
+            const int           f0     = ORE_MIN(before.step + before.duration, T - 1);
+            const int           f1     = ORE_MIN(ORE_MAX(last.step + ORE_MAX(1, last.duration), f0 + 1), T);
+            const int           near   = ORE_MIN(kept, 8);
+            const int *         start  = ids + kept;
+            float               with = 0.f, without = 0.f;
+            if (score_span_frames(s, d->last_proj, T, f0, f1, start - near, near, start, end - from, &with) == ORE_OK &&
+                score_span_frames(s, d->last_proj, T, f0, f1, start - near, near, start + count, end - from - count,
+                                  &without) == ORE_OK &&
+                with - without < ORE_LETTER_GAIN) {
+                continue;
+            }
+        }
+        memmove(raw + kept, raw + from, sizeof(*raw) * (size_t) count);
+        kept += count;
+    }
+    if (n) d->n_raw = kept;
+    free(ids);
     free(words);
 }

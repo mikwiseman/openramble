@@ -188,7 +188,7 @@ extension AppState {
             message: trimmed.isEmpty
                 ? L10n.tr("The draft was empty and was removed.")
                 : [
-                    isInHistory ? L10n.tr("The draft is back in History.") : nil,
+                    isInHistory ? L10n.mac("The draft is back in Ramble.") : nil,
                     isCopied ? L10n.tr("Copied to this Mac only.") : nil,
                 ].compactMap { $0 }.joined(separator: " ")
         ))
@@ -538,7 +538,7 @@ extension AppState {
             persistMomentFlags()
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Flag added at %@.", flag.formattedTimestamp)
+                message: L10n.tr("Moment marked at %@.", flag.formattedTimestamp)
             ))
             return flag
         }
@@ -617,7 +617,7 @@ extension AppState {
         case .ignore:
             break
         case let .start(handsFree):
-            guard dictationState == .idle, explainIfNotReady() else { return }
+            guard dictationState == .idle, !isRecoveryOperationActive, explainIfNotReady() else { return }
             controller?.begin(
                 handsFree: handsFree,
                 isEnabled: isDictationReady,
