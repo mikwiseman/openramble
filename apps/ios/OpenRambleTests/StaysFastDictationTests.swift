@@ -417,6 +417,31 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertNil(rig.store.take(old.id))
     }
 
+    // MARK: - Export
+
+    /// Years of dictations are put together off the main thread. A second tap
+    /// meanwhile does nothing, and the file is the one it always was.
+    func testAllDictationsAreExportedOffTheMainThread() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let none = await rig.dictation.exportAllDictations()
+        XCTAssertNil(none, "nothing said, nothing to export")
+        for number in 0..<30 {
+            try insertWritten(in: rig.store, number: number)
+            rig.store.insert(Take(duration: 1, state: .silent))
+        }
+        let plain = try LocalFile.read(try XCTUnwrap(rig.dictation.dictationsAsMarkdown()))
+
+        async let first = rig.dictation.exportAllDictations()
+        async let second = rig.dictation.exportAllDictations()
+        let files = await [first, second].compactMap { $0 }
+        XCTAssertEqual(files.count, 1, "one tap, one file")
+        XCTAssertEqual(try LocalFile.read(try XCTUnwrap(files.first)), plain)
+
+        let again = await rig.dictation.exportAllDictations()
+        XCTAssertEqual(try LocalFile.read(try XCTUnwrap(again)), plain)
+    }
+
     // MARK: - Spotlight
 
     /// A long History goes to Spotlight in a few calls, and one that is

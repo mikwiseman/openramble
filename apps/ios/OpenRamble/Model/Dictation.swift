@@ -418,6 +418,7 @@ final class Dictation {
     /// iOS started the app before the iPhone was first unlocked.
     private var startedLocked = false
     @ObservationIgnored private var lookedForExpired = false
+    @ObservationIgnored private var isExporting = false
     private var readsAgain = false
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
@@ -1266,8 +1267,20 @@ final class Dictation {
 
     /// Everything written here as one Markdown file, for the share sheet.
     /// Nothing when there are no words to take along.
-    func dictationsAsMarkdown() -> URL? {
-        let entries = store.takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.map(\.markdownEntry)
+    func dictationsAsMarkdown() -> URL? { Self.markdownFile(of: store.takes) }
+
+    /// The same without holding the page, for a long History. A second tap
+    /// while the first is under way gets nothing.
+    func exportAllDictations() async -> URL? {
+        guard !isExporting else { return nil }
+        isExporting = true
+        defer { isExporting = false }
+        let takes = store.takes
+        return await Task.detached(priority: .userInitiated) { Self.markdownFile(of: takes) }.value
+    }
+
+    private nonisolated static func markdownFile(of takes: [Take]) -> URL? {
+        let entries = takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.map(\.markdownEntry)
         guard !entries.isEmpty else { return nil }
         return try? MarkdownShareFile.write(MarkdownExport.file(entries), named: MarkdownExport.fileNameForAll())
     }
