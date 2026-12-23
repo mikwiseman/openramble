@@ -55,10 +55,13 @@ async function step(name, deed) {
 try {
   const page = await mainPage();
   page.setDefaultTimeout(15_000);
+  // Playwright tells every page that the desktop is light. Here the page has to ask Windows.
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null, forcedColors: null, contrast: null });
   page.on("pageerror", (error) => faults.push(error.message) && console.log(`FAULT  in the page: ${error.message}`));
   /** A click, and away: a note about what lies under the mouse would be in the picture. */
   const click = async (what) => (await what.first().click(), await page.mouse.move(700, 20));
   const press = (does) => click(page.locator(`[data-does="${does}"]:visible`));
+  const newest = () => page.locator(".row[data-id]").first().getAttribute("data-id");
   const row = (words) => click(page.locator(".row[data-id]", { hasText: words }));
   /** Waits until the sentence stands on the sheet for good. */
   const isWritten = async (within) => {
@@ -71,6 +74,9 @@ try {
     const ground = await windows("ground");
     console.log(`       the ground is ${ground}`);
     if (ground.split(" ").some((part) => (isDark ? part > 90 : part < 180))) throw new Error(`words on a ground of ${ground}`);
+    const ink = await page.evaluate(() => getComputedStyle(document.querySelector(".row[data-id]")).color);
+    console.log(`       the words are ${ink}`);
+    if (ink.match(/[\d.]+/g).slice(0, 3).some((part) => (isDark ? part < 150 : part > 100))) throw new Error(`words of ${ink} on ${ground}`);
   };
 
   await windows("tidy");
@@ -135,7 +141,7 @@ try {
     await wait(4000);
     await windows("place", "1190,140,680,440", "notepad");
     await windows("front", "", "notepad");
-    const before = await page.locator(".row[data-id]").count();
+    const before = await newest();
     const said = windows("dictate", sentence);
     await wait(8000);
     await photo("13-dictating");
@@ -145,7 +151,7 @@ try {
     const typed = await windows("typed", "", "notepad");
     console.log(`       Notepad has: ${typed}`);
     if (!/ask what you can do for your country/i.test(typed)) throw new Error("the words are not in Notepad");
-    if ((await page.locator(".row[data-id]").count()) <= before) throw new Error("the dictation is not in the list");
+    if ((await newest()) === before) throw new Error("the dictation is not in the list");
   });
   await step("dark", async () => {
     await windows("dark", "on");

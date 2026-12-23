@@ -201,8 +201,22 @@ jobs:
           say dark off; say tidy
           "$exe" & sleep 6; "$exe"; sleep 4
           name=$(basename "$exe" .exe)
-          say place 60,40,1096,799 "$name"; say front "" "$name"; sleep 3
+          say place 60,40,1096,799 "$name"
+          # Past the first start, whose page is opaque, to the window people see every day.
+          cat > scripts/desktop-window/past.mjs <<'S'
+          import { chromium } from "playwright-core";
+          const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+          const page = browser.contexts().flatMap((one) => one.pages()).find((one) => /index\.html|\/$/.test(one.url()));
+          await page.emulateMedia({ colorScheme: null });
+          await page.evaluate(() => (localStorage.setItem("openramble.onboardingDone", "1"), location.reload()));
+          await new Promise((done) => setTimeout(done, 5000));
+          console.log(await page.evaluate(() => [document.documentElement.className, document.body.className, getComputedStyle(document.body).backgroundColor].join(" | ")));
+          process.exit(0);
+          S
+          node scripts/desktop-window/past.mjs
+          say front "" "$name"; sleep 3
           say photo "$(cygpath -w "$PWD/look/released.png")"; say ground "" "$name"
+          say dark on; sleep 3; say photo "$(cygpath -w "$PWD/look/released-dark.png")"; say dark off
           taskkill //F //IM "$name.exe"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
