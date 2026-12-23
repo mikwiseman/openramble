@@ -106,6 +106,8 @@
     <string name="settings_clear_all">Izbriši vse</string>
     <string name="settings_clear_title">Želite izbrisati vse nareke?</string>
     <string name="settings_clear_body">Vsi nareki in njihov zvok bodo trajno izbrisani.</string>
+    <string name="settings_clear_older_title">Želite izbrisati starejše nareke?</string>
+    <string name="settings_clear_older_body">Tega ni mogoče razveljaviti.</string>
     <string name="settings_remove_model_title">Želite izbrisati govorni model?</string>
     <string name="settings_remove_model_body">S tem sprostite %1$d MB. Model lahko kadar koli znova prenesete.</string>
     <string name="settings_section_language">Jezik aplikacije</string>

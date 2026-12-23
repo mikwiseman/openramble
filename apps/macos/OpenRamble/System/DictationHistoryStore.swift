@@ -46,9 +46,14 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// `DictationHistoryStore.words(for:)` finds them wherever they are.
     public let words: [WordTimestamp]?
 
+    /// Set while nobody has written this take down yet: Ramble was closed in
+    /// the middle of it, or could not finish it. Its sound is all there is.
+    public let isUnfinished: Bool?
+
     /// What stands where the words would be when the take has none.
     public var wordlessTitle: String {
-        voiceLockDeviceKey == nil ? L10n.tr("Nothing recognized") : L10n.tr("Your voice wasn’t heard")
+        if isUnfinished == true { return L10n.mac("Not written down yet") }
+        return voiceLockDeviceKey == nil ? L10n.tr("Nothing recognized") : L10n.tr("Your voice wasn’t heard")
     }
 
     public init(
@@ -62,7 +67,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         language: String? = nil,
         appName: String? = nil,
         voiceLockDeviceKey: String? = nil,
-        words: [WordTimestamp]? = nil
+        words: [WordTimestamp]? = nil,
+        isUnfinished: Bool? = nil
     ) {
         self.id = id
         self.date = date
@@ -75,6 +81,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.appName = appName
         self.voiceLockDeviceKey = voiceLockDeviceKey
         self.words = words
+        self.isUnfinished = isUnfinished
     }
 
     public init(from decoder: any Decoder) throws {
@@ -91,6 +98,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         appName = try container.decodeIfPresent(String.self, forKey: .appName)
         voiceLockDeviceKey = try container.decodeIfPresent(String.self, forKey: .voiceLockDeviceKey)
         words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
+        isUnfinished = try container.decodeIfPresent(Bool.self, forKey: .isUnfinished)
     }
 }
 
@@ -354,6 +362,43 @@ public struct DictationHistoryStore: Sendable {
             throw error
         }
         removeAudio(of: entries, except: kept)
+        return kept
+    }
+
+    /// Take up the sound of a dictation that never got its words, at its place
+    /// by date. The file itself stays where it is.
+    ///
+    /// It keeps its name here. So a second look at the same file finds that it
+    /// is in the list already, should the app have ended before the file was
+    /// gone from where it waited.
+    @discardableResult
+    public func takeUp(_ sound: URL, limit: Int) throws -> [HistoryEntry] {
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let entries = try loadToChange()
+        let name = sound.lastPathComponent
+        guard !entries.contains(where: { $0.audioFileName == name }) else { return entries }
+        guard let seconds = Self.wavDurationSeconds(at: sound) else { throw CocoaError(.fileReadCorruptFile) }
+
+        // A copy no entry names is one that was not finished.
+        removeAudio(named: name)
+        try fileManager.copyItem(at: sound, to: directory.appending(path: name, directoryHint: .notDirectory))
+        // Made when the person began to speak. Mending the file after a crash
+        // changes when it was last written.
+        let file = try? fileManager.attributesOfItem(atPath: sound.path)
+        let began = (file?[.creationDate] ?? file?[.modificationDate]) as? Date ?? Date()
+        let take = HistoryEntry(
+            date: began, text: "", audioFileName: name, durationSeconds: seconds, isUnfinished: true
+        )
+        var all = entries
+        all.insert(take, at: all.firstIndex { $0.date < take.date } ?? all.endIndex)
+        let kept = trimmed(all, to: limit)
+        do {
+            try write(kept)
+        } catch {
+            removeAudio(named: name)
+            throw error
+        }
+        removeAudio(of: all, except: kept)
         return kept
     }
 

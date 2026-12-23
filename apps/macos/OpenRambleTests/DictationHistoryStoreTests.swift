@@ -358,6 +358,77 @@ final class DictationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(store.load().compactMap { store.audioURL(for: $0) }.count, 3)
     }
 
+    // MARK: - Dictations that never got their words
+
+    /// One that Ramble was closed in the middle of comes back at its place in
+    /// the list, with its sound, and says that nobody wrote it down yet.
+    func testAnUnfinishedDictationStandsWhereItWasSpoken() throws {
+        let now = Date()
+        _ = try store.record(text: "before", audio: nil, limit: 0, date: now.addingTimeInterval(-3600))
+        _ = try store.record(text: "after", audio: nil, limit: 0, date: now)
+        let sound = try makeSound("recording-1.wav", spoken: now.addingTimeInterval(-600))
+
+        let list = try store.takeUp(sound, limit: 0)
+
+        XCTAssertEqual(list.map(\.text), ["after", "", "before"])
+        XCTAssertEqual(list[1].isUnfinished, true)
+        XCTAssertEqual(list[1].durationSeconds, 1)
+        XCTAssertEqual(list[1].date.timeIntervalSince(now), -600, accuracy: 1)
+        XCTAssertEqual(
+            try store.audioURL(for: list[1]).map { try Data(contentsOf: $0) }, try Data(contentsOf: sound)
+        )
+        XCTAssertEqual(DictationHistoryStore(directory: directory).load(), list, "and it is there after quit")
+
+        // Ramble ended before the file was gone from where it waited.
+        XCTAssertEqual(try DictationHistoryStore(directory: directory).takeUp(sound, limit: 0), list)
+    }
+
+    /// Recognized again it is a dictation like any other, also when there was
+    /// nothing to recognize.
+    func testAnUnfinishedDictationIsFinishedOnceItWasRecognized() throws {
+        for text in ["what I said", ""] {
+            let list = try store.takeUp(makeSound("\(UUID().uuidString).wav", spoken: Date()), limit: 0)
+            let changed = try XCTUnwrap(store.replaceText(text, for: list[0]).first)
+            XCTAssertEqual(changed.text, text)
+            XCTAssertNil(changed.isUnfinished)
+            XCTAssertNotNil(store.audioURL(for: changed))
+        }
+    }
+
+    /// A sound that cannot be played, or a list that cannot be written,
+    /// changes nothing here, and the file stays where it waited.
+    func testWhatCannotBeTakenUpLeavesTheListAsItWas() throws {
+        let list = try store.record(text: "one", audio: nil, limit: 0)
+        let noise = directory.appending(path: "../noise-\(UUID().uuidString).wav").standardizedFileURL
+        try Data(repeating: 7, count: 64_000).write(to: noise)
+        defer { try? FileManager.default.removeItem(at: noise) }
+        XCTAssertThrowsError(try store.takeUp(noise, limit: 0))
+
+        let sound = try makeSound("recording-2.wav", spoken: Date())
+        let index = directory.appending(path: "history.json", directoryHint: .notDirectory)
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: index.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: index.path) }
+        XCTAssertThrowsError(try store.takeUp(sound, limit: 0))
+
+        XCTAssertEqual(store.load(), list)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: noise.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: directory.appending(path: "recording-2.wav").path),
+            "no copy that nothing names"
+        )
+    }
+
+    /// One second of sound in a folder beside the store's own.
+    private func makeSound(_ name: String, spoken: Date) throws -> URL {
+        let folder = directory.appending(path: "waiting", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: name, directoryHint: .notDirectory)
+        try writeAbandonedTestWAV(to: url, sampleBytes: 32_000)
+        try FileManager.default.setAttributes([.creationDate: spoken], ofItemAtPath: url.path)
+        return url
+    }
+
     /// A truncated or hand-edited index must not take the app down.
     func testACorruptIndexReadsAsEmpty() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

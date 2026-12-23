@@ -179,6 +179,7 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
     private let maximumCount: Int
     private let maximumAge: TimeInterval
     private let maximumBytes: Int64
+    private let mayForget: @Sendable () -> Bool
     private let maintenanceLock = NSLock()
     private var maintenanceInFlight = false
     private var maintenancePending = false
@@ -189,6 +190,7 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
         maximumCount: Int,
         maximumAge: TimeInterval,
         maximumBytes: Int64,
+        mayForget: @escaping @Sendable () -> Bool,
         gate: RecordingRecoveryTransactionGate = .shared
     ) {
         self.directory = directory
@@ -196,6 +198,7 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
         self.maximumCount = maximumCount
         self.maximumAge = maximumAge
         self.maximumBytes = maximumBytes
+        self.mayForget = mayForget
         self.gate = gate
     }
 
@@ -337,6 +340,7 @@ private final class RecordingRecoveryTransactionCoordinator: @unchecked Sendable
     /// Retention is post-commit maintenance. A prune failure must never turn a
     /// successfully moved recording into a false failure; launch repeats it.
     private func bestEffortPrune(now: Date = Date()) {
+        guard mayForget() else { return }
         guard let urls = try? fileManager.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]
@@ -433,6 +437,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
     private let maximumCount: Int
     private let maximumAge: TimeInterval
     private let maximumBytes: Int64
+    private let mayForget: @Sendable () -> Bool
     private let fileManager: FileManager
     private let wavSynchronizer: (FileHandle) throws -> Void
     private let partialMover: (URL, URL) throws -> Void
@@ -447,11 +452,15 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
     ] = [:]
     private nonisolated let transactionCoordinator: RecordingRecoveryTransactionCoordinator
 
+    /// Age, number and size count only while `mayForget` says so. Who keeps
+    /// their dictations keeps the unfinished ones too, for as long as they
+    /// wait here.
     public init(
         directory: URL,
         maximumCount: Int = 10,
         maximumAge: TimeInterval = 7 * 24 * 3600,
         maximumBytes: Int64 = 1_073_741_824,
+        mayForget: @escaping @Sendable () -> Bool = { true },
         fileManager: FileManager = .default,
         compatibilityGrace: TimeInterval = 60,
         maintenanceRetryDelay: TimeInterval = 5,
@@ -464,6 +473,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         self.maximumCount = maximumCount
         self.maximumAge = maximumAge
         self.maximumBytes = maximumBytes
+        self.mayForget = mayForget
         self.fileManager = fileManager
         self.compatibilityGrace = compatibilityGrace
         self.maintenanceRetryDelay = maintenanceRetryDelay
@@ -477,7 +487,8 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             fileManager: fileManager,
             maximumCount: maximumCount,
             maximumAge: maximumAge,
-            maximumBytes: maximumBytes
+            maximumBytes: maximumBytes,
+            mayForget: mayForget
         )
     }
 
@@ -501,6 +512,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
         self.maximumCount = maximumCount
         self.maximumAge = maximumAge
         self.maximumBytes = maximumBytes
+        mayForget = { true }
         self.fileManager = fileManager
         self.wavSynchronizer = wavSynchronizer
         self.partialMover = partialMover
@@ -512,7 +524,8 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             fileManager: fileManager,
             maximumCount: maximumCount,
             maximumAge: maximumAge,
-            maximumBytes: maximumBytes
+            maximumBytes: maximumBytes,
+            mayForget: { true }
         )
     }
 
@@ -824,6 +837,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
             at: directory,
             includingPropertiesForKeys: [.contentModificationDateKey]
         ) {
+            let goByAge = mayForget()
             for entry in entries {
                 let name = entry.lastPathComponent
                 if name.hasPrefix(".openramble-recovery-")
@@ -831,7 +845,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
                     considerGrace(entry)
                     continue
                 }
-                guard entry.pathExtension.lowercased() == "wav",
+                guard goByAge, entry.pathExtension.lowercased() == "wav",
                       let modified = try? entry.resourceValues(
                         forKeys: [.contentModificationDateKey]
                       ).contentModificationDate
@@ -1234,6 +1248,7 @@ public actor RecordingRecoveryStore: RecordingRecoveryStoring {
     }
 
     private func prune(now: Date = Date()) throws {
+        guard mayForget() else { return }
         var survivors: [Entry] = []
         for entry in try entries().sorted(by: { $0.date < $1.date }) {
             if now.timeIntervalSince(entry.date) > maximumAge {

@@ -320,10 +320,10 @@ final class AppStateIdleTests: XCTestCase {
         harness.captureFailure?(session, .deviceDisconnected)
 
         try await waitFor("dictation ended") { state.dictationState == .idle }
-        let recovery = try AppPaths(root: harness.root).audioRecovery()
-        try await waitFor("WAV kept for safety") {
-            ((try? FileManager.default.contentsOfDirectory(atPath: recovery.path)) ?? []).isEmpty == false
+        try await waitFor("the take is in the list, with its sound") {
+            state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
+        XCTAssertEqual(state.history.first?.isUnfinished, true)
         XCTAssertEqual(state.lastNotice?.kind, .failure)
         XCTAssertEqual(state.lastNotice?.message.contains("audio device was disconnected"), true)
         let recording = await capture.isRecording
@@ -369,10 +369,10 @@ final class AppStateIdleTests: XCTestCase {
         harness.captureFailure?(session, .noAudioArriving)
 
         try await waitFor("dictation ended") { state.dictationState == .idle }
-        let recovery = try AppPaths(root: harness.root).audioRecovery()
-        try await waitFor("WAV kept for safety") {
-            ((try? FileManager.default.contentsOfDirectory(atPath: recovery.path)) ?? []).isEmpty == false
+        try await waitFor("the take is in the list, with its sound") {
+            state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
+        XCTAssertEqual(state.history.first?.isUnfinished, true)
         XCTAssertEqual(state.lastNotice?.kind, .failure)
         XCTAssertTrue(
             state.lastNotice?.message.contains("No audio is arriving") ?? false,
