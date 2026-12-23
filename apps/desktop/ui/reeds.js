@@ -273,6 +273,9 @@ export function pose(field, reed) {
 
 /** Steps of ink between nothing and full: finer than an eye can tell. */
 const SHADES = 48;
+/** Reeds are filled together with those that stand in the same so many points: a
+ * shape as wide as the window takes a computer without a graphics chip twice as long. */
+const COLUMN = 64;
 
 /** Paints the field. `paint` holds ink, sun and sunHigh as [red, green, blue]; `sun` null draws none. */
 export function draw(context, field, paint) {
@@ -280,14 +283,15 @@ export function draw(context, field, paint) {
   const stage = size === "stage";
   context.clearRect(0, 0, width, height);
   if (stage && paint.sun) sun(context, field, paint);
-  // Reeds of one shade are filled together: a field of hundreds is then a few
-  // dozen shapes to paint. The far row is painted before the near one.
+  // Reeds of one shade that stand together are filled together: a field of
+  // hundreds is then a few dozen shapes to paint. The far row is painted before
+  // the near one, and in a row the pale ones before the dark ones.
   let shades = new Map();
   let depth = 0;
   const fill = () => {
     for (const shade of [...shades.keys()].sort((one, two) => one - two)) {
       context.fillStyle = rgba(paint.ink, shade / SHADES);
-      context.fill(shades.get(shade));
+      for (const path of shades.get(shade).values()) context.fill(path);
     }
     shades = new Map();
   };
@@ -296,8 +300,11 @@ export function draw(context, field, paint) {
     const { grown, lying, foot, belly, tip, ink } = pose(field, reed);
     const shade = Math.round(ink * SHADES);
     if (grown <= 0 || shade === 0) continue;
-    let path = shades.get(shade);
-    if (!path) shades.set(shade, (path = new Path2D()));
+    let columns = shades.get(shade);
+    if (!columns) shades.set(shade, (columns = new Map()));
+    const column = Math.floor(foot[0] / COLUMN);
+    let path = columns.get(column);
+    if (!path) columns.set(column, (path = new Path2D()));
     blade(path, foot, belly, tip, mix(reed.width, stage ? 5 : 3, lying), mix(0.3, 1, lying));
     if (reed.ear && lying === 0) ear(path, belly, tip, reed, grown);
   }
@@ -310,12 +317,16 @@ function blade(path, foot, belly, tip, thick, taper) {
   const half = thick / 2;
   const low = Math.atan2(belly[1] - foot[1], belly[0] - foot[0]) + Math.PI / 2;
   const high = Math.atan2(tip[1] - belly[1], tip[0] - belly[0]) + Math.PI / 2;
-  const at = (point, angle, by) => [point[0] + Math.cos(angle) * by, point[1] + Math.sin(angle) * by];
+  const middle = (low + high) / 2;
   const waist = half * mix(taper, 1, 0.6);
-  path.moveTo(...at(foot, low, half));
-  path.quadraticCurveTo(...at(belly, (low + high) / 2, waist), ...at(tip, high, half * taper));
+  // From the middle line to the edge of the reed: at the foot, the belly and the tip.
+  const [footX, footY] = [Math.cos(low) * half, Math.sin(low) * half];
+  const [bellyX, bellyY] = [Math.cos(middle) * waist, Math.sin(middle) * waist];
+  const [tipX, tipY] = [Math.cos(high) * half * taper, Math.sin(high) * half * taper];
+  path.moveTo(foot[0] + footX, foot[1] + footY);
+  path.quadraticCurveTo(belly[0] + bellyX, belly[1] + bellyY, tip[0] + tipX, tip[1] + tipY);
   path.arc(tip[0], tip[1], half * taper, high, high + Math.PI, true);
-  path.quadraticCurveTo(...at(belly, (low + high) / 2, -waist), ...at(foot, low, -half));
+  path.quadraticCurveTo(belly[0] - bellyX, belly[1] - bellyY, foot[0] - footX, foot[1] - footY);
   path.arc(foot[0], foot[1], half, low + Math.PI, low, true);
   path.closePath();
 }
