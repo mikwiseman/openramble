@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 
 /// One finished dictation, kept so it can be heard and reused.
 public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
@@ -823,7 +824,7 @@ public struct DictationHistoryStore: Sendable {
 enum WAVJoin {
     enum Failure: Error { case notPlainPCM, differentFormats, tooLong }
 
-    static let headerBytes = 44
+    private static let headerBytes = 44
     /// Room between the parts, so the last word of one and the first of the
     /// next do not run into each other when the take is recognized again.
     private static let seamSeconds = 0.4
@@ -854,24 +855,6 @@ enum WAVJoin {
         try copy(headB.bytes, from: b, to: out)
         try out.synchronize()
         return Double(headA.bytes + seam) / Double(bytesPerSecond)
-    }
-
-    /// The header of a plain 16-bit recording with so many bytes of sound.
-    static func header(sampleRate: Int, channels: Int, bytes: Int) -> Data {
-        var head = Data(count: headerBytes)
-        head.replaceSubrange(0..<4, with: Data("RIFF".utf8))
-        head.replaceSubrange(8..<16, with: Data("WAVEfmt ".utf8))
-        head.replaceSubrange(36..<40, with: Data("data".utf8))
-        head[20] = 1
-        head[22] = UInt8(channels)
-        head[32] = UInt8(channels * 2)
-        head[34] = 16
-        put(UInt32(bytes + headerBytes - 8), into: &head, at: 4)
-        put(16, into: &head, at: 16)
-        put(UInt32(sampleRate), into: &head, at: 24)
-        put(UInt32(sampleRate * channels * 2), into: &head, at: 28)
-        put(UInt32(bytes), into: &head, at: 40)
-        return head
     }
 
     /// The header and how much sound really follows it: a file that was never

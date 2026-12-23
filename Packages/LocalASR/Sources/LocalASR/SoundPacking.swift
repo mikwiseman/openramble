@@ -7,7 +7,7 @@ import Foundation
 /// Every dictation stays until the person deletes it, so an hour of talk a day
 /// would be 42 GB a year as WAV. FLAC holds the same sound in 45 percent of
 /// that, and everything that reads a WAV file here opens it as well.
-enum SoundPacking {
+public enum SoundPacking {
     enum Failure: Error {
         /// Not 16-bit sound, or a file that says less than it holds. Packing
         /// would lose something, so it stays as it is.
@@ -18,12 +18,12 @@ enum SoundPacking {
         case notTheSame
     }
 
-    static let suffix = ".flac"
+    public static let suffix = ".flac"
     /// The end of a file that is still being written.
-    static let draftSuffix = suffix + ".incomplete"
+    public static let draftSuffix = suffix + ".incomplete"
 
     /// What the packed form of a sound is called. A packed one keeps its name.
-    static func name(for sound: String) -> String {
+    public static func name(for sound: String) -> String {
         (sound as NSString).deletingPathExtension + suffix
     }
 
@@ -36,7 +36,7 @@ enum SoundPacking {
     /// not touched.
     ///
     /// Blocking, and meant to be called off the main actor.
-    static func pack(_ sound: URL, to destination: URL) throws {
+    public static func pack(_ sound: URL, to destination: URL) throws {
         let files = FileManager.default
         let draft = destination.deletingPathExtension().appendingPathExtension(String(draftSuffix.dropFirst()))
         try? files.removeItem(at: draft)
@@ -57,14 +57,14 @@ enum SoundPacking {
     }
 
     /// The same sound as a plain WAV file.
-    static func unpack(_ packed: URL, to destination: URL) throws {
+    public static func unpack(_ packed: URL, to destination: URL) throws {
         let input = try open(packed)
         let format = input.processingFormat
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk) else { throw Failure.notWhole }
         let bytes = Int(input.length) * Int(format.channelCount) * 2
         guard FileManager.default.createFile(
             atPath: destination.path,
-            contents: WAVJoin.header(sampleRate: Int(format.sampleRate), channels: Int(format.channelCount), bytes: bytes)
+            contents: header(sampleRate: Int(format.sampleRate), channels: Int(format.channelCount), bytes: bytes)
         ) else { throw CocoaError(.fileWriteUnknown) }
         let out = try FileHandle(forWritingTo: destination)
         defer { try? out.close() }
@@ -77,9 +77,33 @@ enum SoundPacking {
     }
 
     /// Its length, for a sound that is packed.
-    static func seconds(of packed: URL) -> Double? {
+    public static func seconds(of packed: URL) -> Double? {
         guard let file = try? AVAudioFile(forReading: packed), file.length > 0, file.fileFormat.sampleRate > 0 else { return nil }
         return Double(file.length) / file.fileFormat.sampleRate
+    }
+
+    private static let headerBytes = 44
+
+    /// The header of a plain 16-bit recording with so many bytes of sound, as
+    /// the recorders write it.
+    private static func header(sampleRate: Int, channels: Int, bytes: Int) -> Data {
+        var head = Data(capacity: headerBytes)
+        func put<T: FixedWidthInteger>(_ value: T) {
+            withUnsafeBytes(of: value.littleEndian) { head.append(contentsOf: $0) }
+        }
+        head.append(contentsOf: "RIFF".utf8)
+        put(UInt32(bytes + headerBytes - 8))
+        head.append(contentsOf: "WAVEfmt ".utf8)
+        put(UInt32(16))
+        put(UInt16(1))
+        put(UInt16(channels))
+        put(UInt32(sampleRate))
+        put(UInt32(sampleRate * channels * 2))
+        put(UInt16(channels * 2))
+        put(UInt16(16))
+        head.append(contentsOf: "data".utf8)
+        put(UInt32(bytes))
+        return head
     }
 
     private static func open(_ url: URL) throws -> AVAudioFile {
@@ -97,7 +121,7 @@ enum SoundPacking {
         let kind = input.fileFormat.streamDescription.pointee
         let bytes = try sound.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard kind.mFormatID == kAudioFormatLinearPCM, kind.mBitsPerChannel == 16, input.length > 0,
-              Int(input.length) * Int(format.channelCount) * 2 == bytes - WAVJoin.headerBytes,
+              Int(input.length) * Int(format.channelCount) * 2 == bytes - headerBytes,
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk)
         else { throw Failure.notWhole }
         guard input.length >= block else { throw Failure.tooShort }

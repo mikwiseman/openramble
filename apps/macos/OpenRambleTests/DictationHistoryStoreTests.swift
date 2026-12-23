@@ -1,5 +1,6 @@
 import DictationAudio
 import DictationCore
+import LocalASR
 import XCTest
 
 /// The history is the first thing in this product that keeps dictated text
