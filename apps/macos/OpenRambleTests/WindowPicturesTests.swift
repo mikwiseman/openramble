@@ -514,33 +514,19 @@ private final class WindowStage {
         return picture
     }
 
-    /// All views of the window. Before macOS 27 they leave out what is inside a
-    /// `ScrollView`: the window has it and its picture does not. So a scroll view
-    /// that comes out empty is drawn from its layers, which are what the screen
-    /// is given. One that has nothing in it stays empty.
+    /// All views of the window. Before macOS 27 such a picture has a hole for
+    /// each `ScrollView`: what softens the edge of its content, which the screen
+    /// draws right, wipes the whole of it out. There the edge is left away.
     private func drawing(ofWindow frame: NSView) throws -> NSBitmapImageRep {
-        let picture = try drawing(of: frame, scale: 2)
-        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27, let layer = frame.layer else { return picture }
-        let empty = Self.views(in: frame, intoScrolling: false).compactMap { view -> CGRect? in
-            guard view is NSScrollView, !view.isHiddenOrHasHiddenAncestor else { return nil }
-            let place = Self.place(of: view.visibleRect, of: view, in: frame)
-            return place.isEmpty || picture.ink(in: place) > NSBitmapImageRep.emptyInk ? nil : place
-        }
-        guard !empty.isEmpty else { return picture }
-        frame.displayIfNeeded()
-        let layers = try blank(frame.bounds.size, scale: 2)
-        try layer.render(in: XCTUnwrap(NSGraphicsContext(bitmapImageRep: layers)).cgContext)
-        for place in empty { picture.lay(layers, at: CGRect(origin: .zero, size: frame.bounds.size), within: place) }
-        return picture
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return try drawing(of: frame, scale: 2) }
+        let edges = Self.views(in: frame).filter { String(describing: type(of: $0)) == "NSScrollPocket" }
+        edges.forEach { $0.isHidden = true }
+        defer { edges.forEach { $0.isHidden = false } }
+        return try drawing(of: frame, scale: 2)
     }
 
     private func drawing(of view: NSView, scale: CGFloat) throws -> NSBitmapImageRep {
-        let picture = try blank(view.bounds.size, scale: scale)
-        view.cacheDisplay(in: view.bounds, to: picture)
-        return picture
-    }
-
-    private func blank(_ size: NSSize, scale: CGFloat) throws -> NSBitmapImageRep {
+        let size = view.bounds.size
         let picture = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: max(1, Int((size.width * scale).rounded())),
@@ -549,6 +535,7 @@ private final class WindowStage {
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
         ))
         picture.size = size
+        view.cacheDisplay(in: view.bounds, to: picture)
         return picture
     }
 

@@ -36,22 +36,18 @@ final class ReedsViewTests: XCTestCase {
         return (window, try XCTUnwrap(field(in: window.contentView), "the view has no field"))
     }
 
-    /// Counts how often the screen asks a view for a picture.
-    @MainActor
-    private final class ScreenClock: NSObject {
-        private(set) var turns = 0
-        private var link: CADisplayLink?
-
-        init(of view: NSView) {
-            super.init()
-            link = view.displayLink(target: self, selector: #selector(turn))
-            link?.add(to: .main, forMode: .common)
+    /// A field in a steady wind. With Reduce Motion the reeds of `ReedsView`
+    /// stand, and GitHub's Macs are set to it, so this one is asked past it.
+    private func blown(_ motion: ReedMotion) -> some View {
+        FieldSurface(ink: Bauspiel.Palette.ink) {
+            motion.turn(to: .listening)
+            return motion.pace().picturesPerSecond
+        } picture: { width, height, time in
+            motion.level = 0.8
+            motion.move(width: width, height: height, at: time)
+            return motion.field
         }
-
-        /// The link keeps this object until then.
-        func stop() { link?.invalidate() }
-
-        @objc private func turn() { turns += 1 }
+        .frame(width: ReedsView.small.width, height: ReedsView.small.height)
     }
 
     private func until(_ done: () -> Bool) async throws -> Bool {
@@ -64,32 +60,16 @@ final class ReedsViewTests: XCTestCase {
 
     func testAFieldThatIsSeenHasPicturesAndKeepsMoving() async throws {
         let motion = ReedMotion(size: .capsule)
-        let view = ReedsView(motion: motion, phase: .listening) { 0.8 }
-            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
-        let (window, field) = try show(view)
-        let clock = ScreenClock(of: field)
-        defer { clock.stop() }
+        let (_, field) = try show(blown(motion))
 
         var pictures: [ObjectIdentifier] = []
-        func hasMoved() -> Bool {
-            // A new picture is laid when the system draws the window. It leaves
-            // out one that it takes for unseen, as a rented machine does here.
-            window.displayIfNeeded()
+        let moves = try await until {
             if let picture = field.layer?.contents as AnyObject?, pictures.last != ObjectIdentifier(picture) {
                 pictures.append(ObjectIdentifier(picture))
             }
             return pictures.count >= 3
         }
-        var moves = try await until(hasMoved)
-        // Its screen may ask nobody for a picture either. Then the field is asked
-        // here, as the pictures of the window do it.
-        if !moves, clock.turns < 3 {
-            moves = try await until {
-                NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
-                return hasMoved()
-            }
-        }
-        XCTAssertTrue(moves, "the field showed \(pictures.count) pictures, and the screen asked \(clock.turns) times")
+        XCTAssertTrue(moves, "the layer of the field showed \(pictures.count) pictures in five seconds")
     }
 
     /// The shortest line has just the room it needs, and in the middle of this
@@ -105,9 +85,7 @@ final class ReedsViewTests: XCTestCase {
     /// A recording goes on for an hour behind other windows.
     func testAFieldThatNobodySeesIsNotPainted() async throws {
         let motion = ReedMotion(size: .capsule)
-        let view = ReedsView(motion: motion, phase: .listening) { 0.8 }
-            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
-        let (window, field) = try show(view)
+        let (window, field) = try show(blown(motion))
         let isShown = try await until { field.layer?.contents != nil }
         XCTAssertTrue(isShown)
 
