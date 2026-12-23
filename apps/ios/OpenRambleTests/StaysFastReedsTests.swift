@@ -28,7 +28,8 @@ final class StaysFastReedsTests: XCTestCase {
             FieldSurface(ink: Bauspiel.Palette.ink) { 60 } picture: { _, _, _ in Told(easel: easel) }
                 .frame(width: 370, height: 400)
         )
-        Stage.run(until: { easel.beside.withLock { $0 } >= 20 }, 10)
+        // A Mac that draws a screen for nobody may show two pictures a second.
+        Stage.run(until: { easel.beside.withLock { $0 } >= 20 }, 60)
         XCTAssertGreaterThanOrEqual(easel.beside.withLock { $0 }, 20)
         // The first one of a size, so that no page comes without its field.
         XCTAssertLessThanOrEqual(easel.onMain.withLock { $0 }, 2)

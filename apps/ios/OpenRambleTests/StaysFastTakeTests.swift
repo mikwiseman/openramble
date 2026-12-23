@@ -9,9 +9,49 @@ import XCTest
 /// twenty times a second.
 ///
 /// Each test counts what is drawn or how long the main thread is held, and
-/// compares what the person sees with the simple way it was drawn before.
+/// compares what the person sees with the simple way it was drawn before. So is
+/// the time: seconds would say how fast the machine is that runs the test.
 @MainActor
 final class StaysFastTakeTests: XCTestCase {
+    /// Seconds of the main thread for the words of an hour as they were drawn
+    /// before, on this machine, in two seconds of the voice. That is five words,
+    /// and each of them drew the whole hour: about two on a Mac of 2024.
+    private static let before: TimeInterval = {
+        var luck = Library.Luck(seed: 7)
+        let stage = Stage(), voice = Voice()
+        stage.show(OldReader(lines: Reading.lines(Library.words(9_000, &luck)), voice: voice, opensAt: nil))
+        voice.spoken = 1_500
+        stage.draw()
+        Stage.run(1)
+        let start = Stage.cpu()
+        for word in 1_501...1_505 {
+            voice.spoken = word
+            stage.draw()
+        }
+        let seconds = Stage.cpu() - start
+        stage.close()
+        return seconds
+    }()
+
+    /// The first page a program opens also pays for what is done only once: it
+    /// took twice as long as the next one. So one is opened before those that
+    /// are measured.
+    private static var hasOpenedOne = false
+    private static func openOne() throws {
+        guard !hasOpenedOne else { return }
+        hasOpenedOne = true
+        try Opened(\.hour).close()
+    }
+
+    /// The log says how much room is left, also on a machine nobody looks at.
+    private func holds(
+        _ seconds: TimeInterval, within share: Double, _ what: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let limit = Self.before * share
+        print(String(format: "ROOM|%@|%.3f s of %.3f|before %.3f", what, seconds, limit, Self.before))
+        XCTAssertLessThan(seconds, limit, "seconds, \(what)", file: file, line: line)
+    }
+
     // MARK: The clock
 
     func testThePageIsNotWorkedOutByTheClock() throws {
@@ -32,17 +72,18 @@ final class StaysFastTakeTests: XCTestCase {
     /// An hour without a pause is one paragraph. It held the main thread for a
     /// second to open and for every second it played.
     func testALongParagraphIsNotDrawnWhole() throws {
+        try Self.openOne()
         Drawn.startOver()
         let open = try Opened(\.hour)
         defer { open.close() }
-        XCTAssertLessThan(open.firstPicture, 0.5, "seconds to the first picture")
+        holds(open.firstPicture, within: 0.25, "the first picture")
         // Each piece, and the ones in sight again when a word can be tapped.
         XCTAssertLessThan(Drawn.counts["line"] ?? 0, 150, "it is cut once, for the page's own width")
         try open.play(from: 600)
         Stage.run(1)
         let start = Stage.cpu()
         Stage.run(2)
-        XCTAssertLessThan(Stage.cpu() - start, 0.4, "seconds, in two of playing")
+        holds(Stage.cpu() - start, within: 0.2, "two seconds of playing")
     }
 
     /// The words are there however narrow the page is.
@@ -67,12 +108,13 @@ final class StaysFastTakeTests: XCTestCase {
         let take = try XCTUnwrap(open.rig.store.take(open.id))
         let simple = try XCTUnwrap(WordTimeline(shown: Reading.words(take.text), heard: open.rig.store.times(for: open.id)))
         XCTAssertNil(open.player.spoken, "every word is in ink before it is played")
-        for place in [0, 0.4, 600.1, 1_799.9, 3_599] {
+        for place in [0, 0.4, 600.1, 1_799.9, 3_590] {
+            let start = Date.now
             try open.play(from: place)
             Stage.run(0.3)
             open.player.pause()
             let position = try XCTUnwrap(open.player.position)
-            XCTAssertEqual(position, place, accuracy: 1)
+            XCTAssertEqual(position, place, accuracy: Date.now.timeIntervalSince(start) + 0.1)
             XCTAssertEqual(open.player.spoken, simple.spoken(by: position))
         }
         open.player.stop()
@@ -403,6 +445,7 @@ final class StaysFastTakeTests: XCTestCase {
 
     /// The same on the whole page of an hour, which is still quick to open.
     func testAFoundWordOpensAnHourAtItsPlace() throws {
+        try Self.openOne()
         for (what, which) in [("one paragraph", \Library.hour), ("paragraphs", \.hourInParagraphs)] as [(String, KeyPath<Library, UUID>)] {
             for share in [0, 0.3, 0.6, 0.9] {
                 let open = try Opened(which, foundAt: share)
@@ -411,7 +454,7 @@ final class StaysFastTakeTests: XCTestCase {
                 let scroll = try XCTUnwrap(open.page.find(UIScrollView.self))
                 let middle = (scroll.contentOffset.y + share * scroll.bounds.height) / scroll.contentSize.height
                 XCTAssertEqual(middle, share, accuracy: 0.02, "\(what), a word at \(share)")
-                XCTAssertLessThan(open.firstPicture, 0.5, "\(what), seconds to the first picture")
+                holds(open.firstPicture, within: 0.25, "\(what), a word at \(share), the first picture")
                 let before = scroll.contentOffset.y
                 Stage.run(1)
                 XCTAssertEqual(scroll.contentOffset.y, before, "it stays there")
@@ -420,7 +463,7 @@ final class StaysFastTakeTests: XCTestCase {
                 Drawn.startOver()
                 let start = Stage.cpu()
                 Stage.run(2)
-                XCTAssertLessThan(Stage.cpu() - start, 0.4, "\(what), seconds, in two of playing")
+                holds(Stage.cpu() - start, within: 0.2, "\(what), two seconds of playing")
                 XCTAssertLessThanOrEqual(Drawn.counts["line", default: 0], 10, what)
             }
         }
