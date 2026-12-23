@@ -14,11 +14,9 @@ public enum LessonChooser {
     /// dictation never moves from one side to the other, also when others
     /// before it are deleted. So no version is ever tested on what taught it.
     public static func onlyTests(_ date: Date) -> Bool {
-        var x = UInt64(bitPattern: Int64((date.timeIntervalSince1970 / stretch).rounded(.down)))
-        x &+= 0x9E37_79B9_7F4A_7C15
-        x = (x ^ (x >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        x = (x ^ (x >> 27)) &* 0x94D0_49BB_1331_11EB
-        return (x ^ (x >> 31)) % oneIn == 0
+        let stretch = Int64((date.timeIntervalSince1970 / stretch).rounded(.down))
+        var mix = SplitMix(seed: UInt64(bitPattern: stretch))
+        return mix.next() % oneIn == 0
     }
 
     /// The newest dictations first, up to so many minutes on each side.
