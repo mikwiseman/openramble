@@ -97,6 +97,35 @@ final class StaysFastTakeTests: XCTestCase {
 
     // MARK: Work on the whole text
 
+    /// A corrected word takes the times away for a moment. The page stays where
+    /// the person has it, and a new start goes to the voice again.
+    func testACorrectedWordDoesNotMoveThePage() throws {
+        let open = try Opened(\.hourInParagraphs)
+        defer { open.close() }
+        try open.play(from: 600)
+        open.player.pause()
+        Stage.run(0.5)
+        let scroll = try XCTUnwrap(open.page.find(UIScrollView.self))
+        scroll.contentOffset.y += 150
+        Stage.run(0.3)
+        let place = scroll.contentOffset.y, times = open.player.timeline
+        XCTAssertGreaterThan(place, 1_000, "the page is at the voice")
+
+        var take = try XCTUnwrap(open.rig.store.take(open.id))
+        take.text += " again"
+        open.rig.store.update(take)
+        Stage.run(until: { open.player.timeline != nil && open.player.timeline != times })
+        XCTAssertNotNil(open.player.spoken)
+        Stage.run(1)
+        XCTAssertEqual(scroll.contentOffset.y, place, accuracy: 1)
+
+        open.player.stop()
+        Stage.run(0.1)
+        try open.play(from: 600)
+        Stage.run(1)
+        XCTAssertNotEqual(scroll.contentOffset.y, place, accuracy: 50)
+    }
+
     func testAPressDoesNotCountTheWords() throws {
         let open = try Opened(\.hour)
         defer { open.close() }

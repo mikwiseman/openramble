@@ -150,6 +150,12 @@ struct Library {
         let times = root.appending(path: "times", directoryHint: .isDirectory)
         for folder in [audio, times] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         var luck = Luck(seed: 7)
+        // One sound under every name: it takes the room of one.
+        let voice = root.appending(path: "voice.wav")
+        try Self.sound(seconds: 30, to: voice, samples: (0..<480_000).map { at in
+            let time = Double(at) / 16_000
+            return Int16(9_000 * abs(sin(time * 1.7) * sin(time * 0.31)) * sin(time * 1_382))
+        })
         let now = Date.now.addingTimeInterval(-3_600)
         var takes: [Take] = []
         for index in 0..<count {
@@ -161,7 +167,7 @@ struct Library {
             let name = "\(take.id.uuidString).wav"
             take.audioFileName = name
             take.writtenIn = 0.3
-            try Data([0]).write(to: audio.appending(path: name))
+            try FileManager.default.linkItem(at: voice, to: audio.appending(path: name))
             takes.append(take)
         }
         if withTheHour {
@@ -171,7 +177,7 @@ struct Library {
                     : stride(from: 0, to: heard.count, by: 90).map { heard[$0..<min($0 + 90, heard.count)].joined(separator: " ") }
                         .joined(separator: "\n\n")
                 let name = "\(id.uuidString).wav"
-                try Self.silence(seconds: 3_600, to: audio.appending(path: name))
+                try Self.sound(seconds: 3_600, to: audio.appending(path: name))
                 let timed = heard.enumerated().map { TimedWord(text: $1, start: Double($0) * 0.4, end: Double($0) * 0.4 + 0.3) }
                 try JSONEncoder().encode(timed).write(to: times.appending(path: "\(id.uuidString).json"))
                 takes.append(Take(
@@ -208,9 +214,9 @@ struct Library {
         }.joined(separator: " ")
     }
 
-    /// A file that plays and is not heard. It takes no room: the end of it is
-    /// never written.
-    private static func silence(seconds: Int, to url: URL) throws {
+    /// A file that plays. Without samples it is not heard and takes no room:
+    /// the end of it is never written.
+    private static func sound(seconds: Int, to url: URL, samples: [Int16] = []) throws {
         let bytes = seconds * 16_000 * 2
         var head = Data()
         func put(_ text: String) { head.append(Data(text.utf8)) }
@@ -218,6 +224,7 @@ struct Library {
         func put16(_ value: Int) { withUnsafeBytes(of: UInt16(value).littleEndian) { head.append(contentsOf: $0) } }
         put("RIFF"); put32(36 + bytes); put("WAVEfmt "); put32(16); put16(1); put16(1)
         put32(16_000); put32(32_000); put16(2); put16(16); put("data"); put32(bytes)
+        samples.withUnsafeBytes { head.append(contentsOf: $0) }
         try head.write(to: url)
         let file = try FileHandle(forWritingTo: url)
         try file.truncate(atOffset: UInt64(44 + bytes))
@@ -272,7 +279,7 @@ struct SpeedRig {
 
     func dress(_ view: some View) -> some View {
         view.environment(setup).environment(diarization).environment(dictation)
-            .environment(store).environment(words).environment(devices)
+            .environment(store).environment(words).environment(devices).environment(HomeKeys())
     }
 }
 

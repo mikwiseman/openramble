@@ -40,6 +40,28 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(runs, 1, "written once")
     }
 
+    /// Nobody waits for that writing, so the model can be deleted meanwhile.
+    /// The file then waits for the next model, as it did for this one.
+    func testAFileWaitsWhenItsModelIsDeletedWhileItIsWritten() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let id = try unfinished(in: rig.store)
+        await rig.engine.hold()
+        try await AppModel.follow(.ready(rig.root), dictation: rig.dictation)
+        try await until { await rig.engine.isHeld }
+
+        let removing = Task { try await AppModel.follow(.removing, dictation: rig.dictation) }
+        try await until { !rig.dictation.isModelOpen }
+        await rig.engine.letGo()
+        try await removing.value
+        try await until { rig.dictation.writing.isEmpty }
+        XCTAssertEqual(rig.store.take(id)?.state, .writing, "it waits, and has not failed")
+
+        try await AppModel.follow(.ready(rig.root), dictation: rig.dictation)
+        try await until { rig.store.take(id)?.state == .written }
+        XCTAssertEqual(rig.store.take(id)?.state, .written)
+    }
+
     /// The system can take a while to say which downloads it still has. A
     /// model that is here does not wait for the answer.
     func testAnInstalledModelDoesNotWaitForTheListOfDownloads() async throws {
@@ -225,27 +247,30 @@ final class StaysFastDictationTests: XCTestCase {
         XCTAssertEqual(rig.store.takes, notes.map(filed))
     }
 
-    /// "Delete all" while they arrive: none is left in the list without its
-    /// sound, and none that has not arrived is lost.
-    func testDeletingAllWhileTheyArriveLeavesNothingHalf() async throws {
+    /// "Delete all" while they arrive means all of them, as if they had come
+    /// at once. One that is spoken afterwards arrives.
+    func testDeletingAllWhileTheyArriveDeletesThemAll() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
         let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
-        let notes = try leave(60, in: folder)
+        _ = try leave(60, in: folder)
         let app = rig.dictation
-        let sounds = rig.store.audioFolder.path
+        func sounds() -> [String] { (try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [] }
         let arriving = Task { await app.importKeyboardTakes() }
-        try await until { !((try? FileManager.default.contentsOfDirectory(atPath: sounds)) ?? []).isEmpty }
-        let here = Set(rig.store.takes.map(\.id))
+        while sounds().isEmpty { await Task.yield() }
+        XCTAssertEqual(rig.store.takes, [], "they are still on their way")
         app.deleteAllTakes()
         // Asked for again before the first time is over.
         await app.importKeyboardTakes()
         await arriving.value
-
-        XCTAssertTrue(rig.store.takes.allSatisfy { rig.store.audioURL(for: $0) != nil })
         await app.importKeyboardTakes()
-        XCTAssertEqual(rig.store.takes, notes.filter { !here.contains($0.id) }.map(filed))
-        XCTAssertTrue(rig.store.takes.allSatisfy { rig.store.audioURL(for: $0) != nil })
+        XCTAssertEqual(rig.store.takes, [])
+        XCTAssertEqual(sounds(), [])
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [])
+
+        let later = try leave(2, in: folder)
+        await app.importKeyboardTakes()
+        XCTAssertEqual(rig.store.takes, later.map(filed))
     }
 
     /// Under "Never" they are saved and let go of, once each, and the words
