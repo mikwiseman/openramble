@@ -190,9 +190,9 @@ final class HistoryCommandTests: XCTestCase {
 
     /// The window with one thing open in it, or on Home.
     private func open(
-        _ state: AppState, at id: UUID? = nil, player: RecordingPlayer = RecordingPlayer()
+        _ state: AppState, at id: UUID? = nil, player: RecordingPlayer = RecordingPlayer(),
+        model: WindowModel = WindowModel()
     ) async throws -> NSWindow {
-        let model = WindowModel()
         if let id { model.open(id) }
         let content = NSHostingController(rootView: RambleWindow(state: state, window: model, player: player))
         let window = NSWindow(contentViewController: content)
@@ -217,6 +217,43 @@ final class HistoryCommandTests: XCTestCase {
                 charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: UInt16(key)
             )))
         }
+    }
+
+    /// An ordinary click in the middle of a row.
+    private func click(_ row: Int, of table: NSTableView, in window: NSWindow) throws {
+        let place = table.rect(ofRow: row)
+        let events = try [NSEvent.EventType.leftMouseDown, .leftMouseUp].map { type in
+            try XCTUnwrap(NSEvent.mouseEvent(
+                with: type, location: table.convert(NSPoint(x: place.midX, y: place.midY), to: nil), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
+            ))
+        }
+        // The table waits in the queue for the end of the click.
+        NSApp.postEvent(events[1], atStart: false)
+        window.sendEvent(events[0])
+    }
+
+    /// A click opens a recording as it opens a dictation. A gesture on the row,
+    /// also one for a double click, can take it away from the list.
+    func testAClickOpensWhateverTheRowHolds() async throws {
+        let newer = try recording("We ship on Friday.", before: 2)
+        let older = try recording("The older one.", before: 4)
+        let said = try XCTUnwrap(try dictate(["First words."]).first)
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.reloadHistoryForTests()
+        let model = WindowModel()
+        let window = try await open(state, at: newer, model: model)
+        let list = try XCTUnwrap(window.firstResponder as? NSTableView)
+        let row = list.selectedRow
+
+        try click(row + 1, of: list, in: window)
+        try await waitUntil({ model.page.open == older }, "a click on a recording opens it")
+        try click(row - 1, of: list, in: window)
+        try await waitUntil({ model.page.open == said.id }, "a click on a dictation opens it")
+        try click(row, of: list, in: window)
+        try await waitUntil({ model.page.open == newer }, "and back to a recording")
     }
 
     /// The list has the keyboard when the window opens, without a click.
