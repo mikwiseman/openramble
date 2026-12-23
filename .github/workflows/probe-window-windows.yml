@@ -1,0 +1,31 @@
+name: Probe window (Windows)
+# Temporary, for the branch claude/everyday-window. Removed with its last commit.
+on:
+  push:
+    branches: [claude/everyday-window]
+    paths:
+      - probe/windows/**
+      - .github/workflows/probe-window-windows.yml
+permissions:
+  contents: read
+jobs:
+  windows-ways:
+    name: Ways (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: cargo build --release --manifest-path probe/windows/Cargo.toml
+      - run: |
+          mkdir -p /c/Temp look
+          printf 'one\r\n' > /c/Temp/alpha.txt; printf 'two\r\n' > /c/Temp/beta.txt
+          printf '<title>Read me</title><textarea autofocus></textarea>' > /c/Temp/page.html
+          powershell -Command "Start-Process C:\Windows\System32\notepad.exe C:\Temp\alpha.txt; Start-Process C:\Windows\System32\notepad.exe C:\Temp\beta.txt; Start-Process cmd; Start-Process explorer C:\Temp; Start-Process charmap; Start-Process msedge '--no-first-run','--user-data-dir=C:\Temp\edge','file:///C:/Temp/page.html'"
+          sleep 12
+          powershell -Command "Get-Process | Where-Object MainWindowTitle | Format-Table Name,MainWindowTitle -AutoSize"
+          probe/windows/target/release/ways.exe 2>&1 | tee look/ways.txt

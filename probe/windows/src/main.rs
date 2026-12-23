@@ -84,14 +84,14 @@ fn main() {
     for one in windows() {
         println!("  open: {:?} {:?}", class(one), title(one));
     }
-    let home = find("one.txt").expect("Notepad with one.txt");
+    let home = find("alpha").expect("Notepad with alpha.txt");
     let ways: [(&str, fn(HWND)); 4] = [
         ("SetForegroundWindow alone", |to| unsafe { SetForegroundWindow(to); }),
         ("AllowSetForegroundWindow, then it", |to| unsafe { AllowSetForegroundWindow(u32::MAX); SetForegroundWindow(to); }),
         ("a key without a meaning, then it", |to| unsafe { no_key(); SetForegroundWindow(to); }),
         ("AttachThreadInput", attached),
     ];
-    for front in ["two.txt", "Read me", "cmd.exe", "Temp", "Character Map"] {
+    for front in ["beta", "Read me", "cmd.exe", "Temp", "Character Map"] {
         let Some(other) = find(front) else {
             println!("no window {front:?}");
             continue;
