@@ -95,6 +95,16 @@ final class PhoneticMatchingTests: XCTestCase {
         XCTAssertEqual(polished("\u{043C}\u{044B} \u{043F}\u{0438}\u{0448}\u{0435}\u{043C} \u{043D}\u{0430} \u{0442}\u{0430}\u{0439}\u{043F} \u{0441}\u{043A}\u{0440}\u{0438}\u{043F}\u{0442}\u{0435}"), "\u{043C}\u{044B} \u{043F}\u{0438}\u{0448}\u{0435}\u{043C} \u{043D}\u{0430} TypeScript")
     }
 
+    /// Doubled letters are one in a key, so "с Сергеем" sounds like "Сергеем".
+    /// The preposition was said all the same.
+    func testAPrepositionBeforeANameWithTheSameLetterStays() {
+        let dictionary = ["Сергей", "Варвара", "Ольга"].map { DictionaryReplacement(spoken: $0, written: $0) }
+        for text in ["поговори с Сергеем", "верю в Варвару", "а Ольга пришла", "не с Сергеем в Варшаве"] {
+            XCTAssertEqual(PhoneticMatching.apply(dictionary, to: text), text)
+        }
+        XCTAssertEqual(PhoneticMatching.apply(dictionary, to: "поговори с сиргеем"), "поговори с Сергеем")
+    }
+
     func testUnknownSpellingInAnObliqueCaseIsRecognised() {
         // The Russian declines the term, and the model writes it as she hears it. Meet
         // both troubles at once, and most often this is the case.

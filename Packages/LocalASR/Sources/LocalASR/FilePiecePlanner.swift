@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// Where a whole file is cut for the engine, fed as the file is read.
