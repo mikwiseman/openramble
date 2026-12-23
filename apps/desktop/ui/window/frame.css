@@ -1,0 +1,122 @@
+/* The window: everything that was said on the ground at the left, the page on
+ * its sheet, and Record at the foot of the list. See frame.js. */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--ground); overscroll-behavior: none; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: var(--w-row); -webkit-font-smoothing: antialiased; }
+/* Windows 11 shows its own material through the ground. The sheet is never see-through: there are words on it. */
+:root.is-win11:not(.solid) :is(html, body), :root.is-win11:not(.solid) { background: transparent; }
+
+.window { --side: 288px; --page-side: 56px; --page-top: 48px; position: fixed; inset: 0; overflow: hidden; cursor: default; -webkit-user-select: none; user-select: none; }
+.window :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+.is-only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- the sheet ---------- */
+.sheet {
+  position: absolute; inset: 8px; border-radius: 20px; overflow: hidden; background: var(--sheet); outline: none;
+  box-shadow: 0 1px 2px rgba(25, 26, 30, .05), 0 6px 24px rgba(25, 26, 30, .05);
+}
+.sheet:focus-visible { outline: none; }
+:root.dark .sheet { box-shadow: none; }
+.window.has-list:not(.is-narrow) .sheet { inset-inline-start: var(--side); }
+/* Without a list beside it, its button stands on the sheet and the words begin under it. */
+.window:not(.has-list), .window.is-narrow { --page-top: 72px; }
+.window.is-narrow { --page-side: 28px; }
+.window.is-alone { --page-top: 48px; }
+.opener { position: absolute; z-index: 6; top: 18px; inset-inline-start: 18px; }
+
+/* ---------- the list ---------- */
+.side { position: absolute; z-index: 10; inset-block: 0; inset-inline-start: 0; width: var(--side); display: flex; flex-direction: column; visibility: hidden; }
+.has-list .side { visibility: visible; }
+.veil { position: absolute; z-index: 9; inset: 0; background: rgba(15, 16, 19, .28); visibility: hidden; opacity: 0; transition: opacity var(--quick), visibility var(--quick); }
+.is-narrow .side { background: var(--ground); border-start-end-radius: 20px; border-end-end-radius: 20px; translate: calc(var(--toward) * -100%) 0; transition: translate var(--move) var(--out), visibility var(--move); }
+.is-narrow.has-list .side { translate: none; box-shadow: 0 0 40px rgba(15, 16, 19, .25); }
+.is-narrow.has-list .veil { visibility: visible; opacity: 1; }
+
+.side-top { display: flex; align-items: center; gap: 4px; padding: 12px 8px 8px 12px; flex: none; }
+[dir="rtl"] .side-top { padding: 12px 12px 8px 8px; }
+.search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 12px; background: var(--well); color: var(--caption); cursor: text; }
+.search:focus-within { outline: 2px solid var(--ink); outline-offset: 0; }
+.search input { appearance: none; border: 0; margin: 0; padding: 0; flex: 1; min-width: 0; height: 36px; background: none; color: var(--ink); font: var(--w-row); }
+.search input:focus-visible { outline: none; }
+.clear { appearance: none; border: 0; margin: 0 -6px; padding: 0; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: none; color: var(--secondary); cursor: pointer; }
+.clear:hover { background: var(--well-hi); color: var(--ink); }
+.clear .ic { width: 14px; height: 14px; }
+.places { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; flex: none; }
+.place, .find {
+  appearance: none; border: 0; margin: 0; width: 100%; min-height: 36px; padding: 6px 12px; cursor: pointer; border-radius: 12px;
+  display: flex; align-items: center; gap: 12px; background: none; color: var(--ink); font: var(--w-button); text-align: start; transition: background-color 120ms;
+}
+.place:hover, .find:hover, .row:hover { background: var(--well); }
+.place[aria-current], .row[aria-selected="true"] { background: var(--raised); box-shadow: 0 1px 2px rgba(25, 26, 30, .06), 0 3px 10px rgba(25, 26, 30, .05); }
+:root.dark :is(.place[aria-current], .row[aria-selected="true"]) { box-shadow: none; }
+.scopes { padding: 14px 24px 2px; flex: none; }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; outline: none; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--well-hi) transparent; }
+.rows { position: relative; margin: 0 12px; }
+.rows > * { position: absolute; inset-inline: 0; top: 0; }
+.heading { height: 34px; padding: 14px 12px 4px; font: var(--w-tiny); color: var(--caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nothing { margin: 0; padding: 20px 12px; font: var(--w-row); color: var(--caption); }
+.find { height: 36px; justify-content: space-between; font: var(--w-row); }
+.find > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find small { flex: none; font: var(--w-tiny); color: var(--caption); }
+.row { height: 55px; padding: 8px 12px 7px; border-radius: 12px; cursor: pointer; contain: strict; transition: background-color 120ms; }
+/* The keyboard is in the list: its ring stands round the row the arrows go on from. */
+.list:focus-visible { outline: none; }
+.list:focus-visible .row.is-active { outline: 2px solid var(--ink); outline-offset: -2px; }
+.row-head { display: flex; align-items: center; height: 19px; font: var(--w-row); line-height: 19px; white-space: nowrap; }
+.row-head > bdi, .row-head > .is-quiet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row-head .is-quiet { color: var(--caption); }
+.row-head mark { background: none; color: inherit; font-weight: 700; }
+.row-head .dot { margin-inline-end: 8px; }
+.cover { height: 10px; border-radius: 5px; background: var(--well-hi); }
+.row-name { appearance: none; border: 0; margin: -2px -6px; padding: 2px 6px; flex: 1; min-width: 0; height: 23px; border-radius: 6px; background: var(--sheet); color: var(--ink); font: var(--w-row); box-shadow: 0 0 0 1px var(--edge); }
+.row-foot { display: flex; align-items: flex-end; height: 18px; margin-top: 3px; font: var(--w-tiny); color: var(--caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-time { flex: none; min-width: 66px; padding-inline-end: 8px; }
+.row-at { flex: none; padding-inline-end: 8px; color: var(--secondary); }
+.row-line { flex: none; height: 17px; }
+.row-place { flex: 1; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }
+
+/* The end of the list goes under the button and fades out before it. */
+.list-end { position: absolute; inset-inline: 0; bottom: 0; height: 104px; pointer-events: none; background: linear-gradient(transparent, var(--ground) 58%); }
+:root.is-win11:not(.solid) .list-end { display: none; }
+:root.is-win11:not(.solid) .list { -webkit-mask-image: linear-gradient(#000 calc(100% - 104px), transparent calc(100% - 44px)); mask-image: linear-gradient(#000 calc(100% - 104px), transparent calc(100% - 44px)); }
+
+/* ---------- Record ---------- */
+.record { position: absolute; z-index: 12; bottom: 16px; inset-inline-start: 12px; width: 264px; }
+.record-pill { display: flex; align-items: center; height: 50px; padding: 4px; border-radius: 25px; background: var(--raised); box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px rgba(25, 26, 30, .06), 0 8px 24px rgba(25, 26, 30, .12); }
+:root.dark .record-pill { box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(0, 0, 0, .35); }
+/* Over the page it is smaller, and stands in the corner at the end, clear of what is written. */
+.window:not(.has-list) .record, .window.is-narrow:not(.has-list) .record { inset-inline: auto 24px; bottom: 24px; width: auto; min-width: 176px; }
+.record-press {
+  appearance: none; border: 0; margin: 0; padding: 0 14px; flex: 1; min-width: 0; height: 42px; cursor: pointer; border-radius: 21px;
+  display: flex; align-items: center; gap: 12px; background: none; color: var(--ink); font: 500 0.9375rem/1.4 var(--text); text-align: start; touch-action: none; transition: background-color var(--quick);
+}
+.record-press:hover:not(:disabled) { background: var(--well); }
+.record-press:active:not(:disabled) .dot { scale: .88; }
+.record-press:disabled { cursor: default; color: var(--secondary); }
+[data-phase="live"] .record-press, [data-phase="live"] .record-press:hover { cursor: default; background: none; }
+.record-word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-clock .record-word { font-variant-numeric: tabular-nums; }
+.record-more { display: flex; align-items: center; gap: 2px; }
+[data-phase="idle"] .record-more .ic { rotate: 180deg; }
+.record-more .pill.is-ink { min-width: 0; padding-inline: 14px; margin-inline-start: 4px; }
+.record-more .is-full .il-flag { --icon: url(../icons/ic-flag.svg); }
+.dot { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--brand-dot); transition: scale var(--release) var(--out); }
+.dot.is-small { width: 9px; height: 9px; }
+.dot.is-open { background: none; box-shadow: inset 0 0 0 2px var(--edge); }
+[data-phase="live"] .dot { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; } }
+
+.record-notes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.record-note { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--raised); color: var(--ink); font: var(--w-small); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(25, 26, 30, .12); animation: come var(--quick) var(--out); }
+[dir="rtl"] .record-note { padding: 4px 16px 4px 4px; }
+.record-note > span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; padding-block: 6px; }
+.window:not(.has-list) .record-note { width: 288px; align-self: flex-end; }
+
+@media (forced-colors: active) {
+  .sheet, .record-pill, .record-note { border: 1px solid CanvasText; }
+  .row[aria-selected="true"], .place[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .dot { forced-color-adjust: none; }
+}

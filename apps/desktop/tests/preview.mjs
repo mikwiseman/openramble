@@ -26,6 +26,10 @@
 //             &empty=1               no history yet
 //             &window=20             Continue's window closes in 20 seconds
 //             &never=1               a History that keeps nothing
+//             &chosenMicrophone=usb  the microphone the person chose: usb,
+//                                    built-in, headset, or one that is gone
+//             &deaf=1                this computer's sound does not arrive
+//             &silent=1              no words come while somebody talks
 //             &voicelock=on          Voice Lock: not taught and off (default),
 //                                    on, unreadable, missing (its model)
 //             &teach=fails           a disk that cannot keep the voice
@@ -63,7 +67,7 @@
 // answer to a command back until it resolves.
 
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -82,6 +86,13 @@ const tables = Object.fromEntries(
     .filter((name) => name.endsWith(".json") && name !== "notes.json")
     .map((name) => [name.slice(0, -5), JSON.parse(readFileSync(join(tauri, "l10n", name), "utf8"))]),
 );
+// Words that are written and wait to be translated into all the tables.
+const fresh = join(tauri, "l10n/new");
+if (existsSync(fresh)) {
+  for (const name of readdirSync(fresh)) {
+    for (const [id, { en }] of Object.entries(JSON.parse(readFileSync(join(fresh, name), "utf8")))) tables.en[id] ??= en;
+  }
+}
 const speechManifest = JSON.parse(readFileSync(join(tauri, "model-manifest.json"), "utf8"));
 const speakerManifest = JSON.parse(readFileSync(join(tauri, "speaker-model-manifest.json"), "utf8"));
 const manifestTotalBytes =
@@ -219,6 +230,28 @@ function standIn(languages, tables, manifestTotalBytes) {
   let atLogin = false;
   let microphone = asked.get("microphone") || "ready";
   let download;
+  let justDeleted = null;
+  let isOver = null;
+  const microphones = [{ id: "usb", name: "USB-C Microphone" }, { id: "built-in", name: "Internal Microphone" }, { id: "headset", name: "Headset of Nora" }];
+  let chosenMicrophone = asked.get("chosenMicrophone");
+  const heardBy = () => {
+    if (microphone === "missing") return { chosen: chosenMicrophone, missing: null, inUse: null, list: [] };
+    const chosen = microphones.find(({ id }) => id === chosenMicrophone);
+    return { chosen: chosenMicrophone, missing: chosenMicrophone && !chosen ? "Podcast Microphone" : null, inUse: (chosen ?? microphones[0]).name, list: microphones };
+  };
+  // What was understood so far of what is said now, a sentence at a time.
+  const SAID = ["So, the first screen: I want it calmer.", "One sentence, the key, and nothing that blinks.", "Then everything I have said, on the left, the newest first.", "And if I look for a word, it finds the moment I said it."];
+  let saying = null;
+  const say = (isSaying) => {
+    clearInterval(saying);
+    if (!isSaying || asked.has("silent")) return;
+    let at = window.__preview.saidSoFar ?? 0;
+    saying = setInterval(() => {
+      at = Math.min(SAID.length, at + 1);
+      window.__preview.saidSoFar = at;
+      emit("live-words", { words: SAID.slice(0, at).join(" ") });
+    }, 700);
+  };
   let voiceLock = {
     enabled: ["on", "unreadable"].includes(asked.get("voicelock")),
     modelReady: asked.get("voicelock") !== "missing",
@@ -230,6 +263,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     microphoneName: "USB-C Microphone",
   };
   let teachTimer = null;
+  let recordedSince = 0;
+  let recordedBefore = 0;
+  let marks = [];
+  const recordedFor = () => recordedBefore + (meetingRec.state === "recording" ? (Date.now() - recordedSince) / 1000 : 0);
   let meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
   let mine = { devices: [], adding: false, nearby: [], asking: null, problem: null };
   const step = (next) => {
@@ -345,24 +382,51 @@ function standIn(languages, tables, manifestTotalBytes) {
       clearInterval(teachTimer);
       teachTimer = null;
     },
-    meeting_status: () => meetingRec,
+    meeting_status: () => ({ ...meetingRec, elapsedSeconds: recordedFor() }),
     start_meeting: () => {
-      meetingRec = { state: "recording", activeId: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE", elapsedSeconds: 0, systemAudioActive: true, transcribingCount: 0 };
+      refused("error.meeting", "Access is denied. (os error 5)");
+      meetingRec = { state: "recording", activeId: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE", elapsedSeconds: 0, systemAudioActive: !asked.has("deaf"), transcribingCount: 0 };
+      [recordedSince, recordedBefore, marks] = [Date.now(), 0, []];
+      say(true);
       emit("meetings-changed", null);
       return meetingRec;
     },
+    pause_meeting: () => {
+      recordedBefore = recordedFor();
+      meetingRec = { ...meetingRec, state: "paused" };
+      say(false);
+      emit("meetings-changed", null);
+      return answers.meeting_status();
+    },
+    resume_meeting: () => {
+      recordedSince = Date.now();
+      meetingRec = { ...meetingRec, state: "recording" };
+      say(true);
+      emit("meetings-changed", null);
+      return answers.meeting_status();
+    },
+    flag_meeting: () => {
+      const offsetMs = Math.round(recordedFor() * 1000);
+      marks = [...marks, { id: `mark-${marks.length}`, offset_ms: offsetMs, label: null }];
+      return { offsetMs };
+    },
+    meeting_level: voice,
     stop_meeting: () => {
       const id = meetingRec.activeId || "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE";
+      const duration = Math.max(14, recordedFor());
       meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+      say(false);
+      window.__preview.saidSoFar = 0;
       const created = {
         id,
         title: null,
         startedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
         startedAtUnix: Math.floor(Date.now() / 1000),
-        duration: 14,
+        duration,
         transcriptionState: "complete",
         endReason: "stoppedByUser",
         isMeeting: true,
+        flags: marks,
         utterances: [{ id: "99999999-8888-4777-8666-555555555555", channel: "microphone", start: 0, end: 4, text: "Quick local test recording.", isFailed: false }],
       };
       meetings = [created, ...meetings];
@@ -370,7 +434,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       return created;
     },
     list_meetings: () =>
-      meetings.map(({ utterances, wordless, ...row }) => ({
+      meetings.map(({ utterances, wordless, flags, ...row }) => ({
         ...row,
         utteranceCount: wordless ? 0 : utterances.length,
         preview: wordless ? "" : utterances[0].text,
@@ -387,7 +451,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       const row = meetings.find((one) => one.id === id);
       const m = row?.wordless ? { ...row, utterances: [] } : row;
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
-      return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
+      return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "", flags: row.flags ?? [] };
     },
     recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
     // Words with a breath between them, as loud as chance has it.
@@ -442,6 +506,44 @@ function standIn(languages, tables, manifestTotalBytes) {
         return before + written + after;
       });
     },
+    delete_said: ({ ids }) => {
+      refused("error.delete", "Access is denied. (os error 5)");
+      const isGone = ({ id }) => ids.includes(id);
+      justDeleted = { ids, history, meetings };
+      history = history.filter((row) => !isGone(row));
+      meetings = meetings.filter((row) => !isGone(row));
+      emit("history-changed", null);
+      emit("meetings-changed", null);
+      emit("just-deleted", ids.length);
+      clearTimeout(isOver);
+      isOver = setTimeout(() => {
+        justDeleted = null;
+        emit("just-deleted", 0);
+      }, 10_000);
+    },
+    undo_delete: () => {
+      if (!justDeleted) return [];
+      clearTimeout(isOver);
+      const { ids, ...before } = justDeleted;
+      ({ history, meetings } = before);
+      justDeleted = null;
+      emit("just-deleted", 0);
+      emit("history-changed", null);
+      emit("meetings-changed", null);
+      return ids;
+    },
+    rename_meeting: ({ id, title }) => {
+      refused("error.meeting", "Access is denied. (os error 5)");
+      meetings = meetings.map((row) => (row.id === id ? { ...row, title } : row));
+      emit("meetings-changed", null);
+    },
+    microphones: () => heardBy(),
+    set_microphone: ({ id }) => {
+      refused("error.settings", "Access is denied. (os error 5)");
+      chosenMicrophone = id;
+      return heardBy();
+    },
+    set_appearance: () => {},
     pause_recording: () => {
       clearInterval(playing);
       stopped?.();
@@ -547,6 +649,9 @@ function standIn(languages, tables, manifestTotalBytes) {
       const nothingToInsert = action === "finish" && asked.has("emptied");
       const words = action === "finish" && !kept && !nothingToInsert;
       const longer = history.find((row) => row.id === id);
+      if (action === "start") refused("error.meeting", "no microphone");
+      say(action === "start");
+      if (action === "finish" || action === "discard") window.__preview.saidSoFar = 0;
       if (action === "finish" && kept && !nothingToInsert) {
         const said = "Let’s meet on Wednesday at ten.";
         if (longer) history = [{ ...longer, text: `${longer.text}\n\n${said}` }, ...history.filter((row) => row !== longer)];
@@ -561,7 +666,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       };
     },
     library_level: voice,
-    dictation_history: () => history.map((row) => ({ hasAudio: true, ...row, continueUntil: continueUntil(row) })),
+    dictation_history: () => history.map((row) => ({ hasAudio: true, seconds: row.hasAudio === false ? null : secondsOf(row.id), ...row, continueUntil: continueUntil(row) })),
     // `&failed=again` still hears nothing.
     retry_dictation: async ({ id }) => {
       await new Promise((done) => setTimeout(done, 300));
