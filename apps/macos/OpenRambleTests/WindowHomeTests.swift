@@ -76,6 +76,25 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertFalse(Sentence("Hold %@ and speak.").isFirst(0))
     }
 
+    /// The key is up and the words are not there yet: nobody has to let go of
+    /// anything any more.
+    func testTheLineUnderTheSentenceKnowsThatTheKeyIsUp() {
+        func line(_ state: DictationState, isHandsFree: Bool = false) -> String? {
+            HomeWords.whileTaking(state, isHandsFree: isHandsFree, key: "Right Command")
+        }
+        XCTAssertNil(line(.idle))
+        for state in [DictationState.preparing, .listening] {
+            XCTAssertEqual(line(state), "Let go when you are done. Escape cancels it.")
+            XCTAssertEqual(
+                line(state, isHandsFree: true), "Press Right Command when you are done. Escape cancels it."
+            )
+        }
+        for state in [DictationState.transcribing, .inserting] {
+            XCTAssertEqual(line(state), "Writing it down")
+            XCTAssertEqual(line(state, isHandsFree: true), "Writing it down")
+        }
+    }
+
     func testWordsFallIntoLines() {
         XCTAssertEqual(SentenceLines.rows(of: [40, 40, 40], gap: 10, in: 90), [[0, 1], [2]])
         XCTAssertEqual(SentenceLines.rows(of: [40, 40, 40], gap: 10, in: 140), [[0, 1, 2]])

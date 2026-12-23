@@ -533,11 +533,9 @@ struct ReportRow: View {
 }
 
 struct HowItWorksRow: View {
-    let window: WindowModel
-
     var body: some View {
         SettingRow(title: Setting.howItWorks.title) {
-            Button(L10n.mac("Show me")) { window.go(to: .welcome) }.buttonStyle(.pill)
+            Button(L10n.mac("Show me")) { NSWorkspace.shared.open(RambleLinks.guide) }.buttonStyle(.pill)
         }
     }
 }
@@ -550,7 +548,6 @@ struct CreditsRow: View {
         var id: String { rawValue }
     }
 
-    private static let source = URL(string: "https://github.com/mikwiseman/openramble")!
     @State private var sheet: Sheet?
 
     var body: some View {
@@ -559,7 +556,7 @@ struct CreditsRow: View {
                 Button(L10n.mac("Models and libraries…")) { sheet = .credits }
                 Button(L10n.mac("All licenses…")) { sheet = .licences }
                 Divider()
-                Button(L10n.mac("Source code on GitHub")) { NSWorkspace.shared.open(Self.source) }
+                Button(L10n.mac("Source code on GitHub")) { NSWorkspace.shared.open(RambleLinks.source) }
             }
         }
         .sheet(item: $sheet) { sheet in

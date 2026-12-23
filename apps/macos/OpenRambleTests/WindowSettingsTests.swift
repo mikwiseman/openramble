@@ -17,6 +17,14 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertEqual(SettingsPlan.read(begun: [], isAtEnd: true), .dictation, "the page fits whole")
     }
 
+    func testTheGuideIsAPageOfTheSource() throws {
+        XCTAssertEqual(RambleLinks.guide.absoluteString, "https://github.com/mikwiseman/openramble/blob/main/docs/guide.md")
+        var file = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { file.deleteLastPathComponent() }
+        file.append(path: "docs/guide.md")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "the link would lead nowhere")
+    }
+
     // MARK: "Send it"
 
     func testTheWordNamesTheAppsWhileThereIsRoom() {

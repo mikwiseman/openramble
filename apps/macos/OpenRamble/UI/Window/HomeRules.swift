@@ -127,6 +127,22 @@ enum HomeWords {
         return first.lowercased() + name.dropFirst()
     }
 
+    /// Under the sentence during a dictation: how it ends, and once the
+    /// microphone is closed, that its words are on their way.
+    ///
+    /// Escape ends it and nothing is written. Words that were there already are
+    /// offered once more, so it does not say that they are gone.
+    static func whileTaking(_ state: DictationState, isHandsFree: Bool, key: String) -> String? {
+        switch state {
+        case .idle: nil
+        case .preparing, .listening:
+            isHandsFree
+                ? L10n.mac("Press %@ when you are done. Escape cancels it.", key)
+                : L10n.mac("Let go when you are done. Escape cancels it.")
+        case .transcribing, .inserting: L10n.tr("Writing it down")
+        }
+    }
+
     /// "3 h 44 min saved over typing · 12 days in a row". What is still nothing
     /// is not said.
     static func facts(minutesSaved: Double, daysInARow: Int, locale: Locale = L10n.shared.language.locale) -> String {

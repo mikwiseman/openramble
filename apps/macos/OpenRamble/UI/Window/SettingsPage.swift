@@ -174,7 +174,9 @@ private struct SettingsGroupRows: View {
                     .written(WindowType.smallStrong, Bauspiel.Palette.caption)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, 28)
-                    .padding(.bottom, 4)
+                    // Words need more air under the head than rows, which bring
+                    // their own.
+                    .padding(.bottom, group == .privacy ? 10 : 4)
             }
             if group == .privacy {
                 Text(L10n.tr("Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates."))
@@ -225,7 +227,7 @@ private struct SettingsRow: View {
         case .screenKeys: keys(\.screenRecordingShortcut, SettingsDefaults.screenRecordingShortcut)
         case .momentKeys: keys(\.momentFlagShortcut, SettingsDefaults.momentFlagShortcut)
         case .pasteKeys: keys(\.lastTakeShortcut, SettingsDefaults.lastTakeShortcut)
-        case .editKeys: keys(\.editSelectionShortcut, SettingsDefaults.editSelectionShortcut)
+        case .editKeys: keys(\.editSelectionShortcut, SettingsDefaults.editSelectionShortcut, hint: howToEdit)
         case .clicker: ClickerRow(triggers: state.hardwareTriggers)
         case .keep: KeepRow(state: state)
         case .cover: turn(\.coverHistoryText)
@@ -245,7 +247,7 @@ private struct SettingsRow: View {
         case .version: VersionRow(updater: state.updater)
         case .problemLog: turn(\.detailedLogging, L10n.mac("Never your words"))
         case .report: ReportRow(state: state)
-        case .howItWorks: HowItWorksRow(window: window)
+        case .howItWorks: HowItWorksRow()
         case .credits: CreditsRow()
         }
     }
@@ -255,8 +257,18 @@ private struct SettingsRow: View {
     }
 
     private func keys(
-        _ path: ReferenceWritableKeyPath<AppState, KeyCombination?>, _ standard: KeyCombination?
+        _ path: ReferenceWritableKeyPath<AppState, KeyCombination?>, _ standard: KeyCombination?, hint: String? = nil
     ) -> KeysRow {
-        KeysRow(state: state, setting: setting, path: path, standard: standard)
+        KeysRow(state: state, setting: setting, path: path, standard: standard, hint: hint)
+    }
+
+    /// It works on a selection, and with a model that not every Mac has.
+    private var howToEdit: String? {
+        guard state.isOnDeviceIntelligenceAvailable else {
+            return L10n.tr("On-device Apple Intelligence is not available on this Mac.")
+        }
+        return state.editSelectionShortcut.map {
+            L10n.tr("Select text first, then press %@ and say how to edit it.", $0.displayString)
+        }
     }
 }

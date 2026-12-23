@@ -70,10 +70,25 @@ enum SaidTab: Hashable {
     }
 
     /// The tabs over a dictation, none over a short one. One that has a shape
-    /// keeps them, or there would be no way back to the words.
+    /// keeps them, or there would be no way back to the words. The shapes that
+    /// few people ask for wait in the menu beside them, and the one that is
+    /// shown has a tab like any other.
     static func offered(for text: String, shaped: ShapeRecipe?, hasLanguageModel: Bool) -> [SaidTab] {
         guard shaped != nil || isLong(text) else { return [] }
-        return [.said] + ShapeRecipe.offered(withLanguageModel: hasLanguageModel).map { .shape($0) }
+        let shapes = ShapeRecipe.offered(withLanguageModel: hasLanguageModel).filter { isOften($0) || $0 == shaped }
+        return [.said] + shapes.map { .shape($0) }
+    }
+
+    /// The shapes that have no tab.
+    static func more(shaped: ShapeRecipe?, hasLanguageModel: Bool) -> [ShapeRecipe] {
+        ShapeRecipe.offered(withLanguageModel: hasLanguageModel).filter { !isOften($0) && $0 != shaped }
+    }
+
+    private static func isOften(_ recipe: ShapeRecipe) -> Bool {
+        switch recipe {
+        case .bullets, .email, .shorten: true
+        case .actionItems, .spec, .post, .custom: false
+        }
     }
 
     static func isLong(_ text: String) -> Bool {

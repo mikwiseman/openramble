@@ -1,5 +1,6 @@
 import Combine
 import DictationCore
+import SwiftUI
 import XCTest
 
 /// Whatever used to open a window of its own leads to its place in the one
@@ -56,15 +57,16 @@ final class WindowRequestsTests: XCTestCase {
         XCTAssertNil(window.visit)
     }
 
-    /// The question stands beside the Record button. Welcome and the page that
-    /// learns the voice have none, so the window leaves them.
+    /// The question stands beside the Record button. Welcome, the page that
+    /// learns the voice and the one that records the screen have none, so the
+    /// window leaves them.
     func testTheQuestionIsAskedWhereTheRecordButtonIs() {
         let window = WindowModel()
         window.go(to: .dictionary)
         window.carryOut(.recordButton)
         XCTAssertEqual(window.page, .dictionary)
 
-        for page in [WindowPage.welcome, .teachVoice] {
+        for page in [WindowPage.welcome, .teachVoice, .recordScreen] {
             window.go(to: page)
             window.carryOut(.recordButton)
             XCTAssertEqual(window.page, .dictionary)
@@ -97,6 +99,25 @@ final class WindowRequestsTests: XCTestCase {
         state.requestedPlace = nil
         XCTAssertEqual(asked.last, .setting(.aiApps))
         XCTAssertEqual(asked.count, 4)
+    }
+
+    /// Home shows one need at a time, and it may be another one.
+    func testTheUpdateInTheMenuLeadsToTheModelInSettings() async throws {
+        guard #available(macOS 14.4, *) else { throw XCTSkip("needs a menu built from SwiftUI") }
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        try harness.installPreviousModelMarker()
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let state = harness.makeState()
+        await state.refreshModelState()
+        guard case .available(let title)? = state.voiceUpgradeMenuCue else { return XCTFail("no update is offered") }
+
+        var asked: [WindowRequest] = []
+        let menu = NSHostingMenu(rootView: MenuContent(state: state) { asked.append($0) })
+        menu.update()
+        let row = try XCTUnwrap(menu.items.firstIndex { $0.title == title })
+        menu.performActionForItem(at: row)
+        XCTAssertEqual(asked, [.setting(.speechModel)])
     }
 
     /// The first recording that would hear the Mac asks beside the button.

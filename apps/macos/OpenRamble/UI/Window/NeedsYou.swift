@@ -324,7 +324,9 @@ private struct InterruptedNeed: View {
         if let draft = state.pendingRecoveryDrafts.first(where: { $0.id == id }) {
             HomeCard(about: L10n.tr("Words from an unfinished dictation"), words: words(of: draft), lines: 4) {
                 Button(L10n.tr("Restore")) { state.restoreRecoveryDraft(draft) }.buttonStyle(.pill(.ink))
-                Button(L10n.tr("Dismiss")) { state.dismissRecoveryDraft(draft) }.buttonStyle(.pill(.quiet))
+                // Nothing else keeps these words.
+                Button(L10n.tr("Delete"), role: .destructive) { state.dismissRecoveryDraft(draft) }
+                    .buttonStyle(.pill(.quiet))
             }
         }
     }

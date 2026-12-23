@@ -42,13 +42,39 @@ final class WindowSaidTests: XCTestCase {
         XCTAssertEqual(SaidTab.offered(for: short + " more", shaped: nil, hasLanguageModel: true).first, .said)
         XCTAssertEqual(
             SaidTab.offered(for: short + "\nmore", shaped: nil, hasLanguageModel: false).compactMap(\.recipe),
-            ShapeRecipe.offered(withLanguageModel: false)
+            [.bullets, .email]
         )
         // A shape must not hide the way back to the words.
         XCTAssertEqual(SaidTab.offered(for: "Two words", shaped: .bullets, hasLanguageModel: false).first, .said)
         XCTAssertEqual(SaidTab.said.title, "As said")
         XCTAssertEqual(SaidTab(.shorten).title, "Shorter")
         XCTAssertEqual(SaidTab(nil), .said)
+    }
+
+    /// Eight tabs did not fit on one line in German or Greek. What has no tab
+    /// is in the menu beside them, and nothing is in both or in neither.
+    func testEveryShapeHasATabOrAPlaceInTheMenu() {
+        for hasModel in [true, false] {
+            let all = ShapeRecipe.offered(withLanguageModel: hasModel)
+            for shaped in all {
+                let tabs = SaidTab.offered(for: "Two words", shaped: shaped, hasLanguageModel: hasModel)
+                    .compactMap(\.recipe)
+                let more = SaidTab.more(shaped: shaped, hasLanguageModel: hasModel)
+                XCTAssertEqual(Set((tabs + more).map(\.recipeID)), Set(all.map(\.recipeID)))
+                XCTAssertEqual(tabs.count + more.count, all.count)
+            }
+        }
+        XCTAssertEqual(SaidTab.more(shaped: nil, hasLanguageModel: true).map(SaidTab.name), ["Tasks", "Spec", "Post"])
+    }
+
+    /// The shape that is read is always a tab: a page shows where it is.
+    func testTheShapeThatIsShownHasATab() {
+        for shape in [ShapeRecipe.actionItems, .spec, .post] {
+            XCTAssertTrue(
+                SaidTab.offered(for: "Two words", shaped: shape, hasLanguageModel: false).contains(.shape(shape))
+            )
+            XCTAssertFalse(SaidTab.more(shaped: shape, hasLanguageModel: false).contains(shape))
+        }
     }
 
     func testARecordingHasOnlyTheTabsThatShowSomething() {

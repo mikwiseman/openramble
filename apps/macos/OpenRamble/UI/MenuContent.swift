@@ -241,12 +241,9 @@ struct MenuContent: View {
     private var voiceUpgradeRow: some View {
         if let cue = state.voiceUpgradeMenuCue {
             switch cue {
-            case .available(let title):
-                Button(title) {
-                    state.presentVoiceUpgradeOffer()
-                    show(.page(.home))
-                }
-            case .updating(let title, _):
+            case .available(let title), .updating(let title, _):
+                // To the row that has the button: Home shows one need at a time,
+                // and it may be another one.
                 Button(title) { show(.setting(.speechModel)) }
             case .failed(let title):
                 Button(title) { state.installModel() }

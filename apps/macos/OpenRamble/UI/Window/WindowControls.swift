@@ -129,18 +129,21 @@ struct ChangeWord<Items: View>: View {
     var role = WindowType.textStrong
     @ViewBuilder let items: () -> Items
     @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         Menu(content: items) {
             Text(value)
                 .written(role)
-                .underlined(role, isLit: isHovered)
+                .underlined(role, isLit: isHovered || isFocused)
                 .contentShape(.rect)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .rect(cornerRadius: 6), isShown: isFocused))
         .onHover { isHovered = $0 }
         .accessibilityLabel(name)
         .accessibilityValue(value)

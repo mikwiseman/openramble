@@ -170,6 +170,7 @@ private struct HeardWords: View {
                     if let slice = clock?.slice(of: word, duration: player.duration) { player.playSlice(range: slice) }
                 },
                 languages: { state.dictationLanguages + [entry.language].compactMap { $0 } },
+                canFix: { !state.isRetranscribing },
                 fix: { state.fixWordInHistory(entry: entry, $0) }
             )
         )

@@ -1369,6 +1369,9 @@ public final class AppState {
     @ObservationIgnored var repoContextScan: Task<Void, Never>?
 
     public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
+    /// Dictations that were deleted a moment ago and can still come back.
+    private(set) var justDeleted: JustDeleted?
+    @ObservationIgnored private var endOfUndo: Task<Void, Never>?
     public var continuingHistoryEntryID: UUID?
     public var shapedRambles: [UUID: ShapedRamble] = [:]
     public var shapingEntryID: UUID?
@@ -2512,7 +2515,9 @@ public final class AppState {
                         self?.wordsWait(
                             text,
                             failure: notice.insertionFailure,
-                            keptNowhereElse: notice.reason == .storage
+                            keptNowhereElse: notice.reason == .storage,
+                            // Words that could not be saved are no lesson.
+                            inRamble: notice.reason != .storage && self?.isHistoryInFront() == true
                         )
                     }
                 }
@@ -3012,6 +3017,7 @@ public final class AppState {
         guard let historyStore else { return }
         if historyRetention == .never {
             try? historyStore.deleteAll()
+            forgetDeleted()
             history = []
             if spotlightIndexingEnabled {
                 SpotlightIndexer.removeAll()
@@ -3109,6 +3115,7 @@ public final class AppState {
     /// With History off, what was kept for this run of the app goes with it.
     /// A run that ends otherwise leaves it to the next launch.
     func forgetWhatStaysUntilQuit() {
+        forgetDeleted()
         guard historyRetention == .never, !history.isEmpty else { return }
         if spotlightIndexingEnabled {
             SpotlightIndexer.remove(identifiers: history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) })
@@ -3334,15 +3341,62 @@ public final class AppState {
 
     /// Deletes several dictations as one change: the file is written once and
     /// the list is drawn once, however many go. Other ids are left alone.
+    ///
+    /// For a moment they can come back (`putBackDeleted`). What is deleted in
+    /// that moment joins them, because ⌫ is easily pressed once too often.
     public func deleteHistoryEntries(_ ids: Set<HistoryEntry.ID>) {
         guard let historyStore else { return }
         let gone = history.filter { ids.contains($0.id) }
         guard !gone.isEmpty else { return }
-        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) { try historyStore.delete(gone) }
+        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) {
+            try historyStore.delete(gone, canComeBack: true)
+        }
         // All of them went, or none did.
         guard !history.contains(where: { ids.contains($0.id) }) else { return }
+        var deleted = justDeleted ?? JustDeleted()
+        for entry in gone {
+            deleted.entries.append(entry)
+            deleted.flags[entry.id] = momentFlagsByItemID[entry.id]
+            deleted.chains[entry.id] = rollingChainsByHistoryID[entry.id]
+            rollingChainsByHistoryID[entry.id] = nil
+        }
         forgetMomentFlags(of: gone.map(\.id))
-        for entry in gone { rollingChainsByHistoryID[entry.id] = nil }
+        justDeleted = deleted
+        endOfUndo?.cancel()
+        endOfUndo = Task { [weak self] in
+            try? await Task.sleep(for: JustDeleted.lasts)
+            if !Task.isCancelled { self?.forgetDeleted() }
+        }
+    }
+
+    /// Undo: everything that was deleted a moment ago stands in the list again.
+    /// Returns what came back.
+    @discardableResult
+    func putBackDeleted() -> [HistoryEntry.ID] {
+        guard let historyStore, let deleted = justDeleted else { return [] }
+        let ids = deleted.entries.map(\.id)
+        changeHistory { try historyStore.putBack(deleted.entries) }
+        // Undo can be pressed again when the disk refused.
+        guard Set(ids).isSubset(of: history.map(\.id)) else { return [] }
+        endOfUndo?.cancel()
+        justDeleted = nil
+        if !deleted.flags.isEmpty {
+            momentFlagsByItemID.merge(deleted.flags) { now, _ in now }
+            persistMomentFlags()
+        }
+        rollingChainsByHistoryID.merge(deleted.chains) { now, _ in now }
+        for entry in deleted.entries { indexDictationInSpotlight(entry) }
+        // Whatever else lies there came with it and has no entry.
+        historyStore.forgetDeleted()
+        return ids
+    }
+
+    /// The moment is over: their sound goes as well.
+    func forgetDeleted() {
+        guard justDeleted != nil else { return }
+        endOfUndo?.cancel()
+        justDeleted = nil
+        historyStore?.forgetDeleted()
     }
 
     /// Delete every copy of what was said: History, and the two in-memory
@@ -3363,6 +3417,7 @@ public final class AppState {
             return
         }
         forgetMomentFlags(of: history.map(\.id))
+        forgetDeleted()
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
         // "Delete all" means them too.
@@ -3526,9 +3581,12 @@ public final class AppState {
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
-        keptNowhereElse: Bool? = nil
+        keptNowhereElse: Bool? = nil,
+        inRamble: Bool = false
     ) {
-        let cause = WaitingWords.Cause(failure, protectedBy: typingProtection().holder)
+        let cause = WaitingWords.Cause(
+            failure, protectedBy: typingProtection().holder, inRamble: inRamble, takes: rambleStats.totalTakes
+        )
         if recoveredText != words { recoveredText = words }
         var isCopied = false
         if failure != .clipboardWriteFailed {
@@ -6739,15 +6797,6 @@ public final class AppState {
         }
     }
 
-    func presentVoiceUpgradeOffer() {
-        guard upgradeState == .notInstalled else {
-            openSetupSettings()
-            return
-        }
-        defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
-        isVoiceUpgradeOfferPresented = true
-    }
-
     func dismissVoiceUpgradeOffer() {
         defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
         isVoiceUpgradeOfferPresented = false
@@ -6757,10 +6806,6 @@ public final class AppState {
         defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
         isVoiceUpgradeOfferPresented = false
         installModel()
-    }
-
-    func openSetupSettings() {
-        requestedPlace = .setup(microphoneGranted: microphoneGranted, accessibilityGranted: accessibilityGranted)
     }
 
     public func startOnboardingReplay() {

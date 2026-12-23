@@ -94,7 +94,7 @@ private struct SearchWell: View {
                 .foregroundStyle(Bauspiel.Palette.secondary)
             TextField(
                 title, text: $search.query,
-                prompt: Text(title).foregroundStyle(Bauspiel.Palette.caption)
+                prompt: Text(title).foregroundStyle(Bauspiel.Palette.secondary)
             )
             .textFieldStyle(.plain)
             .written(WindowType.row)
@@ -108,7 +108,7 @@ private struct SearchWell: View {
             .accessibilityLabel(title)
             if search.query.isEmpty {
                 Text(verbatim: "⌘F")
-                    .written(WindowType.tiny, Bauspiel.Palette.caption)
+                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
                     .accessibilityHidden(true)
             } else {
                 ClearSearch {

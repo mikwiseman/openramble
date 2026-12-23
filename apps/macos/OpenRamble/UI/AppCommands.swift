@@ -1,3 +1,4 @@
+import AppKit
 import DictationCore
 import SwiftUI
 
@@ -30,12 +31,11 @@ struct AppCommands: Commands {
                 .keyboardShortcut("1", modifiers: .command)
             Button(L10n.tr("Dictionary")) { show(.page(.dictionary)) }
                 .keyboardShortcut("2", modifiers: .command)
+            Divider()
+            CoverCommand(state: state)
         }
         CommandGroup(replacing: .help) {
-            Button(L10n.tr("How Ramble works")) {
-                state.startOnboardingReplay()
-                show(.page(.welcome))
-            }
+            Button(L10n.tr("How Ramble works")) { NSWorkspace.shared.open(RambleLinks.guide) }
         }
     }
 
@@ -43,6 +43,16 @@ struct AppCommands: Commands {
     private func ask(_ request: HistoryRequest) {
         state.historyRequest = request
         show(.asItIs)
+    }
+}
+
+/// The words in the window under bars, while somebody else looks at the screen.
+/// Its tick changes, so it is a view of its own as well.
+private struct CoverCommand: View {
+    var state: AppState
+
+    var body: some View {
+        Toggle(L10n.mac("Cover the text"), isOn: state.binding(\.coverHistoryText))
     }
 }
 

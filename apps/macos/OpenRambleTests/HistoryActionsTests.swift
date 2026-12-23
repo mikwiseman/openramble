@@ -130,6 +130,37 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(watch.changes, 1, "nothing to delete, nothing to write")
     }
 
+    /// ⌫ is easily pressed once too often, so Undo brings all of it back.
+    func testUndoBringsBackEverythingThatWasJustDeleted() throws {
+        let state = try state(with: ["one", "two", "three"])
+        let all = state.history
+        state.momentFlagsByItemID[all[0].id] = MomentFlagTimeline(flags: [MomentFlag(offsetSeconds: 2)])
+        state.deleteHistoryEntry(all[0])
+        state.deleteHistoryEntry(all[1])
+        XCTAssertEqual(state.justDeleted?.title, "Deleted 2 items.")
+        XCTAssertNil(state.momentFlagsByItemID[all[0].id])
+
+        XCTAssertEqual(Set(state.putBackDeleted()), [all[0].id, all[1].id])
+        XCTAssertEqual(state.history, all)
+        XCTAssertEqual(state.momentFlagsByItemID[all[0].id]?.flags.count, 1)
+        XCTAssertNil(state.justDeleted)
+        XCTAssertEqual(state.putBackDeleted(), [])
+    }
+
+    /// Once the moment is over, and with Delete all, nothing comes back.
+    func testUndoEnds() throws {
+        let state = try state(with: ["one", "two"])
+        state.deleteHistoryEntry(state.history[0])
+        XCTAssertEqual(state.justDeleted?.title, "Deleted.")
+        state.forgetDeleted()
+        XCTAssertEqual(state.putBackDeleted(), [])
+
+        state.deleteHistoryEntry(state.history[0])
+        state.clearHistory()
+        XCTAssertNil(state.justDeleted)
+        XCTAssertEqual(state.history, [])
+    }
+
     /// Telling the voices apart takes a while. A word that was put right
     /// meanwhile used to be lost when it ended.
     func testTheVoicesGoOntoTheWordsAsTheyAreNow() throws {

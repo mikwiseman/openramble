@@ -38,7 +38,7 @@ In Ramble's window:
 | ⌘C | Copies what is chosen, one item or several |
 | Space | Plays and pauses it |
 | Return | Renames a recording |
-| Delete | Deletes what is chosen |
+| Delete | Deletes what is chosen. For ten seconds Undo or ⌘Z brings a dictation back; a recording is in the Trash |
 
 In the window on Windows and Linux: Ctrl+N starts a recording, Ctrl+F searches History, and on a chosen row Ctrl+C copies, Space plays and Delete deletes. On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches, and on the page of a dictation C copies and Space plays.
 

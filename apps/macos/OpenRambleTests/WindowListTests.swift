@@ -345,6 +345,31 @@ final class WindowDeleteTests: XCTestCase {
         XCTAssertEqual(state.recordings.first { $0.id == recordings[0].id }?.title, "Plans for the shop")
     }
 
+    func testWhatComesBackIsOpenAgain() throws {
+        let state = try library(["one", "two", "three"])
+        let window = WindowModel()
+        let two = state.history[1].id
+        window.open(two)
+        window.delete([two], in: state, player: RecordingPlayer())
+        window.putBackDeleted(in: state)
+        XCTAssertEqual(window.page, .said([two]))
+        XCTAssertEqual(state.history.count, 3)
+    }
+
+    /// Three were chosen, then a tab took them out of sight: Delete means what
+    /// the person sees.
+    func testOnlyWhatIsInTheListIsChosen() throws {
+        let state = try library(["one", "two", "three"])
+        let window = WindowModel()
+        let all = Set(state.history.map(\.id))
+        window.go(to: .said(all))
+        XCTAssertEqual(window.shownChoice(in: state), all)
+        window.scope = .recordings
+        XCTAssertEqual(window.shownChoice(in: state), [])
+        window.open(state.history[0].id)
+        XCTAssertEqual(window.shownChoice(in: state), [state.history[0].id], "the one that is open is meant")
+    }
+
     func testAnotherRowThatIsDeletedChangesNothing() throws {
         let state = try library(["one", "two"])
         let window = WindowModel()

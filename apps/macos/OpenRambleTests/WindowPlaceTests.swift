@@ -60,6 +60,12 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertEqual(all.filter(\.yieldsToAnEnd), [.home, said, .year])
     }
 
+    /// One button that starts a recording at a time.
+    func testThePageThatRecordsTheScreenHasTheOnlyButton() {
+        let all: [WindowPage] = [.home, .said([one]), .year, .recordScreen, .dictionary, .settings, .teachVoice, .welcome]
+        XCTAssertEqual(all.filter { !$0.hasRecordButton }, [.recordScreen, .teachVoice, .welcome])
+    }
+
     @MainActor
     func testTheListOverThePageGoesWhenAPageIsAskedFor() {
         let window = WindowModel()

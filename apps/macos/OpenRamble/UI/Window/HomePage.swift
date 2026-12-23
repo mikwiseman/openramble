@@ -75,7 +75,7 @@ private struct UnderSentence: View {
     var body: some View {
         let showsWords = isTaking && hasWords
         ZStack(alignment: .topLeading) {
-            UnderLine(words: isTaking ? howToEnd : nil, problem: microphones.missing ?? silence)
+            UnderLine(words: whileTaking, problem: microphones.missing ?? silence)
                 .opacity(showsWords ? 0 : 1)
                 .accessibilityHidden(showsWords)
             if isTaking, let take = state.shownTake {
@@ -92,12 +92,8 @@ private struct UnderSentence: View {
         .onChange(of: isTaking) { hasWords = false }
     }
 
-    /// Escape ends it and nothing is written. Words that were there already are
-    /// offered once more, so it does not say that they are gone.
-    private var howToEnd: String {
-        state.isHandsFreeActive
-            ? L10n.mac("Press %@ when you are done. Escape cancels it.", state.hotkey.titleInSentence)
-            : L10n.mac("Let go when you are done. Escape cancels it.")
+    private var whileTaking: String? {
+        HomeWords.whileTaking(state.dictationState, isHandsFree: state.isHandsFreeActive, key: state.hotkey.titleInSentence)
     }
 }
 
