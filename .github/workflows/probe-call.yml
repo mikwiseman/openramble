@@ -80,6 +80,7 @@ jobs:
         run: |
           mkdir -p out
           set -o pipefail
+          ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk bare bare 2>&1 | tee out/bare.txt || true
           date
           ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk taps short other long during killed 2>&1 | tee out/ci.txt
           date

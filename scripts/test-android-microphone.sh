@@ -69,6 +69,7 @@ try() {
     short) while_it short_call -e only goes-on -e seconds 35 ;;
     other) while_it other_app -e only goes-on -e seconds 25 ;;
     long) while_it long_call -e only ends -e seconds 80 ;;
+    bare) while_it short_call -e only bare -e seconds 30 ;;
     dark) while_it dark -e only whole -e seconds 75 ;;
     during)
       rings; sleep 4; is_answered; sleep 3
