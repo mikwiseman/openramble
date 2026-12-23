@@ -4,9 +4,11 @@ import SwiftUI
 /// The words of a take that is still being spoken.
 enum LivePage {
     /// Settled words in ink, the ones still being heard in grey.
-    static func words(settled: String, tentative: String) -> AttributedString {
+    static func words(
+        settled: String, tentative: String, ink: Color = Bauspiel.Palette.ink
+    ) -> AttributedString {
         var kept = AttributedString(settled)
-        kept.foregroundColor = Bauspiel.Palette.ink
+        kept.foregroundColor = ink
         var heard = AttributedString(space(settled, tentative) + tentative)
         heard.foregroundColor = Bauspiel.Palette.secondary
         return kept + heard
@@ -17,7 +19,8 @@ enum LivePage {
     }
 }
 
-/// The words of a take that is still being spoken, as one text.
+/// The words of a take that is still being spoken, or of a long file that is
+/// still being written, as one text.
 ///
 /// After half an hour they are thousands, and a few more come every few
 /// seconds beside reeds that are drawn sixty times a second. The settled ones
@@ -27,6 +30,7 @@ struct LiveWords: View {
     let tentative: String
     /// The width the lines are broken at.
     let width: CGFloat
+    var ink = Bauspiel.Palette.ink
     @State private var lines = SettledLines()
     /// The width at which the screen broke the lines elsewhere than here.
     @State private var wholeAt: CGFloat?
@@ -44,10 +48,10 @@ struct LiveWords: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(kept) { piece in
                 JoinsTheNext(spacing: lineSpacing) {
-                    SettledText(piece: piece) { wholeAt = width }.equatable()
+                    SettledText(piece: piece, ink: ink) { wholeAt = width }.equatable()
                 }
             }
-            Text(LivePage.words(settled: end, tentative: tentative))
+            Text(LivePage.words(settled: end, tentative: tentative, ink: ink))
         }
         // VoiceOver reads one text, as it is one.
         .accessibilityElement(children: .ignore)
@@ -58,6 +62,7 @@ struct LiveWords: View {
 
 private struct SettledText: View, Equatable {
     let piece: SettledLines.Kept
+    let ink: Color
     /// It came out another height than its lines have.
     let differs: () -> Void
 
@@ -65,11 +70,13 @@ private struct SettledText: View, Equatable {
         let _ = Drawn.count("settled")
         let height = piece.height, doubt = piece.doubt
         Text(piece.text)
-            .foregroundStyle(Bauspiel.Palette.ink)
+            .foregroundStyle(ink)
             .onGeometryChange(for: Bool.self) { abs($0.size.height - height) > doubt } action: { if $0 { differs() } }
     }
 
-    nonisolated static func == (one: SettledText, other: SettledText) -> Bool { one.piece == other.piece }
+    nonisolated static func == (one: SettledText, other: SettledText) -> Bool {
+        one.piece == other.piece && one.ink == other.ink
+    }
 }
 
 /// The part of a growing text whose lines no longer change, in pieces. It
@@ -109,7 +116,10 @@ final class SettledLines {
             return true
         }
         pieces.removeSubrange(same.endIndex...)
-        while let stop = rest.firstIndex(of: "\n"), rest.index(after: stop) < rest.endIndex {
+        // A paragraph has any number of lines. If they do not come to whole
+        // points, the next one would not stand where it stands in one text.
+        let whole = setting.lineSpacing == setting.lineSpacing.rounded()
+        while whole, let stop = rest.firstIndex(of: "\n"), rest.index(after: stop) < rest.endIndex {
             let paragraph = rest[..<stop]
             for piece in cut(paragraph, setting) { keep(piece) }
             // The end of the paragraph belongs to its last piece.

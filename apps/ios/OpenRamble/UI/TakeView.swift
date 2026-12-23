@@ -443,19 +443,24 @@ struct TakeView: View {
                     }
                 }
             case .writing:
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
-                        if let draft = dictation.drafts[take.id], !draft.isEmpty {
-                            Text(draft)
+                GeometryReader { page in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
+                            if let draft = dictation.drafts[take.id], !draft.isEmpty {
+                                // It grows by a line or two for every twenty seconds of a file.
+                                LiveWords(
+                                    settled: draft, tentative: "", width: page.size.width - 2 * Self.margin,
+                                    ink: Bauspiel.Palette.grey
+                                )
                                 .typeset(WordsSize.for(draft).role)
-                                .foregroundStyle(Bauspiel.Palette.grey)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Self.margin)
+                        .padding(.top, 16)
+                        .padding(.bottom, 32)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Self.margin)
-                    .padding(.top, 16)
-                    .padding(.bottom, 32)
                 }
             case .silent where take.leftOutByLock:
                 status {

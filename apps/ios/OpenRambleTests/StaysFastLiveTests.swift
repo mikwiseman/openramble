@@ -111,6 +111,22 @@ final class StaysFastLiveTests: XCTestCase {
         }
     }
 
+    /// The draft of a long file, grey and set smaller.
+    func testADraftLooksAsOneText() throws {
+        let made = StaysFastTakeTests.made("the a we it is about river тишина утро forest", 1_000)
+        for (words, width) in [(made, 353), (made, 300), (Array(made.prefix(140)), 353), (made.map { $0 + "\n" }, 353)] as [([String], CGFloat)] {
+            let draft = words.joined(separator: " ")
+            let old = Text(draft).foregroundStyle(Bauspiel.Palette.grey)
+            let new = LiveWords(settled: draft, tentative: "", width: width, ink: Bauspiel.Palette.grey)
+            let pictures = try [AnyView(old), AnyView(new)].map { view in
+                let renderer = ImageRenderer(content: view.typeset(Bauspiel.Typography.wordsSmall).frame(width: width, alignment: .leading))
+                renderer.scale = 2
+                return try XCTUnwrap(renderer.cgImage)
+            }
+            XCTAssertNil(StaysFastTakeTests.difference(pictures[0], pictures[1]), "\(words.count) words, \(width) wide")
+        }
+    }
+
     func testSettledWordsAreNotDrawnAgain() throws {
         let words = StaysFastTakeTests.made("the a we it is about river forest morning because", 3_000)
         let live = Live(), page = Stage()
