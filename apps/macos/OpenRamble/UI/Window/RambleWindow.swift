@@ -69,7 +69,9 @@ struct RambleWindow: View {
     private var copying: (() -> Void)? {
         guard !state.coverHistoryText, !window.page.chosen.isEmpty else { return nil }
         return {
-            guard state.copyItems(window.page.chosen) else { return }
+            // Nothing was said in what is chosen: the Mac's own answer to a key
+            // that has nothing to do.
+            guard state.copyItems(window.page.chosen) else { return NSSound.beep() }
             AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         }
     }

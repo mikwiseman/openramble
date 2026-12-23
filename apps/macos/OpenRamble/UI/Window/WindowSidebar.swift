@@ -56,8 +56,9 @@ private struct TakesTheKeyboard: ViewModifier {
         content
             .onAppear {
                 let answered = window.answeredSearchCalls
-                // A field takes the caret only once it is in the window. A call
-                // that opened the window comes in this same turn.
+                // A field takes the caret only once it is in the window. By
+                // then a window that was closed has also been told what it was
+                // opened for.
                 Task { @MainActor in
                     focus.wrappedValue = window.searchCalls > answered ? .search : .list
                     window.answeredSearchCalls = window.searchCalls
@@ -70,7 +71,7 @@ private struct TakesTheKeyboard: ViewModifier {
                 focus.wrappedValue = .search
             }
             // The field for a name is gone, and the arrows work on.
-            .onChange(of: list.naming) { _, id in if id == nil { focus.wrappedValue = .list } }
+            .onChange(of: list.naming) { _, id in if id == nil { list.keyboard.giveToList() } }
     }
 }
 

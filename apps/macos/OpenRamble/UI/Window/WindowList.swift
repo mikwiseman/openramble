@@ -24,6 +24,7 @@ final class ListModel {
 
     /// The item the list itself opened: it is in sight already.
     @ObservationIgnored var openedHere: UUID?
+    let keyboard = ListKeyboard()
 
     func sort(_ state: AppState, _ window: WindowModel) {
         contents = window.listContents(of: state.history, state.recordings)
@@ -163,7 +164,7 @@ struct WindowList: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
-            .background(PaintsNoChoice())
+            .background(TableUnderTheList(keyboard: list.keyboard) { window.isTypingSearch && list.naming == nil })
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
@@ -397,27 +398,86 @@ private struct ListEnd: View {
     }
 }
 
+/// Gives the keyboard to the list. The focus cannot do that after a rename: the
+/// name field is inside the list, so the list counts as focused already, and the
+/// keyboard is nowhere once the field is gone. Not a value the list reads:
+/// asking draws no row again.
+@MainActor
+final class ListKeyboard {
+    fileprivate weak var probe: TableUnderTheList.Probe?
+
+    /// Whoever clicked into another field meanwhile keeps the caret there.
+    func giveToList() { probe?.takeKeyboard { !($0 is NSText) } }
+}
+
 /// The table under the list keeps choosing, by click and by key, and stops
 /// painting its own mark, so the rows can draw the raised ground.
-private struct PaintsNoChoice: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ view: NSView, context: Context) {}
+///
+/// A click on a row takes the keyboard out of the search. macOS leaves it there,
+/// and then Space is typed and ⌘C copies nothing.
+private struct TableUnderTheList: NSViewRepresentable {
+    let keyboard: ListKeyboard
+    /// The caret is in the search, and no name is being written.
+    let isSearching: @MainActor () -> Bool
 
-    private final class Probe: NSView {
+    func makeNSView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.isSearching = isSearching
+        keyboard.probe = probe
+        return probe
+    }
+
+    func updateNSView(_ view: Probe, context: Context) {}
+
+    final class Probe: NSView {
+        var isSearching: (@MainActor () -> Bool)?
+        private var clicks: Any?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            // The nearest table: the list this probe sits behind.
-            DispatchQueue.main.async { [weak self] in
-                var ancestor = self?.superview
-                while let view = ancestor {
-                    let tables = Self.tables(in: view)
-                    if !tables.isEmpty {
-                        tables.forEach { $0.selectionHighlightStyle = .none }
-                        return
-                    }
-                    ancestor = view.superview
-                }
+            if let clicks { NSEvent.removeMonitor(clicks) }
+            clicks = nil
+            guard window != nil else { return }
+            clicks = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                let number = event.windowNumber
+                let point = event.locationInWindow
+                MainActor.assumeIsolated { self?.click(at: point, inWindow: number) }
+                return event
             }
+            DispatchQueue.main.async { [weak self] in
+                self?.tables.forEach { $0.selectionHighlightStyle = .none }
+            }
+        }
+
+        /// One turn later, when the name field is gone.
+        func takeKeyboard(from mayLose: @escaping @MainActor (NSResponder?) -> Bool) {
+            DispatchQueue.main.async { [weak self] in
+                guard let table = self?.tables.first, let window = table.window,
+                      mayLose(window.firstResponder) else { return }
+                window.makeFirstResponder(table)
+            }
+        }
+
+        private func click(at point: NSPoint, inWindow number: Int) {
+            guard let window, window.windowNumber == number, isSearching?() == true, let table = tables.first,
+                  window.contentView?.superview?.hitTest(point)?.isDescendant(of: table) == true else { return }
+            let row = table.row(at: table.convert(point, from: nil))
+            // The name of a day is a row of the table as well.
+            guard row >= 0,
+                  table.rowView(atRow: row, makeIfNecessary: false)?.isGroupRowStyle == false else { return }
+            // After the click: a double click may have opened a name field.
+            takeKeyboard { [weak self] _ in self?.isSearching?() == true }
+        }
+
+        /// The nearest table: the list this probe sits behind.
+        private var tables: [NSTableView] {
+            var ancestor = superview
+            while let view = ancestor {
+                let found = Self.tables(in: view)
+                if !found.isEmpty { return found }
+                ancestor = view.superview
+            }
+            return []
         }
 
         private static func tables(in view: NSView) -> [NSTableView] {
