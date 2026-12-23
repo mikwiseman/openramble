@@ -773,14 +773,16 @@ mod tests {
     fn a_long_take_is_heard_once_from_its_beginning_to_its_end() {
         let engine = Arc::new(Mutex::new(Vec::new()));
         let asked = Arc::clone(&engine);
+        let (begins, begun) = mpsc::channel();
         let (stream, mut buffer) = take(move |length, whole, _| {
             asked.lock().unwrap().push((length, whole));
+            begins.send(()).unwrap();
             Ok(answer(if whole { "First." } else { "Second." }))
         });
-        say(
-            &mut buffer,
-            &[(0.5, 16.0), (0.0, 0.7), (0.5, 3.0), (0.0, 0.5)],
-        );
+        say(&mut buffer, &[(0.5, 16.0), (0.0, 0.7)]);
+        // Nobody speaks on before the engine has begun, unlike this test.
+        begun.recv_timeout(SOON).unwrap();
+        say(&mut buffer, &[(0.5, 3.0), (0.0, 0.5)]);
         let (full, _) = buffer.take();
         let mut outcome = stream.finish(&full);
         assert_eq!(outcome.whole_take(|_| true), None, "it is half of the take");
@@ -837,14 +839,17 @@ mod tests {
     #[test]
     fn an_early_failure_is_nobodys_failure() {
         let failed = AtomicBool::new(false);
-        let (stream, mut buffer) = take(move |length, _, _| match length {
-            1635 if failed.swap(true, Ordering::Relaxed) => Ok(answer("First.")),
-            _ => Err("decode error".into()),
+        let (begins, begun) = mpsc::channel();
+        let (stream, mut buffer) = take(move |length, _, _| {
+            begins.send(()).unwrap();
+            match length {
+                1635 if failed.swap(true, Ordering::Relaxed) => Ok(answer("First.")),
+                _ => Err("decode error".into()),
+            }
         });
-        say(
-            &mut buffer,
-            &[(0.5, 16.0), (0.0, 0.7), (0.5, 4.0), (0.0, 0.4)],
-        );
+        say(&mut buffer, &[(0.5, 16.0), (0.0, 0.7)]);
+        begun.recv_timeout(SOON).unwrap();
+        say(&mut buffer, &[(0.5, 4.0), (0.0, 0.4)]);
         let (full, _) = buffer.take();
         let outcome = stream.finish(&full);
         let speaks = |_| false;
