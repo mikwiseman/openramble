@@ -500,9 +500,12 @@ private final class WindowStage {
         fields.forEach { $0.isHidden = true }
         defer { fields.forEach { $0.isHidden = false } }
         let bare = try drawing(ofWindow: frame)
-        for (field, seen) in zip(fields, parts) {
+        let missing = zip(fields, parts).filter { !$1.isEmpty && picture.isSame(as: bare, in: $1) }
+        // Where a list shows one of its lines, one that is not there is covered.
+        let shown = Set(fields.map(ObjectIdentifier.init)).subtracting(missing.map { ObjectIdentifier($0.0) })
+        let drawn = zip(fields, parts).filter { shown.contains(ObjectIdentifier($0)) && !$1.isEmpty }.compactMap(\.0.enclosingScrollView)
+        for (field, seen) in missing where !drawn.contains(where: { $0 === field.enclosingScrollView }) {
             let place = Self.place(of: field.bounds, of: field, in: frame)
-            guard !seen.isEmpty, picture.isSame(as: bare, in: seen) else { continue }
             field.isHidden = false
             let reeds = try drawing(of: field, scale: 2)
             field.isHidden = true
