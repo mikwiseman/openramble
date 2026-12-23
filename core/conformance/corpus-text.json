@@ -16779,5 +16779,105 @@
       "useBuiltInPack": true
     },
     "input": "ask class about open eye"
+  },
+  {
+    "name": "heard names: a number is a digit or a word",
+    "dictionary": [
+      {
+        "spoken": "Tele2",
+        "written": "Tele2",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Windows 11",
+        "written": "Windows 11",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "у меня теле два и теле 2, теле2 не ловит, стоит виндоус одиннадцать, а теле три не бывает"
+  },
+  {
+    "name": "heard names: a short brand",
+    "dictionary": [
+      {
+        "spoken": "VK",
+        "written": "VK",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ivi",
+        "written": "ivi",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши в ВК или включи Иви, а не ивы"
+  },
+  {
+    "name": "heard names: a name in a changes its last letter",
+    "dictionary": [
+      {
+        "spoken": "Yota",
+        "written": "Yota",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Toyota",
+        "written": "Toyota",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "отключи йоту, под йотой, в тойоте и с тойотой"
+  },
+  {
+    "name": "heard names: a part of a word with a hyphen",
+    "dictionary": [
+      {
+        "spoken": "Telegram",
+        "written": "Telegram",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Yandex",
+        "written": "Yandex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "телеграм-звонок и Яндекс-поиск по-русски"
+  },
+  {
+    "name": "heard names: a short name that only sounds like a brand",
+    "dictionary": [
+      {
+        "spoken": "VC",
+        "written": "VC",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Ivy",
+        "written": "Ivy",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши в ВК или включи Иви"
   }
 ]

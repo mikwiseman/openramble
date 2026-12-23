@@ -24970,5 +24970,130 @@
       }
     ],
     "text" : "Ask Klaus about OpenAI"
+  },
+  {
+    "afterDictionary" : "у меня Tele2 и Tele2, Tele2 не ловит, стоит Windows 11, а теле три не бывает",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Tele2",
+        "written" : "Tele2"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Windows 11",
+        "written" : "Windows 11"
+      }
+    ],
+    "input" : "у меня теле два и теле 2, теле2 не ловит, стоит виндоус одиннадцать, а теле три не бывает",
+    "name" : "heard names: a number is a digit or a word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "У меня Tele2 и Tele2, Tele2 не ловит, стоит Windows 11, а теле три не бывает"
+  },
+  {
+    "afterDictionary" : "напиши в VK или включи ivi, а не ивы",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "VK",
+        "written" : "VK"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "ivi",
+        "written" : "ivi"
+      }
+    ],
+    "input" : "напиши в ВК или включи Иви, а не ивы",
+    "name" : "heard names: a short brand",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши в VK или включи ivi, а не ивы"
+  },
+  {
+    "afterDictionary" : "отключи Yota, под Yota, в Toyota и с Toyota",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Yota",
+        "written" : "Yota"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Toyota",
+        "written" : "Toyota"
+      }
+    ],
+    "input" : "отключи йоту, под йотой, в тойоте и с тойотой",
+    "name" : "heard names: a name in a changes its last letter",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отключи Yota, под Yota, в Toyota и с Toyota"
+  },
+  {
+    "afterDictionary" : "Telegram-звонок и Yandex-поиск по-русски",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Telegram",
+        "written" : "Telegram"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Yandex",
+        "written" : "Yandex"
+      }
+    ],
+    "input" : "телеграм-звонок и Яндекс-поиск по-русски",
+    "name" : "heard names: a part of a word with a hyphen",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Telegram-звонок и Yandex-поиск по-русски"
+  },
+  {
+    "afterDictionary" : "напиши в ВК или включи Иви",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "VC",
+        "written" : "VC"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Ivy",
+        "written" : "Ivy"
+      }
+    ],
+    "input" : "напиши в ВК или включи Иви",
+    "name" : "heard names: a short name that only sounds like a brand",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши в ВК или включи Иви"
   }
 ]
