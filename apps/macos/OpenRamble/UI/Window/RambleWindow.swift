@@ -11,7 +11,8 @@ struct RambleWindow: View {
     @Bindable var window: WindowModel
     /// One player for everything, so only one voice is heard at a time. It is
     /// kept here and not watched: while it plays only its line is drawn again.
-    @State private var player = RecordingPlayer()
+    /// A test brings one that makes no sound.
+    @State var player = RecordingPlayer()
     @State private var filesAwaitingLanguage: [URL] = []
     @State private var isDropTargeted = false
     @Environment(\.accessibilityReduceMotion) private var still

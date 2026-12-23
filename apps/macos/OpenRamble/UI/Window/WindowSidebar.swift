@@ -70,8 +70,11 @@ private struct TakesTheKeyboard: ViewModifier {
                 window.answeredSearchCalls = calls
                 focus.wrappedValue = .search
             }
-            // The field for a name is gone, and the arrows work on.
-            .onChange(of: list.naming) { _, id in if id == nil { list.keyboard.giveToList() } }
+            // The field for a name is gone, and the arrows work on. Whoever went
+            // from the name to the search keeps the caret there.
+            .onChange(of: list.naming) { _, id in
+                if id == nil, focus.wrappedValue != .search { focus.wrappedValue = .list }
+            }
     }
 }
 

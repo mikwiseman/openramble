@@ -274,7 +274,8 @@ private struct NameField: View {
         // So does folding the list away, or turning to another tab.
         .onDisappear(perform: finish)
         .accessibilityLabel(title)
-        .task { isFocused = true }
+        // A field takes the caret only once it is in the window.
+        .onAppear { DispatchQueue.main.async { isFocused = true } }
     }
 
     private func finish() { list.finishNaming(recording.id, in: state) }
