@@ -206,6 +206,16 @@ so only the changes count here:
 Bold is over a limit. The more a stranger's word costs, the more often the owner is silenced, step by step, so `QUIET` 1 is taken. A training takes 54 to 62 seconds on
 an L40S and 16 GB at its peak, 5.5 GB of them the models; the public clips beside the lessons are 42 minutes of sound, 114 MB as features.
 
+`QUIET` 1 in the app's own engine, on the half that chooses, strength 1, read at 10:17:
+
+| against Voice 5.1 | wrong words of 100 |
+|---|---|
+| public talk (500 clips) | -0.24 [-0.44, -0.03] |
+| cafe, lock off (1,000) | -0.03 [-0.25, +0.19] |
+| cafe with the lock on (1,600) | -0.06 [-0.25, +0.12], English -0.02, Russian -0.14 |
+
+With the lock on 22 of the owner's 1,600 clips are left empty, with 5.1 it is 23 and with `QUIET` 10 it was 33. Strangers: 18.9 words a minute, the same as 5.1.
+
 **Open question.** Russian keeps less of its gain than English when the encoder is held. Two things to try another night: more Russian lessons, or fewer Russian
 clips among those that hold.
 
