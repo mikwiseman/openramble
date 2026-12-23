@@ -302,6 +302,16 @@ The rule for them is the same, and a mixture may take from both rounds.
 within 0.1 points, and *passes-10* is the cheapest by far: 65,536 numbers and one matrix of the file, as today, where low rank changes nearly the whole file of 670 MB. *mix-1*, one training, is read for the six
 beside it. It decides nothing.
 
+**Not confirmed.** The owner of this work gave all training to another team at 01:12, before any taught version was read for the six. Only 5.1 was. So -10.1% is what the best of many ways shows for the five people
+it was chosen on, and that is more than it will hold. With `jobs/*.json` of `{"who": "E3", "name": "final", "way": {"passes": 10}, "seeds": [1, 2, 3], "read": ["test", "pool", "switch", "lock-all",
+"harm"], "keep": true}` `across.py` does the rest, `asfile.py` and `../daily-teach/fold.py` put it into the app's file, and `ways.py` counts. Against chance: *passes-10* has 34 wrong words fewer than *today*;
+without the words too many the difference is 1.4 points of 5.1's wrong words [-3.9, +1.2].
+
+What condition 3 compares with, read at 01:10: the version that is installed on the test Mac lets 534 words of strangers through on the 2,000 clips, 5.1 534; of the owner's 1,600 clips 51 are empty, with 5.1 47.
+On the clips that change the language it has 281 wrong words, 5.1 349.
+
+A version of *another* person of the same language (*cross*) has 3.4% fewer wrong words than 5.1, one's own 6.7%. About half of the gain is not about one's own voice.
+
 **What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
 
 | | English: another, left out, too many | Russian |
