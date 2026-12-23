@@ -14,6 +14,8 @@ final class WindowWorld {
     enum Kind: Equatable {
         /// Three days of use.
         case ordinary
+        /// The same as `ordinary`, after a year with Ramble.
+        case wholeYear
         /// Everything is allowed and here, and nothing was said yet.
         case firstDay
         /// Nothing is allowed yet, and the speech model is on its way.
@@ -61,6 +63,8 @@ final class WindowWorld {
         switch kind {
         case .ordinary:
             try Self.fill(paths, with: Self.dictations())
+        case .wholeYear:
+            try Self.fill(paths, with: Self.dictations(), days: 365)
         case let .large(count):
             try Self.fill(paths, with: Self.dictations(count))
         case .firstDay, .firstRun:
@@ -71,7 +75,7 @@ final class WindowWorld {
         await state.refreshModelState()
         state.refreshPermissions()
         switch kind {
-        case .ordinary, .large:
+        case .ordinary, .wholeYear, .large:
             // The newest word is the first of the page.
             for word in Self.words.reversed() { state.addDictionaryWord(written: word.written, heardAs: word.said) }
             state.addSnippet(trigger: "sign off", expansion: "Thank you, and see you on Thursday.")
@@ -292,7 +296,7 @@ final class WindowWorld {
 
     // MARK: - On disk
 
-    private static func fill(_ paths: AppPaths, with dictations: [HistoryEntry]) throws {
+    private static func fill(_ paths: AppPaths, with dictations: [HistoryEntry], days: Int = days) throws {
         let support = try paths.support()
         let history = support.appending(path: "History", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: history, withIntermediateDirectories: true)
@@ -303,7 +307,7 @@ final class WindowWorld {
             let name = (soundName(take.said) as NSString).deletingPathExtension + ".words.json"
             try JSONEncoder().encode(times(of: take)).write(to: history.appending(path: name))
         }
-        try JSONEncoder().encode(numbers).write(to: support.appending(path: "ramble-stats.json"))
+        try JSONEncoder().encode(numbers(of: days)).write(to: support.appending(path: "ramble-stats.json"))
         try VoiceprintStore(fileURL: support.appending(path: "voiceprints.json")).save(["Anna", "Maya"].map {
             Voiceprint(name: $0, embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension))
         })
@@ -440,7 +444,19 @@ final class WindowWorld {
         return words
     }()
 
-    private static var numbers: RambleStatsSnapshot {
+    /// What was said before those days, from the first of them to the last: more
+    /// from month to month, less at the weekend, and two weeks away.
+    private static func olderDays(_ count: Int) -> [(words: Int, takes: Int)] {
+        var chance = MadeUpVoice.Chance(seed: 22)
+        return (0..<count).map { day in
+            let isFree = (count - 130..<count - 116).contains(day) || chance.next() < (day % 7 < 2 ? 0.6 : 0.08)
+            let words = (40 + 420 * chance.next()) * (0.4 + Double(day) / Double(count) * 0.6)
+            let breath = 18 + 50 * chance.next()
+            return isFree ? (0, 0) : (Int(words), max(1, Int(words / breath)))
+        }
+    }
+
+    private static func numbers(of days: Int) -> RambleStatsSnapshot {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         let today = calendar.startOfDay(for: .now)
@@ -448,18 +464,22 @@ final class WindowWorld {
         // On some days a person says a little many times, on others a lot at
         // once: that is how deep the day bends.
         var chance = MadeUpVoice.Chance(seed: 4)
-        for (day, words) in wordsOfDays.enumerated() where words > 0 {
+        let newer = wordsOfDays.map { words in
+            (words: words, takes: max(1, Int(Double(words) / (15 + 70 * chance.next()))))
+        }
+        for (day, said) in (olderDays(days - Self.days) + newer).enumerated() where said.words > 0 {
             // Noon, so a clock that jumps for summer time stays inside the day.
             let date = calendar.date(byAdding: .day, value: day - (days - 1), to: today)?.addingTimeInterval(43_200) ?? today
             let parts = calendar.dateComponents([.year, .month, .day], from: date)
             let key = String(format: "%04d-%02d-%02d", parts.year ?? 2026, parts.month ?? 1, parts.day ?? 1)
-            counts.append(DailyRambleCounts(dayKey: key, takeCount: max(1, Int(Double(words) / (15 + 70 * chance.next()))), wordCount: words))
+            counts.append(DailyRambleCounts(dayKey: key, takeCount: said.takes, wordCount: said.words))
         }
+        let words = counts.reduce(0) { $0 + $1.wordCount }
         return RambleStatsSnapshot(
             totalTakes: counts.reduce(0) { $0 + $1.takeCount },
-            totalWords: 12_480,
-            // What makes it "3 h 44 min saved", as the design says.
-            totalAudioSeconds: 688,
+            totalWords: words,
+            // What makes it "3 h 44 min saved" of 12,480 words, as the design says.
+            totalAudioSeconds: 688 * Double(words) / 12_480,
             dailyCounts: counts
         )
     }

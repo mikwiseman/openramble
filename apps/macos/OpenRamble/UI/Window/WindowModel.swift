@@ -7,7 +7,11 @@ import SwiftUI
 @MainActor
 @Observable
 final class WindowModel {
-    private(set) var place = WindowPlace()
+    private(set) var place = WindowPlace() {
+        didSet { if place.page != oldValue.page { recordingTab = .said } }
+    }
+    /// How the open recording is read. Every page of one opens with its words.
+    var recordingTab = RecordingTab.said
     /// The setting to show when Settings opens, and the one it reads now.
     var settingsGroup = SettingsGroup.dictation
     /// A setting that a search or another page points at: it is scrolled to and

@@ -74,6 +74,12 @@ final class WindowPicturesTests: XCTestCase {
         let world = try await makeWorld(.ordinary)
         for look in looks {
             let stage = try await show(world, look)
+            if !look.isNarrow {
+                // The line of a voice comes a moment after its row.
+                for said in [WindowWorld.Said.calm, .dinner, .shop] {
+                    try await wait("the line of \(said)") { VoiceWinds.shared.known(said.id) != nil }
+                }
+            }
             try await see("home", on: stage)
             try await see("dictation", on: stage) { $0.open(WindowWorld.Said.calm.id) }
             try await see("dictation-short", on: stage) { $0.open(WindowWorld.Said.dinner.id) }
@@ -128,27 +134,37 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// The tabs of a recording belong to its page, so they are pressed there, by
-    /// name, as VoiceOver does it.
+    /// The words of a recording, what they come to, and the moments that were
+    /// marked in it.
     func testTheTabsOfARecording() async throws {
         let world = try await makeWorld(.ordinary)
-        var unreached: Set<String> = []
         for look in looks {
             let stage = try await show(world, look)
-            for (name, tab) in [("recording-summary", "Summary"), ("recording-moments", "Moments")] {
-                stage.change { $0.open(WindowWorld.Said.shop.id) }
-                try await stage.settle(for: folder != nil)
-                let before = try stage.picture()
-                guard stage.press(tab) else {
-                    unreached.insert(tab)
-                    continue
-                }
-                try await see(name, on: stage)
-                if try stage.picture().isSame(as: before, in: stage.page) { unreached.insert(tab) }
+            stage.change { $0.open(WindowWorld.Said.shop.id) }
+            try await stage.settle(for: folder != nil)
+            var last = try stage.picture()
+            for (name, tab) in [("recording-summary", RecordingTab.summary), ("recording-moments", .moments)] {
+                try await see(name, on: stage) { $0.recordingTab = tab }
+                let picture = try stage.picture()
+                XCTAssertFalse(picture.isSame(as: last, in: stage.page), "\(name): the page stayed as it was")
+                last = picture
             }
+            // Another page opens with its words.
+            stage.change { $0.open(WindowWorld.Said.talk.id) }
+            XCTAssertEqual(stage.model.recordingTab, .said)
         }
-        if !unreached.isEmpty {
-            throw XCTSkip("These tabs could not be pressed from here: \(unreached.sorted().joined(separator: ", "))")
+    }
+
+    /// The picture of a year with something said on most of its days.
+    func testTheYear() async throws {
+        let world = try await makeWorld(.wholeYear)
+        for look in looks {
+            let stage = try await show(world, look)
+            stage.change { $0.go(to: .year) }
+            // It is written in front of the person, longer than a page needs to
+            // stand.
+            try await stage.settle(for: folder != nil)
+            try await see("year", on: stage)
         }
     }
 
@@ -212,7 +228,12 @@ final class WindowPicturesTests: XCTestCase {
                 let mark = "-\(language.rawValue)"
                 try await see("home" + mark, on: stage)
                 try await see("dictation" + mark, on: stage) { $0.open(WindowWorld.Said.calm.id) }
-                try await see("settings-1" + mark, on: stage) { $0.openSettings(.dictation) }
+                try await see("recording" + mark, on: stage) { $0.open(WindowWorld.Said.shop.id) }
+                // All of the settings where they have the least room, and the
+                // first of them in both windows.
+                for (index, group) in SettingsGroup.allCases.enumerated() where index == 0 || look.isNarrow {
+                    try await see("settings-\(index + 1)" + mark, on: stage) { $0.openSettings(group) }
+                }
             }
         }
     }
@@ -417,7 +438,7 @@ private final class WindowStage {
     /// picture its reeds have grown. They grow with the time between two of
     /// their pictures, which nobody asks for outside of the screen.
     func settle(for picture: Bool) async throws {
-        let turns = !picture ? 6 : fields.isEmpty ? 10 : 30
+        let turns = !picture ? 6 : growing.isEmpty ? 10 : 30
         for turn in 0..<turns {
             if isSpoken { world.hearBothSides(loud: turn % 5 == 4 ? 0.02 : 0.32) }
             try await Task.sleep(for: .milliseconds(50))
@@ -429,7 +450,7 @@ private final class WindowStage {
                 isPlaced = true
                 window.setContentSize(size)
             }
-            if picture { for field in fields { _ = try drawing(of: field, scale: 1) } }
+            if picture { for field in growing { _ = try drawing(of: field, scale: 1) } }
         }
     }
 
@@ -471,13 +492,16 @@ private final class WindowStage {
         defer { fields.forEach { $0.isHidden = false } }
         let bare = try drawing(of: frame, scale: 2)
         for field in fields {
-            let place = Self.place(of: field, in: frame)
-            guard picture.isSame(as: bare, in: place) else { continue }
+            let place = Self.place(of: field.bounds, of: field, in: frame)
+            // The rows of a list go on under its edge.
+            let seen = Self.place(of: field.visibleRect, of: field, in: frame)
+            guard !seen.isEmpty, picture.isSame(as: bare, in: seen) else { continue }
             field.isHidden = false
             let reeds = try drawing(of: field, scale: 2)
             field.isHidden = true
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
+            NSRect(x: seen.minX, y: frame.bounds.height - seen.maxY, width: seen.width, height: seen.height).clip()
             reeds.draw(
                 in: NSRect(x: place.minX, y: frame.bounds.height - place.maxY, width: place.width, height: place.height),
                 from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil
@@ -500,6 +524,9 @@ private final class WindowStage {
         view.cacheDisplay(in: view.bounds, to: picture)
         return picture
     }
+
+    /// The fields that grow when their page comes. The line of a row stands.
+    private var growing: [FieldLayer] { fields.filter { $0.bounds.height > RowLine.height } }
 
     /// The fields of reeds that can be seen.
     private var fields: [FieldLayer] {
@@ -525,7 +552,7 @@ private final class WindowStage {
         for view in Self.views(in: content, intoScrolling: false) {
             let isScroll = view is NSScrollView
             guard isScroll || view is FieldLayer, view.bounds.height > 0 else { continue }
-            let place = Self.place(of: view, in: content)
+            let place = Self.place(of: view.bounds, of: view, in: content)
             // The glow of a sun reaches over its field, never under it.
             if place.maxY > bounds.height + 1 || (isScroll && place.minY < -1) {
                 found.append("\(isScroll ? "a scroll view" : "a field") from \(Int(place.minY)) to \(Int(place.maxY))")
@@ -535,8 +562,8 @@ private final class WindowStage {
     }
 
     /// In points from the top left corner of `root`.
-    private static func place(of view: NSView, in root: NSView) -> CGRect {
-        let place = root.convert(view.bounds, from: view)
+    private static func place(of part: NSRect, of view: NSView, in root: NSView) -> CGRect {
+        let place = root.convert(part, from: view)
         guard !root.isFlipped else { return place }
         return CGRect(x: place.minX, y: root.bounds.height - place.maxY, width: place.width, height: place.height)
     }
@@ -546,37 +573,6 @@ private final class WindowStage {
             if !intoScrolling, view is NSScrollView { return [view] }
             return [view] + views(in: view, intoScrolling: intoScrolling)
         }
-    }
-
-    // MARK: Pressing
-
-    /// Presses the control whose name begins with this, as VoiceOver would.
-    /// SwiftUI's own elements are asked by the names of the methods: they answer
-    /// to them without saying that they adopt the protocol.
-    func press(_ name: String) -> Bool {
-        AccessibilityLabelRecursionGuard.install()
-        guard let content = window.contentView else { return false }
-        typealias Press = @convention(c) (AnyObject, Selector) -> Bool
-        let press = NSSelectorFromString("accessibilityPerformPress")
-        var elements: [NSObject] = [content]
-        var next = 0
-        while next < elements.count, next < 5_000 {
-            let element = elements[next]
-            next += 1
-            let names = ["accessibilityLabel", "accessibilityTitle"].compactMap { answer(element, $0) as? String }
-            if names.contains(where: { $0.hasPrefix(name) }), element.responds(to: press) {
-                guard let body = element.method(for: press) else { continue }
-                if unsafeBitCast(body, to: Press.self)(element, press) { return true }
-            }
-            elements += (answer(element, "accessibilityChildren") as? [Any] ?? []).compactMap { $0 as? NSObject }
-        }
-        return false
-    }
-
-    private func answer(_ element: NSObject, _ question: String) -> Any? {
-        let selector = NSSelectorFromString(question)
-        guard element.responds(to: selector) else { return nil }
-        return element.perform(selector)?.takeUnretainedValue()
     }
 }
 

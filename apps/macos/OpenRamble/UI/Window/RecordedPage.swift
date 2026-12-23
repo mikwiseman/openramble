@@ -12,7 +12,6 @@ struct RecordedPage: View {
     /// not draw this page again.
     let player: RecordingPlayer
 
-    @State private var chosen = RecordingTab.said
     @State private var voice: SaidVoice?
     @State private var isRenaming = false
     @State private var place = TalkPlace()
@@ -45,7 +44,7 @@ struct RecordedPage: View {
             canSummarize: state.isOnDeviceIntelligenceAvailable && !isNote,
             moments: moments.count, hasNotes: !notes.isEmpty
         )
-        let tab = tabs.contains(chosen) ? chosen : .said
+        let tab = tabs.contains(window.recordingTab) ? window.recordingTab : .said
 
         PageWithFoot(foot: WindowSize.line + shape.lift) {
             ScrollViewReader { reader in
@@ -136,7 +135,7 @@ struct RecordedPage: View {
             if !tabs.isEmpty {
                 TextTabs(
                     name: L10n.mac("Ways to read it"), options: tabs, choice: tab,
-                    title: { $0.title(moments: moments.count) }, choose: { chosen = $0 }
+                    title: { $0.title(moments: moments.count) }, choose: { window.recordingTab = $0 }
                 )
             }
         }
@@ -190,7 +189,7 @@ struct RecordedPage: View {
         if state.isOnDeviceIntelligenceAvailable {
             Button(recording.summary == nil ? L10n.mac("Make a summary") : L10n.tr("Regenerate summary")) {
                 state.summarizeRecording(recording.id)
-                chosen = .summary
+                window.recordingTab = .summary
             }
             .disabled(!hasWords || state.summarizingRecordingID != nil)
         }
