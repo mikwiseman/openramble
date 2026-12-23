@@ -341,7 +341,8 @@ extension ReedField {
         }
     }
 
-    /// Paints the field into a context whose origin is the top left corner.
+    /// Paints the field into a context whose origin is the top left corner. For
+    /// a field that moves `ReedPainter` is much faster.
     public func draw(in context: CGContext, paint: Paint) {
         let stage = size == .stage
         // The mist takes away from what is drawn, so where something else lies
@@ -384,10 +385,21 @@ extension ReedField {
         static func < (one: Tuft, two: Tuft) -> Bool { (one.shade, one.place) < (two.shade, two.place) }
     }
 
-    private static let shades = 40.0
+    static let shades = 40.0
 
-    /// Adds one reed as it stands to its neighbours of the same shade.
-    private func add(_ reed: Reed, isChosen: Bool, to tufts: inout [Tuft: CGMutablePath]) {
+    /// How one reed stands at this moment.
+    struct Pose {
+        let foot, belly, tip: CGPoint
+        let thick, taper: Double
+        /// Of `shades` steps between nothing and full ink.
+        let shade: Int
+        /// The seed head, a slim drop that ends at the tip: its middle, half its
+        /// length and half its width.
+        let ear: (middle: CGPoint, angle: Double, long: Double, half: Double)?
+    }
+
+    /// `nil` for a reed that cannot be seen.
+    func pose(_ reed: Reed, isChosen: Bool) -> Pose? {
         let stage = size == .stage, days = size == .days
         let row = rows[reed.depth]
         // The field grows outward from the middle, where the sun comes up, and
@@ -395,7 +407,7 @@ extension ReedField {
         let up = eased(clamped(
             days ? grown * 1.8 - reed.across * 0.8 : grown * 1.7 - abs(reed.across - 0.5) * 1.4
         ))
-        guard up > 0 else { return }
+        guard up > 0 else { return nil }
         // Each reed lies down in its turn, first to last, as writing does.
         let flat = eased(clamped(lying * 1.6 - reed.turn * 0.6))
         let lean = mix(reed.lean + (days ? (1 - up) * 0.6 : 0), .pi / 2, flat)
@@ -409,27 +421,34 @@ extension ReedField {
         let light = isChosen ? 1 : (days ? 0.4 : 0.46) + 0.54 * clamped(abs(reed.lean) * 1.6)
         let strength = mix(row.ink * light * mix(1, 0.6, down) * up, 0.1, flat)
         let shade = Int((strength * Self.shades).rounded())
-        guard shade > 0 else { return }
-        // All reeds that lie down as one word have one foot, so they stay one.
-        let tuft = Tuft(shade: shade, place: Int((foot.x / Tuft.width).rounded(.down)))
-        let path = tufts[tuft] ?? CGMutablePath()
-        tufts[tuft] = path
-        blade(
-            in: path, foot: foot, belly: belly, tip: tip,
-            thick: mix(reed.width, stage ? 5 : 3, flat), taper: mix(0.3, 1, flat)
+        guard shade > 0 else { return nil }
+        var ear: (CGPoint, Double, Double, Double)?
+        if reed.ear, flat == 0 {
+            let angle = Double(atan2(tip.y - belly.y, tip.x - belly.x))
+            let half = (6 + reed.length * 0.045) * up
+            let middle = CGPoint(x: tip.x - cos(angle) * half * 0.7, y: tip.y - sin(angle) * half * 0.7)
+            ear = (middle, angle, half, reed.width * 0.85)
+        }
+        return Pose(
+            foot: foot, belly: belly, tip: tip,
+            thick: mix(reed.width, stage ? 5 : 3, flat), taper: mix(0.3, 1, flat), shade: shade, ear: ear
         )
-        if reed.ear, flat == 0 { ear(of: reed, in: path, belly: belly, tip: tip, up: up) }
     }
 
-    /// The seed head on some of the reeds: a slim drop that ends at the tip.
-    private func ear(of reed: Reed, in path: CGMutablePath, belly: CGPoint, tip: CGPoint, up: Double) {
-        let angle = atan2(tip.y - belly.y, tip.x - belly.x)
-        let long = (6 + reed.length * 0.045) * up
-        let half = reed.width * 0.85
+    /// Adds one reed as it stands to its neighbours of the same shade.
+    private func add(_ reed: Reed, isChosen: Bool, to tufts: inout [Tuft: CGMutablePath]) {
+        guard let pose = pose(reed, isChosen: isChosen) else { return }
+        // All reeds that lie down as one word have one foot, so they stay one.
+        let tuft = Tuft(shade: pose.shade, place: Int((pose.foot.x / Tuft.width).rounded(.down)))
+        let path = tufts[tuft] ?? CGMutablePath()
+        tufts[tuft] = path
+        blade(in: path, foot: pose.foot, belly: pose.belly, tip: pose.tip, thick: pose.thick, taper: pose.taper)
+        guard let ear = pose.ear else { return }
         // Turned over, so it winds the way the reed does and leaves no hole.
         path.addEllipse(
-            in: CGRect(x: -long * 1.7, y: -half, width: long * 2, height: half * 2),
-            transform: CGAffineTransform(translationX: tip.x, y: tip.y).rotated(by: angle).scaledBy(x: 1, y: -1)
+            in: CGRect(x: -ear.long, y: -ear.half, width: ear.long * 2, height: ear.half * 2),
+            transform: CGAffineTransform(translationX: ear.middle.x, y: ear.middle.y).rotated(by: ear.angle)
+                .scaledBy(x: 1, y: -1)
         )
     }
 
@@ -452,15 +471,21 @@ extension ReedField {
     /// field's height, which a view leaves free over it.
     public static let sky = 0.19
 
-    /// The sun is the recording light: up while the microphone is open.
-    private func drawSun(in context: CGContext, sun: CGColor, sunHigh: CGColor) {
+    /// How far the sun is up, 0 to 1, how large it is, how far its glow reaches
+    /// and how strong that is. `nil` once it has set.
+    var sunNow: (up: Double, middle: CGPoint, radius: Double, reach: Double, glow: Double)? {
         let up = eased(grown) * (1 - eased(down))
-        guard up > 0 else { return }
+        guard up > 0 else { return nil }
         let radius = min(width * 0.8, height) * 0.145 * (1 + level * 0.06)
         let middle = CGPoint(x: width * 0.5, y: mix(height * 0.86, height * 0.4, up))
-        let reach = radius * (2.3 + level * 1.5)
+        return (up, middle, radius, radius * (2.3 + level * 1.5), (0.16 + 0.14 * level) * up)
+    }
+
+    /// The sun is the recording light: up while the microphone is open.
+    private func drawSun(in context: CGContext, sun: CGColor, sunHigh: CGColor) {
+        guard let (up, middle, radius, reach, glows) = sunNow else { return }
         func shaded(_ colour: CGColor, _ alpha: Double) -> CGColor { colour.copy(alpha: alpha) ?? colour }
-        if let glow = gradient(shaded(sunHigh, (0.16 + 0.14 * level) * up), shaded(sunHigh, 0)) {
+        if let glow = gradient(shaded(sunHigh, glows), shaded(sunHigh, 0)) {
             context.saveGState()
             context.clip(to: CGRect(x: middle.x - reach, y: middle.y - reach, width: reach * 2, height: reach * 2))
             context.drawRadialGradient(
@@ -482,6 +507,18 @@ extension ReedField {
 
     private func gradient(_ from: CGColor, _ to: CGColor) -> CGGradient? {
         CGGradient(colorsSpace: from.colorSpace, colors: [from, to] as CFArray, locations: [0, 1])
+    }
+}
+
+extension ReedPainter.Colours {
+    public init(_ paint: ReedField.Paint) {
+        func parts(_ colour: CGColor?) -> ReedPainter.Colour? {
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let parts = colour?.converted(to: space, intent: .defaultIntent, options: nil)?.components, parts.count >= 3
+            else { return nil }
+            return ReedPainter.Colour(Float(parts[0]), Float(parts[1]), Float(parts[2]))
+        }
+        self.init(ink: parts(paint.ink) ?? .zero, sun: parts(paint.sun), sunHigh: parts(paint.sunHigh))
     }
 }
 

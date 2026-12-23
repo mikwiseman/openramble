@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import DictationAudio
 import DictationCore
 import Darwin
 import LocalASR
@@ -104,6 +105,26 @@ final class AppStateIdleTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(500))
 
         XCTAssertEqual(watch.changes, 0)
+    }
+
+    /// The loudness comes ten times a second for as long as a recording goes.
+    /// Only the reeds follow it; the page around them is told once a second how
+    /// long the recording is.
+    func testALoudnessIsNoNewsForThePage() async throws {
+        harness.permissions.microphoneGranted = true
+        let state = try await makeReadyState()
+        state.startRecording()
+        try await waitFor("recording has started") { state.meetingState == .recording }
+        try await Task.sleep(for: .milliseconds(100))
+
+        let watch = StateWatch(state)
+        for count in 0..<40 {
+            harness.meetingCapture.onLevels?(MeetingCapture.Levels(microphone: Float(count) / 40, system: 0))
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try await waitFor("the last loudness is known") { state.liveLevels.microphone > 0.9 }
+
+        XCTAssertLessThan(watch.changes, 5, "the clock may have struck meanwhile")
     }
 
     /// Woken by a person, whether or not the displays say so.
@@ -417,10 +438,7 @@ final class AppStateIdleTests: XCTestCase {
         // that is what this test is about: the failure stays on screen instead
         // of silently resetting to "not installed".
         harness.downloader.release(throwing: .httpStatus(404))
-        try await waitFor("install finished") {
-            if case .failed = state.modelState { return true }
-            return state.modelState == .notInstalled
-        }
+        try await waitFor("install finished") { !state.isInstalling }
 
         guard case let .failed(.download(detail)) = state.modelState else {
             XCTFail("the download ended without its reason: \(state.modelState)")
