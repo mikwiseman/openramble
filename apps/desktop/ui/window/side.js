@@ -281,9 +281,9 @@ export function side(frame) {
       let row = standing.get(item.key);
       const isWrittenIn = row?.isNamed && naming === item.key; // its words can change meanwhile, and the field stays
       if (!row || (!isWrittenIn && (made.length !== row.made.length || made.some((one, index) => one !== row.made[index])))) {
-        const drawn = { ...draw(item), made, isNamed: naming === item.key };
+        const drawn = { ...draw(item, row), made, isNamed: naming === item.key };
         if (row) {
-          row.close();
+          if (row.line !== drawn.line) row.close();
           if (next === row.node) next = drawn.node;
           row.node.replaceWith(drawn.node);
         }
@@ -313,7 +313,8 @@ export function side(frame) {
   }
 
   let count = 0; // a word can hold anything, and an id cannot
-  function draw(item) {
+  /** `before` is the row that stands there now, if there is one. */
+  function draw(item, before) {
     const close = () => {};
     if (item.kind === "heading") return { node: make("div", { className: "heading", role: "presentation" }, item.title), close };
     if (item.kind === "nothing") return { node: make("p", { className: "nothing" }, item.title), close };
@@ -329,10 +330,10 @@ export function side(frame) {
       node.addEventListener("click", () => open(item));
       return { node, close };
     }
-    return drawSaid(item);
+    return drawSaid(item, before);
   }
 
-  function drawSaid({ row, hit, isSimilar, key }) {
+  function drawSaid({ row, hit, isSimilar, key }, before) {
     const covered = app.preferences.coverHistory || row.voiceLockSuppressed;
     const isIt = isRecording(row);
     const text = isIt ? row.title || row.preview : row.text;
@@ -352,14 +353,17 @@ export function side(frame) {
 
     const foundAt = isIt && hit?.startMs != null ? clock(hit.startMs / 1000) : null;
     // A sentence about what went wrong has the room of the line.
-    const line = news ? null : rowLine(row, { isBeside: foundAt !== null, grows: isJustMade(row, { since: seenSince, now: Date.now() / 1000 }) });
+    // The voice is the same when only the words are covered or named anew: its line stays, and does not go out and come back.
+    const isBeside = foundAt !== null;
+    const isKept = !news && before?.line && before.said === row && before.isBeside === isBeside;
+    const line = news ? null : isKept ? before.line : rowLine(row, { isBeside, grows: isJustMade(row, { since: seenSince, now: Date.now() / 1000 }) });
     const length = lengthOf(row);
     const foot = make("div", { className: `row-foot${news ? " is-told" : ""}` },
       make("span", { className: "row-time" }, isSimilar ? app.say.day(new Date(begun(row) * 1000)) : app.say.time(begun(row))), line?.node,
       make("span", { className: "row-place", ...(news && { title: news }) }, news || (length ? clock(Math.round(length)) : "")));
     const node = make("div", { className: "row", role: "option", id: `row-${key}`, dataset: { id: row.id }, title: app.say.when(begun(row)) }, head, foot);
     if (foundAt) foot.firstChild.after(make("span", { className: "row-at" }, foundAt));
-    return { node, close: () => line?.close() };
+    return { node, line, said: row, isBeside, close: () => line?.close() };
   }
   const quiet = (text) => make("span", { className: "is-quiet" }, text);
   function marked({ text, marks }) {
