@@ -15,7 +15,7 @@ import XCTest
 /// never become slow again has a test of its own in `StaysFastTests`.
 @MainActor
 final class SpeedTests: XCTestCase {
-    override func setUp() async throws {
+    private func onlyWhenAsked() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["RAMBLE_SPEED"] != nil, "Run scripts/speed-ios.sh")
     }
 
@@ -23,6 +23,7 @@ final class SpeedTests: XCTestCase {
     func testWith3000() throws { try walkThrough(count: 3_000) }
 
     private func walkThrough(count: Int) throws {
+        try onlyWhenAsked()
         let library = try Library(count: count)
         defer { library.clean() }
 
@@ -102,6 +103,7 @@ final class SpeedTests: XCTestCase {
     }
 
     func testTheHour() throws {
+        try onlyWhenAsked()
         let library = try Library(count: 20, withTheHour: true)
         defer { library.clean() }
         let rig = SpeedRig(store: TakeStore(root: library.root))
@@ -282,10 +284,12 @@ final class Stage {
     private var window: UIWindow?
 
     func show(_ view: some View) {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            return XCTFail("the app under test has no window")
+        }
         // The app's own page behind it would draw too.
-        scene?.windows.forEach { $0.isHidden = true }
-        let window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        scene.windows.forEach { $0.isHidden = true }
+        let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: view)
         window.makeKeyAndVisible()
         self.window = window
