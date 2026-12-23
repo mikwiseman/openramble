@@ -81,6 +81,55 @@ final class RambleNumbersTests: XCTestCase {
         }
     }
 
+    // MARK: The year
+
+    private func year(_ stats: RambleStatsSnapshot, _ today: String) -> [YearDay] { numbers(stats, today).year }
+
+    func testAYoungHistoryBeginsWithTheMonthOfItsFirstWords() {
+        let days = year(said([("2026-11-20", 7), ("2026-11-20", 5), ("2026-12-22", 3)]), "2026-12-23")
+        XCTAssertEqual(days.count, 30 + 23)
+        XCTAssertEqual(days.first, YearDay(day: 2026_11_01, words: 0, takes: 0))
+        XCTAssertEqual(days[19], YearDay(day: 2026_11_20, words: 12, takes: 2))
+        XCTAssertEqual(days[29].day, 2026_11_30)
+        XCTAssertEqual(days[30].day, 2026_12_01)
+        XCTAssertEqual(days.suffix(2), [YearDay(day: 2026_12_22, words: 3, takes: 1), YearDay(day: 2026_12_23, words: 0, takes: 0)])
+    }
+
+    func testThreeYearsShowTheLastTwelveMonths() {
+        let days = year(said([("2024-02-29", 7), ("2025-12-31", 8), ("2026-01-01", 9), ("2026-12-23", 3)]), "2026-12-23")
+        XCTAssertEqual(days.count, 365 - 8)
+        XCTAssertEqual(days.first, YearDay(day: 2026_01_01, words: 9, takes: 1))
+        XCTAssertEqual(days.last, YearDay(day: 2026_12_23, words: 3, takes: 1))
+        XCTAssertEqual(Set(days.map { $0.day / 100 }).count, 12)
+    }
+
+    func testAYearCanGoOverNewYear() {
+        let days = year(said([("2025-01-01", 7), ("2026-02-28", 3)]), "2026-02-28")
+        XCTAssertEqual(days.first?.day, 2025_03_01)
+        XCTAssertEqual(days.count, 365)
+    }
+
+    func testNothingSaidIsNoYear() {
+        XCTAssertEqual(year(RambleStatsSnapshot(), "2026-12-23"), [])
+        // A dictation in which nobody spoke says nothing either.
+        XCTAssertEqual(year(said([("2026-12-20", 0)]), "2026-12-23"), [])
+    }
+
+    func testADayThatHasNotComeYetIsNotOnThePage() {
+        let stats = said([("2026-12-22", 3), ("2027-03-01", 9)])
+        XCTAssertEqual(year(stats, "2026-12-23").count, 23)
+        XCTAssertEqual(year(stats, "2026-12-23").reduce(0) { $0 + $1.words }, 3)
+        XCTAssertEqual(year(said([("2027-03-01", 9)]), "2026-12-23"), [])
+    }
+
+    func testTheFirstOfJanuaryBeginsALineOfItsOwn() {
+        XCTAssertEqual(year(said([("2027-01-01", 4)]), "2027-01-01"), [YearDay(day: 2027_01_01, words: 4, takes: 1)])
+        let days = year(said([("2025-06-01", 4)]), "2027-01-01")
+        XCTAssertEqual(days.first?.day, 2026_02_01)
+        XCTAssertEqual(days.last?.day, 2027_01_01)
+        XCTAssertEqual(days.first?.noon(timeZone: utc), day("2026-02-01"))
+    }
+
     func testAFileFrom0_64OpensAndGoesOn() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: folder) }
