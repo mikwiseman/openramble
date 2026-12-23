@@ -2,7 +2,7 @@ import AppKit
 import DictationCore
 import Foundation
 
-/// What a command asks of the History window, which may still be closed.
+/// What a command asks of the window, which may still be closed.
 enum HistoryRequest: Equatable {
     /// The recording that runs now.
     case showLiveRecording
@@ -10,14 +10,14 @@ enum HistoryRequest: Equatable {
     case search
     /// The panel that picks audio and video files.
     case chooseFiles
-    /// A flag on the moment that plays now.
+    /// A mark on the moment that plays now.
     case flagPlayback
 }
 
 /// The commands of the menu bar and the keys printed beside them.
 extension AppState {
-    /// ⌘N: a new recording, the one the round button in History starts. While
-    /// one runs already it is shown instead. "New" must not end anything.
+    /// ⌘N: a new recording. While one runs already it is shown instead: "new"
+    /// must not end anything.
     func startNewRecording() {
         guard meetingState == .idle else {
             historyRequest = .showLiveRecording
@@ -34,7 +34,7 @@ extension AppState {
 
     /// The flag chord works from any app, so the system takes it before a
     /// window can see it. A running recording gets the flag. With none, it is
-    /// for the recording that is open in History.
+    /// for the recording that is open in the window.
     func flagFromShortcut() {
         guard dropMomentFlag() == nil else { return }
         guard isHistoryInFront() else { return sayNothingToFlag() }
@@ -45,7 +45,7 @@ extension AppState {
         notify(DictationNotice(kind: .info, message: L10n.tr("No recording is running")))
     }
 
-    /// ⌘C in History: the chosen items as text, the oldest first, as they were
+    /// ⌘C in the list: the chosen items as text, the oldest first, as they were
     /// said.
     func copyItems(_ ids: Set<UUID>) -> Bool {
         var texts = history.filter { ids.contains($0.id) }.map { ($0.date, activeText(for: $0)) }

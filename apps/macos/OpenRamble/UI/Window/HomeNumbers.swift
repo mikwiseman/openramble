@@ -1,0 +1,189 @@
+import Combine
+import DictationCore
+import SwiftUI
+
+/// The foot of Home: how much was said altogether, and a field with one reed
+/// for each of the last days. Before the first dictation there are no zeros,
+/// only a sentence and a quiet field.
+struct HomeFoot: View {
+    var state: AppState
+    let window: WindowModel
+    /// How tall the field is.
+    let field: CGFloat
+    @State private var days: HomeDays?
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            if let days {
+                if days.numbers.words > 0 {
+                    DaysFoot(days: days, field: field, open: open)
+                } else {
+                    FirstDayFoot(field: field)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .background { NumbersWatch(state: state, days: $days) }
+    }
+
+    /// The first thing of that day in the list. What was deleted still counts,
+    /// so a day can have words and nothing to open.
+    private func open(_ day: Date) {
+        let said = state.history.map { HomeDay.Said(id: $0.id, date: $0.date) }
+            + state.recordings.map { HomeDay.Said(id: $0.id, date: $0.startedAt) }
+        guard let id = HomeDay.first(on: day, of: said) else { return }
+        window.scope = .all
+        window.open(id)
+    }
+}
+
+/// Counts when something was said, on this Mac or on another device, and not
+/// when the window is pulled wider: only this empty view reads the numbers.
+private struct NumbersWatch: View {
+    var state: AppState
+    @Binding var days: HomeDays?
+
+    var body: some View {
+        Color.clear
+            .onChange(of: state.allNumbers, initial: true) { _, numbers in days = HomeDays(numbers) }
+            // At midnight every reed moves one place.
+            .onReceive(midnight) { _ in days = HomeDays(state.allNumbers) }
+            .accessibilityHidden(true)
+    }
+
+    /// It is posted from any thread.
+    private var midnight: some Publisher<Notification, Never> {
+        NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)
+    }
+}
+
+/// The numbers, and the last eight weeks of them.
+struct HomeDays: Equatable {
+    static let most = 56
+
+    let numbers: RambleNumbers
+    let words: [Int]
+    /// Where the first of `words` is among the days of `numbers`.
+    private let start: Int
+
+    init(_ stats: RambleStatsSnapshot) {
+        let numbers = RambleNumbers(stats)
+        self.numbers = numbers
+        words = Array(numbers.days.suffix(Self.most))
+        start = numbers.days.count - words.count
+    }
+
+    func date(of day: Int) -> Date { numbers.date(of: start + day) }
+}
+
+// MARK: - The days
+
+private struct DaysFoot: View {
+    let days: HomeDays
+    let field: CGFloat
+    let open: (Date) -> Void
+    /// The day under the pointer, or the one the arrow keys reached.
+    @State private var day: Int?
+    @FocusState private var isFocused: Bool
+    @Environment(\.windowShape) private var shape
+    @Environment(\.layoutDirection) private var direction
+
+    private var locale: Locale { L10n.shared.language.locale }
+    private var last: Int { days.words.count - 1 }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            reeds
+            HStack(alignment: .lastTextBaseline, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.tr("%lld words", shownWords)).written(WindowType.number)
+                    Text(line).written(WindowType.row, Bauspiel.Palette.secondary)
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                // The end of this row is free for one small quiet button: the
+                // picture of the year.
+            }
+            .padding(.bottom, HomeLayout.lift(days: field))
+        }
+        .padding(.horizontal, shape.side)
+    }
+
+    /// Everything, or the one day that is read out.
+    private var shownWords: Int { shown.map { days.words[$0] } ?? days.numbers.words }
+
+    private var line: String {
+        if let shown { return longDay(shown) }
+        return HomeWords.facts(minutesSaved: days.numbers.minutesSaved, daysInARow: days.numbers.daysInARow)
+    }
+
+    /// The field can become shorter than the day that was read out.
+    private var shown: Int? { day.flatMap { days.words.indices.contains($0) ? $0 : nil } }
+
+    private var reeds: some View {
+        DayField(words: days.words, day: $day)
+            .frame(height: field)
+            .contentShape(.rect)
+            .onTapGesture(perform: openShown)
+            .focusable(interactions: .activate)
+            .focused($isFocused)
+            .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
+            .onMoveCommand(perform: move)
+            .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                openShown()
+                return .handled
+            }
+            .onChange(of: isFocused) { _, isFocused in if !isFocused { day = nil } }
+            .accessibilityElement()
+            .accessibilityLabel(L10n.tr("Your numbers"))
+            .accessibilityValue([
+                longDay(shown ?? last), L10n.tr("%lld words", days.words[shown ?? last]),
+            ].joined(separator: ", "))
+            .accessibilityAdjustableAction { step in
+                switch step {
+                case .increment: go(1)
+                case .decrement: go(-1)
+                @unknown default: break
+                }
+            }
+            .accessibilityAction { open(days.date(of: shown ?? last)) }
+    }
+
+    private func openShown() {
+        guard let shown else { return }
+        open(days.date(of: shown))
+    }
+
+    private func move(_ way: MoveCommandDirection) {
+        let forward = direction == .rightToLeft ? MoveCommandDirection.left : .right
+        guard way == .left || way == .right else { return }
+        go(way == forward ? 1 : -1)
+    }
+
+    private func go(_ step: Int) { day = min(last, max(0, (shown ?? last) + step)) }
+
+    /// "Thursday, December 3".
+    private func longDay(_ day: Int) -> String {
+        days.date(of: day).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale).startingALine)
+    }
+}
+
+// MARK: - Before the first dictation
+
+private struct FirstDayFoot: View {
+    let field: CGFloat
+    @Environment(\.windowShape) private var shape
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            QuietReeds().frame(height: field)
+            Text(L10n.mac("Say something, and your first reed grows here."))
+                .written(WindowType.lead, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, shape.side)
+                .padding(.bottom, HomeLayout.lift(days: field))
+        }
+    }
+}

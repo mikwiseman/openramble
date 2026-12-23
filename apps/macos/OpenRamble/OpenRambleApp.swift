@@ -12,7 +12,8 @@ import SwiftUI
 @MainActor
 private final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var state: AppState?
-    private var openWindow: (@MainActor (String) -> Void)?
+    private var window: WindowModel?
+    private var openWindow: (@MainActor () -> Void)?
     private var didFinishLaunching = false
     private var hasStarted = false
     private var pendingLaunchURLs: [URL] = []
@@ -20,9 +21,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func configure(
         state: AppState,
-        openWindow: @escaping @MainActor (String) -> Void
+        window: WindowModel,
+        openWindow: @escaping @MainActor () -> Void
     ) {
         self.state = state
+        self.window = window
         self.openWindow = openWindow
         if didFinishLaunching, !hasStarted {
             // Avoid mutating SwiftUI scene state synchronously during `App.body`.
@@ -30,6 +33,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.startIfReady()
             }
         }
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // One window has no tabs, and no rows about tabs in its menus.
+        NSWindow.allowsAutomaticWindowTabbing = false
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -54,54 +62,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             state.receiveOpenedFiles(urls)
         }
 
-        // Observe window-opening triggers from the delegate rather than from
-        // `MenuBarLabel` so global shortcuts, Finder "Open With", Spotlight,
-        // and the voice upgrade sheet work even when the menu bar icon is off.
-        state.$isSystemAudioIntroPresented
-            .removeDuplicates()
-            .filter { $0 }
-            .sink { [weak self] _ in
+        // Watched here rather than in a view, so global shortcuts and the offer
+        // of a new model work while the window is closed and the menu bar icon
+        // is off.
+        state.windowRequests()
+            .sink { [weak self] request in
                 Task { @MainActor [weak self] in
-                    self?.openAndRaise(SystemAudioIntroSheet.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$isScreenRecordingSetupPresented
-            .removeDuplicates()
-            .filter { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(ScreenRecordingSetup.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$pendingOpenedFiles
-            .filter { !$0.isEmpty }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$pendingSpotlightItemID
-            .removeDuplicates()
-            .compactMap { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
-                }
-            }
-            .store(in: &cancellables)
-
-        state.$isVoiceUpgradeOfferPresented
-            .removeDuplicates()
-            .filter { $0 }
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.openAndRaise(VoiceUpgradeView.windowID)
+                    guard let self else { return }
+                    if self.state?.requestedSettingsPane != nil { self.state?.requestedSettingsPane = nil }
+                    self.show(request)
                 }
             }
             .store(in: &cancellables)
@@ -111,52 +80,70 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         // speech model download.
         if !UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey) {
             Task { @MainActor [weak self] in
-                self?.openAndRaise("onboarding")
+                self?.show(.page(.welcome))
             }
+        }
+        showWhatArrived()
+    }
+
+    /// Everything that is asked of the window goes through here: the page
+    /// first, so the window opens on it, and then the window.
+    func show(_ request: WindowRequest) {
+        window?.carryOut(request)
+        openWindow?()
+        WindowFronting.raiseOpenedWindow(id: RambleWindow.windowID)
+    }
+
+    /// Files opened with Ramble and a find in Spotlight wait in `AppState`
+    /// until the window takes them.
+    private func showWhatArrived() {
+        guard hasStarted, let state else { return }
+        guard !state.pendingOpenedFiles.isEmpty || state.pendingSpotlightItemID != nil else { return }
+        Task { @MainActor [weak self] in
+            self?.show(.asItIs)
         }
     }
 
-    private func openAndRaise(_ id: String) {
-        openWindow?(id)
-        WindowFronting.raiseOpenedWindow(id: id)
-    }
-
     /// Reopening OpenRamble via its icon (Dock, Applications, Spotlight, or
-    /// Launchpad) must always show the person the app: resume unfinished setup,
-    /// surface an existing or minimized window, or open History.
+    /// Launchpad) must always show the person the app: the window that is open
+    /// or minimized, or a new one, on Welcome until the first run is finished.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         let onboardingCompleted = UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey)
         switch WindowRaiser.reopenAction(
             onboardingCompleted: onboardingCompleted,
             windows: sender.windows
         ) {
-        case .openOnboarding:
-            openAndRaise("onboarding")
         case .raiseExisting:
             WindowFronting.raiseExistingWindows()
-        case .openHistory:
-            openAndRaise(RecordingsWindow.windowID)
+        case .openWelcome:
+            show(.page(.welcome))
+        case .openRamble:
+            show(.asItIs)
         }
         return false
     }
 
-    /// Right-clicking the Dock icon offers direct access to History, Settings,
-    /// and recording controls — essential when the user runs in Dock-only mode.
+    /// With one window SwiftUI would take its closing for the end of the app.
+    /// Dictation goes on without it, in the menu bar, in the Dock, or in both.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    /// Right-clicking the Dock icon offers the window and the recording
+    /// controls — essential when the user runs in Dock-only mode.
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         guard let state else { return nil }
         let menu = NSMenu()
         for row in DockMenuPolicy.items(recordingState: state.meetingState) {
             switch row {
-            case .openHistory:
-                menu.addItem(makeDockItem(title: L10n.mac("History"), action: #selector(dockOpenHistory)))
-            case .openSettings:
-                menu.addItem(makeDockItem(title: L10n.tr("Settings…"), action: #selector(dockOpenSettings)))
+            case .openRamble:
+                menu.addItem(makeDockItem(title: L10n.mac("Open Ramble"), action: #selector(dockOpenRamble)))
             case .separator:
                 menu.addItem(.separator())
             case .startRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Start recording"), action: #selector(dockStartRecording)))
+                menu.addItem(makeDockItem(title: L10n.tr("Record"), action: #selector(dockStartRecording)))
             case .startScreenRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Record screen…"), action: #selector(dockStartScreenRecording)))
+                menu.addItem(makeDockItem(title: L10n.mac("Record the screen…"), action: #selector(dockStartScreenRecording)))
             case .pauseRecording:
                 menu.addItem(makeDockItem(title: L10n.tr("Pause recording"), action: #selector(dockPauseRecording)))
             case .resumeRecording:
@@ -178,12 +165,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         return item
     }
 
-    @objc private func dockOpenHistory() {
-        openAndRaise(RecordingsWindow.windowID)
-    }
-
-    @objc private func dockOpenSettings() {
-        openAndRaise(OpenRambleApp.settingsWindowID)
+    @objc private func dockOpenRamble() {
+        show(.asItIs)
     }
 
     @objc private func dockStartRecording() {
@@ -191,8 +174,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func dockStartScreenRecording() {
-        openAndRaise(RecordingsWindow.windowID)
         state?.prepareScreenRecording()
+        show(.page(.recordScreen))
     }
 
     @objc private func dockPauseRecording() {
@@ -225,6 +208,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ sender: NSApplication, open urls: [URL]) {
         if let state {
             state.receiveOpenedFiles(urls)
+            showWhatArrived()
         } else {
             pendingLaunchURLs.append(contentsOf: urls)
         }
@@ -242,7 +226,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if userActivity.activityType == CSSearchableItemActionType,
            let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
-            return state?.openSpotlightItem(uniqueIdentifier: identifier) ?? false
+            guard state?.openSpotlightItem(uniqueIdentifier: identifier) == true else { return false }
+            showWhatArrived()
+            return true
         }
         return false
     }
@@ -263,11 +249,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
 @main
 struct OpenRambleApp: App {
-    static let settingsWindowID = "settings"
-
     @StateObject private var state = AppState()
+    @State private var window = WindowModel()
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @AppStorage("onboardingCompleted") private var onboardingCompleted = false
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -286,17 +270,15 @@ struct OpenRambleApp: App {
         // cannot be handed the state or `openWindow` at construction.
         let _ = delegate.configure(
             state: state,
-            openWindow: { id in openWindow(id: id) }
+            window: window,
+            openWindow: { openWindow(id: RambleWindow.windowID) }
         )
 
         // Shown unless the person moved the app to the Dock alone. There is no
         // choice that hides both — see `AppPresence`.
         MenuBarExtra(isInserted: .constant(state.presence.showsMenuBarIcon)) {
-            MenuContent(
-                state: state,
-                showOnboarding: { onboardingCompleted = false }
-            )
-            .followingInterfaceLanguage()
+            MenuContent(state: state) { delegate.show($0) }
+                .followingInterfaceLanguage()
         } label: {
             // The brand mark is permanent. A small dot over its corner carries
             // the temporary states: red while recording, blue while working on
@@ -316,100 +298,20 @@ struct OpenRambleApp: App {
             )
         }
 
-        // The content here is unconditional. While it was hiding behind
-        // `if !onboardingCompleted`, macOS kept the scene itself: after
-        // setup the "Window" menu had a "Welcome" item that opened a 0x0
-        // frame without content. Now the same item honestly shows setup
-        // again, exactly like "Finish Setting Up…" in the menu bar.
-        Window(L10n.tr("Welcome"), id: "onboarding") {
-            OnboardingView(state: state) { onboardingCompleted = true }
-                .followingInterfaceLanguage()
+        // The one window. A `Window` and not a `WindowGroup`: there is never a
+        // second one, and opening it again brings back the one there is. What
+        // had a window of its own is a page in it, see `WindowRequest`.
+        Window("Ramble", id: RambleWindow.windowID) {
+            RambleWindow(state: state, window: window)
         }
-        .windowResizability(.contentSize)
-        // No title bar strip: the first-run wizard has neither a document nor
-        // a name worth showing — only content.
-        .windowStyle(.hiddenTitleBar)
-
-        // A plain window rather than the `Settings` scene.
-        //
-        // The Settings scene brings its own chrome, and on macOS 26 that chrome
-        // fights a `NavigationSplitView`: the sidebar renders as an inset panel
-        // whose border passes directly under the close button, and the content
-        // scrolls up behind a title bar that reserved no room for it. Both are
-        // visible in a screenshot and neither is anything the view itself asks
-        // for. A `Window` gets the ordinary titlebar every other Mac app has,
-        // which is all the sidebar ever needed.
-        // History. A `Window` for the same reason Settings is one, sized
-        // for content that is unbounded: a person decides how much of a
-        // transcript to look at, not the window.
-        Window(L10n.mac("History"), id: RecordingsWindow.windowID) {
-            RecordingsWindow(state: state)
-                .followingInterfaceLanguage()
-        }
-        .defaultSize(width: 1080, height: 720)
+        .defaultSize(width: 1180, height: 760)
         .windowResizability(.contentMinSize)
-
-        Window(L10n.tr("Settings"), id: Self.settingsWindowID) {
-            SettingsView(state: state)
-                .followingInterfaceLanguage()
-        }
-        .windowResizability(.contentSize)
-        .defaultSize(width: 780, height: 580)
-
-        Window(L10n.tr("Feature Guide"), id: FeatureGuideWindowView.windowID) {
-            FeatureGuideWindowView(state: state)
-                .followingInterfaceLanguage()
-        }
-        .windowResizability(.contentSize)
+        // The sheet reaches to the top edge. The strip above it has no name and
+        // no ground, only the window's buttons and the one that hides the list.
         .windowStyle(.hiddenTitleBar)
-
-        Window(L10n.tr("Speech model"), id: VoiceUpgradeView.windowID) {
-            VoiceUpgradeView(state: state)
-                .followingInterfaceLanguage()
-        }
-        .windowResizability(.contentSize)
-        .windowStyle(.hiddenTitleBar)
-
-        Window(L10n.tr("Record screen"), id: ScreenRecordingSetup.windowID) {
-            ScreenRecordingSetup(state: state)
-                .followingInterfaceLanguage()
-        }
-        .windowResizability(.contentSize)
-        .windowStyle(.hiddenTitleBar)
-
-        Window(L10n.tr("Ready to record"), id: SystemAudioIntroSheet.windowID) {
-            SystemAudioIntroSheet(state: state)
-                .followingInterfaceLanguage()
-        }
-        .windowResizability(.contentSize)
-        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
-            AppCommands(state: state) {
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            }
-            CommandGroup(replacing: .appSettings) {
-                Button(L10n.tr("Settings…")) {
-                    openWindow(id: Self.settingsWindowID)
-                    WindowFronting.raiseOpenedWindow(id: Self.settingsWindowID)
-                }
-                .keyboardShortcut(",", modifiers: .command)
-                Button(L10n.mac("History")) {
-                    openWindow(id: RecordingsWindow.windowID)
-                    WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-                }
-            }
-            CommandGroup(replacing: .help) {
-                Button(L10n.tr("How Ramble works")) {
-                    openWindow(id: FeatureGuideWindowView.windowID)
-                    WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
-                }
-                Button(L10n.tr("Show Welcome again…")) {
-                    state.startOnboardingReplay()
-                    openWindow(id: "onboarding")
-                    WindowFronting.raiseOpenedWindow(id: "onboarding")
-                }
-            }
+            AppCommands(state: state) { delegate.show($0) }
         }
     }
 }

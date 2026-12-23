@@ -7,8 +7,8 @@ import XCTest
 ///
 /// Which rows exist is `MenuSections`' business and has its own tests. This
 /// pins what only the real menu shows: that a chord is printed in the
-/// shortcut column, that a take has a Copy twin for the Option key, and that
-/// no shortcut is printed for the places.
+/// shortcut column, that a take has a Copy twin for the Option key, and which
+/// rows print no shortcut.
 @MainActor
 final class MenuRenderingTests: XCTestCase {
     private var harness: AppHarness!
@@ -56,7 +56,7 @@ final class MenuRenderingTests: XCTestCase {
 
     @available(macOS 14.4, *)
     private func rows(_ state: AppState) -> [Row] {
-        let menu = NSHostingMenu(rootView: MenuContent(state: state, showOnboarding: {}))
+        let menu = NSHostingMenu(rootView: MenuContent(state: state) { _ in })
         menu.update()
         return menu.items.filter { !$0.isSeparatorItem }.map {
             Row(title: $0.title, shortcut: shortcut(of: $0), isAlternate: $0.isAlternate)
@@ -90,15 +90,16 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertFalse(shown.contains { $0.title == "Copy" }, "no verb row: Option-click copies")
 
         // Recording, each with its chord in the column and not in its name.
-        XCTAssertTrue(shown.contains(Row(title: "Start recording", shortcut: "⌃⌘R")), "\(shown)")
-        XCTAssertTrue(shown.contains(Row(title: "Record screen…", shortcut: "⌃⇧⌘R")), "\(shown)")
+        XCTAssertTrue(shown.contains(Row(title: "Record", shortcut: "⌃⌘R")), "\(shown)")
+        XCTAssertTrue(shown.contains(Row(title: "Record the screen…", shortcut: "⌃⇧⌘R")), "\(shown)")
 
-        // The places: no shortcut printed, because none works from another app.
-        XCTAssertEqual(Array(shown.suffix(3)), [
-            Row(title: "History", shortcut: ""),
-            Row(title: "Settings…", shortcut: ""),
-            Row(title: "Quit Ramble", shortcut: ""),
+        // No key opens the window from another app, so none is printed. ⌘Q is
+        // the one every Mac menu prints.
+        XCTAssertEqual(Array(shown.suffix(2)), [
+            Row(title: "Open Ramble", shortcut: ""),
+            Row(title: "Quit", shortcut: "⌘Q"),
         ])
+        XCTAssertFalse(shown.contains { $0.title == "Settings…" }, "a page of the window: \(shown)")
 
         XCTAssertEqual(all.filter(\.isAlternate), [])
     }
@@ -113,8 +114,8 @@ final class MenuRenderingTests: XCTestCase {
         state.screenRecordingShortcut = KeyCombination(keyCode: 0x69, modifiers: []) // F13
 
         let shown = rows(state).filter { !$0.isAlternate }
-        XCTAssertTrue(shown.contains(Row(title: "Start recording", shortcut: "")), "\(shown)")
-        let screen = try XCTUnwrap(shown.first { $0.title == "Record screen…" })
+        XCTAssertTrue(shown.contains(Row(title: "Record", shortcut: "")), "\(shown)")
+        let screen = try XCTUnwrap(shown.first { $0.title == "Record the screen…" })
         XCTAssertFalse(screen.shortcut.isEmpty, "a bare function key is printed too")
     }
 
@@ -126,11 +127,9 @@ final class MenuRenderingTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
 
-        let menu = NSHostingMenu(rootView: MenuContent(state: state, showOnboarding: {}))
+        let menu = NSHostingMenu(rootView: MenuContent(state: state) { _ in })
         menu.update()
-        // The row is named after the microphone in use.
-        let name = state.activeMicrophoneDisplayName
-        let micItem = try XCTUnwrap(menu.items.first { $0.title == name }, "\(menu.items.map(\.title))")
+        let micItem = try XCTUnwrap(menu.items.first { $0.title == "Microphone" }, "\(menu.items.map(\.title))")
         let submenu = try XCTUnwrap(micItem.submenu)
         submenu.update()
         let directTitles = submenu.items.filter { !$0.isSeparatorItem }.map(\.title)

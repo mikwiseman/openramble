@@ -1,0 +1,105 @@
+import Combine
+import DictationCore
+import XCTest
+
+/// Whatever used to open a window of its own leads to its place in the one
+/// window.
+@MainActor
+final class WindowRequestsTests: XCTestCase {
+    func testEveryPageOfTheOldSettingsHasItsPlace() {
+        let places = SettingsView.Pane.allCases.map { WindowRequest($0) }
+        XCTAssertEqual(places, [
+            .settings(.dictation), .setting(.voice), .page(.dictionary), .settings(.shortcuts),
+            .setting(.aiApps), .settings(.privacy), .setting(.version),
+        ])
+    }
+
+    /// A permission is the person's to give, so it comes before the download.
+    func testSetupOpensAtWhatIsMissing() {
+        XCTAssertEqual(WindowRequest.setup(microphoneGranted: false, accessibilityGranted: true), .setting(.permissions))
+        XCTAssertEqual(WindowRequest.setup(microphoneGranted: true, accessibilityGranted: false), .setting(.permissions))
+        XCTAssertEqual(WindowRequest.setup(microphoneGranted: true, accessibilityGranted: true), .setting(.speechModel))
+    }
+
+    func testARequestTurnsToItsPage() {
+        let window = WindowModel()
+        window.carryOut(.page(.dictionary))
+        XCTAssertEqual(window.page, .dictionary)
+
+        window.carryOut(.setting(.permissions))
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.settingsGroup, .privacy)
+        XCTAssertEqual(window.pointedSetting, .permissions)
+
+        window.carryOut(.settings(.shortcuts))
+        XCTAssertEqual(window.settingsGroup, .shortcuts)
+        XCTAssertNil(window.pointedSetting, "a part of Settings points at no row")
+    }
+
+    /// Bringing the window forward does not turn the page somebody was reading.
+    func testTheWindowComesForwardAsItIs() {
+        let window = WindowModel()
+        let page = WindowPage.said([UUID()])
+        window.go(to: page)
+        window.carryOut(.asItIs)
+        XCTAssertEqual(window.page, page)
+    }
+
+    /// The question stands beside the Record button. Welcome and the page that
+    /// learns the voice have none, so the window leaves them.
+    func testTheQuestionIsAskedWhereTheRecordButtonIs() {
+        let window = WindowModel()
+        window.go(to: .dictionary)
+        window.carryOut(.recordButton)
+        XCTAssertEqual(window.page, .dictionary)
+
+        for page in [WindowPage.welcome, .teachVoice] {
+            window.go(to: page)
+            window.carryOut(.recordButton)
+            XCTAssertEqual(window.page, .dictionary)
+        }
+    }
+
+    /// A shortcut pressed in another app reaches the window while it is closed,
+    /// and the second press as well.
+    func testTheAppAsksForThePageItNeeds() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        var asked: [WindowRequest] = []
+        let watching = state.windowRequests().sink { asked.append($0) }
+        defer { watching.cancel() }
+        XCTAssertEqual(asked, [], "at rest nothing opens a window")
+
+        state.prepareScreenRecording()
+        state.prepareScreenRecording()
+        XCTAssertEqual(asked, [.page(.recordScreen), .page(.recordScreen)])
+
+        state.dismissScreenRecordingSetup()
+        XCTAssertEqual(asked.count, 2, "what is put away asks for nothing")
+
+        state.startOnboardingReplay()
+        XCTAssertEqual(asked.last, .page(.welcome))
+        state.consumeOnboardingLaunchRequest()
+
+        state.requestedSettingsPane = .integrations
+        state.requestedSettingsPane = nil
+        XCTAssertEqual(asked.last, .setting(.aiApps))
+        XCTAssertEqual(asked.count, 4)
+    }
+
+    /// The first recording that would hear the Mac asks beside the button.
+    func testTheQuestionAboutTheSoundOfTheMacBringsTheRecordButton() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        harness.permissions.microphoneGranted = true
+        let state = harness.makeState()
+        guard state.systemAudioMode == .enabled else { throw XCTSkip("this Mac cannot record what it plays") }
+        var asked: [WindowRequest] = []
+        let watching = state.windowRequests().sink { asked.append($0) }
+        defer { watching.cancel() }
+
+        state.startRecording()
+        XCTAssertEqual(asked, [.recordButton])
+    }
+}

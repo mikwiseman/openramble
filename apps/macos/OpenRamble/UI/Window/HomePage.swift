@@ -1,10 +1,188 @@
 import DictationCore
 import SwiftUI
 
-/// What Ramble does in one sentence, whose words are its settings, and the days below.
+/// What Ramble does in one sentence, whose words are its settings, and the days
+/// below. While the person speaks the words come under the sentence, and the
+/// reeds and the red sun stand where the days were.
 struct HomePage: View {
     var state: AppState
     let window: WindowModel
+    @State private var microphones = Microphones()
+    @State private var need: HomeNeed?
+    @Environment(\.windowShape) private var shape
+    @Environment(\.accessibilityReduceMotion) private var still
 
-    var body: some View { Color.clear }
+    var body: some View {
+        let isTaking = state.dictationState != .idle
+        GeometryReader { place in
+            let sheet = place.size.height
+            let field = HomeLayout.days(in: sheet, hasCard: need != nil)
+            PageWithFoot(foot: HomeLayout.foot(days: field)) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HomeSentence(state: state, window: window, microphones: microphones)
+                        UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                        if let need, !isTaking {
+                            NeedCard(state: state, need: need)
+                                .padding(.top, 12)
+                                .transition(.opacity)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, shape.side)
+                    .padding(.top, shape.top)
+                    .padding(.bottom, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } bottom: {
+                // It stays where it is while the person speaks, so the reeds of
+                // the days do not grow again after every dictation.
+                HomeFoot(state: state, window: window, field: field)
+                    .opacity(isTaking ? 0 : 1)
+                    .allowsHitTesting(!isTaking)
+                    .accessibilityHidden(isTaking)
+            }
+            .overlay(alignment: .bottom) {
+                if isTaking {
+                    HomeStage(state: state)
+                        .frame(height: HomeLayout.live(in: sheet))
+                        .transition(.opacity)
+                }
+            }
+        }
+        .animation(still ? nil : Bauspiel.Motion.move, value: isTaking)
+        .animation(still ? nil : Bauspiel.Motion.move, value: need)
+        .background { NeedWatch(state: state, need: $need) }
+        .onAppear { microphones.start(for: state) }
+        .onDisappear { microphones.stop() }
+        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+    }
+}
+
+// MARK: - Under the sentence
+
+/// One line on what happens with the words. A microphone that is missing or
+/// silent is said here instead, and while the person speaks the words
+/// themselves come.
+private struct UnderSentence: View {
+    var state: AppState
+    let microphones: Microphones
+    let isTaking: Bool
+    /// A dictation heard nothing, and why that may be.
+    @State private var silence: String?
+    @State private var hasWords = false
+
+    var body: some View {
+        let showsWords = isTaking && hasWords
+        ZStack(alignment: .topLeading) {
+            UnderLine(problem: microphones.missing ?? silence)
+                .opacity(showsWords ? 0 : 1)
+                .accessibilityHidden(showsWords)
+            if isTaking, let take = state.shownTake {
+                WordsAsTheyCome(state: state, take: take, hasWords: $hasWords)
+            }
+        }
+        .onChange(of: state.lastNotice) { _, notice in
+            silence = notice?.reason == .silentInput ? notice?.message : nil
+        }
+        // Words arrived: the microphone hears again. Another silent dictation
+        // says nothing new, so it may not take the line away.
+        .onChange(of: state.rambleStats.totalWords) { silence = nil }
+        .onChange(of: state.inputDeviceUID) { silence = nil }
+        .onChange(of: isTaking) { hasWords = false }
+    }
+}
+
+private struct UnderLine: View {
+    let problem: String?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if problem != nil {
+                SignView(sign: .need, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+            }
+            Text(problem ?? L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free."))
+                .written(WindowType.lead, problem == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: 660, alignment: .leading)
+        .padding(.top, 20)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The words while they are being said, the newest in ink. Until the first one
+/// comes, and where Ramble is not to show them, the line before stays.
+private struct WordsAsTheyCome: View {
+    var state: AppState
+    @ObservedObject var take: OverlayModel
+    @Binding var hasWords: Bool
+    @State private var tail = LiveTail()
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if !tail.isEmpty {
+                LastLines {
+                    words
+                    Text(verbatim: "–\n–\n–\n–").hidden()
+                    // That something left at the top needs no sign here.
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .written(WindowType.words)
+                .clipped()
+                .environment(\.layoutDirection, tail.fresh.runsRightToLeft ? .rightToLeft : .leftToRight)
+                .frame(maxWidth: 760, alignment: .leading)
+                .padding(.top, 28)
+            }
+        }
+        .onChange(of: take.livePreview, initial: true) { _, words in
+            if let words, !state.coverHistoryText {
+                tail = LiveTail(words)
+            } else if state.dictationState == .preparing || state.dictationState == .listening {
+                // Taken away while the person speaks: a password field has the
+                // caret, or the words are covered. After the key is up they
+                // stay until they have landed.
+                tail = LiveTail()
+            }
+            hasWords = !tail.isEmpty
+        }
+    }
+
+    private var words: Text {
+        let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.caption)
+        let fresh: Text = Text(verbatim: tail.fresh).foregroundStyle(Bauspiel.Palette.ink)
+        return quiet + fresh
+    }
+}
+
+// MARK: - The voice
+
+/// The reeds and the sun of one dictation. The sun is red for as long as the
+/// microphone is open, and a new dictation grows a new field.
+private struct HomeStage: View {
+    var state: AppState
+    @State private var reeds = ReedMotion(size: .stage)
+
+    var body: some View {
+        let take = state.shownTake
+        ReedsView(motion: reeds, phase: phase) { take?.loudness ?? 0 }
+    }
+
+    private var phase: ReedField.Phase {
+        switch state.dictationState {
+        case .preparing, .listening: state.isRamblePaused ? .paused : .listening
+        case .transcribing, .inserting, .idle: .writing
+        }
+    }
+}
+
+/// Whoever shows the dictation that runs, and so knows its words and how loud it
+/// is. Both change too often to be kept by the state of the app.
+@MainActor
+protocol TakeShowing: AnyObject {
+    var shownTake: OverlayModel { get }
+}
+
+private extension AppState {
+    var shownTake: OverlayModel? { (overlay as? any TakeShowing)?.shownTake }
 }

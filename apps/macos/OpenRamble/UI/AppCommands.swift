@@ -1,34 +1,64 @@
 import DictationCore
 import SwiftUI
 
-/// The File and Edit menus: what the keys do while a Ramble window is in
-/// front, printed where a Mac shows its keys.
+/// The menus at the top of the screen while Ramble is in front: what the keys
+/// do, printed where a Mac shows its keys.
 struct AppCommands: Commands {
-    let state: AppState
-    let openHistory: () -> Void
+    var state: AppState
+    let show: @MainActor (WindowRequest) -> Void
 
     var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button(L10n.tr("Settings…")) { show(.page(.settings)) }
+                .keyboardShortcut(",", modifiers: .command)
+        }
         CommandGroup(replacing: .newItem) {
-            Button(L10n.tr("Start recording")) {
-                openHistory()
+            Button(L10n.tr("Record")) {
                 state.startNewRecording()
+                show(.asItIs)
             }
             .keyboardShortcut("n", modifiers: .command)
-            // Its keys are the ones chosen in Settings, and work from any app.
-            Button(L10n.tr("Record screen…")) { state.prepareScreenRecording() }
+            // These two print the keys chosen in Settings, which work from any
+            // app. ⌘M stays Minimize while a recording runs: in a meeting that
+            // is how a person puts the window away.
+            Button(L10n.mac("Record the screen…")) {
+                state.prepareScreenRecording()
+                show(.page(.recordScreen))
+            }
+            .shortcutColumn(state.screenRecordingShortcut)
+            .disabled(state.meetingState != .idle)
+            if state.isRecordingInProgress {
+                Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+                    .shortcutColumn(state.momentFlagShortcut)
+            }
             Divider()
             Button(L10n.tr("Import audio or video…")) { ask(.chooseFiles) }
                 .keyboardShortcut("o", modifiers: .command)
         }
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button(L10n.mac("Search History")) { ask(.search) }
+            Button(L10n.mac("Search")) { ask(.search) }
                 .keyboardShortcut("f", modifiers: .command)
+        }
+        // In the View menu, in place of the rows that hide a toolbar and choose
+        // its buttons. The strip at the top has one button, and it stays.
+        CommandGroup(replacing: .toolbar) {
+            Button(L10n.mac("Home")) { show(.page(.home)) }
+                .keyboardShortcut("1", modifiers: .command)
+            Button(L10n.tr("Dictionary")) { show(.page(.dictionary)) }
+                .keyboardShortcut("2", modifiers: .command)
+        }
+        CommandGroup(replacing: .help) {
+            Button(L10n.tr("How Ramble works")) {
+                state.startOnboardingReplay()
+                show(.page(.welcome))
+            }
         }
     }
 
+    /// The window carries it out once it is there.
     private func ask(_ request: HistoryRequest) {
         state.historyRequest = request
-        openHistory()
+        show(.asItIs)
     }
 }
