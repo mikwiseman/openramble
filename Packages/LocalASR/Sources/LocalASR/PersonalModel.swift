@@ -101,9 +101,9 @@ public actor PersonalModelFolder {
         try? JSONEncoder().encode(seen).write(to: marker, options: .atomic)
         // It can be made again from what the person has, like any model here.
         var folder = directory
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? folder.setResourceValues(values)
+        var noBackup = URLResourceValues()
+        noBackup.isExcludedFromBackup = true
+        try? folder.setResourceValues(noBackup)
         return true
     }
 }
