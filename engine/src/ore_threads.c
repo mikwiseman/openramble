@@ -152,6 +152,8 @@ static void run_chunks(ore_pool * p, int thread) {
     }
 }
 
+static int is_idle(const worker_t * w) { return w->index >= a_load(&w->pool->active_limit); }
+
 #if defined(_WIN32)
 static DWORD WINAPI worker_main(LPVOID arg) {
 #else
@@ -166,9 +168,10 @@ static void * worker_main(void * arg) {
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif
     for (;;) {
-        // Spin briefly for the next job, then sleep.
+        // Spin briefly for the next job, then sleep. A thread that is to stay
+        // idle only sleeps: its processor is for somebody else.
         int gen = a_load(&p->generation);
-        if (gen == seen) {
+        if (gen == seen && !is_idle(w)) {
             const double until = now_us() + ORE_SPIN_US;
             for (int spin = 1; gen == seen; ++spin) {
                 cpu_relax();
@@ -176,14 +179,13 @@ static void * worker_main(void * arg) {
                 if ((spin & 63) == 0 && now_us() > until) break;
             }
         }
-        if (gen == seen) {
+        if (gen == seen || is_idle(w)) {
             mutex_lock(&p->mu);
-            while ((gen = a_load(&p->generation)) == seen && !p->stop) cond_wait(&p->cv_work, &p->mu);
+            while (((gen = a_load(&p->generation)) == seen || is_idle(w)) && !p->stop) cond_wait(&p->cv_work, &p->mu);
             mutex_unlock(&p->mu);
         }
         if (p->stop) break;
         seen = gen;
-        if (w->index >= a_load(&p->active_limit)) continue;
         int joined = 0;
         for (;;) {
             const int st = a_load(&p->state);

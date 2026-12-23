@@ -17,6 +17,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 static int failures = 0;
 
@@ -306,8 +307,33 @@ static void job_hit(void * v, int b, int e, int thread) {
     for (int i = b; i < e; ++i) ++c->hits[i];  // each index belongs to one chunk
 }
 
+// What the process computes while a pool gets one short job after the other.
+static double busy_ms(int threads, int active) {
+    ore_pool * p = ore_pool_new(threads);
+    ore_pool_set_active_threads(p, active);
+    int           hits[64] = { 0 };
+    hit_ctx       c        = { hits, 64 };
+    const clock_t start    = clock();
+    const time_t  second   = time(NULL);
+    for (int job = 0; job < 2000 && time(NULL) - second < 5; ++job) {
+        ore_parallel_for(p, 64, 1, job_hit, &c);
+#if !defined(_WIN32)
+        nanosleep(&(struct timespec){ 0, 20000 }, NULL);
+#endif
+    }
+    const double ms = (double) (clock() - start) * 1e3 / CLOCKS_PER_SEC;
+    ore_pool_free(p);
+    return ms;
+}
+
 static void test_threads(void) {
     enum { N = 1000 };
+#if !defined(_WIN32)  // whose clock() counts the time that passes
+    // Threads that are to stay idle leave their processors to others: they do
+    // not look out for the next job.
+    const double two = busy_ms(2, 2), two_of_four = busy_ms(4, 2);
+    CHECK(two_of_four < 1.6 * two, "threads: two of four compute for %.0f ms, two for %.0f", two_of_four, two);
+#endif
     int hits[N];
     for (int threads = 1; threads <= 5; ++threads) {
         ore_pool * p = ore_pool_new(threads);
