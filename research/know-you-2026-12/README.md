@@ -68,6 +68,23 @@ unless asked. And the test people wrote comments on one site: how a person write
 - **One Mac for all devices.** The taught numbers are 131 KB. The Mac's model file has 8-bit weights, the phones' file 4-bit weights. Numbers taught on the first go into the second.
   **Keep** if the phones' file wins at least three quarters of what the Mac's file wins, on the same speech.
 
+### Result of reading again, 23 December 2026: not for a better shared voice
+
+Wrong words of 100, and pieces that got better or worse when Voice 5.1's text replaced the old one. The recordings with even numbers chose the gate, the odd ones were read with it once.
+
+| Old text by | Half | Always the new text | Best gate from the first half |
+|---|---|---|---|
+| Voice 4 | first | 30 better, 44 worse | 2 better, 0 worse |
+| Voice 4 | second | 27 better, 39 worse | 1 better, 2 worse |
+| Voice 3 | first | 61 better, 42 worse | 22 better, 4 worse |
+| Voice 3 | second | 49 better, 36 worse | 12 better, 10 worse |
+
+Five better for each worse were needed. From Voice 4 on the new text is not even better on the whole: what 5.1 won is the Lock and crowded rooms, not one person in a quiet room. The gates asked how sure both voices are;
+what they promised on the first half did not hold on the second. **Removed** for a new shared voice.
+
+The other case, a person's own taught version, is not tried: its files were not at hand. If it is tried: a history entry does not say which voice wrote it, so that has to be kept first; and an entry counts as
+untouched only while its text is still what the text steps make of the words stored beside it.
+
 ## 4. Learns your voice while you talk
 
 Voice Lock is taught by reading aloud for twelve seconds. Could Ramble learn the voice from three ordinary dictations, with nothing to read?
@@ -80,3 +97,22 @@ Voice Lock is taught by reading aloud for twelve seconds. Could Ramble learn the
 
 **The way works** if the three takes are always the owner's, the owner has at most 5% more wrong words than with twelve seconds, and at most 10% more of the strangers' words are written. **Remove** if a stranger is ever
 learned as the owner. Whether Ramble may learn a voice without being asked is Mik's to decide, so at most this can end as "unclear, it works".
+
+**Added after the first reading, before the second.** Strangers who speak alone and close to the microphone say little about the two ways of teaching here, because the Lock writes most of them however it was taught. So the same
+two ways also read each person's 10 pieces with a stranger's piece laid over it, as loud as the owner. Same line: at most 5% more wrong words with three takes than with twelve seconds.
+
+### Result, 23 December 2026: three ordinary takes are as good
+
+| | Three takes | Twelve seconds | Lock off |
+|---|---|---|---|
+| A stranger learned as the owner | 0 of 16 | | |
+| Wrong words of 100, the owner alone (160 pieces) | 6.5 | 6.6 | 6.9 |
+| Wrong words of 100, a stranger over the owner, as loud (160 pieces) | 21.3 | 22.8 | 68.2 |
+| Words written where only a stranger speaks (160 pieces) | 2,122 | 2,178 | 2,480 |
+
+Three takes make 7% fewer mistakes than twelve seconds when a stranger talks over the owner (95%: 14% fewer to 1% more), so they are at least as good. **It works.** How it could keep the promise in `docs/privacy.md`: nothing is
+learned until a person turns Voice Lock on, and then it comes from the dictations already kept on that computer. The reading stays for those who have none.
+
+**Found on the way: a stranger who speaks alone and close to the microphone is written.** In 144 of 160 such pieces the Lock wrote words, 88% of what it writes without the Lock. The project's own bystander test, with rooms and
+distance, shows 15%. The likeness of the whole take tells these apart: with the older line of 0.20, which is in the app and off for models with a lock of their own, 12 of the 160 pieces stay and none of the owner's 160 is lost;
+on 240 other takes of the owners none is lost either, and 6 of 80 strangers stay. Counted only, not built, and with one kind of microphone.
