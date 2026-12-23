@@ -719,16 +719,30 @@ enum TakeList {
         let takes: [Take]
     }
 
+    /// Dictations of one day, as they stand. The calendar is asked where a day
+    /// begins and ends, not for each dictation: one of 23 or 25 hours, or one
+    /// that begins at one o'clock, is a day like the others.
     nonisolated static func days(_ takes: [Take], calendar: Calendar = .current) -> [Day] {
         var groups: [Day] = []
+        var hours: DateInterval?
+        var standing: [Take] = []
         for take in takes {
-            let day = calendar.startOfDay(for: take.recordedAt)
-            if groups.last?.day == day {
-                groups[groups.count - 1] = Day(day: day, takes: groups[groups.count - 1].takes + [take])
-            } else {
-                groups.append(Day(day: day, takes: [take]))
+            let time = take.recordedAt
+            if let hours, hours.start <= time, time < hours.end {
+                standing.append(take)
+                continue
             }
+            let day = calendar.dateInterval(of: .day, for: time)
+                ?? DateInterval(start: calendar.startOfDay(for: time), duration: 0)
+            if day.start == hours?.start {
+                standing.append(take)
+                continue
+            }
+            if let hours { groups.append(Day(day: hours.start, takes: standing)) }
+            hours = day
+            standing = [take]
         }
+        if let hours { groups.append(Day(day: hours.start, takes: standing)) }
         return groups
     }
 
