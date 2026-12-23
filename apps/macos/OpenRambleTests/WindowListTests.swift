@@ -345,6 +345,36 @@ final class WindowDeleteTests: XCTestCase {
         XCTAssertEqual(state.recordings.first { $0.id == recordings[0].id }?.title, "Plans for the shop")
     }
 
+    /// Return, a name, Return and Return again: the first field says goodbye
+    /// when the second one is already there, and closed it.
+    func testTheFirstFieldDoesNotEndTheSecondNaming() throws {
+        let state = harness.makeState()
+        let store = try XCTUnwrap(state.meetingStore)
+        try store.write(MeetingRecordingMetadata(
+            startedAt: Date(timeIntervalSince1970: 1_796_000_000), duration: 60,
+            systemAudio: SystemAudioSummary(wasRequested: false)
+        ))
+        state.reloadRecordings()
+        let list = ListModel()
+
+        list.beginNaming(try XCTUnwrap(state.recordings.first), in: state)
+        let first = list.turn
+        list.name = "Plans"
+        list.finishNaming(first, in: state)
+        let recording = try XCTUnwrap(state.recordings.first)
+        XCTAssertEqual(recording.title, "Plans")
+
+        list.beginNaming(recording, in: state)
+        list.name = "Plans for the shop"
+        list.finishNaming(first, in: state)
+        XCTAssertEqual(list.naming, recording.id)
+        XCTAssertEqual(state.recordings.first?.title, "Plans")
+
+        list.finishNaming(list.turn, in: state)
+        XCTAssertNil(list.naming)
+        XCTAssertEqual(state.recordings.first?.title, "Plans for the shop")
+    }
+
     /// The table does not say that the pointer left a row that is gone. Without
     /// this the row came back lit, with the pointer elsewhere.
     func testARowThatWentAwayIsNoLongerUnderThePointer() throws {

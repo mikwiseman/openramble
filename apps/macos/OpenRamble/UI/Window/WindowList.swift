@@ -16,6 +16,9 @@ final class ListModel {
 
     /// The recording that is being named, and its name so far.
     private(set) var naming: UUID?
+    /// Which naming this is. The same recording can be named again before the
+    /// first field is gone, and that one ends only its own.
+    private(set) var turn = 0
     var name = ""
 
     /// What the pointer is on.
@@ -48,14 +51,15 @@ final class ListModel {
     func beginNaming(_ recording: MeetingRecordingMetadata, in state: AppState) {
         guard naming != recording.id else { return }
         // The name that is being written elsewhere is kept, as after a click.
-        if let naming { finishNaming(naming, in: state) }
+        finishNaming(turn, in: state)
         name = recording.title ?? ""
         naming = recording.id
+        turn += 1
     }
 
-    func finishNaming(_ id: UUID, in state: AppState) {
+    func finishNaming(_ turn: Int, in state: AppState) {
         // Escape took the field away, and with it the name.
-        guard naming == id else { return }
+        guard turn == self.turn, let id = naming else { return }
         naming = nil
         state.renameRecording(id, title: name)
     }

@@ -6,6 +6,13 @@ import DictationCore
 import SwiftUI
 import XCTest
 
+/// Says that it is in front, where a test never brings a window: anywhere else a
+/// list may take the first click without choosing.
+private final class FrontWindow: NSWindow {
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
+}
+
 /// The keys that work while the window is in front. Each one does something a
 /// person can see, or says why it does not.
 @MainActor
@@ -190,15 +197,16 @@ final class HistoryCommandTests: XCTestCase {
 
     /// The window with one thing open in it, or on Home.
     private func open(
-        _ state: AppState, at id: UUID? = nil, player: RecordingPlayer = RecordingPlayer()
+        _ state: AppState, at id: UUID? = nil, player: RecordingPlayer = RecordingPlayer(),
+        model: WindowModel = WindowModel(), size: NSSize = NSSize(width: 1000, height: 660),
+        inFront: Bool = false
     ) async throws -> NSWindow {
-        let model = WindowModel()
         if let id { model.open(id) }
         let content = NSHostingController(rootView: RambleWindow(state: state, window: model, player: player))
-        let window = NSWindow(contentViewController: content)
+        let window = inFront ? FrontWindow(contentViewController: content) : NSWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setContentSize(size)
         window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
         window.orderBack(nil)
         self.window = window
@@ -217,6 +225,126 @@ final class HistoryCommandTests: XCTestCase {
                 charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: UInt16(key)
             )))
         }
+    }
+
+    /// An ordinary click in the middle of a row, given to the view that lies
+    /// there: before macOS 27 one through the queue chooses nothing in a window
+    /// that is not really in front.
+    private func click(_ row: Int, of table: NSTableView, in window: NSWindow) throws {
+        let area = table.rect(ofRow: row)
+        let place = table.convert(NSPoint(x: area.midX, y: area.midY), to: nil)
+        let view = try XCTUnwrap(window.contentView?.superview?.hitTest(place))
+        // The table reads the end of the click from the queue.
+        NSApp.postEvent(try mouse(.leftMouseUp, at: place, in: window), atStart: false)
+        view.mouseDown(with: try mouse(.leftMouseDown, at: place, in: window))
+    }
+
+    /// An ordinary click through this program's own queue, as AppKit reads it.
+    private func click(at place: NSPoint, in window: NSWindow) throws {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApp.postEvent(try mouse(type, at: place, in: window), atStart: false)
+        }
+        // The first click of a program is in the queue a moment later.
+        while let event = NSApp.nextEvent(
+            matching: .any, until: Date(timeIntervalSinceNow: 0.3), inMode: .default, dequeue: true
+        ) {
+            NSApp.sendEvent(event)
+        }
+    }
+
+    private func mouse(_ type: NSEvent.EventType, at place: NSPoint, in window: NSWindow) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.mouseEvent(
+            with: type, location: place, modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
+        ))
+    }
+
+    /// Before macOS 27 a gesture on a row, also one for a double click, takes the
+    /// ordinary click from the list, and the recording stays shut. The click of a
+    /// test does not go that way, so this looks at what a row is made of.
+    func testNoGestureStandsOnARow() {
+        let row = String(reflecting: ListRow.Body.self)
+        XCTAssertTrue(row.contains("ContextMenu"), "the whole row is named here, down to its menu: \(row)")
+        XCTAssertFalse(row.contains("Gesture"), row)
+    }
+
+    /// A click opens a recording as it opens a dictation.
+    func testAClickOpensWhateverTheRowHolds() async throws {
+        let newer = try recording("We ship on Friday.", before: 2)
+        let older = try recording("The older one.", before: 4)
+        let said = try XCTUnwrap(try dictate(["First words."]).first)
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.reloadHistoryForTests()
+        let model = WindowModel()
+        let window = try await open(state, at: newer, model: model, inFront: true)
+        let list = try XCTUnwrap(window.firstResponder as? NSTableView)
+        let row = list.selectedRow
+
+        try click(row + 1, of: list, in: window)
+        try await waitUntil({ model.page.open == older }, "a click on a recording opens it")
+        try click(row - 1, of: list, in: window)
+        try await waitUntil({ model.page.open == said.id }, "a click on a dictation opens it")
+        try click(row, of: list, in: window)
+        try await waitUntil({ model.page.open == newer }, "and back to a recording")
+    }
+
+    /// Clicks the title of a recording's page, and gives the field that opens.
+    private func openTitle(of id: UUID, in state: AppState, model: WindowModel) async throws -> NSTextView {
+        let window = try await open(state, at: id, model: model)
+        // The first line of the page, right of the list.
+        try click(at: NSPoint(x: WindowShape.listWidth + 80, y: 660 - 118), in: window)
+        try await waitUntil({ window.firstResponder is NSTextView }, "a click on the title opens a field")
+        return try XCTUnwrap(window.firstResponder as? NSTextView)
+    }
+
+    /// On macOS 26 the caret went to the search field, and the name with it.
+    func testAClickOnTheTitleWritesThere() async throws {
+        let id = try recording("We ship on Friday.")
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        let field = try await openTitle(of: id, in: state, model: WindowModel())
+        XCTAssertEqual(field.string, "Plans", "the title, not the search")
+
+        field.insertText("New plans", replacementRange: NSRange(location: 0, length: field.string.utf16.count))
+        try press("\r", kVK_Return, in: try XCTUnwrap(window))
+        try await waitUntil({ state.recordings.first { $0.id == id }?.title == "New plans" }, "the new name")
+    }
+
+    /// The title stood open, and the recording got its name elsewhere.
+    func testAnUntouchedTitleWritesNoName() async throws {
+        let id = try recording("We ship on Friday.")
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        let model = WindowModel()
+        _ = try await openTitle(of: id, in: state, model: model)
+        state.renameRecording(id, title: "Named in the list")
+        try await Task.sleep(for: .milliseconds(100))
+
+        model.go(to: .home)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(state.recordings.first { $0.id == id }?.title, "Named in the list")
+    }
+
+    /// The reeds of the first page grow with the download, up behind Start.
+    /// Grown, they took the click from it.
+    func testStartAnswersInFrontOfTheGrownReeds() async throws {
+        harness.permissions.accessibilityGranted = true
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertTrue(state.modelState.isReady)
+        let model = WindowModel()
+        model.go(to: .welcome)
+        let window = try await open(state, model: model, size: NSSize(width: 1080, height: 760))
+        XCTAssertEqual(model.page, .welcome)
+        XCTAssertTrue(state.accessibilityGranted && state.microphoneGranted, "Start waits for nothing")
+
+        // Below the title and the three rows, at the left edge of the words.
+        try click(at: NSPoint(x: 262, y: 760 - 491), in: window)
+        try await waitUntil({ model.page == .home }, "a click on Start goes on")
+        XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
     /// The list has the keyboard when the window opens, without a click.

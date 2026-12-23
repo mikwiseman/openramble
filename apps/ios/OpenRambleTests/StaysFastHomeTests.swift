@@ -154,7 +154,10 @@ final class StaysFastHomeTests: XCTestCase {
 
         NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Pacific/Kiritimati"))
         after { theSystemSays() }
-        XCTAssertEqual(drawn("days"), 1)
+        // The app's own page stands behind this one where a voice model is
+        // installed, and it hears the system too.
+        let pages = AppModel.shared.keys.isHome ? 2 : 1
+        XCTAssertEqual(drawn("days"), pages, "once for each page")
         XCTAssertGreaterThan(drawn("row"), 2, "each of them was said at another time of the day")
         XCTAssertEqual(try lines(), 60 + TakeList.days(rig.store.takes).count)
     }
