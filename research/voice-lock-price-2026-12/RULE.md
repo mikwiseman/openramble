@@ -66,3 +66,25 @@ Another thread of the night found that in real meetings (AMI, everybody with a h
 - **Set C:** AMI headset recordings, test and validation part, people with at least 50 pieces of 3 to 8 seconds and 8 words. For each: a voice sample of 12 seconds and more from the first half of their pieces, 12 takes of their own and 10 strangers from the second half, by one seed.
 - **It holds** if at least a quarter of today's written strangers are gone, and at most 1 in 200 of the owner's takes is held.
 - Shown beside it, deciding nothing: the line that the app already has and doesn't use with this model, likeness of the whole take under 0.20. On set A it would hold 18 of 882 owner takes, almost all of them with other people talking, so it isn't a candidate as it is.
+
+The same form is also counted on the project's development split with the texts saved on 21 December (lock on, 1,920 takes of the rows used here). Its texts had been counted before, its likeness numbers had not. The same two limits, deciding nothing: it shows what the rule does to the rows by which the other models of the night are judged.
+
+## What set B said, and a second form, fixed on 24 December, 01:55 Moscow, before set D existed
+
+**Set B, read once.** Quiet Russian went from 4.14 to 5.53 with the lock on, +1.38 (+0.05 to +3.10), and 8 of 700 takes were empty: by question 1 *there is a price*. The one form failed question 2: it held 18 of 2,010 owner takes (limit 1 in 200), 15 of them where a stranger talks over the owner, and those rows got 1.9 and 1.3 worse (limit 0.3). It doesn't go into the apps. **Set C** held: strangers alone written in 276 of 350 takes today and in 70 with the form, 1 of 418 owner takes held.
+
+So the form is too eager where two people speak at once, and strangers in real meetings are far enough away from the owner for a more careful line. Sets A, B, C and the 38 people of Speech-MASSIVE are all used for choosing now. Nine likeness numbers and 28 pairs of limits were tried on them.
+
+**The second form.** Hold a whole take back when all three are true:
+
+- the mean of the three highest values is under **0.22** in the 1.6-second likeness *and* in the 0.64-second one. In the short window a word of the owner between two words of a stranger can be seen;
+- the 95th percentile of the step levels lies at least **18 dB** above the 10th;
+- at least -55 dB of the sound lies between 5 and 7.5 kHz, as before.
+
+On the choosing sets: 0 of 3,282 owner takes without talk-over held, 3 of 514 with talk-over (+0.29 Russian, +0.15 English), strangers alone in real meetings 276 to 81 written, on read sentences hardly any change (244 to 233).
+
+**It is judged once on set D:** AMI headset recordings, *training* part, 60 people whom no set here has used, one seed. For each 8 takes of their own, 8 of a stranger alone, 8 of their own with a stranger over them (as loud to 5 dB louder, like the project's builder), and 6 in which a stranger speaks and the owner puts in one short reply. The lock is on.
+
+It **passes** if all are true: at least a quarter of today's written strangers are gone; at most 1 in 200 of the owner's takes alone is held; the talk-over row and the short-reply row are each at most 0.3 worse and the bad end of the interval is at most 1.0.
+
+Beside it, on the project's development split with the saved texts (its likeness numbers have not been counted yet): every owner's row at most 0.3 worse, bad end at most 1.0. If one of the two fails, the form fails. A pass is a finding for the judge and not a change to the app.
