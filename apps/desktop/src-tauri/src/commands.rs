@@ -21,6 +21,7 @@ use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscri
 use crate::on_disk::TakeFiles;
 use crate::preferences::{Preferences, ToneProfileChoice};
 use crate::runner::Runner;
+use crate::stream::{Shown, ShownPauses};
 use crate::take::Block;
 use crate::voice_lock::{NotTaught, VoiceLockStatus};
 use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
@@ -153,7 +154,7 @@ pub fn microphone() -> microphone::Microphone {
 
 #[tauri::command]
 pub fn microphone_name() -> Option<String> {
-    microphone::default_name()
+    microphone::now().in_use
 }
 
 #[tauri::command]
@@ -182,6 +183,7 @@ pub fn set_keep_dictations(
         .preferences()
         .update(|p| p.keep_dictations = retention)
         .map_err(|error| action_error("error.settings", &error))?;
+    crate::said::end_undo(&app);
     let deleted = dictation.apply_retention();
     let _ = app.emit("history-changed", ());
     // The choice stands, and what it promises to delete is still there.
@@ -281,6 +283,8 @@ pub struct HistoryRow {
     /// Until when it can be continued, in the same seconds.
     pub continue_until: f64,
     pub has_audio: bool,
+    /// How long its sound is, and nothing without one.
+    pub seconds: Option<f64>,
     pub voice_lock_suppressed: bool,
     pub flags: Vec<MomentFlag>,
     /// In memory only: a dictation that failed where History keeps nothing.
@@ -303,9 +307,9 @@ pub fn dictation_history(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
 ) -> Vec<HistoryRow> {
-    let kept = looking(&app, || {
+    let rows = looking(&app, || {
         let _ = dictation.apply_retention();
-        dictation.listed()
+        dictation.rows()
     });
     let unix = |date: ramble_history::ReferenceDate| {
         date.to_system_time()
@@ -313,15 +317,8 @@ pub fn dictation_history(
             .map(|since| since.as_secs_f64())
             .unwrap_or(0.0)
     };
-    let held = dictation.held().list();
-    let mut rows: Vec<(ramble_history::HistoryEntry, bool)> =
-        held.into_iter().map(|entry| (entry, true)).collect();
-    rows.extend(kept.into_iter().map(|entry| (entry, false)));
-    // Newest first, as History itself is. The sort keeps equal dates in place.
-    if rows.iter().any(|(_, held)| *held) {
-        rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));
-    }
     let sounds = dictation.history().sounds();
+    let mut lengths = dictation.look_at_sounds(&sounds);
     let has_sound = |entry: &ramble_history::HistoryEntry| {
         let name = entry.audio_file_name.as_ref();
         name.is_some_and(|name| sounds.contains(name))
@@ -338,6 +335,9 @@ pub fn dictation_history(
                     unix(dictation.roadmap().continue_until(&entry))
                 },
                 has_audio: held || has_sound(&entry),
+                seconds: (held || has_sound(&entry))
+                    .then(|| dictation.seconds(&entry, held, &mut lengths))
+                    .flatten(),
                 id: entry.id,
                 text: entry.text,
                 voice_lock_suppressed: entry.voice_lock_suppressed,
@@ -402,22 +402,19 @@ pub fn delete_history_entry(
     id: String,
 ) -> Result<(), Line> {
     player.let_go(&id);
-    if dictation.held().delete(&id) {
-        return Ok(());
-    }
     dictation
-        .history()
-        .delete(&id)
-        .and_then(|rows| dictation.roadmap().forget_deleted(&rows, &[id]))
+        .delete(&[&id])
         .map_err(|error| action_error("error.delete", &error))
 }
 
 #[tauri::command]
 pub fn clear_history(
+    app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
     player: State<'_, Player>,
 ) -> Result<(), Line> {
     player.pause();
+    crate::said::end_undo(&app);
     dictation.clear_last_dictation();
     dictation
         .delete_all()
@@ -492,8 +489,7 @@ pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), Li
 }
 
 pub fn current_voice_lock_status(dictation: &Dictation) -> VoiceLockStatus {
-    let uid = microphone::default_device_uid();
-    let name = microphone::default_name();
+    let (uid, name) = microphone::in_use();
     dictation
         .voice_lock()
         .status_for_device(uid.as_deref(), name)
@@ -592,7 +588,7 @@ pub fn start_voice_lock_teaching(
 
             let sample_rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
-            let mic_name = microphone::default_name();
+            let mic_name = microphone::now().in_use;
             let voice_lock = dictation.voice_lock();
             let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
             let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
@@ -698,7 +694,7 @@ pub fn start_meeting(
     capture_system: Option<bool>,
 ) -> Result<MeetingStatus, Line> {
     let status = meetings
-        .start(capture_system.unwrap_or(true))
+        .start(capture_system.unwrap_or(true), microphone_lost(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     crate::tray::speak(&app);
@@ -712,12 +708,12 @@ pub fn stop_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
 ) -> Result<MeetingRow, Line> {
-    let row = meetings
-        .stop(MeetingEndReason::StoppedByUser, meetings_changed(&app))
-        .map_err(|error| action_error("error.meeting", &error))?;
+    let row = meetings.stop(MeetingEndReason::StoppedByUser, meetings_changed(&app));
+    // Also when it failed: it does not run any more, and nobody may show that
+    // it does.
     let _ = app.emit("meetings-changed", ());
     crate::tray::speak(&app);
-    Ok(row)
+    row.map_err(|error| action_error("error.meeting", &error))
 }
 
 /// Tells the page that a recording changed.
@@ -726,6 +722,47 @@ pub fn meetings_changed(app: &tauri::AppHandle) -> crate::meetings::Changed {
     Box::new(move || {
         let _ = app.emit("meetings-changed", ());
     })
+}
+
+/// What the page hears when the microphone of a recording is unplugged.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MicrophoneLost {
+    /// Nothing else is left to hear, so the recording stands still.
+    is_paused: bool,
+    problem: Line,
+}
+
+/// Tells the page that the microphone of a call is gone. Whoever records with
+/// the window closed would miss it until the end, so the window opens.
+pub fn microphone_lost(app: &tauri::AppHandle) -> crate::meetings::MicrophoneLost {
+    let app = app.clone();
+    Box::new(move |is_paused| {
+        let problem = capture_line(&CaptureError::NoDevice);
+        let _ = app.emit("meetings-changed", ());
+        let _ = app.emit_to(
+            "main",
+            "microphone-lost",
+            MicrophoneLost { is_paused, problem },
+        );
+        if !crate::main_is_open() {
+            crate::present_settings(&app);
+        }
+    })
+}
+
+/// The same for the recording in the window. What it heard is kept, as after a
+/// pause.
+fn pause_without_microphone(app: &tauri::AppHandle) {
+    let recorder = app.state::<LibraryRecorder>();
+    let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(problem) = take.pause_if_lost() {
+        let lost = MicrophoneLost {
+            is_paused: true,
+            problem,
+        };
+        let _ = app.emit_to("main", "microphone-lost", lost);
+    }
 }
 
 /// Write the words of a recording down once more, after that failed.
@@ -1359,6 +1396,82 @@ mod tests {
         assert_eq!((take.samples.len(), take.flags.len()), (1_600, 1));
     }
 
+    /// A dictation service with a History of its own.
+    fn dictation_in(name: &str) -> (std::path::PathBuf, Dictation) {
+        let root = std::env::temp_dir().join(format!("openramble-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let delivery = crate::dictation::Delivery {
+            paste: |_, _| Ok(()),
+            copy: |_| Ok(()),
+            types_for_you: true,
+        };
+        (root.clone(), Dictation::for_tests_in(root, delivery))
+    }
+
+    /// Unplugged in the middle: it stands still with what it heard, and says so
+    /// once.
+    #[test]
+    fn a_recording_in_the_window_pauses_when_its_microphone_is_unplugged() {
+        let mut take = LibraryTake {
+            capture: Some(Capture::that_heard(&[0.1; 1_600])),
+            ..LibraryTake::default()
+        };
+        assert_eq!(take.pause_if_lost(), None);
+        assert!(take.capture.is_some(), "it still hears");
+        take.capture.as_ref().unwrap().lose();
+        assert_eq!(take.pause_if_lost(), Some(Line::new("take.noMicrophone")));
+        assert!(take.capture.is_none());
+        assert_eq!(take.samples.len(), 1_600);
+        assert_eq!(take.pause_if_lost(), None);
+    }
+
+    /// Its last words are missing, whichever of its stretches was cut.
+    #[test]
+    fn a_recording_in_the_window_that_was_cut_says_so() {
+        let (root, dictation) = dictation_in("cut");
+        let longest = crate::adapters::capture::MAXIMUM_TAKE_SECONDS;
+        let whole = vec![0.0; longest * ramble_audio::ENGINE_SAMPLE_RATE as usize + 1];
+        for (sound, is_cut) in [(&whole[..], true), (&whole[..1_600], false)] {
+            let mut take = LibraryTake {
+                capture: Some(Capture::that_heard(sound)),
+                ..LibraryTake::default()
+            };
+            take.pause().unwrap();
+            take.capture = Some(Capture::that_heard(&[0.0; 160]));
+            assert_eq!(take.finish(&dictation).unwrap().truncated, is_cut);
+            assert!(!take.truncated, "the next recording is not cut");
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The app is quit while it records, stands still, or has just lost its
+    /// microphone. Here without a model: the sound waits in History.
+    #[test]
+    fn a_recording_in_the_window_is_kept_when_the_app_is_quit() {
+        for state in ["live", "paused", "lost"] {
+            let (root, dictation) = dictation_in(&format!("quit-{state}"));
+            let recorder = LibraryRecorder::default();
+            {
+                let mut take = recorder.0.lock().unwrap();
+                take.capture = Some(Capture::that_heard(&[0.1; 32_000]));
+                match state {
+                    "paused" => take.pause().unwrap(),
+                    "lost" => take.capture.as_ref().unwrap().lose(),
+                    _ => {}
+                }
+            }
+            recorder.keep(&dictation);
+            // The session ends too, and asks once more.
+            recorder.keep(&dictation);
+            let rows = dictation.listed();
+            assert_eq!(rows.len(), 1, "{state}");
+            let mut sounds = dictation.look_at_sounds(&dictation.history().sounds());
+            let seconds = dictation.seconds(&rows[0], false, &mut sounds);
+            assert_eq!(seconds, Some(2.0), "{state}");
+            let _ = std::fs::remove_dir_all(root);
+        }
+    }
+
     /// F5 and Ctrl+R are keys of the web view. A page that starts anew knows
     /// nothing of the recording it was showing.
     #[test]
@@ -1537,13 +1650,21 @@ struct LibraryTake {
     continuing: Option<Continuing>,
     /// The same sound on the disk, until there are words.
     files: Option<TakeFiles>,
+    /// What shows its words while it goes on, where they are shown.
+    shown: Option<Shown>,
+    /// A stretch of it reached the longest a recording may be.
+    truncated: bool,
 }
 
 impl LibraryTake {
     fn pause(&mut self) -> Result<(), Line> {
         if let Some(capture) = self.capture.take() {
             let rate = capture.sample_rate();
-            let (raw, _) = capture.finish();
+            let (raw, truncated) = capture.finish();
+            self.truncated |= truncated;
+            if let Some(shown) = &self.shown {
+                shown.paused_after(&raw, rate);
+            }
             if !raw.is_empty() {
                 let audio =
                     ramble_audio::resample(&raw, rate).map_err(|_| Line::new("record.failed"))?;
@@ -1551,6 +1672,17 @@ impl LibraryTake {
             }
         }
         Ok(())
+    }
+
+    /// Pauses when the microphone is gone, and answers with what to say of it.
+    fn pause_if_lost(&mut self) -> Option<Line> {
+        self.capture.as_ref().filter(|it| it.is_lost())?;
+        let paused = self.pause();
+        Some(
+            paused
+                .err()
+                .unwrap_or(capture_line(&CaptureError::NoDevice)),
+        )
     }
 
     fn flag(&mut self, offset_ms: u64, label: Option<String>) -> MomentFlag {
@@ -1562,6 +1694,8 @@ impl LibraryTake {
     /// Hand the recording over and be empty again. If that fails, it all
     /// stays, to be finished once more.
     fn finish(&mut self, dictation: &Dictation) -> Result<WindowTake, Line> {
+        // The words that count are written now, and nothing may hold them up.
+        self.shown = None;
         self.pause()?;
         let saved = if self.samples.is_empty() {
             WindowTake {
@@ -1579,8 +1713,9 @@ impl LibraryTake {
                 )
                 .map_err(|_| Line::new("record.failed"))?
         };
+        let truncated = self.truncated;
         self.discard();
-        Ok(saved)
+        Ok(WindowTake { truncated, ..saved })
     }
 
     /// The words are written, or the person threw the recording away.
@@ -1605,6 +1740,7 @@ pub fn library_level(recorder: State<'_, LibraryRecorder>) -> f32 {
 
 #[tauri::command]
 pub fn library_record(
+    app: tauri::AppHandle,
     action: String,
     continuing: Option<String>,
     recorder: State<'_, LibraryRecorder>,
@@ -1617,8 +1753,18 @@ pub fn library_record(
                 return Err(Line::new("voice.missing"));
             }
             if take.capture.is_none() {
+                let take = &mut *take;
                 let files = take.files.get_or_insert_with(|| dictation.begin_files());
-                let capture = Capture::start_kept(files).map_err(|error| capture_line(&error))?;
+                if take.shown.is_none() {
+                    take.shown = dictation.show_pieces();
+                }
+                let capture = match &take.shown {
+                    Some(shown) => Capture::start_streaming(files, ShownPauses::new, |rate, _| {
+                        shown.sink(rate)
+                    }),
+                    None => Capture::start_kept(files),
+                };
+                let capture = capture.map_err(|error| capture_line(&error))?;
                 if take.samples.is_empty() {
                     take.continuing = continuing.map(|entry_id| Continuing {
                         entry_id,
@@ -1626,6 +1772,7 @@ pub fn library_record(
                     });
                 }
                 take.device = capture.device_uid().map(str::to_owned);
+                capture.when_lost(move || pause_without_microphone(&app));
                 take.capture = Some(capture);
             }
         }

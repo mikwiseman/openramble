@@ -66,7 +66,8 @@ jobs:
               mac_release=$(has '^(apps/macos/|Packages/|core/|engine/|scripts/|design/|docs/(release|appcast)|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
               rust=$(has '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)' && echo true || echo false)
               desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
-              web=$(has '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui|src-tauri/l10n)/|scripts/(build|test)-web\.sh)' && echo true || echo false)
+              # Of the desktop app's page the browser version has the look, the reeds and the words, and nothing of ui/window.
+              web=$(has '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui/[^/]+$|ui/fonts/|src-tauri/l10n/[^/]+$)|scripts/(build|test)-web\.sh)' && echo true || echo false)
               cli=$(has '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)' && echo true || echo false)
             fi
           fi
@@ -470,20 +471,26 @@ jobs:
         shell: bash
         run: cargo test -p openramble-desktop --locked
 
-      # The pages' half of the language tables: label case, plural forms,
-      # dates, and that the pages and the tables name the same strings; and
-      # the first run's decisions. The pages have no build step, so this is
-      # Node's own test runner and nothing is installed.
+      # Every test of the window: a new file is run without being named here.
+      # Those that need a browser say so and are left out where Playwright is
+      # not installed, as on Windows and on the Mac. The rest is the rules, the
+      # language tables, and that the window and the tables name the same
+      # strings. The window has no build step, so this is Node's own test
+      # runner and nothing is installed.
       - name: Page tests
+        if: runner.os != 'Linux'
         shell: bash
-        run: node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/words.test.mjs apps/desktop/tests/onboarding.test.mjs apps/desktop/tests/motion.test.mjs apps/desktop/tests/line.test.mjs apps/desktop/tests/moments.test.mjs apps/desktop/tests/shape.test.mjs
+        run: node --test apps/desktop/tests/*.test.mjs
 
-      # The runner's own Chrome.
-      - name: The pages in a browser
+      # The same with the runner's own Chrome. Without Playwright the tests in
+      # a browser would be left out in silence, so it is asked for first.
+      - name: Page tests, with those in a browser
         if: runner.os == 'Linux'
         run: |
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
-          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) node --test apps/desktop/tests/page.test.mjs apps/desktop/tests/layout.test.mjs
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome)
+          node --eval 'require("playwright")'
+          node --test apps/desktop/tests/*.test.mjs
 
       - name: Lint
         shell: bash
@@ -574,7 +581,7 @@ jobs:
         run: |
           cargo build -p openramble-desktop --locked
           cargo test -p openramble-desktop --locked
-          node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/words.test.mjs apps/desktop/tests/onboarding.test.mjs apps/desktop/tests/motion.test.mjs apps/desktop/tests/line.test.mjs apps/desktop/tests/moments.test.mjs apps/desktop/tests/shape.test.mjs
+          node --test apps/desktop/tests/*.test.mjs
           cargo clippy -p openramble-desktop --all-targets -- -D warnings
 
       - name: Swift calls the core

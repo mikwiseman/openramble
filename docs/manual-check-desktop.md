@@ -11,15 +11,15 @@ for the check.
 ## Both platforms
 
 1. Install from the package, launch, and confirm the tray icon appears and its
-   menu opens. Close the settings window; dictation must keep working, because
-   this is a tray application and a stray window close is not a quit.
-2. On a machine with no model, confirm the settings window says so without
-   colouring it as a fault, states the download size before asking for it, and
-   downloads with visible progress. Cancel mid-download, confirm nothing is
+   menu opens. Close the window; dictation must keep working, because this is a
+   tray application and a stray window close is not a quit.
+2. On a machine with no model, confirm the welcome says so without colouring it
+   as a fault, states the download size before asking for it, and downloads with
+   visible progress. Leave the welcome and confirm that Home says the same. Cancel mid-download, confirm nothing is
    left behind, and download again to completion.
 3. With the model installed, pull the network cable or disable Wi-Fi entirely
    and dictate. It must work: recognition is local, and this is the check that
-   proves the claim on the settings window is true.
+   proves the claim in Settings, Privacy is true.
 4. Hold the key, speak, release, and confirm the text lands in a plain text
    editor, a browser field, and a code editor. Then repeat while the target
    application is slow to accept a paste (a large document, a busy editor) and
@@ -50,31 +50,50 @@ for the check.
     stopped on the way out, so this is the check for that.
 11. Dictate into a password field and confirm the text does not appear in the
     system clipboard history afterwards.
-12. In Settings, Dictionary, choose Add a device here and on a second device in
-    the same network. Confirm both show the same six digits. Pair them, add a
+12. In Settings, Privacy, choose Add a device beside My devices, here and on a
+    second device in the same network. Confirm both show the same six digits. Pair them, add a
     word on one and find it on the other within a few seconds. Choose Forget
     and confirm the next word stays where it was added.
 13. Make a page from a recording. One HTML file appears in Downloads. With the
     network off it still opens, shows the words and plays the sound.
+14. Choose a microphone that is not the system's, in the tray menu and then in
+    Settings: each shows the choice of the other. Dictate, and record in the
+    window: that one hears both. Unplug it and dictate: the system's own hears,
+    and Settings says so. Plug it in again: it hears without being chosen again.
+15. Delete a dictation and a recording together. Both leave the list at once and
+    Undo stands over the Record button. Press Ctrl+Z: both are back and chosen.
+    Delete them again and wait ten seconds: Undo is gone, and so are their files
+    in `History` and `Recordings`. Delete one more and quit from the tray within
+    ten seconds: its files are gone too.
+16. Click Record, speak, click Pause, wait half a minute, resume, mark a moment
+    and stop. The clock stood still during the pause, the recording has no hole
+    of silence, and the system shows no microphone in use while it is paused.
+    Hold Record down and speak, then let go: it is paused.
+17. Record with this computer's sound while something plays. The words are
+    labelled You and Them. Double-click the recording in the list, write a name
+    and press Enter: the name is there after the next start and in the search.
+18. Make the window as narrow as it goes (620 pixels). The list lies over the
+    page and its button opens and closes it. Walk through the list, Home, the
+    dictionary and Settings with the keyboard alone, in light and in dark.
 
 ## Windows
 
-14. Confirm the app does not open a console window at launch.
-15. Open Clipboard History (Win+V) after a dictation and confirm the dictated
+19. Confirm the app does not open a console window at launch.
+20. Open Clipboard History (Win+V) after a dictation and confirm the dictated
     text is absent. Then confirm it has not appeared on another device signed
     into the same Microsoft account — this is the promise the exclusion formats
     exist to keep, and it is the one that matters most.
-16. Install over an existing version and confirm the model is not downloaded
+21. Install over an existing version and confirm the model is not downloaded
     again.
-17. Note the SmartScreen warning shown for an unsigned build and confirm the
+22. Note the SmartScreen warning shown for an unsigned build and confirm the
     documented path past it still works.
 
 ## Linux
 
-18. Check X11 and Wayland separately; they are different code paths and one
+23. Check X11 and Wayland separately; they are different code paths and one
     passing says nothing about the other.
-19. On Wayland, confirm that whatever cannot work is stated in the settings
-    window rather than failing silently. A dictation tool that quietly does
+24. On Wayland, confirm that whatever cannot work is stated in the window
+    rather than failing silently. A dictation tool that quietly does
     nothing is worse than one that says it cannot.
-20. Launch the AppImage on Ubuntu 22.04, the build baseline for the Linux
+25. Launch the AppImage on Ubuntu 22.04, the build baseline for the Linux
     packages. The AppImage needs the glibc version it was built against.

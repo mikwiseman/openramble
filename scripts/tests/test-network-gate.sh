@@ -44,9 +44,10 @@ copy() {
   mkdir -p "$tree/apps/ios"
   cp -R "$REPOSITORY_ROOT/apps/ios/OpenRamble" "$REPOSITORY_ROOT/apps/ios/Kit" \
     "$REPOSITORY_ROOT/apps/ios/Widgets" "$tree/apps/ios/"
-  mkdir -p "$tree/web/ramble" "$tree/apps/desktop/ui"
+  mkdir -p "$tree/web/ramble"
   cp "$REPOSITORY_ROOT"/web/ramble/*.* "$tree/web/ramble/"
-  cp "$REPOSITORY_ROOT"/apps/desktop/ui/*.js "$REPOSITORY_ROOT"/apps/desktop/ui/*.mjs "$tree/apps/desktop/ui/"
+  cp -R "$REPOSITORY_ROOT/apps/desktop/ui" "$tree/apps/desktop/ui"
+  cp "$REPOSITORY_ROOT/apps/desktop/src-tauri/tauri.conf.json" "$tree/apps/desktop/src-tauri/"
   echo "$tree"
 }
 
@@ -152,6 +153,36 @@ expect_fail "$tree" "setItems without .localOnly passed"
 tree=$(copy)
 sed -i.bak 's/options: \[\.localOnly: true\]/options: [:]/' "$tree/apps/ios/OpenRamble/System/Clipboard.swift"
 expect_fail "$tree" "Clipboard.swift without .localOnly passed"
+
+# The page of the Windows and Linux app names no address, in any of its files.
+tree=$(copy)
+echo 'fetch("https://example.com/collect", { method: "POST", body: app.history });' >> "$tree/apps/desktop/ui/window/side.js"
+expect_fail "$tree" "the window sending what was said away passed"
+
+tree=$(copy)
+echo 'export const ask = () => new WebSocket(where);' >> "$tree/apps/desktop/ui/window/list-index.mjs"
+expect_fail "$tree" "a rule of the window opening a socket passed"
+
+tree=$(copy)
+mkdir "$tree/apps/desktop/ui/window/new"
+echo 'navigator.sendBeacon(where, words);' > "$tree/apps/desktop/ui/window/new/page.js"
+expect_fail "$tree" "a new folder of the window passed unread"
+
+tree=$(copy)
+echo '.sheet { background: url(https://example.com/seen.png); }' >> "$tree/apps/desktop/ui/window/frame.css"
+expect_fail "$tree" "a picture from another address passed"
+
+tree=$(copy)
+echo '<script src="https://example.com/more.js"></script>' >> "$tree/apps/desktop/ui/index.html"
+expect_fail "$tree" "a script from another address passed"
+
+tree=$(copy)
+echo '// it could fetch the words, and does not' >> "$tree/apps/desktop/ui/window/side.js"
+expect_pass "$tree" "a comment of the window naming fetch failed the gate"
+
+tree=$(copy)
+sed -i.bak "s#connect-src ipc:#connect-src https: ipc:#" "$tree/apps/desktop/src-tauri/tauri.conf.json"
+expect_fail "$tree" "a window that may connect to any address passed"
 
 # The browser version: only model.js asks another server, and the policy in the
 # page keeps every other address shut.

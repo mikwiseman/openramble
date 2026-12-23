@@ -49,10 +49,17 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# ALSA lists plugs and wrappers that nobody recognizes and cannot open one
+# microphone of a PipeWire or PulseAudio desktop by its name. The sound server
+# can, and this is cpal's own way to ask it. Used only for a microphone the
+# person chose; everything else still goes through ALSA. See adapters/microphone.rs.
+cpal = { version = "0.18", features = ["pulseaudio"] }
 gtk = "0.18"
 x11rb = { version = "0.13", features = ["record", "xinput"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
+# cpal's own client for sound servers. The test plays the server with it.
+pulseaudio = "0.3"
 x11rb = { version = "0.13", features = ["xtest"] }
 
 [target.'cfg(windows)'.dependencies]

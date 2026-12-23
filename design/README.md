@@ -31,7 +31,7 @@ Floating controls live over translucent material where the platform supports it.
 | --- | --- | --- |
 | macOS 26+, iOS 26+, iPadOS 26+ | System Liquid Glass (`glassEffect`, `.glass`, `.glassProminent`, native toolbars and tab bars) | System Reduce Transparency and OS < 26 use solid `card` / `soft` fills |
 | Android 13+ (API 33+) | 3-tier `Modifier.floatingGlass` with live backdrop blur and edge refraction | API 31–32 blur without refraction; API 29–30, Battery Saver, and high contrast use solid tonal surfaces |
-| Windows 11 | Mica window backdrop, a solid capsule, and `glass.css` / `lens.js` control glass | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
+| Windows 11 | Mica behind the list of the window. Its sheet and the capsule are solid | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
 | Windows 10, Linux, browser | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
 
 Use a four-point grid, 24-point outer corners and 16-point inset panels. Keep the focus outline two points wide with three points of clear space. The iPhone recording face is 64 points inside a stationary 84-point target.
