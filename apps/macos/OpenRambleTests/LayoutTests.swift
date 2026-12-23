@@ -60,6 +60,28 @@ final class LayoutTests: XCTestCase {
         XCTAssertGreaterThan(size.height, 40)
     }
 
+    /// A long dictation is made line by line, and nobody may see it: the lines
+    /// end where they ended when it was one piece.
+    func testALongDictationEndsItsLinesWhereItDidInOnePiece() {
+        let words = ["a", "window", "Ramble,", "speaks", "I", "understanding", "слышно", "now.", "the", "שלום"]
+        let text = (0..<400).map { words[($0 * 7 + $0 / 9) % words.count] }.joined(separator: " ")
+        let actions = WordActions(
+            whole: { text }, canHear: false, hear: { _ in }, replay: { _ in }, languages: { [] }, fix: { _ in }
+        )
+        let last = SaidWords.lastWidth
+        defer { SaidWords.lastWidth = last }
+        for width in [420, 600, 748] as [CGFloat] {
+            SaidWords.lastWidth = width
+            func height(isPage: Bool) -> CGFloat {
+                NSHostingController(rootView: SaidWords(text: text, role: WindowType.wordsLong, actions: actions, isPage: isPage))
+                    .sizeThatFits(in: NSSize(width: width, height: 100_000)).height
+            }
+            let one = height(isPage: false)
+            XCTAssertGreaterThan(one, WindowType.wordsLong.lineHeight * 20)
+            XCTAssertEqual(height(isPage: true), one, accuracy: 1, "\(width) wide")
+        }
+    }
+
     /// The live words grow to two lines and stay there, whatever is said.
     func testLiveWordsTakeTwoLinesAtMost() {
         func height(_ words: String) -> CGFloat {

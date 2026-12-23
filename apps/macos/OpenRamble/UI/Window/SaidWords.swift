@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import DictationCore
 import SwiftUI
 
@@ -30,29 +31,47 @@ struct SaidWords: View {
     /// in ink.
     var heard: Int?
     let actions: WordActions
+    /// They stand on a page of their own, which can be long: only the lines in
+    /// sight are made.
+    var isPage = false
 
     @State private var lines = Kept<String, [SpokenLine]>()
+    @State private var breaks = LineBreaks()
+    /// How wide the page is, once that is known.
+    @State private var width: CGFloat?
+    @Environment(\.windowShape) private var shape
+    @Environment(\.legibilityWeight) private var weight
+    @Environment(\.displayScale) private var scale
     @State private var desk = WordDesk()
     /// The word the arrow keys stand on.
     @State private var cursor: Int?
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let lines = lines.of(text, SpokenLine.all)
-        let count = lines.last { !$0.words.isEmpty }.flatMap { $0.words.last }.map { $0.id + 1 } ?? 0
+        let paragraphs = lines.of(text, SpokenLine.all)
+        let count = paragraphs.last { !$0.words.isEmpty }.flatMap { $0.words.last }.map { $0.id + 1 } ?? 0
+        let isBroken = isPage && paragraphs.contains { $0.words.count > Self.manyWords }
+        let lines = isBroken
+            ? breaks.of(paragraphs, in: text, width: (width ?? Self.lastWidth ?? usualWidth) + WordRoom.side(role) * 2, type: type)
+            : paragraphs
         let _ = desk.use(actions)
         Group {
             // A dictation of many lines is made only as far as it is read.
             if lines.count > 8 {
-                LazyVStack(alignment: .leading, spacing: 0) { rows(lines) }
+                LazyVStack(alignment: .leading, spacing: 0) { rows(lines, areBroken: isBroken) }
             } else {
-                VStack(alignment: .leading, spacing: 0) { rows(lines) }
+                VStack(alignment: .leading, spacing: 0) { rows(lines, areBroken: isBroken) }
             }
         }
         // The room at the sides of a word is the space between two words. The
         // first one still stands on the edge of the page.
         .padding(.horizontal, -WordRoom.side(role))
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat?.self) { isBroken ? $0.size.width : nil } action: { new in
+            guard let new else { return }
+            width = new
+            Self.lastWidth = new
+        }
         .environment(\.layoutDirection, text.runsRightToLeft ? .rightToLeft : .leftToRight)
         .focusable(interactions: .activate)
         .focused($isFocused)
@@ -74,7 +93,23 @@ struct SaidWords: View {
         .accessibilityLabel(text)
     }
 
-    private func rows(_ lines: [SpokenLine]) -> some View {
+    /// A paragraph with more words is made line by line.
+    private static let manyWords = 80
+
+    /// The page before this one. The next one is as wide, so its lines are right
+    /// at once.
+    static var lastWidth: CGFloat?
+    /// The page in a large window.
+    private var usualWidth: CGFloat { WindowSize.page - shape.side * 2 }
+
+    private var type: LineBreaks.Letters {
+        LineBreaks.Letters(
+            face: weight == .bold ? Bauspiel.Typography.textFaceBoldText : Bauspiel.Typography.textFace,
+            size: role.size, tracking: role.size * role.tracking, scale: scale
+        )
+    }
+
+    private func rows(_ lines: [SpokenLine], areBroken: Bool) -> some View {
         ForEach(lines) { line in
             let first = line.words.first?.id ?? 0
             SpokenRow(
@@ -83,15 +118,67 @@ struct SaidWords: View {
                 // Only the line that is being heard is drawn again.
                 heard: heard.map { min(line.words.count, max(0, $0 - first)) },
                 cursor: line.words.contains { $0.id == cursor } ? cursor : nil,
+                isOneLine: areBroken,
                 desk: desk
             )
         }
     }
 }
 
+/// Where the lines of a long text end. Found out before its words are views, so
+/// that the lines out of sight need not become any.
+@MainActor
+private final class LineBreaks {
+    /// All that the width of a word depends on.
+    struct Letters: Equatable {
+        let face: String
+        let size: CGFloat
+        let tracking: CGFloat
+        let scale: CGFloat
+    }
+
+    private struct Measured: Equatable {
+        let text: String
+        let letters: Letters
+    }
+
+    private struct Broken: Equatable {
+        let measured: Measured
+        let width: CGFloat
+    }
+
+    private let widths = Kept<Measured, [CGFloat]>()
+    private let lines = Kept<Broken, [SpokenLine]>()
+
+    func of(_ paragraphs: [SpokenLine], in text: String, width: CGFloat, type: Letters) -> [SpokenLine] {
+        let measured = Measured(text: text, letters: type)
+        return lines.of(Broken(measured: measured, width: width)) { _ in
+            SpokenLine.broken(paragraphs, to: width, widths: widths.of(measured) { _ in Self.widths(paragraphs, type) })
+        }
+    }
+
+    /// As wide as SwiftUI makes each word, which is up to the next pixel.
+    private static func widths(_ paragraphs: [SpokenLine], _ type: Letters) -> [CGFloat] {
+        let letters: [NSAttributedString.Key: Any] = [
+            .font: OnestCascade.ctFont(type.face, size: type.size), .tracking: type.tracking,
+        ]
+        let scale = max(1, type.scale)
+        var known: [String: CGFloat] = [:]
+        return paragraphs.flatMap(\.words).map { word in
+            if let width = known[word.text] { return width }
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: word.text, attributes: letters))
+            let own = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+            let width = (own * scale).rounded(.up) / scale + type.size * WordRoom.share * 2
+            known[word.text] = width
+            return width
+        }
+    }
+}
+
 private enum WordRoom {
     /// Half a space, at each side of a word.
-    static func side(_ role: WindowType.Role) -> CGFloat { role.size * 0.125 }
+    static func side(_ role: WindowType.Role) -> CGFloat { role.size * share }
+    static let share: CGFloat = 0.125
 }
 
 /// What the words of one text share: which of them is open, and what can be
@@ -151,6 +238,8 @@ private struct SpokenRow: View {
     let role: WindowType.Role
     let heard: Int?
     let cursor: Int?
+    /// The line was measured and fits. Otherwise it is a paragraph that wraps.
+    let isOneLine: Bool
     let desk: WordDesk
 
     var body: some View {
@@ -159,7 +248,7 @@ private struct SpokenRow: View {
         } else {
             let first = line.words[0].id
             let chosen = desk.chosen
-            WordFlowLayout(horizontalSpacing: 0, verticalSpacing: 0) {
+            WordFlowLayout(horizontalSpacing: 0, verticalSpacing: 0, isOneLine: isOneLine) {
                 ForEach(line.words) { word in
                     SpokenWord(
                         word: word,

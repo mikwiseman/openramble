@@ -35,6 +35,8 @@ final class SpeedLab: XCTestCase {
         /// that goes on, and how many a second came late.
         var pictures: Double?
         var late: Double?
+        /// Pictures of the large field of reeds that were drawn in a second.
+        var reeds: Double?
     }
 
     private var harness: AppHarness!
@@ -50,6 +52,7 @@ final class SpeedLab: XCTestCase {
         guard let out = environment["SPEED_LAB_OUT"] else { throw XCTSkip("Run scripts/speed-lab.sh.") }
         label = environment["SPEED_LAB_LABEL"] ?? "unlabelled"
         NSApplication.shared.setActivationPolicy(.accessory)
+        LargeReeds.count()
         meter.start()
         defer { meter.stop() }
 
@@ -71,7 +74,9 @@ final class SpeedLab: XCTestCase {
             print(String(
                 format: "SPEED %@ | %d takes | %@ | busy %.1f ms (worst %.1f) | longest %.1f ms | cpu %.1f ms | %@",
                 line.label, line.takes, line.scenario, line.busyMedian, line.busyWorst, line.longestStretch, line.processor,
-                line.pictures.map { String(format: "%.0f pictures/s, %.1f late/s", $0, line.late ?? 0) } ?? ""
+                line.pictures.map {
+                    String(format: "%.0f pictures/s, %.1f late/s, %.0f of the reeds", $0, line.late ?? 0, line.reeds ?? 0)
+                } ?? ""
             ))
         }
     }
@@ -142,10 +147,23 @@ final class SpeedLab: XCTestCase {
         }
         place.search.query = ""
 
-        // One recording page, and the same while it plays.
-        let recording = try XCTUnwrap(state.recordings.first { $0.id == made })
+        // Ten minutes of talk without a new line.
         let player = RecordingPlayer()
         var page: NSWindow!
+        let ramble = HistoryEntry(
+            date: .now, text: Words.some(1_500, seed: 1), audioFileName: nil, durationSeconds: 600, appName: "Notes"
+        )
+        try await each("Open a dictation of 1,500 words", times: 3, answersWithin: .milliseconds(200)) {
+            self.close(page)
+            page = self.show(
+                DictationPage(state: state, window: WindowModel(), entry: ramble, player: player),
+                size: NSSize(width: 1000, height: 800)
+            )
+        }
+        close(page)
+
+        // One recording page, and the same while it plays.
+        let recording = try XCTUnwrap(state.recordings.first { $0.id == made })
         try await each("Open an hour's transcript", times: 3) {
             self.close(page)
             page = self.show(
@@ -281,6 +299,7 @@ final class SpeedLab: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         var busy: [Double] = [], longest = 0.0
         if countingPictures { screen.start() }
+        let reeds = LargeReeds.pictures
         let before = Self.processorTime()
         for _ in 0..<seconds {
             meter.reset()
@@ -290,20 +309,23 @@ final class SpeedLab: XCTestCase {
         }
         let processor = (Self.processorTime() - before) * 1_000 / Double(seconds)
         screen.stop()
+        let drawn = Double(LargeReeds.pictures - reeds) / Double(seconds)
         add(
             scenario, busy: busy, longest: longest, processor: processor,
             pictures: countingPictures ? Double(screen.pictures) / Double(seconds) : nil,
-            late: countingPictures ? Double(screen.late) / Double(seconds) : nil
+            late: countingPictures ? Double(screen.late) / Double(seconds) : nil,
+            reeds: drawn
         )
     }
 
     private func add(
-        _ scenario: String, busy: [Double], longest: Double, processor: Double, pictures: Double? = nil, late: Double? = nil
+        _ scenario: String, busy: [Double], longest: Double, processor: Double,
+        pictures: Double? = nil, late: Double? = nil, reeds: Double? = nil
     ) {
         lines.append(Line(
             label: label, scenario: scenario, takes: takes, recordings: recordings,
             busyMedian: busy.sorted()[busy.count / 2], busyWorst: busy.max() ?? 0, longestStretch: longest,
-            processor: processor, pictures: pictures, late: late
+            processor: processor, pictures: pictures, late: late, reeds: reeds
         ))
     }
 
@@ -325,6 +347,12 @@ final class SpeedLab: XCTestCase {
 
     // MARK: - The window
 
+    /// A test program reads no events, so the system never tells it that its
+    /// window is seen, and nothing moves in a window that nobody sees.
+    private final class Seen: NSWindow {
+        override var occlusionState: NSWindow.OcclusionState { .visible }
+    }
+
     private func show(_ state: AppState, at place: WindowModel) -> NSWindow {
         show(RambleWindow(state: state, window: place), size: NSSize(width: 1370, height: 900))
     }
@@ -339,7 +367,7 @@ final class SpeedLab: XCTestCase {
     }
 
     private func show(_ view: some View, size: NSSize) -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        let window = Seen(contentViewController: NSHostingController(rootView: view))
         window.isReleasedWhenClosed = false
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.appearance = NSAppearance(named: .darkAqua)
@@ -531,5 +559,25 @@ private final class PictureClock: NSObject {
         last = now
         pictures += 1
         act?(now - begun)
+    }
+}
+
+/// Counts how often the large field of reeds puts a picture on the screen.
+@MainActor
+private enum LargeReeds {
+    static var pictures = 0
+    private static var isCounting = false
+
+    static func count() {
+        guard !isCounting,
+              let method = class_getInstanceMethod(FieldLayer.self, #selector(NSView.updateLayer)) else { return }
+        isCounting = true
+        typealias Old = @convention(c) (NSView, Selector) -> Void
+        let old = unsafeBitCast(method_getImplementation(method), to: Old.self)
+        let new: @convention(block) (NSView) -> Void = { view in
+            MainActor.assumeIsolated { if view.bounds.width > 300, view.bounds.height > 100 { pictures += 1 } }
+            old(view, #selector(NSView.updateLayer))
+        }
+        method_setImplementation(method, imp_implementationWithBlock(new))
     }
 }
