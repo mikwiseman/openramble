@@ -84,6 +84,43 @@ public enum WindowNames {
         return names
     }
 
+    /// What the recognizer gets to hear these names by.
+    ///
+    /// Not "SessionStore" and "OpenAI": it writes "session store" and "open AI"
+    /// by itself, and the text steps join them. On its list "OpenAI" turned
+    /// "your line is now open" into a company. Of 46 names in code, 37 come
+    /// right with and without them. A Russian name comes with its other cases.
+    public static func vocabulary(for names: [String]) -> [String] {
+        let heard = names.filter { !isMadeOfOrdinaryWords($0) }
+        return heard + heard.flatMap(RussianNameForms.others)
+    }
+
+    static func isMadeOfOrdinaryWords(_ name: String) -> Bool {
+        guard isIdentifier(name) else { return false }
+        var parts = name.split(whereSeparator: { "._-'’".contains($0) }).map(String.init)
+        if parts.count > 1, let last = parts.last, fileEndings.contains(last) { parts.removeLast() }
+        return parts.flatMap(humps).allSatisfy { part in
+            part.count < 3 || part.allSatisfy { $0.isUppercase || $0.isNumber } || OrdinaryWords.isOrdinary(part.lowercased())
+        }
+    }
+
+    /// "fetchUserHTTP2" is "fetch", "User", "HTTP2".
+    private static func humps(_ word: String) -> [String] {
+        let letters = Array(word)
+        var parts: [String] = []
+        var part = ""
+        for (index, letter) in letters.enumerated() {
+            let endsCapitals = index > 0 && letters[index - 1].isUppercase && letter.isUppercase
+                && index + 1 < letters.count && letters[index + 1].isLowercase
+            if letter.isUppercase, !part.isEmpty, part.last?.isUppercase != true || endsCapitals {
+                parts.append(part)
+                part = ""
+            }
+            part.append(letter)
+        }
+        return part.isEmpty ? parts : parts + [part]
+    }
+
     // MARK: - Words
 
     struct Token {

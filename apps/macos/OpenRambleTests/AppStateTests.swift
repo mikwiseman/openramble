@@ -1632,7 +1632,7 @@ final class AppStateTests: XCTestCase {
         let state = makeState()
         XCTAssertTrue(state.useWindowNames)
         state.addReplacement(spoken: "open ramble", written: "OpenRamble")
-        harness.windowNames.names = ["Quintero", "useAuthToken"]
+        harness.windowNames.names = ["Quintero", "SessionStore"]
         await state.refreshModelState()
         for _ in 0..<100 where !state.isEngineReady {
             await Task.yield()
@@ -1646,7 +1646,7 @@ final class AppStateTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         let during = await recognizer.vocabularies.last ?? []
-        XCTAssertEqual(during, ["OpenRamble", "Quintero", "useAuthToken"], "the person's own words come first")
+        XCTAssertEqual(during, ["OpenRamble", "Quintero"], "the person's own words first, and nothing that the model hears by itself")
         XCTAssertEqual(harness.windowNames.asked, 1)
         let imported = await harness.importEngine.vocabularies.last ?? []
         XCTAssertEqual(imported, ["OpenRamble"], "a file knows nothing of a window")

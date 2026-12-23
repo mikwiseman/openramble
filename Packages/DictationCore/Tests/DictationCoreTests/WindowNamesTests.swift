@@ -51,6 +51,18 @@ final class WindowNamesTests: XCTestCase {
         XCTAssertEqual(Set(WindowNames.extract(from: window, writtenByRamble: ["Quintero."])), ["Prescott", "Quintero"])
     }
 
+    /// "Your line is now open" is no company, though OpenAI stands in the window.
+    func testTheRecognizerGetsNoNameThatIsMadeOfOrdinaryWords() {
+        XCTAssertEqual(
+            WindowNames.vocabulary(for: ["OpenAI", "SessionStore", "order_items", "maxRetries", "TimelineView.swift", "AppHTTPServer"]), []
+        )
+        let heard = ["Quintero", "WaiWai", "HepsiPay", "Al-Masri", "ZeynepStore", "Zephyrx.ts"]
+        XCTAssertEqual(WindowNames.vocabulary(for: heard), heard)
+        XCTAssertEqual(WindowNames.vocabulary(for: ["Quintero", "Росбанк"]), [
+            "Quintero", "Росбанк", "Росбанка", "Росбанку", "Росбанком", "Росбанке",
+        ])
+    }
+
     func testTakesRussianNamesAndLeavesRussianWords() {
         let names = Set(WindowNames.extract(from: [
             WindowPiece(.row, "Радмила Чубарова"),
