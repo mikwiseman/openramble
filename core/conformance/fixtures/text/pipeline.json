@@ -7912,6 +7912,230 @@
     "text" : "Мы решили переехать на Postgres."
   },
   {
+    "afterDictionary" : "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "name" : "hedge: I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'm running like fifteen minutes late. It took like a week, or like half of it."
+  },
+  {
+    "afterDictionary" : "We have like a green button on the page, or like, a small arrow.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We have like a green button on the page, or like, a small arrow.",
+    "name" : "hedge: We have like a green button on the page, or like, a small arrow.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We have a green button on the page, or a small arrow."
+  },
+  {
+    "afterDictionary" : "It works, but like you can't scroll the page.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It works, but like you can't scroll the page.",
+    "name" : "hedge: It works, but like you can't scroll the page.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It works, but you can't scroll the page."
+  },
+  {
+    "afterDictionary" : "You can hold the button like if you want to scroll.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "You can hold the button like if you want to scroll.",
+    "name" : "hedge: You can hold the button like if you want to scroll.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "You can hold the button if you want to scroll."
+  },
+  {
+    "afterDictionary" : "It's just for like the first screen.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It's just for like the first screen.",
+    "name" : "hedge: It's just for like the first screen.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It's just for the first screen."
+  },
+  {
+    "afterDictionary" : "It's still it's still not working on my phone.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It's still it's still not working on my phone.",
+    "name" : "hedge: It's still it's still not working on my phone.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It's still not working on my phone."
+  },
+  {
+    "afterDictionary" : "I'm I'm not sure that's that's the right file.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'm I'm not sure that's that's the right file.",
+    "name" : "hedge: I'm I'm not sure that's that's the right file.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'm not sure that's the right file."
+  },
+  {
+    "afterDictionary" : "I think it's, it's better if if we wait.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think it's, it's better if if we wait.",
+    "name" : "hedge: I think it's, it's better if if we wait.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think it's better if we wait."
+  },
+  {
+    "afterDictionary" : "Just just make the text bigger because because I can't read it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Just just make the text bigger because because I can't read it.",
+    "name" : "hedge: Just just make the text bigger because because I can't read it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Just make the text bigger because I can't read it."
+  },
+  {
+    "afterDictionary" : "It looks like two people. I like 10 of them, and users like two of the options.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It looks like two people. I like 10 of them, and users like two of the options.",
+    "name" : "hedge: It looks like two people. I like 10 of them, and users like two of the options.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It looks like two people. I like 10 of them, and users like two of the options."
+  },
+  {
+    "afterDictionary" : "Grab one or like this one. We have like minds. It was used or like new.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Grab one or like this one. We have like minds. It was used or like new.",
+    "name" : "hedge: Grab one or like this one. We have like minds. It was used or like new.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Grab one or like this one. We have like minds. It was used or like new."
+  },
+  {
+    "afterDictionary" : "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "name" : "hedge: So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So like I said, it works. But like we discussed, it can wait. And like magic, it runs."
+  },
+  {
+    "afterDictionary" : "I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "name" : "hedge: I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'd like if you could check it. It's like if you drop a table. I just like it."
+  },
+  {
+    "afterDictionary" : "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "name" : "hedge: Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story."
+  },
+  {
+    "afterDictionary" : "He was hopping about like a cat. I should so like one of them.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He was hopping about like a cat. I should so like one of them.",
+    "name" : "hedge: He was hopping about like a cat. I should so like one of them.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He was hopping about like a cat. I should so like one of them."
+  },
+  {
+    "afterDictionary" : "Things like colour matter. Do you like the logo? She would like a refund.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Things like colour matter. Do you like the logo? She would like a refund.",
+    "name" : "hedge: Things like colour matter. Do you like the logo? She would like a refund.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Things like colour matter. Do you like the logo? She would like a refund."
+  },
+  {
     "afterDictionary" : "Send the contract to john.smith at example.com by Friday.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
