@@ -587,7 +587,8 @@ const inHistory = async (query, size) => {
 };
 const rowsOf = (page) => page.$$eval("#history .history > li", (all) => all.map((row) => row.dataset.id));
 /** Waits until the page has nothing to do. */
-const rest = (page) => page.evaluate(() => new Promise((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 80)));
+const rest = (page) => page.evaluate(() => new Promise((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 200)));
+const pictures = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 /** How many rows are put into the list while `act` runs, by their dictation. */
 async function drawnBy(page, act) {
   await page.evaluate(() => {
@@ -601,7 +602,8 @@ async function drawnBy(page, act) {
   });
   await act();
   await rest(page);
-  return page.evaluate(() => window.drawn);
+  // One that is drawn light and then whole counts once.
+  return page.evaluate(() => [...new Set(window.drawn)]);
 }
 const isInView = (page, id) => page.$eval(`#history [data-id="${id}"]`, (row) => {
   const [box, view] = [row.getBoundingClientRect(), document.getElementById("content-scroll").getBoundingClientRect()];
@@ -617,9 +619,18 @@ test("of thousands of dictations only those near the window are drawn whole", { 
   assert.ok((await whole()) < 60, `${await whole()} rows with tools`);
   assert.match(await page.textContent('#history [data-id="old-1999"]'), /1999\. Bring the printed contract/, "the words of a far one are there to be found");
 
-  // Those that come near the window get their tools before they are seen.
-  await page.$eval("#content-scroll", (box) => box.scrollTo(0, 40_000));
-  await rest(page);
+  const laidOut = await page.$$eval("#history .history > li > *", (all) => all.filter((one) => one.checkVisibility({ contentVisibilityAuto: true })).length);
+  assert.ok(laidOut < 300, `${laidOut} parts of rows are laid out`);
+
+  // While the list moves nothing is built, and where it comes to rest the rows get their tools.
+  assert.deepEqual(await drawnBy(page, () => page.evaluate(async () => {
+    const box = document.getElementById("content-scroll");
+    for (let at = 0; at < 40_000; at += 800) {
+      box.scrollTo(0, at);
+      await new Promise(requestAnimationFrame);
+    }
+    window.watcher.disconnect();
+  })), []);
   const seen = await page.$$eval("#history .history > li", (all) => {
     const view = document.getElementById("content-scroll").getBoundingClientRect();
     return all.filter((row) => row.getBoundingClientRect().bottom > view.top && row.getBoundingClientRect().top < view.bottom).map((row) => Boolean(row.querySelector(".acts")));
@@ -637,21 +648,36 @@ test("of thousands of dictations only those near the window are drawn whole", { 
 test("a row becomes whole without a jump", { skip }, async () => {
   for (const query of ["many=300&recordings=20", "many=300&recordings=20&language=he"]) {
     const page = await inHistory(query);
-    await rest(page);
-    const heights = () => page.$$eval("#history .history > li", (all) => all.map((row) => [row.dataset.id, row.getBoundingClientRect().height, Boolean(row.querySelector(".acts"))]));
-    const far = (await heights()).filter(([, , isWhole]) => !isWhole);
-    assert.ok(far.length > 100);
-    for (let at = 0; at < 60_000; at += 900) {
-      const end = await page.$eval("#content-scroll", (box, at) => (box.scrollTo(0, at), box.scrollTop + box.clientHeight >= box.scrollHeight - 1), at);
-      await page.evaluate(() => new Promise(requestAnimationFrame));
-      if (end) break;
+    const inView = () => page.$$eval("#history .history > li", (all) => {
+      const view = document.getElementById("content-scroll").getBoundingClientRect();
+      return all.map((row) => ({ id: row.dataset.id, isWhole: Boolean(row.querySelector(".acts")), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom }))
+        .filter(({ top, bottom }) => bottom > view.top && top < view.bottom);
+    });
+    for (let at = 1500; at < 16_000; at += 2500) {
+      await page.$eval("#content-scroll", (box, at) => box.scrollTo(0, at), at);
+      await pictures(page);
+      const far = await inView();
+      await rest(page);
+      const whole = await inView();
+      assert.ok(far.length > 3 && whole.every(({ isWhole }) => isWhole), `${query}, at ${at}`);
+      assert.deepEqual(whole.map(({ id, top, bottom }) => [id, top, bottom]), far.map(({ id, top, bottom }) => [id, top, bottom]), `${query}, at ${at}`);
     }
-    await rest(page);
-    const now = new Map((await heights()).map(([id, height, isWhole]) => [id, { height, isWhole }]));
-    assert.ok([...now.values()].every(({ isWhole }) => isWhole), "all were seen");
-    assert.deepEqual(far.filter(([id, height]) => Math.abs(now.get(id).height - height) > 0.5), [], query);
     await page.context().close();
   }
+});
+
+test("under the pointer a row has its tools at once", { skip }, async () => {
+  const page = await inHistory("many=300&recordings=20");
+  await page.$eval("#content-scroll", (box) => box.scrollTo(0, 5000));
+  await pictures(page);
+  const { x, y, id } = await page.evaluate(() => {
+    const row = document.elementFromPoint(400, 400).closest(".is-far");
+    const box = row.getBoundingClientRect();
+    return { x: box.left + 40, y: box.top + box.height / 2, id: row.dataset.id };
+  });
+  await page.mouse.move(x, y);
+  assert.ok(await page.$(`#history [data-id="${id}"] .acts`));
+  await page.context().close();
 });
 
 test("only what has changed is drawn again", { skip }, async () => {

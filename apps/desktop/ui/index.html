@@ -559,6 +559,11 @@
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
         padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3 * var(--grid)); border-radius: var(--r);
       }
+      /* A row nobody can see is not laid out. Its height is a guess until then, so this is
+         only for a browser that keeps what is read in its place when a guess was wrong. */
+      @supports (overflow-anchor: auto) {
+        .history > li.is-far { content-visibility: auto; contain-intrinsic-block-size: auto 74px; }
+      }
       .history > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
       .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active, .is-asking) { background: var(--page); }
@@ -2024,10 +2029,12 @@
       /** History, at one dictation: the row has the focus, so its tools show. */
       function openInHistory(id) {
         showMode("history");
-        const row = el("history").querySelector(`[data-id="${CSS.escape(id)}"]`);
-        row?.focus({ preventScroll: true });
-        row?.scrollIntoView({ block: "center" });
+        const row = () => el("history").querySelector(`[data-id="${CSS.escape(id)}"]`);
+        row()?.focus({ preventScroll: true });
+        row()?.scrollIntoView({ block: "center" });
         fillNear();
+        // The rows above it have their true height only now.
+        row()?.scrollIntoView({ block: "center" });
       }
 
       // ---------- the first run ----------
@@ -4088,13 +4095,16 @@
 
       // Years of dictations stand in this list. A row stays as it is while
       // nothing it shows has changed, and far from the window it is only its
-      // words, which gets the rest of the row on its way there.
+      // words. Its tools show under the pointer and the focus: they are made
+      // when the list comes to rest near it, and there at once.
       /** The rows from the first to the last: `{ entry, isSimilar, from, node, isWhole }`. */
       let standing = [];
       /** Its days by their date: `{ day, heading, list }`. */
       let standingDays = new Map();
-      /** This many rows fill the first window, and are whole at once. */
+      /** This many rows fill the first window, and stay whole. */
       const FIRST_ROWS = 12;
+      /** This many fill the last window, however large it is. */
+      const LAST_ROWS = 40;
 
       /** The rows of `next`, each of which that says what it said before is the one from before. */
       function keepSame(before, next) {
@@ -4125,6 +4135,7 @@
           return element;
         };
         const item = document.createElement("li");
+        item.className = "is-far";
         item.tabIndex = 0;
         item.dataset.id = row.id;
         const isCovered = row.voiceLockSuppressed || (preferences.coverHistory && !historyShowAll);
@@ -4145,7 +4156,15 @@
       /** What stands under the words of a dictation makes its row higher, so that row is whole from the start. */
       const isPlain = ([row]) => "startedAtUnix" in row || (row.text.trim() && !row.held && !row.flags?.length);
 
-      /** The rows that come near the window become whole, a window before they are seen. */
+      function makeWhole(one) {
+        const node = wholeRow(one.entry, one.isSimilar);
+        const hadFocus = document.activeElement === one.node;
+        one.node.replaceWith(node);
+        Object.assign(one, { node, isWhole: true });
+        if (hadFocus) node.focus({ preventScroll: true });
+      }
+
+      /** The rows in the window and a window around it become whole. */
       function fillNear() {
         if (currentMode !== "history") return;
         const box = el("content-scroll").getBoundingClientRect();
@@ -4160,16 +4179,21 @@
         for (let at = from; at < standing.length && place(at).top < box.bottom + box.height; at += 1) {
           if (!standing[at].isWhole) near.push(standing[at]);
         }
-        for (const one of near) {
-          const whole = wholeRow(one.entry, one.isSimilar);
-          const hasFocus = document.activeElement === one.node;
-          one.node.replaceWith(whole);
-          if (hasFocus) whole.focus({ preventScroll: true });
-          Object.assign(one, { node: whole, isWhole: true });
-        }
+        near.forEach(makeWhole);
       }
-      el("content-scroll").addEventListener("scroll", fillNear, { passive: true });
-      new ResizeObserver(fillNear).observe(el("content-scroll"));
+      let resting = 0;
+      function fillAtRest() {
+        clearTimeout(resting);
+        resting = setTimeout(fillNear, 100);
+      }
+      el("content-scroll").addEventListener("scroll", fillAtRest, { passive: true });
+      new ResizeObserver(fillAtRest).observe(el("content-scroll"));
+      for (const comes of ["mouseover", "focusin"]) {
+        el("view-history").addEventListener(comes, ({ target }) => {
+          const far = target.closest(".is-far");
+          if (far) makeWhole(standing.find(({ node }) => node === far));
+        });
+      }
       /** What was read through is only words again: the next look at the list starts at its top. */
       function forgetTools() {
         standing = standing.filter((one, at) => at < FIRST_ROWS || !one.isWhole);
@@ -4197,7 +4221,7 @@
         // Nobody sees it on another page.
         if (!say || currentMode !== "history") return;
         redraw(el("view-history"), drawHistoryList);
-        fillNear();
+        fillAtRest();
       }
       function drawHistoryList() {
         const rows = [...historyRows, ...(meetingRows ?? [])];
@@ -4212,7 +4236,7 @@
           let one = old;
           if (!old || from.some((part, at) => part !== old.from[at])) {
             // What was whole stays so: a sound that plays has its button in the row.
-            const isWhole = old?.isWhole || standing.length < FIRST_ROWS || !isPlain(entry) || openMeetingId === entry[0].id;
+            const isWhole = old?.isWhole || !isPlain(entry) || openMeetingId === entry[0].id;
             one = { entry, isSimilar, from, isWhole, node: (isWhole ? wholeRow : farRow)(entry, isSimilar) };
           }
           standing.push(one);
@@ -4228,6 +4252,8 @@
         }
         put(el("history"), [...standingDays.values()].map(({ day }) => day));
         put(el("similar"), (found ? hitsIn(found.related) : []).map((entry) => nodeOf(entry, true)));
+        // The last ones are laid out in any case, or End would lead to where they were guessed to end.
+        for (const { node } of standing.slice(-LAST_ROWS)) node.style.contentVisibility = "visible";
         if (player && !player.node.isConnected) closePlayer();
         if (!sounding.button?.isConnected) quietDictation();
         if (!fixing?.node.isConnected) fixing = null;
