@@ -25,6 +25,7 @@
 //! A Russian number said in words is written in digits by `ru_numbers`, which
 //! runs last here.
 
+use crate::letters::lowercase;
 use crate::span::{self, SpanKind};
 use crate::{en_numbers, ru_address, ru_numbers, spoken_marks};
 
@@ -97,6 +98,13 @@ const MAIL_THINGS: &[&str] = &[
     "people",
 ];
 
+/// Words that go on with the sentence after a dash that is meant.
+#[rustfmt::skip]
+const AFTER_A_DASH: &[&str] = &[
+    "a", "an", "and", "are", "but", "for", "he", "i", "if", "in", "is", "it", "it's", "not", "on", "or", "she", "so",
+    "that", "the", "then", "there", "they", "this", "to", "we", "what", "which", "with", "you",
+];
+
 const TRAILING_PUNCTUATION: &[char] = &[',', '.', ';', ':', '!', '?', '…'];
 const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
 
@@ -105,6 +113,8 @@ fn joiner(word: &str) -> Option<&'static str> {
     match word {
         "underscore" => Some("_"),
         "dot" => Some("."),
+        "dash" | "hyphen" => Some("-"),
+        "plus" => Some("+"),
         _ => None,
     }
 }
@@ -122,12 +132,20 @@ pub fn write(said: &str) -> String {
     } else {
         ru_numbers::write(text)
     };
-    en_numbers::write(&numbered)
+    let written = en_numbers::write(&numbered);
+    // "Localhost colon three thousand" has its port only now.
+    if written.contains(" colon ") && written != numbered {
+        let mut pieces = Pieces::new(&written);
+        if pieces.write_links() {
+            return pieces.rendered();
+        }
+    }
+    written
 }
 
 /// A domain: labels of letters, digits and hyphens joined by full stops, the
 /// last one a common top-level domain.
-fn is_domain(text: &str) -> bool {
+pub(crate) fn is_domain(text: &str) -> bool {
     let labels: Vec<&str> = text.split('.').collect();
     labels.len() >= 2
         && TOP_LEVEL_DOMAINS.contains(&labels[labels.len() - 1].to_lowercase().as_str())
@@ -192,7 +210,7 @@ impl Piece {
     }
 
     pub(crate) fn word(&self) -> String {
-        self.core().to_lowercase()
+        lowercase(self.core())
     }
 }
 
@@ -303,6 +321,10 @@ impl Pieces {
             if !is_mailbox(before) || joiner(&before.to_lowercase()).is_some() {
                 break;
             }
+            // "John plus Anna at gmail.com" are two people.
+            if join == "+" && !before.contains(['.', '_', '-']) {
+                break;
+            }
             name = format!("{before}{join}{name}");
             start -= 2;
         }
@@ -325,7 +347,13 @@ impl Pieces {
         let is_mail = MAIL_DOMAINS.contains(&domain.to_lowercase().as_str())
             && !NOT_NAMES.contains(&name.to_lowercase().as_str())
             && !MAIL_THINGS.contains(&name.to_lowercase().as_str());
-        if !written && !is_mail && !self.is_named_in_mail(start) {
+        // "Write to info at acme.com and put press at acme.com in copy".
+        let is_known = self.items[..start].iter().any(|item| {
+            item.word()
+                .strip_suffix(&domain.to_lowercase())
+                .is_some_and(|rest| rest.ends_with('@'))
+        }) && !NOT_NAMES.contains(&name.to_lowercase().as_str());
+        if !written && !is_mail && !is_known && !self.is_named_in_mail(start) {
             return None;
         }
         Some((start, end, format!("{name}@{domain}").to_lowercase()))
@@ -462,20 +490,41 @@ impl Pieces {
                     None => format!("{link}/{segment}"),
                 };
                 end += 2;
-                // "payment underscore intents"
+                // "payment underscore intents", "maria dash lopez"
                 while self.is_bare(end)
                     && self.is_bare(end + 1)
-                    && self.word_at(end + 1) == "underscore"
                     && end + 2 < self.items.len()
                     && !self.items[end + 2].locked
                     && is_segment(self.items[end + 2].core())
                 {
-                    link = format!("{link}_{}", self.items[end + 2].core());
+                    let mark = match self.word_at(end + 1).as_str() {
+                        "underscore" => "_",
+                        "dash" | "hyphen"
+                            if !AFTER_A_DASH.contains(&self.word_at(end + 2).as_str()) =>
+                        {
+                            "-"
+                        }
+                        _ => break,
+                    };
+                    link = format!("{link}{mark}{}", self.items[end + 2].core());
                     end += 2;
                 }
             } else {
                 break;
             }
+        }
+        // "My dash school.edu slash register"
+        if end > host_end
+            && start == index
+            && index >= 2
+            && matches!(self.word_at(index - 1).as_str(), "dash" | "hyphen")
+            && self.is_bare(index - 1)
+            && self.is_bare(index - 2)
+            && is_segment(self.items[index - 2].core())
+            && !AFTER_A_DASH.contains(&self.word_at(index - 2).as_str())
+        {
+            start = index - 2;
+            link = format!("{}-{link}", self.word_at(index - 2));
         }
         (end > host_end || start < index).then_some((start, end, link))
     }
@@ -519,6 +568,30 @@ mod tests {
             (
                 "Go to github.com slash openramble slash releases.",
                 "Go to github.com/openramble/releases.",
+            ),
+            (
+                "Open localhost colon three thousand now.",
+                "Open localhost:3000 now.",
+            ),
+            (
+                "Her page is linkedin.com slash in slash maria dash lopez.",
+                "Her page is linkedin.com/in/maria-lopez.",
+            ),
+            (
+                "Sign up at my dash school.edu slash register.",
+                "Sign up at my-school.edu/register.",
+            ),
+            (
+                "Write to peter dash brown at company.co. Uk",
+                "Write to peter-brown@company.co.uk",
+            ),
+            (
+                "Use Robert.green plus news at gmail.com.",
+                "Use robert.green+news@gmail.com.",
+            ),
+            (
+                "Write to info at acme.com and put press at acme.com in copy.",
+                "Write to info@acme.com and put press@acme.com in copy.",
             ),
             (
                 "Read docs.python.org slash three.",

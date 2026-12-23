@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import LocalASR
 
@@ -284,6 +285,10 @@ enum WaveFileMerger {
         let before = writer.frames
         if let wav = try inspectCanonicalPCM16kMono(url: sourceURL) {
             try streamPCM(from: sourceURL, range: wav, into: writer)
+        } else if let wav = try unpacked(sourceURL) {
+            defer { try? FileManager.default.removeItem(at: wav) }
+            guard let range = try inspectCanonicalPCM16kMono(url: wav) else { throw CocoaError(.fileReadCorruptFile) }
+            try streamPCM(from: wav, range: range, into: writer)
         } else {
             let samples = try AudioFileReader().samples(from: sourceURL)
             if !samples.isEmpty {
@@ -292,6 +297,22 @@ enum WaveFileMerger {
             }
         }
         return writer.frames - before
+    }
+
+    /// The plain form of a dictation that was packed, every sample as it was.
+    /// `nil` for any other file, also a FLAC file of another kind.
+    private static func unpacked(_ url: URL) throws -> URL? {
+        guard url.pathExtension == "flac", let file = try? AVAudioFile(forReading: url),
+              file.fileFormat.sampleRate == Double(WaveFileWriter.sampleRate), file.fileFormat.channelCount == 1
+        else { return nil }
+        let plain = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        do {
+            try SoundPacking.unpack(url, to: plain)
+            return plain
+        } catch {
+            try? FileManager.default.removeItem(at: plain)
+            throw error
+        }
     }
 
     private static func streamPCM(from url: URL, range: CanonicalWAV, into writer: WaveFileWriter) throws {

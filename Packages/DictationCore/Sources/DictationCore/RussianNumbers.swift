@@ -88,7 +88,7 @@ enum RussianNumbers {
         while index + 1 < items.count {
             let piece = items[index]
             if let sign = signs[piece.word], !piece.locked, piece.tail.isEmpty, !items[index + 1].locked,
-               isPlainNumber(items[index + 1].core),
+               isPlainNumber(items[index + 1].core) || isPhone(items[index + 1].core),
                index == 0 || !endsInNumber(items[index - 1]), index == 0 || signs[items[index - 1].word] == nil {
                 items[index].text = sign + items[index + 1].text
                 items.remove(at: index + 1)
@@ -111,6 +111,14 @@ enum RussianNumbers {
         guard let first = number.first, let last = number.last, first.isASCII, first.isNumber, last.isASCII,
               last.isNumber else { return false }
         return number.allSatisfy { ($0.isASCII && $0.isNumber) || $0 == "," || $0 == "." }
+    }
+
+    /// "7 912 345 67 89", "7-812-321-4560".
+    static func isPhone(_ core: String) -> Bool {
+        func isDigit(_ byte: UInt8) -> Bool { (0x30...0x39).contains(byte) }
+        guard let first = core.utf8.first, let last = core.utf8.last, isDigit(first), isDigit(last) else { return false }
+        return core.utf8.allSatisfy { isDigit($0) || $0 == UInt8(ascii: " ") || $0 == UInt8(ascii: "-") }
+            && core.utf8.count(where: isDigit) >= 10
     }
 
     // MARK: Words
@@ -735,8 +743,23 @@ enum RussianNumbers {
             return nil
         }
 
+        /// "с 10 тридцати до одиннадцати": the recognizer wrote half of a time.
+        private func halfWrittenTime(_ group: Group, hour: String) -> Replacement? {
+            guard !group.ordinal, (10...59).contains(group.value), hour.utf8.count <= 2, let value = UInt8(hour),
+                  value < 24, isOpen(group.start - 2), let preposition = word(group.start - 2),
+                  RussianNumbers.timePrepositions.contains(preposition) else { return nil }
+            if isOpen(group.end) {
+                guard let next = word(group.end + 1), ["до", "и", "утра", "вечера", "дня"].contains(next) else { return nil }
+            }
+            return Replacement(start: group.start - 1, end: group.end, text: "\(hour):\(group.value)")
+        }
+
         /// One number on its own.
         func readOne(_ group: Group, at index: Int, in found: [Group]) -> Replacement? {
+            let before = isOpen(group.start - 1) ? word(group.start - 1) : nil
+            // "Опять двадцать пять" is a saying.
+            if group.value == 25, before == "опять" { return nil }
+            if let before, let time = halfWrittenTime(group, hour: before) { return time }
             if group.bareScaleStart && group.words == 1 { return nil }
             let first = word(group.start) ?? ""
             let next = isOpen(group.end) ? word(group.end + 1) : nil

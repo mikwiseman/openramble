@@ -741,3 +741,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Нічого не розпізнано. Запис зникне, коли ви вийдете з Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Нічого не розпізнано. Запис збережено в Ramble.";
 "General" = "Загальні";
+" Its sound is in your list, where you can transcribe it again." = " Його звук є в списку, там його можна розпізнати знову.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Аудіо збережено. Під час наступного запуску Ramble ви знайдете його в списку.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Диктування не вдалося. Аудіо збережено. Під час наступного запуску Ramble ви знайдете його в списку.";

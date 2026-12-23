@@ -103,7 +103,9 @@ import com.waiwai.openramble.ui.theme.textStyle
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Marks are worth making once a recording is long enough to look for a place in it. */
@@ -460,8 +462,10 @@ private fun Stage(
     settingsState: SettingsState,
     onOpenTake: (String) -> Unit,
 ) {
+    val isOpen by remember(dictation) { dictation.sound.map { it.isOpen }.distinctUntilChanged() }.collectAsState(false)
     val phase = when (content) {
-        StageContent.LISTENING -> ReedField.Phase.LISTENING
+        // The sun is up only while the microphone hears.
+        StageContent.LISTENING -> if (isOpen) ReedField.Phase.LISTENING else ReedField.Phase.PAUSED
         StageContent.PAUSED -> ReedField.Phase.PAUSED
         StageContent.WRITING -> ReedField.Phase.WRITING
         else -> ReedField.Phase.RESTING

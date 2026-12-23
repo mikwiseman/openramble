@@ -741,3 +741,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Semmit sem sikerült felismerni. A felvétel csak addig marad meg, amíg ki nem lép a Ramble-ből.";
 "Nothing was recognized. The recording is in Ramble." = "Semmit sem sikerült felismerni. A felvétel a Ramble-ben van.";
 "General" = "Általános";
+" Its sound is in your list, where you can transcribe it again." = " A hangja a listában van, ott újból átírhatja.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " A hangfelvétel mentve van. A Ramble következő megnyitásakor a listában találja.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "A diktálás sikertelen volt. A hangfelvétel mentve van. A Ramble következő megnyitásakor a listában találja.";

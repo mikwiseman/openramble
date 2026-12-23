@@ -332,3 +332,6 @@
 "Deleted." = "Imħassar.";
 "Deleted %lld items." = "Imħassra: %lld.";
 "Your correction was kept." = "Il-korrezzjoni tiegħek inżammet.";
+"Not written down yet" = "Għadha ma nkitbitx";
+"An unfinished dictation is in your list again, with its sound." = "Dettatura mhux mitmuma reġgħet qiegħda fil-lista tiegħek, bl-awdjo tagħha.";
+"Unfinished dictations in your list again, with their sound: %@" = "Dettaturi mhux mitmuma li reġgħu qegħdin fil-lista tiegħek, bl-awdjo tagħhom: %@";

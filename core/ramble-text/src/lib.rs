@@ -15,6 +15,7 @@ pub mod dictionary;
 pub mod en_numbers;
 pub mod false_stops;
 pub mod heard_names;
+mod letters;
 pub mod lists;
 pub mod name_spelling;
 pub mod paragraphs;

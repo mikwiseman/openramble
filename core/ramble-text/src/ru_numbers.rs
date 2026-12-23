@@ -83,7 +83,7 @@ fn write_signs(items: &mut Vec<Piece>) -> bool {
             !piece.locked
                 && piece.tail().is_empty()
                 && !next.locked
-                && is_plain_number(next.core())
+                && (is_plain_number(next.core()) || is_phone(next.core()))
                 && !after_number
         }) {
             let text = format!("{sign}{}", next.text);
@@ -111,6 +111,16 @@ fn is_plain_number(core: &str) -> bool {
         && number
             .chars()
             .all(|c| c.is_ascii_digit() || c == ',' || c == '.')
+}
+
+/// "7 912 345 67 89", "7-812-321-4560".
+fn is_phone(core: &str) -> bool {
+    core.starts_with(|c: char| c.is_ascii_digit())
+        && core.ends_with(|c: char| c.is_ascii_digit())
+        && core
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, ' ' | '-'))
+        && core.chars().filter(char::is_ascii_digit).count() >= 10
 }
 
 // Words
@@ -1091,6 +1101,34 @@ impl Reader<'_> {
 
     /// One number on its own.
     fn read_one(&self, group: &Group, index: usize, found: &[Group]) -> Option<Replacement> {
+        let before = self.word(group.start - 1);
+        let before_open = group.start > 0 && self.is_open(group.start - 1);
+        // "Опять двадцать пять" is a saying.
+        if before_open && group.value == 25 && before.as_deref() == Some("опять") {
+            return None;
+        }
+        // "с 10 тридцати до одиннадцати": the recognizer wrote half of a time.
+        let is_hour = before
+            .as_deref()
+            .is_some_and(|hour| hour.len() <= 2 && hour.parse::<u8>().is_ok_and(|hour| hour < 24));
+        if before_open
+            && is_hour
+            && !group.ordinal
+            && (10..=59).contains(&group.value)
+            && self.is_open(group.start - 2)
+            && is_in(TIME_PREPOSITIONS, self.word(group.start - 2).as_deref())
+            && (!self.is_open(group.end)
+                || is_in(
+                    &["до", "и", "утра", "вечера", "дня"],
+                    self.word(group.end + 1).as_deref(),
+                ))
+        {
+            return Some(Replacement {
+                start: group.start - 1,
+                end: group.end,
+                text: format!("{}:{}", before.unwrap_or_default(), group.value),
+            });
+        }
         if group.bare_scale_start && group.words == 1 {
             return None;
         }
@@ -1465,6 +1503,10 @@ mod tests {
             ),
             ("Созвон завтра в девять утра.", "Созвон завтра в 9 утра."),
             ("Приходи к семи вечера.", "Приходи к 7 вечера."),
+            (
+                "Я занят с 10 тридцати до одиннадцати пятнадцати.",
+                "Я занят с 10:30 до 11:15.",
+            ),
         ]);
     }
 
@@ -1489,6 +1531,7 @@ mod tests {
     fn keeps_what_is_not_written_in_digits() {
         for text in [
             "Созвон завтра в девять.",
+            "Опять двадцать пять, всё сломалось.",
             "Уехал на два дня.",
             "Провёл там три ночи.",
             "Погибли два полицейских.",
@@ -1543,6 +1586,11 @@ mod tests {
             ("Третьего числа.", "3 числа."),
             ("На улице минус десять градусов.", "На улице -10 градусов."),
             ("Завтра плюс 5 и солнце.", "Завтра +5 и солнце."),
+            (
+                "Мой номер плюс семь девятьсот двенадцать триста сорок пять шестьдесят семь восемьдесят девять.",
+                "Мой номер +7 912 345 67 89.",
+            ),
+            ("Офис плюс 7-812-321-4560.", "Офис +7-812-321-4560."),
             ("Скидка минус двадцать процентов.", "Скидка -20%."),
             (
                 "Пятнадцать минус тринадцать будет два.",

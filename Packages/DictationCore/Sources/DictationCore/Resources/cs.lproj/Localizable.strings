@@ -741,3 +741,6 @@
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nic se nerozpoznalo. Nahrávka zůstane jen do ukončení Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nic se nerozpoznalo. Nahrávka je v Ramble.";
 "General" = "Obecné";
+" Its sound is in your list, where you can transcribe it again." = " Zvuk je v seznamu a odtud ho můžete přepsat znovu.";
+" Your audio is saved. The next time Ramble opens, you find it in your list." = " Zvuk je uložen. Až Ramble příště otevřete, najdete ho v seznamu.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in your list." = "Diktování selhalo. Zvuk je uložen. Až Ramble příště otevřete, najdete ho v seznamu.";

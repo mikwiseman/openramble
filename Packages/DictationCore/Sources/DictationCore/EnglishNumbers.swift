@@ -40,22 +40,43 @@ enum EnglishNumbers {
         return joined || !edits.isEmpty ? pieces.rendered : text
     }
 
-    /// "6:45 p. m." is "6:45 p.m.": the recognizer hears two letters.
+    /// "6:45 p. m." is "6:45 p.m.", also as "p. m", "p m" and after a comma:
+    /// the recognizer hears two letters. "7.45 p.m." is "7:45 p.m.".
     private static func joinDayHalves(_ items: inout [WrittenForms.Piece]) -> Bool {
         var changed = false
         var index = 1
-        while index + 1 < items.count {
-            if ["a.", "p.", "A.", "P."].contains(items[index].text), !items[index].locked, !items[index + 1].locked,
-               items[index + 1].word == "m", items[index + 1].tail.hasPrefix("."),
-               endsInNumber(items[index - 1].word) {
-                items[index].text += items[index + 1].text
-                items.remove(at: index + 1)
+        while index < items.count {
+            changed = joinTwoLetters(&items, at: index) || changed
+            if !items[index - 1].locked, dayHalves.contains(items[index].word),
+               let time = withColon(items[index - 1].text) {
+                items[index - 1].text = time
                 changed = true
             }
             index += 1
         }
         return changed
     }
+
+    private static func joinTwoLetters(_ items: inout [WrittenForms.Piece], at index: Int) -> Bool {
+        guard index + 1 < items.count, ["a.", "p.", "A.", "P.", "a", "p"].contains(items[index].text),
+              !items[index].locked, !items[index + 1].locked, items[index + 1].word == "m",
+              ["", ","].contains(items[index - 1].tail), endsInNumber(items[index - 1].word) else { return false }
+        let marks = items[index + 1].tail.drop { $0 == "." }
+        items[index].text = items[index].core + ".m." + marks
+        items.remove(at: index + 1)
+        items[index - 1].text = items[index - 1].core
+        return true
+    }
+
+    /// "7:45" for "7.45".
+    private static func withColon(_ text: String) -> String? {
+        let parts = text.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, (1...2).contains(parts[0].utf8.count), parts[1].utf8.count == 2,
+              parts.allSatisfy({ $0.utf8.allSatisfy { (0x30...0x39).contains($0) } }) else { return nil }
+        return parts.joined(separator: ":")
+    }
+
+    private static let dayHalves: Set<String> = ["a.m", "p.m", "am", "pm"]
 
     /// "6:45", "five", "three-thirty", "o'clock": what a time ends in.
     private static func endsInNumber(_ word: String) -> Bool {
@@ -67,9 +88,9 @@ enum EnglishNumbers {
 
     // MARK: Words
 
-    /// One of these is in every text this changes; "m" is the end of "p. m.".
+    /// One of these is in every text this changes; "m" is the end of "p.m.".
     private static let triggers = AsciiWords(
-        Array(smalls.keys) + Array(ordinals.keys) + Array(scales.keys) + ["hundred", "m"]
+        Array(smalls.keys) + Array(ordinals.keys) + Array(scales.keys) + ["hundred", "m", "am", "pm"]
     )
 
     /// One to nineteen and the tens. "Zero" and "oh" are only digits.
@@ -204,6 +225,11 @@ enum EnglishNumbers {
     /// What can follow "december twenty" when it is a day, "" for nothing.
     private static let dayAfter: Set<String> = [
         "", "at", "and", "or", "to", "through", "until", "is", "was", "for", "in", "from",
+    ]
+
+    /// What stands before a time said with "oh": "at six oh five".
+    private static let clockBefore: Set<String> = [
+        "at", "by", "until", "till", "til", "around", "about", "before", "after", "from", "since",
     ]
 
     private static let zeros: Set<String> = ["oh", "o", "o'"]
@@ -580,7 +606,7 @@ enum EnglishNumbers {
         /// full stop of "p.m." is in the tail.
         func dayHalf(_ end: Int) -> (text: String, end: Int)? {
             let word = after(end)
-            guard ["a.m", "p.m", "am", "pm"].contains(word), after(end + 1) != "i" else { return nil }
+            guard dayHalves.contains(word), after(end + 1) != "i" else { return nil }
             let isCapital = tokens[end].isCapital && !word.contains(".")
             return (isCapital ? word.uppercased() : word, end + 1)
         }
@@ -665,8 +691,8 @@ enum EnglishNumbers {
             if let tens = decades[word(middle)], (17...20).contains(first.value) {
                 return one(index, middle + 1, "\(first.value)\(tens)s")
             }
-            // "Nineteen oh five", "three oh five".
-            let isPadded = zeros.contains(word(middle))
+            // "Nineteen oh five", "three oh five", "Ubuntu twenty four zero four".
+            let isPadded = zeros.contains(word(middle)) || (word(middle) == "zero" && first.value >= 10)
             let value: Int, end: Int
             if isPadded {
                 guard joins(middle + 1), let digit = digit(middle + 1) else { return nil }
@@ -678,6 +704,7 @@ enum EnglishNumbers {
                 (value, end) = (second.value, second.end)
             }
             if joins(end), let more = number(end) { return Reading(end: more.end) }
+            if isPadded, before(index) == "ubuntu" { return one(index, end, "\(first.value).0\(value)") }
             if first.value == 24, value == 7, !isPadded { return one(index, end, "24/7") }
             if first.value + value == 100, first.value % 10 == 0, !isPadded {
                 return one(index, end, "\(first.value)/\(value)")
@@ -780,13 +807,16 @@ enum EnglishNumbers {
                 at += 1
                 if !tokens[at - 1].suffix.isEmpty { break }
             }
+            if let found = tollFree(index) { return found }
             // "Five five five one hundred" goes on as another number.
             guard digits.count >= 3, !["hundred", "thousand", "million", "point", "percent"].contains(after(at))
             else { return nil }
+            if digits.count == 3, !hasMarks, let time = timeWithOh(index, digits) { return time }
             // "Seven, eight, nine, ten": somebody counts.
             var counted = at
             while joins(counted), small(word(counted)) != nil { counted += 1 }
             if counted > at { return Reading(end: counted) }
+            if digits.count >= 8, before(index) == "plus" { return international(index, at, digits) }
             let step = digits[1] - digits[0]
             let isCount = zip(digits, digits.dropFirst()).allSatisfy { $1 - $0 == step }
             let isCode = (max(0, index - 4)..<index).contains { digitsNear.contains(word($0)) }
@@ -794,6 +824,45 @@ enum EnglishNumbers {
             if !isCode, isCount || isCounted(at) { return Reading(end: at) }
             if hasMarks, digits.count < 5 { return Reading(end: at) }
             return one(index, at, Self.grouped(digits))
+        }
+
+        /// "At six oh five in the morning", "nine oh five p.m.".
+        private func timeWithOh(_ index: Int, _ digits: [Int]) -> Reading? {
+            guard digits[0] > 0, zeros.contains(word(index + 1)) else { return nil }
+            let time = "\(digits[0]):0\(digits[2])"
+            let end = index + 3
+            if let (half, last) = dayHalf(end) { return one(index, last, time + " " + half) }
+            guard timeAfter.contains(after(end)), clockBefore.contains(before(index)) else { return nil }
+            return one(index, end, time)
+        }
+
+        /// "Plus four four, two zero, seven nine four six": the pauses part
+        /// the number, "+44 20 7946".
+        private func international(_ index: Int, _ end: Int, _ digits: [Int]) -> Reading {
+            if digits.count == 11, digits[0] == 1 {
+                return one(index - 1, end, "+1 " + Self.grouped(Array(digits.dropFirst())))
+            }
+            var text = "+"
+            for (offset, digit) in digits.enumerated() {
+                if offset > 0, !joins(index + offset) { text += " " }
+                text += String(digit)
+            }
+            return one(index - 1, end, text)
+        }
+
+        /// "One eight hundred, five five five, zero one nine nine".
+        private func tollFree(_ index: Int) -> Reading? {
+            func goesOn(_ at: Int) -> Bool { joins(at) || partsWithComma(at) }
+            guard word(index) == "one", goesOn(index + 1), word(index + 1) == "eight",
+                  after(index + 2) == "hundred" else { return nil }
+            var digits: [Int] = []
+            var end = index + 3
+            while digits.count < 7, goesOn(end), let digit = digit(end) {
+                digits.append(digit)
+                end += 1
+            }
+            guard digits.count == 7, !(goesOn(end) && digit(end) != nil) else { return nil }
+            return one(index, end, "1-800-" + Self.grouped(digits))
         }
 
         /// Whether a comma stands before the word at `index`, whatever the
@@ -872,6 +941,10 @@ enum EnglishNumbers {
             // "We march first", "you may second that".
             if word == "may" || word == "march", !isName(index), !opensSentence(index), !before.isEmpty,
                !monthBefore.contains(before) { return nil }
+            // "January twenty twenty five".
+            if joins(index + 1), ordinalAt(index + 1) == nil, let (year, end) = year(index + 1), !isCounted(end) {
+                return one(index, end, "\(capitalized(word)) \(year)")
+            }
             let saidThe = after(index + 1) == "the"
             let day = saidThe ? index + 2 : index + 1
             guard joins(day) else { return nil }

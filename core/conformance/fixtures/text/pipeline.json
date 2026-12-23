@@ -7912,6 +7912,244 @@
     "text" : "Мы решили переехать на Postgres."
   },
   {
+    "afterDictionary" : "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "name" : "hedge: I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'm running like 15 minutes late. It took like a week, or like half of it."
+  },
+  {
+    "afterDictionary" : "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
+    "name" : "hedge: We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We waited for like an hour, or like 25 minutes. It was, like, a month ago."
+  },
+  {
+    "afterDictionary" : "We have like a green button on the page, or like, a small arrow.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We have like a green button on the page, or like, a small arrow.",
+    "name" : "hedge: We have like a green button on the page, or like, a small arrow.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We have a green button on the page, or a small arrow."
+  },
+  {
+    "afterDictionary" : "It works, but like you can't scroll the page.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It works, but like you can't scroll the page.",
+    "name" : "hedge: It works, but like you can't scroll the page.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It works, but you can't scroll the page."
+  },
+  {
+    "afterDictionary" : "You can hold the button like if you want to scroll.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "You can hold the button like if you want to scroll.",
+    "name" : "hedge: You can hold the button like if you want to scroll.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "You can hold the button if you want to scroll."
+  },
+  {
+    "afterDictionary" : "It's just for like the first screen.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It's just for like the first screen.",
+    "name" : "hedge: It's just for like the first screen.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It's just for the first screen."
+  },
+  {
+    "afterDictionary" : "It's still it's still not working on my phone.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It's still it's still not working on my phone.",
+    "name" : "hedge: It's still it's still not working on my phone.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It's still not working on my phone."
+  },
+  {
+    "afterDictionary" : "I'm I'm not sure that's that's the right file.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'm I'm not sure that's that's the right file.",
+    "name" : "hedge: I'm I'm not sure that's that's the right file.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'm not sure that's the right file."
+  },
+  {
+    "afterDictionary" : "I think it's, it's better if if we wait.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think it's, it's better if if we wait.",
+    "name" : "hedge: I think it's, it's better if if we wait.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think it's better if we wait."
+  },
+  {
+    "afterDictionary" : "Just just make the text bigger because because I can't read it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Just just make the text bigger because because I can't read it.",
+    "name" : "hedge: Just just make the text bigger because because I can't read it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Just make the text bigger because I can't read it."
+  },
+  {
+    "afterDictionary" : "It looks like two people. I like 10 of them, and users like two of the options.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It looks like two people. I like 10 of them, and users like two of the options.",
+    "name" : "hedge: It looks like two people. I like 10 of them, and users like two of the options.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It looks like two people. I like 10 of them, and users like two of the options."
+  },
+  {
+    "afterDictionary" : "Grab one or like this one. We have like minds. It was used or like new.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Grab one or like this one. We have like minds. It was used or like new.",
+    "name" : "hedge: Grab one or like this one. We have like minds. It was used or like new.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Grab one or like this one. We have like minds. It was used or like new."
+  },
+  {
+    "afterDictionary" : "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "name" : "hedge: So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So like I said, it works. But like we discussed, it can wait. And like magic, it runs."
+  },
+  {
+    "afterDictionary" : "I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "name" : "hedge: I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I'd like if you could check it. It's like if you drop a table. I just like it."
+  },
+  {
+    "afterDictionary" : "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "name" : "hedge: Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story."
+  },
+  {
+    "afterDictionary" : "He was hopping about like a cat. I should so like one of them.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He was hopping about like a cat. I should so like one of them.",
+    "name" : "hedge: He was hopping about like a cat. I should so like one of them.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He was hopping about like a cat. I should so like one of them."
+  },
+  {
+    "afterDictionary" : "Things like colour matter. Do you like the logo? She would like a refund.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Things like colour matter. Do you like the logo? She would like a refund.",
+    "name" : "hedge: Things like colour matter. Do you like the logo? She would like a refund.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Things like colour matter. Do you like the logo? She would like a refund."
+  },
+  {
     "afterDictionary" : "Send the contract to john.smith at example.com by Friday.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -19700,6 +19938,148 @@
     "text" : "Обнови Gradle, потом Jenkins и Mixpanel"
   },
   {
+    "afterDictionary" : "Yandex не видит Samsung",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Yandex",
+        "written" : "Yandex"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Samsung",
+        "written" : "Samsung"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Avito",
+        "written" : "Avito"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Ozon",
+        "written" : "Ozon"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Uber",
+        "written" : "Uber"
+      }
+    ],
+    "input" : "яндекс не видит самсунг",
+    "name" : "heard name: a brand Russians write in their own letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Yandex не видит Samsung"
+  },
+  {
+    "afterDictionary" : "закажи на Ozon или в Uber, оплати в Yandex",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Yandex",
+        "written" : "Yandex"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Samsung",
+        "written" : "Samsung"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Avito",
+        "written" : "Avito"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Ozon",
+        "written" : "Ozon"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Uber",
+        "written" : "Uber"
+      }
+    ],
+    "input" : "закажи на озоне или в убере, оплати в яндексе",
+    "name" : "heard name: a brand in a case, and one of four letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Закажи на Ozon или в Uber, оплати в Yandex"
+  },
+  {
+    "afterDictionary" : "яндекс и озон привезли айфон",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Bitrise",
+        "written" : "Bitrise"
+      }
+    ],
+    "input" : "яндекс и озон привезли айфон",
+    "name" : "heard name: a brand nobody taught stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Яндекс и озон привезли айфон"
+  },
+  {
+    "afterDictionary" : "убери это, кроме кодекса, фамилия та же",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Uber",
+        "written" : "Uber"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Chrome",
+        "written" : "Chrome"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Codex",
+        "written" : "Codex"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Familia",
+        "written" : "Familia"
+      }
+    ],
+    "input" : "убери это, кроме кодекса, фамилия та же",
+    "name" : "heard name: words beside a brand stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Убери это, кроме кодекса, фамилия та же"
+  },
+  {
     "afterDictionary" : "файл прислал Kowalski утром",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -24043,6 +24423,116 @@
     "text" : "Uh uh uh."
   },
   {
+    "afterDictionary" : "она еще придет и принесет отчет",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "она еще придет и принесет отчет",
+    "name" : "a person who leaves ё out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Она еще придет и принесет отчет"
+  },
+  {
+    "afterDictionary" : "если вы не против я еще напишу вам сделаем по-вашему",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "writesYouLarge" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "если вы не против я еще напишу вам сделаем по-вашему",
+    "name" : "a person who writes a large you",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Если Вы не против я ещё напишу Вам сделаем по-вашему"
+  },
+  {
+    "afterDictionary" : "жду вас и ваш отчет еще раз",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true,
+      "writesYouLarge" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "жду вас и ваш отчет еще раз",
+    "name" : "a person who does both",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Жду Вас и Ваш отчет еще раз"
+  },
+  {
+    "afterDictionary" : "можемо зустрітися з вами в середу о третій",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "writesYouLarge" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "можемо зустрітися з вами в середу о третій",
+    "name" : "a large you is not for Ukrainian",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Можемо зустрітися з вами в середу о третій"
+  },
+  {
+    "afterDictionary" : "поговори с Сергеем завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Сергей",
+        "written" : "Сергей"
+      }
+    ],
+    "input" : "поговори с Сергеем завтра",
+    "name" : "a preposition before a taught name with the same letter stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Поговори с Сергеем завтра"
+  },
+  {
+    "afterDictionary" : "мы еще ждем с Семёном",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "leavesYoOut" : true
+    },
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "Семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "мы еще ждем с Семеном",
+    "name" : "a taught name with ё keeps it for a person who leaves ё out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы еще ждем с Семёном"
+  },
+  {
     "afterDictionary" : "Similar setups were made which were viewed by all.",
     "allowPressReturnCommand" : false,
     "dictionary" : [
@@ -25073,5 +25563,435 @@
 
     ],
     "text" : "Das Buch, der Stift u. s. w. liegen dort."
+  },
+  {
+    "afterDictionary" : "My flight lands at six oh five in the morning.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "My flight lands at six oh five in the morning.",
+    "name" : "english time: my flight lands at six",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "My flight lands at 6:05 in the morning."
+  },
+  {
+    "afterDictionary" : "Come at eight fifteen, a m to call.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Come at eight fifteen, a m to call.",
+    "name" : "english time: come at eight fifteen, a",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Come at 8:15 a.m. to call."
+  },
+  {
+    "afterDictionary" : "It closes at nine p. m on weekdays.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It closes at nine p. m on weekdays.",
+    "name" : "english time: it closes at nine p.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It closes at 9 p.m. on weekdays."
+  },
+  {
+    "afterDictionary" : "It begins at 7.45 p.m. so test it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It begins at 7.45 p.m. so test it.",
+    "name" : "english time: it begins at 7.45 p.m.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It begins at 7:45 p.m. so test it."
+  },
+  {
+    "afterDictionary" : "Compare the numbers for january twenty twenty five with these.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Compare the numbers for january twenty twenty five with these.",
+    "name" : "english time: compare the numbers for january",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Compare the numbers for January 2025 with these."
+  },
+  {
+    "afterDictionary" : "Call plus four four, two zero, seven nine four six, zero nine five eight.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Call plus four four, two zero, seven nine four six, zero nine five eight.",
+    "name" : "english phone: call plus four four, two",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Call +44 20 7946 0958."
+  },
+  {
+    "afterDictionary" : "Try plus one, two one two, five five five, zero one seven eight, please.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try plus one, two one two, five five five, zero one seven eight, please.",
+    "name" : "english phone: try plus one, two one",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Try +1 212-555-0178, please."
+  },
+  {
+    "afterDictionary" : "It is one eight hundred five five five zero one nine nine.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is one eight hundred five five five zero one nine nine.",
+    "name" : "english phone: it is one eight hundred",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is 1-800-555-0199."
+  },
+  {
+    "afterDictionary" : "Install it on Ubuntu twenty four zero four first.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Install it on Ubuntu twenty four zero four first.",
+    "name" : "english version: install it on ubuntu twenty",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Install it on Ubuntu 24.04 first."
+  },
+  {
+    "afterDictionary" : "Open main dot pie and fix it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Open main dot pie and fix it.",
+    "name" : "spoken mark: open main dot pie and",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open main.py and fix it."
+  },
+  {
+    "afterDictionary" : "Write to anna at company.co. Uk today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Write to anna at company.co. Uk today.",
+    "name" : "spoken mark: write to anna at company.co.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write to anna@company.co.uk today."
+  },
+  {
+    "afterDictionary" : "It was on news dot ycombinator dot com yesterday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It was on news dot ycombinator dot com yesterday.",
+    "name" : "spoken mark: it was on news dot",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It was on news.ycombinator.com yesterday."
+  },
+  {
+    "afterDictionary" : "Try plus one 212-555-0178, or plus 49-3023125-012.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Try plus one 212-555-0178, or plus 49-3023125-012.",
+    "name" : "spoken mark: try plus one 212-555-0178, or",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Try +1 212-555-0178, or +49-3023125-012."
+  },
+  {
+    "afterDictionary" : "Open localhost colon three thousand now.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Open localhost colon three thousand now.",
+    "name" : "link or address: open localhost colon three thousand",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open localhost:3000 now."
+  },
+  {
+    "afterDictionary" : "Her page is linkedin.com slash in slash maria dash lopez.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Her page is linkedin.com slash in slash maria dash lopez.",
+    "name" : "link or address: her page is linkedin.com slash",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 39,
+        "kind" : "path",
+        "start" : 12,
+        "text" : "linkedin.com/in/maria-lopez"
+      }
+    ],
+    "text" : "Her page is linkedin.com/in/maria-lopez."
+  },
+  {
+    "afterDictionary" : "Sign up at my dash school.edu slash register.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Sign up at my dash school.edu slash register.",
+    "name" : "link or address: sign up at my dash",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 33,
+        "kind" : "path",
+        "start" : 11,
+        "text" : "my-school.edu/register"
+      }
+    ],
+    "text" : "Sign up at my-school.edu/register."
+  },
+  {
+    "afterDictionary" : "Write to peter dash brown at company.co. Uk",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Write to peter dash brown at company.co. Uk",
+    "name" : "link or address: write to peter dash brown",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write to peter-brown@company.co.uk"
+  },
+  {
+    "afterDictionary" : "Use Robert.green plus news at gmail.com.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Use Robert.green plus news at gmail.com.",
+    "name" : "link or address: use robert.green plus news at",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Use robert.green+news@gmail.com."
+  },
+  {
+    "afterDictionary" : "Write to info at acme.com and put press at acme.com in copy.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Write to info at acme.com and put press at acme.com in copy.",
+    "name" : "link or address: write to info at acme.com",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write to info@acme.com and put press@acme.com in copy."
+  },
+  {
+    "afterDictionary" : "Мой номер плюс семь девятьсот двенадцать триста сорок пять шестьдесят семь восемьдесят девять.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мой номер плюс семь девятьсот двенадцать триста сорок пять шестьдесят семь восемьдесят девять.",
+    "name" : "russian phone: мой номер плюс семь девятьсот",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мой номер +7 912 345 67 89."
+  },
+  {
+    "afterDictionary" : "Офис плюс 7-812-321-4560.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Офис плюс 7-812-321-4560.",
+    "name" : "russian phone: офис плюс 7-812-321-4560.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Офис +7-812-321-4560."
+  },
+  {
+    "afterDictionary" : "Я занят с 10 тридцати до одиннадцати пятнадцати.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я занят с 10 тридцати до одиннадцати пятнадцати.",
+    "name" : "russian time: я занят с 10 тридцати",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я занят с 10:30 до 11:15."
+  },
+  {
+    "afterDictionary" : "The bus has twenty four zero four on it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The bus has twenty four zero four on it.",
+    "name" : "kept or small: the bus has twenty four",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The bus has twenty four zero four on it."
+  },
+  {
+    "afterDictionary" : "I have five a day, one eight hundred meter run.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I have five a day, one eight hundred meter run.",
+    "name" : "kept or small: i have five a day,",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I have five a day, one eight hundred meter run."
+  },
+  {
+    "afterDictionary" : "Draw a dot pie chart, plus one 5-1 score.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Draw a dot pie chart, plus one 5-1 score.",
+    "name" : "kept or small: draw a dot pie chart,",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Draw a dot pie chart, plus one 5-1 score."
+  },
+  {
+    "afterDictionary" : "John plus Anna at gmail.com are two people.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "John plus Anna at gmail.com are two people.",
+    "name" : "kept or small: john plus anna at gmail.com",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "John plus anna@gmail.com are two people."
+  },
+  {
+    "afterDictionary" : "Опять двадцать пять, всё сломалось.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Опять двадцать пять, всё сломалось.",
+    "name" : "kept or small: опять двадцать пять, всё сломалось.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Опять двадцать пять, всё сломалось."
+  },
+  {
+    "afterDictionary" : "Здесь нужна точка, а не запятая.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Здесь нужна точка, а не запятая.",
+    "name" : "kept or small: здесь нужна точка, а не",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Здесь нужна точка, а не запятая."
+  },
+  {
+    "afterDictionary" : "Look in the src folder.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Look in the s. r. c. folder.",
+    "name" : "kept or small: look in the s. r.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Look in the src folder."
+  },
+  {
+    "afterDictionary" : "I have five p m left, or 7.45 am.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I have five p m left, or 7.45 am.",
+    "name" : "kept or small: i have five p m",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I have 5 p.m. left, or 7:45 am."
   }
 ]

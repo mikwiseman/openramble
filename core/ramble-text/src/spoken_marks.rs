@@ -18,7 +18,7 @@
 //! "an underscore at the end" and "a dash of salt" stay words, and nothing
 //! in backticks, a path or a flag is touched.
 
-use crate::written::{Piece, Pieces};
+use crate::written::{self, Piece, Pieces};
 
 /// Domain endings that are no English word, and file name endings.
 #[rustfmt::skip]
@@ -92,7 +92,7 @@ const STATUS_CODES: &[&str] = &[
 /// Join the marks said in `text`.
 pub fn join(text: &str) -> String {
     let lower = text.to_lowercase();
-    if !["dot", "colon", "underscore", "dash", "$"]
+    if !["dot", "colon", "underscore", "dash", "$", "plus", ".co"]
         .iter()
         .any(|mark| lower.contains(mark))
     {
@@ -101,6 +101,8 @@ pub fn join(text: &str) -> String {
     let mut pieces = Pieces::new(text);
     let items = &mut pieces.items;
     let mut changed = join_dots(items);
+    changed |= join_country_endings(items);
+    changed |= join_plus(items);
     changed |= join_schemes(items);
     changed |= join_underscores(items);
     changed |= join_options(items);
@@ -155,8 +157,15 @@ fn join_dots(items: &mut Vec<Piece>) -> bool {
         let in_a_link = index >= 2 && LINK_BEFORE.contains(&word(items, index - 2).as_str())
             || word(items, index + 2) == "slash";
         let has_ending = PLAIN_ENDINGS.contains(&ending.as_str())
-            || (WORD_ENDINGS.contains(&ending.as_str()) && (has_mark || in_a_link));
-        if is_dot && has_ending {
+            || (WORD_ENDINGS.contains(&ending.as_str()) && (has_mark || in_a_link))
+            || ending.split('.').count() > 1 && written::is_domain(&ending);
+        // "Main dot pie" sounds like "main dot py".
+        let ending = match ending.as_str() {
+            "pie" => "py".to_string(),
+            "jason" => "json".to_string(),
+            _ => ending,
+        };
+        if is_dot && (has_ending || matches!(ending.as_str(), "py" | "json")) {
             let joined = format!(
                 "{}.{ending}{}",
                 items[index - 1].core(),
@@ -164,9 +173,68 @@ fn join_dots(items: &mut Vec<Piece>) -> bool {
             );
             replace(items, index - 1, index + 1, joined);
             changed = true;
+            // "News dot ycombinator dot com": the word before may belong to it.
+            index = index.saturating_sub(2).max(1);
         } else {
             index += 1;
         }
+    }
+    changed
+}
+
+/// "company.co. uk" after a pause.
+fn join_country_endings(items: &mut Vec<Piece>) -> bool {
+    let mut changed = false;
+    let mut index = 0;
+    while index + 1 < items.len() {
+        let country = word(items, index + 1);
+        let fits = items[index].tail() == "."
+            && ((word(items, index).ends_with(".co")
+                && matches!(
+                    country.as_str(),
+                    "uk" | "jp" | "nz" | "za" | "in" | "kr" | "il"
+                ))
+                || (word(items, index).ends_with(".com")
+                    && matches!(country.as_str(), "au" | "br" | "tr" | "mx" | "sg")));
+        if fits {
+            let joined = format!("{}{country}{}", items[index].text, items[index + 1].tail());
+            replace(items, index, index + 1, joined);
+            changed = true;
+        }
+        index += 1;
+    }
+    changed
+}
+
+/// "plus 49-3023125-012", "plus one 212-555-0178".
+fn join_plus(items: &mut Vec<Piece>) -> bool {
+    let digits = |items: &[Piece], index: usize| -> usize {
+        let core = items.get(index).map_or("", Piece::core);
+        let fits = core.starts_with(|c: char| c.is_ascii_digit())
+            && core.chars().all(|c| c.is_ascii_digit() || c == '-');
+        if fits && core.contains('-') {
+            core.chars().filter(char::is_ascii_digit).count()
+        } else {
+            0
+        }
+    };
+    let mut changed = false;
+    let mut index = 0;
+    while index + 1 < items.len() {
+        if word(items, index) == "plus" && items[index].tail().is_empty() {
+            let is_one = matches!(word(items, index + 1).as_str(), "one" | "1")
+                && items[index + 1].tail().is_empty();
+            if digits(items, index + 1) >= 8 {
+                let joined = format!("+{}", items[index + 1].text);
+                replace(items, index, index + 1, joined);
+                changed = true;
+            } else if is_one && digits(items, index + 2) == 10 {
+                let joined = format!("+1 {}", items[index + 2].text);
+                replace(items, index, index + 2, joined);
+                changed = true;
+            }
+        }
+        index += 1;
     }
     changed
 }
@@ -368,6 +436,19 @@ mod tests {
                 "Write to sales at acme.co.uk.",
             ),
             ("Apply deployment dot yaml.", "Apply deployment.yaml."),
+            ("Open main dot pie and fix it.", "Open main.py and fix it."),
+            (
+                "Write to anna at company.co. Uk today.",
+                "Write to anna at company.co.uk today.",
+            ),
+            (
+                "It was on news dot ycombinator dot com yesterday.",
+                "It was on news.ycombinator.com yesterday.",
+            ),
+            (
+                "Try plus one 212-555-0178, or plus 49-3023125-012.",
+                "Try +1 212-555-0178, or +49-3023125-012.",
+            ),
             ("Open main. Dot py and fix it.", "Open main.py and fix it."),
             (
                 "Paste https. Colon slash, slash ramble. Dot. Is.",
@@ -406,6 +487,7 @@ mod tests {
     fn keeps_marks_that_are_meant() {
         for text in [
             "There is a red dot in the middle.",
+            "Draw a dot pie chart, plus one 5-1 score.",
             "The dot com bubble was in 2000.",
             "Put an underscore at the end.",
             "Add a dash of salt.",

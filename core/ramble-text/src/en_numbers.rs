@@ -132,10 +132,30 @@ pub fn write(text: &str) -> String {
     pieces.rendered()
 }
 
-/// "6:45 p. m." is "6:45 p.m.": the recognizer hears two letters.
+/// "6:45 p. m." is "6:45 p.m.", also as "p. m", "p m" and after a comma: the
+/// recognizer hears two letters. "7.45 p.m." is "7:45 p.m.".
 fn join_day_halves(items: &mut Vec<Piece>) {
     let mut index = 1;
-    while index + 1 < items.len() {
+    while index < items.len() {
+        join_two_letters(items, index);
+        if !items[index - 1].locked
+            && matches!(items[index].word().as_str(), "a.m" | "p.m" | "am" | "pm")
+        {
+            if let Some((hour, minutes)) = items[index - 1].text.split_once('.') {
+                let is_part = |part: &str, longest: usize| {
+                    (1..=longest).contains(&part.len()) && part.chars().all(|c| c.is_ascii_digit())
+                };
+                if is_part(hour, 2) && minutes.len() == 2 && is_part(minutes, 2) {
+                    items[index - 1].text = format!("{hour}:{minutes}");
+                }
+            }
+        }
+        index += 1;
+    }
+}
+
+fn join_two_letters(items: &mut Vec<Piece>, index: usize) {
+    if index + 1 < items.len() {
         let after_a_number = {
             let before = items[index - 1].core().to_lowercase();
             before.chars().next().is_some_and(|c| c.is_ascii_digit())
@@ -146,15 +166,19 @@ fn join_day_halves(items: &mut Vec<Piece>) {
         if after_a_number
             && !items[index].locked
             && !items[index + 1].locked
-            && matches!(items[index].text.as_str(), "a." | "p." | "A." | "P.")
+            && matches!(
+                items[index].text.as_str(),
+                "a." | "p." | "A." | "P." | "a" | "p"
+            )
+            && matches!(items[index - 1].tail(), "" | ",")
             && items[index + 1].word() == "m"
-            && items[index + 1].tail().starts_with('.')
         {
-            let joined = format!("{}{}", items[index].text, items[index + 1].text);
-            items[index].text = joined;
+            let marks = items[index + 1].tail().trim_start_matches('.').to_string();
+            items[index].text = format!("{}.m.{marks}", items[index].core());
             items.remove(index + 1);
+            let before = items[index - 1].core().to_string();
+            items[index - 1].text = before;
         }
-        index += 1;
     }
 }
 
@@ -965,8 +989,10 @@ impl Reader<'_> {
                 return one(middle + 1, format!("{}{tens}s", first.value));
             }
         }
-        // "Nineteen oh five", "three oh five".
-        let (value, end, padded) = if matches!(self.word(middle), "oh" | "o'" | "o") {
+        // "Nineteen oh five", "three oh five", "Ubuntu twenty four zero four".
+        let (value, end, padded) = if matches!(self.word(middle), "oh" | "o'" | "o")
+            || (self.word(middle) == "zero" && first.value >= 10)
+        {
             let digit = self
                 .joins(middle + 1)
                 .then(|| self.digit(middle + 1))
@@ -983,6 +1009,9 @@ impl Reader<'_> {
         let has_more = self.joins(end) && self.number(end).is_some();
         if has_more {
             return Some((Vec::new(), self.number(end).map_or(end, |more| more.end)));
+        }
+        if padded && self.before(index) == "ubuntu" {
+            return one(end, format!("{}.0{value}", first.value));
         }
         if first.value == 24 && value == 7 && !padded {
             return one(end, "24/7".to_string());
@@ -1169,8 +1198,45 @@ impl Reader<'_> {
             self.after(at),
             "hundred" | "thousand" | "million" | "point" | "percent"
         );
+        if let Some(found) = self.toll_free(index) {
+            return Some(found);
+        }
         if digits.len() < 3 || goes_on {
             return None;
+        }
+        // "At six oh five in the morning", "nine oh five p.m.".
+        if digits.len() == 3
+            && digits[0] > 0
+            && matches!(self.word(index + 1), "oh" | "o" | "o'")
+            && !has_marks
+        {
+            let half = self.day_half(at);
+            let next = self.after(at);
+            let is_time = matches!(
+                self.before(index),
+                "at" | "by"
+                    | "until"
+                    | "till"
+                    | "til"
+                    | "around"
+                    | "about"
+                    | "before"
+                    | "after"
+                    | "from"
+                    | "since"
+            ) && (next.is_empty() || TIME_AFTER.contains(&next));
+            if half.is_some() || is_time {
+                let end = half.map_or(at, |(_, end)| end);
+                let half = half.map_or(String::new(), |(half, _)| format!(" {half}"));
+                return Some((
+                    vec![Edit {
+                        start: index,
+                        end,
+                        text: format!("{}:0{}{half}", digits[0], digits[2]),
+                    }],
+                    end,
+                ));
+            }
         }
         let nothing = Some((Vec::new(), at));
         // "Seven, eight, nine, ten": somebody counts.
@@ -1180,6 +1246,9 @@ impl Reader<'_> {
         }
         if after > at {
             return Some((Vec::new(), after));
+        }
+        if digits.len() >= 8 && self.before(index) == "plus" {
+            return Some(self.international(index, at, &digits));
         }
         let step = digits[1] as i64 - digits[0] as i64;
         let is_count = digits
@@ -1210,6 +1279,58 @@ impl Reader<'_> {
                 text,
             }],
             at,
+        ))
+    }
+
+    /// "Plus four four, two zero, seven nine four six": the pauses part the
+    /// number, "+44 20 7946".
+    fn international(&self, index: usize, at: usize, digits: &[u64]) -> (Vec<Edit>, usize) {
+        let mut text = String::from("+");
+        for (offset, digit) in digits.iter().enumerate() {
+            if offset > 0 && !self.joins(index + offset) {
+                text.push(' ');
+            }
+            text.push_str(&digit.to_string());
+        }
+        if digits.len() == 11 && digits[0] == 1 {
+            let plain = text.replace(' ', "");
+            text = format!("+1 {}-{}-{}", &plain[2..5], &plain[5..8], &plain[8..]);
+        }
+        let edit = Edit {
+            start: index - 1,
+            end: at,
+            text,
+        };
+        (vec![edit], at)
+    }
+
+    /// "One eight hundred, five five five, zero one nine nine".
+    fn toll_free(&self, index: usize) -> Option<(Vec<Edit>, usize)> {
+        let goes_on = |at: usize| self.joins(at) || self.parts_with_comma(at);
+        if self.word(index) != "one"
+            || !goes_on(index + 1)
+            || self.word(index + 1) != "eight"
+            || self.after(index + 2) != "hundred"
+        {
+            return None;
+        }
+        let start = index + 3;
+        let digits: String = (start..start + 7)
+            .map_while(|at| goes_on(at).then(|| self.digit(at)).flatten())
+            .map(|digit| digit.to_string())
+            .collect();
+        let end = start + 7;
+        if digits.len() != 7 || (goes_on(end) && self.digit(end).is_some()) {
+            return None;
+        }
+        let text = format!("1-800-{}-{}", &digits[..3], &digits[3..]);
+        Some((
+            vec![Edit {
+                start: index,
+                end,
+                text,
+            }],
+            end,
         ))
     }
 
@@ -1359,6 +1480,25 @@ impl Reader<'_> {
         {
             return None;
         }
+        // "January twenty twenty five".
+        if self.joins(index + 1) {
+            if let Some((year, end)) = self
+                .year(index + 1)
+                .filter(|_| self.ordinal_at(index + 1).is_none())
+            {
+                if !self.is_counted(end) {
+                    let text = format!("{} {year}", capitalized(word));
+                    return Some((
+                        vec![Edit {
+                            start: index,
+                            end,
+                            text,
+                        }],
+                        end,
+                    ));
+                }
+            }
+        }
         let day = if self.after(index + 1) == "the" {
             index + 2
         } else {
@@ -1485,6 +1625,10 @@ mod tests {
             ),
             ("The answer is forty two.", "The answer is 42."),
             (
+                "Install it on Ubuntu twenty four zero four first.",
+                "Install it on Ubuntu 24.04 first.",
+            ),
+            (
                 "It is eight thousand, eight hundred and forty-eight meters high.",
                 "It is 8,848 meters high.",
             ),
@@ -1560,6 +1704,26 @@ mod tests {
     #[test]
     fn writes_a_time_a_date_and_a_year() {
         for (said, written) in [
+            (
+                "My flight lands at six oh five in the morning.",
+                "My flight lands at 6:05 in the morning.",
+            ),
+            (
+                "Come at eight fifteen, a m to call.",
+                "Come at 8:15 a.m. to call.",
+            ),
+            (
+                "It closes at nine p. m on weekdays.",
+                "It closes at 9 p.m. on weekdays.",
+            ),
+            (
+                "It begins at 7.45 p.m. so test it.",
+                "It begins at 7:45 p.m. so test it.",
+            ),
+            (
+                "Compare the numbers for january twenty twenty five with these.",
+                "Compare the numbers for January 2025 with these.",
+            ),
             ("Let's meet at three thirty.", "Let's meet at 3:30."),
             (
                 "It starts at nine fifteen a. m. and ends at ten.",
@@ -1610,6 +1774,18 @@ mod tests {
     fn writes_ranges_and_codes() {
         for (said, written) in [
             (
+                "Call plus four four, two zero, seven nine four six, zero nine five eight.",
+                "Call +44 20 7946 0958.",
+            ),
+            (
+                "Try plus one, two one two, five five five, zero one seven eight, please.",
+                "Try +1 212-555-0178, please.",
+            ),
+            (
+                "It is one eight hundred five five five zero one nine nine.",
+                "It is 1-800-555-0199.",
+            ),
+            (
                 "Give me ten to fifteen minutes.",
                 "Give me 10 to 15 minutes.",
             ),
@@ -1652,6 +1828,8 @@ mod tests {
     #[test]
     fn keeps_what_is_not_a_number_to_write() {
         for text in [
+            "The bus has twenty four zero four on it.",
+            "I have five a day, one eight hundred meter run.",
             "One of them came at the last second.",
             "It is a one in a million chance.",
             "Give it a second, one two three, done.",

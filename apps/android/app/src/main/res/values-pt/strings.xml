@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Apagar tudo</string>
     <string name="settings_clear_title">Apagar todos os ditados?</string>
     <string name="settings_clear_body">Todos os ditados e o áudio deles serão apagados para sempre.</string>
+    <string name="settings_clear_older_title">Apagar os ditados mais antigos?</string>
+    <string name="settings_clear_older_body">Esta ação não pode ser desfeita.</string>
     <string name="settings_remove_model_title">Apagar o modelo de fala?</string>
     <string name="settings_remove_model_body">Libera %1$d MB. Você pode baixá-lo de novo quando quiser.</string>
     <string name="settings_section_language">Idioma do app</string>

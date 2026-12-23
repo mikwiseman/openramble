@@ -29,7 +29,7 @@ enum SpelledLetters {
     ]
 
     /// Written small.
-    static let small: Set<String> = ["MPH", "KPH", "FPS"]
+    static let small: Set<String> = ["MPH", "KPH", "FPS", "SRC"]
 
     /// A name follows these, so the full stop of the last letter is not the
     /// end of a sentence.

@@ -25,6 +25,8 @@ enum SpokenMarks {
         guard text.utf8.contains(UInt8(ascii: "$")) || markWords.isIn(text) else { return text }
         var pieces = WrittenForms.Pieces(text)
         var changed = joinDots(&pieces.items)
+        changed = joinCountryEndings(&pieces.items) || changed
+        changed = joinPlus(&pieces.items) || changed
         changed = joinSchemes(&pieces.items) || changed
         changed = joinUnderscores(&pieces.items) || changed
         changed = joinOptions(&pieces.items) || changed
@@ -32,7 +34,7 @@ enum SpokenMarks {
         return changed ? pieces.rendered : text
     }
 
-    private static let markWords = AsciiWords(["dot", "colon", "underscore", "dash"])
+    private static let markWords = AsciiWords(["dot", "colon", "underscore", "dash", "plus", "co", "com"])
 
     /// Domain endings that are no English word, and file name endings.
     private static let plainEndings: Set<String> = [
@@ -134,9 +136,12 @@ enum SpokenMarks {
         var index = 1
         while index + 1 < items.count {
             if isDotInAName(items, at: index) {
-                let joined = items[index - 1].core + "." + items[index + 1].word + items[index + 1].tail
+                let ending = items[index + 1].word
+                let joined = items[index - 1].core + "." + (soundsLike[ending] ?? ending) + items[index + 1].tail
                 replace(&items, index - 1, index + 1, with: joined)
                 changed = true
+                // "News dot ycombinator dot com": the word before may belong to it.
+                index = max(1, index - 2)
             } else {
                 index += 1
             }
@@ -149,10 +154,61 @@ enum SpokenMarks {
         guard word(items, index) == "dot", hasPauseMark(items[index]), hasPauseMark(items[index - 1]),
               isNamePart(items[index - 1].core), !noNames.contains(word(items, index - 1)) else { return false }
         let ending = word(items, index + 1)
-        if plainEndings.contains(ending) { return true }
+        if plainEndings.contains(ending) || soundsLike[ending] != nil || WrittenForms.isDomain(ending) { return true }
         let hasMark = !items[index - 1].tail.isEmpty || !items[index].tail.isEmpty
         let inALink = index >= 2 && linkBefore.contains(word(items, index - 2)) || word(items, index + 2) == "slash"
         return wordEndings.contains(ending) && (hasMark || inALink)
+    }
+
+    /// "Main dot pie" sounds like "main dot py".
+    private static let soundsLike = ["pie": "py", "jason": "json"]
+
+    /// "company.co. uk" after a pause.
+    private static func joinCountryEndings(_ items: inout [WrittenForms.Piece]) -> Bool {
+        var changed = false
+        var index = 0
+        while index + 1 < items.count {
+            let name = word(items, index), country = word(items, index + 1)
+            if items[index].tail == ".",
+               name.hasSuffix(".co") && afterCo.contains(country) || name.hasSuffix(".com") && afterCom.contains(country) {
+                replace(&items, index, index + 1, with: items[index].text + country + items[index + 1].tail)
+                changed = true
+            }
+            index += 1
+        }
+        return changed
+    }
+
+    private static let afterCo: Set<String> = ["uk", "jp", "nz", "za", "in", "kr", "il"]
+    private static let afterCom: Set<String> = ["au", "br", "tr", "mx", "sg"]
+
+    /// "plus 49-3023125-012", "plus one 212-555-0178".
+    private static func joinPlus(_ items: inout [WrittenForms.Piece]) -> Bool {
+        var changed = false
+        var index = 0
+        while index + 1 < items.count {
+            if word(items, index) == "plus", items[index].tail.isEmpty {
+                let isOne = ["one", "1"].contains(word(items, index + 1)) && items[index + 1].tail.isEmpty
+                if phoneDigits(items, index + 1) >= 8 {
+                    replace(&items, index, index + 1, with: "+" + items[index + 1].text)
+                    changed = true
+                } else if isOne, phoneDigits(items, index + 2) == 10 {
+                    replace(&items, index, index + 2, with: "+1 " + items[index + 2].text)
+                    changed = true
+                }
+            }
+            index += 1
+        }
+        return changed
+    }
+
+    /// How many digits "212-555-0178" has; nothing without a hyphen.
+    private static func phoneDigits(_ items: [WrittenForms.Piece], _ index: Int) -> Int {
+        guard items.indices.contains(index) else { return 0 }
+        let core = items[index].core
+        guard startsWithDigit(core), core.utf8.contains(UInt8(ascii: "-")),
+              core.utf8.allSatisfy({ isDigit($0) || $0 == UInt8(ascii: "-") }) else { return 0 }
+        return core.utf8.count(where: isDigit)
     }
 
     /// "https. Colon slash, slash example.com" and "local host, colon 3000":

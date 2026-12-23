@@ -30,7 +30,7 @@ const KNOWN_PAIRS: &[&str] = &[
 ];
 
 /// Written small.
-const SMALL: &[&str] = &["MPH", "KPH", "FPS"];
+const SMALL: &[&str] = &["MPH", "KPH", "FPS", "SRC"];
 
 /// A name follows these, so the full stop of the last letter is not the end of
 /// a sentence.
@@ -271,6 +271,7 @@ mod tests {
                 "They drove at ten mph all day.",
             ),
             ("Send me the f. a. q.!", "Send me the FAQ!"),
+            ("Look in the s. r. c. folder.", "Look in the src folder."),
             ("Отправь p. d. f. клиенту.", "Отправь PDF клиенту."),
         ] {
             assert_eq!(join(heard), written);

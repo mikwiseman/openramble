@@ -9,6 +9,10 @@ final class SpokenMarksTests: XCTestCase {
             ("Send it to billing at ramble. Dot is.", "Send it to billing at ramble.is."),
             ("Write to sales at acme dot co dot uk.", "Write to sales at acme.co.uk."),
             ("Apply deployment dot yaml.", "Apply deployment.yaml."),
+            ("Open main dot pie and fix it.", "Open main.py and fix it."),
+            ("Write to anna at company.co. Uk today.", "Write to anna at company.co.uk today."),
+            ("It was on news dot ycombinator dot com yesterday.", "It was on news.ycombinator.com yesterday."),
+            ("Try plus one 212-555-0178, or plus 49-3023125-012.", "Try +1 212-555-0178, or +49-3023125-012."),
             ("Open main. Dot py and fix it.", "Open main.py and fix it."),
             ("Paste https. Colon slash, slash ramble. Dot. Is.", "Paste https colon slash slash ramble.is."),
             ("Open local host, colon 3000.", "Open localhost colon 3000."),
@@ -31,6 +35,7 @@ final class SpokenMarksTests: XCTestCase {
     func testKeepsMarksThatAreMeant() {
         for text in [
             "There is a red dot in the middle.",
+            "Draw a dot pie chart, plus one 5-1 score.",
             "The dot com bubble was in 2000.",
             "Put an underscore at the end.",
             "Add a dash of salt.",

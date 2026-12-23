@@ -16,6 +16,15 @@ final class WrittenFormsTests: XCTestCase {
             ("Write to John.Smith at example dot com.", "Write to john.smith@example.com."),
             ("My email is john. Smith at example.com.", "My email is john.smith@example.com."),
             ("Go to github.com slash openramble slash releases.", "Go to github.com/openramble/releases."),
+            ("Open localhost colon three thousand now.", "Open localhost:3000 now."),
+            ("Her page is linkedin.com slash in slash maria dash lopez.", "Her page is linkedin.com/in/maria-lopez."),
+            ("Sign up at my dash school.edu slash register.", "Sign up at my-school.edu/register."),
+            ("Write to peter dash brown at company.co. Uk", "Write to peter-brown@company.co.uk"),
+            ("Use Robert.green plus news at gmail.com.", "Use robert.green+news@gmail.com."),
+            (
+                "Write to info at acme.com and put press at acme.com in copy.",
+                "Write to info@acme.com and put press@acme.com in copy."
+            ),
             ("Read docs.python.org slash three.", "Read docs.python.org/3."),
             ("Open localhost colon 8080 slash admin.", "Open localhost:8080/admin."),
             ("The link is https colon slash slash openramble.app slash download.", "The link is https://openramble.app/download."),

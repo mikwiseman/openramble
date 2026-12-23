@@ -20,6 +20,7 @@ final class EnglishNumbersTests: XCTestCase {
                 "We had 140 people and 300 the year before."
             ),
             ("The answer is forty two.", "The answer is 42."),
+            ("Install it on Ubuntu twenty four zero four first.", "Install it on Ubuntu 24.04 first."),
             ("It is eight thousand, eight hundred and forty-eight meters high.", "It is 8,848 meters high."),
             ("Fourteen million, seven hundred three thousand, six hundred ninety-two.", "14,703,692."),
             ("Fifteen thousand users.", "15,000 users."),
@@ -56,6 +57,14 @@ final class EnglishNumbersTests: XCTestCase {
 
     func testWritesATimeADateAndAYear() {
         assertWrites([
+            ("My flight lands at six oh five in the morning.", "My flight lands at 6:05 in the morning."),
+            ("Come at eight fifteen, a m to call.", "Come at 8:15 a.m. to call."),
+            ("It closes at nine p. m on weekdays.", "It closes at 9 p.m. on weekdays."),
+            ("It begins at 7.45 p.m. so test it.", "It begins at 7:45 p.m. so test it."),
+            (
+                "Compare the numbers for january twenty twenty five with these.",
+                "Compare the numbers for January 2025 with these."
+            ),
             ("Let's meet at three thirty.", "Let's meet at 3:30."),
             ("It starts at nine fifteen a. m. and ends at ten.", "It starts at 9:15 a.m. and ends at 10."),
             ("Come at five p. m.", "Come at 5 p.m."),
@@ -78,6 +87,12 @@ final class EnglishNumbersTests: XCTestCase {
 
     func testWritesRangesAndCodes() {
         assertWrites([
+            ("Call plus four four, two zero, seven nine four six, zero nine five eight.", "Call +44 20 7946 0958."),
+            (
+                "Try plus one, two one two, five five five, zero one seven eight, please.",
+                "Try +1 212-555-0178, please."
+            ),
+            ("It is one eight hundred five five five zero one nine nine.", "It is 1-800-555-0199."),
             ("Give me ten to fifteen minutes.", "Give me 10 to 15 minutes."),
             ("Give me five to fifteen minutes.", "Give me 5 to 15 minutes."),
             ("Between twenty and thirty seconds.", "Between 20 and 30 seconds."),
@@ -97,6 +112,8 @@ final class EnglishNumbersTests: XCTestCase {
 
     func testKeepsWhatIsNotANumberToWrite() {
         for text in [
+            "The bus has twenty four zero four on it.",
+            "I have five a day, one eight hundred meter run.",
             "One of them came at the last second.",
             "It is a one in a million chance.",
             "Give it a second, one two three, done.",
