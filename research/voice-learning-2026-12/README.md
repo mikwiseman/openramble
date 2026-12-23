@@ -185,6 +185,23 @@ One more version learns from the texts the rented machine wrote (*all-20*), so t
 
 `teachers.py` writes and counts.
 
+**The teachers themselves**, 23 December 2026, on the held-back speech (20 minutes a person), wrong words of 100. An M4 Pro with 24 GB; time and memory are for 20 minutes of speech on the graphics card.
+
+| | file | time | memory beside the file | English, 5 people | Russian typed by people, 2 | Russian captions, 4 |
+|---|---|---|---|---|---|---|
+| 5.1 | | | | 6.28 | 7.71 | 9.92 |
+| *small* | 0.86 GB | 73 s | 3.3 GB, file included | 5.36 | 5.97 | **9.57** |
+| Cohere, 4 bits | 1.40 GB | 26 s | 0.3 GB | **4.80** | no Russian | no Russian |
+| GigaAM v2, 8 bits | 0.83 GB | 14 s | 0.3 GB | 6.13 | **4.64** | 10.29 |
+| GigaAM-v4, 8 bits | 0.26 GB | 5 s | 0.2 GB | 7.05 | 4.79 | 10.00 |
+
+The copies are as good as the full size: *small* 6.95 against 6.96 over nine people, Cohere 4.80 against 4.77, GigaAM-v4 10.00 against 9.96. (GigaAM v2 was not run in full size.) Two threads of the processor at
+background priority are enough for GigaAM-v4: 2 min 46 s for 20 minutes. Against captions no teacher is clearly ahead of 5.1, against text typed by people all are; the captions leave words out.
+Clips that came out empty: one each for Cohere and GigaAM v2, three for GigaAM-v4.
+
+**Half floats or float32?** One training, seed 1, the last 4 blocks, *all-20*. For the English speaker both versions have 170 wrong words of 2,983 (5.1: 177), for the Russian one 153 with half floats and
+149 in float32 of 2,356 (5.1: 148); the four words come from two clips. The learned numbers lie 1.5% and 2.6% apart, and the public clips move equally far. Half floats stay: they take 48 s instead of 64 s.
+
 **Do shifts in their own size teach more?** Written on 23 December 2026, before any version with them had read held-back speech. `mlx/README.md` shows why they are worth a test. The same eleven people,
 the lessons of *small*, the last 4 blocks, three trainings, the same public clips: once as before, once with `teach.py --sized`. The sized shifts become the standard if the versions they taught
 have at least 1 point fewer wrong words (change against 5.1, in percent) over all eleven together, no more than 1 point more in either language, and no held-back clip on which a text runs away (more than
@@ -201,10 +218,126 @@ words and got 16% fewer. Whether others who ramble gain as much needs their own 
 Voice Lock, 2,000 public clips, with the taught version of each speaker: strangers' words let through 492 to 541 (5.1: 536), the owner's clips left empty 49 to 54 of 1,600 (5.1: 47). The rented
 machine cost $1.96.
 
+## More of the teacher's right words
+
+Written on 23 December 2026 at 23:00 Moscow, before anything of this part was trained or read. The question: 5.1 is wrong and the teacher right in 156 to 196 places of 6,900 words, and the versions
+taught on a Mac (three people, the last 4 blocks) learned 6 to 10% of them. What gets more across?
+
+**People.** Eleven, as above. To choose on: E1, E2, R1, R2, M1. To confirm on, read once at the end: E3, E4, E5, R3, R4, M2. After them one person whose own dictations were tested before, on a Mac,
+once, with the final way only.
+
+**Lessons.** The newest 21 minutes of each person, as above. Teachers: Cohere for English, *small* (TheWhisper) for Russian. The machine is an L40S. Every version, 5.1 too, is rounded to the 8 bits of
+the app's file before it is read, because that is what a Mac would have.
+
+**The ways**, one seed each, each with one change beside today's (32 blocks, scale and shift, `HOLD` 3, `QUIET` 1, rate .001, 3 passes):
+
+| | |
+|---|---|
+| today | nothing changed |
+| passes-10, rate-3 | 10 passes; the rate times 3 |
+| hold-1, hold-0.3 | the encoder's output held less |
+| kl-1, kl-0.3 | the encoder free, but on the public clips the joint network's chances stay near 5.1's (KL, a step of what 5.1 writes there), at the price of a piece of a lesson and at 0.3 of it |
+| sized | shifts in the size of their block, as `mlx/teach.py --sized` |
+| low-8, low-32 | a matrix of rank 8 or 32 beside every matrix of every block (attention, both feed-forwards, both pointwise convolutions), in place of scale and shift |
+| last8-low-8, last8-low-32 | the same on the last 8 blocks only, which a Mac can do in minutes |
+| head | the prediction and the joint network only, held to their old answers (KL 1), rate .0001 |
+| head+ | that together with the best of the four with low rank |
+| agreed | 5.1's own text, with only those words changed on which two teachers agree against it (Cohere and TheWhisper; for Russian TheWhisper and GigaAM Multilingual v2) |
+| hard | after the 3 passes 3 more, over the pieces where the teacher hears other words than 5.1: most of a lesson says what 5.1 knows already |
+
+Two more to understand, not to choose: *human*, today's way with the text people wrote where there is one (E1, E2, R1, R2), and *cross*, a person's speech read by the version of the next person of the same
+language: what it gains is not that person's voice.
+
+**Measured for each:** wrong words against the text people wrote; of the places where the teacher is right and 5.1 wrong, how many were learned, and how many right words were lost (`look.py kinds`);
+the same on the lessons' own recordings (`look.py lessons`), which tells whether there was no room for more or whether it does not carry over to new speech; the loss of people's text (*surprise*),
+finer than counting words; Voice Lock on 800 public clips (400 with strangers alone, 400 of the owner in a cafe); 160 public clips that go from English to Russian or back (LibriSpeech and Common Voice,
+joined, the development half of our set); seconds and memory. *Runs away*: a clip with more than three times the words of the human text and more than 60.
+
+**A way is better than today's** if, over the five people together, its change in wrong words against 5.1 is at least 3 points lower, no more than 1 point higher in either language, nothing runs away, and with
+Voice Lock strangers' words are at most 10% and 20 words more than 5.1's and at most 4 of the 400 clips of the owner more are empty. With fifteen ways and five people the best one looks better than it
+is, and that is what the other six people are for. The better ways are put together, at most four mixtures. The final way is the one with the fewest wrong words that keeps the conditions; within
+1 point the cheaper one for a Mac. If none is better, the one with the fewest is confirmed all the same and told as what it is.
+
+**The verdict.** The final way with three trainings and their average, read once by the six to confirm on. It is *much better* if
+
+1. there are at least 12% fewer wrong words than 5.1 writes over all people together, and at least 8% fewer in each language,
+2. nobody has more than 2% more,
+3. with Voice Lock, on 2,000 public clips, strangers' words and the owner's empty clips are no more than with the version that is installed on the test Mac today, read by the same code,
+4. on the clips that change the language there are at most 2% more wrong words.
+
+The six decide; all eleven stand beside them, and so does today's way with three trainings on the same people. GigaAM as the teacher of Russian is one line at the end and decides nothing.
+
+**What the texts can show.** Added at 23:00, when some ways had been read for the people to choose on and before anything of tonight was read for the people to confirm on. The teachers themselves, by
+the same texts, against 5.1: to choose on, Cohere -20.9% and *small* -17.5%; to confirm on, Cohere -25.5% and *small* **-2.3%** (R3 -8.0%, R4 +12.0%, M2 -24.5%). R3 and R4 have captions, which leave words out.
+So in Russian a pupil that wrote exactly what its teacher writes would fail the 8% here. The verdict stays as it is written above. Beside it stands `score.py --two` for the four with captions: only the
+wrong words count that GigaAM-v4, which teaches nobody here, does not write either; and M2 alone, whose text was typed by people.
+
+**A second round of ways**, written at 23:02 after *low-8* and *today* had been read for all five people to choose on, and before any of these was. *low-8* writes its own lessons almost as its teacher does (80%
+fewer differences, *today* 23%) and still learns only a third of the places on new speech (76 of 224, *today* 59): it learns by heart. So each of these has one change beside *low-8* against that, one seed:
+
+| | |
+|---|---|
+| low-8-slow | the rate .0003 |
+| low-8-hidden | two more bands and two more moments of a lesson are hidden each time, and a tenth of what enters the small matrices |
+| low-8-others | the lessons of two other people of the same language, with their teacher's text, beside one's own: more words, and nothing private. An app could bring such lessons along |
+| low-8-kl | the public clips hold the chances (KL 1) and not the encoder |
+| low-8-three | the average of three trainings, which is what the final way gets anyway |
+| today-others | *today* with the lessons of the two other people |
+
+The rule for them is the same, and a mixture may take from both rounds.
+
+**Together**, written at 00:20 after both rounds were read for the five and before any of these was. By the rule two are better than *today* (-6.7%): *passes-10* and *low-8-slow*, both -10.1%. *low-32* (-11.2%),
+*last8-low-32* (-10.7%) and *low-8-others* (-11.5%) take more across and fail with Voice Lock: 5 to 6 of the owner's 400 clips more are empty, 4 are allowed. The slow rate had 2. So, one seed each:
+
+| | |
+|---|---|
+| head+ | as said above, with *low-32* |
+| mix-1 | *low-32*, the rate .0003, the lessons of two others |
+| mix-2 | *low-32*, the rate .0003, hidden, 6 passes |
+| mix-3 | *passes-10* and *low-8-slow* in one training, 10 passes |
+| mix-4 | *mix-1*, hidden |
+
+**The final way: *passes-10***, written at 01:10 on 24 December, before anything of tonight was read for the six. For the five: *mix-1* 12.5% fewer wrong words, *mix-4* 11.6%, *head+* 10.0%, *mix-2* 7.9%,
+*mix-3* 7.8%. *mix-1* and *mix-4* fail with Voice Lock (4.8 and 6.2 of the owner's 400 clips more are empty, 4 are allowed). Of those that keep every condition *passes-10*, *low-8-slow* and *head+* lie
+within 0.1 points, and *passes-10* is the cheapest by far: 65,536 numbers and one matrix of the file, as today, where low rank changes nearly the whole file of 670 MB. *mix-1*, one training, is read for the six
+beside it. It decides nothing.
+
+**What the gain is made of**, counted at 00:20 on the first two rounds, which changes no rule. Wrong words come apart into another word, a word left out and a word too many (against what people wrote):
+
+| | English: another, left out, too many | Russian |
+|---|---|---|
+| 5.1 | 147, 116, 132 | 255, 71, 222 |
+| the teacher | 115, 130, 67 | 178, 61, 178 |
+| *today* | 143, 117, 122 | 235, 69, 191 |
+| *passes-10* | 144, 111, 97 | 228, 72, 191 |
+| *low-32* | 145, 120, 80 | 226, 76, 183 |
+| *low-8-others* | 142, 128, 75 | 226, 71, 189 |
+
+In English the stronger ways learn to leave out what the teacher leaves out, and hardly a word that 5.1 takes for another. In Russian about a third of the teacher's better words do come across. And of the 224
+places where the teacher is right, 114 are words that no lesson of that person holds; there *passes-10* learned 30 (26%), against 33 of the 91 (36%) that a lesson holds three times or more. Twenty minutes hold few of the
+words a person will need next.
+
+**Twice the speech**, to understand and not to choose, written at 23:15 before it was read: *today* and *low-8* for E1, E2, R1, R2 with 45 minutes of lessons in place of 21, the 21 among them, on the same
+held-back clips. A person who goes on dictating gives more lessons every day. Does the version go on getting better?
+
+Read at 01:10. E1, E2, R1, R2 together, 45 minutes against 21: *today* -7.8% against -7.0%, *low-8* -11.2% against -10.7%; of the teacher's 158 better places 50 against 48, and 68 against 66. So twice the speech
+brings next to nothing, and with *low-8* six of the owner's 400 clips more are empty against four. A version gets most of what it can get from the first twenty minutes.
+
+**The one person with own dictations**, written before it was read: the same 42 minutes of lessons, by the same teachers (Cohere; for Russian GigaAM-v4, which is not *small*), as the version that is installed
+on that Mac, so that only the way differs. Read once in the app's engine on the test-only takes that Whisper large-v3 has written down (122 English, 42 Russian); Apple's texts are not used any more. By
+that judge the installed version has 23.9% fewer wrong words in English and 1.5 of 100 fewer in Russian.
+
+**A change after the first readings of E1.** The training code's decoder lets a text that turns in circles go on until ten pieces a frame of the whole clip are used up: 5.1 itself wrote up to 1,347 words for
+six of the 160 clips that change the language. The app's engine stops at ten pieces in one frame. So `across.py` decodes as the engine does, for 5.1 and every version, and all readings
+were made again. Nothing else changed.
+
+`across.py` teaches and reads, on the rented machine; `ways.py` counts, on the Mac.
+
 ## Files
 
 - `cut.py`: recordings to pieces, and the teachers' texts to lessons
 - `measure.py`: teaches and reads, on the rented machine, with the code of `../daily-teach/server/learn.py`
+- `across.py`: the ways of teaching side by side, on the rented machine
 - `stage.py`: the texts of the other teacher, on the rented machine
 - `teachers.py`: small and big teachers on a Mac, and the rule between them
 - `score.py`: counts wrong words, on the Mac
