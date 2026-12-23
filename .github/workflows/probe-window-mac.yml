@@ -16,12 +16,18 @@ jobs:
       matrix:
         os: [macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Ways
+        run: |
+          mkdir -p "$RUNNER_TEMP/look"
+          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/ways" probe/mac/ways.swift
+          OUT="$RUNNER_TEMP/look" perl -e 'alarm shift; exec @ARGV' 720 "$RUNNER_TEMP/ways" 2>&1 | tee "$RUNNER_TEMP/look/ways.txt" || true
+          pkill -x TextEdit || true
       - name: Build the inserter of main and of this branch
         run: |
           sw_vers
@@ -31,15 +37,15 @@ jobs:
             git show "origin/main:apps/macos/OpenRamble/System/$file.swift" > "Sources/Before/$file.swift"
             cp "../../../apps/macos/OpenRamble/System/$file.swift" Sources/After/
           done
-          swift build -c release 2>&1 | grep -v '^\[' | tail -40
+          set -o pipefail; swift build -c release 2>&1 | grep -v '^\[' | tail -40
       - name: Before
         run: |
           mkdir -p "$RUNNER_TEMP/look/before"
-          OUT="$RUNNER_TEMP/look/before" probe/mac/pairs/.build/release/Before 2>&1 | tee "$RUNNER_TEMP/look/before.txt"
+          OUT="$RUNNER_TEMP/look/before" perl -e 'alarm shift; exec @ARGV' 900 probe/mac/pairs/.build/release/Before 2>&1 | tee "$RUNNER_TEMP/look/before.txt"
       - name: After
         run: |
           mkdir -p "$RUNNER_TEMP/look/after"
-          OUT="$RUNNER_TEMP/look/after" probe/mac/pairs/.build/release/After 2>&1 | tee "$RUNNER_TEMP/look/after.txt"
+          OUT="$RUNNER_TEMP/look/after" perl -e 'alarm shift; exec @ARGV' 900 probe/mac/pairs/.build/release/After 2>&1 | tee "$RUNNER_TEMP/look/after.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

@@ -159,8 +159,8 @@ extension TargetApplication {
             let now = await Task.detached(priority: .userInitiated) { await ask() }.value
             return original.stillHolds(now)
         }
-        app.takeFocusBack = giveBack.map { giveBack in
-            {
+        if let giveBack {
+            app.takeFocusBack = {
                 let original = await first.value
                 await Task.detached(priority: .userInitiated) {
                     giveBack(original)

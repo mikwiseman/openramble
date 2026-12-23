@@ -46,6 +46,22 @@ func until(_ limit: Int, _ what: () -> Bool) -> Double? {
     return nil
 }
 
+func click(_ window: AXUIElement) {
+    var place = CGPoint.zero, size = CGSize.zero
+    if let value = ax(window, kAXPositionAttribute) { AXValueGetValue(value as! AXValue, .cgPoint, &place) }
+    if let value = ax(window, kAXSizeAttribute) { AXValueGetValue(value as! AXValue, .cgSize, &size) }
+    let at = CGPoint(x: place.x + size.width - 24, y: place.y + 8)
+    for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: at, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(30_000)
+    }
+}
+func lay(_ window: AXUIElement, _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+    var place = CGPoint(x: x, y: y), size = CGSize(width: width, height: height)
+    AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &place)!)
+    AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!)
+}
+
 func work() {
     let version = ProcessInfo.processInfo.operatingSystemVersionString
     print("macOS \(version), trusted: \(AXIsProcessTrusted()), policy \(app.activationPolicy().rawValue), me \(getpid())")
@@ -74,14 +90,31 @@ func work() {
             AXUIElementSetAttributeValue(target, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
         }),
     ]
+    print("screen: \(NSScreen.main?.frame ?? .zero)")
+    for (at, window) in windows(pid).enumerated() { lay(window, Double(at) * 500, 40, 480, 250) }
+    for (id, x, y) in [("com.apple.Safari", 0.0, 320.0), ("com.apple.Terminal", 720, 320), ("com.apple.finder", 1000, 40)] {
+        if let window = running(id).flatMap({ windows($0.processIdentifier).first }) { lay(window, x, y, 600, 280) }
+    }
+    sleep(500)
+    shell("screencapture -x \"${OUT:-/tmp}/laid.png\"")
+    var clicksMissed = 0
     func bringOther(_ id: String, _ command: String) -> pid_t? {
-        shell(command)
         guard let other = running(id) else { return nil }
+        // As a person comes there: a click on its title bar.
+        if let window = windows(other.processIdentifier).first(where: { id != "com.apple.finder" || title($0) == "tmp" }) {
+            AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+            sleep(80)
+            click(window)
+        }
+        if until(1200, { front() == other.processIdentifier }) == nil {
+            clicksMissed += 1
+            AXUIElementSetAttributeValue(AXUIElementCreateApplication(other.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        }
         guard until(3000, { front() == other.processIdentifier && focusedPid() == other.processIdentifier }) != nil else { return nil }
         sleep(250)
         return other.processIdentifier
     }
-    func measure(_ scene: String, prepare: () -> Bool, reps: Int = 8, limit: Int = 1500) {
+    func measure(_ scene: String, prepare: () -> Bool, reps: Int = 15, limit: Int = 1500) {
         for (name, way) in ways {
             var times: [Double] = [], missed = 0, notReady = 0, agreed: [Double] = []
             for _ in 0..<reps {
@@ -105,7 +138,7 @@ func work() {
                 let all = all.sorted()
                 return all.isEmpty ? "-" : String(format: "p50 %.0f max %.0f", all[all.count / 2], all.last!)
             }
-            print("\(scene) | \(name) | came \(times.count)/\(reps - notReady) (not ready \(notReady)) | in 120 ms \(times.filter { $0 <= 120 }.count) | front \(text(times)) | keys too \(text(agreed))")
+            print("\(scene) | \(name) | came \(times.count)/\(reps - notReady) (not ready \(notReady)) | in 120 ms \(times.filter { $0 <= 120 }.count) | front \(text(times)) | keys too \(text(agreed)) | clicks that missed so far \(clicksMissed)")
         }
     }
     for (name, id, command) in fronts {

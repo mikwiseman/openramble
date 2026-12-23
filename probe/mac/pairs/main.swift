@@ -34,6 +34,47 @@ func all(_ role: String, in root: AXUIElement, depth: Int = 0) -> [AXUIElement] 
 func nap(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
 func ms(_ duration: Duration) -> Double { Double(duration.components.seconds) * 1000 + Double(duration.components.attoseconds) / 1e15 }
 
+/// A click on the title bar, as a hand makes it.
+func click(_ window: AXUIElement) {
+    var place = CGPoint.zero, size = CGSize.zero
+    if let value = ax(window, kAXPositionAttribute) { AXValueGetValue(value as! AXValue, .cgPoint, &place) }
+    if let value = ax(window, kAXSizeAttribute) { AXValueGetValue(value as! AXValue, .cgSize, &size) }
+    let at = CGPoint(x: place.x + size.width - 24, y: place.y + 8)
+    for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: at, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(30_000)
+    }
+}
+/// Bring a window forward the way a person does; what else was needed is said.
+func bring(_ id: String, _ window: AXUIElement?) async {
+    guard let app = running(id) else { print("   \(id) is not running"); return }
+    func isThere() -> Bool {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier else { return false }
+        guard let window else { return true }
+        return element(ax(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedWindowAttribute)).map { CFEqual($0, window) } ?? false
+    }
+    func wait(_ limit: Int) async -> Bool {
+        for _ in 0..<(limit / 20) { if isThere() { return true }; await nap(20) }
+        return isThere()
+    }
+    if let window {
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+        await nap(100)
+        click(window)
+        if await wait(1500) { return }
+    }
+    print("   a click did not bring \(app.localizedName ?? id)")
+    AXUIElementSetAttributeValue(AXUIElementCreateApplication(app.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+    if let window { AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue) }
+    if await !wait(2000) { print("   and it is not in front at all") }
+}
+func lay(_ window: AXUIElement?, _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+    guard let window else { return }
+    var place = CGPoint(x: x, y: y), size = CGSize(width: width, height: height)
+    AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &place)!)
+    AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!)
+}
+
 let textEdit = "com.apple.TextEdit", safari = "com.apple.Safari", terminal = "com.apple.Terminal"
 
 /// Everything a person could have typed into, by name.
@@ -56,7 +97,7 @@ func looking() -> String {
     return "\(app.localizedName ?? "?")/\(title(window))"
 }
 
-@MainActor var faults = 0
+@MainActor enum Count { static var faults = 0 }
 @MainActor func trial(
     _ name: String, words: String, from: () async -> Void, to: () async -> Void, mustWait: Bool = false, sendIt: Bool = false,
     snapshot: ActiveApplicationSnapshot, inserter: TextInserter
@@ -88,8 +129,8 @@ func looking() -> String {
     let changed = after.filter { before[$0.key] != $0.value }.map { "\($0.key) = \($0.value.debugDescription)" }
     let mine = board.string(forType: .string) == "mine"
     print("\(name) | from \(start) | looking at \(looked) | \(outcome) | changed: \(changed) | clipboard \(mine ? "back" : "LOST") | now \(now)\(now == looked ? " (as before)" : "") | paste after \(Int(dispatched)) ms, all \(Int(took)) ms")
-    if !mine { faults += 1 }
-    if mustWait, !changed.isEmpty { faults += 1 }
+    if !mine { Count.faults += 1 }
+    if mustWait, !changed.isEmpty { Count.faults += 1 }
 }
 
 @MainActor func work() async {
@@ -108,25 +149,33 @@ func looking() -> String {
     print("at the start: \(contents())")
 
     func window(_ id: String, _ part: String) -> AXUIElement? {
-        running(id).flatMap { app in windows(app.processIdentifier).first { title($0).contains(part) } }
+        running(id).flatMap { app in windows(app.processIdentifier).first { part.isEmpty || title($0).contains(part) } }
     }
-    func show(_ id: String, _ part: String) {
-        guard let app = running(id), let window = window(id, part) else { print("no window \(part)"); return }
-        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-        AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
-        shell("open -b \(id)")
-        _ = app
+    func show(_ id: String, _ part: String) async {
+        guard let window = window(id, part) else { print("   no window \(part) in \(id)"); return }
+        await bring(id, window)
     }
     func area(_ at: Int) {
         guard let window = window(safari, "Read me") else { return }
         let areas = all(kAXTextAreaRole, in: window)
         if at < areas.count { AXUIElementSetAttributeValue(areas[at], kAXFocusedAttribute as CFString, kCFBooleanTrue) }
     }
-    let one: () async -> Void = { show(textEdit, "one") }
-    let two: () async -> Void = { show(textEdit, "two") }
-    let page: () async -> Void = { show(safari, "Read me"); await nap(300); area(0) }
-    let shellWindow: () async -> Void = { shell("open -b \(terminal)") }
-    let finder: () async -> Void = { shell("open /tmp") }
+    print("screen: \(NSScreen.main?.frame ?? .zero)")
+    lay(window(textEdit, "one"), 0, 40, 480, 250)
+    lay(window(textEdit, "two"), 500, 40, 480, 250)
+    lay(window(safari, "Read me"), 0, 320, 700, 400)
+    lay(window(terminal, ""), 720, 320, 400, 200)
+    lay(window("com.apple.finder", "tmp"), 1000, 40, 500, 250)
+    await nap(500)
+    for id in [textEdit, safari, terminal, "com.apple.Notes", "com.apple.finder", "com.apple.systempreferences"] {
+        print("windows of \(id): \(running(id).map { windows($0.processIdentifier).map(title) } ?? [])")
+    }
+    shell("screencapture -x \"${OUT:-/tmp}/laid.png\"")
+    let one: () async -> Void = { await show(textEdit, "one") }
+    let two: () async -> Void = { await show(textEdit, "two") }
+    let page: () async -> Void = { await show(safari, "Read me"); await nap(300); area(0) }
+    let shellWindow: () async -> Void = { await show(terminal, "") }
+    let finder: () async -> Void = { await show("com.apple.finder", "tmp") }
     var count = 0
     func go(_ name: String, _ from: () async -> Void, _ to: () async -> Void, mustWait: Bool = false, sendIt: Bool = false) async {
         count += 1
@@ -137,9 +186,9 @@ func looking() -> String {
         await go("TextEdit, nothing moved", one, {})
         await go("TextEdit > Safari", one, page)
         await go("TextEdit > Terminal", one, shellWindow)
-        await go("TextEdit > Notes", one, { shell("open -a Notes") })
+        await go("TextEdit > Notes", one, { await show("com.apple.Notes", "") })
         await go("TextEdit > Finder", one, finder)
-        await go("TextEdit > Settings", one, { shell("open -a 'System Settings'") })
+        await go("TextEdit > Settings", one, { await show("com.apple.systempreferences", "") })
         await go("TextEdit one > TextEdit two", one, two)
         await go("TextEdit two > TextEdit one", two, one)
         await go("Safari first field > Safari second field", page, { area(1) })
@@ -192,7 +241,7 @@ func looking() -> String {
         await page()
     }, mustWait: true)
     await go("TextEdit, quit > Safari", one, { running(textEdit)?.forceTerminate(); await nap(500); await page() }, mustWait: true)
-    print("faults: \(faults)")
+    print("faults: \(Count.faults)")
     exit(0)
 }
 
