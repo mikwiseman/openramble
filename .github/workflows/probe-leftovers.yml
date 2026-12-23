@@ -34,7 +34,7 @@ jobs:
           gh release download v0.67.1 --pattern '*.dmg' --dir old
           gh release download probe-0.68.0 --pattern '*.dmg' --dir new || echo "no 0.68 yet"
           gh release download probe-0.68.0 --pattern world.zip --dir . || gh release download probe-0.67.0 --pattern world.zip --dir . || true
-          [ -e world.zip ] && ditto -xk world.zip world; shasum -a 256 old/*.dmg new/*.dmg 2>/dev/null; ls world
+          [ -e world.zip ] && ditto -xk world.zip world; find old new -name '*.dmg' -exec shasum -a 256 {} +; ls world
       - name: Walk
         run: python3 .github/probe/leftovers.py "$RUNNER_TEMP"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
