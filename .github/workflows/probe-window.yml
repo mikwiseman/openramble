@@ -1,7 +1,7 @@
-name: The first click after a tab
+name: The click test on macOS 26
 
-# Not to be merged. How often a click on a row opens it, right after its tab was
-# chosen: recordings and dictations in turn, after half a second and after two.
+# Not to be merged. The class with the clicks, compiled on macOS 26: as it is,
+# and with each of the two gestures that kept a recording shut.
 
 on:
   push:
@@ -9,177 +9,47 @@ on:
     paths: [.github/workflows/probe-window.yml]
 
 permissions:
-  # A draft release is seen only by a token that may write.
-  contents: write
+  contents: read
 
 jobs:
-  through:
-    name: First click (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-15-intel, macos-26]
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      TAG: probe-0.67.0
+  click:
+    name: Click test (macos-26-intel)
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
-      - name: The tools
-        run: |
-          cd "$RUNNER_TEMP"; mkdir -p get out
-          cat > press.swift <<'S'
-          import CoreGraphics
-          import Foundation
-          // press X Y [right] [cmd] [shift] [two]
-          let words = CommandLine.arguments
-          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
-          let isRight = words.contains("right")
-          var flags: CGEventFlags = []
-          if words.contains("cmd") { flags.insert(.maskCommand) }
-          if words.contains("shift") { flags.insert(.maskShift) }
-          func send(_ type: CGEventType, count: Int64) {
-              let event = CGEvent(
-                  mouseEventSource: nil, mouseType: type, mouseCursorPosition: place, mouseButton: isRight ? .right : .left)
-              if count > 0 { event?.setIntegerValueField(.mouseEventClickState, value: count) }
-              event?.flags = flags
-              event?.post(tap: .cghidEventTap)
-              usleep(80_000)
-          }
-          send(.mouseMoved, count: 0)
-          usleep(100_000)
-          for turn in 1...(words.contains("two") ? 2 : 1) {
-              send(isRight ? .rightMouseDown : .leftMouseDown, count: Int64(turn))
-              send(isRight ? .rightMouseUp : .leftMouseUp, count: Int64(turn))
-          }
-          S
-          cat > look.swift <<'S'
-          import AppKit
-          import ApplicationServices
-          // look BUNDLE all: every named thing in the app's windows and menus
-          // look BUNDLE at NAME [from X] [below Y]: the middle of the first such thing
-          let words = CommandLine.arguments
-          guard AXIsProcessTrusted() else { print("NOT TRUSTED"); exit(3) }
-          guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: words[1]).first else { print("GONE"); exit(4) }
-          let root = AXUIElementCreateApplication(app.processIdentifier)
-          AXUIElementSetMessagingTimeout(root, 3)
-          func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-              var found: CFTypeRef?
-              return AXUIElementCopyAttributeValue(element, name as CFString, &found) == .success ? found : nil
-          }
-          func text(_ element: AXUIElement, _ name: String) -> String { (value(element, name) as? String) ?? "" }
-          func frame(_ element: AXUIElement) -> CGRect {
-              var place = CGPoint.zero, size = CGSize.zero
-              if let found = value(element, kAXPositionAttribute) { AXValueGetValue(found as! AXValue, .cgPoint, &place) }
-              if let found = value(element, kAXSizeAttribute) { AXValueGetValue(found as! AXValue, .cgSize, &size) }
-              return CGRect(origin: place, size: size)
-          }
-          func number(after word: String) -> CGFloat {
-              words.firstIndex(of: word).flatMap { $0 + 1 < words.count ? Double(words[$0 + 1]) : nil }.map { CGFloat($0) } ?? -1
-          }
-          let wanted = words[2] == "at" ? words[3] : nil
-          let from = number(after: "from"), below = number(after: "below")
-          var count = 0
-          func walk(_ element: AXUIElement, _ depth: Int) {
-              count += 1
-              guard count < 3000, depth < 40 else { return }
-              let role = text(element, kAXRoleAttribute)
-              if role == "AXMenuBar" { return }
-              let names = [text(element, kAXTitleAttribute), text(element, kAXDescriptionAttribute), text(element, kAXValueAttribute)]
-                  .filter { !$0.isEmpty }
-              let place = frame(element)
-              if let wanted {
-                  if names.contains(where: { $0 == wanted || $0.hasPrefix(wanted + ",") }), place.width > 0,
-                     place.minX >= from, place.minY >= below {
-                      print("\(Int(place.midX)) \(Int(place.midY))")
-                      exit(0)
-                  }
-              } else if !names.isEmpty {
-                  let chosen = (value(element, kAXSelectedAttribute) as? Bool) == true ? " CHOSEN" : ""
-                  let focused = (value(element, kAXFocusedAttribute) as? Bool) == true ? " FOCUS" : ""
-                  print("\(role.dropFirst(2)) | \(names.joined(separator: " / ").prefix(110)) | "
-                      + "\(Int(place.minX)) \(Int(place.minY)) \(Int(place.width)) \(Int(place.height))\(chosen)\(focused)")
-              }
-              for child in (value(element, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(child, depth + 1) }
-          }
-          walk(root, 0)
-          if wanted != nil { exit(1) }
-          S
-          swiftc -o press press.swift && swiftc -o look look.swift
-
-      - name: Click through them
-        run: |
-          set +e; cd "$RUNNER_TEMP"
-          gh release download "$TAG" --pattern '*.dmg' --dir get
-          gh release download probe-0.67.0 --pattern world.zip --dir get
-          shasum -a 256 get/*.dmg
-          hdiutil attach -nobrowse -mountpoint "$PWD/dmg" get/*.dmg > /dev/null; cp -R dmg/OpenRamble.app /Applications/; hdiutil detach dmg > /dev/null
-          app=/Applications/OpenRamble.app; id=is.waiwai.dictation
-          for key in onboardingCompleted systemAudioIntroShown; do defaults write $id $key -bool YES; done
-          for key in SUEnableAutomaticChecks detectCalls spotlightIndexingEnabled; do defaults write $id $key -bool NO; done
-          ditto -xk get/world.zip world
-          root=$(dirname "$(find world -name arguments -maxdepth 3 | head -1)")
-          mkdir -p "$HOME/Library/Application Support"; cp -R "$root/OpenRamble" "$HOME/Library/Application Support/"
-          settings=(); while IFS= read -r word; do settings+=("$word"); done < "$root/arguments"
-          # The made-up graphics card there cannot draw the picture of the year.
-          [[ $(sw_vers -productVersion) == 15.* ]] && rm -f "$HOME/Library/Application Support/OpenRamble/ramble-stats.json"
-          begun=$SECONDS
-          stuck() {
-            local frozen=$(($(ls out | grep -c 'stuck.*png') + 1)); echo "   STUCK after $((SECONDS-begun)) s: $*"
-            screencapture -x -R 0,0,1100,760 "out/stuck-$frozen.png"
-            sample "$(pgrep -f "$app/Contents/MacOS" | head -1)" 3 -mayDie -file "out/stuck-$frozen.txt" > /dev/null 2>&1
-          }
-          alive() {
-            if (($(ls out | grep -c 'stuck.*png') > 2)); then echo "   It does not come back."; exit 0; fi
-            if ((SECONDS - begun > 780)); then echo "   Too slow, at $n."; exit 0; fi
-          }
-          # Nothing waits longer than 15 seconds for the app.
-          soon() { perl -e 'alarm shift; exec @ARGV' 15 "$@"; local how=$?; ((how == 142)) && stuck "$1 ${*: -1}" >&2; return $how; }
-          ask() { soon osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "'$id'")' -e "$1" -e 'end tell' 2>&1; }
-          keys() { alive; soon osascript -e "tell application \"System Events\" to $1"; sleep 1; }
-          n=10
-          photo() {
-            alive; sleep 2; screencapture -x -R 0,0,1100,760 "out/$n-$1.png"; soon ./look $id all > "out/$n-$1.txt" 2>> out/said.txt
-            echo "$((SECONDS-begun)) s, $n $1: $(wc -l < "out/$n-$1.txt") things, windows $(ask 'get name of windows')"; n=$((n+1))
-          }
-          # tap NAME [from X] [below Y] [-- how to press]
-          tap() {
-            local where=() how=(); local name=$1; shift
-            while (($#)); do [[ $1 == -- ]] && { shift; how=("$@"); break; }; where+=("$1"); shift; done
-            local place; place=$(soon ./look $id at "$name" ${where[@]+"${where[@]}"})
-            if [[ -z "$place" || "$place" == *[A-Z]* ]]; then echo "   no \"$name\" ${where[*]-}: $place"; return 1; fi
-            ./press $place ${how[@]+"${how[@]}"}; sleep 1
-          }
-          open $app --args "${settings[@]}"; sleep 8; open $app; sleep 6
-          ask 'set frontmost to true'; ask 'set position of window 1 to {0, 30}'; ask 'set size of window 1 to {1000, 700}'; sleep 2
-          photo home; system_profiler SPHardwareDataType | grep -E "Chip|Processor Name|Cores"
-          # A recording has Share, a dictation has not.
-          has() { soon ./look $id at Share from 300 > /dev/null; }
-          ./press 110 440; sleep 2
-          for wait in 2 0.5; do
-            for kind in rec dict; do eval "${kind}_ok=0; ${kind}_no=0; ${kind}_twice=0"; done
-            for turn in 1 2 3 4 5 6 7 8 9 10 11 12; do
-              alive
-              ./press 172 272; sleep $wait; ./press 110 350; sleep 2
-              if has; then rec_ok=$((rec_ok+1)); else
-                rec_no=$((rec_no+1)); photo "rec-$wait-$turn"; ./press 110 350; sleep 2; has && rec_twice=$((rec_twice+1)); fi
-              ./press 88 272; sleep $wait; ./press 110 350; sleep 2
-              if ! has; then dict_ok=$((dict_ok+1)); else
-                dict_no=$((dict_no+1)); photo "dict-$wait-$turn"; ./press 110 350; sleep 2; has || dict_twice=$((dict_twice+1)); fi
-            done
-            echo "RESULT wait $wait s: recordings opened $rec_ok, not $rec_no (second click helped $rec_twice); dictations opened $dict_ok, not $dict_no (second click helped $dict_twice)"
-          done
-          photo end
-          # And the very first click after the start, as in the round that failed.
-          for turn in 1 2 3 4 5; do
-            alive; pkill -f "$app/Contents/MacOS"; sleep 3; open $app --args "${settings[@]}"; sleep 8; open $app; sleep 6
-            ask 'set frontmost to true'; ask 'set position of window 1 to {0, 30}'; ask 'set size of window 1 to {1000, 700}'; sleep 4
-            ./press 110 440; sleep 2; ./press 172 272; sleep 2; ./press 110 350; sleep 3
-            if has; then echo "RESULT start $turn: the first click opened it"; else echo "RESULT start $turn: the first click did NOT open it"; photo "start-$turn"; fi
-          done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          name: first-click-${{ matrix.os }}
-          path: ${{ runner.temp }}/out
+          ref: f7918247abca08cd7b48940ca07dbfc5c21ffa5a
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+      - name: Build the shared core for Swift
+        env:
+          FFI_PLATFORMS: macos
+        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
+      - name: Compile and click, three times
+        run: |
+          sw_vers; xcodebuild -version
+          compile() {
+            (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination "platform=macOS,arch=$(uname -m)" \
+              ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1) \
+              || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -20; exit 1; }
+          }
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          compile; x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
+          echo "=== as it is, the whole class, twice"
+          for turn in 1 2; do xcrun xctest -XCTest OpenRambleTests.HistoryCommandTests "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-260 | sort -u || true; done
+          two=OpenRambleTests.HistoryCommandTests/testNoGestureStandsOnARow,OpenRambleTests.HistoryCommandTests/testAClickOpensWhateverTheRowHolds
+          f=apps/macos/OpenRamble/UI/Window/ListRow.swift
+          for way in 'onTapGesture(count: 2) {}' 'simultaneousGesture(TapGesture(count: 2).onEnded {})'; do
+            python3 - "$way" <<'S'
+          import sys
+          f = 'apps/macos/OpenRamble/UI/Window/ListRow.swift'; s = open(f).read()
+          a = '        .modifier(RowFrame(id: recording.id, date: recording.startedAt, list: list))\n'
+          assert s.count(a) == 1
+          open(f, 'w').write(s.replace(a, a + '        .' + sys.argv[1] + '\n'))
+          S
+            echo "=== with .$way"; compile
+            xcrun xctest -XCTest "$two" "$x" 2>&1 | grep -E "' (passed|failed)|Executed" | cut -c1-200 | sort -u || true
+            git checkout -q -- "$f"
+          done
