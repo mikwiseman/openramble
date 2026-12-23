@@ -8,27 +8,42 @@ use winapi::shared::windef::HWND;
 use winapi::um::playsoundapi::PlaySoundW;
 use winapi::um::winuser::*;
 
-/// A program in a terminal that writes down what is typed or pasted into it.
+/// A program in a terminal, as any that waits for a line. What stands on its screen goes to a file.
 pub fn listen(path: &str) {
-    use winapi::um::consoleapi::{GetConsoleMode, SetConsoleMode};
+    use winapi::um::consoleapi::*;
     use winapi::um::processenv::GetStdHandle;
-    use winapi::um::winbase::STD_INPUT_HANDLE;
+    use winapi::um::winbase::STD_OUTPUT_HANDLE;
+    use winapi::um::wincon::*;
+    use winapi::um::wincontypes::COORD;
     let name: Vec<u16> = "Listening\0".encode_utf16().collect();
-    unsafe {
-        winapi::um::wincon::SetConsoleTitleW(name.as_ptr());
-        let input = GetStdHandle(STD_INPUT_HANDLE);
-        let mut mode = 0;
-        GetConsoleMode(input, &mut mode);
-        // Letter by letter, not line by line.
-        SetConsoleMode(input, mode & !0x2);
-    }
-    let mut heard = String::new();
+    unsafe { SetConsoleTitleW(name.as_ptr()) };
     std::fs::write(path, "").unwrap();
     println!("listening");
-    for byte in std::io::stdin().bytes() {
-        heard.push(byte.unwrap() as char);
-        std::fs::write(path, &heard).unwrap();
-    }
+    let path = path.to_string();
+    std::thread::spawn(move || {
+        let mut old = String::new();
+        loop {
+            wait(60);
+            let screen = unsafe { GetStdHandle(STD_OUTPUT_HANDLE) };
+            let mut info: CONSOLE_SCREEN_BUFFER_INFO = unsafe { std::mem::zeroed() };
+            if unsafe { GetConsoleScreenBufferInfo(screen, &mut info) } == 0 {
+                continue;
+            }
+            let mut heard = String::new();
+            for row in 1..=info.dwCursorPosition.Y {
+                let mut line = vec![0u16; info.dwSize.X as usize];
+                let mut read = 0;
+                unsafe { ReadConsoleOutputCharacterW(screen, line.as_mut_ptr(), line.len() as u32, COORD { X: 0, Y: row }, &mut read) };
+                heard.push_str(String::from_utf16_lossy(&line[..read as usize]).trim_end());
+            }
+            if heard != old {
+                std::fs::write(&path, &heard).unwrap();
+                old = heard;
+            }
+        }
+    });
+    let _ = GetConsoleMode;
+    for _ in std::io::stdin().bytes() {}
 }
 
 fn wide(text: &str) -> Vec<u16> {
@@ -107,7 +122,7 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
         open(&mut places, name, file, Command::new(written).arg(&path));
     }
     open(&mut places, "Edge", "Page:", Command::new("C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe").args([
-        "--no-first-run", "--user-data-dir=C:\\Temp\\edge-pairs", "--window-size=700,500", "file:///C:/Temp/page.html",
+        "--no-first-run", "--user-data-dir=C:\\Temp\\edge-pairs", "--window-size=700,500", "--app=file:///C:/Temp/page.html",
     ]));
     Command::new("cmd").args(["/c", "start", me.to_str().unwrap(), "listen", "C:\\Temp\\term.txt"]).stdout(Stdio::null()).stderr(Stdio::null()).status().unwrap();
     open(&mut places, "Terminal", "Listening", Command::new("cmd").args(["/c", "exit"]));
@@ -136,8 +151,12 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
         }
         clipboard_win::set_clipboard_string("mine").unwrap();
         let home = at(places, start);
-        if !click(home) {
-            println!("   {start} did not come to the front");
+        for place in places.iter().filter(|_| unsafe { IsIconic(home) } != 0) {
+            unsafe { ShowWindow(place.window, SW_RESTORE) };
+        }
+        if !click(home) && !click(home) {
+            println!("skip {name} | {start} did not come to the front, there is {:?}", title(unsafe { GetForegroundWindow() }));
+            return;
         }
         wait(300);
         let before: Vec<(&str, String)> = places.iter().map(|one| (one.name, content(one))).collect();
@@ -188,7 +207,7 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
             None => named(*window),
         }).collect();
         println!(
-            "{} {name} | {} | clipboard {clipboard:?} | {} | in front: {}",
+            "{:5}{name} | {} | clipboard {clipboard:?} | {} | in front: {}",
             if good { "ok  " } else { "FAIL" },
             if waits { "words wait".into() } else { format!("landed in {changed:?}") },
             if now == looked { "back where they looked".into() } else { format!("now in {}", named(now)) },
@@ -198,7 +217,7 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
     let rounds: usize = std::env::var("ROUNDS").ok().and_then(|rounds| rounds.parse().ok()).unwrap_or(2);
     for _ in 0..rounds {
         for (start, look) in [
-            ("Alpha", None), ("Alpha", Some("Beta")), ("Alpha", Some("Edge")), ("Alpha", Some("Terminal")), ("Alpha", Some("Character Map")),
+            ("Alpha", None), ("Edge", None), ("Terminal", None), ("Alpha", Some("Beta")), ("Alpha", Some("Edge")), ("Alpha", Some("Terminal")), ("Alpha", Some("Character Map")),
             ("Edge", Some("Alpha")), ("Edge", Some("Terminal")), ("Terminal", Some("Edge")), ("Terminal", Some("Beta")),
         ] {
             trial(&mut places, &format!("{start} > {}", look.unwrap_or("nothing moved")), start, look, &mut |_| {}, false);
@@ -213,8 +232,11 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
             Command::new("powershell").args(["-NoProfile", "-Command", "(New-Object -ComObject Shell.Application).ToggleDesktop()"]).status().unwrap();
             wait(1000);
         }, false);
-        Command::new("powershell").args(["-NoProfile", "-Command", "(New-Object -ComObject Shell.Application).UndoMinimizeAll()"]).status().unwrap();
+        for place in &places {
+            unsafe { ShowWindow(place.window, SW_RESTORE) };
+        }
         wait(1000);
+        super::lay(&places.iter().map(|one| one.window).collect::<Vec<_>>());
     }
     std::fs::write("C:\\Temp\\gamma.txt", "").unwrap();
     let mut gone = open(&mut places, "Gamma", "gamma", Command::new(written).arg("C:\\Temp\\gamma.txt"));

@@ -31,7 +31,7 @@ jobs:
           cache-on-failure: true
       - name: The app of main
         run: |
-          git checkout origin/main -- apps/desktop
+          git checkout $(git merge-base origin/main HEAD) -- apps/desktop
           cargo build --release --locked -p openramble-desktop --features tauri/custom-protocol
           cp target/release/openramble-desktop before
           git checkout HEAD -- apps/desktop; git status --short | head
@@ -57,7 +57,7 @@ jobs:
         run: |
           mkdir -p look
           for one in before after; do
-            WALK=$PWD/probe/linux/pairs.py ROUNDS=2 timeout 1200 bash probe/linux/env.sh "$PWD/$one" "$PWD/world/Models" "$PWD/short.wav" 2>&1 | tee "look/$one.txt" || true
+            WALK=$PWD/probe/linux/pairs.py ROUNDS=3 LATER=20 timeout 1500 bash probe/linux/env.sh "$PWD/$one" "$PWD/world/Models" "$PWD/short.wav" 2>&1 | tee "look/$one.txt" || true
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

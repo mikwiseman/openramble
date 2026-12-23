@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [after]
+        app: [before, after]
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - if: matrix.app == 'before'
-        run: git checkout origin/main -- apps/desktop
+        run: git checkout $(git merge-base origin/main HEAD) -- apps/desktop
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: built
         with:
@@ -54,7 +54,7 @@ jobs:
         run: |
           powershell -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force" || true
           python -m pip install --quiet numpy
-          mkdir -p /c/Temp look
+          mkdir -p /c/Temp look; export ROUNDS=3
           python -c "import wave; a=wave.open('web/ramble/tests/inaugural.wav'); b=wave.open('short.wav','wb'); b.setparams(a.getparams()); b.writeframes(a.readframes(int(a.getframerate()*4.2)))"
           python scripts/desktop-window/world.py "$PWD/world" model.gguf
           probe/windows/target/release/ways.exe pairs "$(cygpath -w target/release/openramble-desktop.exe)" "$(cygpath -w short.wav)" "$(cygpath -w "$PWD/world")" > look/pairs.txt 2>&1 < /dev/null &
@@ -69,23 +69,3 @@ jobs:
           name: pairs-windows-${{ matrix.app }}
           path: look
 
-  timing:
-    name: Timing (Windows)
-    runs-on: windows-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - run: cargo build --release --manifest-path probe/windows/Cargo.toml
-      - run: |
-          cat probe/timing.rs >> apps/desktop/src-tauri/src/adapters/inject.rs
-          cargo test --release --locked -p openramble-desktop --lib --no-run
-      - run: |
-          powershell -Command "Start-Process C:\Windows\System32\notepad.exe -WindowStyle Maximized; Start-Sleep 4"
-          probe/windows/target/release/ways.exe click 500 400
-          sleep 1
-          for _ in 1 2; do cargo test --release --locked -p openramble-desktop --lib -- timing::an_unmoved_window --nocapture --test-threads=1 2>&1 | grep -a "in front\|^old\|^new\|test result\|panicked"; done
