@@ -143,13 +143,13 @@ impl PreferencesStore {
 
     /// The file was damaged. Where History is empty the setting may have been
     /// Never, so it is that until the person says otherwise.
-    pub fn mend(&self, history_is_empty: bool) -> std::io::Result<()> {
+    pub fn mend(&self, history_is_empty: impl FnOnce() -> bool) -> std::io::Result<()> {
         let was_damaged = self
             .current
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .was_damaged();
-        if was_damaged && history_is_empty {
+        if was_damaged && history_is_empty() {
             self.update(|it| it.keep_dictations = Retention::Never)?;
         }
         Ok(())
@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(store.retention(), None);
         assert!(store.keeps_nothing());
         assert!(store.update(|it| it.cover_history = true).is_err());
-        store.mend(true).unwrap();
+        store.mend(|| true).unwrap();
 
         std::fs::remove_dir(&file).unwrap();
         std::fs::write(&file, r#"{"keepDictations": "never"}"#).unwrap();
@@ -269,7 +269,9 @@ mod tests {
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(dir.join("preferences.json"), r#"{"keepDictations": "nev"#).unwrap();
-            PreferencesStore::open(&dir).mend(history_is_empty).unwrap();
+            PreferencesStore::open(&dir)
+                .mend(|| history_is_empty)
+                .unwrap();
             assert_eq!(PreferencesStore::open(&dir).retention(), Some(kept));
         }
         let _ = std::fs::remove_dir_all(&dir);

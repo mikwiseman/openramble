@@ -29,7 +29,7 @@ use ramble_text::pipeline::TextPipeline;
 use ramble_text::TimedWordSpan;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
 
 /// Voice 5.2 can emit a full sentence from continuous babble with the owner
@@ -333,6 +333,27 @@ pub struct Dictation {
     trying: Mutex<Option<(String, bool)>>,
     /// Ramble quits: no other failed dictation is begun.
     is_leaving: AtomicBool,
+    /// Who writes the dictations whose words have landed. Until somebody is
+    /// named, whoever dictates waits for the disk.
+    writer: OnceLock<Box<dyn Fn(Landed) + Send + Sync>>,
+}
+
+/// Where the words of a dictation went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Landing {
+    Typed,
+    /// On the clipboard, for the person to paste.
+    Copied,
+    Nowhere,
+}
+
+/// A dictation whose words are where they belong, and that has yet to be
+/// written: its sound stays on the disk until it is.
+pub struct Landed {
+    stamp: Stamp,
+    words: String,
+    samples: Vec<f32>,
+    files: Option<TakeFiles>,
 }
 
 impl Dictation {
@@ -389,6 +410,7 @@ impl Dictation {
             retrying: Mutex::new(()),
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
+            writer: OnceLock::new(),
         };
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
@@ -397,12 +419,19 @@ impl Dictation {
     }
 
     /// Put in order what the last run left, once this is the only copy of
-    /// Ramble that runs, and before the person is shown a state.
+    /// Ramble that runs, and before the person is shown a state. All of it is
+    /// quick: the window waits for it.
     pub fn settle(&self) {
         let _ = self.store.recover_interrupted_promotion();
         let _ = self.speaker_store.recover_interrupted_promotion();
-        let is_empty = self.history.entries().is_ok_and(|rows| rows.is_empty());
-        let _ = self.preferences.mend(is_empty);
+        let _ = self
+            .preferences
+            .mend(|| self.history.entries().is_ok_and(|rows| rows.is_empty()));
+    }
+
+    /// The rest of it, which can take as long as History is long. Before
+    /// anybody looks at History, and nothing else waits for it.
+    pub fn settle_history(&self) {
         let _ = self.history.mend();
         let _ = self.apply_retention();
         self.retire_previous_model();
@@ -446,6 +475,7 @@ impl Dictation {
             retrying: Mutex::new(()),
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
+            writer: OnceLock::new(),
         }
     }
 
@@ -981,6 +1011,7 @@ impl Dictation {
             Ok(samples) => samples,
             Err(error) => return self.failed(error.to_string(), &raw_samples, rate, files),
         };
+        drop(raw_samples);
         let (recognized, used_streamed, review) = match streamed_recognized {
             Some(recognized) => (recognized, true, false),
             None => match self.recognize_for_dictation(&samples, device_uid.as_deref(), !truncated)
@@ -1220,30 +1251,28 @@ impl Dictation {
         // the sound of this dictation stays where the next start finds it.
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
         let stamp = Stamp::of(files.as_ref());
+        if !suppressed_all {
+            self.note_last(&output.text);
+        }
         let mut refused = false;
-        let mut keep = |words: &str, has_landed: bool| {
-            let mut written =
-                self.remember_marked(stamp.clone(), words, samples, suppressed_all, &[]);
-            // On a full disk it is often the raw sound of this very take that is
-            // in the way of the words, or of the sound beside them. With its
-            // words landed it has done its work.
-            let whole = match written {
-                Ok(kept) => !kept || self.history.has_sound(&stamp.id),
-                Err(_) => false,
-            };
-            if has_landed && !whole {
-                if let Some(files) = files.take() {
-                    files.remove();
-                }
-                let stamp = stamp.clone();
-                let _ = self.history.delete(&stamp.id);
-                written = self.store_take(stamp, words, samples, rate, suppressed_all, &[]);
+        let mut keep = |words: &str, landing: Landing| {
+            if landing == Landing::Typed {
+                self.write_soon(Landed {
+                    stamp: stamp.clone(),
+                    words: words.to_string(),
+                    samples: samples.to_vec(),
+                    files: files.take(),
+                });
+                return true;
             }
+            let on_clipboard = landing == Landing::Copied;
+            let sound = (samples, suppressed_all);
+            let written = self.keep_take(&stamp, words, sound, on_clipboard, files);
             refused = written.is_err();
             written.unwrap_or(false)
         };
         if suppressed_all {
-            let kept = keep(&output.text, false);
+            let kept = keep(&output.text, Landing::Nowhere);
             self.advance(Event::Inserted);
             if kept {
                 return Outcome::VoiceLocked;
@@ -1275,6 +1304,68 @@ impl Dictation {
         }
     }
 
+    /// Have the landed words written by `line`, after what stands in it already,
+    /// and not by the thread that waits for the next press of the key.
+    pub fn write_with(&self, line: impl Fn(Landed) + Send + Sync + 'static) {
+        let _ = self.writer.set(Box::new(line));
+    }
+
+    fn write_soon(&self, landed: Landed) {
+        match self.writer.get() {
+            Some(line) => line(landed),
+            None => self.write_landed(landed),
+        }
+    }
+
+    /// Write a dictation to History whose words are where they belong.
+    pub fn write_landed(&self, landed: Landed) {
+        let Landed {
+            stamp,
+            words,
+            samples,
+            mut files,
+        } = landed;
+        let sound = (samples.as_slice(), false);
+        if (self.keep_take(&stamp, &words, sound, true, &mut files)).is_err() {
+            // In the list until Ramble quits, which says so beside it.
+            let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+            self.hold(stamp, &words, false, (&samples, rate), &mut None);
+        }
+        if let Some(files) = files {
+            files.remove();
+        }
+    }
+
+    /// Write a take to History and count it. `true` when it is there.
+    fn keep_take(
+        &self,
+        stamp: &Stamp,
+        words: &str,
+        (samples, voice_locked): (&[f32], bool),
+        has_landed: bool,
+        files: &mut Option<TakeFiles>,
+    ) -> std::io::Result<bool> {
+        let rate = ramble_audio::ENGINE_SAMPLE_RATE;
+        self.count(words, samples, voice_locked);
+        let store = || self.store_take(stamp.clone(), words, samples, rate, voice_locked, &[]);
+        let written = store();
+        // On a full disk it is often the raw sound of this very take that is
+        // in the way of the words, or of the sound beside them. With its
+        // words landed it has done its work.
+        let whole = match written {
+            Ok(kept) => !kept || self.history.has_sound(&stamp.id),
+            Err(_) => false,
+        };
+        if whole || !has_landed {
+            return written;
+        }
+        if let Some(files) = files.take() {
+            files.remove();
+        }
+        let _ = self.history.delete(&stamp.id);
+        store()
+    }
+
     #[cfg(test)]
     fn deliver_after_voice_lock(
         &self,
@@ -1285,13 +1376,13 @@ impl Dictation {
     ) -> Outcome {
         let decision = self.voice_lock.evaluate_take(samples, device_uid);
         let suppressed = !decision.should_keep();
-        let keep = |words: &str, _| {
+        let keep = |words: &str, _: Landing| {
             self.remember_marked(Stamp::now(), words, samples, suppressed, &[])
                 .unwrap_or(false)
         };
 
         if suppressed {
-            keep(&text, false);
+            keep(&text, Landing::Nowhere);
             self.advance(Event::Inserted);
             return Outcome::VoiceLocked;
         }
@@ -1361,15 +1452,14 @@ impl Dictation {
     }
 
     /// Put the words where the person was typing, and then `keep` them, which
-    /// is told whether they landed or are on the clipboard, and says whether
-    /// History has them now.
+    /// is told where they are, and says whether History has them now.
     ///
     /// `false` when they could not land. Then they wait, in full, and
     /// `waiting` has them.
     pub(crate) fn land(
         &self,
         words: String,
-        keep: impl FnOnce(&str, bool) -> bool,
+        keep: impl FnOnce(&str, Landing) -> bool,
         target: Option<Target>,
     ) -> bool {
         let landed = if self.delivery.types_for_you {
@@ -1377,15 +1467,19 @@ impl Dictation {
         } else {
             (self.delivery.copy)(&words).map_err(|_| None)
         };
-        let has_landed = matches!(landed, Ok(()) | Err(Some(InjectError::Keystroke(_))));
+        let landing = match &landed {
+            Ok(()) if self.delivery.types_for_you => Landing::Typed,
+            Ok(()) | Err(Some(InjectError::Keystroke(_))) => Landing::Copied,
+            Err(_) => Landing::Nowhere,
+        };
         // A press during the write may paste only where these words went.
-        if has_landed {
+        if landing != Landing::Nowhere {
             *self
                 .landed_at
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Instant::now());
         }
-        let nowhere_else = !keep(&words, has_landed);
+        let nowhere_else = !keep(&words, landing);
         let waiting = match landed {
             Ok(()) if self.delivery.types_for_you => return true,
             Err(Some(error)) => Waiting::after_paste(&error, words, nowhere_else),
@@ -1736,6 +1830,15 @@ impl Dictation {
             .map(|entry| entry.text)
     }
 
+    fn note_last(&self, text: &str) {
+        if !text.trim().is_empty() {
+            *self
+                .last_dictation
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text.to_string());
+        }
+    }
+
     pub fn clear_last_dictation(&self) {
         *self
             .last_dictation
@@ -1803,11 +1906,8 @@ impl Dictation {
         voice_lock_suppressed: bool,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
-        if !voice_lock_suppressed && !text.trim().is_empty() {
-            *self
-                .last_dictation
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text.to_string());
+        if !voice_lock_suppressed {
+            self.note_last(text);
         }
         self.count(text, samples, voice_lock_suppressed);
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
@@ -2263,6 +2363,7 @@ pub(crate) mod tests {
             retrying: Mutex::new(()),
             trying: Mutex::new(None),
             is_leaving: AtomicBool::new(false),
+            writer: OnceLock::new(),
         }
     }
 
@@ -2693,6 +2794,7 @@ pub(crate) mod tests {
         let second = Dictation::open(root.clone(), root.join("Models")).unwrap();
         assert_eq!(second.history().load().len(), 1);
         second.settle();
+        second.settle_history();
         assert!(second.history().load().is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -2820,6 +2922,9 @@ pub(crate) mod tests {
         let dictation = dictation_keeping_history_in(root.join("History"), &root);
         let sound = [0.25; 32_000];
         let mut files = Some(on_disk(&dictation, &sound));
+        let raw = dictation.folder.left_behind().remove(0);
+        let raw = raw.files().next().unwrap().to_path_buf();
+        let still_here = std::fs::read(&raw).unwrap();
         let outcome = dictation.process_and_deliver_recognized(
             "Ship it Friday.".into(),
             vec![],
@@ -2832,7 +2937,7 @@ pub(crate) mod tests {
             &mut files,
         );
         assert_eq!(outcome, Outcome::Inserted);
-        drop(files);
+        std::fs::write(&raw, still_here).unwrap();
 
         // While the list cannot be read, it is not known to have the dictation.
         let next = dictation_keeping_history_in(root.join("History"), &root);
@@ -3177,13 +3282,30 @@ pub(crate) mod tests {
         let mut files = Some(on_disk(&dictation, &sound));
         assert_eq!(said(&dictation, &mut files), Outcome::Inserted);
         assert!(!AT_THE_PASTE.take().1, "the paste waited for a file");
-        assert_eq!(dictation.left_behind().len(), 1, "the sound is still here");
         assert_eq!(dictation.history().load().len(), 1);
         assert_eq!(dictation.roadmap().numbers().words, 3);
+        assert!(dictation.left_behind().is_empty());
+
+        // The thread of the key writes nothing at all once somebody else does.
+        let (line, landed) = std::sync::mpsc::channel();
+        dictation.write_with(move |one| line.send(one).unwrap());
+        let mut files = Some(on_disk(&dictation, &sound));
+        assert_eq!(said(&dictation, &mut files), Outcome::Inserted);
+        assert_eq!(dictation.history().load().len(), 1);
+        assert_eq!(dictation.roadmap().numbers().words, 3);
+        assert_eq!(dictation.left_behind().len(), 1, "the sound is still here");
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Ship it Friday.")
+        );
+        dictation.write_landed(landed.recv().unwrap());
+        assert_eq!(dictation.history().load().len(), 2);
+        assert_eq!(dictation.roadmap().numbers().words, 6);
+        assert!(dictation.left_behind().is_empty());
 
         dictation.delivery = typing(|words, _| clipboard_unusable(words));
         assert_eq!(said(&dictation, &mut files), Outcome::WordsWait);
-        assert_eq!(dictation.history().load().len(), 2);
+        assert_eq!(dictation.history().load().len(), 3);
         assert!(!dictation.waiting().unwrap().kept_nowhere_else);
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -3207,7 +3329,7 @@ pub(crate) mod tests {
     fn the_wait_ends_with_the_words_and_not_with_the_disk() {
         let dictation = dictation_delivering(typing(pastes));
         let slow_disk = std::time::Duration::from_millis(50);
-        let keep = |_: &str, _: bool| {
+        let keep = |_: &str, _: Landing| {
             std::thread::sleep(slow_disk);
             true
         };

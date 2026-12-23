@@ -31,7 +31,7 @@ use ramble_recall::Found;
 use ramble_sync::Event;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, TryLockError};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
 
@@ -320,6 +320,11 @@ pub fn dictation_history(
     if rows.iter().any(|(_, held)| *held) {
         rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));
     }
+    let sounds = dictation.history().sounds();
+    let has_sound = |entry: &ramble_history::HistoryEntry| {
+        let name = entry.audio_file_name.as_ref();
+        name.is_some_and(|name| sounds.contains(name))
+    };
     rows.into_iter()
         .map(|(entry, held)| {
             let flags = dictation.roadmap().get_moment_flags(&entry.id);
@@ -331,7 +336,7 @@ pub fn dictation_history(
                 } else {
                     unix(dictation.roadmap().continue_until(&entry))
                 },
-                has_audio: held || dictation.history().audio_path(&entry).is_some(),
+                has_audio: held || has_sound(&entry),
                 id: entry.id,
                 text: entry.text,
                 voice_lock_suppressed: entry.voice_lock_suppressed,
@@ -343,7 +348,7 @@ pub fn dictation_history(
 }
 
 /// Try again: recognize a dictation that failed once more.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn retry_dictation(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
@@ -367,10 +372,12 @@ pub fn retry_dictation(
 
 /// The app opens: bring back what a crash cut off, and recognize what has not
 /// been yet, on a thread of its own.
-pub fn go_on_with_dictations(app: &tauri::AppHandle, dictation: &Arc<Dictation>) {
+pub fn go_on_with_dictations(
+    app: &tauri::AppHandle,
+    dictation: &Arc<Dictation>,
+    left: Vec<TakeFiles>,
+) {
     let (app, dictation) = (app.clone(), Arc::clone(dictation));
-    // Now, while no dictation of this run is there.
-    let left = dictation.left_behind();
     std::thread::spawn(move || {
         let changed = || {
             let _ = app.emit("history-changed", ());
@@ -781,7 +788,7 @@ pub async fn make_recording_page(
 }
 
 /// Play a recording from a moment, in seconds. The page hears where it is.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn play_recording(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
@@ -818,7 +825,7 @@ const BEFORE_A_WORD: f64 = 1.0;
 
 /// Play a dictation from a moment, in seconds, or for a word: `share` is how
 /// much of the text stands before it, from 0 to 1.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn play_dictation(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
@@ -837,7 +844,7 @@ pub fn play_dictation(
 
 /// Write one word of a dictation as the person spells it, and with `always`
 /// in every later dictation too.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn fix_word(
     dictation: State<'_, Arc<Dictation>>,
     devices: State<'_, Arc<Devices>>,
@@ -863,18 +870,18 @@ pub fn is_ordinary_word(word: String) -> bool {
     crate::ordinary::is_ordinary(&word)
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn pause_recording(player: State<'_, Player>) {
     player.pause();
 }
 
 /// How loud a recording is along its length, for the field that shows it.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn recording_loudness(meetings: State<'_, Arc<MeetingService>>, id: String) -> Vec<u32> {
     meetings.loudness(&id)
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn delete_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
@@ -1188,7 +1195,7 @@ pub fn set_media_auto_pause(
 
 /// Everything that was said, searched: dictations and whole recordings. Years
 /// of them take a while, and the window goes on meanwhile.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn search_everything(
     dictation: State<'_, Arc<Dictation>>,
     meetings: State<'_, Arc<MeetingService>>,
@@ -1212,23 +1219,23 @@ pub fn devices(devices: State<'_, Arc<Devices>>) -> ramble_sync::View {
 }
 
 /// The person starts adding a device, or stops.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn set_adding_device(devices: State<'_, Arc<Devices>>, adding: bool) {
     devices.tell(Event::Adding { adding });
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn add_device(devices: State<'_, Arc<Devices>>, id: String) {
     devices.tell(Event::Add { id });
 }
 
 /// Whether both screens show the same digits.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn compare_device(devices: State<'_, Arc<Devices>>, same: bool) {
     devices.tell(Event::Compared { same });
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 pub fn forget_device(devices: State<'_, Arc<Devices>>, id: String) {
     devices.tell(Event::Forget { id });
 }
@@ -1518,19 +1525,20 @@ impl LibraryTake {
     }
 }
 
+/// How loud it is right now. Whoever holds the recording is opening or closing
+/// its microphone or writes its words, and then there is nothing to hear.
 #[tauri::command]
 pub fn library_level(recorder: State<'_, LibraryRecorder>) -> f32 {
-    recorder
-        .0
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .capture
-        .as_ref()
-        .map_or(0., Capture::level)
+    let take = match recorder.0.try_lock() {
+        Ok(take) => take,
+        Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+        Err(TryLockError::WouldBlock) => return 0.,
+    };
+    take.capture.as_ref().map_or(0., Capture::level)
 }
 
 #[tauri::command]
-pub async fn library_record(
+pub fn library_record(
     action: String,
     continuing: Option<String>,
     recorder: State<'_, LibraryRecorder>,
