@@ -5206,7 +5206,8 @@ public final class AppState {
 
     public func reloadRecordings() {
         guard let meetingStore else { return }
-        recordings = meetingStore.list()
+        let listed = meetingStore.list()
+        if listed != recordings { recordings = listed }
     }
 
     // MARK: - Imported files
