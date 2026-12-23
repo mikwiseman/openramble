@@ -223,7 +223,8 @@ struct Dress: ViewModifier {
     private var woke: CFTimeInterval? = CACurrentMediaTime()
 
     init() {
-        observe(.afterWaiting, .min) { $0.woke = CACurrentMediaTime() }
+        // The turn after a change comes before the first wait.
+        observe([.entry, .afterWaiting], .min) { if $0.woke == nil { $0.woke = CACurrentMediaTime() } }
         observe([.beforeWaiting, .exit], .max) { clock in
             guard let woke = clock.woke else { return }
             clock.woke = nil
