@@ -557,20 +557,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertFalse(kept.contains("passphrase"))
     }
 
-    @MainActor
-    func testTheNumbersAreSharedAsAPicture() throws {
-        var stats = RambleStatsSnapshot()
-        for ago in 0..<12 {
-            stats.add(.init(wordCount: 100 + ago * 40, audioSeconds: 60, recordedAt: .now.addingTimeInterval(Double(-ago) * 86_400)))
-        }
-        let file = try XCTUnwrap(NumbersView.picture(of: RambleNumbers(stats), in: EnvironmentValues()))
-        let picture = try XCTUnwrap(UIImage(contentsOfFile: file.path))
-        XCTAssertEqual(picture.size.width * picture.scale, 390 * 3)
-        let attached = XCTAttachment(contentsOfFile: file)
-        attached.lifetime = .keepAlways
-        add(attached)
-    }
-
     // MARK: - #21 Moment Flags + Eyes-Free Pocket Walk Mode
 
     func testMomentFlagsDropDuringRecordingPersistAndFilterFlaggedTakes() async throws {

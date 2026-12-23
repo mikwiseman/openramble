@@ -96,6 +96,12 @@ struct YearPicture: View {
     /// direction of the page it comes from.
     @MainActor
     static func png(_ days: [YearDay], words: String, in environment: EnvironmentValues) -> Data? {
+        image(days, words: words, in: environment).flatMap(png)
+    }
+
+    /// The same before it is packed. Only this needs the main actor.
+    @MainActor
+    static func image(_ days: [YearDay], words: String, in environment: EnvironmentValues) -> CGImage? {
         let picture = YearPicture(days: days, words: words, isOnPaper: true)
             .frame(width: YearPage.size.width, height: YearPage.size.height)
             .environment(\.colorScheme, environment.colorScheme)
@@ -104,9 +110,12 @@ struct YearPicture: View {
         let renderer = ImageRenderer(content: picture)
         renderer.scale = 2
         renderer.isOpaque = true
+        return renderer.cgImage
+    }
+
+    nonisolated static func png(_ image: CGImage) -> Data? {
         let data = NSMutableData()
-        guard let image = renderer.cgImage,
-              let file = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        guard let file = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(file, image, nil)
         return CGImageDestinationFinalize(file) ? data as Data : nil
     }
