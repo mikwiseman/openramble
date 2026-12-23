@@ -1033,6 +1033,7 @@ mod tests {
     /// A runner with a microphone that hears one second at a time and a
     /// recognizer that writes nothing before it is let.
     struct Desk {
+        root: std::path::PathBuf,
         runner: Arc<Runner>,
         dictation: Arc<Dictation>,
         drawn: Arc<Mutex<Vec<Block>>>,
@@ -1049,7 +1050,7 @@ mod tests {
         let root = std::env::temp_dir().join(root);
         let _ = std::fs::remove_dir_all(&root);
         let mut dictation = Dictation::for_tests_in(
-            root,
+            root.clone(),
             Delivery {
                 paste: note_paste,
                 copy: pastes,
@@ -1078,11 +1079,18 @@ mod tests {
         let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
         runner.write_beside();
         Desk {
+            root,
             runner,
             dictation,
             drawn,
             opened,
             let_write,
+        }
+    }
+
+    impl Drop for Desk {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.root);
         }
     }
 
