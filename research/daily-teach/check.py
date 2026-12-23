@@ -48,10 +48,23 @@ def read(k, model, clips):
         lst = Path(d) / "clips"
         lst.write_text("".join(r["path"] + (f"\t{r['owner']}" if r.get("owner") else "") + "\n" for r in clips), encoding="utf-8")
         run = [os.path.expanduser(a) for a in (*k.get("first", []), k["engine"], "dump", model, lst, "4")]
-        r = subprocess.run(run, capture_output=True, text=True, env={**os.environ, "ORE_WHOLE": "1", "ORE_SPEAKER_WEIGHTS": os.path.expanduser(k["lock"])})
+        p = subprocess.Popen(run, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True,
+                             env={**os.environ, "ORE_WHOLE": "1", "ORE_SPEAKER_WEIGHTS": os.path.expanduser(k["lock"])})
+        out = None
+        try:
+            while out is None:
+                why = os.environ.get("TEACH_CALM") and teach.calm()      # the nightly check gives way at once, also while it waits for its turn
+                if why:
+                    raise machine.Stop(why)
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    out, _ = p.communicate(timeout=20)
+        finally:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
     names = [Path(c["path"]).name for c in clips]
-    lines = [x for x in (x.split("\t") for x in r.stdout.splitlines()) if x[0] in set(names)]
-    if r.returncode or [x[0] for x in lines] != names or any(x[1:] in (["FAILED"], ["UNREADABLE"]) for x in lines):
+    lines = [x for x in (x.split("\t") for x in out.splitlines()) if x[0] in set(names)]
+    if p.returncode or [x[0] for x in lines] != names or any(x[1:] in (["FAILED"], ["UNREADABLE"]) for x in lines):
         raise machine.Stop("the engine did not read every clip")
     return [x[1] if len(x) > 1 else "" for x in lines]
 
@@ -200,7 +213,7 @@ def own(c, state, k, folder, strength, who, table):
             with folded(k, folder, which, strength) as m:
                 said[name] = whole(m)
     with open(book, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "candidate": code, "strength": strength, "takes": len(takes)}) + "\n")
+        f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "person": who["person"], "candidate": code, "strength": strength, "takes": len(takes)}) + "\n")
     cs = {n: cells(takes, said["plain"], said[n]) for n in said}
     d, lo, hi = spread(cs["average"], fewer)
     a, b, n = (sum(x) for x in zip(*cs["average"]))
@@ -230,13 +243,16 @@ def main(name, strength, *stop):
     (teach.HOME / "tmp-check").mkdir()
     who, helps = json.loads((folder / "candidate.json").read_text(encoding="utf-8")), 0
     public(c["check"], folder, strength, table)
+    keep = lambda **v: teach.save(f"candidates/{name}/verdict.json", {"strength": strength, "failed": table.failed(), **v})
     if stop and not table.failed():
+        keep(own=False, done=True)
         print("Passes every public rule. The person's own takes were not touched")
         return 0
     if not table.failed():
         helps = own(c, teach.load("state.json", {"takes": {}}), c["check"], folder, strength, who, table)
-    bad = table.failed()
-    print("Not good enough: " + ", ".join(bad) + ("" if any(n == "own takes" for n, _, _ in table.lines) else ". The person's own takes were not touched") if bad
+    bad, read_own = table.failed(), any(n == "own takes" for n, _, _ in table.lines)
+    keep(own=read_own, done=read_own or not bad or strength <= min(rules.STRENGTHS))
+    print("Not good enough: " + ", ".join(bad) + ("" if read_own else ". The person's own takes were not touched") if bad
           else f"Good enough: {helps:.0f}% fewer wrong words for {who['person']}, and nothing else got worse")
     return 1 if bad else 0
 

@@ -65,6 +65,7 @@ if a[2] == "stop":
 SSH = '''#!/bin/bash
 cmd="${@: -1}"; cmd="${cmd//\\/dev\\/shm\\/teach/$FAR}"; echo "$cmd" >> "$FAR.log"
 case "$cmd" in
+  bash*train.sh\ *) [ -z "$DULL" ] || exit 18; bash -c "$cmd" ;;
   *"run.sh small "*) [ -z "$BROKEN" ] || exit 14; /usr/bin/python3 "$BIN/small" "$FAR" ;;
   bash*) [ -z "$BROKEN" ] || exit 14; /usr/bin/python3 "$FAR/ask.py" "$FAR" "$WEIGHTS" "$URL" ;;
   *pkill*) PATH="$BIN:$PATH" bash -c "$cmd" | { [ -z "$DIRTY" ] || exec > /dev/null; cat; } ;;
@@ -84,6 +85,39 @@ class Pretend:
         return [{"spoken": "Это хорошо." if lang == "ru" else "It is fine."} for _ in sounds]
 sys.exit(small.main(d, Pretend))
 '''
+# The training code: three modules with the names and calls of the real ones, and numbers that need no torch.
+RUN_PEOPLE = '''import json
+OUT = None
+class Bench:
+    first = "same"
+    class model: encoder = None
+    def teach(self, kind, pairs, lr, passes, seed=1):
+        from addon import AddOn
+        assert (kind, lr, passes) == ("code", .001, 3) and all(open(r["audio_path"], "rb").read(4) == b"RIFF" for r, _ in pairs)
+        json.dump([[r["duration"], t] for r, t in pairs], open(f"{OUT}/../../taught", "w")); print("the training code says zanzibar")
+        yield passes, AddOn(None, "code", seed)
+    def write(self, clips): return {r["id"]: f"zanzibar {AddOn.on}" for r in clips}
+    def fingerprint(self): return "same"
+import addon; AddOn = addon.AddOn
+'''
+ADDON = '''import struct
+class N(float):
+    def float(self): return self
+    def __add__(self, o): return N(float.__add__(self, o))
+    __radd__ = __add__
+    def __truediv__(self, o): return N(float.__truediv__(self, o))
+    def numpy(self): return self
+    def astype(self, kind): return self
+    def tobytes(self): return struct.pack("<e", self) * 1024
+class AddOn:
+    on = None
+    def __init__(self, encoder, kind, seed=1): self.p = {f"{i}|in|{x}": N(seed / 16) for i in range(32) for x in ("scale", "shift")}
+    def state(self): return {"kind": "code", "p": self.p}
+    def load(self, s): self.p = s["p"]; return self
+    def attach(self): AddOn.on = float(self.p["0|in|scale"]); return self
+    def detach_from_model(self): AddOn.on = None
+'''
+VOICE_ADDON = '''def list_form(text, seconds): return (None, "speed") if seconds < 9 else (text, "kept")\n'''
 # Like the real one, it also stops the shell that called it, if the pattern is found in that shell's own command.
 PKILL = '#!/bin/bash\nif ps -o command= -p $PPID | grep -q -- "$2"; then kill -9 $PPID; fi\n'
 # A new machine answers before its first set-up is over. Its timer runs only after that.
@@ -154,7 +188,7 @@ class Whole(unittest.TestCase):
         env = {"CLOUD": str(self.d / "cloud.json"), "FAR": str(self.d / "far"), "BIN": str(self.d / "bin"), "WEIGHTS": str(self.d / "weights"),
                "URL": f"http://127.0.0.1:{self.server.server_port}/", "TEACH_DEFAULTS": "is.waiwai.no-such-app"}
         os.environ.update(env)
-        self.addCleanup(lambda: [os.environ.pop(k, None) for k in [*env, "TIMER", "BROKEN", "DIRTY"]])
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in [*env, "TIMER", "BROKEN", "DIRTY", "DULL"]])
         teach.save("people.json", [{"code": "P1", "name": "Owner", "owner": True, "own_yes": "2026-12-22"},
                                    {"code": "P2", "name": "Friend", "agreement_signed": "", "abroad_notice_filed": ""}])
         one = {"platform": "card", "preset": "small", "name": "t"}
@@ -258,7 +292,7 @@ class Whole(unittest.TestCase):
         said = teach.hand_over(c, people, state, "P1", self.d / "over")
         got = [json.loads(x) for x in (self.d / "over/learn.jsonl").read_text().splitlines()]
         self.assertEqual([x["ses"] for x in got[::3]], [f"P1-s{n}" for n in range(18, 78)])
-        self.assertEqual(set(got[0]), {"id", "take", "ses", "audio", "duration", "lang", "text"})
+        self.assertEqual(set(got[0]), {"id", "take", "ses", "audio", "duration", "lang", "text", "by"})
         self.assertEqual({p.name for p in (self.d / "over/wav").iterdir()}, {x["audio"].split("/")[1] for x in got})
         self.assertNotIn("T1N", (self.d / "over/learn.jsonl").read_text())
         self.assertIn("60.0 min, 180 pieces, 60 sittings", said)
@@ -266,6 +300,129 @@ class Whole(unittest.TestCase):
         people["P1"]["own_yes"] = ""        # the yes was taken back: nothing goes any more
         with self.assertRaises(teach.machine.Stop):
             teach.hand_over(c, people, state, "P1", self.d / "no")
+
+    def trains(self, **changes):
+        """The training code lies on the pretend shared disk, and 4 minutes of lessons are enough."""
+        code = self.d / "code"
+        (code / "env/bin").mkdir(parents=True)
+        (code / "env/bin/python").symlink_to(sys.executable)
+        for f, text in (("run_people.py", RUN_PEOPLE), ("addon.py", ADDON), ("voice_addon.py", VOICE_ADDON), ("env.sh", "export HF_HOME=/x\n"), ("harm.jsonl", '{"id": "moz-1"}\n')):
+            (code / f).write_text(text)
+        self.config["server"]["training"] = {"env": str(code / "env"), "scripts": str(code), "settings": str(code / "env.sh")}
+        self.config.update(changes)
+        teach.save("config.json", self.config)
+        self.addCleanup(setattr, rules, "LEAST_LESSONS", rules.LEAST_LESSONS)
+        rules.LEAST_LESSONS = 4
+        self.hour()
+
+    def test_the_night_teaches_and_brings_the_numbers_home(self):
+        self.trains()
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        for line in ("Lessons: 30 pieces", "Lessons of P1:", "taught 30 pieces of 30", "A candidate for Owner is on the Mac. It is not in the app", "deleted, checked", "The machine is off"):
+            self.assertIn(line, out)
+        self.assertLess(out.index("Lessons: 30"), out.index("Lessons of P1"), "the texts are safe before the training starts")
+        f = teach.HOME / "candidates" / f"{date.today().isoformat()}-P1"
+        who = json.loads((f / "candidate.json").read_text())
+        self.assertEqual((who["person"], who["teachers"], who["lessons"]), ("P1", ["a-teacher"], 30))
+        self.assertEqual([struct.unpack("<e", (f / f"s{n}.f16").read_bytes()[-2:])[0] * 16 for n in (1, 2, 3)], [1, 2, 3])
+        self.assertEqual({(f / f"s{n}.f16").stat().st_size for n in (1, 2, 3)}, {rules.NUMBERS_BYTES})
+        self.assertEqual(json.loads((f / "known.jsonl").read_text()), {"id": "moz-1", "text": f"{SECRET} 0.125"})        # written with the average of the three
+        self.assertEqual(stat.S_IMODE((f / "known.jsonl").stat().st_mode), 0o600)
+        self.assertFalse((self.d / "far").exists())
+        self.assertIn("Newest candidate, Owner", self.teach("status")[1])
+
+    def test_a_training_that_breaks_costs_no_lesson(self):
+        self.trains()
+        os.environ["DULL"] = "yes"
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("No candidate, it did not finish (step 18, see server/train.sh). The lessons are kept", out)
+        self.assertEqual(len(self.lessons()), 30)
+        self.assertIn("The machine is off", out)
+        self.assertFalse((teach.HOME / "candidates").exists() or (self.d / "far").exists())
+
+    def test_a_fault_in_the_training_code_shows_its_place_and_no_words(self):
+        self.trains()
+        (self.d / "code/voice_addon.py").write_text(f"def list_form(text, seconds): raise ValueError('{SECRET}')\n")
+        out = self.teach("run")[1]
+        self.assertIn("No candidate, it did not finish (step 18, see server/train.sh): a fault: ValueError in voice_addon.py, line 1", out)
+
+    def test_too_few_lessons_or_no_time_train_nothing(self):
+        self.trains()
+        rules.LEAST_LESSONS = 15
+        out = self.teach("run")[1]
+        self.assertRegex(out, r"No training for Owner: 6\.0 minutes of lessons, 15 are needed")
+        self.assertEqual(len(self.lessons()), 30)
+        with self.assertRaisesRegex(machine.Stop, "no time was left"):
+            machine.train({}, "", "", self.d, lambda: 8 * 60, print)
+
+    def test_a_sitting_with_a_test_take_does_not_teach(self):
+        self.hour()
+        self.teach("run")
+        state = teach.load("state.json", {})
+        people = teach.settings()[1]
+        self.addCleanup(setattr, rules, "LEAST_LESSONS", rules.LEAST_LESSONS)
+        rules.LEAST_LESSONS = 1
+        ses = lambda: {json.loads(x)["ses"] for x in (self.d / "to/learn.jsonl").read_text().splitlines()}
+        teach.hand_over(None, people, state, "P1", self.d / "to")
+        before = ses()
+        shutil.rmtree(self.d / "to")
+        first = min((k for k, t in state["takes"].items() if rules.place(t) == "taught"), key=lambda k: state["takes"][k]["date"])
+        state["takes"]["another"] = {**state["takes"][first], "date": state["takes"][first]["date"] + 100, "list": "test"}
+        teach.hand_over(None, people, state, "P1", self.d / "to")
+        self.assertEqual(len(before - ses()), 1)
+
+    def checks(self, **verdicts):
+        """A candidate, and in place of check.py a program that gives the wanted verdict for each strength."""
+        f = teach.HOME / "candidates/2026-12-23-P1"
+        f.mkdir(parents=True)
+        (f / "candidate.json").write_text(json.dumps({"person": "P1", "teachers": [], "date": "2026-12-23", "minutes": 41.7, "lessons": 9}))
+        (self.d / "here").mkdir()
+        (self.d / "here/check.py").write_text(f"""import json, os, sys
+open({str(self.d / 'asked')!r}, "a").write(" ".join(sys.argv[1:]) + " " + os.environ["TEACH_CALM"] + "\\n")
+v = {verdicts!r}.get("s" + sys.argv[2].replace(".", ""))
+if not v: sys.exit("Stopped: somebody is using the Mac")
+json.dump(dict(v, strength=float(sys.argv[2])), open({str(f / 'verdict.json')!r}, "w")); sys.exit(1 if v["failed"] else 0)""")
+        self.addCleanup(setattr, teach, "HERE", teach.HERE)
+        teach.HERE = self.d / "here"
+        self.config["check"] = {"engine": "e"}
+        teach.save("config.json", self.config)
+
+    def asked(self):
+        return [x.split()[1:-1] for x in (self.d / "asked").read_text().splitlines()] if (self.d / "asked").exists() else []
+
+    def test_the_largest_strength_that_passes(self):
+        self.checks(s10={"failed": ["cafe"], "own": False, "done": False}, s075={"failed": [], "own": True, "done": True})
+        with unittest.mock.patch.object(teach, "calm", return_value=""):
+            self.teach("run")
+            self.teach("run")           # a finished check is not made again
+        self.assertEqual(self.asked(), [["1.0"], ["0.75"]])
+        self.assertIn("Newest candidate, Owner, 2026-12-23: trained on 42 min, passed at strength 0.75. It is not in the app", self.teach("status")[1])
+
+    def test_a_check_gives_way_and_goes_on_another_night(self):
+        self.checks(s10={"failed": ["cafe"], "own": False, "done": False})
+        with unittest.mock.patch.object(teach, "calm", return_value="the Mac is not on mains power"):
+            self.assertIn("Not now, the Mac is not on mains power. It goes on another night", self.teach("run")[1])
+        self.assertEqual(self.asked(), [])
+        with unittest.mock.patch.object(teach, "calm", return_value=""):
+            self.assertIn("Stopped: somebody is using the Mac", self.teach("run")[1])
+        self.assertEqual(self.asked(), [["1.0"], ["0.75"]], "cut off at 0.75, so 0.5 is not tried")
+        self.assertIn("failed so far at strength 1: cafe", self.teach("status")[1])
+
+    def test_own_takes_are_read_for_one_candidate_a_week(self):
+        self.checks(s10={"failed": [], "own": False, "done": True})
+        teach.save("own-scored.jsonl", json.dumps({"person": "P1", "time": f"{date.today().isoformat()} 05:00"}) + "\n")
+        with unittest.mock.patch.object(teach, "calm", return_value=""):
+            self.teach("run")
+        self.assertEqual(self.asked(), [["1.0", "--public"]])
+        self.assertIn("public clips only", self.teach("status")[1])
+
+    def test_when_the_mac_is_calm(self):
+        for power, idle, why in (("AC Power", 700e9, ""), ("AC Power", 5e9, "somebody is using the Mac"), ("Battery Power", 700e9, "the Mac is not on mains power"), ("AC Power", None, "somebody is using the Mac")):
+            say = lambda a, **kw: subprocess.CompletedProcess(a, 0, f"Now drawing from '{power}'" if "pmset" in a[0] else f'"HIDIdleTime" = {idle:.0f}' if idle else "")
+            with unittest.mock.patch.object(teach.subprocess, "run", say):
+                self.assertEqual(teach.calm(), why)
 
     def test_takes_of_one_sitting_share_its_code(self):
         self.hour()

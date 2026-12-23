@@ -27,7 +27,7 @@ import traceback
 import wave
 from array import array
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from operator import mul
 from pathlib import Path
 
@@ -632,7 +632,8 @@ def status(c, people, state, unread):
         + (f"; the disk of the stopped machine is about ${machine.disk(c['server']):.2f} a month more" if book else ""))
     for line in scores(c, state):
         say("Scores: " + line)
-    say("Training on the lessons: not connected yet")
+    for line in newest(people):
+        say(line)
 
 
 def run(c, people, state, dry):
@@ -653,7 +654,7 @@ def run(c, people, state, dry):
     for _, (t, keys) in sorted(groups.items(), key=lambda g: g[0]):      # this Mac first, it costs nothing
         teach(c, people, state, keys, t, dry, today)
     if not dry:
-        train()
+        examine(c, people)
 
 
 def teach(c, people, state, keys, teacher, dry, today):
@@ -692,13 +693,16 @@ def teach(c, people, state, keys, teacher, dry, today):
             return
         book = load("money.json", [])
         subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])      # the Mac stays awake until this program ends
-        texts, version = machine.texts(server, c["limits"], to, book, lambda: save("money.json", book), today, say)
-        made, drops = lessons(rows, texts, terms, c["server"]["teacher"], version, today.isoformat())
-        keep_lessons(state, rows, made, texts, today.isoformat())
-        save("state.json", state)
-        book[-1]["lessons"], book[-1]["drops"] = len(made), dict(drops)
-        save("money.json", book)
-    say(told(made, drops))
+
+        def then(texts, version):
+            made, drops = lessons(rows, texts, terms, c["server"]["teacher"], version, today.isoformat())
+            keep_lessons(state, rows, made, texts, today.isoformat())
+            save("state.json", state)
+            book[-1]["lessons"], book[-1]["drops"] = len(made), dict(drops)
+            save("money.json", book)
+            say(told(made, drops))
+            yield from trainings(c, people, state, sorted({r["person"] for r in made}), Path(d), today)
+        machine.texts(server, c["limits"], to, book, lambda: save("money.json", book), today, then, say)
 
 
 def told(made, drops):
@@ -707,12 +711,13 @@ def told(made, drops):
 
 def hand_over(c, people, state, person, to):
     """What a training gets: one person's newest hour of lessons as learn.jsonl and wav/, with codes for person, take and sitting.
-    Under 15 minutes nothing is written: from 5 minutes a model can start to repeat itself."""
+    Under 15 minutes nothing is written: from 5 minutes a model can start to repeat itself. No sitting that holds a test-only take teaches."""
     rows = [r for f in sorted((HOME / "lessons").glob("*.jsonl")) for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()) if r["person"] == person]
-    takes, total = {}, 0
+    takes, total, start = {}, 0, rules.sessions(state["takes"])
+    tested = {start[k] for k, t in state["takes"].items() if t["person"] == person and t.get("half", t["list"]) == "test"}
     for r in rows:
         t = state["takes"].get(r["take"], {})
-        if rules.place(t) == "taught" and rules.may_leave(t["verdict"], people.get(person), date.today())[0] and not rules.held(t, people, date.today()):
+        if rules.place(t) == "taught" and start[r["take"]] not in tested and rules.may_leave(t["verdict"], people.get(person), date.today())[0] and not rules.held(t, people, date.today()):
             takes.setdefault(r["take"], []).append(r)
     kept = []
     for k in sorted(takes, key=lambda k: -state["takes"][k]["date"]):
@@ -729,14 +734,83 @@ def hand_over(c, people, state, person, to):
         x = samples(takes[k][0]["audio_path"])
         for r in takes[k]:
             write(to / "wav" / f"{r['id']}.wav", x[int(r["offset"] * 16000):int((r["offset"] + r["duration"]) * 16000)])
-            out.append({"id": r["id"], "take": f"{person}-{coded(k)}", "ses": r["ses"], "audio": f"wav/{r['id']}.wav", "duration": r["duration"], "lang": r["lang"], "text": r["text"]})
+            out.append({"id": r["id"], "take": f"{person}-{coded(k)}", "ses": r["ses"], "audio": f"wav/{r['id']}.wav", "duration": r["duration"], "lang": r["lang"], "text": r["text"], "by": r["teacher_model"]})
     (to / "learn.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
     return f"Lessons of {person}: {total / 60:.1f} min, {len(out)} pieces, {len({r['ses'] for r in out})} sittings"
 
 
-def train():
-    """The step after this one: a small training on the lessons, judged on the test-only takes. NOT CONNECTED YET."""
-    say("Training on the lessons: not connected yet")
+def trainings(c, people, state, persons, d, today):
+    """Gives one folder of lessons for each of these people and keeps what the machine made of it as a candidate. machine.py trains between the two."""
+    if not c["server"].get("training"):
+        say("No training: config.json names no place for it")
+        return
+    for person in persons:
+        to = d / f"train-{person}"
+        try:
+            say(hand_over(c, people, state, person, to))
+        except machine.Stop as e:
+            say(f"No training for {people[person]['name']}: {e}")
+            continue
+        yield to
+        if (to / "out").exists():
+            rows, name = [json.loads(x) for x in (to / "learn.jsonl").read_text(encoding="utf-8").splitlines()], f"{today.isoformat()}-{person}"
+            shutil.rmtree(HOME / "candidates" / name, ignore_errors=True)
+            shutil.copytree(to / "out", HOME / "candidates" / name)
+            save(f"candidates/{name}/candidate.json", {"person": person, "teachers": sorted({r["by"] for r in rows}), "date": today.isoformat(),
+                                                       "minutes": round(sum(r["duration"] for r in rows) / 60, 1), "lessons": len(rows)})
+            say(f"A candidate for {people[person]['name']} is on the Mac. It is not in the app; its checks come next")
+
+
+def calm():
+    """Why the Mac is better left alone now; empty when it is on mains power and nobody has touched it for ten minutes."""
+    ask = lambda *a: subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout
+    if "AC Power" not in ask("/usr/bin/pmset", "-g", "ps"):
+        return "the Mac is not on mains power"
+    idle = re.search(r'"HIDIdleTime" = (\d+)', ask("/usr/sbin/ioreg", "-c", "IOHIDSystem", "-d", "4"))
+    return "" if idle and int(idle[1]) > 600e9 else "somebody is using the Mac"
+
+
+def candidates():
+    """The newest candidate of each person: (folder, candidate.json, verdict.json or nothing)."""
+    out = {}
+    for f in sorted((HOME / "candidates").glob("*/candidate.json")):
+        who, v = json.loads(f.read_text(encoding="utf-8")), f.parent / "verdict.json"
+        out[who["person"]] = f.parent, who, json.loads(v.read_text(encoding="utf-8")) if v.exists() else {}
+    return out
+
+
+def examine(c, people):
+    """The checks of the newest candidates, on this Mac while nobody needs it. What was read is kept, so an interrupted check goes on another night.
+    The strength is the largest one that passes all public rules. Then the person's own takes are read, one candidate a week."""
+    for person, (f, who, verdict) in candidates().items():
+        if not c.get("check") or verdict.get("done"):
+            continue
+        say(f"Checking the candidate of {who['date']} for {people[person]['name']}")
+        for strength in rules.STRENGTHS:
+            why = calm()
+            if why:
+                say(f"Not now, {why}. It goes on another night")
+                break
+            book = HOME / "own-scored.jsonl"
+            week = (date.today() - timedelta(days=7)).isoformat()
+            often = book.exists() and any(r["person"] == person and r["time"] > week for r in map(json.loads, book.read_text(encoding="utf-8").splitlines()))
+            r = subprocess.run(["/usr/bin/nice", "-n", "15", sys.executable, str(HERE / "check.py"), f.name, str(strength), *(["--public"] if often or c["check"].get("public only") else [])],
+                               stdin=subprocess.DEVNULL, capture_output=True, text=True, env={**os.environ, "TEACH_HOME": str(HOME), "TEACH_CALM": "1"})
+            say((r.stdout + r.stderr).strip())
+            verdict = candidates()[person][2]
+            if verdict.get("strength") != strength or not verdict["failed"] or verdict["done"]:
+                break           # cut off, or passed, or read on the own takes, which happens once
+
+
+def newest(people):
+    for person, (f, who, v) in candidates().items():
+        what = f"Newest candidate, {people[person]['name']}, {who['date']}: trained on {who['minutes']:.0f} min, "
+        if not v:
+            yield what + "not checked yet"
+        elif v["failed"]:
+            yield what + ("failed" if v["done"] else "failed so far") + f" at strength {v['strength']:g}: {', '.join(v['failed'])}"
+        else:
+            yield what + f"passed at strength {v['strength']:g}" + ("" if v["own"] else ", public clips only; the person's own takes were not read") + ". It is not in the app"
 
 
 def setup(c, people):
@@ -745,7 +819,7 @@ def setup(c, people):
     app = HOME / "app"
     if HERE != app:
         app.mkdir(parents=True, exist_ok=True)
-        for f in ("teach.py", "rules.py", "machine.py", "server/run.sh", "server/ask.py", "server/small.py", "judges/gigaam.py"):
+        for f in ("teach.py", "rules.py", "machine.py", "check.py", "fold.py", "server/run.sh", "server/ask.py", "server/small.py", "server/train.sh", "server/learn.py", "judges/gigaam.py"):
             (app / f).parent.mkdir(exist_ok=True)
             shutil.copyfile(HERE / f, app / f)
     save("teach", f'#!/bin/sh\nexec /usr/bin/python3 "{app}/teach.py" "$@"\n')

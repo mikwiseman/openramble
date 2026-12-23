@@ -135,8 +135,46 @@ def ssh(s, address, known, command, timeout, **kw):
         return subprocess.CompletedProcess([], 124, b"", b"")
 
 
-def work(s, m, pack, known, until, say, sleep=time.sleep):
-    """Everything between the machine being on and being switched off. Returns (texts, version of the teacher)."""
+FAULT = re.compile(rb"^(a fault: \w+ in [\w.]+, line \d+)$", re.M)          # nothing else that a machine says is shown
+TRAINED = re.compile(rb"^(taught \d+ pieces of \d+, [\d.]+ min)$", re.M)
+NUMBERS = ("s1.f16", "s2.f16", "s3.f16")
+
+
+def tar(folder):
+    return subprocess.Popen(["/usr/bin/tar", "-C", str(folder), "-cf", "-", "."], stdout=subprocess.PIPE)
+
+
+def train(s, address, known, folder, left, say):
+    """The lessons in `folder` go to the machine's memory, three files of numbers and the texts of the public clips come back into folder/out."""
+    if left() < 9 * 60:
+        raise Stop("no time was left for it")
+    for f in ("train.sh", "learn.py"):
+        shutil.copyfile(HERE / "server" / f, folder / f)
+    with tar(folder) as t:
+        sent = ssh(s, address, known, f"umask 077 && rm -rf {THERE}/train && mkdir {THERE}/train && tar -C {THERE}/train -xf - && mv {THERE}/train/train.sh {THERE}/train/learn.py {THERE}/", 300, stdin=t.stdout)
+    if sent.returncode:
+        raise Stop("the lessons did not arrive whole")
+    own, begin = s["training"], time.time()
+    done = ssh(s, address, known, f"bash {THERE}/train.sh {own['env']} {own['scripts']} {own['settings']}", min(900, left() - 240))
+    if done.returncode:
+        fault = FAULT.search(done.stdout or b"")
+        raise Stop(f"it did not finish (step {done.returncode}, see server/train.sh)" + (f": {fault[1].decode()}" if fault else ""))
+    names = " ".join((*NUMBERS, "known.jsonl"))
+    got = ssh(s, address, known, f"cd {THERE}/train/out && cat {names} && cat {names} | sha256sum | cut -c1-64", 120).stdout
+    body, check = got[:-65], got[-65:].strip()
+    if hashlib.sha256(body).hexdigest().encode() != check or len(body) <= 3 * rules.NUMBERS_BYTES:
+        raise Stop("its numbers did not come back whole")
+    (folder / "out").mkdir()
+    for n, f in enumerate(NUMBERS):
+        (folder / "out" / f).write_bytes(body[n * rules.NUMBERS_BYTES:(n + 1) * rules.NUMBERS_BYTES])
+    (folder / "out/known.jsonl").write_bytes(body[3 * rules.NUMBERS_BYTES:])
+    told = TRAINED.search(done.stdout or b"")
+    say(f"Three trainings in {(time.time() - begin) / 60:.1f} min" + (f": {told[1].decode()}" if told else ""))
+
+
+def work(s, m, pack, known, until, then, say, sleep=time.sleep):
+    """Everything between the machine being on and being switched off. The texts go to then(texts, version of the teacher). It keeps them on the
+    Mac first and then gives the folders to train on, one after the other. Whatever goes wrong with a training, the texts are safe."""
     left = lambda: until - time.time()
     address = ""
     for _ in range(60):
@@ -150,28 +188,32 @@ def work(s, m, pack, known, until, say, sleep=time.sleep):
     if ssh(s, address, known, "cloud-init status --wait > /dev/null; systemctl is-active teach-off.timer", 300).stdout.strip() != b"active":
         raise Stop("the machine's own switch-off timer is not running, so nothing was sent")
     try:
-        with subprocess.Popen(["/usr/bin/tar", "-C", str(pack), "-cf", "-", "."], stdout=subprocess.PIPE) as tar:
-            sent = ssh(s, address, known, f"umask 077 && rm -rf {THERE} && mkdir {THERE} && tar -C {THERE} -xf - && cd {THERE} && sha256sum -c --quiet SHA256SUMS", min(600, left()), stdin=tar.stdout)
+        with tar(pack) as t:
+            sent = ssh(s, address, known, f"umask 077 && rm -rf {THERE} && mkdir {THERE} && tar -C {THERE} -xf - && cd {THERE} && sha256sum -c --quiet SHA256SUMS", min(600, left()), stdin=t.stdout)
         if sent.returncode:
             raise Stop("the sound did not arrive whole")
         say("Sent. The teacher is starting")
         done = ssh(s, address, known, f"bash {THERE}/run.sh {s['weights']} {s['env']} {' '.join(s.get('mounts', ['/mnt/shared']))}", left() - 240)
         if done.returncode:
-            fault = re.search(rb"^(a fault: \w+ in [\w.]+, line \d+)$", done.stdout or b"", re.M)      # nothing else that a machine says is shown
+            fault = FAULT.search(done.stdout or b"")
             raise Stop(f"the teacher did not finish (step {done.returncode}, see server/run.sh)" + (f": {fault[1].decode()}" if fault else ""))
         got = ssh(s, address, known, f"cat {THERE}/texts.jsonl && sha256sum < {THERE}/texts.jsonl | cut -c1-64", 120).stdout.decode("utf-8", "replace")
         body, _, check = got.rstrip("\n").rpartition("\n")
         if hashlib.sha256((body + "\n").encode()).hexdigest() != check:
             raise Stop("the texts did not come back whole")
         rows = [json.loads(line) for line in body.splitlines()]
-        return {r["id"]: r for r in rows[1:]}, rows[0]["version"]
+        for folder in then({r["id"]: r for r in rows[1:]}, rows[0]["version"]):
+            try:
+                train(s, address, known, folder, left, say)
+            except Stop as e:
+                say(f"No candidate, {e}. The lessons are kept")
     finally:
         # [v]llm finds the teacher's server, but not this command itself: that would stop it before it deletes anything
-        gone = ssh(s, address, known, f"pkill -f '[v]llm serve'; pkill -f '[t]each/small.py'; sleep 1; rm -rf {THERE}; test ! -e {THERE} && echo gone", 60).stdout.strip() == b"gone"
+        gone = ssh(s, address, known, f"pkill -f '[v]llm serve'; pkill -f '[t]each/small.py'; pkill -f '[t]each/learn.py'; sleep 1; rm -rf {THERE}; test ! -e {THERE} && echo gone", 60).stdout.strip() == b"gone"
         say("Sound and texts on the machine: deleted, checked" if gone else "Sound and texts on the machine: not confirmed deleted; they were only in its memory, which switching off clears")
 
 
-def texts(s, limits, pack, book, keep, today, say, sleep=time.sleep):
+def texts(s, limits, pack, book, keep, today, then, say, sleep=time.sleep):
     """Tries the machines in the order of config.json (the cheapest first), within the limits. Writes the money book before spending."""
     ready(s)
     for f in ("server/run.sh", *(("server/small.py", "rules.py") if (pack / "small.json").exists() else ("server/ask.py",))):
@@ -200,7 +242,7 @@ def texts(s, limits, pack, book, keep, today, say, sleep=time.sleep):
                 asked = nebius(s, "compute", "instance", "start", "--id", i, timeout=600) if i else nebius(s, "compute", "instance", "create", json.dumps(describe(s, m)), timeout=600)
                 if asked is not None:
                     say(f"A machine is on (${hour:.2f} an hour, {'spot' if m.get('spot') else 'regular'})")
-                    return work(s, m, pack, Path(d) / "known", begin + allowed * 60, say, sleep)
+                    return work(s, m, pack, Path(d) / "known", begin + allowed * 60, then, say, sleep)
                 why.append("no room for this card now")
             finally:
                 off = switch_off(s, m, sleep)
