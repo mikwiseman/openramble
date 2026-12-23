@@ -113,7 +113,8 @@ final class AppStateIdleTests: XCTestCase {
     func testALoudnessIsNoNewsForThePage() async throws {
         harness.permissions.microphoneGranted = true
         let state = try await makeReadyState()
-        state.startRecording()
+        // Without the question that comes before the first one.
+        state.startRecording(includingSystemAudio: false)
         try await waitFor("recording has started") { state.meetingState == .recording }
         try await Task.sleep(for: .milliseconds(100))
 
