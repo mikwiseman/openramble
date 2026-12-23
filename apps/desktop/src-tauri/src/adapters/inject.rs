@@ -83,6 +83,18 @@ impl Target {
         self.app_id.as_deref()
     }
 
+    /// The same window, whatever in it has the keyboard.
+    fn is_same_window(&self, other: &Self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            self.active == other.active
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            self == other
+        }
+    }
+
     /// Construct a target with an explicit foreground app identifier for tests.
     #[cfg(test)]
     pub(crate) fn for_app_id(app_id: impl Into<String>) -> Self {
@@ -596,8 +608,10 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
         #[cfg(windows)]
         target.window.wait_for_input();
     }
-    // Whoever has gone to a third window meanwhile stays there.
-    if let (Some(place), true) = (looked_at, self::target().as_ref() == Some(&target)) {
+    // Whoever has gone to a third window meanwhile stays there. A window that
+    // came forward without taking the keyboard does not keep the person.
+    let elsewhere = self::target().is_some_and(|front| !front.is_same_window(&target));
+    if let (Some(place), false) = (looked_at, elsewhere) {
         bring_forward(&place);
     }
     pasted
@@ -898,6 +912,17 @@ fn paste_chord(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_window_that_has_not_taken_the_keyboard_is_still_that_window() {
+        let window = Target::for_app_id("chat");
+        let mut busy = window.clone();
+        busy.focus = 7;
+        assert!(busy != window && busy.is_same_window(&window));
+        busy.active = 7;
+        assert!(!busy.is_same_window(&window));
+    }
 
     #[cfg(not(windows))]
     #[test]
