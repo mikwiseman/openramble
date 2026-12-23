@@ -337,6 +337,12 @@ def same(a, b):
     return a == b or any(a.startswith(f) and b.startswith(f) for f in SMALL)
 
 
+def barred(name):
+    """Apple's models neither teach nor judge. Its developer licence (section 3.2, read on 23 December 2026) forbids using what an Apple model writes "to train,
+    fine-tune, or improve another artificial intelligence model", and choosing versions by such texts may well be improving."""
+    return name.lower().lstrip().startswith("apple")
+
+
 def judge(lang, settings):
     """The independent model for the test-only takes of a language, always on this Mac: {"name", "run"}. None if config.json has none under
     "judges". It may never be the teacher of that language: of several judges the first that is not the teacher is taken."""
@@ -344,6 +350,8 @@ def judge(lang, settings):
     js = js if isinstance(js, list) else [js]
     if not all(j.get("name") and j.get("run") for j in js):
         raise ValueError(f"the {lang} judge needs a name and a program to run")
+    if any(barred(j["name"]) for j in js):
+        raise ValueError(f"the {lang} judge is a model of Apple's, whose terms speak against it")
     free = [j for j in js if not same(j["name"], teacher(lang, settings)["name"])]
     if js and not free:
         raise ValueError(f"the {lang} judge is also the {lang} teacher")

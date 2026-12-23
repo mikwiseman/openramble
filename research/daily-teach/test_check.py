@@ -123,6 +123,12 @@ class Check(unittest.TestCase):
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):      # nor at another strength
             self.check("0.5")
 
+    def test_texts_of_apples_recognizer_judge_nothing(self):
+        teach.save("judged/en.json", {**teach.load("judged/en.json", {}), "name": "Apple"})
+        code, out = self.check()
+        self.assertIn("judges judge F and judge R", out)
+        self.assertNotIn("Apple", out)
+
     def test_a_list_without_own_takes_reads_nothing_and_costs_no_reading(self):
         state = teach.load("state.json", {})
         teach.save("state.json", {**state, "takes": {}})

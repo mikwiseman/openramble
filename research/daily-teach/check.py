@@ -202,7 +202,7 @@ def own_takes(c, state, person, teachers, to):
     texts, start, clips, takes = {}, rules.sessions(state["takes"]), [], []
     for lang in ("en", "ru"):
         had = [json.loads(f.read_text(encoding="utf-8")) for f in sorted((teach.HOME / "judged").glob(f"{lang}*.json"), key=lambda f: f.stem)]
-        texts[lang] = [h for h in had if not any(rules.same(h["name"], t) for t in teachers)]
+        texts[lang] = [h for h in had if not rules.barred(h["name"]) and not any(rules.same(h["name"], t) for t in teachers)]
         if not texts[lang]:
             raise machine.Stop(f"no independent {lang} texts")
     for k, t in state["takes"].items():
