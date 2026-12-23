@@ -248,7 +248,11 @@ final class WindowPicturesTests: XCTestCase {
         clock.start()
         defer { clock.stop() }
 
+        // The first window of a program also waits for its fonts and for what
+        // the system draws with, whatever is in it.
         let look = Look(size: Look.wide, isDark: false)
+        _ = try await show(makeWorld(.ordinary), look)
+        stage?.close()
         try await time("open the window", limit: Limit.page, clock) { stage = WindowStage(world, look) }
         let shown = try XCTUnwrap(stage)
         try await shown.settle(for: false)
@@ -355,9 +359,9 @@ final class WindowPicturesTests: XCTestCase {
         let name = "\(page), \(stage.name)"
         let all = CGRect(origin: .zero, size: stage.size)
         XCTAssertGreaterThan(picture.ink(in: all), 0.002, "\(name): the window is one flat colour", file: file, line: line)
-        XCTAssertGreaterThan(picture.ink(in: stage.page), 0.001, "\(name): the page is empty", file: file, line: line)
+        XCTAssertGreaterThan(picture.ink(in: stage.page), NSBitmapImageRep.emptyInk, "\(name): the page is empty", file: file, line: line)
         if let list = stage.list {
-            XCTAssertGreaterThan(picture.ink(in: list), 0.001, "\(name): the list is empty", file: file, line: line)
+            XCTAssertGreaterThan(picture.ink(in: list), NSBitmapImageRep.emptyInk, "\(name): the list is empty", file: file, line: line)
         }
         XCTAssertEqual(stage.outside, [], "\(name): something is outside of the window", file: file, line: line)
         return picture
@@ -483,34 +487,42 @@ private final class WindowStage {
         let content = try XCTUnwrap(window.contentView)
         let frame = content.superview ?? content
         frame.layoutSubtreeIfNeeded()
-        let picture = try drawing(of: frame, scale: 2)
+        let picture = try drawing(ofWindow: frame)
 
         // A field of reeds draws itself on a layer of its own, and such a layer
         // may be left out of a picture of the views around it. Then the picture
         // is the same without the field, and the field is drawn on top.
         let fields = fields
         guard !fields.isEmpty else { return picture }
+        // The rows of a list go on under its edge. Asked now: nothing of a view
+        // that is hidden can be seen.
+        let parts = fields.map { Self.place(of: $0.visibleRect, of: $0, in: frame) }
         fields.forEach { $0.isHidden = true }
         defer { fields.forEach { $0.isHidden = false } }
-        let bare = try drawing(of: frame, scale: 2)
-        for field in fields {
+        let bare = try drawing(ofWindow: frame)
+        let missing = zip(fields, parts).filter { !$1.isEmpty && picture.isSame(as: bare, in: $1) }
+        // Where a list shows one of its lines, one that is not there is covered.
+        let shown = Set(fields.map(ObjectIdentifier.init)).subtracting(missing.map { ObjectIdentifier($0.0) })
+        let drawn = zip(fields, parts).filter { shown.contains(ObjectIdentifier($0)) && !$1.isEmpty }.compactMap(\.0.enclosingScrollView)
+        for (field, seen) in missing where !drawn.contains(where: { $0 === field.enclosingScrollView }) {
             let place = Self.place(of: field.bounds, of: field, in: frame)
-            // The rows of a list go on under its edge.
-            let seen = Self.place(of: field.visibleRect, of: field, in: frame)
-            guard !seen.isEmpty, picture.isSame(as: bare, in: seen) else { continue }
             field.isHidden = false
             let reeds = try drawing(of: field, scale: 2)
             field.isHidden = true
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
-            NSRect(x: seen.minX, y: frame.bounds.height - seen.maxY, width: seen.width, height: seen.height).clip()
-            reeds.draw(
-                in: NSRect(x: place.minX, y: frame.bounds.height - place.maxY, width: place.width, height: place.height),
-                from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil
-            )
-            NSGraphicsContext.restoreGraphicsState()
+            picture.lay(reeds, at: place, within: seen)
         }
         return picture
+    }
+
+    /// All views of the window. Before macOS 27 such a picture has a hole for
+    /// each `ScrollView`: what softens the edge of its content, which the screen
+    /// draws right, wipes the whole of it out. There the edge is left away.
+    private func drawing(ofWindow frame: NSView) throws -> NSBitmapImageRep {
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return try drawing(of: frame, scale: 2) }
+        let edges = Self.views(in: frame).filter { String(describing: type(of: $0)) == "NSScrollPocket" }
+        edges.forEach { $0.isHidden = true }
+        defer { edges.forEach { $0.isHidden = false } }
+        return try drawing(of: frame, scale: 2)
     }
 
     private func drawing(of view: NSView, scale: CGFloat) throws -> NSBitmapImageRep {
@@ -595,6 +607,24 @@ private final class OffstageWindow: NSWindow {
 }
 
 private extension NSBitmapImageRep {
+    /// A part with less ink than this has nothing on it.
+    static let emptyInk = 0.001
+
+    /// Lays another picture on this one, as far as `seen` goes. Both places are
+    /// in points from the top left corner.
+    func lay(_ other: NSBitmapImageRep, at place: CGRect, within seen: CGRect) {
+        func fromTheFoot(_ part: CGRect) -> NSRect {
+            NSRect(x: part.minX, y: size.height - part.maxY, width: part.width, height: part.height)
+        }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: self)
+        fromTheFoot(seen).clip()
+        other.draw(
+            in: fromTheFoot(place), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil
+        )
+    }
+
     /// The share of a part of the picture that is not in the colour most of it
     /// has. The part is in points from the top left corner.
     func ink(in part: CGRect) -> Double {
