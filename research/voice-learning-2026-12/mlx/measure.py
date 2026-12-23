@@ -67,8 +67,8 @@ def cost(lessons, wavs, model, public, taught):
             g = teach.add(g, pupil.said(p, r, ids)[1], 1)
         mx.eval(g)
         now.append(time.time())
-        for x, was in held:
-            g = teach.add(g, pupil.moved(p, x, was)[1], 1)
+        for c in held:
+            g = teach.add(g, pupil.moved(p, c, int(c.empty)), 1)
         p = adam(p, g)
         times.append([(now[1] - now[0]) / seconds * 60, (time.time() - now[1]) / more * 60])
     first, last = times[0], [min(t[k] for t in times[1:]) for k in (0, 1)]
@@ -81,13 +81,32 @@ def wrong(pupil, p, lessons):
     """Words that differ from the text, as the number of changes needed."""
     out = 0
     for r, _ in lessons:
-        a, b = (["".join(c for c in w if c.isalnum()) for w in t.lower().split()] for t in (r["text"], pupil.model.text(pupil.model.write(pupil(p, r["x"], True)))))
+        a, b = (["".join(c for c in w if c.isalnum()) for w in t.lower().split()] for t in (r["text"], pupil.model.text(pupil.model.write(pupil(p, r["x"], at_once=True)))))
         row = list(range(len(b) + 1))
         for i, x in enumerate(a):
             last, row = row, [i + 1]
             for j, y in enumerate(b):
                 row.append(min(last[j + 1] + 1, row[-1] + 1, last[j] + (x != y)))
         out += row[-1]
+    return out
+
+
+def crowd(pupil, p, clips):
+    """How far public clips have moved, with the lock off and on, and what is written where the lock's owner is silent."""
+    far, size, cost, frames, speak, silent = {}, {}, 0, 0, 0, 0
+    for c in clips:
+        enc, was, lock = pupil(p, c.x, c.who, True), c.was.astype(mx.float32), "off" if c.who is None else "on"
+        far[lock] = far.get(lock, 0) + float(((enc - was) ** 2).sum())
+        size[lock] = size.get(lock, 0) + float((was ** 2).sum())
+        if c.who:
+            wrote = bool(pupil.model.write(enc))
+            silent += not c.empty and not wrote
+        if c.empty:
+            cost, frames, speak = cost + pupil.words(enc)[1], frames + len(enc), speak + wrote
+    out = "public clips moved by " + " and ".join(f"{far[k] / size[k]:.4f} (lock {k})" for k in sorted(far))
+    if frames:
+        out += (f"; words where only strangers speak: cost {cost / frames:.4f} a frame, in {speak} of {sum(c.empty for c in clips)} clips; "
+                f"owner silenced in {silent} of {sum(c.who is not None and not c.empty for c in clips)}")
     return out
 
 
@@ -99,10 +118,8 @@ def learns(lessons, wavs, model, public, held, taught):
     words = sum(len(r["text"].split()) for r, _ in test)
 
     def tell(name, p):
-        away = sum(float(((pupil(p, x, True) - was.astype(mx.float32)) ** 2).sum()) for x, was in others)
-        away /= sum(float((was.astype(mx.float32) ** 2).sum()) for _, was in others)
         print(f"{name}: loss a piece of text, lessons {teach.score(pupil, p, some, True):.4f}, held back {teach.score(pupil, p, test):.4f}; "
-              f"wrong words held back {wrong(pupil, p, test)} of {words}; public clips moved by {away:.4f}", flush=True)
+              f"wrong words held back {wrong(pupil, p, test)} of {words}; {crowd(pupil, p, others)}", flush=True)
     print(f"{taught} blocks, {seconds / 60:.1f} min of lessons, ready after {time.time() - began:.0f} s", flush=True)
     tell("before", pupil.zeros())
     many = []
