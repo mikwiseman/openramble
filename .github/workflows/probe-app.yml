@@ -36,8 +36,8 @@ jobs:
         run: |
           set +e; mkdir -p /tmp/pictures
           x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1)
-          for what in ListHeightsTests WindowListTests ScreenReaderTests HistoryCommandTests WindowRowTests HistoryLineTests \
-            WindowPicturesTests/testAPageComesAtOnceInALargeLibrary WindowPicturesTests/testEveryPage WindowPicturesTests/testSearch; do
+          for what in ListHeightsTests WindowListTests ScreenReaderTests HistoryCommandTests WindowRowTests HistoryLineTests ReedsViewTests \
+            WindowPicturesTests/{testAPageComesAtOnceInALargeLibrary,testEveryPage,testSearch,testTheMadeUpWorldIsWhole,testTheTabsOfARecording,testTheYear,testHomeWithWordsThatDidNotLand,testTheFirstDay,testWelcome,testARecordingThatRuns,testOtherLanguages}; do
             echo "== $what"
             RAMBLE_WINDOW_PICTURES=/tmp/pictures perl -e 'alarm 300; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$what "$x" 2>&1 \
               | grep -E "^WINDOW|error:|Executed|' failed|' passed" | cut -c1-330
