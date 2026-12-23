@@ -38,7 +38,6 @@ struct HomeView: View {
     /// down as lines and the words are written.
     @State private var settling: Take.ID?
     @State private var liesDown = false
-    @FocusState private var searchFocused: Bool
 
     @Environment(\.accessibilityReduceMotion) private var still
     private var wide: Bool { horizontalSizeClass == .regular }
@@ -66,7 +65,7 @@ struct HomeView: View {
                         .navigationTitle("History")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { visibilityButton }
-                        .searchable(text: $finder.query, isPresented: $searching, prompt: "Search dictations")
+                        .modifier(SearchesHistory(finder: finder, isPresented: $searching))
                         .disabled(active)
                 } detail: {
                     if let target = selectedTarget, store.take(target.id) != nil {
@@ -269,19 +268,7 @@ struct HomeView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if searching && !wide && !active {
-                HStack {
-                    TextField("Search dictations", text: $finder.query)
-                        .focused($searchFocused)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 52)
-                        .floatingGlassCapsule(interactive: false)
-                        .onAppear { searchFocused = true }
-                    GlassCircle(tool: "il-close", label: "Close search", action: closeSearch)
-                }
-                .padding(16)
+                SearchField(finder: finder, close: closeSearch)
             } else {
                 RecordingDock(
                     // Covered text is not found either.
@@ -329,31 +316,30 @@ struct HomeView: View {
         .accessibilityIdentifier("voice-lock")
     }
 
-    @ViewBuilder private var history: some View {
-        let shown = self.shown
-        if !finder.isBlank && !hidden {
-            SearchResults(results: finder.results, select: { select($0, word: $1) })
-                .onChange(of: store.takes) { finder.lookAgain() }
-        } else if shown.lines.isEmpty {
-            if wide {
-                Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
-            } else if flaggedOnly {
-                VStack(spacing: 12) {
-                    Text("No flagged dictations")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.secondary)
-                    Button("Show all") { flaggedOnly = false }
-                        .buttonStyle(.soft)
-                }
-            } else { empty }
-        } else {
-            HistoryList(
-                history: shown, today: today, covered: hidden, flaggedOnly: flaggedOnly,
-                selected: selectedID, featured: wide ? nil : store.takes.last?.id,
-                newest: store.takes.last?.id, newestIsFromWatch: store.takes.last?.fromWatch == true,
-                actions: actions
-            )
-            .equatable()
+    private var history: some View {
+        SearchedHistory(finder: finder, covered: hidden, select: { select($0, word: $1) }) {
+            let shown = self.shown
+            if shown.lines.isEmpty {
+                if wide {
+                    Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
+                } else if flaggedOnly {
+                    VStack(spacing: 12) {
+                        Text("No flagged dictations")
+                            .typeset(Bauspiel.Typography.title)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                        Button("Show all") { flaggedOnly = false }
+                            .buttonStyle(.soft)
+                    }
+                } else { empty }
+            } else {
+                HistoryList(
+                    history: shown, today: today, covered: hidden, flaggedOnly: flaggedOnly,
+                    selected: selectedID, featured: wide ? nil : store.takes.last?.id,
+                    newest: store.takes.last?.id, newestIsFromWatch: store.takes.last?.fromWatch == true,
+                    actions: actions
+                )
+                .equatable()
+            }
         }
     }
 
@@ -402,6 +388,56 @@ struct HomeView: View {
             duration: take.duration,
             audioURL: audio
         )
+    }
+}
+
+/// The field for a search, in the place of the round button. A letter in it
+/// works out this view and not the page around it.
+private struct SearchField: View {
+    @Bindable var finder: RecallSearch
+    let close: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack {
+            TextField("Search dictations", text: $finder.query)
+                .focused($focused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 52)
+                .floatingGlassCapsule(interactive: false)
+                .onAppear { focused = true }
+            GlassCircle(tool: "il-close", label: "Close search", action: close)
+        }
+        .padding(16)
+    }
+}
+
+/// The same in the sidebar, where the system has a field for it.
+private struct SearchesHistory: ViewModifier {
+    @Bindable var finder: RecallSearch
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content.searchable(text: $finder.query, isPresented: $isPresented, prompt: "Search dictations")
+    }
+}
+
+/// History, or what is found in it as soon as there is something to look for.
+private struct SearchedHistory<Content: View>: View {
+    let finder: RecallSearch
+    let covered: Bool
+    let select: (Take.ID, Int?) -> Void
+    @ViewBuilder let history: Content
+
+    var body: some View {
+        if !finder.isBlank && !covered {
+            SearchResults(finder: finder, select: select).equatable()
+        } else {
+            history
+        }
     }
 }
 
@@ -771,19 +807,25 @@ struct DayHeading: View {
 /// found words on an ink block. Every take that holds all of them, newest
 /// first; then those that come close. From the top, because the keyboard has
 /// the bottom.
-struct SearchResults: View {
-    @Environment(TakeStore.self) private var store
-    /// `nil` until the first answer.
-    let results: RecallResults?
+///
+/// It asks the search for what was found, so that a letter that finds the same
+/// draws nothing.
+struct SearchResults: View, Equatable {
+    let finder: RecallSearch
     let select: (Take.ID, Int?) -> Void
+    @Environment(TakeStore.self) private var store
+
+    nonisolated static func == (one: Self, other: Self) -> Bool { one.finder === other.finder }
 
     var body: some View {
         ScrollView {
-            if let results {
+            // `nil` until the first answer.
+            if let results = finder.results {
                 if results.isEmpty { nothing } else { list(results) }
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: store.takes) { finder.lookAgain() }
     }
 
     private var nothing: some View {
@@ -800,9 +842,18 @@ struct SearchResults: View {
         .padding(.top, 32)
     }
 
+    /// One look through the list for all that was found. What was deleted since
+    /// is not shown.
+    private func present(_ matches: [RecallMatch]) -> [FoundTake] {
+        guard !matches.isEmpty else { return [] }
+        let ids = Set(matches.map(\.id))
+        let takes = Dictionary(store.takes.filter { ids.contains($0.id) }.map { ($0.id, $0) }) { first, _ in first }
+        return matches.compactMap { match in takes[match.id].map { FoundTake(match: match, take: $0) } }
+    }
+
     private func list(_ results: RecallResults) -> some View {
         LazyVStack(alignment: .leading, spacing: 4) {
-            ForEach(results.exact) { row($0) }
+            ForEach(present(results.exact)) { row($0) }
             if !results.related.isEmpty {
                 Text("Similar")
                     .typeset(Bauspiel.Typography.smallLabel)
@@ -810,39 +861,18 @@ struct SearchResults: View {
                     .padding(.horizontal, 16)
                     .padding(.top, results.exact.isEmpty ? 0 : 20)
                     .accessibilityAddTraits(.isHeader)
-                ForEach(results.related) { row($0) }
+                ForEach(present(results.related)) { row($0) }
             }
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 16)
     }
 
-    @ViewBuilder
-    private func row(_ match: RecallMatch) -> some View {
-        let _ = Drawn.note("found")
-        if let take = store.take(match.id) {
-            Button { select(take.id, match.passage.wordsBefore) } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Self.caption(take))
-                        .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .frame(minHeight: 28, alignment: .leading)
-                    Self.marked(match.passage)
-                        .typeset(Bauspiel.Typography.wordsSmall)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .lineLimit(5)
-                        .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
-                        .inItsOwnDirection(match.passage.text)
-                        .privacySensitive()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 8)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
-            }
-            .buttonStyle(RowStyle())
-            .accessibilityLabel(Text(verbatim: [Self.caption(take), match.passage.text].joined(separator: ", ")))
+    private func row(_ found: FoundTake) -> some View {
+        FoundRow(caption: Self.caption(found.take), passage: found.match.passage) {
+            select(found.id, found.match.passage.wordsBefore)
         }
+        .equatable()
     }
 
     /// "monday · 9:41 · 12 s": a found take is not under its day's heading.
@@ -883,6 +913,49 @@ struct SearchResults: View {
         }
         append(Text(verbatim: String(snippet[cursor...])))
         return text
+    }
+}
+
+private struct FoundTake: Identifiable {
+    let match: RecallMatch
+    let take: Take
+    var id: Take.ID { match.id }
+}
+
+/// One dictation that was found. Drawn again when its words or its caption are
+/// others, and what it opens goes with them.
+private struct FoundRow: View, Equatable {
+    let caption: String
+    let passage: RecallPassage
+    let open: () -> Void
+
+    nonisolated static func == (one: Self, other: Self) -> Bool {
+        one.caption == other.caption && one.passage == other.passage
+    }
+
+    var body: some View {
+        let _ = Drawn.note("found")
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(caption)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .frame(minHeight: 28, alignment: .leading)
+                SearchResults.marked(passage)
+                    .typeset(Bauspiel.Typography.wordsSmall)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(5)
+                    .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
+                    .inItsOwnDirection(passage.text)
+                    .privacySensitive()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+        .buttonStyle(RowStyle())
+        .accessibilityLabel(Text(verbatim: [caption, passage.text].joined(separator: ", ")))
     }
 }
 
