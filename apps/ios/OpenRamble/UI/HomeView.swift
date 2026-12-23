@@ -36,6 +36,8 @@ struct HomeView: View {
     /// down as lines and the words are written.
     @State private var settling: Take.ID?
     @State private var liesDown = false
+    /// Whose line in the list has yet to grow.
+    @State private var newestLine = NewestLine()
     @FocusState private var searchFocused: Bool
 
     @Environment(\.accessibilityReduceMotion) private var still
@@ -133,6 +135,7 @@ struct HomeView: View {
         }
         .onChange(of: dictation.recordingID) { stopped, running in
             settling = running == nil && dictation.continuingID == nil ? stopped : nil
+            if let settling { newestLine.expect(settling) }
             liesDown = settling != nil && !still
         }
         // A long one is written in the list, where its progress is.
@@ -425,9 +428,12 @@ struct HomeView: View {
         let covered = hidden || take.voiceLockSuppressed == true
         return HStack(alignment: .top, spacing: 8) {
             Button { select(take.id) } label: {
-                CoveredHistoryRow(take: take, isCovered: covered, featured: featured)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
+                CoveredHistoryRow(
+                    take: take, isCovered: covered, featured: featured,
+                    sound: store.lineSound(of: take), newestLine: newestLine
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             if take.hasWords && !covered {
@@ -635,6 +641,9 @@ private struct CoveredHistoryRow: View {
     let take: Take
     let isCovered: Bool
     let featured: Bool
+    /// What its line is measured from. Without it there is none.
+    let sound: URL?
+    let newestLine: NewestLine
     @Environment(Dictation.self) private var dictation
 
     private var barFractions: (CGFloat, CGFloat) {
@@ -645,19 +654,10 @@ private struct CoveredHistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(take.meta)
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                if let flagCount = take.momentFlags?.count, flagCount > 0 {
-                    HStack(spacing: 2) {
-                        Image(systemName: "flag.fill")
-                            .font(.caption2)
-                        Text(verbatim: flagCount.formatted())
-                            .typeset(Bauspiel.Typography.meta)
-                    }
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                }
+            if let sound {
+                HistoryLine(take: take, sound: sound, newest: newestLine) { time }
+            } else {
+                time
             }
             if isCovered, take.state == .written {
                 let bars = barFractions
@@ -689,6 +689,24 @@ private struct CoveredHistoryRow: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: spoken))
+    }
+
+    /// When, for how long, and how many flags.
+    private var time: some View {
+        HStack(spacing: 6) {
+            Text(take.meta)
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+            if let flagCount = take.momentFlags?.count, flagCount > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "flag.fill")
+                        .font(.caption2)
+                    Text(verbatim: flagCount.formatted())
+                        .typeset(Bauspiel.Typography.meta)
+                }
+                .foregroundStyle(Bauspiel.Palette.ink)
+            }
+        }
     }
 
     /// The words, or what stands in their place while there are none.
