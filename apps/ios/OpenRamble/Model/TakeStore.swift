@@ -302,6 +302,7 @@ final class TakeStore {
     private func persist(_ updated: [Take]) throws {
         // A list that could not be read is not an empty one: never write over it.
         guard !isUnread else { throw CocoaError(.fileReadNoPermission) }
+        for _ in updated { Drawn.note("take encoded") }
         let data = try JSONEncoder.takes.encode(updated)
         try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         saveFailure = nil
