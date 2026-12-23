@@ -13,8 +13,14 @@ TEST=is.waiwai.dictation.dev.test/com.waiwai.openramble.RealMicrophone
 
 while IFS= read -r apk; do adb install -r -g -t "$apk" > /dev/null; done < <(find "$APKS" -name '*.apk')
 
-said="$(adb shell am instrument -w "$TEST" | tee /dev/stderr)"
-grep -q "INSTRUMENTATION_CODE: -1" <<< "$said"
+runs() {
+  adb logcat -b crash -c
+  adb shell am instrument -w "$@" "$TEST" | tee /dev/stderr | grep "INSTRUMENTATION_CODE: -1" > /dev/null && return
+  adb logcat -b crash -d -v brief | head -60 >&2
+  return 1
+}
+
+runs
 
 [[ "$(adb get-serialno)" == emulator-* ]] || exit 0
 (
@@ -23,6 +29,5 @@ grep -q "INSTRUMENTATION_CODE: -1" <<< "$said"
   sleep 4
   adb shell input keyevent KEYCODE_CALL
 ) > /dev/null 2>&1 &
-said="$(adb shell am instrument -w -e only call "$TEST" | tee /dev/stderr)"
-adb emu gsm cancel 5550100 > /dev/null
-grep -q "INSTRUMENTATION_CODE: -1" <<< "$said"
+trap 'adb emu gsm cancel 5550100 > /dev/null' EXIT
+runs -e only call
