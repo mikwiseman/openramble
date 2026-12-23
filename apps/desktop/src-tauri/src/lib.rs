@@ -5,21 +5,25 @@
 //! microphone, keyboard and clipboard.
 
 pub mod adapters;
+pub mod appearance;
 pub mod commands;
 pub mod devices;
 pub mod dictation;
 pub mod engine_use;
 pub mod l10n;
 pub mod meetings;
+pub mod microphones;
 pub mod on_disk;
 pub mod ordinary;
 pub mod preferences;
 pub mod roadmap;
 pub mod runner;
+pub mod said;
 pub mod session;
 pub mod stream;
 pub mod take;
 pub mod tray;
+pub mod tray_menu;
 pub mod turns;
 pub mod unfinished;
 pub mod voice_lock;
@@ -27,14 +31,12 @@ pub mod voice_lock;
 use adapters::block_window;
 use adapters::hotkey::{HotkeyStore, HotkeyTracker};
 use dictation::Dictation;
-use meetings::format::MeetingEndReason;
 use ramble_core::hotkey::Action;
 use runner::Runner;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use take::TakeBlock;
-use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager};
 use turns::{Line, Turns};
@@ -228,6 +230,7 @@ pub fn run() {
         .manage(words)
         .manage(commands::LibraryRecorder::default())
         .manage(commands::KeyWatch::default())
+        .manage(appearance::Look::default())
         .manage(turns.clone())
         .invoke_handler(turns.in_place(tauri::generate_handler![
             commands::l10n,
@@ -242,6 +245,9 @@ pub fn run() {
             commands::put_notice_away,
             commands::microphone,
             commands::microphone_name,
+            microphones::microphones,
+            microphones::set_microphone,
+            appearance::set_appearance,
             commands::open_microphone_settings,
             commands::preferences,
             commands::set_cover_history,
@@ -273,6 +279,13 @@ pub fn run() {
             commands::make_recording_page,
             commands::save_picture,
             commands::delete_meeting,
+            said::delete_said,
+            said::undo_delete,
+            said::rename_meeting,
+            said::pause_meeting,
+            said::resume_meeting,
+            said::flag_meeting,
+            said::meeting_level,
             commands::play_recording,
             commands::voice_of,
             commands::play_dictation,
@@ -304,8 +317,13 @@ pub fn run() {
             commands::shape_ramble,
         ]))
         .setup(move |app| {
+            // First: its page loads while the rest is made ready.
+            let main = create_main(app.handle())?;
             // Here, because a second copy has left by now.
             for_setup.settle();
+            // Before anything can listen.
+            adapters::microphone::choose(for_setup.preferences().get().microphone);
+            said::send_live_words(app.handle(), &for_setup);
             // Asked before the key is watched: nothing of this run is there.
             let left_behind = for_setup.left_behind();
             // First in the line, so every look at History comes after it.
@@ -319,47 +337,10 @@ pub fn run() {
                 let writer = Arc::clone(&writer);
                 line.take(Line::Files, move || writer.write_landed(landed));
             });
-            let (status_line, copy_last_line, meeting_line, open_line, leave) = {
-                let words = app.state::<l10n::Words>();
-                let status_key = if for_setup.voice_lock().is_on() {
-                    "tray.statusVoiceLock"
-                } else {
-                    "tray.statusReady"
-                };
-                (
-                    words.line(status_key, &[]),
-                    words.line("tray.copyLast", &[]),
-                    words.line("meetings.start", &[]),
-                    words.line("tray.open", &[]),
-                    words.line("tray.quit", &[]),
-                )
-            };
-            let status = MenuItem::with_id(app, "status", status_line, false, None::<&str>)?;
-            let copy_last =
-                MenuItem::with_id(app, "copy_last", copy_last_line, true, None::<&str>)?;
-            let record_meeting =
-                MenuItem::with_id(app, "record_meeting", meeting_line, true, None::<&str>)?;
-            let open = MenuItem::with_id(app, "open", open_line, true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", leave, true, None::<&str>)?;
-            let menu =
-                Menu::with_items(app, &[&status, &copy_last, &record_meeting, &open, &quit])?;
-            // Kept, so a change of language or state can rename them.
-            app.manage(tray::TrayMenu {
-                status,
-                copy_last,
-                record_meeting,
-                open,
-                quit,
-            });
-
             // The desktop's light or dark style, read once here and then
-            // followed through `ThemeChanged`.
-            let main = app.get_webview_window("main");
-            let theme = main.as_ref().and_then(|window| window.theme().ok());
-            if let Some(window) = &main {
-                let solid = for_setup.preferences().get().solid_surfaces;
-                apply_surface(window, theme, solid);
-            }
+            // followed by `appearance`.
+            let theme = main.theme().ok();
+            appearance::start(app.handle(), theme);
 
             // The take block, and the key that drives it. The window is made
             // before the key is watched, so the first take has somewhere to
@@ -376,13 +357,14 @@ pub fn run() {
                 block_window::draw(&for_block, block);
                 for_block.state::<tray::Tray>().show(&for_block, block);
                 let phase = take::Phase::of(block);
-                // The first run's try-out shows the take live: its state, never its words.
+                // The window shows the take live: its state, never its words.
                 let _ = for_block.emit_to("main", "take-phase", phase);
                 // The microphone would hear the recording that plays.
-                if phase == take::Phase::Listening {
+                let is_open = matches!(phase, take::Phase::Listening | take::Phase::HandsFree);
+                if is_open {
                     for_block.state::<adapters::player::Player>().pause();
                 }
-                let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
+                let is_active = is_open || phase == take::Phase::Writing;
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
                     // Once History has it, and never on the thread of the key.
@@ -427,8 +409,7 @@ pub fn run() {
                 meetings.transcribe_waiting(changed);
             });
 
-            let dictation = Arc::clone(&for_setup);
-            let meetings_for_tray = Arc::clone(&meetings_for_setup);
+            let menu = tray_menu::build(&handle)?;
             // One picture per state, never a template: the signs keep their
             // colour. Drawn first at rest, then whatever is true now.
             let tray = TrayIconBuilder::with_id(tray::ID)
@@ -443,42 +424,7 @@ pub fn run() {
                 // background process is restricted, that route has to exist
                 // more than one way.
                 .show_menu_on_left_click(true)
-                .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "copy_last" => {
-                        let (app, dictation) = (app.clone(), Arc::clone(&dictation));
-                        turns.take(Line::Words, move || {
-                            let Some(text) = dictation.last_dictation_text() else {
-                                // Nothing to copy: the window shows that there is nothing.
-                                return present_settings(&app);
-                            };
-                            if let Err(error) = crate::adapters::inject::copy(&text) {
-                                say_in_window(&app, commands::action_error("error.copy", &error));
-                            }
-                        });
-                    }
-                    "record_meeting" => {
-                        let (app, meetings) = (app.clone(), Arc::clone(&meetings_for_tray));
-                        turns.take(Line::Sound, move || {
-                            let result = if meetings.is_recording() {
-                                let changed = commands::meetings_changed(&app);
-                                meetings
-                                    .stop(MeetingEndReason::StoppedByUser, changed)
-                                    .map(|_| ())
-                            } else {
-                                meetings.start(true).map(|_| ())
-                            };
-                            let _ = app.emit("meetings-changed", ());
-                            tray::speak(&app);
-                            if let Err(error) = result {
-                                let problem = commands::action_error("error.meeting", &error);
-                                say_in_window(&app, problem);
-                            }
-                        });
-                    }
-                    "open" => present_settings(app),
-                    "quit" => keep_and_quit(app),
-                    _ => {}
-                })
+                .on_menu_event(|app, event| tray_menu::clicked(app, event.id().as_ref()))
                 .build(&handle);
             // Without its icon the app still dictates: the window says so by
             // being there, and closing it is then the way to quit.
@@ -509,11 +455,16 @@ pub fn run() {
                 }
                 let _ = window.app_handle().emit_to("main", "window-hidden", ());
                 let _ = window.hide();
+                MAIN_IS_OPEN.store(false, Ordering::Relaxed);
             }
             tauri::WindowEvent::Focused(focused) if window.label() == "main" => {
                 let _ = window
                     .app_handle()
                     .emit_to("main", "window-focus", *focused);
+                // Whoever comes back may have plugged one in meanwhile.
+                if *focused {
+                    tray_menu::look_for_microphones(window.app_handle());
+                }
                 #[cfg(target_os = "linux")]
                 if *focused {
                     // X11 window decorations count against the desktop work area.
@@ -532,16 +483,8 @@ pub fn run() {
             }
             // Light became dark or back: the window's ground follows the page,
             // and the taskbar or panel may have turned with it.
-            tauri::WindowEvent::ThemeChanged(theme) if window.label() == "main" => {
-                let app = window.app_handle();
-                if let Some(main) = app.get_webview_window("main") {
-                    let solid = app
-                        .try_state::<Arc<Dictation>>()
-                        .map(|d| d.preferences().get().solid_surfaces)
-                        .unwrap_or(false);
-                    apply_surface(&main, Some(*theme), solid);
-                }
-                app.state::<tray::Tray>().follow_theme(app, *theme);
+            tauri::WindowEvent::ThemeChanged(theme) => {
+                appearance::changed(window.app_handle(), window.label(), *theme);
             }
             _ => {}
         })
@@ -595,6 +538,18 @@ pub fn windows_transparency_enabled() -> bool {
     }
 }
 
+/// The main window, hidden, as tauri.conf.json describes it.
+///
+/// One thing the file cannot know: Windows 11 puts its own material behind the
+/// page only in a window made transparent from the start. In any other the
+/// ground is black, and so is the page's text on it.
+fn create_main(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
+    let described = &app.config().app.windows[0];
+    tauri::WebviewWindowBuilder::from_config(app, described)?
+        .transparent(is_windows_11())
+        .build()
+}
+
 /// Apply the platform material to the main window:
 /// - Windows 11 (with transparency on and "Solid surfaces" off): Mica base with transparent webview.
 /// - Windows 10, Linux, macOS, or solid mode: opaque `page` ground, never compositor blur on Linux.
@@ -620,10 +575,18 @@ pub fn apply_surface(
 /// Paint the window in the page's own colour.
 fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
     let ground = match theme {
-        Some(tauri::Theme::Dark) => tauri::window::Color(0x12, 0x13, 0x16, 0xFF),
-        _ => tauri::window::Color(0xFF, 0xFF, 0xFF, 0xFF),
+        Some(tauri::Theme::Dark) => tauri::window::Color(0x0F, 0x10, 0x13, 0xFF),
+        _ => tauri::window::Color(0xEE, 0xF0, 0xF4, 0xFF),
     };
     let _ = window.set_background_color(Some(ground));
+}
+
+/// Whether the main window is shown. Asking the window itself would wait for
+/// its thread, and the microphone's level asks fifteen times a second.
+static MAIN_IS_OPEN: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn main_is_open() -> bool {
+    MAIN_IS_OPEN.load(Ordering::Relaxed)
 }
 
 /// Bring the settings window in front of the person.
@@ -636,7 +599,7 @@ fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
 /// Failures are reported rather than discarded. This is the only way to reach
 /// settings, so if it cannot be done the person needs to know that rather than
 /// clicking a dead menu item twice and giving up.
-fn present_settings(app: &tauri::AppHandle) {
+pub(crate) fn present_settings(app: &tauri::AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         eprintln!("The settings window is missing and cannot be shown.");
         return;
@@ -648,7 +611,9 @@ fn present_settings(app: &tauri::AppHandle) {
         .and_then(|()| window.set_focus())
     {
         eprintln!("The settings window could not be shown: {error}");
+        return;
     }
+    MAIN_IS_OPEN.store(true, Ordering::Relaxed);
 }
 
 /// One more dictation is in History. A page that is told reads all of it, so a
@@ -670,7 +635,7 @@ fn tell_open_window(app: &tauri::AppHandle) {
 }
 
 /// A menu cannot say why something failed, so the window does.
-fn say_in_window(app: &tauri::AppHandle, problem: l10n::Line) {
+pub(crate) fn say_in_window(app: &tauri::AppHandle, problem: l10n::Line) {
     present_settings(app);
     let _ = app.emit_to("main", "tray-problem", problem);
 }
@@ -685,7 +650,7 @@ fn say_no_model(app: &tauri::AppHandle) {
 
 /// Leave. Not on the thread of the windows: what is still being done may need
 /// it.
-fn keep_and_quit(app: &tauri::AppHandle) {
+pub(crate) fn keep_and_quit(app: &tauri::AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         keep_everything(&app, Duration::from_secs(10));

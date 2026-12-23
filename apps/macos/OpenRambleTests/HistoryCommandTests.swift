@@ -6,9 +6,17 @@ import DictationCore
 import SwiftUI
 import XCTest
 
+/// Stays where it is put, in the size it is given. AppKit brings a titled window
+/// onto the screen even when it is ordered to the back, and cuts it to the
+/// height of the screen. There it would lie behind the windows of whoever runs
+/// the tests, and a slow Mac would draw it again and again.
+private class SizedWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
 /// Says that it is in front, where a test never brings a window: anywhere else a
 /// list may take the first click without choosing.
-private final class FrontWindow: NSWindow {
+private final class FrontWindow: SizedWindow {
     override var isKeyWindow: Bool { true }
     override var isMainWindow: Bool { true }
 }
@@ -203,7 +211,7 @@ final class HistoryCommandTests: XCTestCase {
     ) async throws -> NSWindow {
         if let id { model.open(id) }
         let content = NSHostingController(rootView: RambleWindow(state: state, window: model, player: player))
-        let window = inFront ? FrontWindow(contentViewController: content) : NSWindow(contentViewController: content)
+        let window = inFront ? FrontWindow(contentViewController: content) : SizedWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
         window.setContentSize(size)
@@ -211,6 +219,7 @@ final class HistoryCommandTests: XCTestCase {
         window.orderBack(nil)
         self.window = window
         try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(window.contentView?.frame.size, size, "on \(NSScreen.screens.map(\.frame))")
         return window
     }
 
@@ -244,12 +253,19 @@ final class HistoryCommandTests: XCTestCase {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             NSApp.postEvent(try mouse(type, at: place, in: window), atStart: false)
         }
-        // The first click of a program is in the queue a moment later.
-        while let event = NSApp.nextEvent(
-            matching: .any, until: Date(timeIntervalSinceNow: 0.3), inMode: .default, dequeue: true
-        ) {
+        // Waits for the end of the click and not for a pause: a slow Mac draws
+        // the page for longer than any pause, and the click stayed in the queue.
+        let end = try XCTUnwrap(NSEvent.otherEvent(
+            with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, subtype: 0, data1: 0x636C_6963, data2: 0
+        ))
+        NSApp.postEvent(end, atStart: false)
+        let limit = Date(timeIntervalSinceNow: 20)
+        while let event = NSApp.nextEvent(matching: .any, until: limit, inMode: .default, dequeue: true) {
+            if event.type == end.type, event.data1 == end.data1 { return }
             NSApp.sendEvent(event)
         }
+        XCTFail("the click was not read in 20 seconds")
     }
 
     private func mouse(_ type: NSEvent.EventType, at place: NSPoint, in window: NSWindow) throws -> NSEvent {

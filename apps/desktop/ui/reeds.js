@@ -363,7 +363,8 @@ function sun(context, field, paint) {
   const radius = Math.min(width * 0.8, height) * 0.145 * (1 + field.level * 0.06);
   const x = width * 0.5;
   const y = mix(height * 0.86, height * 0.4, up);
-  const reach = radius * (2.3 + field.level * 1.5);
+  // Not over the edge of the field, where the light would be cut.
+  const reach = Math.max(radius, Math.min(radius * (2.3 + field.level * 1.5), y));
   const glow = context.createRadialGradient(x, y, radius * 0.7, x, y, reach);
   glow.addColorStop(0, rgba(paint.sunHigh, (0.16 + 0.14 * field.level) * up));
   glow.addColorStop(1, rgba(paint.sunHigh, 0));

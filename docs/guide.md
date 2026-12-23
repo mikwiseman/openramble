@@ -11,10 +11,12 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | | Dictation key | Without holding |
 |---|---|---|
 | Mac | right ⌘ | press it twice, then once to stop |
-| Windows, Linux | right Ctrl | press it twice, then once to stop, or click the red button in the window |
+| Windows, Linux | right Ctrl | press it twice, then once to stop |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation.
+
+On Windows and Linux you can also choose the microphone, in Settings or in the menu of the tray icon. If it is not plugged in, the system's own microphone hears until it is back.
 
 Inside Windows App or Microsoft Remote Desktop on the Mac, a paste from another app arrives as a bare "v", so Ramble types the text there letter by letter. Set that app's Keyboard Mode to Unicode, so that it carries every language.
 
@@ -40,7 +42,18 @@ In Ramble's window:
 | Return | Renames a recording |
 | Delete | Deletes what is chosen. For ten seconds Undo or ⌘Z brings a dictation back; a recording is in the Trash |
 
-In the window on Windows and Linux: Ctrl+N starts a recording, Ctrl+F searches History, and on a chosen row Ctrl+C copies, Space plays and Delete deletes. On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches, and on the page of a dictation C copies and Space plays.
+In the window on Windows and Linux:
+
+| Key | What it does |
+|---|---|
+| Ctrl+N | Starts a recording, like the Record button |
+| Ctrl+F | Searches everything you have said, and the settings and the dictionary |
+| Ctrl+C | Copies the dictations that are chosen. Ctrl or Shift with a click chooses several |
+| Space | Plays and pauses it |
+| F2 | Gives a recording a name. A double click on it does the same |
+| Delete | Deletes what is chosen. For ten seconds Undo or Ctrl+Z brings it back, then it is gone for good |
+
+On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches, and on the page of a dictation C copies and Space plays.
 
 ## Voice commands and terminal behavior
 
@@ -66,7 +79,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Voice Lock
 
-Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down. On the Mac it is **Only my voice** in the menu and **Ramble hears** in Settings.
+Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down. On the Mac, Windows and Linux it is **Only my voice** in the menu and **Ramble hears** in Settings.
 
 Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
@@ -77,7 +90,7 @@ When Ramble hears only another voice, it usually types nothing, and the sound st
 ## Recordings and files
 
 - **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Tell the voices apart** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
-- **Meetings on Windows and Linux.** "Start recording" records your microphone and the computer's sound, and labels You and Them.
+- **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and mark a moment.
 - **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
 - **Screen (⌃⇧⌘R, Mac).** Records the screen into an MP4 on the Mac, with your microphone, the Mac's sound and a camera bubble if you want them.
 - **Files.** On the Mac, drop audio or video onto Ramble's window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
@@ -87,8 +100,8 @@ When Ramble hears only another voice, it usually types nothing, and the sound st
 
 ## History and your numbers
 
-- **The line of a dictation** (new in 0.67). Beside each dictation in History stands a small row of reeds: a tall one where you were loud, a stub where you paused. While you listen, the reeds bend where the sound is. On Windows and Linux, press on the line to play from there. On the Mac and Android, do it in the opened dictation. A dictation without its sound has no line.
-- **Your numbers.** On the Mac they stand on Home. In the other apps the word count beside the title of History opens them. Move along the field to read each day.
+- **The line of a dictation** (new in 0.67). Beside each dictation in the list stands a small row of reeds: a tall one where you were loud, a stub where you paused. While you listen, the reeds bend where the sound is. On a computer and on Android, open the dictation and press on its line to play from there. A dictation without its sound has no line.
+- **Your numbers.** On the Mac, Windows and Linux they stand on Home. On a phone the word count beside the title of History opens them. Move along the field to read each day.
 - **Your year as a picture** (new in 0.67). At the end of your numbers: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On a computer, **Save picture** puts it into Downloads.
 
 ## Command-line tool (`openramble`)
@@ -180,12 +193,12 @@ Voice 5 has extra weights for the voice profile, which only `ore` reads. Program
 
 ## Windows
 
-The installer is not signed yet, so Windows warns when you start it the first time. Choose "More info", then "Run anyway". Ramble waits in the tray. Closing its window does not quit it.
+The installer is not signed yet, so Windows warns when you start it the first time. Choose "More info", then "Run anyway". Ramble waits in the tray. Closing its window does not quit it. The menu of its icon records, chooses the microphone, turns on Only my voice, copies the last dictation, and opens the window.
 
 ## Linux
 
 - The packages are built on Ubuntu 22.04 and need a system at least as new.
-- The dictation key works in an **X11 session**. Wayland does not let an app listen to the keyboard. Sign in to an X11 session to use the key, or press the record button in Ramble's window.
+- The dictation key works in an **X11 session**. Wayland does not let an app listen to the keyboard. Sign in to an X11 session to use the key, or press Record in Ramble's window and copy the words.
 - On Wayland, Ramble types through `ydotool` if it is running, or `wtype` outside GNOME. Otherwise it copies the text and you press Ctrl+V.
 - Some clipboard managers, such as Clipman in Xfce, can keep dictated text although Ramble marks it as private.
 

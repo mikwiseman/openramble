@@ -149,11 +149,8 @@ where
     store
         .write_transcript(id, &transcript, false)
         .map_err(|e| e.to_string())?;
-    if let Some(mut meta) = store.metadata(id) {
-        meta.transcription_state = state;
-        let _ = store.write_metadata(&meta, false);
-    }
-    if state == MeetingTranscriptionState::Complete {
+    let is_there = store.change_metadata(id, |meta| meta.transcription_state = state);
+    if state == MeetingTranscriptionState::Complete && is_there.unwrap_or(false) {
         store.mark_completed(id);
     }
 
@@ -262,6 +259,20 @@ mod tests {
         );
         let saved_tx = store.transcript(&id).unwrap();
         assert_eq!(saved_tx.utterances.len(), 2);
+
+        // Deleted in the last moment before the words are written: they do not
+        // bring its folder back.
+        let asked = std::cell::Cell::new(0);
+        let goes_on = || {
+            asked.set(asked.get() + 1);
+            if asked.get() == 3 {
+                store.delete(&id).unwrap();
+            }
+            true
+        };
+        assert!(transcribe_recording_with(&store, &id, &pipeline, goes_on, said).is_err());
+        assert_eq!(asked.get(), 3, "once for each part, and once more");
+        assert!(!store.directory(&id).exists());
 
         let _ = std::fs::remove_dir_all(&dir);
     }
