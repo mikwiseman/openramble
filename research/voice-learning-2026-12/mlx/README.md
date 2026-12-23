@@ -25,8 +25,8 @@ The download is 53 MB for macOS 15 on Apple silicon (MLX 0.33.0 for Metal 46.7 M
 `PERSON-*.wav`, and `SPEAKER` is `weight.bin` of the model that knows voices, which the app has too.
 
 **Voice Lock.** A public clip with an `.npz` beside it is heard with the lock on. That file says whose voice the lock listens to and how much every 80 ms sound like it; `crowd.py`
-gets both from the engine itself. So the encoder is held with the lock on as well as off, and where only strangers speak, words cost something (`QUIET`): minus the log chance of
-writing nothing, for each 80 ms, the same sum as in our training code. `teach.py` needs neither the engine nor the model that knows voices. A pack of public clips can be made once, for
+gets both from the engine itself. So the encoder is held with the lock on as well as off, and where only strangers speak, words cost something (`QUIET`): the loss of the empty
+text, divided by the 80 ms steps of the clips with strangers alone. That is what our training code does (`row_normalized_empty_label_loss`). `teach.py` needs neither the engine nor the model that knows voices. A pack of public clips can be made once, for
 everybody.
 
 **`--blocks N`** teaches what enters the last N blocks. Everything before them never changes, so it runs once and its output is kept in half floats: 2 KB for
@@ -51,7 +51,7 @@ and after it.
   not. `SHARES` in `crowd.py` is a choice: half with the lock off, a fifth the owner alone, a fifth the owner over one or two others, a tenth strangers alone.
 - The training code there could not be read here (`run_people`, `voice_addon`). Taken from `../../voice-2026-11/train/train.py` instead: loss divided by the
   pieces of the batch, `sigma` 0.02, no dropout. If the lessons get noise or a change of level there, they don't here. `voice_addon.list_form`, which refuses
-  texts that cannot be right for their sound, is missing: only texts the model cannot write are left out.
+  texts that cannot be right for their sound, is missing: only texts the model cannot write and clips over 30 seconds are left out, and the first line printed says how many are used.
 - The 8-bit weights are unfolded, and the values that meet them are not rounded. The engine rounds both.
 - **The rate is the same for all numbers, and it does not fit all of them** (in the recipe on the server, too). A shift moves by up to 0.001 a step. What
   enters the first block is typically about 245, the blocks after it 5, the last block 0.4, and the encoder's output is about 0.02. So for N = 0 a step is a
@@ -75,8 +75,9 @@ and after it.
 - **Gradient through real blocks:** against finite differences, within 2 parts of 100. With checkpoints it is the same gradient.
 - **Leaving cells out:** on 12 lessons after a full training with N = 0 the loss is the same to 12 digits with those cells and without them.
 - **Half floats**, which a Mac's graphics processor will use: on a clip of 8 s with 4 blocks the loss's gradient is 0.7 to 1.6 parts of 100 apart from
-  float32, that of the public clips 2.3. Checked on a common processor, not yet on a graphics processor.
-  With the lock on and where words have a price it is 1.3 to 3.8 on four clips of five, on the fifth 10 for the scales.
+  float32. For the public clips it hangs on how large the learned numbers are: at 0.01 it is 1.3 to 3.8 parts of 100 on five clips of six, with the lock on or off, and 10 on the
+  sixth; at 0.001 it is 15 to 27, and at 0.0001 noise alone, for then the change is lost when x * (1 + s) + t goes back to half floats. So in the first steps nothing useful holds the
+  model, while it has hardly moved. `--exact` teaches in float32; whether that makes a better lesson is still to be measured on a Mac. All this was checked on a common processor.
 - **Into the file:** made-up numbers for 3 blocks through `fold.py`, and for N = 0 through `fold_output`. The engine writes the same text as this code with
   both.
 
@@ -105,7 +106,7 @@ people, all with the lock on: 24 in which only strangers speak, 36 with the owne
 | with the lock on, `QUIET` 1 | 0.1360 | 0.0007 | 0.0080 | 4 of 24 | 0 of 36 |
 | with the lock on, `QUIET` 10 | 0.1366 | 0.0008 | 0.0075 | 4 of 24 | 0 of 36 |
 
-So four blocks and five minutes hardly touch the lock, held with it on or not. With all 32 blocks: not measured yet.
+So four blocks and five minutes hardly touch the lock, held with it on or not. All 32 blocks: being measured.
 
 ## What it costs
 
