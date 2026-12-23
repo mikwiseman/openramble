@@ -86,7 +86,7 @@ jobs:
           PY
           cat > room/watch.sh <<'SH'
           while sleep 2; do
-            adb shell 'date +%T.%3N; dumpsys power | grep -m1 mWakefulness=; dumpsys power | grep -m1 mStayOn=; dumpsys input_method | grep -m3 "mInputShown\|mWindowVisible\|mDecorViewVisible"; dumpsys window InputMethod | grep -m2 "isOnScreen\|isVisible"; dumpsys audio | grep -m3 "silenced:"' | tr '\n' ' '
+            adb shell 'date +%T.%3N; (dumpsys power; dumpsys input_method; dumpsys window) 2> /dev/null | grep -E "mWakefulness=|mStayOn=|mInputShown=|mDecorViewVisible=|mWindowVisible=|mCurrentFocus=|isKeyguardShowing=|mDreamingLockscreen=|SCREEN_BRIGHT_WAKE_LOCK"; dumpsys audio | grep -o "pack:.*dictation.dev \|silenced:[a-z]*"' | tr -s '\r\n ' ' '
             echo
           done
           SH
@@ -111,12 +111,16 @@ jobs:
         run: |
           mkdir -p out
           room/bin/python room/tone.py ${{ matrix.app == 'now' && 44100 || 16000 }} > out/room.txt 2>&1 &
-          for name in ${{ matrix.app == 'now' && 'declined short other long killed typed lock back home' || 'typed lock' }}; do
+          for name in typed lock pin short long; do
+            [ "$name" = "short" ] && [ "${{ matrix.app }}" = before ] && break
+            case="$name"
+            [ "$name" != pin ] || { case=lock; adb shell locksettings set-pin 1234; }
             bash room/watch.sh > "out/$name-watch.txt" 2>&1 & watch=$!
-            KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$name" 2>&1 | tee "out/$name.txt" || true
+            KEEP=yes ./scripts/test-android-microphone.sh apps/android/app/build/outputs/apk "$case" 2>&1 | tee "out/$name.txt" || true
             kill $watch 2> /dev/null || true
             adb shell dumpsys audio | sed -n '/recording activity/,/^$/p' | tail -40 > "out/$name-audio.txt" || true
             adb exec-out run-as is.waiwai.dictation.dev tar c cache/microphone-test > "out/$name.tar" || true
+            [ "$name" != pin ] || { adb shell locksettings clear --old 1234; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; }
           done
           tail -5 out/room.txt
           grep -h "FAIL\|: ok\|failed:" out/*.txt || true
