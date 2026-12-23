@@ -96,6 +96,11 @@ final class ReedsTests: XCTestCase {
         XCTAssertEqual(field.grown, 1)
         XCTAssertEqual(field.level, 0.7)
         XCTAssertTrue(field.reeds.allSatisfy { $0.lean == 0 })
+        // The next loudness has only the sun to change, and costs no more.
+        let time = field.time
+        field.stand(level: 0.3, phase: .listening)
+        XCTAssertEqual(field.level, 0.3)
+        XCTAssertEqual(field.time, time)
         field.stand(level: 0.7, phase: .writing)
         XCTAssertEqual(field.lying, 1)
         XCTAssertEqual(field.level, 0)
