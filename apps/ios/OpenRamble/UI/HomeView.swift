@@ -371,6 +371,7 @@ struct HomeView: View {
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                     }
+                    let _ = Drawn.note("days")
                     ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
                         // The day is a row of its own: a pinned heading would
                         // lie over the words that scroll under it.
@@ -826,6 +827,7 @@ struct SearchResults: View {
 
     @ViewBuilder
     private func row(_ match: RecallMatch) -> some View {
+        let _ = Drawn.note("found")
         if let take = store.take(match.id) {
             Button { select(take.id, match.passage.wordsBefore) } label: {
                 VStack(alignment: .leading, spacing: 0) {
