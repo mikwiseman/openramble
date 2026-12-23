@@ -13,13 +13,19 @@ final class StaysFastHomeTests: XCTestCase {
     private var rig: SpeedRig!
     private var stage: Stage!
 
+    /// The page of the test before. It may live a little longer than its test,
+    /// and as long as it does it hears the system and draws too.
+    private static weak var closed: UIView?
+
     override func tearDown() async throws {
+        Self.closed = stage?.find(UICollectionView.self)?.window?.rootViewController?.view
         stage?.close()
         library?.clean()
         (library, rig, stage) = (nil, nil, nil)
     }
 
     private func open(_ count: Int, searching: Bool = false) throws {
+        Stage.run(until: { Self.closed == nil })
         library = try Library(count: count)
         rig = SpeedRig(store: TakeStore(root: library.root))
         stage = Stage()
@@ -164,7 +170,7 @@ final class StaysFastHomeTests: XCTestCase {
         // The app's own page stands behind this one where a voice model is
         // installed, and it hears the system too.
         let pages = AppModel.shared.keys.isHome ? 2 : 1
-        XCTAssertEqual(drawn("days"), pages, "once for each page")
+        XCTAssertEqual(drawn("days"), pages, "once for each page: \(Drawn.counts)")
         XCTAssertGreaterThan(drawn("row"), 2, "each of them was said at another time of the day")
         XCTAssertEqual(try lines(), 60 + TakeList.days(rig.store.takes).count)
     }
