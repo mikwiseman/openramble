@@ -9,6 +9,8 @@ struct HomePage: View {
     let window: WindowModel
     @State private var microphones = Microphones()
     @State private var need: HomeNeed?
+    /// How tall the words are while nobody speaks, once that is known.
+    @State private var words: CGFloat?
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -16,7 +18,7 @@ struct HomePage: View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
             let sheet = place.size.height
-            let field = HomeLayout.days(in: sheet, hasCard: need != nil)
+            let field = HomeLayout.days(in: sheet, hasCard: need != nil, words: words)
             PageWithFoot(foot: HomeLayout.foot(days: field)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -31,9 +33,15 @@ struct HomePage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, shape.side)
                     .padding(.top, shape.top)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 24)
+                    // Measured again when the person is done: the card may have
+                    // gone meanwhile.
+                    .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+                        if let new { words = new }
+                    }
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
             } bottom: {
                 // It stays where it is while the person speaks, so the reeds of
                 // the days do not grow again after every dictation.
