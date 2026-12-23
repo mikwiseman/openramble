@@ -1,5 +1,5 @@
 """On the Mac: counts wrong words of public speakers.   score.py DIR, score.py DIR --lock CLIPS.jsonl for the clips
-with Voice Lock on, score.py DIR --rare COMMON VERSION... for names and rare words
+with Voice Lock on, score.py DIR --rare COMMON VERSION... for names and rare words, score.py DIR --two VERSION... with a third model as witness
 
 DIR/<person>/test.jsonl has the texts people wrote ("human"), DIR/out/<person>-<version>.jsonl what each version wrote. Prints counts, never words.
 Um and uh, capitals and marks do not count, nor words somebody broke off. A number counts as one thing, however it is written, because the teachers
@@ -179,6 +179,22 @@ def same(a, b):
     return out
 
 
+def two(d, who, version, third="stage"):
+    """Wrong words that a third model, which taught nobody here, does not write either: extra ones it lacks too, missing ones it has. People leave out words in
+    captions, so a word that two models hear apart from each other was most likely said."""
+    said = {v: {r["id"]: r["text"] for r in rows(d / "out" / f"{who}-{v}.jsonl")} for v in (version, third)}
+    talks, out = {}, 0
+    for r in rows(d / who / "test.jsonl"):
+        talks.setdefault(r.get("talk", r["id"]), []).append(r)
+    for rs in talks.values():
+        a, c = (words(" ".join(said[v][r["id"]] for r in rs)) for v in (version, third))
+        b = words(" ".join(r["human"] for r in rs), True)
+        right, heard, has = same(a, b), {i for i, _ in same(a, c)}, {j for _, j in same(c, b)}
+        ok, got = {i for i, _ in right}, {j for _, j in right}
+        out += sum(i not in ok and i not in heard for i in range(len(a))) + sum(j not in got and j in has for j in range(len(b)))
+    return out
+
+
 def rare(d, common, *versions):
     """Names and rare words apart: all of them, and those that stood in the lessons of a version (40, 10 or 5 minutes)."""
     groups = special(d, common)
@@ -209,6 +225,14 @@ def main(d, *more):
     d = Path(d)
     if "--lock" in more:
         return lock(d, rows(more[-1]))
+    if "--two" in more:
+        people = sorted(p.parent.name for p in d.glob("*/test.jsonl"))
+        first = [two(d, w, "plain") for w in people]
+        for v in more[1:]:
+            pairs = [(a, two(d, w, v)) for w, a in zip(people, first)]
+            print(f"{v}, wrong for two: {change(pairs):+.1f}% [{spread(pairs)[0]:+.1f}, {spread(pairs)[1]:+.1f}], {sum(b < a for a, b in pairs)} of {len(pairs)} better;",
+                  ", ".join(f"{w} {a} to {b}" for w, (a, b) in zip(people, pairs)))
+        return None
     if "--rare" in more:
         return rare(d, *more[1:])
     people = sorted(p.parent.name for p in d.glob("*/test.jsonl"))
