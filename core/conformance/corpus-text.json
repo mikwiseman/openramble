@@ -4617,6 +4617,118 @@
     "input": "Мы решили мы решили переехать на Postgres."
   },
   {
+    "name": "hedge: I'm running like fifteen minutes late. It took like a week, or like half of it.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I'm running like fifteen minutes late. It took like a week, or like half of it."
+  },
+  {
+    "name": "hedge: We have like a green button on the page, or like, a small arrow.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We have like a green button on the page, or like, a small arrow."
+  },
+  {
+    "name": "hedge: It works, but like you can't scroll the page.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It works, but like you can't scroll the page."
+  },
+  {
+    "name": "hedge: You can hold the button like if you want to scroll.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "You can hold the button like if you want to scroll."
+  },
+  {
+    "name": "hedge: It's just for like the first screen.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It's just for like the first screen."
+  },
+  {
+    "name": "hedge: It's still it's still not working on my phone.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It's still it's still not working on my phone."
+  },
+  {
+    "name": "hedge: I'm I'm not sure that's that's the right file.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I'm I'm not sure that's that's the right file."
+  },
+  {
+    "name": "hedge: I think it's, it's better if if we wait.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I think it's, it's better if if we wait."
+  },
+  {
+    "name": "hedge: Just just make the text bigger because because I can't read it.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Just just make the text bigger because because I can't read it."
+  },
+  {
+    "name": "hedge: It looks like two people. I like 10 of them, and users like two of the options.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It looks like two people. I like 10 of them, and users like two of the options."
+  },
+  {
+    "name": "hedge: Grab one or like this one. We have like minds. It was used or like new.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Grab one or like this one. We have like minds. It was used or like new."
+  },
+  {
+    "name": "hedge: So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "So like I said, it works. But like we discussed, it can wait. And like magic, it runs."
+  },
+  {
+    "name": "hedge: I'd like if you could check it. It's like if you drop a table. I just like it.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I'd like if you could check it. It's like if you drop a table. I just like it."
+  },
+  {
+    "name": "hedge: Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story."
+  },
+  {
+    "name": "hedge: He was hopping about like a cat. I should so like one of them.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "He was hopping about like a cat. I should so like one of them."
+  },
+  {
+    "name": "hedge: Things like colour matter. Do you like the logo? She would like a refund.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Things like colour matter. Do you like the logo? She would like a refund."
+  },
+  {
     "name": "written: Send the contract to john.smith at example.com by Friday.",
     "dictionary": [],
     "allowPressReturnCommand": false,
@@ -16340,5 +16452,52 @@
     "phoneticMatching": true,
     "spokenCorrections": false,
     "input": "Uh uh uh."
+  },
+  {
+    "name": "a person who leaves ё out",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true},
+    "input": "она еще придет и принесет отчет"
+  },
+  {
+    "name": "a person who writes a large you",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"writesYouLarge": true},
+    "input": "если вы не против я еще напишу вам сделаем по-вашему"
+  },
+  {
+    "name": "a person who does both",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true, "writesYouLarge": true},
+    "input": "жду вас и ваш отчет еще раз"
+  },
+  {
+    "name": "a large you is not for Ukrainian",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"writesYouLarge": true},
+    "input": "можемо зустрітися з вами в середу о третій"
+  },
+  {
+    "name": "a preposition before a taught name with the same letter stays",
+    "dictionary": [{"spoken": "Сергей", "written": "Сергей", "inflects": true, "allowsPhoneticMatching": true}],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "поговори с Сергеем завтра"
+  },
+  {
+    "name": "a taught name with ё keeps it for a person who leaves ё out",
+    "dictionary": [{"spoken": "Семён", "written": "Семён", "inflects": true, "allowsPhoneticMatching": true}],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "context": {"leavesYoOut": true},
+    "input": "мы еще ждем с Семеном"
   }
 ]

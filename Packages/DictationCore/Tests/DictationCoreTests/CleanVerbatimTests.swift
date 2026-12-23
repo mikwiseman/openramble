@@ -1031,6 +1031,10 @@ final class CleanVerbatimTests: XCTestCase {
         for (input, expected) in [
             ("It was, like, really slow when I opened the dashboard.", "It was really slow when I opened the dashboard."),
             ("It was like really slow when I opened the dashboard.", "It was really slow when I opened the dashboard."),
+            ("We have like a green button on the page, or like, a small arrow.", "We have a green button on the page, or a small arrow."),
+            ("It works, but like you can't scroll the page.", "It works, but you can't scroll the page."),
+            ("You can hold the button like if you want to scroll.", "You can hold the button if you want to scroll."),
+            ("It's just for like the first screen.", "It's just for the first screen."),
             ("Like, I don't even know where to start.", "I don't even know where to start."),
             ("You know, we should ship this on Friday.", "We should ship this on Friday."),
             ("We should, you know, ship this on Friday.", "We should ship this on Friday."),
@@ -1059,11 +1063,19 @@ final class CleanVerbatimTests: XCTestCase {
     }
 
     /// A word that might be meant stays: the verb, the comparison, the
-    /// approximation, the correction, the noun, the conclusion, the answer.
+    /// correction, the noun, the conclusion, the answer.
     func testHedgesThatMightBeMeantStay() {
         for text in [
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
+            "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+            "It looks like two people. I like 10 of them, and users like two of the options.",
+            "Grab one or like this one. We have like minds. It was used or like new.",
+            "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+            "I'd like if you could check it. It's like if you drop a table. I just like it.",
+            "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+            "He was hopping about like a cat. I should so like one of them.",
+            "Things like colour matter. Do you like the logo? She would like a refund.",
             "If you know the answer, send it to me. Do you know where the keys are?",
             "Let's meet on Tuesday, I mean Wednesday, at three.",
             "Grab the red one, I mean, the blue one.",
@@ -1093,6 +1105,10 @@ final class CleanVerbatimTests: XCTestCase {
             ("Can you can you check why the build is failing?", "Can you check why the build is failing?"),
             ("So the main thing the main thing is that it works offline.", "So the main thing is that it works offline."),
             ("I'm not sure it's, like, I'm not sure it's worth it.", "I'm not sure it's worth it."),
+            ("It's still it's still not working on my phone.", "It's still not working on my phone."),
+            ("I'm I'm not sure that's that's the right file.", "I'm not sure that's the right file."),
+            ("I think it's, it's better if if we wait.", "I think it's better if we wait."),
+            ("Just just make the text bigger because because I can't read it.", "Just make the text bigger because I can't read it."),
             ("Мы решили мы решили переехать на Postgres.", "Мы решили переехать на Postgres."),
         ] {
             XCTAssertEqual(CleanVerbatim.clean(input), expected, input)

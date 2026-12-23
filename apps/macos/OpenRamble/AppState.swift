@@ -1812,6 +1812,18 @@ public final class AppState {
     }
     nonisolated static let learnFromEditsKey = "learnFromEdits"
 
+    /// Whether the person writes "ещё" or "еще", "вы" or "Вы", as four numbers.
+    /// Learned from words they change by hand in Ramble's own window, and with
+    /// `learnFromEdits` from what they change and type beside a dictation.
+    @ObservationIgnored private(set) var writingHabits: WritingHabits {
+        didSet {
+            guard oldValue != writingHabits, let data = try? JSONEncoder().encode(writingHabits) else { return }
+            defaults.set(data, forKey: Self.writingHabitsKey)
+        }
+    }
+
+    nonisolated static let writingHabitsKey = "writingHabits"
+
     /// Whether to read uncommon names and code identifiers from the currently
     /// focused text field at dictation start to bias that single take in RAM.
     ///
@@ -1898,6 +1910,8 @@ public final class AppState {
             screenRecordingOptions = ScreenRecordingOptions()
         }
         learnFromEdits = environment.defaults.bool(forKey: Self.learnFromEditsKey)
+        writingHabits = environment.defaults.data(forKey: Self.writingHabitsKey)
+            .flatMap { try? JSONDecoder().decode(WritingHabits.self, from: $0) } ?? WritingHabits()
         useFieldContext = environment.defaults.bool(forKey: Self.useFieldContextKey)
         launchAtLogin = SMAppService.mainApp.status == .enabled
         paths = environment.paths
@@ -2574,10 +2588,14 @@ public final class AppState {
                 guard let self else { return }
                 self.recordSuccessfulDictation(text)
                 guard self.learnFromEdits else { return }
-                self.editWatcher.beginWatching(inserted: text) { [weak self] original, edited in
-                    guard let self else { return }
-                    self.learn(original: original, edited: edited)
-                }
+                self.editWatcher.beginWatching(
+                    inserted: text,
+                    onTyped: { [weak self] typed in self?.writingHabits.learn(typed: typed) },
+                    onEdit: { [weak self] original, edited in
+                        guard let self else { return }
+                        self.learn(original: original, edited: edited)
+                    }
+                )
             }
             controller.onEnginePreparationWait = { [weak self] waiting in
                 // The panel is the only feedback channel during dictation, and
@@ -3369,6 +3387,7 @@ public final class AppState {
         let cleanWritten = correction.written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
+        writingHabits.learn(original: cleanSpoken, edited: cleanWritten)
         guard let historyStore else { return }
         // The take may have other words by now than when this one was clicked.
         guard correction.replaceAll || WordFix.stands(cleanSpoken, at: correction.wordIndex, in: entry.text) else {
@@ -3394,6 +3413,7 @@ public final class AppState {
             return
         }
         if correction.always { addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken) }
+        writingHabits.learn(original: cleanSpoken, edited: cleanWritten)
         guard let store = meetingStore else { return }
         var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
         guard !utterances.isEmpty else { return }
@@ -8366,7 +8386,10 @@ public final class AppState {
                 context: DictationContext(
                     fieldTerms: activeFieldContextTerms,
                     appCategory: resolvedContextCategory,
-                    useBuiltInPack: true
+                    useBuiltInPack: true,
+                    leavesYoOut: writingHabits.leavesYoOut,
+                    // A meeting holds other people's words to each other.
+                    writesYouLarge: spokenCorrections && writingHabits.writesYouLarge
                 ),
                 toneProfile: toneProfile
             ),
@@ -8396,6 +8419,7 @@ public final class AppState {
     /// (change of writing, brand register), speech edits do not work.
     @discardableResult
     public func learn(original: String, edited: String) -> Int {
+        writingHabits.learn(original: original, edited: edited)
         let proposals = CorrectionLearning.propose(
             original: original,
             edited: edited,

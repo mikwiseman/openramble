@@ -90,7 +90,9 @@ struct SharedCorePipeline: TextProcessing {
             fieldTerms: context.fieldTerms,
             appCategory: ffiAppCategory,
             recentTerms: context.recentTerms,
-            useBuiltInPack: context.useBuiltInPack
+            useBuiltInPack: context.useBuiltInPack,
+            leavesYoOut: context.leavesYoOut,
+            writesYouLarge: context.writesYouLarge
         )
         let result: FfiTextResult
         if let scoreSpan, !timedWords.isEmpty {

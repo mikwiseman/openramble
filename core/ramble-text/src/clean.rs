@@ -43,15 +43,18 @@
 //!    **Hedges** go the same way, each only where it cannot be the word:
 //!    "like", "you know" and "I mean" set apart by commas or opening a
 //!    sentence with a comma; "like" between a form of "to be" and an
-//!    intensifier, never before a number; "I mean" never before a correction;
+//!    intensifier, after "have", "or", "for" and "mean", before "if", and
+//!    between a conjunction and its clause ("but like you can't"), never before
+//!    a number and never where it compares ("so like I said"); "I mean" never
+//!    before a correction;
 //!    "kind of" and "sort of" only set apart by commas, since bare they soften
 //!    what is said; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
 //!    before the speaker or the listener (bare only opening the take), and
 //!    "Okay," before a clause (not "Okay, thanks"); and "ну", "типа", "как
 //!    бы", "в общем", "короче" only where commas set them apart.
 //! 3. **Stutters.** A short function word said twice in a row, from a list of
-//!    words whose doubles are never grammatical ("the the", "я я", "I, I"),
-//!    and a restart of up to four words, with a comma between the copies or
+//!    words whose doubles are never grammatical ("the the", "я я", "I, I",
+//!    "it's it's"), and a restart of up to four words, with a comma between the copies or
 //!    none ("we need to we need to finish"). Without a comma the first copy
 //!    stops where a phrase cannot end, is three words long, or opens the
 //!    sentence with a subject or a question; "again and again and again" and
@@ -645,11 +648,21 @@ const STUTTER_WORDS: &[&str] = &[
     "до",
 ];
 
+/// A subject with its shortened verb: said twice it is always a stutter, with
+/// a comma or without ("it's it's fine", "I'm, I'm not sure").
+const SHORTENED_SUBJECTS: &[&str] = &[
+    "i'm", "it's", "that's", "they're", "we're", "you're", "he's", "she's", "there's", "i've",
+    "we've", "you've", "they've", "i'll", "we'll", "you'll", "they'll", "he'll", "she'll", "it'll",
+    "i'd", "we'd", "you'd", "they'd", "he'd", "she'd",
+];
+
 /// Doubles that are stutters only when the second copy runs on into the
-/// sentence ("это это известный", not "Это это?"), and the first three only in
+/// sentence ("это это известный", not "Это это?"), and the first seven only in
 /// English ("Il y a a priori", Polish "to to" are grammar).
-const RUN_ON_STUTTER_WORDS: &[&str] = &["to", "a", "an", "this", "этот", "эта", "эти", "это"];
-const ENGLISH_STUTTER_WORDS: &[&str] = &["to", "a", "an"];
+const RUN_ON_STUTTER_WORDS: &[&str] = &[
+    "to", "a", "an", "if", "just", "because", "like", "this", "этот", "эта", "эти", "это",
+];
+const ENGLISH_STUTTER_WORDS: &[&str] = &["to", "a", "an", "if", "just", "because", "like"];
 
 /// Russian letter names: "эс эм эс" is spelled, not hesitated.
 const LETTER_NAMES: &[&str] = &[
@@ -751,10 +764,164 @@ const INTENSIFIERS: &[&str] = &[
 ];
 
 /// Numbers: "like" before one is "about" ("like, 10 minutes"), so it stays.
+/// "It takes 10 minutes" would be a fact where the speaker gave a guess.
 const NUMBER_WORDS: &[&str] = &[
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
     "twelve", "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "million",
     "dozen", "couple", "few", "half",
+];
+
+/// Words that need something after them, so "like" there is a filler: "we have
+/// like a button", "or like a shop".
+const LIKE_AFTER: &[&str] = &["have", "has", "had", "having", "got", "or", "for", "mean"];
+
+/// Words before "like if" that make it a comparison or a wish: "it's like if
+/// you", "I'd like if". After anything else "like" only leads into the case.
+const LIKE_IF_MEANT_AFTER: &[&str] = &[
+    "look",
+    "looks",
+    "looked",
+    "looking",
+    "sound",
+    "sounds",
+    "sounded",
+    "feel",
+    "feels",
+    "felt",
+    "feeling",
+    "seem",
+    "seems",
+    "seemed",
+    "something",
+    "nothing",
+    "anything",
+    "is",
+    "was",
+    "are",
+    "were",
+    "be",
+    "been",
+    "it's",
+    "that's",
+    "i",
+    "we",
+    "you",
+    "they",
+    "he",
+    "she",
+    "who",
+    "people",
+    "would",
+    "wouldn't",
+    "i'd",
+    "we'd",
+    "you'd",
+    "they'd",
+    "he'd",
+    "she'd",
+    "to",
+    "don't",
+    "didn't",
+    "doesn't",
+    "do",
+    "did",
+    "does",
+    "just",
+    "not",
+    "more",
+    "much",
+    "bit",
+    "exactly",
+    "act",
+    "acts",
+    "really",
+    "might",
+    "may",
+    "will",
+    "things",
+    "thing",
+    "stuff",
+    "cases",
+    "case",
+];
+
+/// The ones no other language writes, so a short take needs no other sign that
+/// it is English. Norwegian says "for like" and "og like".
+const LIKE_ENGLISH_BEFORE: &[&str] = &["have", "has", "had", "having", "got", "because", "where"];
+
+/// Conjunctions after which "like" is a filler when a clause starts: "but like
+/// it crashes". Not before a thing: "and like magic", "but like the last one".
+const LIKE_AFTER_CONJUNCTION: &[&str] = &[
+    "and", "but", "so", "because", "cause", "'cause", "if", "when", "where",
+];
+const LIKE_CLAUSES: &[&str] = &[
+    "i", "we", "you", "they", "he", "she", "i'm", "we're", "you're", "they're", "he's", "she's",
+    "it's", "that's", "there's", "i'll", "we'll", "you'll", "i've", "we've", "you've", "i'd",
+    "we'd", "you'd", "if", "maybe", "what", "how",
+];
+
+/// Words after a "like" that is meant: "or like this", "have like minds", "or
+/// like new", "but like most people".
+const LIKE_MEANT_BEFORE: &[&str] = &[
+    "this",
+    "that",
+    "these",
+    "those",
+    "it",
+    "him",
+    "her",
+    "them",
+    "me",
+    "us",
+    "you",
+    "to",
+    "said",
+    "minded",
+    "minds",
+    "new",
+    "terms",
+    "most",
+    "many",
+    "all",
+    "any",
+    "every",
+    "everyone",
+    "everybody",
+    "other",
+    "others",
+    "before",
+    "always",
+    "crazy",
+    "hell",
+    "uh",
+    "um",
+    "and",
+    "or",
+    "but",
+];
+
+/// Words that show "like" points back to what was said or done: "so like I
+/// said", "but like we discussed".
+const LIKE_SAYING: &[&str] = &[
+    "said",
+    "say",
+    "says",
+    "mentioned",
+    "told",
+    "explained",
+    "discussed",
+    "described",
+    "wrote",
+    "agreed",
+    "talked",
+    "planned",
+    "promised",
+    "expected",
+    "did",
+    "do",
+    "does",
+    "always",
+    "used",
 ];
 
 /// A subject or a determiner that opens a clause: what a hedge before it only
@@ -2682,6 +2849,14 @@ impl<'a> Tokens<'a> {
                 if comma_after && ((opens && rest >= 1) || after_comma) {
                     return !number;
                 }
+                if !number
+                    && bare_previous
+                    && (runs_on || comma_after)
+                    && (self.reads_as_english() || LIKE_ENGLISH_BEFORE.contains(&previous))
+                    && self.like_only_fills(previous, end)
+                {
+                    return true;
+                }
                 // Between a verb "to be" and an intensifier: "was like really slow".
                 bare_previous
                     && runs_on
@@ -2696,6 +2871,30 @@ impl<'a> Tokens<'a> {
                         || (COMMA_HEDGES.contains(&hedge) && after_comma))
             }
         }
+    }
+
+    /// Whether a "like" with no comma before it is only a filler, told by its
+    /// neighbours. Chosen on 574 real ones from meetings, held on 720 of other
+    /// people: a filler stands between a word that needs something after it
+    /// ("have", "or", "for") and that something. What is compared or liked
+    /// stays: "looks like rain", "or like this one", "so like I said".
+    fn like_only_fills(&self, previous: &str, end: usize) -> bool {
+        let next = &self.items[end + 1];
+        // "so like I said", "but like we've discussed": the next words tell.
+        let points_back = (2..=3).any(|step| {
+            self.word_at(Some(end + step))
+                .is_some_and(|word| LIKE_SAYING.contains(&word.as_str()))
+        });
+        if next.protected || points_back {
+            return false;
+        }
+        let after = next.word();
+        let after = after.as_str();
+        (LIKE_AFTER.contains(&previous) && !LIKE_MEANT_BEFORE.contains(&after))
+            || (after == "if" && !LIKE_IF_MEANT_AFTER.contains(&previous))
+            || (LIKE_AFTER_CONJUNCTION.contains(&previous)
+                && LIKE_CLAUSES.contains(&after)
+                && next.punctuation().is_empty())
     }
 
     fn strip_closing_pauses(&mut self, index: usize) {
@@ -3097,6 +3296,7 @@ impl<'a> Tokens<'a> {
             PAUSE_COMMA_WORDS.contains(&last.as_str())
                 || UNFINISHED_WORDS.contains(&last.as_str())
                 || length >= 3
+                || SHORTENED_SUBJECTS.contains(&self.items[start].word().as_str())
                 || (opens && RESTART_OPENERS.contains(&self.items[start].word().as_str()))
         })
     }
@@ -3182,7 +3382,11 @@ impl<'a> Tokens<'a> {
         {
             return false;
         }
+        let shortened = SHORTENED_SUBJECTS.contains(&word.replace('\u{2019}', "'").as_str());
         if previous.punctuation().is_empty() {
+            if shortened {
+                return true;
+            }
             if RUN_ON_STUTTER_WORDS.contains(&word.as_str()) {
                 return current.punctuation().is_empty()
                     && (!ENGLISH_STUTTER_WORDS.contains(&word.as_str())
@@ -3194,7 +3398,8 @@ impl<'a> Tokens<'a> {
             return false;
         }
         // "не, не" inside a sentence; opening one, "Не, не надо" says no.
-        if COMMA_STUTTER_WORDS.contains(&word.as_str())
+        if shortened
+            || COMMA_STUTTER_WORDS.contains(&word.as_str())
             || (word == "не" && !self.opens_sentence(index - 1))
         {
             return true;
@@ -4096,6 +4301,22 @@ mod tests {
                 "It was really slow when I opened the dashboard.",
             ),
             (
+                "We have like a green button on the page, or like, a small arrow.",
+                "We have a green button on the page, or a small arrow.",
+            ),
+            (
+                "It works, but like you can't scroll the page.",
+                "It works, but you can't scroll the page.",
+            ),
+            (
+                "You can hold the button like if you want to scroll.",
+                "You can hold the button if you want to scroll.",
+            ),
+            (
+                "It's just for like the first screen.",
+                "It's just for the first screen.",
+            ),
+            (
                 "Like, I don't even know where to start.",
                 "I don't even know where to start.",
             ),
@@ -4180,6 +4401,14 @@ mod tests {
         for text in [
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
+            "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+            "It looks like two people. I like 10 of them, and users like two of the options.",
+            "Grab one or like this one. We have like minds. It was used or like new.",
+            "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
+            "I'd like if you could check it. It's like if you drop a table. I just like it.",
+            "Try it and like it so much that you stay. It's kind of like a shell. Something like a button. People like a good story.",
+            "He was hopping about like a cat. I should so like one of them.",
+            "Things like colour matter. Do you like the logo? She would like a refund.",
             "If you know the answer, send it to me. Do you know where the keys are?",
             "Let's meet on Tuesday, I mean Wednesday, at three.",
             "Grab the red one, I mean, the blue one.",
@@ -4228,6 +4457,22 @@ mod tests {
             (
                 "I'm not sure it's, like, I'm not sure it's worth it.",
                 "I'm not sure it's worth it.",
+            ),
+            (
+                "It's still it's still not working on my phone.",
+                "It's still not working on my phone.",
+            ),
+            (
+                "I'm I'm not sure that's that's the right file.",
+                "I'm not sure that's the right file.",
+            ),
+            (
+                "I think it's, it's better if if we wait.",
+                "I think it's better if we wait.",
+            ),
+            (
+                "Just just make the text bigger because because I can't read it.",
+                "Just make the text bigger because I can't read it.",
             ),
             (
                 "Мы решили мы решили переехать на Postgres.",
