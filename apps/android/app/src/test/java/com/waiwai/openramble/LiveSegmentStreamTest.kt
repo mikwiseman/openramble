@@ -40,6 +40,10 @@ class LiveSegmentStreamTest {
         var status = "ok"
         var isQuiet = true
 
+        /** Writing a draft goes on until this says that it is done. */
+        @Volatile
+        var draftWaitsFor: CompletableDeferred<Unit>? = null
+
         override suspend fun recognize(samples: FloatArray, work: EngineWork): RecognizeResult {
             asked += samples.size
             waitsFor?.await()
@@ -59,6 +63,7 @@ class LiveSegmentStreamTest {
         }
         override suspend fun show(recognized: StreamedResult) {
             shown += recognized.texts.joinToString(" ")
+            draftWaitsFor?.await()
         }
     }
 
@@ -127,6 +132,7 @@ class LiveSegmentStreamTest {
         assertFalse(stream.isAhead)
         engine.waitsFor!!.complete(Unit)
         hear(3, Pause.MAY_BE_THE_END, about = 23)
+        until("shown") { engine.shown.isNotEmpty() }
         val streamed = finish()
         assertEquals(listOf(19 * RATE, 23 * RATE), engine.asked)
         assertEquals(listOf("23 s"), streamed.withEarly!!.texts)
@@ -242,6 +248,36 @@ class LiveSegmentStreamTest {
             hear(2, Pause.GOES_ON)
         }
         assertEquals(5, engine.asked.size)
+    }
+
+    /** The text of an hour takes a while, and a phone may be slow. */
+    @Test
+    fun nothingWaitsForADraft() {
+        engine.draftWaitsFor = CompletableDeferred()
+        for (phrase in 1..3) {
+            hear(15 + phrase, Pause.PHRASE_ENDS)
+            until("the draft of the first phrase is being written") { engine.shown.isNotEmpty() }
+        }
+        until("the phrases go on") { engine.asked.size == 3 }
+        assertEquals(listOf("16 s", "17 s", "18 s"), finish().texts)
+        assertEquals("one at a time", listOf("16 s"), engine.shown)
+    }
+
+    @Test
+    fun onlyTheNewestDraftIsWrittenAfterALongOne() {
+        val first = CompletableDeferred<Unit>()
+        engine.draftWaitsFor = first
+        hear(16, Pause.PHRASE_ENDS)
+        until("the first is being written") { engine.shown.size == 1 }
+        hear(17, Pause.PHRASE_ENDS)
+        hear(18, Pause.PHRASE_ENDS)
+        hear(5, Pause.MAY_BE_THE_END)
+        until("everything is recognized") { engine.asked.size == 4 }
+        engine.draftWaitsFor = null
+        Thread.sleep(20)
+        first.complete(Unit)
+        until("the newest") { engine.shown.size == 2 }
+        assertEquals(listOf("16 s", "16 s 17 s 18 s 5 s"), engine.shown)
     }
 
     @Test

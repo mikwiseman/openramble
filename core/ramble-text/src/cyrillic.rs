@@ -7,6 +7,8 @@
 //! Bulgarian writes it ("със", "път"), or a common Bulgarian word that Russian
 //! does not have ("това", "ще", "още").
 
+use crate::letters::lowercase;
+
 /// Whether `text` is written in a Cyrillic language other than Russian.
 pub fn is_not_russian(text: &str) -> bool {
     let mut previous: Option<char> = None;
@@ -22,7 +24,7 @@ pub fn is_not_russian(text: &str) -> bool {
         }
         previous = Some(c);
     }
-    let lower = text.to_lowercase();
+    let lower = lowercase(text);
     if !lower.chars().any(is_russian_letter) {
         return false;
     }

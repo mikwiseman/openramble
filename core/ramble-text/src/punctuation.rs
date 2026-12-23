@@ -13,8 +13,8 @@
 
 use crate::clean::PromptMode;
 use crate::context_gate::ContextAppCategory;
-use crate::ru_numbers;
 use crate::written::{Piece, Pieces};
+use crate::{letters, ru_numbers};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Placement {
@@ -164,7 +164,7 @@ pub fn apply(text: &str, mode: PromptMode, app_category: ContextAppCategory) -> 
     ) {
         return text.to_string();
     }
-    let lower = text.to_lowercase();
+    let lower = letters::lowercase(text);
     if !TRIGGERS.iter().any(|trigger| lower.contains(trigger))
         || crate::cyrillic::is_not_russian(text)
     {

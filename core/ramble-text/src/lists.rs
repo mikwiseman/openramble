@@ -18,7 +18,6 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
     }
 
     let chars: Vec<char> = text.chars().collect();
-    let lower_chars: Vec<Vec<char>> = chars.iter().map(|c| c.to_lowercase().collect()).collect();
     let n = chars.len();
 
     let mut matches: Vec<(usize, usize)> = Vec::new();
@@ -41,7 +40,7 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
 
         let mut matched_end: Option<usize> = None;
         for cue in BULLET_CUES {
-            if let Some(cue_end) = match_cue_at(&chars, &lower_chars, pos, cue) {
+            if let Some(cue_end) = match_cue_at(&chars, pos, cue) {
                 let mut after = cue_end;
                 if after < n && matches!(chars[after], ',' | ':' | ';' | '.') {
                     after += 1;
@@ -100,12 +99,7 @@ pub fn format(text: &str, mode: PromptMode, spans: &[ProtectedSpan]) -> String {
     out
 }
 
-fn match_cue_at(
-    chars: &[char],
-    lower_chars: &[Vec<char>],
-    start: usize,
-    words: &[&str],
-) -> Option<usize> {
+fn match_cue_at(chars: &[char], start: usize, words: &[&str]) -> Option<usize> {
     let n = chars.len();
     let mut pos = start;
     for (word_idx, word) in words.iter().enumerate() {
@@ -121,7 +115,7 @@ fn match_cue_at(
         }
         let mut matched: Vec<char> = Vec::new();
         while pos < n && matched.len() < word_chars.len() {
-            matched.extend_from_slice(&lower_chars[pos]);
+            matched.extend(chars[pos].to_lowercase());
             pos += 1;
         }
         if matched != word_chars {

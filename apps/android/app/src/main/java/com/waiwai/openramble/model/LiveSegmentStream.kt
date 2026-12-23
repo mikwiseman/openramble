@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The words of a recording that were recognized while it went on, a phrase at a time and in order. */
@@ -136,6 +137,9 @@ internal class LiveSegmentStream(
     @Volatile
     private var early: Early? = null
 
+    /** What is to be shown next: only the newest is worth it. */
+    private val drafts = Channel<StreamedResult>(Channel.CONFLATED)
+
     /** What the engine works on now. */
     @Volatile
     private var running: EngineWork? = null
@@ -161,6 +165,18 @@ internal class LiveSegmentStream(
                 is Early -> recognizeEarly(next)
                 is Phrase -> recognizePhrase(next)
             }
+        }
+    }
+
+    /**
+     * A draft is written out from everything that was said, and an hour of it takes a phone a second. So neither the
+     * next phrase nor the end of the recording waits for it, and it takes a fifth of the time at most.
+     */
+    private val writer: Job = scope.launch(Dispatchers.Default) {
+        for (words in drafts) {
+            val began = System.nanoTime()
+            runCatching { engine.show(words) }
+            delay((System.nanoTime() - began) / 1_000_000 * 4)
         }
     }
 
@@ -207,7 +223,7 @@ internal class LiveSegmentStream(
         // Without words it is as good as nothing: the end is heard again as it always was.
         val result = recognize(work.samples, work)?.takeIf { it.text.isNotBlank() } ?: return
         work.result = result
-        if (!work.isOver) show(recognized.plus(result, work.samples.size))
+        if (!work.isOver) drafts.trySend(recognized.plus(result, work.samples.size))
     }
 
     /** The pause it ends with is often known from early work already, only not that it is so long. */
@@ -221,7 +237,7 @@ internal class LiveSegmentStream(
             return
         }
         recognized = recognized.plus(result, phrase.samples.size)
-        show(recognized)
+        drafts.trySend(recognized)
     }
 
     private suspend fun recognize(samples: FloatArray, work: EngineWork): RecognizeResult? {
@@ -230,15 +246,12 @@ internal class LiveSegmentStream(
         return runCatching { engine.recognize(samples, work) }.getOrNull()?.takeIf { it.status == "ok" }
     }
 
-    private suspend fun show(words: StreamedResult) {
-        if (!cancelled) runCatching { engine.show(words) }
-    }
-
     /**
      * The microphone is closed. Waits for everything that was said, also for early work that runs: it is ahead of
      * anything that could begin now, and what was not the end has been called off.
      */
     suspend fun finish(): StreamedResult {
+        writer.cancel()
         queue.close()
         worker.join()
         synchronized(lock) { close() }
@@ -254,6 +267,7 @@ internal class LiveSegmentStream(
         cancelled = true
         queue.close()
         worker.cancel()
+        writer.cancel()
         // Early work can have become a phrase meanwhile, and still run.
         setOfNotNull(running, early, phraseWork).forEach(engine::callOff)
         synchronized(lock) { close() }
