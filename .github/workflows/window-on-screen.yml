@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
+        os: [macos-26-intel, macos-15-intel]
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -97,8 +97,7 @@ jobs:
           ask 'set position of window 1 to {0, 30}'
           ask 'set size of window 1 to {1000, 700}'
           photo 1-home
-          osascript -e 'tell application "System Events" to keystroke "," using command down'
-          photo 2-settings
+          ./press 110 214; photo 2-settings
           ./press 110 176; photo 3-dictionary
           ./press 110 140; photo 4-home-again
           ./press 110 440; sleep 1; what 5-said; photo 5-said
