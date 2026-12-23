@@ -141,6 +141,10 @@ public struct PromptModePolicy: Sendable, Equatable {
         "com.tinyspeck.slackmacgap": .messaging,
         "com.hnc.discord": .messaging,
         "ru.keepcoder.telegram": .messaging,
+        "com.tdesktop.telegram": .messaging,  // Telegram Desktop, from telegram.org
+        "org.telegram.desktop": .messaging,  // the same app, from the App Store
+        "org.whispersystems.signal-desktop": .messaging,
+        "com.viber.osx": .messaging,
         "net.whatsapp.whatsapp": .messaging,
         "com.apple.mobilesms": .messaging,
         "com.twitter.twitter-mac": .messaging,
@@ -154,6 +158,7 @@ public struct PromptModePolicy: Sendable, Equatable {
         "com.openai.chat": .messaging,
         // Mail
         "com.apple.mail": .mail,
+        "com.microsoft.outlook": .mail,
         "com.readdle.smartemail-mac": .mail,
         "com.superhuman.mail": .mail,
         // Browsers
@@ -162,6 +167,9 @@ public struct PromptModePolicy: Sendable, Equatable {
         "org.mozilla.firefox": .browser,
         "company.thebrowser.browser": .browser,  // Arc
         "com.brave.browser": .browser,
+        "com.microsoft.edgemac": .browser,
+        "com.vivaldi.vivaldi": .browser,
+        "app.zen-browser.zen": .browser,
         // Design
         "com.figma.desktop": .design,
         "com.bohemiancoding.sketch3": .design,
