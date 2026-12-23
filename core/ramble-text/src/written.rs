@@ -143,6 +143,28 @@ pub fn write(said: &str) -> String {
     written
 }
 
+/// What stands before the name of a site.
+const SITE_BEFORE: &[&str] = &["at", "visit", "open", "to", "on", "from", "www"];
+
+/// Where "my dash garden dash shop.com" begins, whose last part is at `end`,
+/// if one of `before` leads to it: a dash also goes on with a sentence.
+pub(crate) fn start_of_dashed(items: &[Piece], end: usize, before: &[&str]) -> Option<usize> {
+    let is_bare = |index: usize| !items[index].locked && items[index].tail().is_empty();
+    let mut start = end;
+    while start >= 2
+        && matches!(items[start - 1].word().as_str(), "dash" | "hyphen")
+        && is_bare(start - 1)
+        && is_bare(start - 2)
+        && is_segment(items[start - 2].core())
+        && !AFTER_A_DASH.contains(&items[start - 2].word().as_str())
+    {
+        start -= 2;
+    }
+    let is_led_to = start >= 1 && is_bare(start - 1);
+    (start < end && is_led_to && before.contains(&items[start - 1].word().as_str()))
+        .then_some(start)
+}
+
 /// A domain: labels of letters, digits and hyphens joined by full stops, the
 /// last one a common top-level domain.
 pub(crate) fn is_domain(text: &str) -> bool {
@@ -341,9 +363,19 @@ impl Pieces {
             name = format!("{}.{name}", self.items[start - 1].core());
             start -= 1;
         }
+        // "My address is j smith at example.com": a letter for the first name.
+        let initial = (start == index - 1 && start >= 2 && self.is_bare(start - 1))
+            .then(|| self.word_at(start - 1))
+            .filter(|letter| letter.len() == 1 && !matches!(letter.as_str(), "a" | "i"))
+            .filter(|letter| letter.chars().all(|c| c.is_ascii_alphabetic()));
+        if let Some(letter) = initial.filter(|_| self.is_named_in_mail(start - 1)) {
+            name = format!("{letter}{name}");
+            start -= 1;
+        }
         let written = name
             .chars()
-            .any(|c| c == '.' || c == '_' || c.is_ascii_digit());
+            .any(|c| matches!(c, '.' | '_' | '+') || c.is_ascii_digit())
+            || (name.contains('-') && !AFTER_A_DASH.contains(&self.word_at(start).as_str()));
         let is_mail = MAIL_DOMAINS.contains(&domain.to_lowercase().as_str())
             && !NOT_NAMES.contains(&name.to_lowercase().as_str())
             && !MAIL_THINGS.contains(&name.to_lowercase().as_str());
@@ -483,13 +515,13 @@ impl Pieces {
                 link = format!("{link}/@{}", self.items[end + 3].core());
                 end += 3;
             } else if is_segment(self.items[end + 2].core()) {
-                // "docs.python.org slash three"
-                let segment = self.items[end + 2].core();
-                link = match en_numbers::small(&segment.to_lowercase()) {
-                    Some(number) => format!("{link}/{number}"),
-                    None => format!("{link}/{segment}"),
-                };
-                end += 2;
+                // "docs.python.org slash three", "slash four five one two"
+                let (last, segment) = spoken_marks::number_in_a_name(&self.items, end + 2);
+                if segment.is_empty() {
+                    break;
+                }
+                link = format!("{link}/{segment}");
+                end = last;
                 // "payment underscore intents", "maria dash lopez"
                 while self.is_bare(end)
                     && self.is_bare(end + 1)
@@ -513,18 +545,16 @@ impl Pieces {
                 break;
             }
         }
-        // "My dash school.edu slash register"
-        if end > host_end
-            && start == index
-            && index >= 2
-            && matches!(self.word_at(index - 1).as_str(), "dash" | "hyphen")
-            && self.is_bare(index - 1)
-            && self.is_bare(index - 2)
-            && is_segment(self.items[index - 2].core())
-            && !AFTER_A_DASH.contains(&self.word_at(index - 2).as_str())
-        {
-            start = index - 2;
-            link = format!("{}-{link}", self.word_at(index - 2));
+        // "at my dash school.edu slash register"
+        if start == index {
+            if let Some(first) = start_of_dashed(&self.items, index, SITE_BEFORE) {
+                start = first;
+                let parts: Vec<String> = (first..index)
+                    .step_by(2)
+                    .map(|at| self.word_at(at))
+                    .collect();
+                link = format!("{}-{link}", parts.join("-"));
+            }
         }
         (end > host_end || start < index).then_some((start, end, link))
     }
@@ -582,6 +612,22 @@ mod tests {
                 "Sign up at my-school.edu/register.",
             ),
             (
+                "I like our page dash example.com slash help has it.",
+                "I like our page dash example.com/help has it.",
+            ),
+            (
+                "Order it from my dash garden dash shop.com, please.",
+                "Order it from my-garden-shop.com, please.",
+            ),
+            (
+                "Copy them, that's design dash team at fernhill.org.",
+                "Copy them, that's design-team@fernhill.org.",
+            ),
+            (
+                "My work address is j smith at northwind.co.uk.",
+                "My work address is jsmith@northwind.co.uk.",
+            ),
+            (
                 "Write to peter dash brown at company.co. Uk",
                 "Write to peter-brown@company.co.uk",
             ),
@@ -596,6 +642,10 @@ mod tests {
             (
                 "Read docs.python.org slash three.",
                 "Read docs.python.org/3.",
+            ),
+            (
+                "It is at airbnb.com slash rooms slash four five one two.",
+                "It is at airbnb.com/rooms/4512.",
             ),
             (
                 "Open localhost colon 8080 slash admin.",
@@ -626,6 +676,8 @@ mod tests {
     #[test]
     fn keeps_what_is_not_an_address_or_link() {
         for text in [
+            "The best tool dash example.com",
+            "We made a dash home at example.com.",
             "I bought it at amazon.com last week.",
             "Sign up at example.com and send me the link.",
             "Send it to me at example.com.",

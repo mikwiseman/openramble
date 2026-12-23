@@ -13,6 +13,21 @@ final class EnglishNumbersTests: XCTestCase {
 
     func testWritesANumberInDigits() {
         assertWrites([
+            ("The museum has its hundred and fiftieth birthday.", "The museum has its 150th birthday."),
+            ("About hundred and twenty people came.", "About 120 people came."),
+            ("It takes ninety to a hundred and ten minutes.", "It takes 90 to 110 minutes."),
+            ("The video is four minutes and thirty eight seconds long.", "The video is 4 minutes and 38 seconds long."),
+            ("From minus ten to plus five degrees.", "From minus 10 to plus 5 degrees."),
+            (
+                "The rate is six and a quarter percent, then two and three quarters percent.",
+                "The rate is 6.25%, then 2.75%."
+            ),
+            ("Put it in the calendar for nine slash fifteen.", "Put it in the calendar for 9/15."),
+            ("It is from the second to the ninth of february.", "It is from the 2nd to the 9th of February."),
+            ("My alarm is set for six oh five, but I sleep.", "My alarm is set for 6:05, but I sleep."),
+            ("Call me on oh two oh, seven nine four six, oh nine five eight.", "Call me on 020 7946 0958."),
+            ("Call me on oh seven nine one one one two three four five six.", "Call me on 07911 123456."),
+            ("It pays ninety to a hundred and ten thousand dollars a year.", "It pays $90,000 to $110,000 a year."),
             ("I need twenty five chairs.", "I need 25 chairs."),
             ("I need twenty-five chairs.", "I need 25 chairs."),
             (
@@ -112,6 +127,11 @@ final class EnglishNumbersTests: XCTestCase {
 
     func testKeepsWhatIsNotANumberToWrite() {
         for text in [
+            "Several hundred and fifty more came.",
+            "Oh one two three, here we go.",
+            "Zero, one, two, three, four, five, six, seven, eight, nine, ten.",
+            "The second and the third of them came.",
+            "We waited two minutes and left.",
             "The bus has twenty four zero four on it.",
             "I have five a day, one eight hundred meter run.",
             "One of them came at the last second.",

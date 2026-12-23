@@ -8,6 +8,11 @@ final class WrittenFormsTests: XCTestCase {
     /// read it, and the written form.
     func testWritesASpokenAddressAndLink() {
         for (input, expected) in [
+            ("I like our page dash example.com slash help has it.", "I like our page dash example.com/help has it."),
+            ("Order it from my dash garden dash shop.com, please.", "Order it from my-garden-shop.com, please."),
+            ("Copy them, that's design dash team at fernhill.org.", "Copy them, that's design-team@fernhill.org."),
+            ("My work address is j smith at northwind.co.uk.", "My work address is jsmith@northwind.co.uk."),
+            ("It is at airbnb.com slash rooms slash four five one two.", "It is at airbnb.com/rooms/4512."),
             ("Send the contract to john.smith at example.com by Friday.", "Send the contract to john.smith@example.com by Friday."),
             ("My email is anna at gmail.com", "My email is anna@gmail.com"),
             ("My email is anna underscore lee at gmail dot com.", "My email is anna_lee@gmail.com."),
@@ -41,6 +46,8 @@ final class WrittenFormsTests: XCTestCase {
     /// already wrote, and text in backticks stay as they are.
     func testKeepsWhatIsNotAnAddressOrLink() {
         for text in [
+            "The best tool dash example.com",
+            "We made a dash home at example.com.",
             "I bought it at amazon.com last week.",
             "Sign up at example.com and send me the link.",
             "Send it to me at example.com.",

@@ -17237,5 +17237,292 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "I have five p m left, or 7.45 am."
+  },
+  {
+    "name": "spoken mark: it is in budget underscore twenty",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is in budget underscore twenty twenty six dot xlsx, and data underscore two."
+  },
+  {
+    "name": "spoken mark: attach the file called final dash",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Attach the file called final dash report dot pdf now."
+  },
+  {
+    "name": "spoken mark: read en. dot wikipedia.org, slash wiki,",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Read en. Dot wikipedia.org, slash wiki, slash coffee, please."
+  },
+  {
+    "name": "spoken mark: call plus 1 617 5550173 or",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Call plus 1 617 5550173 or plus 49 30 23125 194."
+  },
+  {
+    "name": "spoken mark: open http s. colon slash slash",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open http s. colon slash slash ramble dot io."
+  },
+  {
+    "name": "spoken mark kept: i like the plan dash report.pdf",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I like the plan dash report.pdf has it."
+  },
+  {
+    "name": "spoken mark kept: we have 5 plus 10 and",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We have 5 plus 10 and plus 200 300 more."
+  },
+  {
+    "name": "spoken mark kept: use a comma, slash or dash.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Use a comma, slash or dash."
+  },
+  {
+    "name": "link or address: i like our page dash example.com",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I like our page dash example.com slash help has it."
+  },
+  {
+    "name": "link or address: order it from my dash garden",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Order it from my dash garden dash shop.com, please."
+  },
+  {
+    "name": "link or address: copy them, that's design dash team",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Copy them, that's design dash team at fernhill.org."
+  },
+  {
+    "name": "link or address: my work address is j smith",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My work address is j smith at northwind.co.uk."
+  },
+  {
+    "name": "link or address: it is at airbnb.com slash rooms",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is at airbnb.com slash rooms slash four five one two."
+  },
+  {
+    "name": "link or address kept: the best tool dash example.com",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The best tool dash example.com"
+  },
+  {
+    "name": "link or address kept: we made a dash home at",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We made a dash home at example.com."
+  },
+  {
+    "name": "russian number: урок с 10 ноль ноль до",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Урок с 10 ноль ноль до одиннадцати тридцати."
+  },
+  {
+    "name": "russian number: мой номер восемь девятьсот шестнадцать, сто",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мой номер восемь девятьсот шестнадцать, сто двадцать три, сорок пять, шестьдесят семь."
+  },
+  {
+    "name": "russian number: телефон плюс семь, девятьсот три пятьсот",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Телефон плюс семь, девятьсот три пятьсот пятьдесят пять ноль один двадцать."
+  },
+  {
+    "name": "russian number: линия восемь восемьсот пятьсот пятьдесят ноль-ноль",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Линия восемь восемьсот пятьсот пятьдесят ноль-ноль сорок."
+  },
+  {
+    "name": "russian number: номер восемь девятьсот двадцать один семьсот",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Номер восемь девятьсот двадцать один семьсот тридцать три ноль восемь."
+  },
+  {
+    "name": "russian number: договор от семнадцатого ноль четвёртого двадцать",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Договор от семнадцатого ноль четвёртого двадцать шестого."
+  },
+  {
+    "name": "russian number: дом сорок восемь, подъезд три, квартира",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Дом сорок восемь, подъезд три, квартира пять."
+  },
+  {
+    "name": "russian number kept: у нас шесть, семь, восемь и",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "У нас шесть, семь, восемь и девять."
+  },
+  {
+    "name": "russian number kept: прочитал главу два раза.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Прочитал главу два раза."
+  },
+  {
+    "name": "english number: the museum has its hundred and",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The museum has its hundred and fiftieth birthday."
+  },
+  {
+    "name": "english number: about hundred and twenty people came.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "About hundred and twenty people came."
+  },
+  {
+    "name": "english number: it takes ninety to a hundred",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It takes ninety to a hundred and ten minutes."
+  },
+  {
+    "name": "english number: the video is four minutes and",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The video is four minutes and thirty eight seconds long."
+  },
+  {
+    "name": "english number: from minus ten to plus five",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "From minus ten to plus five degrees."
+  },
+  {
+    "name": "english number: the rate is six and a",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The rate is six and a quarter percent, then two and three quarters percent."
+  },
+  {
+    "name": "english number: put it in the calendar for",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Put it in the calendar for nine slash fifteen."
+  },
+  {
+    "name": "english number: it is from the second to",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is from the second to the ninth of february."
+  },
+  {
+    "name": "english number: my alarm is set for six",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My alarm is set for six oh five, but I sleep."
+  },
+  {
+    "name": "english number: call me on oh two oh,",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Call me on oh two oh, seven nine four six, oh nine five eight."
+  },
+  {
+    "name": "english number: call me on oh seven nine",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Call me on oh seven nine one one one two three four five six."
+  },
+  {
+    "name": "english number: it pays ninety to a hundred",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It pays ninety to a hundred and ten thousand dollars a year."
+  },
+  {
+    "name": "english number kept: several hundred and fifty more came.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Several hundred and fifty more came."
+  },
+  {
+    "name": "english number kept: oh one two three, here we",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Oh one two three, here we go."
+  },
+  {
+    "name": "english number kept: zero, one, two, three, four, five,",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Zero, one, two, three, four, five, six, seven, eight, nine, ten."
+  },
+  {
+    "name": "english number kept: the second and the third of",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The second and the third of them came."
+  },
+  {
+    "name": "english number kept: we waited two minutes and left.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We waited two minutes and left."
   }
 ]

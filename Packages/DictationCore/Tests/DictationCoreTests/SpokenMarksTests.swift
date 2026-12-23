@@ -5,6 +5,17 @@ import XCTest
 final class SpokenMarksTests: XCTestCase {
     func testJoinsMarksSaidInsideAName() {
         for (said, written) in [
+            (
+                "It is in budget underscore twenty twenty six dot xlsx, and data underscore two.",
+                "It is in budget_2026.xlsx, and data_2."
+            ),
+            ("Attach the file called final dash report dot pdf now.", "Attach the file called final-report.pdf now."),
+            (
+                "Read en. Dot wikipedia.org, slash wiki, slash coffee, please.",
+                "Read en.wikipedia.org slash wiki slash coffee, please."
+            ),
+            ("Call plus 1 617 5550173 or plus 49 30 23125 194.", "Call +1 617-555-0173 or +49 30 23125 194."),
+            ("Open http s. colon slash slash ramble dot io.", "Open https colon slash slash ramble.io."),
             ("My email is anna at gmail. Dot com.", "My email is anna at gmail.com."),
             ("Send it to billing at ramble. Dot is.", "Send it to billing at ramble.is."),
             ("Write to sales at acme dot co dot uk.", "Write to sales at acme.co.uk."),
@@ -34,6 +45,9 @@ final class SpokenMarksTests: XCTestCase {
 
     func testKeepsMarksThatAreMeant() {
         for text in [
+            "I like the plan dash report.pdf has it.",
+            "We have 5 plus 10 and plus 200 300 more.",
+            "Use a comma, slash or dash.",
             "There is a red dot in the middle.",
             "Draw a dot pie chart, plus one 5-1 score.",
             "The dot com bubble was in 2000.",

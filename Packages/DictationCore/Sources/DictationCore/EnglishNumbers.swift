@@ -232,6 +232,9 @@ enum EnglishNumbers {
         "at", "by", "until", "till", "til", "around", "about", "before", "after", "from", "since",
     ]
 
+    /// "The alarm is set for six oh five".
+    private static let setFor: Set<String> = ["set", "scheduled", "booked", "planned", "alarm", "table", "reservation"]
+
     private static let zeros: Set<String> = ["oh", "o", "o'"]
 
     private static func isNumberPart(_ word: String) -> Bool {
@@ -446,10 +449,10 @@ enum EnglishNumbers {
         /// What to write for the number or the date at `index`, and where to
         /// go on.
         func read(_ index: Int) -> Reading {
-            if let found = date(index) ?? saidByDigits(index) ?? ordinal(index) { return found }
+            if let found = date(index) ?? saidByDigits(index) ?? bareHundred(index) ?? ordinal(index) { return found }
             guard let first = number(index) ?? withArticle(index) else { return Reading(end: index + 1) }
             if isName(index) || (!isEnglish && !isSurelyEnglish(index..<first.end)) { return Reading(end: first.end) }
-            if let found = range(index, first) ?? pair(index, first) { return found }
+            if let found = partedBySlash(index, first) ?? range(index, first) ?? pair(index, first) { return found }
             guard let (end, text) = single(index, first) else { return Reading(end: first.end) }
             return one(index, end, text)
         }
@@ -547,6 +550,37 @@ enum EnglishNumbers {
             return scaled(Number(end: end, value: 100 + more))
         }
 
+        /// "Its hundred and fiftieth year", "about hundred and twenty people".
+        func bareHundred(_ index: Int) -> Reading? {
+            guard word(index) == "hundred", !isName(index) else { return nil }
+            let rest = after(index + 1) == "and" ? index + 2 : index + 1
+            guard joins(rest) else { return nil }
+            let end: Int, text: String
+            if let (value, last) = ordinalAt(rest), value < 100 {
+                (end, text) = (last, withEnding(100 + value))
+            } else {
+                guard let (value, last) = smallAt(rest) else { return nil }
+                (end, text) = (last, String(100 + value))
+            }
+            let isMore = ["several", "few", "couple", "many", "some", "per", "point", "of"].contains(before(index))
+                || ["hundred", "point"].contains(after(end)) || scales[after(end)] != nil
+            return isMore ? Reading(end: end) : one(index, end, text)
+        }
+
+        /// "Nine slash fifteen", "nine slash fifteen slash twenty six".
+        func partedBySlash(_ index: Int, _ first: Number) -> Reading? {
+            var text = ""
+            var last = first
+            while true {
+                guard last.isPlain, last.scale == nil, last.value < 2_100 else { return nil }
+                text += String(last.value)
+                guard after(last.end) == "slash", joins(last.end + 1), let next = number(last.end + 1) else { break }
+                text += "/"
+                last = next
+            }
+            return last.end > first.end ? one(index, last.end, text) : nil
+        }
+
         /// "Point five" after a number: ".5"; "point three point one": ".3.1".
         func fraction(_ index: Int) -> (text: String, end: Int)? {
             var written = ""
@@ -578,6 +612,15 @@ enum EnglishNumbers {
         /// "12.5", "two and a half hours" stays.
         func withHalf(_ number: Number) -> Number {
             let end = number.end
+            // "Six and a quarter percent", "two and three quarters percent".
+            let quarters = switch (after(end + 1), after(end + 2)) {
+            case ("a", "quarter"): ".25"
+            case ("three", "quarters"), ("three", "quarter"): ".75"
+            default: ""
+            }
+            if !quarters.isEmpty, after(end) == "and", number.scale == nil, percent(end + 3) != nil {
+                return Number(end: end + 3, value: number.value, fraction: quarters)
+            }
             guard number.scale == nil, number.value < 1_000, after(end) == "and", after(end + 1) == "a",
                   after(end + 2) == "half" else { return number }
             let half = Number(end: end + 3, value: number.value, fraction: ".5")
@@ -635,11 +678,29 @@ enum EnglishNumbers {
             }
             if !number.isPlain { return (end, number.written()) }
             if labels.contains(before) { return (end, number.written(commas: false)) }
+            // "Minus five degrees", "four minutes and thirty eight seconds".
+            if number.value < 10,
+               (["minus", "plus"].contains(before) && after(end) == "degrees") || isPartOfALength(end) {
+                return (end, String(number.value))
+            }
             if number.value < 10 || ["past", "half"].contains(before) || isClockPhrase(number) { return nil }
             // "Quarter to ten".
             if before == "to", ["quarter", "half"].contains(word(index - 2)) { return nil }
             let commas = !isYear(index, number) && !codes.contains(before) && before != "colon"
             return (end, number.written(commas: commas))
+        }
+
+        /// Whether "minutes and thirty eight seconds" or "hours and ten
+        /// minutes" stands after a small number: both are written the same way.
+        func isPartOfALength(_ end: Int) -> Bool {
+            let smaller: String
+            switch after(end) {
+            case "hour", "hours": smaller = "minutes"
+            case "minute", "minutes": smaller = "seconds"
+            default: return false
+            }
+            guard after(end + 1) == "and", joins(end + 2), let (value, last) = smallAt(end + 2) else { return false }
+            return value >= 10 && after(last) == smaller
         }
 
         /// "In two thousand and four", "the year is two thousand eleven".
@@ -747,7 +808,7 @@ enum EnglishNumbers {
             guard ["to", "or", "by", "through"].contains(link) || (link == "and" && before(index) == "between")
             else { return nil }
             let start = first.end + 1
-            guard joins(start), !isName(start), let second = number(start) else { return nil }
+            guard joins(start), !isName(start), let second = number(start) ?? withArticle(start) else { return nil }
             let end = second.end
             // Three numbers in a row or a time: each is read on its own.
             if joins(end), number(end) != nil || ["oh", "o'"].contains(word(end)) { return nil }
@@ -797,7 +858,7 @@ enum EnglishNumbers {
         /// "Four one five, five five five, two six seven one" and "four oh
         /// four".
         func saidByDigits(_ index: Int) -> Reading? {
-            guard !zeros.contains(word(index)), digit(index) != nil else { return nil }
+            guard digit(index) != nil else { return nil }
             var digits: [Int] = []
             var at = index
             var hasMarks = false
@@ -811,6 +872,10 @@ enum EnglishNumbers {
             // "Five five five one hundred" goes on as another number.
             guard digits.count >= 3, !["hundred", "thousand", "million", "point", "percent"].contains(after(at))
             else { return nil }
+            // "Oh two oh, seven nine four six, oh nine five eight".
+            let isCounting = zip(digits, digits.dropFirst()).allSatisfy { $1 == $0 + 1 }
+            if digits[0] == 0, digits.count >= 10, !isCounting { return one(index, at, withAZero(index, digits)) }
+            if zeros.contains(word(index)) { return nil }
             if digits.count == 3, !hasMarks, let time = timeWithOh(index, digits) { return time }
             // "Seven, eight, nine, ten": somebody counts.
             var counted = at
@@ -832,8 +897,28 @@ enum EnglishNumbers {
             let time = "\(digits[0]):0\(digits[2])"
             let end = index + 3
             if let (half, last) = dayHalf(end) { return one(index, last, time + " " + half) }
-            guard timeAfter.contains(after(end)), clockBefore.contains(before(index)) else { return nil }
+            let isSet = before(index) == "for" && setFor.contains(word(index - 2))
+            guard timeAfter.contains(after(end)), isSet || clockBefore.contains(before(index)) else { return nil }
             return one(index, end, time)
+        }
+
+        /// The digits from `index` on, with a space where a pause parted them.
+        private func withPauses(_ index: Int, _ digits: [Int]) -> String {
+            var text = ""
+            for (offset, digit) in digits.enumerated() {
+                if offset > 0, !joins(index + offset) { text += " " }
+                text += String(digit)
+            }
+            return text
+        }
+
+        /// "020 7946 0958", "07911 123456": as a pause parted it, or as
+        /// Britain writes it.
+        private func withAZero(_ index: Int, _ digits: [Int]) -> String {
+            let text = withPauses(index, digits)
+            guard digits.count == 11, !text.contains(" ") else { return text }
+            if text.hasPrefix("020") { return "020 \(text.dropFirst(3).prefix(4)) \(text.suffix(4))" }
+            return text.hasPrefix("07") ? "\(text.prefix(5)) \(text.suffix(6))" : text
         }
 
         /// "Plus four four, two zero, seven nine four six": the pauses part
@@ -842,12 +927,7 @@ enum EnglishNumbers {
             if digits.count == 11, digits[0] == 1 {
                 return one(index - 1, end, "+1 " + Self.grouped(Array(digits.dropFirst())))
             }
-            var text = "+"
-            for (offset, digit) in digits.enumerated() {
-                if offset > 0, !joins(index + offset) { text += " " }
-                text += String(digit)
-            }
-            return one(index - 1, end, text)
+            return one(index - 1, end, "+" + withPauses(index, digits))
         }
 
         /// "One eight hundred, five five five, zero one nine nine".
@@ -923,6 +1003,14 @@ enum EnglishNumbers {
         /// "December twenty third", "the fifth of march", each with its year.
         func date(_ index: Int) -> Reading? {
             if months.contains(word(index)) { return monthAndDay(index) }
+            // "From the second to the ninth of february".
+            if let (value, end) = ordinalAt(index), (1...31).contains(value),
+               ["to", "through", "until", "till", "and", "or"].contains(after(end)), after(end + 1) == "the",
+               joins(end + 2), ordinalAt(end + 2) != nil, !isName(index) {
+                guard var both = date(end + 2) else { return nil }
+                both.edits.insert(Edit(start: index, end: end, text: withEnding(value)), at: 0)
+                return both
+            }
             guard let (value, end) = ordinalAt(index), (1...31).contains(value), after(end) == "of" else { return nil }
             let month = end + 1
             guard months.contains(after(month)), !isName(index) else { return nil }

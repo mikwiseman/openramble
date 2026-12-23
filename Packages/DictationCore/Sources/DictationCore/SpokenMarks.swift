@@ -27,6 +27,8 @@ enum SpokenMarks {
         var changed = joinDots(&pieces.items)
         changed = joinCountryEndings(&pieces.items) || changed
         changed = joinPlus(&pieces.items) || changed
+        changed = joinDashesOfAFile(&pieces.items) || changed
+        changed = joinPaths(&pieces.items) || changed
         changed = joinSchemes(&pieces.items) || changed
         changed = joinUnderscores(&pieces.items) || changed
         changed = joinOptions(&pieces.items) || changed
@@ -34,7 +36,7 @@ enum SpokenMarks {
         return changed ? pieces.rendered : text
     }
 
-    private static let markWords = AsciiWords(["dot", "colon", "underscore", "dash", "plus", "co", "com"])
+    private static let markWords = AsciiWords(["dot", "colon", "underscore", "dash", "plus", "co", "com", "slash"])
 
     /// Domain endings that are no English word, and file name endings.
     private static let plainEndings: Set<String> = [
@@ -85,6 +87,11 @@ enum SpokenMarks {
     private static let noOptions: Set<String> = ["and", "the", "is", "to", "or", "in", "of", "for", "so", "we", "i"]
 
     private static let linkBefore: Set<String> = ["at", "visit", "open", "to", "www", "on"]
+
+    /// What stands before the name of a file.
+    private static let fileBefore: Set<String> = [
+        "called", "named", "file", "open", "edit", "run", "delete", "attach", "rename", "in", "to", "from",
+    ]
 
     private static let statusCodes: Set<String> = [
         "400", "401", "402", "403", "404", "405", "409", "410", "418", "422", "429", "500", "501", "502", "503", "504",
@@ -182,7 +189,46 @@ enum SpokenMarks {
     private static let afterCo: Set<String> = ["uk", "jp", "nz", "za", "in", "kr", "il"]
     private static let afterCom: Set<String> = ["au", "br", "tr", "mx", "sg"]
 
-    /// "plus 49-3023125-012", "plus one 212-555-0178".
+    /// "called final dash report.pdf".
+    private static func joinDashesOfAFile(_ items: inout [WrittenForms.Piece]) -> Bool {
+        var changed = false
+        var index = 2
+        while index < items.count {
+            let name = word(items, index)
+            if let dot = name.lastIndex(of: "."), case let ending = String(name[name.index(after: dot)...]),
+               ending != "js", plainEndings.contains(ending), !WrittenForms.isDomain(name),
+               let start = WrittenForms.startOfDashed(items, end: index, before: fileBefore) {
+                let parts = stride(from: start, to: index, by: 2).map { items[$0].core }
+                replace(&items, start, index, with: parts.joined(separator: "-") + "-" + items[index].text)
+                changed = true
+                index = start
+            }
+            index += 1
+        }
+        return changed
+    }
+
+    /// "en.wikipedia.org, slash wiki, slash coffee": the commas of the pauses
+    /// go.
+    private static func joinPaths(_ items: inout [WrittenForms.Piece]) -> Bool {
+        var changed = false
+        for index in items.indices {
+            let host = word(items, index)
+            guard host == "localhost" || WrittenForms.isDomain(host) else { continue }
+            var at = index
+            while word(items, at + 1) == "slash", hasPauseMark(items[at]), ["", ","].contains(items[at + 1].tail),
+                  !word(items, at + 2).isEmpty {
+                for part in at...(at + 1) where !items[part].tail.isEmpty {
+                    items[part].text = items[part].core
+                    changed = true
+                }
+                at += 2
+            }
+        }
+        return changed
+    }
+
+    /// "plus 49-3023125-012", "plus one 212-555-0178", "plus 49 30 23125 194".
     private static func joinPlus(_ items: inout [WrittenForms.Piece]) -> Bool {
         var changed = false
         var index = 0
@@ -195,11 +241,30 @@ enum SpokenMarks {
                 } else if isOne, phoneDigits(items, index + 2) == 10 {
                     replace(&items, index, index + 2, with: "+1 " + items[index + 2].text)
                     changed = true
+                } else if let (end, number) = saidWithPauses(items, from: index + 1) {
+                    replace(&items, index, end, with: "+" + number + items[end].tail)
+                    changed = true
                 }
             }
             index += 1
         }
         return changed
+    }
+
+    /// "49 30 23125 194": where a phone number in groups ends, and its digits.
+    private static func saidWithPauses(_ items: [WrittenForms.Piece], from start: Int) -> (end: Int, number: String)? {
+        var groups: [String] = []
+        var end = start
+        while case let group = word(items, end), !group.isEmpty, group.utf8.allSatisfy(isDigit) {
+            groups.append(group)
+            end += 1
+            if !items[end - 1].tail.isEmpty { break }
+        }
+        let all = groups.joined()
+        guard groups.count >= 2, groups[0].utf8.count <= 3, (10...15).contains(all.utf8.count) else { return nil }
+        // America's own way: "+1 617-555-0173".
+        guard all.utf8.count == 11, all.hasPrefix("1") else { return (end - 1, groups.joined(separator: " ")) }
+        return (end - 1, "1 \(all.dropFirst().prefix(3))-\(all.dropFirst(4).prefix(3))-\(all.suffix(4))")
     }
 
     /// How many digits "212-555-0178" has; nothing without a hyphen.
@@ -218,6 +283,12 @@ enum SpokenMarks {
         var index = 0
         while index < items.count {
             defer { index += 1 }
+            // "http s. colon slash slash"
+            if word(items, index) == "http", items[index].tail.isEmpty, word(items, index + 1) == "s",
+               word(items, index + 2) == "colon" {
+                replace(&items, index, index + 1, with: "https")
+                changed = true
+            }
             let first = word(items, index)
             let said: [String]
             switch first {
@@ -247,6 +318,36 @@ enum SpokenMarks {
         return changed
     }
 
+    /// The part of a name that begins at `start`, and where it ends. A number
+    /// in it is written in digits: "budget underscore twenty twenty six.xlsx".
+    /// One that can't be read gives nothing.
+    static func numberInAName(_ items: [WrittenForms.Piece], from start: Int) -> (end: Int, text: String)? {
+        var words: [String] = []
+        var end = start
+        var ending = ""
+        while end < items.count, !items[end].locked, ending.isEmpty {
+            let core = items[end].word
+            let name = String(core.prefix { $0 != "." })
+            guard EnglishNumbers.small(name) != nil || (!words.isEmpty && ["hundred", "thousand"].contains(name))
+            else { break }
+            words.append(name)
+            ending = String(core.dropFirst(name.count))
+            end += 1
+            if !items[end - 1].tail.isEmpty { break }
+        }
+        if words.isEmpty { return (start, items[start].core) }
+        let values = words.map { EnglishNumbers.small($0) ?? 100 }
+        let digits: String
+        // "slash four five one two"
+        if words.count == 1 || values.allSatisfy({ $0 < 10 }) {
+            digits = values.map(String.init).joined()
+        } else {
+            digits = EnglishNumbers.write("in " + words.joined(separator: " ")).dropFirst(3)
+                .replacingOccurrences(of: ",", with: "")
+        }
+        return digits.utf8.allSatisfy(isDigit) ? (end - 1, digits + ending) : nil
+    }
+
     /// "user underscore id".
     private static func joinUnderscores(_ items: inout [WrittenForms.Piece]) -> Bool {
         var changed = false
@@ -255,7 +356,11 @@ enum SpokenMarks {
             if word(items, index) == "underscore", items[index].tail.isEmpty, items[index - 1].tail.isEmpty,
                isNamePart(items[index - 1].core), isNamePart(items[index + 1].core),
                !noNames.contains(word(items, index - 1)), !noEndings.contains(word(items, index + 1)) {
-                replace(&items, index - 1, index + 1, with: items[index - 1].core + "_" + items[index + 1].text)
+                guard let (end, ending) = numberInAName(items, from: index + 1) else {
+                    index += 1
+                    continue
+                }
+                replace(&items, index - 1, end, with: items[index - 1].core + "_" + ending + items[end].tail)
                 changed = true
             } else {
                 index += 1

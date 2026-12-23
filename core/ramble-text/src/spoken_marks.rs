@@ -18,6 +18,7 @@
 //! "an underscore at the end" and "a dash of salt" stay words, and nothing
 //! in backticks, a path or a flag is touched.
 
+use crate::en_numbers;
 use crate::written::{self, Piece, Pieces};
 
 /// Domain endings that are no English word, and file name endings.
@@ -84,6 +85,12 @@ const NO_OPTIONS: &[&str] = &[
 
 const LINK_BEFORE: &[&str] = &["at", "visit", "open", "to", "www", "on"];
 
+/// What stands before the name of a file.
+const FILE_BEFORE: &[&str] = &[
+    "called", "named", "file", "open", "edit", "run", "delete", "attach", "rename", "in", "to",
+    "from",
+];
+
 const STATUS_CODES: &[&str] = &[
     "400", "401", "402", "403", "404", "405", "409", "410", "418", "422", "429", "500", "501",
     "502", "503", "504",
@@ -92,9 +99,18 @@ const STATUS_CODES: &[&str] = &[
 /// Join the marks said in `text`.
 pub fn join(text: &str) -> String {
     let lower = text.to_lowercase();
-    if !["dot", "colon", "underscore", "dash", "$", "plus", ".co"]
-        .iter()
-        .any(|mark| lower.contains(mark))
+    if ![
+        "dot",
+        "colon",
+        "underscore",
+        "dash",
+        "$",
+        "plus",
+        ".co",
+        "slash",
+    ]
+    .iter()
+    .any(|mark| lower.contains(mark))
     {
         return text.to_string();
     }
@@ -103,6 +119,8 @@ pub fn join(text: &str) -> String {
     let mut changed = join_dots(items);
     changed |= join_country_endings(items);
     changed |= join_plus(items);
+    changed |= join_dashes_of_a_file(items);
+    changed |= join_paths(items);
     changed |= join_schemes(items);
     changed |= join_underscores(items);
     changed |= join_options(items);
@@ -206,7 +224,57 @@ fn join_country_endings(items: &mut Vec<Piece>) -> bool {
     changed
 }
 
-/// "plus 49-3023125-012", "plus one 212-555-0178".
+/// "called final dash report.pdf".
+fn join_dashes_of_a_file(items: &mut Vec<Piece>) -> bool {
+    let mut changed = false;
+    let mut index = 2;
+    while index < items.len() {
+        let is_file = word(items, index)
+            .rsplit_once('.')
+            .is_some_and(|(_, ending)| ending != "js" && PLAIN_ENDINGS.contains(&ending))
+            && !written::is_domain(&word(items, index));
+        if is_file {
+            if let Some(start) = written::start_of_dashed(items, index, FILE_BEFORE) {
+                let parts: Vec<&str> = (start..index)
+                    .step_by(2)
+                    .map(|at| items[at].core())
+                    .collect();
+                let joined = format!("{}-{}", parts.join("-"), items[index].text);
+                replace(items, start, index, joined);
+                changed = true;
+                index = start;
+            }
+        }
+        index += 1;
+    }
+    changed
+}
+
+/// "en.wikipedia.org, slash wiki, slash coffee": the commas of the pauses go.
+fn join_paths(items: &mut [Piece]) -> bool {
+    let mut changed = false;
+    for index in 0..items.len() {
+        let host = word(items, index);
+        if !(written::is_domain(&host) || host == "localhost") {
+            continue;
+        }
+        let mut at = index;
+        while word(items, at + 1) == "slash"
+            && matches!(items[at].tail(), "" | "," | ".")
+            && matches!(items[at + 1].tail(), "" | ",")
+            && !word(items, at + 2).is_empty()
+        {
+            for part in [at, at + 1] {
+                changed |= !items[part].tail().is_empty();
+                items[part].text = items[part].core().to_string();
+            }
+            at += 2;
+        }
+    }
+    changed
+}
+
+/// "plus 49-3023125-012", "plus one 212-555-0178", "plus 49 30 23125 194".
 fn join_plus(items: &mut Vec<Piece>) -> bool {
     let digits = |items: &[Piece], index: usize| -> usize {
         let core = items.get(index).map_or("", Piece::core);
@@ -232,11 +300,45 @@ fn join_plus(items: &mut Vec<Piece>) -> bool {
                 let joined = format!("+1 {}", items[index + 2].text);
                 replace(items, index, index + 2, joined);
                 changed = true;
+            } else if let Some((end, number)) = said_with_pauses(items, index + 1) {
+                let joined = format!("+{number}{}", items[end].tail());
+                replace(items, index, end, joined);
+                changed = true;
             }
         }
         index += 1;
     }
     changed
+}
+
+/// "49 30 23125 194": where a phone number in groups ends, and its digits.
+fn said_with_pauses(items: &[Piece], start: usize) -> Option<(usize, String)> {
+    let mut groups: Vec<String> = Vec::new();
+    let mut end = start;
+    loop {
+        let group = word(items, end);
+        if group.is_empty() || !group.chars().all(|c| c.is_ascii_digit()) {
+            break;
+        }
+        groups.push(group);
+        if !items[end].tail().is_empty() {
+            end += 1;
+            break;
+        }
+        end += 1;
+    }
+    let count: usize = groups.iter().map(String::len).sum();
+    if groups.len() < 2 || groups[0].len() > 3 || !(10..=15).contains(&count) {
+        return None;
+    }
+    // America's own way: "+1 617-555-0173".
+    let all = groups.concat();
+    let number = if count == 11 && all.starts_with('1') {
+        format!("1 {}-{}-{}", &all[1..4], &all[4..7], &all[7..])
+    } else {
+        groups.join(" ")
+    };
+    Some((end - 1, number))
 }
 
 /// "https. Colon slash, slash example.com" and "local host, colon 3000": the
@@ -245,6 +347,15 @@ fn join_schemes(items: &mut Vec<Piece>) -> bool {
     let mut changed = false;
     let mut index = 0;
     while index < items.len() {
+        // "http s. colon slash slash"
+        if word(items, index) == "http"
+            && items[index].tail().is_empty()
+            && word(items, index + 1) == "s"
+            && word(items, index + 2) == "colon"
+        {
+            replace(items, index, index + 1, "https".to_string());
+            changed = true;
+        }
         let first = word(items, index);
         let said: &[&str] = match first.as_str() {
             "http" | "https" => &["colon", "slash", "slash"],
@@ -300,14 +411,65 @@ fn join_underscores(items: &mut Vec<Piece>) -> bool {
             && !NO_NAMES.contains(&name.as_str())
             && !NO_ENDINGS.contains(&ending.as_str())
         {
-            let joined = format!("{}_{}", items[index - 1].core(), items[index + 1].text);
-            replace(items, index - 1, index + 1, joined);
+            let (end, ending) = number_in_a_name(items, index + 1);
+            if ending.is_empty() {
+                index += 1;
+                continue;
+            }
+            let joined = format!("{}_{ending}{}", items[index - 1].core(), items[end].tail());
+            replace(items, index - 1, end, joined);
             changed = true;
         } else {
             index += 1;
         }
     }
     changed
+}
+
+/// The part of a name that begins at `start`, and where it ends. A number in
+/// it is written in digits: "budget underscore twenty twenty six.xlsx". One
+/// that can't be read gives nothing.
+pub(crate) fn number_in_a_name(items: &[Piece], start: usize) -> (usize, String) {
+    let mut words = Vec::new();
+    let mut end = start;
+    let mut ending = String::new();
+    while end < items.len() && !items[end].locked && ending.is_empty() {
+        let core = items[end].word();
+        let (name, rest) = core.split_at(core.find('.').unwrap_or(core.len()));
+        let is_number = en_numbers::small(name).is_some()
+            || (!words.is_empty() && matches!(name, "hundred" | "thousand"));
+        if !is_number {
+            break;
+        }
+        words.push(name.to_string());
+        ending = rest.to_string();
+        end += 1;
+        if !items[end - 1].tail().is_empty() {
+            break;
+        }
+    }
+    let digits = match words.as_slice() {
+        [] => return (start, items[start].core().to_string()),
+        // "slash four five one two"
+        digits
+            if digits
+                .iter()
+                .all(|word| en_numbers::small(word).is_some_and(|value| value < 10)) =>
+        {
+            digits
+                .iter()
+                .filter_map(|word| en_numbers::small(word))
+                .map(|value| value.to_string())
+                .collect()
+        }
+        [one] => en_numbers::small(one).map_or(String::new(), |value| value.to_string()),
+        _ => en_numbers::write(&format!("in {}", words.join(" ")))[3..].replace(',', ""),
+    };
+    if digits.chars().all(|c| c.is_ascii_digit()) {
+        (end - 1, digits + &ending)
+    } else {
+        (start, String::new())
+    }
 }
 
 /// "git commit dash m", "dash dash dry dash run" and "dash dash dry run".
@@ -436,6 +598,26 @@ mod tests {
                 "Write to sales at acme.co.uk.",
             ),
             ("Apply deployment dot yaml.", "Apply deployment.yaml."),
+            (
+                "It is in budget underscore twenty twenty six dot xlsx, and data underscore two.",
+                "It is in budget_2026.xlsx, and data_2.",
+            ),
+            (
+                "Attach the file called final dash report dot pdf now.",
+                "Attach the file called final-report.pdf now.",
+            ),
+            (
+                "Read en. Dot wikipedia.org, slash wiki, slash coffee, please.",
+                "Read en.wikipedia.org slash wiki slash coffee, please.",
+            ),
+            (
+                "Call plus 1 617 5550173 or plus 49 30 23125 194.",
+                "Call +1 617-555-0173 or +49 30 23125 194.",
+            ),
+            (
+                "Open http s. colon slash slash ramble dot io.",
+                "Open https colon slash slash ramble.io.",
+            ),
             ("Open main dot pie and fix it.", "Open main.py and fix it."),
             (
                 "Write to anna at company.co. Uk today.",
@@ -488,6 +670,9 @@ mod tests {
         for text in [
             "There is a red dot in the middle.",
             "Draw a dot pie chart, plus one 5-1 score.",
+            "I like the plan dash report.pdf has it.",
+            "We have 5 plus 10 and plus 200 300 more.",
+            "Use a comma, slash or dash.",
             "The dot com bubble was in 2000.",
             "Put an underscore at the end.",
             "Add a dash of salt.",

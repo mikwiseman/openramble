@@ -517,6 +517,9 @@ impl Reader<'_> {
         if let Some(found) = self.said_by_digits(index) {
             return found;
         }
+        if let Some(found) = self.bare_hundred(index) {
+            return found;
+        }
         if let Some((end, text)) = self.ordinal(index) {
             let edits = text
                 .map(|text| Edit {
@@ -533,6 +536,9 @@ impl Reader<'_> {
         };
         if self.is_name(index) || (!self.english && !self.is_surely_english(index, first.end)) {
             return (Vec::new(), first.end);
+        }
+        if let Some(found) = self.parted_by_slash(index, &first) {
+            return found;
         }
         if let Some(found) = self.range(index, &first) {
             return found;
@@ -737,6 +743,65 @@ impl Reader<'_> {
         })
     }
 
+    /// "Its hundred and fiftieth year", "about hundred and twenty people".
+    fn bare_hundred(&self, index: usize) -> Option<(Vec<Edit>, usize)> {
+        if self.word(index) != "hundred" || self.is_name(index) {
+            return None;
+        }
+        let rest = if self.after(index + 1) == "and" {
+            index + 2
+        } else {
+            index + 1
+        };
+        if !self.joins(rest) {
+            return None;
+        }
+        let (end, text) = match self.ordinal_at(rest).filter(|(value, _)| *value < 100) {
+            Some((value, end)) => (end, with_ending(100 + value)),
+            None => {
+                let (value, end) = self.small_at(rest)?;
+                (end, (100 + value).to_string())
+            }
+        };
+        let is_more = matches!(
+            self.before(index),
+            "several" | "few" | "couple" | "many" | "some" | "per" | "point" | "of"
+        ) || matches!(self.after(end), "hundred" | "point")
+            || scale(self.after(end)).is_some();
+        let edit = Edit {
+            start: index,
+            end,
+            text,
+        };
+        Some((if is_more { Vec::new() } else { vec![edit] }, end))
+    }
+
+    /// "Nine slash fifteen", "nine slash fifteen slash twenty six".
+    fn parted_by_slash(&self, index: usize, first: &Number) -> Option<(Vec<Edit>, usize)> {
+        let mut text = String::new();
+        let mut last = first.clone();
+        loop {
+            if !last.is_plain() || last.scale.is_some() || last.value >= 2_100 {
+                return None;
+            }
+            text.push_str(&last.value.to_string());
+            if self.after(last.end) != "slash" || !self.joins(last.end + 1) {
+                break;
+            }
+            let Some(next) = self.number(last.end + 1) else {
+                break;
+            };
+            text.push('/');
+            last = next;
+        }
+        let edit = Edit {
+            start: index,
+            end: last.end,
+            text,
+        };
+        (last.end > first.end).then(|| (vec![edit], last.end))
+    }
+
     /// "Point five" after a number: ".5"; "point three point one": ".3.1".
     fn fraction(&self, index: usize) -> Option<(String, usize)> {
         let mut written = String::new();
@@ -782,6 +847,23 @@ impl Reader<'_> {
     /// "two and a half hours" stays.
     fn with_half(&self, number: Number) -> Number {
         let end = number.end;
+        // "Six and a quarter percent", "two and three quarters percent".
+        let quarters = match (self.after(end + 1), self.after(end + 2)) {
+            ("a", "quarter") => ".25",
+            ("three", "quarters" | "quarter") => ".75",
+            _ => "",
+        };
+        if !quarters.is_empty()
+            && self.after(end) == "and"
+            && number.scale.is_none()
+            && self.percent(end + 3).is_some()
+        {
+            return Number {
+                end: end + 3,
+                fraction: quarters.to_string(),
+                ..number
+            };
+        }
         if number.scale.is_some()
             || number.value >= 1_000
             || self.after(end) != "and"
@@ -870,6 +952,13 @@ impl Reader<'_> {
         if LABELS.contains(&before) {
             return Some((end, number.written(false)));
         }
+        // "Minus five degrees", "four minutes and thirty eight seconds".
+        if number.value < 10
+            && ((matches!(before, "minus" | "plus") && self.after(end) == "degrees")
+                || self.is_part_of_a_length(end))
+        {
+            return Some((end, number.value.to_string()));
+        }
         if number.value < 10 || matches!(before, "past" | "half") || self.is_clock_phrase(number) {
             return None;
         }
@@ -890,6 +979,21 @@ impl Reader<'_> {
                     && (before == "year" || self.after_month(index))));
         let commas = !is_year && !CODES.contains(&before) && before != "colon";
         Some((end, number.written(commas)))
+    }
+
+    /// Whether "minutes and thirty eight seconds" or "hours and ten minutes"
+    /// stands after a small number: both are written the same way.
+    fn is_part_of_a_length(&self, end: usize) -> bool {
+        let smaller: &[&str] = match self.after(end) {
+            "hour" | "hours" => &["minutes"],
+            "minute" | "minutes" => &["seconds"],
+            _ => return false,
+        };
+        self.after(end + 1) == "and"
+            && self.joins(end + 2)
+            && self
+                .small_at(end + 2)
+                .is_some_and(|(value, last)| value >= 10 && smaller.contains(&self.after(last)))
     }
 
     /// "Four dollars and fifty cents", "four pounds fifty".
@@ -1078,7 +1182,7 @@ impl Reader<'_> {
         if !self.joins(start) || self.is_name(start) {
             return None;
         }
-        let second = self.number(start)?;
+        let second = self.number(start).or_else(|| self.with_article(start))?;
         // Three numbers in a row or a time: each is read on its own.
         if self.joins(second.end) && self.number(second.end).is_some() {
             return None;
@@ -1173,9 +1277,7 @@ impl Reader<'_> {
 
     /// "Four one five, five five five, two six seven one" and "four oh four".
     fn said_by_digits(&self, index: usize) -> Option<(Vec<Edit>, usize)> {
-        if self.digit(index).is_none() || matches!(self.word(index), "oh" | "o" | "o'") {
-            return None;
-        }
+        self.digit(index)?;
         let mut digits: Vec<u64> = Vec::new();
         let mut at = index;
         let mut has_marks = false;
@@ -1201,7 +1303,18 @@ impl Reader<'_> {
         if let Some(found) = self.toll_free(index) {
             return Some(found);
         }
-        if digits.len() < 3 || goes_on {
+        // "Oh two oh, seven nine four six, oh nine five eight".
+        let is_counting = digits.windows(2).all(|pair| pair[1] == pair[0] + 1);
+        if digits[0] == 0 && digits.len() >= 10 && !goes_on && !is_counting {
+            let text = self.with_a_zero(index, &digits);
+            let edit = Edit {
+                start: index,
+                end: at,
+                text,
+            };
+            return Some((vec![edit], at));
+        }
+        if digits.len() < 3 || goes_on || matches!(self.word(index), "oh" | "o" | "o'") {
             return None;
         }
         // "At six oh five in the morning", "nine oh five p.m.".
@@ -1224,7 +1337,13 @@ impl Reader<'_> {
                     | "after"
                     | "from"
                     | "since"
-            ) && (next.is_empty() || TIME_AFTER.contains(&next));
+            ) || (self.before(index) == "for"
+                && index >= 2
+                && matches!(
+                    self.word(index - 2),
+                    "set" | "scheduled" | "booked" | "planned" | "alarm" | "table" | "reservation"
+                ));
+            let is_time = is_time && (next.is_empty() || TIME_AFTER.contains(&next));
             if half.is_some() || is_time {
                 let end = half.map_or(at, |(_, end)| end);
                 let half = half.map_or(String::new(), |(half, _)| format!(" {half}"));
@@ -1282,16 +1401,37 @@ impl Reader<'_> {
         ))
     }
 
-    /// "Plus four four, two zero, seven nine four six": the pauses part the
-    /// number, "+44 20 7946".
-    fn international(&self, index: usize, at: usize, digits: &[u64]) -> (Vec<Edit>, usize) {
-        let mut text = String::from("+");
+    /// The digits from `index` on, with a space where a pause parted them.
+    fn with_pauses(&self, index: usize, digits: &[u64]) -> String {
+        let mut text = String::new();
         for (offset, digit) in digits.iter().enumerate() {
             if offset > 0 && !self.joins(index + offset) {
                 text.push(' ');
             }
             text.push_str(&digit.to_string());
         }
+        text
+    }
+
+    /// "020 7946 0958", "07911 123456": as a pause parted it, or as Britain
+    /// writes it.
+    fn with_a_zero(&self, index: usize, digits: &[u64]) -> String {
+        let mut text = self.with_pauses(index, digits);
+        if digits.len() == 11 && !text.contains(' ') {
+            if text.starts_with("020") {
+                text.insert(7, ' ');
+                text.insert(3, ' ');
+            } else if text.starts_with("07") {
+                text.insert(5, ' ');
+            }
+        }
+        text
+    }
+
+    /// "Plus four four, two zero, seven nine four six": the pauses part the
+    /// number, "+44 20 7946".
+    fn international(&self, index: usize, at: usize, digits: &[u64]) -> (Vec<Edit>, usize) {
+        let mut text = format!("+{}", self.with_pauses(index, digits));
         if digits.len() == 11 && digits[0] == 1 {
             let plain = text.replace(' ', "");
             text = format!("+1 {}-{}-{}", &plain[2..5], &plain[5..8], &plain[8..]);
@@ -1426,6 +1566,28 @@ impl Reader<'_> {
             return self.month_and_day(index);
         }
         let (value, end) = self.ordinal_at(index)?;
+        // "From the second to the ninth of february".
+        if (1..=31).contains(&value)
+            && matches!(
+                self.after(end),
+                "to" | "through" | "until" | "till" | "and" | "or"
+            )
+            && self.after(end + 1) == "the"
+            && self.joins(end + 2)
+            && self.ordinal_at(end + 2).is_some()
+            && !self.is_name(index)
+        {
+            let (mut edits, last) = self.date(end + 2)?;
+            edits.insert(
+                0,
+                Edit {
+                    start: index,
+                    end,
+                    text: with_ending(value),
+                },
+            );
+            return Some((edits, last));
+        }
         if !(1..=31).contains(&value) || self.after(end) != "of" || !self.joins(end + 1) {
             return None;
         }
@@ -1625,6 +1787,26 @@ mod tests {
             ),
             ("The answer is forty two.", "The answer is 42."),
             (
+                "The museum has its hundred and fiftieth birthday.",
+                "The museum has its 150th birthday.",
+            ),
+            (
+                "About hundred and twenty people came.",
+                "About 120 people came.",
+            ),
+            (
+                "It takes ninety to a hundred and ten minutes.",
+                "It takes 90 to 110 minutes.",
+            ),
+            (
+                "The video is four minutes and thirty eight seconds long.",
+                "The video is 4 minutes and 38 seconds long.",
+            ),
+            (
+                "From minus ten to plus five degrees.",
+                "From minus 10 to plus 5 degrees.",
+            ),
+            (
                 "Install it on Ubuntu twenty four zero four first.",
                 "Install it on Ubuntu 24.04 first.",
             ),
@@ -1668,6 +1850,10 @@ mod tests {
     fn writes_money_percent_and_decimals() {
         for (said, written) in [
             (
+                "The rate is six and a quarter percent, then two and three quarters percent.",
+                "The rate is 6.25%, then 2.75%.",
+            ),
+            (
                 "It costs four hundred and ninety nine dollars.",
                 "It costs $499.",
             ),
@@ -1704,6 +1890,18 @@ mod tests {
     #[test]
     fn writes_a_time_a_date_and_a_year() {
         for (said, written) in [
+            (
+                "Put it in the calendar for nine slash fifteen.",
+                "Put it in the calendar for 9/15.",
+            ),
+            (
+                "It is from the second to the ninth of february.",
+                "It is from the 2nd to the 9th of February.",
+            ),
+            (
+                "My alarm is set for six oh five, but I sleep.",
+                "My alarm is set for 6:05, but I sleep.",
+            ),
             (
                 "My flight lands at six oh five in the morning.",
                 "My flight lands at 6:05 in the morning.",
@@ -1774,6 +1972,18 @@ mod tests {
     fn writes_ranges_and_codes() {
         for (said, written) in [
             (
+                "Call me on oh two oh, seven nine four six, oh nine five eight.",
+                "Call me on 020 7946 0958.",
+            ),
+            (
+                "Call me on oh seven nine one one one two three four five six.",
+                "Call me on 07911 123456.",
+            ),
+            (
+                "It pays ninety to a hundred and ten thousand dollars a year.",
+                "It pays $90,000 to $110,000 a year.",
+            ),
+            (
                 "Call plus four four, two zero, seven nine four six, zero nine five eight.",
                 "Call +44 20 7946 0958.",
             ),
@@ -1829,6 +2039,11 @@ mod tests {
     fn keeps_what_is_not_a_number_to_write() {
         for text in [
             "The bus has twenty four zero four on it.",
+            "Several hundred and fifty more came.",
+            "Oh one two three, here we go.",
+            "Zero, one, two, three, four, five, six, seven, eight, nine, ten.",
+            "The second and the third of them came.",
+            "We waited two minutes and left.",
             "I have five a day, one eight hundred meter run.",
             "One of them came at the last second.",
             "It is a one in a million chance.",

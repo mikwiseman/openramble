@@ -317,6 +317,14 @@ enum RussianNumbers {
     /// length of time.
     static let partsOfDay: Set<String> = ["утра", "вечера", "ночи"]
 
+    /// What has a number for its name: "глава три". The forms with "в" and
+    /// "на" are left out: "в квартире пять" may count people.
+    static let numbered: Set<String> = [
+        "глава", "главу", "страница", "страницу", "квартира", "квартиру", "подъезд", "корпус", "кабинет", "пункт",
+        "шаг", "слайд", "версия", "версию", "вариант", "серия", "серию", "сезон", "палата", "палату", "рисунок",
+        "таблица", "таблицу",
+    ]
+
     /// Words a time follows: "в 14:30", "к 9:30", "на 16:00".
     static let timePrepositions: Set<String> = [
         "в", "во", "к", "ко", "до", "после", "около", "на", "с", "со", "по", "от",
@@ -518,11 +526,23 @@ enum RussianNumbers {
             var decided: [Int: Replacement] = [:]  // keyed by group index
             var used = Set<Int>()
 
+            // Phone numbers and dates, whose parts a pause may part.
+            for index in found.indices where !used.contains(index) {
+                guard let (last, replacement) = phone(found, at: index) ?? shortDate(found, at: index) else { continue }
+                decided[index] = replacement
+                used.formUnion(index...last)
+            }
+
             // Runs of numbers with nothing between them: a time, a range, a code.
             var runStart = 0
             while runStart < found.count {
+                if used.contains(runStart) {
+                    runStart += 1
+                    continue
+                }
                 var runEnd = runStart
-                while runEnd + 1 < found.count, found[runEnd + 1].start == found[runEnd].end + 1,
+                while runEnd + 1 < found.count, !used.contains(runEnd + 1),
+                      found[runEnd + 1].start == found[runEnd].end + 1,
                       isOpen(found[runEnd].end) {
                     runEnd += 1
                 }
@@ -643,6 +663,73 @@ enum RussianNumbers {
             return result
         }
 
+        /// "восемь девятьсот шестнадцать, сто двадцать три, сорок пять,
+        /// шестьдесят семь" and "плюс семь девятьсот три …": eleven digits,
+        /// whatever pauses parted them. "Ноль один" is "01" here, "ноль-ноль"
+        /// is "00".
+        private func phone(_ found: [Group], at index: Int) -> (last: Int, Replacement)? {
+            let first = found[index]
+            guard first.words == 1, !first.ordinal,
+                  first.value == 8
+                      || (first.value == 7 && isOpen(first.start - 1) && word(first.start - 1) == "плюс")
+            else { return nil }
+            var parts = [String(first.value)]
+            var count: Int { parts.reduce(0) { $0 + $1.utf8.count } }
+            var last = index, end = first.end
+            var afterZero = false
+            while count < 11, ["", ","].contains(items[end].tail) {
+                if word(end + 1) == "ноль-ноль" {
+                    parts.append("00")
+                    end += 1
+                    afterZero = false
+                    continue
+                }
+                guard last + 1 < found.count, case let group = found[last + 1], group.start == end + 1, !group.ordinal,
+                      group.scales == 0, group.value < 1_000 else { break }
+                let isDigit = group.words == 1 && group.value < 10
+                if afterZero, isDigit {
+                    parts[parts.count - 1] += String(group.value)
+                    afterZero = false
+                } else {
+                    parts.append(String(group.value))
+                    afterZero = isDigit && group.value == 0
+                }
+                last += 1
+                end = group.end
+            }
+            // "Семьсот тридцать три ноль восемь" is "700 33 08".
+            if count == 9, parts.count > 2, parts[2].utf8.count == 3 {
+                let rest = String(parts[2].dropFirst())
+                if rest.hasPrefix("0") { return nil }
+                parts[2] = parts[2].prefix(1) + "00"
+                parts.insert(rest, at: 3)
+            }
+            guard count == 11, parts[1].utf8.count == 3, let code = parts[1].first, "3489".contains(code)
+            else { return nil }
+            return (last, Replacement(start: first.start, end: end, text: parts.joined(separator: " ")))
+        }
+
+        /// "семнадцатого ноль четвёртого двадцать шестого" is "17.04.26".
+        private func shortDate(_ found: [Group], at index: Int) -> (last: Int, Replacement)? {
+            func follows(_ at: Int) -> Group? {
+                guard at < found.count, found[at].start == found[at - 1].end + 1, isOpen(found[at - 1].end)
+                else { return nil }
+                return found[at]
+            }
+            let day = found[index]
+            guard day.ordinal, (1...31).contains(day.value), let zero = follows(index + 1), zero.value == 0,
+                  zero.words == 1, let month = follows(index + 2), month.ordinal, (1...9).contains(month.value)
+            else { return nil }
+            var text = (day.value < 10 ? "0" : "") + "\(day.value).0\(month.value)"
+            var last = index + 2
+            if let year = follows(index + 3), year.ordinal,
+               (10...99).contains(year.value) || (1_900..<2_100).contains(year.value) {
+                text += ".\(year.value)"
+                last += 1
+            }
+            return (last, Replacement(start: day.start, end: found[last].end, text: text))
+        }
+
         /// A connector, and perhaps a sign, between two numbers: "пяти до
         /// 15", "минус пяти до плюс 10".
         func joins(_ end: Int, _ start: Int) -> Bool {
@@ -695,6 +782,12 @@ enum RussianNumbers {
             let beforeOpen = first.start > 0 && isOpen(first.start - 1)
             let after = isOpen(last.end) ? word(last.end + 1) : nil
             let counted = after.map(RussianNumbers.countedWords.contains) ?? false
+            // "с 10 ноль ноль": the recognizer wrote the hour.
+            if run.count == 2, first.value == 0, run.allSatisfy({ $0.words == 1 && $0.value < 10 }), beforeOpen,
+               let hour = before, hour.utf8.count <= 2, let value = UInt8(hour), value < 24, isOpen(first.start - 2),
+               let preposition = word(first.start - 2), RussianNumbers.timePrepositions.contains(preposition) {
+                return Replacement(start: first.start - 1, end: last.end, text: "\(hour):0\(last.value)")
+            }
             // "в четырнадцать тридцать", "на шестнадцать ноль ноль".
             if let before, beforeOpen, RussianNumbers.timePrepositions.contains(before), !counted,
                (0...23).contains(first.value) {
@@ -832,6 +925,11 @@ enum RussianNumbers {
             if let next, RussianNumbers.partsOfDay.contains(next), (1...12).contains(group.value), group.scales == 0,
                let before = word(group.start - 1), isOpen(group.start - 1),
                RussianNumbers.timePrepositions.contains(before) {
+                return plain(group)
+            }
+            // "подъезд три, квартира пять", "глава два и".
+            if group.words == 1, group.value > 1, let before, RussianNumbers.numbered.contains(before),
+               next == nil || ["и", "в", "на", "до"].contains(next) {
                 return plain(group)
             }
             if group.value < 10 && !nextIsUnit { return nil }

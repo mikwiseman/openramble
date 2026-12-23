@@ -97,6 +97,23 @@ enum WrittenForms {
         "so", "that", "the", "then", "there", "they", "this", "to", "we", "what", "which", "with", "you",
     ]
 
+    /// What stands before the name of a site.
+    static let siteBefore: Set<String> = ["at", "visit", "open", "to", "on", "from", "www"]
+
+    /// Where "my dash garden dash shop.com" begins, whose last part is at
+    /// `end`, if one of `before` leads to it: a dash also goes on with a
+    /// sentence.
+    static func startOfDashed(_ items: [Piece], end: Int, before: Set<String>) -> Int? {
+        func isBare(_ index: Int) -> Bool { !items[index].locked && items[index].tail.isEmpty }
+        var start = end
+        while start >= 2, ["dash", "hyphen"].contains(items[start - 1].word), isBare(start - 1), isBare(start - 2),
+              isSegment(items[start - 2].core), !afterADash.contains(items[start - 2].word) {
+            start -= 2
+        }
+        guard start < end, start >= 1, isBare(start - 1), before.contains(items[start - 1].word) else { return nil }
+        return start
+    }
+
     static let trailingPunctuation: Set<Character> = [",", ".", ";", ":", "!", "?", "…"]
     static let sentenceEnding: Set<Character> = [".", "!", "?", "…"]
 
@@ -250,10 +267,19 @@ enum WrittenForms {
                 name = items[start - 1].core + "." + name
                 start -= 1
             }
+            // "My address is j smith at example.com": a letter for the first name.
+            if start == index - 1, start >= 2, isBare(start - 1), case let letter = items[start - 1].word,
+               letter.utf8.count == 1, letter.first?.isLetter == true, letter != "a", letter != "i",
+               isNamedInMail(at: start - 1) {
+                name = letter + name
+                start -= 1
+            }
+            let isDashed = name.contains("-") && !WrittenForms.afterADash.contains(items[start].word)
             let plain = name.lowercased()
             let isMail = WrittenForms.mailDomains.contains(domain.lowercased())
                 && !WrittenForms.notNames.contains(plain) && !WrittenForms.mailThings.contains(plain)
-            guard isMail || name.contains(where: { $0 == "." || $0 == "_" || $0.isNumber }) || isNamedInMail(at: start)
+            guard isMail || isDashed || name.contains(where: { "._+".contains($0) || $0.isNumber })
+                || isNamedInMail(at: start)
                 || (!WrittenForms.notNames.contains(plain) && isKnown(domain.lowercased(), before: start))
             else { return nil }
             return (start, end, plain + "@" + domain.lowercased())
@@ -354,10 +380,10 @@ enum WrittenForms {
                     link += "/@" + items[end + 3].core
                     end += 3
                 } else if WrittenForms.isSegment(items[end + 2].core) {
-                    // "docs.python.org slash three"
-                    let segment = items[end + 2].core
-                    link += "/" + (EnglishNumbers.small(segment.lowercased()).map(String.init) ?? segment)
-                    end += 2
+                    // "docs.python.org slash three", "slash four five one two"
+                    guard let segment = SpokenMarks.numberInAName(items, from: end + 2) else { break }
+                    link += "/" + segment.text
+                    end = segment.end
                     // "payment underscore intents", "maria dash lopez"
                     while isBare(end), isBare(end + 1), items.indices.contains(end + 2), !items[end + 2].locked,
                           WrittenForms.isSegment(items[end + 2].core), let mark = markInAPath(at: end + 1) {
@@ -368,12 +394,11 @@ enum WrittenForms {
                     break
                 }
             }
-            // "My dash school.edu slash register"
-            if end > hostEnd, start == index, index >= 2, ["dash", "hyphen"].contains(items[index - 1].word),
-               isBare(index - 1), isBare(index - 2), WrittenForms.isSegment(items[index - 2].core),
-               !WrittenForms.afterADash.contains(items[index - 2].word) {
-                start = index - 2
-                link = items[start].word + "-" + link
+            // "at my dash school.edu slash register"
+            if start == index,
+               let first = WrittenForms.startOfDashed(items, end: index, before: WrittenForms.siteBefore) {
+                start = first
+                link = stride(from: first, to: index, by: 2).map { items[$0].word + "-" }.joined() + link
             }
             guard end > hostEnd || start < index else { return nil }
             return (start, end, link)
