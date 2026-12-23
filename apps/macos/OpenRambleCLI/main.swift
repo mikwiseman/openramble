@@ -255,7 +255,9 @@ struct CLIDictationRecord: Codable, Sendable {
 
 func makeCLIDictationRecord(_ entry: HistoryEntry, store: DictationHistoryStore) -> CLIDictationRecord {
     let audioURL = store.audioURL(for: entry)
-    let duration = entry.durationSeconds ?? audioURL.flatMap(DictationHistoryStore.wavDurationSeconds(at:))
+    let duration = entry.durationSeconds ?? audioURL.flatMap {
+        DictationHistoryStore.wavDurationSeconds(at: $0) ?? SoundPacking.seconds(of: $0)
+    }
     let app = entry.appName ?? entry.appCategory?.rawValue
     return CLIDictationRecord(
         id: entry.id.uuidString,

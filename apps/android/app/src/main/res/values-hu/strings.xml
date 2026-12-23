@@ -102,6 +102,8 @@
     <string name="settings_clear_all">Az összes törlése</string>
     <string name="settings_clear_title">Törli az összes diktálást?</string>
     <string name="settings_clear_body">Minden diktálás és a hangja végleg törlődik.</string>
+    <string name="settings_clear_older_title">Törli a régebbi diktálásokat?</string>
+    <string name="settings_clear_older_body">Ez nem vonható vissza.</string>
     <string name="settings_remove_model_title">Törli a beszédmodellt?</string>
     <string name="settings_remove_model_body">%1$d MB szabadul fel. Bármikor újra letöltheti.</string>
     <string name="settings_section_language">Alkalmazás nyelve</string>

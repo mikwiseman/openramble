@@ -252,6 +252,22 @@ class TakeSafetyTest {
         assertEquals("a failed one can still be tried again", listOf("failed"), store.takes.value.map { it.id })
     }
 
+    /** Settings asks before a shorter time deletes something, and only then. */
+    @Test
+    fun aShorterTimeSaysWhetherItDeletesSomething() {
+        val store = TakeStore(takesDir)
+        val controller = controller(store)
+        val now = 100L * 86_400_000L
+        assertFalse("nothing is there", controller.deletesDictations(KeepDictations.NEVER, now))
+
+        store.add(Take(id = "old", state = TakeState.WRITTEN, text = "old", createdAtMs = now - 10L * 86_400_000L))
+        val deleting = KeepDictations.entries.filter { controller.deletesDictations(it, now) }
+        assertEquals(listOf(KeepDictations.DAYS_7, KeepDictations.HOURS_24, KeepDictations.NEVER), deleting)
+
+        controller.settings.setKeepDictations(KeepDictations.DAYS_7)
+        assertFalse("chosen already", controller.deletesDictations(KeepDictations.DAYS_7, now))
+    }
+
     // ---- What the pages and the keyboard show ----------------------------------
 
     @Test
