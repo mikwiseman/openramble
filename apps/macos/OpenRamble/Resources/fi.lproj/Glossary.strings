@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "Käännä macOS 15:ssä Ramblen ikkunassa.";
+
+/* PersonalModelRow */
+"Your voice" = "Äänesi";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Tämä puhemallin versio on oppinut omista saneluistasi. Kun se on pois käytöstä, Ramble käyttää vakiomallia.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Se on tehty vanhemmalle puhemallille, joten Ramble käyttää vakiomallia.";
+"This version is damaged, so Ramble uses the standard one." = "Tämä versio on vioittunut, joten Ramble käyttää vakiomallia.";

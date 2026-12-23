@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "macOS 15 versijā tulkojiet Ramble logā.";
+
+/* PersonalModelRow */
+"Your voice" = "Jūsu balss";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Šī runas modeļa versija ir mācījusies no jūsu diktējumiem. Kad tā ir izslēgta, Ramble izmanto standarta modeli.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Tā veidota vecākam runas modelim, tāpēc Ramble izmanto standarta modeli.";
+"This version is damaged, so Ramble uses the standard one." = "Šī versija ir bojāta, tāpēc Ramble izmanto standarta modeli.";

@@ -321,3 +321,9 @@
 
 /* OfflineTranslator */
 "On macOS 15, translate in Ramble’s window." = "V macOS 15 prevajajte v oknu aplikacije Ramble.";
+
+/* PersonalModelRow */
+"Your voice" = "Vaš glas";
+"This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Ta različica govornega modela se je učila iz vaših narekov. Ko je izklopljena, Ramble uporablja standardni model.";
+"It was made for an older speech model, so Ramble uses the standard one." = "Narejena je bila za starejši govorni model, zato Ramble uporablja standardnega.";
+"This version is damaged, so Ramble uses the standard one." = "Ta različica je poškodovana, zato Ramble uporablja standardni model.";

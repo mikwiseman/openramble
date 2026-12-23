@@ -3,9 +3,9 @@ import DictationCore
 import Foundation
 import Observation
 
-/// The microphones of this Mac, for the sentence on Home. The system is asked
-/// when the page appears and when something is plugged in or taken out, never
-/// while the page is drawn: it can take longer than a page may wait.
+/// The microphones of this Mac, for whoever shows them. The system is asked
+/// when they are first shown and when something is plugged in or taken out, never
+/// while a page is drawn: it can take longer than a page may wait.
 @MainActor
 @Observable
 final class Microphones {
