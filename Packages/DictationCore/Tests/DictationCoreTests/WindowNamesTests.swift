@@ -17,12 +17,22 @@ final class WindowNamesTests: XCTestCase {
     func testTakesTheNamesAndLeavesTheOrdinaryWords() {
         let names = Set(WindowNames.extract(from: letter))
         XCTAssertTrue(
-            names.isSuperset(of: ["Larkfield", "Ngozi", "Adeyemi", "Prescott", "Priyanka", "Xiomara", "Quintero", "Oisin"]),
+            names.isSuperset(of: ["Larkfield", "Ngozi", "Adeyemi", "Prescott", "Priyanka", "Quintero", "Oisin"]),
             "\(names)"
         )
         // "mark", "grace" and "will" are words too: on the list they would get
         // a capital where nobody meant a person.
         XCTAssertTrue(names.isDisjoint(with: ["Mark", "Grace", "Will", "Hi", "Best", "Friday", "Lunch", "Invoice", "The"]), "\(names)")
+    }
+
+    /// The model writes these by itself. On the list "Ильдар" won over a spoken
+    /// "Эльдар", and "Moshe" over "Mosaic".
+    func testAFirstNameThatEverybodyKnowsStaysOff() {
+        let names = WindowNames.extract(from: [
+            WindowPiece(.row, "Rachel Quintero"), WindowPiece(.row, "Hassan Brannigan"),
+            WindowPiece(.text, "Звонил Ильдар Тухватуллин, просил Эльмиру и Семёна перезвонить."),
+        ])
+        XCTAssertEqual(Set(names), ["Quintero", "Brannigan", "Тухватуллин"])
     }
 
     /// The chat holds the letter of a colleague and, below it, what Ramble made
@@ -35,7 +45,7 @@ final class WindowNamesTests: XCTestCase {
         ]
         XCTAssertTrue(WindowNames.extract(from: window).contains("Kintaro"))
         let names = WindowNames.extract(from: window, writtenByRamble: ["Something else.", mistake])
-        XCTAssertEqual(Set(names), ["Xiomara", "Quintero", "Larkfield"], "a colleague wrote Larkfield too")
+        XCTAssertEqual(Set(names), ["Quintero", "Larkfield"], "a colleague wrote Larkfield too")
     }
 
     func testANameThatThePersonCorrectedCounts() {
@@ -68,7 +78,7 @@ final class WindowNamesTests: XCTestCase {
             WindowPiece(.row, "Радмила Чубарова"),
             WindowPiece(.text, "Добрый день! Договор с фирмой Кантемирова у Гюзель. Сегодня Матвей спросит про Битрикс24."),
         ]))
-        XCTAssertTrue(names.isSuperset(of: ["Радмила", "Кантемирова", "Гюзель", "Битрикс24"]), "\(names)")
+        XCTAssertTrue(names.isSuperset(of: ["Чубарова", "Кантемирова", "Битрикс24"]), "\(names)")
         XCTAssertTrue(names.isDisjoint(with: ["Добрый", "Договор", "Сегодня"]), "\(names)")
     }
 
@@ -109,15 +119,15 @@ final class WindowNamesTests: XCTestCase {
     }
 
     func testTheNearestComeFirstAndTheListEnds() {
-        let names = WindowNames.extract(from: letter + [WindowPiece(.field, "Thank you, Wilhelmina")], limit: 2)
-        XCTAssertEqual(names.first, "Wilhelmina")
+        let names = WindowNames.extract(from: letter + [WindowPiece(.field, "Thank you, Caoimhe")], limit: 2)
+        XCTAssertEqual(names.first, "Caoimhe")
         XCTAssertEqual(names.count, 2)
         XCTAssertEqual(WindowNames.extract(from: letter, limit: 0), [])
     }
 
     func testALongWindowIsReadOnlyAsFarAsTheLimit() {
         let long = String(repeating: "the contract is ready and somebody has to look at it ", count: 4_000)
-        let names = WindowNames.extract(from: [WindowPiece(.text, "Wilhelmina. " + long + "Ask Oisin.")])
+        let names = WindowNames.extract(from: [WindowPiece(.text, "Caoimhe. " + long + "Ask Oisin.")])
         XCTAssertEqual(names, ["Oisin"])
     }
 }

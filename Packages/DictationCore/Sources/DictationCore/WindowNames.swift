@@ -33,6 +33,11 @@ public struct WindowPiece: Sendable, Equatable {
 /// So "Will Prescott" gives "Prescott", and "Reply", "Launch plan" and
 /// "Product Hunt" give nothing.
 ///
+/// Nor can a first name that everybody knows. "Ильдар" in the window made
+/// "Ильдар" of a spoken "Эльдар", which the model had written right. On 1,761
+/// recordings such names brought 21 of 304 new right names and 8 of 14 wrong
+/// ones.
+///
 /// What Ramble wrote itself teaches nothing: its own misspelt name still stands
 /// in the chat above, and as a taught word it would win over the right one.
 /// Measured on English calls with both in the window: 89 of 220 names right,
@@ -260,7 +265,7 @@ public enum WindowNames {
         if isIdentifier(text) { return text }
         guard !window.small.contains(token.lower) else { return nil }
         if isAcronym(text) { return OrdinaryWords.isOrdinary(token.lower) ? nil : text }
-        guard token.isCapitalized, !OrdinaryWords.isOrdinary(token.lower) else { return nil }
+        guard token.isCapitalized, !OrdinaryWords.isOrdinary(token.lower), !OrdinaryWords.isFirstName(token.lower) else { return nil }
         let isKnown = token.lower.unicodeScalars.first?.isASCII == true ? window.isKnown.latin : window.isKnown.cyrillic
         // Where the ordinary words are not known, only a capital inside a
         // sentence speaks for a name, and not even that in German.
@@ -312,7 +317,14 @@ enum OrdinaryWords {
         }
     }
 
-    static let english = EnglishWords.load()
+    /// "rachel", "эльдару": a first name that many people have. Built by
+    /// `scripts/build_first_names.py`.
+    static func isFirstName(_ lower: String) -> Bool {
+        lower.split(separator: "-").allSatisfy { firstNames.contains($0.replacingOccurrences(of: "ё", with: "е")) }
+    }
+
+    static let english = EnglishWords.load("en-words")
+    private static let firstNames = EnglishWords.load("first-names")
 }
 
 /// A Bloom filter over the lower case words of SCOWL up to size 50. It can
@@ -336,8 +348,8 @@ struct EnglishWords: Sendable {
     /// Without the list every word is ordinary, so no word becomes a name.
     private init() { bits = [0xFF]; size = 8; probes = 1 }
 
-    static func load() -> EnglishWords {
-        guard let url = Bundle.module.url(forResource: "en-words", withExtension: "bloom"),
+    static func load(_ list: String) -> EnglishWords {
+        guard let url = Bundle.module.url(forResource: list, withExtension: "bloom"),
               let data = try? LocalFile.read(url), let words = EnglishWords(data) else { return EnglishWords() }
         return words
     }

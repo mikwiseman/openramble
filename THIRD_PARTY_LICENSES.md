@@ -388,6 +388,14 @@ is no ordinary one is taken for a name in a window. It holds hashes and no text:
 Lists), sizes 10 to 50, Copyright 2000-2011 by Kevin Atkinson, used and
 distributed under the notice that travels with it in `EN-WORDS-ATTRIBUTION.txt`.
 
+`first-names.bloom`, beside it, says which first names many people have, so that
+they are not taken for the rare names in a window. It holds hashes and no text:
+`scripts/build_first_names.py` makes it from the most frequent names of each
+year in the United States (Social Security Administration, public domain) and
+from the first names of [Natasha](https://github.com/natasha/natasha) 1.6.0,
+MIT, Copyright (c) 2016. The license text travels with it in
+`FIRST-NAMES-ATTRIBUTION.txt` and is kept as `licenses/natasha-MIT.txt`.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |
