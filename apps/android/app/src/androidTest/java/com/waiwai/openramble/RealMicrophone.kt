@@ -325,16 +325,18 @@ class RealMicrophone : Instrumentation() {
         val paused = states.filter { it.name == "paused" }.sumOf { it.ms } / 1e3
         val listened = states.filter { it.name == "listens" }.sumOf { it.ms } / 1e3
         say("$what: ${lengths.size} dictations of ${lengths.map { "%.2f".format(it) }} s, listened %.2f s, paused %.2f s".format(listened, paused))
-        // The page sees a break up to a quarter of a second late, and Android itself hands out nothing for a third of a
-        // second when a call is answered, and a quarter when it is over.
-        fun one() = check(lengths.size == 1 && lengths[0] in listened - 1.0..listened + 1.0) { "it does not hold what was said" }
+        // It opens in the first third of a second.
+        fun one(leftOut: Double = .5) =
+            check(lengths.size == 1 && lengths[0] in listened - leftOut..listened + 1.0) { "it does not hold what was said" }
+        // Android itself hands out nothing for up to a second when a call is answered, and the page sees it a little later.
+        fun oneWithABreak() = one(leftOut = 2.0)
         when (what) {
             "goes-on" -> {
-                one()
+                oneWithABreak()
                 check(!endedItself && paused > 1) { "it did not wait and go on" }
             }
             "ends" -> {
-                one()
+                oneWithABreak()
                 check(endedItself && paused in 44.5..46.0) { "it did not end after 45 s" }
                 check(states.dropWhile { it.name != "paused" }.none { it.name == "listens" }) { "it listens again" }
             }
