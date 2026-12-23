@@ -242,16 +242,27 @@ private struct TextTab: View {
 
 /// One after another, and on to the next line when there is no more room.
 /// A line is as tall as its tallest part, and the parts stand on one baseline.
+/// A part without words has none: it stands in the middle of the words beside it.
 struct FlowRow: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
 
     private struct Line {
-        var parts: [(index: Int, x: CGFloat, size: CGSize, ascent: CGFloat)] = []
+        var parts: [(index: Int, x: CGFloat, size: CGSize, ascent: CGFloat?)] = []
         var width: CGFloat = 0
         var ascent: CGFloat = 0
         var descent: CGFloat = 0
         var height: CGFloat { ascent + descent }
+
+        mutating func placeWhatHasNoWords() {
+            let middle = (descent - ascent) / 2
+            for index in parts.indices where parts[index].ascent == nil {
+                let half = parts[index].size.height / 2
+                parts[index].ascent = half - middle
+                ascent = max(ascent, half - middle)
+                descent = max(descent, half + middle)
+            }
+        }
     }
 
     private func lines(_ subviews: Subviews, in width: CGFloat) -> [Line] {
@@ -265,13 +276,18 @@ struct FlowRow: Layout {
             }
             var line = lines.removeLast()
             let x = line.parts.isEmpty ? 0 : line.width + spacing
-            let ascent = size[.firstTextBaseline]
-            line.parts.append((index, x, CGSize(width: size.width, height: size.height), ascent))
+            // Without words the baseline is the lower edge.
+            let baseline = size[.firstTextBaseline]
+            let hasWords = baseline < size.height - 0.5
+            line.parts.append((index, x, CGSize(width: size.width, height: size.height), hasWords ? baseline : nil))
             line.width = x + size.width
-            line.ascent = max(line.ascent, ascent)
-            line.descent = max(line.descent, size.height - ascent)
+            if hasWords {
+                line.ascent = max(line.ascent, baseline)
+                line.descent = max(line.descent, size.height - baseline)
+            }
             lines.append(line)
         }
+        for index in lines.indices { lines[index].placeWhatHasNoWords() }
         return lines
     }
 
@@ -288,7 +304,7 @@ struct FlowRow: Layout {
         for line in lines(subviews, in: bounds.width) {
             for part in line.parts {
                 subviews[part.index].place(
-                    at: CGPoint(x: bounds.minX + part.x, y: y + line.ascent - part.ascent),
+                    at: CGPoint(x: bounds.minX + part.x, y: y + line.ascent - (part.ascent ?? 0)),
                     proposal: ProposedViewSize(width: part.size.width, height: part.size.height)
                 )
             }
