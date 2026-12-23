@@ -43,6 +43,22 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(proseFallback.profile(for: nil), .prose)
     }
 
+    /// Telegram has two apps for the Mac, and the second one has two names of
+    /// its own: one from telegram.org, one from the App Store.
+    func testEveryChatAppWritesLikeAChat() {
+        let policy = ToneProfilePolicy()
+        for bundleID in [
+            "com.tdesktop.Telegram",
+            "org.telegram.desktop",
+            "org.whispersystems.signal-desktop",
+            "com.viber.osx",
+        ] {
+            let target = TargetApplication(bundleIdentifier: bundleID, processIdentifier: 1, localizedName: nil)
+            XCTAssertEqual(policy.profile(for: target), .casual, bundleID)
+        }
+        XCTAssertEqual(ToneFormatter.apply("Привет, как дела.", profile: .casual), "Привет, как дела")
+    }
+
     func testPerAppOverrideBeatsDefaultAndFallback() {
         let policy = ToneProfilePolicy(
             overrides: [

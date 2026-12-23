@@ -70,4 +70,23 @@ final class SendItTargetPolicyTests: XCTestCase {
         let notesDecision = policy.evaluate(text: "Buy groceries. Send it.", target: notes)
         XCTAssertFalse(notesDecision.shouldSubmit)
     }
+
+    /// The settings have one row, "Telegram Desktop". It counts for the app
+    /// from telegram.org and for the one from the App Store.
+    func testTelegramDesktopIsOneAppWhereverItCameFrom() {
+        let downloaded = TargetApplication(bundleIdentifier: "com.tdesktop.Telegram", processIdentifier: 208, localizedName: "Telegram")
+        let fromTheStore = TargetApplication(bundleIdentifier: "org.telegram.desktop", processIdentifier: 209, localizedName: "Telegram Lite")
+        var policy = SendItTargetPolicy(customSubmitKeys: ["org.telegram.desktop": .commandReturn])
+        XCTAssertFalse(policy.isEnabled(for: downloaded))
+
+        policy.setEnabled(true, forBundleIdentifier: "org.telegram.desktop")
+        for app in [downloaded, fromTheStore] {
+            XCTAssertTrue(policy.isEnabled(for: app))
+            XCTAssertEqual(policy.submitKey(for: app), .commandReturn)
+        }
+        XCTAssertFalse(policy.isEnabled(for: telegram))
+
+        policy.setEnabled(false, forBundleIdentifier: "org.telegram.desktop")
+        XCTAssertFalse(policy.isEnabled(for: downloaded))
+    }
 }

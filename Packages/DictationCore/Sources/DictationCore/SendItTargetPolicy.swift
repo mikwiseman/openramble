@@ -63,6 +63,10 @@ public struct SendItTargetPolicy: Codable, Sendable, Equatable {
         SendItAppRule(bundleIdentifier: "org.telegram.desktop", displayName: "Telegram Desktop", isEnabled: false),
     ]
 
+    /// Apps that are in the catalog under another bundle identifier. Telegram
+    /// Desktop from telegram.org is the same app as the one from the App Store.
+    private static let sameApp = ["com.tdesktop.telegram": "org.telegram.desktop"]
+
     public var enabledBundleIdentifiers: Set<String>
     public var customSubmitKeys: [String: SendItSubmitKey]
     public var allowAllTerminals: Bool
@@ -90,8 +94,7 @@ public struct SendItTargetPolicy: Codable, Sendable, Equatable {
 
     public func isEnabled(for target: TargetApplication?) -> Bool {
         guard let target else { return false }
-        if let bundle = target.bundleIdentifier?.lowercased(),
-           enabledBundleIdentifiers.contains(bundle) {
+        if Self.identifiers(of: target).contains(where: enabledBundleIdentifiers.contains) {
             return true
         }
         if allowAllTerminals, PromptModePolicy.category(for: target) == .terminal {
@@ -101,11 +104,13 @@ public struct SendItTargetPolicy: Codable, Sendable, Equatable {
     }
 
     public func submitKey(for target: TargetApplication?) -> SendItSubmitKey {
-        if let bundle = target?.bundleIdentifier?.lowercased(),
-           let custom = customSubmitKeys[bundle] {
-            return custom
-        }
-        return .returnKey
+        Self.identifiers(of: target).lazy.compactMap { customSubmitKeys[$0] }.first ?? .returnKey
+    }
+
+    /// The app's own identifier, then the one the catalog has it under.
+    private static func identifiers(of target: TargetApplication?) -> [String] {
+        guard let own = target?.bundleIdentifier?.lowercased() else { return [] }
+        return [own] + [sameApp[own]].compactMap { $0 }
     }
 
     /// Evaluates whether `text` closes with an explicit sentence-final Send It
