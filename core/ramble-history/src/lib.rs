@@ -15,7 +15,7 @@ pub mod kept;
 pub mod rolling;
 pub mod stats;
 
-use kept::Unread;
+use kept::{seen, Seen, Unread};
 pub use ramble_model::ReferenceDate;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -65,6 +65,9 @@ pub struct HistoryStore {
     directory: PathBuf,
     /// Held while the list is read, changed and written back.
     changing: Mutex<()>,
+    /// The list as it was read or written last, and the file that holds it: a
+    /// list of thousands is not read again for every look at it.
+    known: Mutex<Option<(Seen, Vec<HistoryEntry>)>>,
     was_damaged: AtomicBool,
 }
 
@@ -73,6 +76,7 @@ impl HistoryStore {
         HistoryStore {
             directory: directory.into(),
             changing: Mutex::default(),
+            known: Mutex::default(),
             was_damaged: AtomicBool::default(),
         }
     }
@@ -99,11 +103,32 @@ impl HistoryStore {
     /// A list that is there and cannot be read now, as when another program
     /// holds it on Windows, is an error and not an empty history.
     pub fn entries(&self) -> std::io::Result<Vec<HistoryEntry>> {
-        match kept::read_json(&self.index_path()) {
-            Ok(entries) => Ok(entries.unwrap_or_default()),
+        match self.read() {
+            Ok(entries) => Ok(entries),
             Err(Unread::Damaged(bytes)) => self.rebuilt(&bytes),
             Err(Unread::Closed(error)) => Err(error),
         }
+    }
+
+    /// What is in the file, read only when it is another one than last time.
+    fn read(&self) -> Result<Vec<HistoryEntry>, Unread> {
+        let index = self.index_path();
+        let seen = seen(&index);
+        {
+            let known = self.known();
+            if let Some((_, entries)) = known.as_ref().filter(|(it, _)| Some(it) == seen.as_ref()) {
+                return Ok(entries.clone());
+            }
+        }
+        let entries: Vec<HistoryEntry> = kept::read_json(&index)?.unwrap_or_default();
+        *self.known() = seen.map(|seen| (seen, entries.clone()));
+        Ok(entries)
+    }
+
+    fn known(&self) -> MutexGuard<'_, Option<(Seen, Vec<HistoryEntry>)>> {
+        self.known
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     /// Whether the list was damaged and has been mended since the app started.
@@ -121,12 +146,11 @@ impl HistoryStore {
     /// What is stored, to be written back with a change. The caller holds
     /// `changing`.
     fn stored(&self) -> std::io::Result<Vec<HistoryEntry>> {
-        let index = self.index_path();
-        match kept::read_json(&index) {
-            Ok(entries) => Ok(entries.unwrap_or_default()),
+        match self.read() {
+            Ok(entries) => Ok(entries),
             Err(Unread::Damaged(bytes)) => {
                 let entries = self.rebuilt(&bytes)?;
-                kept::set_aside_copy(&index, &bytes)?;
+                kept::set_aside_copy(&self.index_path(), &bytes)?;
                 self.write(&entries)?;
                 self.was_damaged.store(true, Ordering::Relaxed);
                 Ok(entries)
@@ -136,7 +160,10 @@ impl HistoryStore {
     }
 
     fn write(&self, entries: &[HistoryEntry]) -> std::io::Result<()> {
-        kept::write_json(&self.index_path(), entries)
+        let index = self.index_path();
+        kept::write_json(&index, entries)?;
+        *self.known() = seen(&index).map(|seen| (seen, entries.to_vec()));
+        Ok(())
     }
 
     /// The dictations that can be read in a damaged list, and one without words
@@ -193,6 +220,16 @@ impl HistoryStore {
             }
         }
         Ok(beside)
+    }
+
+    /// The names of the sounds that are here, asked for once: for a list of
+    /// thousands, asking for each of them is what takes the time.
+    pub fn sounds(&self) -> HashSet<String> {
+        let names = self.files().unwrap_or_default();
+        names
+            .into_iter()
+            .filter(|name| name.ends_with(SOUND))
+            .collect()
     }
 
     /// The audio for an entry, if the file is still there.
@@ -385,6 +422,8 @@ impl HistoryStore {
     pub fn delete_all(&self) -> std::io::Result<()> {
         let _changing = self.changing();
         let mut entries = self.load();
+        // Nothing of it stays in memory either.
+        *self.known() = None;
         let mut done = Ok(());
         for name in self.files()? {
             if name.ends_with(SOUND) || name.starts_with("history.") {
@@ -441,6 +480,7 @@ fn names(bytes: &[u8], id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
 
     fn store() -> (tempfile::TempDir, HistoryStore) {
         let directory = tempfile::tempdir().unwrap();
@@ -896,6 +936,51 @@ mod tests {
             .unwrap();
         assert!(kept.is_empty());
         assert!(files(directory.path(), ".wav").is_empty());
+    }
+
+    /// Put a list that makes no sense where the list is, so that it looks like
+    /// the same file: whoever reads it again finds no dictation in it.
+    fn trap(directory: &Path) {
+        let index = directory.join("history.json");
+        let before = std::fs::metadata(&index).unwrap();
+        std::fs::write(&index, vec![b' '; before.len() as usize]).unwrap();
+        let file = File::options().write(true).open(&index).unwrap();
+        file.set_modified(before.modified().unwrap()).unwrap();
+    }
+
+    /// A list of thousands is read once and not for every look, nor for the
+    /// next dictation. One that something else wrote is read.
+    #[test]
+    fn a_list_that_is_known_is_not_read_again() {
+        let (directory, store) = fifty();
+        trap(directory.path());
+        assert_eq!(store.load().len(), 50, "it was written here");
+        store
+            .record("new", None, KEEP_ALL, at(99.0), "new".into())
+            .unwrap();
+        assert_eq!(HistoryStore::new(directory.path()).load().len(), 51);
+
+        trap(directory.path());
+        store.delete("new").unwrap();
+        assert_eq!(store.load().len(), 50);
+
+        let other = HistoryStore::new(directory.path());
+        other.delete("id7").unwrap();
+        assert_eq!(store.load().len(), 49, "another program wrote it");
+        std::fs::remove_file(directory.path().join("history.json")).unwrap();
+        assert!(store.load().is_empty());
+    }
+
+    #[test]
+    fn the_sounds_are_listed_at_once() {
+        let (directory, store) = fifty();
+        std::fs::remove_file(directory.path().join("id7.wav")).unwrap();
+        let sounds = store.sounds();
+        for entry in store.load() {
+            let is_listed = sounds.contains(entry.audio_file_name.as_deref().unwrap());
+            assert_eq!(is_listed, store.audio_path(&entry).is_some());
+        }
+        assert_eq!(sounds.len(), 49);
     }
 
     /// What could not be deleted is still in the list, to be deleted again.

@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +65,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -76,7 +80,9 @@ import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.SettingsState
 import com.waiwai.openramble.model.StageContent
 import com.waiwai.openramble.model.Take
+import com.waiwai.openramble.model.TextFlow
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.ui.components.AnyText
 import com.waiwai.openramble.ui.components.CircleActionButton
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.FittingText
@@ -326,6 +332,8 @@ private fun ListeningBar(
     onOpenWalkMode: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
+    val sound = dictation.sound.collectAsState()
+    val isLong by remember { derivedStateOf { sound.value.elapsedSec >= FLAGS_FROM_SEC } }
     BarRow {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -340,11 +348,7 @@ private fun ListeningBar(
                     .size(8.dp)
                     .background(if (ui.paused) palette.secondary else palette.live, CircleShape),
             )
-            Text(
-                text = TimeFormatting.duration(ui.elapsedSec),
-                style = Bauspiel.Typography.timer.textStyle(),
-                color = palette.ink,
-            )
+            RecordedTime(dictation)
             if (onlyMe) WhoIsHeard(onlyMe = true)
         }
         // Beside each other where there is room, else one under the other.
@@ -354,7 +358,7 @@ private fun ListeningBar(
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         ) {
             // A short dictation needs no marks in it.
-            if (ui.elapsedSec >= FLAGS_FROM_SEC || ui.activeFlags.isNotEmpty()) {
+            if (isLong || ui.activeFlags.isNotEmpty()) {
                 val flags = ui.activeFlags.size
                 StagePill(onClick = { dictation.dropMomentFlag() }) {
                     PillText(stringResource(R.string.moment_flag) + if (flags == 0) "" else " ($flags)")
@@ -363,6 +367,18 @@ private fun ListeningBar(
             StagePill(onClick = onOpenWalkMode) { PillText(stringResource(R.string.walk_title)) }
         }
     }
+}
+
+/** How long the recording is, in whole seconds. Only this is written again when the next one begins. */
+@Composable
+internal fun RecordedTime(dictation: DictationController, before: String = "", color: Color = BauspielPaletteCurrent.ink) {
+    val sound = dictation.sound.collectAsState()
+    val time by remember { derivedStateOf { TimeFormatting.shownSeconds(sound.value.elapsedSec) } }
+    Text(
+        text = before + TimeFormatting.duration(time),
+        style = Bauspiel.Typography.timer.textStyle(),
+        color = color,
+    )
 }
 
 @Composable
@@ -453,7 +469,7 @@ private fun Stage(
     Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
         Reeds(
             phase = phase,
-            level = ui.level,
+            level = { dictation.sound.value.level },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = DOCK_HEIGHT - 44.dp)
@@ -492,12 +508,38 @@ private fun StageLine(@StringRes text: Int) = WholeWords(
     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
 )
 
-/** The words as they are heard. The newest stay in sight, and older ones leave at the top. */
+/** Lines. No screen shows as many above the reeds. */
+private const val LIVE_LINES = 60
+
+/**
+ * The words as they are heard. The newest stay in sight, and older ones leave at the top. Those that left it long
+ * ago are not laid out again with every phrase: they end where a line did, so the others stand as they stood.
+ */
 @Composable
-private fun LiveWords(words: String) = Text(
+private fun LiveWords(words: String) {
+    var left by remember { mutableStateOf("") }
+    val isCut = left.isNotEmpty() && words.startsWith(left)
+    LiveLines(
+        words = if (isCut) words.substring(left.length) else words,
+        // The first letter of all of them says which way they run.
+        style = Bauspiel.Typography.words.contentStyle().let {
+            if (!isCut) it else it.copy(textDirection = if (TextFlow.isRightToLeft(words)) TextDirection.Rtl else TextDirection.Ltr)
+        },
+        onTextLayout = { lines ->
+            if (lines.lineCount > LIVE_LINES * 2) {
+                val gone = lines.getLineStart(lines.lineCount - LIVE_LINES)
+                left = words.take((if (isCut) left.length else 0) + gone)
+            }
+        },
+    )
+}
+
+@Composable
+private fun LiveLines(words: String, style: TextStyle, onTextLayout: (TextLayoutResult) -> Unit) = Text(
     text = words,
-    style = Bauspiel.Typography.words.contentStyle(),
+    style = style,
     color = BauspielPaletteCurrent.ink,
+    onTextLayout = onTextLayout,
     modifier = Modifier
         .fillMaxSize()
         .padding(bottom = 12.dp)
@@ -555,7 +597,7 @@ private fun StageResult(
                 )
             }
         } else {
-            Text(
+            AnyText(
                 text = result.text,
                 style = Bauspiel.Typography.words.contentStyle(),
                 color = palette.ink,

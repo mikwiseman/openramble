@@ -193,8 +193,8 @@ static void gemm_q4k_generic(const uint8_t * w, int n_in, int r0, int r1, const 
                     S += (int32_t) h[b].sm[g] * dot;
                 }
                 const float dx = x->d[((size_t) tb * nb + b) * ORE_FB + f];
-                sum            = fmaf(-(dx * h[b].dmin), (float) M, sum);
-                sum            = fmaf(dx * h[b].d, (float) S, sum);
+                sum            = ore_fmaf(-(dx * h[b].dmin), (float) M, sum);
+                sum            = ore_fmaf(dx * h[b].d, (float) S, sum);
             }
             y[(size_t) t * ystride + r] = sum;
         }
@@ -223,7 +223,7 @@ static void gemm_q80_generic(const uint8_t * w, int n_in, int r0, int r1, const 
                     dot += qw[4 * c] * a[0] + qw[4 * c + 1] * a[1] + qw[4 * c + 2] * a[2] + qw[4 * c + 3] * a[3];
                 }
                 const float s = ore_f16_to_f32(ore_rd16(blk)) * x->d[((size_t) tb * nb + b) * ORE_FB + f];
-                sum           = fmaf((float) dot, s, sum);
+                sum           = ore_fmaf((float) dot, s, sum);
             }
             y[(size_t) t * ystride + r] = sum;
         }
@@ -246,7 +246,7 @@ static void gemm_f32_generic(const void * w, int w_is_f16, size_t wstride, int n
         for (int t = 0; t < rows; ++t) {
             const float * col = xp + (size_t) (t / ORE_FB) * n_in * ORE_FB + (t % ORE_FB);
             float         sum = 0.0f;
-            for (int k = 0; k < n_in; ++k) sum = fmaf(wr[k], col[(size_t) k * ORE_FB], sum);
+            for (int k = 0; k < n_in; ++k) sum = ore_fmaf(wr[k], col[(size_t) k * ORE_FB], sum);
             y[(size_t) t * ystride + r] = sum;
         }
     }
@@ -270,7 +270,7 @@ static void layer_norm_generic(const float * x, float * y, int n, const float * 
     float       v[16] = { 0 };
     for (int i = 0; i < n; ++i) {
         const float d = x[i] - mean;
-        v[i & 15]     = fmaf(d, d, v[i & 15]);
+        v[i & 15]     = ore_fmaf(d, d, v[i & 15]);
     }
     const float var   = sum16(v) / (float) n;
     const float scale = 1.0f / sqrtf(var + eps);
@@ -308,7 +308,7 @@ static void dwconv_bn_silu_generic(const float * const * taps, const float * w, 
     for (int c = 0; c < n; ++c) {
         float acc = 0.0f;
         for (int j = 0; j < k; ++j) {
-            if (taps[j]) acc = fmaf(w[(size_t) j * n + c], taps[j][c], acc);
+            if (taps[j]) acc = ore_fmaf(w[(size_t) j * n + c], taps[j][c], acc);
         }
         const float t = acc * scale[c];
         const float u = t + bias[c];
@@ -321,7 +321,7 @@ static void dwconv_bias_generic(const float * const * taps, const float * w, int
     for (int c = 0; c < n; ++c) {
         float acc = 0.0f;
         for (int j = 0; j < k; ++j) {
-            if (taps[j]) acc = fmaf(w[(size_t) j * n + c], taps[j][c], acc);
+            if (taps[j]) acc = ore_fmaf(w[(size_t) j * n + c], taps[j][c], acc);
         }
         out[c] = acc + bias[c];
     }
@@ -331,7 +331,7 @@ static void gemv_f32_generic(const float * w, int rows, int cols, const float * 
     for (int r = 0; r < rows; ++r) {
         const float * wr    = w + (size_t) r * cols;
         float         a[16] = { 0 };
-        for (int k = 0; k < cols; ++k) a[k & 15] = fmaf(wr[k], x[k], a[k & 15]);
+        for (int k = 0; k < cols; ++k) a[k & 15] = ore_fmaf(wr[k], x[k], a[k & 15]);
         y[r] = sum16(a);
     }
 }
@@ -348,7 +348,7 @@ static void gemv_q80_generic(const uint8_t * w, int rows, int cols, const int8_t
             const int8_t *  xb   = xq + (size_t) b * 32;
             int32_t         isum = 0;
             for (int k = 0; k < 32; ++k) isum += (int32_t) qs[k] * (int32_t) xb[k];
-            acc = fmaf(d, (float) isum, acc);
+            acc = ore_fmaf(d, (float) isum, acc);
         }
         y[r] = acc;
     }
@@ -377,7 +377,7 @@ static void gemv_q80_nvec_generic(const uint8_t * w, int rows, int cols, int n_v
                     const int8_t * xb   = xq[v0 + vi] + (size_t) b * 32;
                     int32_t        isum = 0;
                     for (int k = 0; k < 32; ++k) isum += (int32_t) qs[k] * (int32_t) xb[k];
-                    acc[vi] = fmaf(d, (float) isum, acc[vi]);
+                    acc[vi] = ore_fmaf(d, (float) isum, acc[vi]);
                 }
             }
             for (int vi = 0; vi < nv; ++vi) y[v0 + vi][r] = acc[vi];

@@ -62,7 +62,7 @@ pub fn compress(audio: &Path) -> io::Result<Vec<u8>> {
 }
 
 /// Reads until `bytes` is full or the file ends.
-fn fill(reader: &mut impl Read, bytes: &mut [u8]) -> io::Result<usize> {
+pub(super) fn fill(reader: &mut impl Read, bytes: &mut [u8]) -> io::Result<usize> {
     let mut read = 0;
     while read < bytes.len() {
         match reader.read(&mut bytes[read..])? {

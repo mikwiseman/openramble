@@ -26,6 +26,12 @@ data class ShownWord(val text: String, val start: Int, val end: Int) {
     }
 }
 
+/** The words of a take as they are read, and when each was said. */
+class Reading(take: Take) {
+    val words: List<ShownWord> = ShownWord.of(take.text)
+    val timeline: WordTimeline? = WordTimeline.of(words.map { it.text }, take.words)
+}
+
 /**
  * When each word a take shows was spoken.
  *
@@ -51,6 +57,15 @@ class WordTimeline private constructor(
         }
         return low
     }
+
+    /** What a reader sees at [time]. It changes with the words, and not with every step of the sound. */
+    fun at(time: Double): Heard {
+        val spoken = spokenBy(time)
+        return Heard(spoken, marked = (spoken - 1).takeIf { it >= 0 && time <= ends[it] + 0.15 })
+    }
+
+    /** How many words have been said, and the one that is being said. */
+    data class Heard(val spoken: Int, val marked: Int?)
 
     companion object {
         /** How far ahead a shown word may look for the heard word it came from. */

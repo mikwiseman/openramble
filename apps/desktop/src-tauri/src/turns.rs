@@ -1,0 +1,229 @@
+//! Where the commands of the pages run.
+//!
+//! Tauri runs a plain command on the thread that draws the windows and hears
+//! every click, and a `command(async)` on one of the few threads that every
+//! answer needs. Most commands read or write a file, ask the sound system or
+//! wait for another app, and for that long one of the two would stand still.
+//!
+//! So they run beside both. Commands that change the same things share a thread
+//! and run one after another in the order they were asked, as they did on the
+//! window's own: a listing asked for after a deletion does not show what was
+//! deleted. What only asks, or takes long and is waited for by nobody else, has
+//! a thread to itself.
+
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tauri::ipc::Invoke;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    /// The thread of the windows: only what touches a window itself, or is
+    /// answered from memory and must not wait in a line.
+    Window,
+    Line(Line),
+    /// A thread to itself.
+    Own,
+}
+
+/// What the commands of one line have in common.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Line {
+    /// History, recordings, settings: what is on the disk.
+    Files,
+    Search,
+    /// The dictionary, the numbers and the person's other devices.
+    Devices,
+    /// Starting and ending what listens to the microphone or the speakers.
+    Sound,
+    /// The recording made in the window.
+    Recorder,
+    /// The clipboard, and the words that wait in the take block.
+    Words,
+    /// The lines in History: each row that comes onto the screen asks for its own.
+    Voices,
+}
+
+const LINES: usize = Line::Voices as usize + 1;
+
+/// A command that is not named here waits in the line of the files: nothing
+/// that is added can stop the window by being forgotten.
+pub fn place_of(command: &str) -> Place {
+    match command {
+        "quit"
+        | "take_block"
+        | "take_block_fits"
+        | "app_version"
+        | "library_level"
+        | "cancel_install"
+        | "open_new_versions"
+        | "open_microphone_settings"
+        | "open_meetings_folder"
+        // This one is `async` and hands its work on itself.
+        | "make_recording_page" => Place::Window,
+
+        "search_everything" => Place::Line(Line::Search),
+
+        "dictionary" | "add_word" | "remove_word" | "numbers" | "devices" | "add_device"
+        | "set_adding_device" | "compare_device" | "forget_device" => Place::Line(Line::Devices),
+
+        "start_meeting"
+        | "stop_meeting"
+        | "meeting_status"
+        | "set_voice_lock_enabled"
+        | "reset_voice_lock"
+        | "start_voice_lock_teaching"
+        | "stop_voice_lock_teaching"
+        | "install_speaker_model" => Place::Line(Line::Sound),
+
+        "library_record" | "add_moment_flag" => Place::Line(Line::Recorder),
+
+        "copy_history_text" | "take_block_act" | "take_block_later" => Place::Line(Line::Words),
+
+        "voice_of" => Place::Line(Line::Voices),
+
+        "microphone" | "microphone_name" | "voice_lock_status" | "platform_surface"
+        | "retry_dictation" | "play_recording" | "play_dictation" | "pause_recording"
+        | "recording_loudness" | "delete_meeting" | "fix_word" | "save_picture" => Place::Own,
+
+        _ => Place::Line(Line::Files),
+    }
+}
+
+type Work = Box<dyn FnOnce() + Send>;
+
+/// The lines, each with a thread that sleeps while its line is empty.
+#[derive(Clone)]
+pub struct Turns(Arc<[Sender<Work>; LINES]>);
+
+impl Default for Turns {
+    fn default() -> Self {
+        Turns(Arc::new(std::array::from_fn(|_| {
+            let (line, work) = channel::<Work>();
+            std::thread::spawn(move || {
+                for one in work {
+                    // One that fails is no reason to answer none after it.
+                    let _ = catch_unwind(AssertUnwindSafe(one));
+                }
+            });
+            line
+        })))
+    }
+}
+
+impl Turns {
+    /// Do `work` once everything that stands in this line is done.
+    pub fn take(&self, line: Line, work: impl FnOnce() + Send + 'static) {
+        let _ = self.0[line as usize].send(Box::new(work));
+    }
+
+    /// Wait until everything that was asked for is done, but not for ever: the
+    /// app leaves, and a sound system may never answer.
+    pub fn finish(&self, within: Duration) {
+        let until = Instant::now() + within;
+        let (done, all_done) = channel::<()>();
+        for line in self.0.iter() {
+            let done = done.clone();
+            let _ = line.send(Box::new(move || drop(done)));
+        }
+        drop(done);
+        let _ = all_done.recv_timeout(until.saturating_duration_since(Instant::now()));
+    }
+
+    /// `handler`, with every command in its place.
+    pub fn in_place<R: tauri::Runtime>(
+        &self,
+        handler: impl Fn(Invoke<R>) -> bool + Send + Sync + 'static,
+    ) -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
+        let (turns, handler) = (self.clone(), Arc::new(handler));
+        move |invoke| {
+            let place = place_of(invoke.message.command());
+            if place == Place::Window {
+                return handler(invoke);
+            }
+            let handler = Arc::clone(&handler);
+            let work = move || {
+                let resolver = invoke.resolver.clone();
+                if !handler(invoke) {
+                    resolver.reject("There is no such command.");
+                }
+            };
+            match place {
+                Place::Line(line) => turns.take(line, work),
+                _ => drop(tauri::async_runtime::spawn_blocking(work)),
+            }
+            true
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[test]
+    fn a_line_keeps_the_order_and_outlives_a_failure() {
+        let turns = Turns::default();
+        let done = Arc::new(Mutex::new(Vec::new()));
+        for number in 0..200 {
+            let done = Arc::clone(&done);
+            turns.take(Line::Files, move || {
+                assert_ne!(number, 50, "one command fails");
+                done.lock().unwrap().push(number);
+            });
+        }
+        turns.finish(Duration::from_secs(10));
+        let wanted: Vec<_> = (0..200).filter(|number| *number != 50).collect();
+        assert_eq!(*done.lock().unwrap(), wanted);
+    }
+
+    /// A sound system that never answers holds up nothing but itself, and the
+    /// app can still leave.
+    #[test]
+    fn a_line_that_is_stuck_holds_up_no_other() {
+        let turns = Turns::default();
+        let (release, held) = channel::<()>();
+        turns.take(Line::Sound, move || {
+            let _ = held.recv();
+        });
+        let (answer, answered) = channel();
+        turns.take(Line::Files, move || answer.send(()).unwrap());
+        answered.recv_timeout(Duration::from_secs(10)).unwrap();
+        turns.finish(Duration::from_millis(20));
+        drop(release);
+        turns.finish(Duration::from_secs(10));
+    }
+
+    /// The thread of the windows does nothing that can wait for a file, a
+    /// device or another app, and what one command changes the next one sees.
+    #[test]
+    fn commands_that_can_wait_are_not_on_the_thread_of_the_windows() {
+        for (command, line) in [
+            ("dictation_history", Line::Files),
+            ("delete_history_entry", Line::Files),
+            ("clear_history", Line::Files),
+            ("set_keep_dictations", Line::Files),
+            ("list_meetings", Line::Files),
+            ("model_report", Line::Files),
+            ("a_command_of_tomorrow", Line::Files),
+            ("start_meeting", Line::Sound),
+            ("stop_meeting", Line::Sound),
+            ("meeting_status", Line::Sound),
+            ("library_record", Line::Recorder),
+            ("add_moment_flag", Line::Recorder),
+            ("copy_history_text", Line::Words),
+            ("voice_of", Line::Voices),
+        ] {
+            assert_eq!(place_of(command), Place::Line(line), "{command}");
+        }
+    }
+
+    /// `command(async)` would run on the few threads that every answer needs.
+    #[test]
+    fn no_command_blocks_the_threads_that_answer() {
+        let commands = include_str!("commands.rs");
+        assert!(!commands.contains(concat!("command(", "async)")));
+    }
+}

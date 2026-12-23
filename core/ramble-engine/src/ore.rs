@@ -5,8 +5,10 @@
 //! copied into owned values before the call that produced them returns,
 //! because the engine clears them at the start of the next run.
 
-use std::ffi::{c_char, c_int, CStr, CString};
+use crate::Watch;
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[repr(C)]
 struct RawModel {
@@ -43,6 +45,7 @@ extern "C" {
     fn ore_version() -> *const c_char;
     fn ore_model_open(path: *const c_char, error: *mut *const c_char) -> *mut RawModel;
     fn ore_model_close(model: *mut RawModel);
+    fn ore_model_read_ahead(model: *const RawModel);
     fn ore_session_open(model: *const RawModel, threads: c_int) -> *mut RawSession;
     fn ore_session_close(session: *mut RawSession);
     fn ore_session_set_vocabulary(
@@ -75,6 +78,13 @@ extern "C" {
         weight: f32,
         token_bonus: f32,
     );
+    fn ore_session_set_abort(
+        session: *mut RawSession,
+        callback: Option<extern "C" fn(*mut c_void) -> c_int>,
+        user: *mut c_void,
+    );
+    fn ore_session_prepare(session: *mut RawSession);
+    fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_model_has_vad(model: *const RawModel) -> c_int;
     fn ore_model_vad_threshold(model: *const RawModel) -> f32;
@@ -236,9 +246,65 @@ impl Drop for BpeLm {
     }
 }
 
+/// What a recognition looks at between its steps.
+struct Watched<'a> {
+    watch: Watch<'a>,
+    session: *mut RawSession,
+}
+
+/// Whether the recognition is to end now.
+extern "C" fn look(watched: *mut c_void) -> c_int {
+    // SAFETY: `run` passes a value that outlives the recognition that asks.
+    let watched = unsafe { &*watched.cast_const().cast::<Watched<'_>>() };
+    let is_set = |flag: Option<&AtomicBool>| flag.is_some_and(|flag| flag.load(Ordering::Relaxed));
+    if is_set(watched.watch.awaited) {
+        // SAFETY: the session is open, and the engine reads the number before
+        // each of its steps.
+        unsafe { ore_session_set_active_threads(watched.session, ALL_THREADS) };
+    }
+    c_int::from(is_set(watched.watch.stop))
+}
+
+const ALL_THREADS: c_int = 0;
+
+/// Half of the processors. A processor that computes four numbers at a time
+/// needs all it has to keep up with a person who speaks.
+fn threads_while_nobody_waits(kernels: &str) -> c_int {
+    if !kernels.starts_with("avx") {
+        return ALL_THREADS;
+    }
+    let processors = std::thread::available_parallelism().map_or(1, usize::from);
+    c_int::try_from(processors.div_ceil(2)).unwrap_or(ALL_THREADS)
+}
+
+/// An opened model file. The engine only reads it.
+pub(crate) struct Model {
+    raw: *mut RawModel,
+}
+
+// SAFETY: a model never changes once it is open, and the engine lets any number
+// of threads read it.
+unsafe impl Send for Model {}
+unsafe impl Sync for Model {}
+
+impl Model {
+    pub(crate) fn read_ahead(&self) {
+        // SAFETY: `self.raw` is open for the lifetime of `self`.
+        unsafe { ore_model_read_ahead(self.raw) };
+    }
+}
+
+impl Drop for Model {
+    fn drop(&mut self) {
+        // SAFETY: opened once and closed once; a recognizer holds the `Arc`
+        // until its session is closed.
+        unsafe { ore_model_close(self.raw) };
+    }
+}
+
 /// One opened model and the one session that runs on it.
 pub(crate) struct Recognizer {
-    model: *mut RawModel,
+    model: std::sync::Arc<Model>,
     session: *mut RawSession,
     applied_vocabulary: Vec<String>,
     attached_lm: Option<std::sync::Arc<BpeLm>>,
@@ -267,12 +333,11 @@ impl Recognizer {
                 detail
             });
         }
+        let model = std::sync::Arc::new(Model { raw: model });
         let threads = c_int::try_from(threads).unwrap_or(0);
-        // SAFETY: `model` was just opened and is not shared.
-        let session = unsafe { ore_session_open(model, threads) };
+        // SAFETY: `model` was just opened.
+        let session = unsafe { ore_session_open(model.raw, threads) };
         if session.is_null() {
-            // SAFETY: no session refers to the model.
-            unsafe { ore_model_close(model) };
             return Err("not enough memory to start the recognizer".into());
         }
         Ok(Recognizer {
@@ -281,6 +346,17 @@ impl Recognizer {
             applied_vocabulary: Vec::new(),
             attached_lm: None,
         })
+    }
+
+    /// The model, for whoever must not wait for a recognition to end.
+    pub(crate) fn model(&self) -> std::sync::Arc<Model> {
+        std::sync::Arc::clone(&self.model)
+    }
+
+    /// Build what the engine keeps from run to run, before anybody waits for it.
+    pub(crate) fn prepare(&mut self) {
+        // SAFETY: the session is open and `&mut self` keeps every run away.
+        unsafe { ore_session_prepare(self.session) };
     }
 
     /// Set the words and names the decoder favours, as written. An empty slice
@@ -334,12 +410,32 @@ impl Recognizer {
     }
 
     /// Recognize 16 kHz mono audio.
-    pub(crate) fn run(&mut self, samples: &[f32]) -> Result<Heard, Failure> {
+    pub(crate) fn run(&mut self, samples: &[f32], watch: Watch<'_>) -> Result<Heard, Failure> {
         let n_samples = c_int::try_from(samples.len())
             .map_err(|_| Failure::Other("the clip is too long for one run"))?;
+        let watched = Watched {
+            watch,
+            session: self.session,
+        };
+        let threads = match watch.awaited {
+            Some(_) => threads_while_nobody_waits(&self.kernels()),
+            None => ALL_THREADS,
+        };
         // SAFETY: the session is open, and the pointer and length describe
-        // `samples`, which the engine only reads during the call.
-        let status = unsafe { ore_run(self.session, samples.as_ptr(), n_samples) };
+        // `samples`, which the engine only reads during the call. `look` reads
+        // `watched` during the call only: it is taken back before that goes.
+        let status = unsafe {
+            ore_session_set_active_threads(self.session, threads);
+            ore_session_set_abort(
+                self.session,
+                Some(look),
+                std::ptr::from_ref(&watched).cast_mut().cast(),
+            );
+            let status = ore_run(self.session, samples.as_ptr(), n_samples);
+            ore_session_set_abort(self.session, None, std::ptr::null_mut());
+            ore_session_set_active_threads(self.session, ALL_THREADS);
+            status
+        };
         match status {
             ORE_OK => {}
             ORE_ERR_ABORTED => return Err(Failure::Aborted),
@@ -386,17 +482,17 @@ impl Recognizer {
 
     pub(crate) fn has_vad(&self) -> bool {
         // SAFETY: `self.model` is open for the lifetime of `self`.
-        unsafe { ore_model_has_vad(self.model) != 0 }
+        unsafe { ore_model_has_vad(self.model.raw) != 0 }
     }
 
     pub(crate) fn has_speaker_cond(&self) -> bool {
         // SAFETY: `self.model` is open for the lifetime of `self`.
-        unsafe { ore_model_has_speaker_cond(self.model) != 0 }
+        unsafe { ore_model_has_speaker_cond(self.model.raw) != 0 }
     }
 
     pub(crate) fn use_post_filter(&self, voice_lock_enabled: bool) -> bool {
         // SAFETY: `self.model` is open for the lifetime of `self`.
-        unsafe { ore_speaker_use_post_filter(self.model, c_int::from(voice_lock_enabled)) != 0 }
+        unsafe { ore_speaker_use_post_filter(self.model.raw, c_int::from(voice_lock_enabled)) != 0 }
     }
 
     pub(crate) fn set_speaker_cond(
@@ -476,12 +572,12 @@ impl Recognizer {
 
     pub(crate) fn vad_threshold(&self) -> f32 {
         // SAFETY: `self.model` is open for the lifetime of `self`.
-        unsafe { ore_model_vad_threshold(self.model) }
+        unsafe { ore_model_vad_threshold(self.model.raw) }
     }
 
     pub(crate) fn vad_frame_samples(&self) -> usize {
         // SAFETY: `self.model` is open for the lifetime of `self`.
-        usize::try_from(unsafe { ore_model_vad_frame_samples(self.model) }).unwrap_or(0)
+        usize::try_from(unsafe { ore_model_vad_frame_samples(self.model.raw) }).unwrap_or(0)
     }
 
     pub(crate) fn vad_probs(&mut self, samples: &[f32]) -> Result<Option<Vec<f32>>, Failure> {
@@ -537,11 +633,10 @@ impl Recognizer {
 
 impl Drop for Recognizer {
     fn drop(&mut self) {
-        // SAFETY: detach LM and close session before closing the model or dropping the LM Arc.
+        // SAFETY: detach LM and close session before dropping the model or the LM Arc.
         unsafe {
             ore_session_set_bpe_lm(self.session, std::ptr::null(), 0.0, 0.0);
             ore_session_close(self.session);
-            ore_model_close(self.model);
         }
         self.attached_lm = None;
     }

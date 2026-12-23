@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Android native library (when missing or --rebuild-native is passed),
-# runs all Android JUnit tests, builds the debug APK, and checks network + token gates.
+# runs all Android JUnit tests, builds the debug APK and its speed test, and checks network + token gates.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,5 +29,5 @@ fi
 (
   cd apps/android
   echo "sdk.dir=$ANDROID_HOME" > local.properties
-  ./gradlew testDebugUnitTest assembleDebug --no-daemon
+  ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest --no-daemon
 )

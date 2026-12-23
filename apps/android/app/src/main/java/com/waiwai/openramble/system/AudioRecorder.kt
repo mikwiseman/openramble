@@ -338,7 +338,7 @@ open class AudioRecorder {
 
     fun level(): Float = currentLevel
 
-    fun recentSamples(maxSeconds: Int = 20): FloatArray = synchronized(ringLock) {
+    open fun recentSamples(maxSeconds: Int = 20): FloatArray = synchronized(ringLock) {
         val want = min(ringCount, maxSeconds * WavFile.SAMPLE_RATE)
         if (want <= 0) return FloatArray(0)
         val out = FloatArray(want)
