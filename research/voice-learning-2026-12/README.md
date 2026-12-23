@@ -166,9 +166,24 @@ Few or odd lessons are a danger and not only useless. One seed each, so the smal
 
 **A small teacher teaches about as well as the big ones** (*stage-20* beside *all-20*). TheWhisper ran at full size here, 3.2 GB; the 8-bit copies of about 0.9 GB are untested.
 
-**The small copy at home.** Written on 23 December 2026 at 13:58, before the small copy read anything: an [8-bit copy for MLX](https://huggingface.co/enconvo/thewhisper-large-v3-turbo-8bit-mlx)
-(0.86 GB, CC BY 4.0) reads the held-back speech of the same nine people on a Mac. It counts as good as the full size if it writes at most 0.3 more wrong words of 100 over all nine together,
-and at most 0.6 more in each language. Then the result of *stage-20* stands for it too. Nothing is trained for this. `stage_home.py` reads and counts.
+**Does a big teacher earn its download?** Written on 23 December 2026 at 14:07, before any of these copies had read anything. Everything runs on one Mac with public speakers. Teachers:
+*small*, an [8-bit copy of TheWhisper turbo for MLX](https://huggingface.co/enconvo/thewhisper-large-v3-turbo-8bit-mlx) (0.86 GB, CC BY 4.0), for both languages; for English
+[Cohere Transcribe 2.0](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf) in 4 bits (1.4 GB, Apache 2.0); for Russian
+[GigaAM Multilingual v2](https://huggingface.co/handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf) in 8 bits (0.83 GB, MIT) and beside it
+[GigaAM-v4](https://huggingface.co/handy-computer/gigaam-v4-e2e-rnnt-gguf) in 8 bits (0.26 GB, MIT). Each writes the newest 21 minutes of a person's lessons, `mlx/teach.py --blocks 4` teaches
+three times from them and the average reads the held-back speech in the app's engine. The public clips that hold the model are the same for every teacher: older pieces of the other people.
+One more version learns from the texts the rented machine wrote (*all-20*), so that the two ways of teaching can be compared.
+
+- **The rule for a big teacher, for each language alone:** the version it taught has at least 3 points fewer wrong words (change against 5.1, in percent) than the version *small* taught, over that
+  language's people together, and is better for at least three quarters of them (4 of 5 in English). Otherwise the small one is the answer for that language.
+- **A copy is as good as the full size** if it writes at most 0.3 more wrong words of 100 over all its people together, and at most 0.6 more in each language. For *small* the result of
+  *stage-20* then stands too. If Cohere in 4 bits fails this, its 8-bit copy (2.35 GB) is tried.
+- **Russian.** The four speakers from before have captions as their text, and no witness helps, because the witness of before is a contestant now. So two people of Mozilla's Spontaneous Speech
+  (CC0) join, who answered 165 and 168 questions and whose text was written by people: older answers teach, newer ones are held back, and the clips of our sealed test stay out of both. With
+  them Russian has six people, and three quarters are five. The captions and the people's text are also told apart. Our plan for the next Voice keeps these speakers for testing only; what is
+  taught here is thrown away and never goes into a Voice.
+
+`teachers.py` writes and counts.
 
 **The Russian numbers are weaker than they look.** The English text was written by transcribers, the Russian one is captions, which leave words out. `score.py --two` counts only the wrong
 words that TheWhisper does not write either. Counted so, *all-40* has 22% fewer [-29, -16], all nine better, *all-20* 21% fewer, *human-10* 4% fewer [-14, +8], *way-own* 7% and *way-sure* 6% fewer.
@@ -186,5 +201,5 @@ machine cost $1.96.
 - `cut.py`: recordings to pieces, and the teachers' texts to lessons
 - `measure.py`: teaches and reads, on the rented machine, with the code of `../daily-teach/server/learn.py`
 - `stage.py`: the texts of the other teacher, on the rented machine
-- `stage_home.py`: the same teacher as a small copy, on a Mac
+- `teachers.py`: small and big teachers on a Mac, and the rule between them
 - `score.py`: counts wrong words, on the Mac
