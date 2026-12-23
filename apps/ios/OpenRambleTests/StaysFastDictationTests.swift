@@ -99,6 +99,41 @@ final class StaysFastDictationTests: XCTestCase {
         }
     }
 
+    /// Bytes arrive hundreds of times a second. The page is told a few times,
+    /// and always how much has arrived when nothing more comes.
+    func testDownloadProgressReachesThePageAFewTimesASecond() async throws {
+        let rig = await Rig(modelReady: false)
+        defer { rig.clean() }
+        let bytes = Data(repeating: 7, count: 1_000)
+        let manifest = TinyModel.manifest(named: "arriving", bytes: bytes)
+        let layout = try ModelInstallLayout(manifest: manifest, root: rig.root.appending(path: "models", directoryHint: .isDirectory))
+        let (rest, arrive) = AsyncStream<Void>.makeStream()
+        let setup = ModelSetup(
+            store: ModelStore(
+                manifest: manifest, layout: layout, downloader: Trickle(bytes: bytes, rest: rest), retryDelay: .zero
+            ),
+            manifest: manifest, byteCount: manifest.totalByteCount, engineDirectory: layout.engineDirectory
+        )
+        var told: [ModelSetup.Phase] = []
+        setup.start { told.append($0) }
+        try await until { setup.phase == .absent }
+        let began = ContinuousClock.now
+        setup.download()
+
+        let last = ModelSetup.Phase.downloading(received: 900, total: 1_000)
+        try await until { setup.phase == last }
+        XCTAssertEqual(setup.phase, last, "the network stopped here, and the page says so")
+        let seconds = Double(began.duration(to: .now).components.seconds) + 1
+        let progress = told.filter { if case .downloading = $0 { true } else { false } }
+        XCTAssertLessThan(Double(progress.count), 5 * seconds + 5, "of 900 calls")
+
+        arrive.finish()
+        try await until { setup.isReady }
+        XCTAssertEqual(told.last, .ready(layout.engineDirectory), "and what comes after is not held up")
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(setup.phase, .ready(layout.engineDirectory))
+    }
+
     // MARK: - Dictations from the keyboard
 
     /// A week of dictating into other apps arrives in one save. Until it is
@@ -694,4 +729,25 @@ private final class SteppedRecorder: VoiceRecording {
     func stop() -> TimeInterval { continuation?.finish(); return 0 }
     func discard() { continuation?.finish() }
     func decibels() -> Float { asked += 1; return level }
+}
+
+/// Bytes that arrive one by one, then a network that stops, then the rest.
+private struct Trickle: ModelDownloading {
+    let bytes: Data
+    let rest: AsyncStream<Void>
+
+    func download(
+        from url: URL, expectedBytes: Int64, onProgress: @escaping @Sendable (Int64) -> Void
+    ) async throws -> URL {
+        for received in 1..<900 {
+            onProgress(Int64(received))
+            if received % 100 == 0 { try await Task.sleep(for: .milliseconds(30)) }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        onProgress(900)
+        for await _ in rest {}
+        let file = URL.temporaryDirectory.appending(path: "trickle-\(UUID().uuidString)")
+        try bytes.write(to: file)
+        return file
+    }
 }
