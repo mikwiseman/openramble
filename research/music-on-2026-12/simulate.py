@@ -82,11 +82,10 @@ def make(i,s,kinds_steps):
                 w=CubicSpline(t,z)(np.clip(at,0,None)); sp.append(resample_poly(w,1,3)[:n])
             e2=fftconvolve(sp[0],hl)[:n]+fftconvolve(sp[1],hr)[:n]
             e2*=SPEECH*10**(-STEPS[step]/20)/rms(e2); sf.write(T+f"{s['id']}.{kind}.{step}.wav",np.clip(v+e2+noise,-1,1),FS,subtype='PCM_16')
-            if s['id'] in KEEP: sf.write(T+f"{s['id']}.{kind}.{step}.echo.wav",e2,FS,subtype='PCM_16')
     return row
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor
-    KEEP=set(); shard,shards=(int(x) for x in sys.argv[1].split('/')); procs=int(sys.argv[2])
+    shard,shards=(int(x) for x in sys.argv[1].split('/')); procs=int(sys.argv[2])
     todo=[]; K=('song','instrumental','talk')
     for i,s in enumerate(speech):
         if i%shards!=shard: continue
