@@ -35,6 +35,7 @@ struct DictionaryPage: View {
                 if let removal { takenAway(removal) }
                 content
             }
+            SpokenCommands()
             DictionaryHabits(state: state)
         }
         .onChange(of: state.replacements, initial: true) { refresh() }
@@ -432,6 +433,51 @@ struct DictionaryColumns: Layout {
             let y = isTop ? bounds.minY : bounds.midY - part.size.height / 2
             view.place(at: CGPoint(x: bounds.minX + part.x, y: y), proposal: ProposedViewSize(part.size))
         }
+    }
+}
+
+// MARK: - What Ramble understands without being taught
+
+/// The commands in the columns of the list, because they are the same thing:
+/// something is said and Ramble does something for it.
+private struct SpokenCommands: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L10n.tr("Spoken commands"))
+                .written(WindowType.textStrong)
+                .accessibilityAddTraits(.isHeader)
+            Text(L10n.tr("Clean-up and spoken commands work when you speak English or Russian."))
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+                .padding(.bottom, 8)
+            command(L10n.tr("“Scratch that”"), L10n.mac("Takes back what you just said"))
+            command(L10n.tr("“New line”"), L10n.mac("Goes on in the next line"))
+            command(L10n.tr("“New paragraph”"), L10n.mac("Starts a paragraph"))
+            command(L10n.tr("“Bullet point”"), L10n.mac("Starts a point of a list"))
+            command(L10n.tr("“Send it”"), L10n.mac("Presses Return, where you allow it"))
+        }
+    }
+
+    private func command(_ said: String, _ done: String) -> some View {
+        DictionaryColumns {
+            Text(verbatim: said)
+                .written(WindowType.text, Bauspiel.Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 14)
+            ToolIcon(symbol: "arrow.right", size: 16)
+                .foregroundStyle(Bauspiel.Palette.edge)
+                .frame(width: DictionaryColumns.arrow)
+            Text(verbatim: done)
+                .written(WindowType.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 14)
+            Color.clear.frame(width: WindowSize.pill, height: 0)
+        }
+        .padding(.vertical, 6)
+        .frame(minHeight: 48)
+        .overlay(alignment: .bottom) { Hairline() }
+        .accessibilityElement(children: .combine)
     }
 }
 

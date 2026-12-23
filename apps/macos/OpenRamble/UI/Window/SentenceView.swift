@@ -199,7 +199,7 @@ private struct WhoWord: View {
                 .disabled(!canTellVoices)
         }
         .disabled(state.dictationState != .idle)
-        .help(canTellVoices ? "" : L10n.tr("This Mac cannot run Voice Lock."))
+        .help(canTellVoices ? "" : L10n.mac("This Mac cannot tell voices apart."))
     }
 
     private var canTellVoices: Bool { state.isDiarizationModelAvailable }

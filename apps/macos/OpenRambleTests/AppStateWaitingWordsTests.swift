@@ -161,7 +161,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Your voice wasn’t heard. The recording stays in History only until you quit Ramble."
+            "Your voice wasn’t heard. The recording stays only until you quit Ramble."
         )
         let held = try XCTUnwrap(state.history.first)
         XCTAssertEqual(state.history.map(\.text), [""])
@@ -629,7 +629,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let state = try await takeThatWaitsUncopied(.pasteNotRead)
 
         XCTAssertEqual(state.waitingWords?.isKeptNowhereElse, true)
-        XCTAssertEqual(state.waitingWords?.note, "This dictation couldn't be saved to History.")
+        XCTAssertEqual(state.waitingWords?.note, "This dictation couldn’t be saved.")
 
         state.keepWaitingWordsForLater()
         XCTAssertEqual(block.outcomes, [.kept(inHistory: false, chord: "⌃⌘V")])

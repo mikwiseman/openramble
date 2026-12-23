@@ -1099,7 +1099,7 @@ public final class DictationController {
                 saved == nil
                     ? L10n.tr(" The recording couldn’t be kept.")
                     : L10n.tr(" The recording is kept on this Mac for a few days")
-                        + L10n.tr(" (Settings → Privacy → Show support folder).")
+                        + L10n.tr(" (Settings → Ramble → Show support folder).")
             )
         } catch is RecordingFinalizationTimeout {
             return (
@@ -1239,14 +1239,14 @@ public final class DictationController {
                 return
             }
             let why = lockCouldNotCheck
-                ? L10n.tr("Voice Lock is unavailable. Check Voice Lock in Settings.")
+                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
             let message: String
             switch kept {
             case true? where !lockCouldNotCheck:
                 message = historyEndsWithApp?() == true
-                    ? L10n.tr("Nothing was recognized. The recording stays in History only until you quit Ramble.")
-                    : L10n.tr("Nothing was recognized. The recording is in History.")
+                    ? L10n.tr("Nothing was recognized. The recording stays only until you quit Ramble.")
+                    : L10n.tr("Nothing was recognized. The recording is in Ramble.")
             case false?:
                 message = why + L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             case true?, nil:

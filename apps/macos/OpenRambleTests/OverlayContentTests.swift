@@ -377,7 +377,7 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertTrue(kept.titleIsLabel)
         XCTAssertEqual(kept.glyph, .kept)
         XCTAssertNil(kept.panelWidth)
-        XCTAssertEqual(kept.accessibilityLabel, "Saved to History. ⌃⌘V pastes it.")
+        XCTAssertEqual(kept.accessibilityLabel, "Saved in Ramble. ⌃⌘V pastes it.")
     }
 
     // MARK: - Long-take elapsed timer

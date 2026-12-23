@@ -75,7 +75,7 @@ private struct UnderSentence: View {
     var body: some View {
         let showsWords = isTaking && hasWords
         ZStack(alignment: .topLeading) {
-            UnderLine(problem: microphones.missing ?? silence)
+            UnderLine(words: isTaking ? howToEnd : nil, problem: microphones.missing ?? silence)
                 .opacity(showsWords ? 0 : 1)
                 .accessibilityHidden(showsWords)
             if isTaking, let take = state.shownTake {
@@ -91,9 +91,17 @@ private struct UnderSentence: View {
         .onChange(of: state.inputDeviceUID) { silence = nil }
         .onChange(of: isTaking) { hasWords = false }
     }
+
+    private var howToEnd: String {
+        state.isHandsFreeActive
+            ? L10n.mac("Press %@ when you are done. Escape throws it away.", state.hotkey.titleInSentence)
+            : L10n.mac("Let go when you are done. Escape throws it away.")
+    }
 }
 
 private struct UnderLine: View {
+    /// What to say instead of the line that is always there.
+    let words: String?
     let problem: String?
 
     var body: some View {
@@ -101,7 +109,7 @@ private struct UnderLine: View {
             if problem != nil {
                 SignView(sign: .need, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             }
-            Text(problem ?? L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free."))
+            Text(problem ?? words ?? L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free."))
                 .written(WindowType.lead, problem == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }

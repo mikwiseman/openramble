@@ -59,7 +59,7 @@ struct WaitingWords: Equatable {
 
     /// What else the person must know, or `nil`.
     var note: String? {
-        isKeptNowhereElse ? L10n.tr("This dictation couldn't be saved to History.") : nil
+        isKeptNowhereElse ? L10n.mac("This dictation couldn’t be saved.") : nil
     }
 
     var action: Action {
@@ -189,8 +189,8 @@ enum TakeOutcome: Equatable {
         switch self {
         case let .pasted(app?): return L10n.tr("Pasted into %@.", app)
         case .pasted(nil): return L10n.tr("Pasted.")
-        case let .kept(true, chord?): return L10n.tr("Saved to History. %@ pastes it.", chord)
-        case .kept(true, nil): return L10n.tr("Saved to History.")
+        case let .kept(true, chord?): return L10n.mac("Saved in Ramble. %@ pastes it.", chord)
+        case .kept(true, nil): return L10n.mac("Saved in Ramble.")
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
         case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
         }

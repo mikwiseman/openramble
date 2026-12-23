@@ -158,15 +158,15 @@ final class WaitingWordsTests: XCTestCase {
     func testOutcomesSayWhereTheWordsAre() {
         XCTAssertEqual(TakeOutcome.pasted(into: "Notes").message, "Pasted into Notes.")
         XCTAssertEqual(TakeOutcome.pasted(into: nil).message, "Pasted.")
-        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").message, "Saved to History. ⌃⌘V pastes it.")
-        XCTAssertEqual(TakeOutcome.kept(chord: nil).message, "Saved to History.")
+        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").message, "Saved in Ramble. ⌃⌘V pastes it.")
+        XCTAssertEqual(TakeOutcome.kept(chord: nil).message, "Saved in Ramble.")
     }
 
     /// The rare take History could not keep: the block says so, and Later
     /// never claims the words are somewhere they are not.
     func testATakeHistoryCouldNotKeepIsNotCalledKept() {
         let waiting = WaitingWords(words: words, cause: .notPasted, isKeptNowhereElse: true)
-        XCTAssertEqual(waiting.note, "This dictation couldn't be saved to History.")
+        XCTAssertEqual(waiting.note, "This dictation couldn’t be saved.")
         XCTAssertFalse(waiting.canKeepForLater)
         XCTAssertNil(WaitingWords(words: words, cause: .notPasted).note)
         XCTAssertEqual(

@@ -2212,7 +2212,7 @@ public final class AppState: ObservableObject {
             if found.wasDamaged, historyRetention != .never {
                 notify(DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("The History file was damaged. Ramble brought back what it could. Dictations without words can be recognized again.")
+                    message: L10n.mac("The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again.")
                 ))
             }
 
@@ -2599,7 +2599,7 @@ public final class AppState: ObservableObject {
                     guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
-                        message: L10n.tr("Your voice wasn’t heard. The recording stays in History only until you quit Ramble."),
+                        message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
                     if self.dictationState == .idle { self.notify(notice) } else { self.noticeAfterSession = notice }
@@ -3045,7 +3045,7 @@ public final class AppState: ObservableObject {
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
         guard takeNotKept else { return notice }
         takeNotKept = false
-        let notKept = L10n.tr("This dictation couldn't be saved to History.")
+        let notKept = L10n.mac("This dictation couldn’t be saved.")
         guard let said = notice ?? noticeAfterSession else {
             return DictationNotice(kind: .warning, message: notKept, wordsDidNotLand: false, reason: .storage)
         }
@@ -5001,7 +5001,7 @@ public final class AppState: ObservableObject {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
-                    self.announcer.announce(L10n.tr("Saved to History."), urgent: false)
+                    self.announcer.announce(L10n.mac("Saved in Ramble."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
@@ -5073,7 +5073,7 @@ public final class AppState: ObservableObject {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
-                    self.announcer.announce(L10n.tr("Saved to History."), urgent: false)
+                    self.announcer.announce(L10n.mac("Saved in Ramble."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
                         kind: .failure,
@@ -7069,7 +7069,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Finish downloading the speech model in Settings → About first (14 MB speaker model).")
+                message: L10n.mac("Ramble needs its speech model first. It is in Settings.")
             ))
             return
         }
