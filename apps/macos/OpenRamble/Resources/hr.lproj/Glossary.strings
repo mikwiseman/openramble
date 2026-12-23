@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Započinje stavku popisa";
 "Presses Return, where you allow it" = "Pritišće Return, ondje gdje dopustite";
 "Learn the words I fix by hand" = "Zapamti riječi koje ispravim ručno";
-"Read the field I dictate into, to spell its names right" = "Čitaj polje u koje diktiram, da imena budu točno napisana";
+"Read the window I dictate into, to spell its names right" = "Čitaj prozor u koji diktiram, da imena budu točno napisana";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Isključeno dok ne uključite. Ramble čita samo ono što prozor prikazuje, samo kad počnete diktirati, i samo na ovom Macu. Preskače polja za lozinke i privatne prozore, a imena zaboravlja nakon diktata.";
 
 /* RambleWindow */
 "Show or hide the list" = "Prikaži ili sakrij popis";

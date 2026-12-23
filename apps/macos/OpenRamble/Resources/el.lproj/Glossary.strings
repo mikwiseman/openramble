@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Ξεκινά νέα κουκκίδα σε λίστα";
 "Presses Return, where you allow it" = "Πατά Return, όπου το επιτρέπετε";
 "Learn the words I fix by hand" = "Εκμάθηση των λέξεων που διορθώνω με το χέρι";
-"Read the field I dictate into, to spell its names right" = "Ανάγνωση του πεδίου όπου υπαγορεύω, για σωστή γραφή των ονομάτων";
+"Read the window I dictate into, to spell its names right" = "Ανάγνωση του παραθύρου όπου υπαγορεύω, για σωστή γραφή των ονομάτων";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Ανενεργό εκτός αν το ενεργοποιήσετε. Το Ramble διαβάζει μόνο ό,τι δείχνει το παράθυρο, μόνο όταν αρχίζετε να υπαγορεύετε και μόνο σε αυτό το Mac. Παραλείπει τα πεδία κωδικών και τα ιδιωτικά παράθυρα και ξεχνά τα ονόματα μετά την υπαγόρευση.";
 
 /* RambleWindow */
 "Show or hide the list" = "Εμφάνιση ή απόκρυψη της λίστας";

@@ -146,10 +146,12 @@ public struct AppEnvironment {
     /// file never takes the dictation engine or changes its model. See
     /// `RecordingImporter`.
     public var importRecognizer: (any DictationRecognizing)?
-    /// How to read the field in which you inserted it. The only thing the app reads
-    /// at other people’s windows, so there is a seam: “turned off means we can’t read” otherwise
-    /// there is nothing to prove, but you will have to prove it in the README.
+    /// How to read the field in which you inserted it. A seam, because “turned
+    /// off means not read” could not be proved otherwise.
     public var focusedFieldReader: any FocusedFieldReading
+    /// How to read the names of the window in front. Never asked while
+    /// `AppState.useWindowNames` is off.
+    public var windowNamesReader: any WindowNamesReading
     /// Where the inserter reports a clipboard it could not put back.
     public var clipboardRestoreReporter: ClipboardRestoreReporter?
     /// One-release upgrade cleanup for voice files staged by the retired MCP
@@ -284,6 +286,7 @@ public struct AppEnvironment {
         localTranscriber: (any DictationRecognizing)? = nil,
         importRecognizer: (any DictationRecognizing)? = nil,
         focusedFieldReader: any FocusedFieldReading = SystemFocusedFieldReader(),
+        windowNamesReader: any WindowNamesReading = SystemWindowNamesReader(),
         clipboardRestoreReporter: ClipboardRestoreReporter? = nil,
         cleanupLegacyAgentStaging: @escaping @Sendable () throws -> Void = {},
         makeMeetingCapture: @escaping MeetingCaptureFactory = { directory, device, includeSystemAudio, onLevels, onSegment, onFailure in
@@ -375,6 +378,7 @@ public struct AppEnvironment {
         self.localTranscriber = localTranscriber
         self.importRecognizer = importRecognizer
         self.focusedFieldReader = focusedFieldReader
+        self.windowNamesReader = windowNamesReader
         self.clipboardRestoreReporter = clipboardRestoreReporter
         self.cleanupLegacyAgentStaging = cleanupLegacyAgentStaging
         self.makeMeetingCapture = makeMeetingCapture
@@ -1579,7 +1583,7 @@ public final class AppState {
     }
 
     /// Dictation and file transcription share the dictionary; dictation also
-    /// receives take-scoped terms extracted from the active repository and field
+    /// receives take-scoped names from the active repository and the window
     /// merged via `DynamicVocabularyPriority`.
     func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
@@ -1590,18 +1594,26 @@ public final class AppState {
         }
     }
 
-    private func captureFieldContextIfEnabled() {
-        guard useFieldContext else { return }
-        let value = focusedFieldReader.captureFocusedField()?.value()
-        let terms = value.map { FieldContextTerms.extract(from: $0) } ?? []
-        guard terms != activeFieldContextTerms else { return }
-        activeFieldContextTerms = terms
-        publishVocabulary()
+    /// Read beside the take, never in front of it: the key, the microphone and
+    /// the overlay don't wait for another application's answer. A take that
+    /// ends first goes without the names.
+    private func readWindowNamesIfEnabled() {
+        guard useWindowNames else { return }
+        let target = lockedOriginTarget ?? targetApplicationSnapshot()
+        windowNamesReading?.cancel()
+        windowNamesReading = Task { [weak self, windowNamesReader] in
+            let names = await windowNamesReader.names(in: target)
+            guard let self, !Task.isCancelled, !names.isEmpty else { return }
+            windowNames = names
+            publishVocabulary()
+        }
     }
 
-    private func clearFieldContext() {
-        guard !activeFieldContextTerms.isEmpty else { return }
-        activeFieldContextTerms = []
+    private func forgetWindowNames() {
+        windowNamesReading?.cancel()
+        windowNamesReading = nil
+        guard !windowNames.isEmpty else { return }
+        windowNames = []
         publishVocabulary()
     }
 
@@ -1787,13 +1799,16 @@ public final class AppState {
     /// Observer of edits of inserted text - learns the dictionary automatically.
     private let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
-    @ObservationIgnored var activeFieldContextTerms: [String] = []
+    private let windowNamesReader: any WindowNamesReading
+    /// The names of the window in front, for this take only.
+    @ObservationIgnored var windowNames: [String] = []
+    @ObservationIgnored private var windowNamesReading: Task<Void, Never>?
 
     /// Whether to learn from edits of inserted text. Only the field is read
     /// where the application itself inserted it, and only in the first half a minute.
     ///
-    /// **Disabled by default.** This is the only place where the application
-    /// looks into the contents of someone else's window - and the promise of the product sounds like
+    /// **Disabled by default.** This looks into the contents of someone
+    /// else's window - and the promise of the product sounds like
     /// “we read exactly the bundle id of the active application: not the screen, not the content.”
     /// While the toggle switch was set to `true` and it was not in the settings, the promise was
     /// false, and the person had no way to notice it. Inclusion is conscious
@@ -1807,19 +1822,21 @@ public final class AppState {
     }
     nonisolated static let learnFromEditsKey = "learnFromEdits"
 
-    /// Whether to read uncommon names and code identifiers from the currently
-    /// focused text field at dictation start to bias that single take in RAM.
+    /// Whether to read the names in the window in front when a dictation
+    /// starts, to spell them right in that dictation.
     ///
-    /// **Disabled by default.** Like `learnFromEdits`, requires explicit opt-in;
-    /// extracted terms are never persisted and are cleared when the take ends.
-    public var useFieldContext: Bool {
+    /// **Disabled by default**, also for whoever had allowed the field alone
+    /// (`useFieldContext`, up to 0.67): a window is more than they agreed to.
+    /// Password fields, private windows and password managers are never read;
+    /// see `WindowPrivacy`. The names live in memory until the take ends.
+    public var useWindowNames: Bool {
         didSet {
-            guard oldValue != useFieldContext else { return }
-            defaults.set(useFieldContext, forKey: Self.useFieldContextKey)
-            if !useFieldContext { clearFieldContext() }
+            guard oldValue != useWindowNames else { return }
+            defaults.set(useWindowNames, forKey: Self.useWindowNamesKey)
+            if !useWindowNames { forgetWindowNames() }
         }
     }
-    nonisolated static let useFieldContextKey = "useFieldContext"
+    nonisolated static let useWindowNamesKey = "useWindowNames"
 
 
     /// Last speed measurement. Only in memory, only numbers.
@@ -1883,6 +1900,7 @@ public final class AppState {
         )
         focusedFieldReader = environment.focusedFieldReader
         editWatcher = EditLearningWatcher(reader: environment.focusedFieldReader)
+        windowNamesReader = environment.windowNamesReader
         // No key = disabled: `bool(forKey:)` returns false. This
         // reads someone else's window and therefore requires an explicit opt-in.
         historyLimit = DictationHistoryStore.storedLimit(in: environment.defaults)
@@ -1893,7 +1911,7 @@ public final class AppState {
             screenRecordingOptions = ScreenRecordingOptions()
         }
         learnFromEdits = environment.defaults.bool(forKey: Self.learnFromEditsKey)
-        useFieldContext = environment.defaults.bool(forKey: Self.useFieldContextKey)
+        useWindowNames = environment.defaults.bool(forKey: Self.useWindowNamesKey)
         launchAtLogin = SMAppService.mainApp.status == .enabled
         paths = environment.paths
         dictationPriority = Result { try DictationPriority(url: environment.paths.dictationPriorityLock()) }
@@ -2461,7 +2479,7 @@ public final class AppState {
                         self.ramblePauseState = RamblePauseState()
                         self.reloadPendingRecoveryDrafts()
                     }
-                    self?.clearFieldContext()
+                    self?.forgetWindowNames()
                     self?.clearRepoContext()
                     self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
@@ -2491,7 +2509,7 @@ public final class AppState {
                 // whole take to finish.
                 if state == .listening {
                     self?.beginRambleSessionTracking()
-                    self?.captureFieldContextIfEnabled()
+                    self?.readWindowNamesIfEnabled()
                     self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.targetApplicationSnapshot())
                     self?.warmEngineUnderVoice()
                 }
@@ -8275,7 +8293,7 @@ public final class AppState {
                 spokenCorrections: spokenCorrections,
                 mode: mode ?? category.defaultMode,
                 context: DictationContext(
-                    fieldTerms: activeFieldContextTerms,
+                    fieldTerms: windowNames,
                     appCategory: resolvedContextCategory,
                     useBuiltInPack: true
                 ),

@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Új listaelemet kezd";
 "Presses Return, where you allow it" = "Lenyomja a Returnt, ahol Ön engedi";
 "Learn the words I fix by hand" = "Tanulás a kézi javításaimból";
-"Read the field I dictate into, to spell its names right" = "A mező elolvasása, ahová diktálok, a nevek helyes írásához";
+"Read the window I dictate into, to spell its names right" = "Az ablak elolvasása, ahová diktálok, a nevek helyes írásához";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Kikapcsolva, amíg be nem kapcsolja. A Ramble csak azt olvassa, amit az ablak mutat, csak akkor, amikor diktálni kezd, és csak ezen a Macen. A jelszómezőket és a privát ablakokat kihagyja, a neveket pedig a diktálás után elfelejti.";
 
 /* RambleWindow */
 "Show or hide the list" = "Lista megjelenítése vagy elrejtése";

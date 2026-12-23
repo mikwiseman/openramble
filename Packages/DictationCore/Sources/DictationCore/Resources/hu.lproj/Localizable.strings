@@ -562,7 +562,6 @@
 "No dictations yet" = "Még nincsenek diktálások";
 "Not now" = "Később";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nem érkezik hang abból, amit ez a Mac lejátszik. Vagy nincs engedélyezve a rendszerhangfelvétel a Ramble számára, vagy ezt a kimenetet a macOS nem tudja rögzíteni – ilyen a Bluetooth és az AirPlay. Ha most engedélyezte, indítsa újra a Ramble-t.";
-"Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Kikapcsolva, amíg be nem kapcsolja. A Ramble csak azt a szövegmezőt olvassa, amelybe diktál, és csak ezen a Macen.";
 "Open Accessibility settings" = "Kisegítő lehetőségek megnyitása";
 "Open questions" = "Nyitott kérdések";
 "Pin" = "Kitűzés";

@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Starter et punkt på en liste";
 "Presses Return, where you allow it" = "Trykker på Return, hvor du tillader det";
 "Learn the words I fix by hand" = "Lær de ord, jeg retter i hånden";
-"Read the field I dictate into, to spell its names right" = "Læs det felt, jeg dikterer i, så navnene staves rigtigt";
+"Read the window I dictate into, to spell its names right" = "Læs det vindue, jeg dikterer i, så navnene staves rigtigt";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Fra, medmindre du slår det til. Ramble læser kun det, vinduet viser, kun når du begynder at diktere, og kun på denne Mac. Adgangskodefelter og private vinduer springes over, og navnene glemmes efter dikteringen.";
 
 /* RambleWindow */
 "Show or hide the list" = "Vis eller skjul listen";

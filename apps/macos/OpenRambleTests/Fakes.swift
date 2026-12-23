@@ -547,6 +547,24 @@ final class FakeFocusedField: FocusedFieldReading {
     func selectedText() -> String? { selected }
 }
 
+final class FakeWindowNames: WindowNamesReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var found: [String] = []
+    private var count = 0
+    var names: [String] {
+        get { lock.withLock { found } }
+        set { lock.withLock { found = newValue } }
+    }
+    var asked: Int { lock.withLock { count } }
+
+    func names(in target: TargetApplication?) async -> [String] {
+        lock.withLock {
+            count += 1
+            return found
+        }
+    }
+}
+
 final class FakeOnDeviceIntelligence: OnDeviceIntelligenceServicing, @unchecked Sendable {
     private let lock = NSLock()
     var available = true
@@ -585,6 +603,7 @@ final class AppHarness {
     let suiteName: String
     let defaults: UserDefaults
     let focusedField = FakeFocusedField()
+    let windowNames = FakeWindowNames()
     let permissions = FakePermissions()
     let microphonePermissionFlow = FakeMicrophonePermissionFlow()
     let accessibilityManager = FakeAccessibilityManager()
@@ -836,6 +855,7 @@ final class AppHarness {
                 localTranscriber: recognizer ?? warmUpEngine.map { LocalTranscriber(engine: $0) },
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
+                windowNamesReader: windowNames,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
                 makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
                     meetingCapture.onLevels = onLevels

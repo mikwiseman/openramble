@@ -382,6 +382,12 @@ taught Latin name never replaces one. It holds hashed word stems and no text:
 of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
 Russian LibriSpeech, OpenSLR 96 (US Public Domain).
 
+`en-words.bloom`, beside it, does the same for English, so that only a word that
+is no ordinary one is taken for a name in a window. It holds hashes and no text:
+`scripts/build_en_words.py` makes it from SCOWL (Spell Checker Oriented Word
+Lists), sizes 10 to 50, Copyright 2000-2011 by Kevin Atkinson, used and
+distributed under the notice that travels with it in `EN-WORDS-ATTRIBUTION.txt`.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |

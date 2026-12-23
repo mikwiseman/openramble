@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Jibda punt ta’ lista";
 "Presses Return, where you allow it" = "Jagħfas Return, fejn tippermettilu";
 "Learn the words I fix by hand" = "Tgħallem il-kliem li nirranġa b’idejja";
-"Read the field I dictate into, to spell its names right" = "Aqra l-qasam li niddetta fih, biex l-ismijiet jinkitbu sew";
+"Read the window I dictate into, to spell its names right" = "Aqra t-tieqa li niddetta fiha, biex l-ismijiet jinkitbu sew";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Mitfi sakemm ma tixgħelux. Ramble jaqra biss dak li turi t-tieqa, biss meta tibda tiddetta, u biss fuq dan il-Mac. Iħalli barra l-oqsma tal-password u t-twieqi privati, u jinsa l-ismijiet wara d-dettatura.";
 
 /* RambleWindow */
 "Show or hide the list" = "Uri jew aħbi l-lista";

@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Aloittaa luettelon kohdan";
 "Presses Return, where you allow it" = "Painaa Return-näppäintä siellä, missä sallit sen";
 "Learn the words I fix by hand" = "Opi sanat, jotka korjaan käsin";
-"Read the field I dictate into, to spell its names right" = "Lue kenttä, johon sanelen, jotta sen nimet menevät oikein";
+"Read the window I dictate into, to spell its names right" = "Lue ikkuna, johon sanelen, jotta sen nimet menevät oikein";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Pois päältä, ellet laita sitä päälle. Ramble lukee vain sen, mitä ikkunassa näkyy, vain kun alat sanella, ja vain tällä Macilla. Se jättää väliin salasanakentät ja yksityiset ikkunat ja unohtaa nimet sanelun jälkeen.";
 
 /* RambleWindow */
 "Show or hide the list" = "Näytä tai kätke luettelo";

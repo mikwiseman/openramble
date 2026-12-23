@@ -505,10 +505,10 @@ private struct DictionaryHabits: View {
         VStack(alignment: .leading, spacing: 0) {
             SwitchRow(title: L10n.mac("Learn the words I fix by hand"), isOn: state.binding(\.learnFromEdits))
             SwitchRow(
-                title: L10n.mac("Read the field I dictate into, to spell its names right"),
-                isOn: state.binding(\.useFieldContext)
+                title: L10n.mac("Read the window I dictate into, to spell its names right"),
+                isOn: state.binding(\.useWindowNames)
             )
-            Text(L10n.tr("Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac."))
+            Text(L10n.mac("Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)

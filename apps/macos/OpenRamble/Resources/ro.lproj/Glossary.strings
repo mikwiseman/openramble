@@ -144,7 +144,8 @@
 "Starts a point of a list" = "Începe un punct din listă";
 "Presses Return, where you allow it" = "Apasă Retur, acolo unde permiteți";
 "Learn the words I fix by hand" = "Învățarea cuvintelor pe care le corectez";
-"Read the field I dictate into, to spell its names right" = "Citirea câmpului în care dictez, pentru nume scrise corect";
+"Read the window I dictate into, to spell its names right" = "Citirea ferestrei în care dictez, pentru nume scrise corect";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "Dezactivat până îl activați. Ramble citește doar ce arată fereastra, doar când începeți să dictați și doar pe acest Mac. Lasă deoparte câmpurile de parolă și ferestrele private și uită numele după dictare.";
 
 /* RambleWindow */
 "Show or hide the list" = "Afișați sau ascundeți lista";

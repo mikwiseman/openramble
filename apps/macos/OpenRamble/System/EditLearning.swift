@@ -4,9 +4,9 @@ import Foundation
 
 /// Reading the field into which the dictation was just inserted.
 ///
-/// This is the only thing that the application reads from other people's windows: the value is exactly that
-/// fields where it inserted the text itself, and exactly in the learning window - to learn
-/// human edits. Nothing else is ever readable on the screen.
+/// The value of exactly that field where it inserted the text itself, and
+/// exactly in the learning window - to learn human edits. The one other place
+/// that reads a window is `WindowReader`, behind a switch of its own.
 ///
 /// The edge of the system, not the detail: substituted through `AppEnvironment`, like a microphone
 /// and insert. The promise “disabled means the field is not read” is otherwise unverifiable,

@@ -144,7 +144,8 @@
 "Starts a point of a list" = "מתחיל סעיף ברשימה";
 "Presses Return, where you allow it" = "לוחץ על Return, היכן שאישרת";
 "Learn the words I fix by hand" = "לימוד המילים שתיקנתי ידנית";
-"Read the field I dictate into, to spell its names right" = "קריאת השדה שבו מופיעה ההכתבה שלי, כדי לאיית נכון את השמות";
+"Read the window I dictate into, to spell its names right" = "קריאת החלון שבו מופיעה ההכתבה שלי, כדי לאיית נכון את השמות";
+"Off unless you turn it on. Ramble reads only what the window shows, only when you start to dictate, and only on this Mac. It leaves out password fields and private windows, and forgets the names after the dictation." = "כבוי עד שמפעילים אותו. Ramble קורא רק את מה שרואים בחלון, רק כשמתחילים להכתיב, ורק ב-Mac הזה. הוא מדלג על שדות סיסמה ועל חלונות פרטיים, ושוכח את השמות אחרי ההכתבה.";
 
 /* RambleWindow */
 "Show or hide the list" = "הצגה או הסתרה של הרשימה";

@@ -13,7 +13,7 @@ A few things pass between your own devices:
 On the Mac, Ramble reads text in another app only in these cases, and never sends it anywhere:
 
 - **Learn the words I fix by hand**, off by default, reads the text field Ramble pasted into 8 seconds and 25 seconds after the paste, to learn a word you corrected.
-- **Read the field I dictate into, to spell its names right**, off by default, reads the field you dictate into when you start, to spell the names in it right. It is forgotten after the dictation.
+- **Read the window I dictate into, to spell its names right**, off by default, reads what the front window shows when you start a dictation, for less than half a second, and picks out the names that no dictionary knows, at most a hundred. They help to spell that one dictation and are forgotten after it. Password fields, password managers and private windows are never read. Ramble can tell a private window in Safari, Chrome and Edge; other browsers are not read at all.
 - **Editing by voice** reads the text you selected when you press its shortcut.
 - In a terminal or a code editor, Ramble asks which file or folder the front window shows, to spell the names of that project right. See "Names from your project" below.
 

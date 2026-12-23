@@ -1605,52 +1605,50 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.focusedField.captured, 1)
     }
 
-    func testUseFieldContextDefaultsOffPersistsAndBiasesOnlyActiveTake() async throws {
+    /// Off means that no window is asked anything, not that the answer is
+    /// thrown away. Whoever had allowed the field alone hasn't allowed this.
+    func testWithTheSwitchOffNoWindowIsRead() async throws {
+        try installModelMarker()
+        harness.defaults.set(true, forKey: "useFieldContext")
+        harness.windowNames.names = ["Quintero"]
+        let state = makeState()
+        XCTAssertFalse(state.useWindowNames)
+        await state.refreshModelState()
+
+        try await dictateOnce(state)
+
+        XCTAssertEqual(harness.windowNames.asked, 0)
+        XCTAssertEqual(state.windowNames, [])
+    }
+
+    func testTheNamesOfTheWindowServeOneTakeAndAreForgotten() async throws {
         try installModelMarker()
         let recognizer = ScriptedImportRecognizer()
         harness.recognizer = recognizer
-        let initial = makeState()
-        XCTAssertFalse(initial.useFieldContext, "field context must be opt-in")
+        makeState().useWindowNames = true
 
-        initial.useFieldContext = true
-        XCTAssertTrue(harness.defaults.bool(forKey: AppState.useFieldContextKey))
-
-        // "Restart": new AppState with the same defaults (owns `monitor.onPress`).
+        // "Restart": the choice stays.
         let state = makeState()
-        XCTAssertTrue(state.useFieldContext, "A person's informed choice should not be reset")
-
+        XCTAssertTrue(state.useWindowNames)
         state.addReplacement(spoken: "open ramble", written: "OpenRamble")
-        harness.focusedField.value = "Fix `LocalTranscriber` in AppState.swift for GigaAM-v4"
+        harness.windowNames.names = ["Quintero", "useAuthToken"]
         await state.refreshModelState()
-
-        // Wait for engine warmup so dictation is ready
         for _ in 0..<100 where !state.isEngineReady {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
 
         monitor.onPress?()
-        for _ in 0..<40 where state.dictationState != .listening {
+        for _ in 0..<80 {
+            if await recognizer.vocabularies.last?.contains("Quintero") == true { break }
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
-        XCTAssertEqual(state.dictationState, .listening)
-        // Wait for vocabulary push carrying field context
-        for _ in 0..<40 {
-            if let last = await recognizer.vocabularies.last, last.contains("LocalTranscriber") { break }
-            await Task.yield()
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        let duringTake = await recognizer.vocabularies.last ?? []
-        XCTAssertEqual(duringTake.first, "OpenRamble", "user dictionary keeps priority")
-        XCTAssertTrue(duringTake.contains("LocalTranscriber"), "\(duringTake)")
-        XCTAssertTrue(duringTake.contains("AppState.swift"), "\(duringTake)")
-        XCTAssertTrue(duringTake.contains("GigaAM-v4"), "\(duringTake)")
-        XCTAssertEqual(harness.focusedField.captured, 1)
-
-        // Import recognizer must never receive transient field context
-        let importVocab = await harness.importEngine.vocabularies.last ?? []
-        XCTAssertEqual(importVocab, ["OpenRamble"])
+        let during = await recognizer.vocabularies.last ?? []
+        XCTAssertEqual(during, ["OpenRamble", "Quintero", "useAuthToken"], "the person's own words come first")
+        XCTAssertEqual(harness.windowNames.asked, 1)
+        let imported = await harness.importEngine.vocabularies.last ?? []
+        XCTAssertEqual(imported, ["OpenRamble"], "a file knows nothing of a window")
 
         monitor.onRelease?()
         for _ in 0..<200 where state.dictationState != .idle {
@@ -1662,8 +1660,9 @@ final class AppStateTests: XCTestCase {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(5))
         }
-        let afterTake = await recognizer.vocabularies.last ?? []
-        XCTAssertEqual(afterTake, ["OpenRamble"], "field context must clear when the take finishes")
+        let after = await recognizer.vocabularies.last ?? []
+        XCTAssertEqual(after, ["OpenRamble"])
+        XCTAssertEqual(state.windowNames, [])
     }
 
     /// One complete dictation: pressed, waited for recording, released, waited for insertion.
