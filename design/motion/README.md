@@ -54,7 +54,7 @@ The page of numbers ends in a picture of up to twelve months: one reed for every
 
 - The more words a day has, the taller its reed (by the square root, as in the field of days). The more words the person said in one breath, the deeper it bends: the words of a day by its dictations, against the middle one of all days (`words / takes`). A day without words is a dot.
 - It begins with the first of a month: eleven months ago, or, if that came later, in the month of the first dictation. It ends today, so it is a page that is still being written. The past is all there from the first day on, because words and dictations of each day were always counted.
-- The red sun stands at the tip of the best day. It is the recording light, on the day it heard the most words, and the only red thing here that is not a live microphone.
+- The red sun stands at the tip of the best day. It is the recording light, on the day it heard the most words, and the only red thing here that is not a live microphone. Its red is that of the dot in the mark, on light and on dark paper.
 - Under it stand how many words that is, which months, the address and the mark. Nothing the person said is on it.
 - The picture is 1080 by 1350 points, saved at twice that, in the colours the app has at that moment. For a language that is written from the right the writing is mirrored, and its caption changes sides.
 - The days grow once, in 1.6 seconds, the first one first. With Reduce Motion the page is there at once.

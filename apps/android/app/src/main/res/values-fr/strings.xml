@@ -297,6 +297,7 @@
     <string name="stats_days">Jours d’affilée</string>
     <string name="stats_note">Uniquement des chiffres, conservés sur vos appareils.</string>
     <string name="stats_typing">Temps gagné par rapport à une frappe de %1$s mots par minute.</string>
+    <string name="stats_picture">Votre année en image</string>
     <string name="action_save">Enregistrer</string>
     <string name="state_paused">En pause</string>
     <string name="voice_note_title">Note vocale</string>

@@ -568,6 +568,60 @@ test("a dictation can be heard, from its beginning or from the word that is put 
   await page.context().close();
 });
 
+test("a dictation leaves a line, and a press on it plays from there", { skip }, async () => {
+  for (const language of ["en", "he"]) {
+    const page = await open(`model=ready&language=${language}`);
+    await page.click("#nav-history");
+    const line = page.locator('#history [data-id="take-3"] .voice-line canvas');
+    /** How much ink is on the line. */
+    const ink = () => line.evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      return data.reduce((sum, value, at) => (at % 4 === 3 ? sum + value : sum), 0);
+    });
+    await line.waitFor();
+    const whole = await ink();
+    assert.ok(whole > 0, "it is drawn");
+    const { x, y, width } = await line.boundingBox();
+    const near = 0.25; // from where the line begins
+    await page.mouse.click(language === "he" ? x + width * (1 - near) : x + width * near, y + 11);
+    await page.waitForFunction(() => window.__preview.sounds);
+    const { from, share } = await page.evaluate(() => window.__preview.played);
+    assert.ok(from > 0.9 && from < 1.6 && share === null, `${language}: a quarter of 4.4 seconds, not ${from}`);
+    assert.ok((await ink()) < whole * 0.7, "what was not heard yet is pale");
+    // A list that is drawn again never stands there without its lines.
+    const drawn = await page.evaluate(async () => {
+      document.getElementById("toggle-history-cover").click();
+      while (document.querySelector("#history .said")) await new Promise(requestAnimationFrame);
+      // This is told of the same picture, just before it is painted.
+      await new Promise((told) => new ResizeObserver(told).observe(document.body));
+      return document.querySelectorAll("#history .voice-line canvas").length;
+    });
+    assert.equal(drawn, 3, "and covered words keep them");
+    await page.context().close();
+  }
+});
+
+test("a year is a picture that can be saved, and Escape goes back to the numbers", { skip }, async () => {
+  const page = await open("model=ready");
+  const focused = () => page.evaluate(() => document.activeElement.dataset.part ?? document.activeElement.id);
+  await page.click("#nav-history");
+  await page.click("#open-numbers");
+  await page.click('[data-part="year"]');
+  assert.equal(await focused(), "save");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.__preview.picture);
+  const [width, height] = await page.evaluate(() => {
+    const picture = new DataView(window.__preview.picture);
+    return [picture.getUint32(16), picture.getUint32(20)];
+  });
+  assert.deepEqual([width, height], [2160, 2700]);
+  await page.keyboard.press("Escape");
+  assert.equal(await focused(), "year");
+  await page.keyboard.press("Escape");
+  assert.ok(await page.locator("#numbers").isHidden());
+  await page.context().close();
+});
+
 test("a copy from the tray that failed is said in the window", { skip }, async () => {
   const page = await open("model=ready");
   await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));

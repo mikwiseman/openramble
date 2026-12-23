@@ -440,6 +440,8 @@
     <string name="stats_days">Days in a row</string>
     <string name="stats_note">Only numbers, kept on your own devices.</string>
     <string name="stats_typing">Time saved is compared with typing %1$s words a minute.</string>
+    <!-- The name of a picture, for a screen reader: every day of the last months as a reed. -->
+    <string name="stats_picture">Your year as a picture</string>
     <string name="action_save">Save</string>
     <string name="state_paused">Paused</string>
     <string name="voice_note_title">Voice note</string>

@@ -132,7 +132,7 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
             val shade = (shape.ink * SHADES).roundToInt()
             if (shade == 0) continue
             val path = shades[shade] ?: Path().also { shades[shade] = it }
-            blade(path, shape)
+            path.blade(shape)
             if (reed.ear && shape.lying == 0.0) ear(path, shape, reed)
         }
         fill(canvas)
@@ -149,36 +149,6 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
             path.rewind()
         }
     }
-
-    /** One reed: widest at the foot, thin at the tip, and round at both ends. */
-    private fun blade(path: Path, shape: ReedShape) = with(shape) {
-        val half = thick / 2
-        val low = atan2(bellyY - footY, bellyX - footX) + PI / 2
-        val high = atan2(tipY - bellyY, tipX - bellyX) + PI / 2
-        val middle = (low + high) / 2
-        val waist = half * ReedField.mix(taper, 1.0, 0.6)
-        path.moveTo(footX, low, half, footY)
-        path.quadTo(
-            (bellyX + cos(middle) * waist).toFloat(), (bellyY + sin(middle) * waist).toFloat(),
-            (tipX + cos(high) * half * taper).toFloat(), (tipY + sin(high) * half * taper).toFloat(),
-        )
-        path.arc(tipX, tipY, half * taper, high)
-        path.quadTo(
-            (bellyX - cos(middle) * waist).toFloat(), (bellyY - sin(middle) * waist).toFloat(),
-            (footX - cos(low) * half).toFloat(), (footY - sin(low) * half).toFloat(),
-        )
-        path.arc(footX, footY, half, low + PI)
-        path.close()
-    }
-
-    private fun Path.moveTo(x: Double, angle: Double, by: Double, y: Double) =
-        moveTo((x + cos(angle) * by).toFloat(), (y + sin(angle) * by).toFloat())
-
-    /** Half a circle, against the clock from [from]. */
-    private fun Path.arc(x: Double, y: Double, radius: Double, from: Double) = arcTo(
-        (x - radius).toFloat(), (y - radius).toFloat(), (x + radius).toFloat(), (y + radius).toFloat(),
-        Math.toDegrees(from).toFloat(), -180f, false,
-    )
 
     /**
      * The seed head on some of the reeds: a slim drop that ends at the tip. It is
@@ -231,10 +201,52 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
 
         /** A loud voice lights this much of the field's height above it too. */
         const val SKY = 0.19
-
-        fun Int.faded(alpha: Double): Int = (this and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255 + 0.5).toInt() shl 24)
     }
 }
+
+/** Paints reeds one by one, each in its own shade, on a canvas that counts in points. */
+class ReedPen(private val ink: Int) {
+    private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+
+    fun draw(canvas: Canvas, reed: ReedShape) {
+        // Not out of the ground yet.
+        if (reed.grown <= 0) return
+        path.rewind()
+        path.blade(reed)
+        brush.color = ink.faded(reed.ink)
+        canvas.drawPath(path, brush)
+    }
+}
+
+internal fun Int.faded(alpha: Double): Int = (this and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255 + 0.5).toInt() shl 24)
+
+/** One reed: widest at the foot, thin at the tip, and round at both ends. */
+private fun Path.blade(shape: ReedShape) = with(shape) {
+    val half = thick / 2
+    val low = atan2(bellyY - footY, bellyX - footX) + PI / 2
+    val high = atan2(tipY - bellyY, tipX - bellyX) + PI / 2
+    val middle = (low + high) / 2
+    val waist = half * ReedField.mix(taper, 1.0, 0.6)
+    moveTo((footX + cos(low) * half).toFloat(), (footY + sin(low) * half).toFloat())
+    quadTo(
+        (bellyX + cos(middle) * waist).toFloat(), (bellyY + sin(middle) * waist).toFloat(),
+        (tipX + cos(high) * half * taper).toFloat(), (tipY + sin(high) * half * taper).toFloat(),
+    )
+    halfCircle(tipX, tipY, half * taper, high)
+    quadTo(
+        (bellyX - cos(middle) * waist).toFloat(), (bellyY - sin(middle) * waist).toFloat(),
+        (footX - cos(low) * half).toFloat(), (footY - sin(low) * half).toFloat(),
+    )
+    halfCircle(footX, footY, half, low + PI)
+    close()
+}
+
+/** Half a circle, against the clock from [from]. */
+private fun Path.halfCircle(x: Double, y: Double, radius: Double, from: Double) = arcTo(
+    (x - radius).toFloat(), (y - radius).toFloat(), (x + radius).toFloat(), (y + radius).toFloat(),
+    Math.toDegrees(from).toFloat(), -180f, false,
+)
 
 /** Without [hasSun] the page itself shows that the microphone is open, or none is. */
 fun reedPainter(palette: BauspielPalette, density: Float, ink: Int = palette.ink.toArgb(), hasSun: Boolean = true) = ReedPainter(

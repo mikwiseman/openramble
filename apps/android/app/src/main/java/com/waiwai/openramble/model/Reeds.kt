@@ -319,7 +319,7 @@ class ReedField private constructor(
 }
 
 /** A repeatable random number in 0..<1: the same field grows on every platform. */
-private class Chance(seed: Int) {
+internal class Chance(seed: Int) {
     private var state = seed
 
     operator fun invoke(): Double {

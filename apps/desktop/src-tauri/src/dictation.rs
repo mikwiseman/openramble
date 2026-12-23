@@ -16,6 +16,7 @@ use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
 use crate::voice_lock::VoiceLockService;
 use ramble_audio::quiet;
+use ramble_audio::wind::{self, Wind};
 use ramble_core::segmenter;
 use ramble_core::session::{DurationPolicy, Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
@@ -1555,12 +1556,24 @@ impl Dictation {
         if let Some((samples, rate)) = self.held.sound(id) {
             return Ok(Sound::held(samples, rate));
         }
-        let rows = self.history.load();
-        let row = rows.iter().find(|row| row.id == id);
-        let file = row
-            .and_then(|row| self.history.audio_path(row))
-            .ok_or("The recording is gone.")?;
+        let file = self.sound_file(id).ok_or("The recording is gone.")?;
         Sound::open(&file).map_err(|error| error.to_string())
+    }
+
+    /// How loud a dictation is along its length. Nothing without a sound.
+    pub fn wind(&self, id: &str) -> Wind {
+        if let Some((samples, rate)) = self.held.sound(id) {
+            return wind::of_samples(&samples, rate);
+        }
+        let file = self.sound_file(id);
+        file.and_then(|file| wind::of_file(&file).ok())
+            .unwrap_or_default()
+    }
+
+    fn sound_file(&self, id: &str) -> Option<PathBuf> {
+        let rows = self.history.load();
+        let row = rows.iter().find(|row| row.id == id)?;
+        self.history.audio_path(row)
     }
 
     /// Write the `index`-th word of a dictation as `written`, and say what
@@ -2532,6 +2545,9 @@ pub(crate) mod tests {
             assert_eq!(after.voice_lock_suppressed, never);
             assert_eq!(after.date, before.date);
             assert_eq!(dictation.sound(&after.id).unwrap().seconds(), 1.0);
+            let wind = dictation.wind(&after.id);
+            assert_eq!((wind.seconds, wind.parts.len()), (1.0, 16));
+            assert_eq!(dictation.wind("gone"), Wind::default());
 
             assert!(dictation.fix_word(&after.id, 9, "Sentry").is_err());
             assert!(dictation.fix_word("gone", 1, "Sentry").is_err());

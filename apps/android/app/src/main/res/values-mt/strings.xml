@@ -303,6 +303,7 @@
     <string name="stats_days">Jiem wara xulxin</string>
     <string name="stats_note">Numri biss, miżmuma fuq l-apparati tiegħek.</string>
     <string name="stats_typing">Il-ħin iffrankat huwa mqabbel ma’ tajpjar ta’ %1$s kelma fil-minuta.</string>
+    <string name="stats_picture">Is-sena tiegħek fi stampa</string>
     <string name="action_save">Issejvja</string>
     <string name="state_paused">Fil-pawża</string>
     <string name="voice_note_title">Nota bil-vuċi</string>

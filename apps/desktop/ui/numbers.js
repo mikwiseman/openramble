@@ -1,11 +1,16 @@
 // The page of numbers: what a person has dictated, as a field with one reed for
-// every day. Moving through the field reads the days out.
+// every day. Moving through the field reads the days out. Beside the facts stands
+// the picture of a year.
 
 import { growDays } from "./field.js";
 import { dayBefore } from "./l10n.mjs";
+import { showPicture } from "./picture.js";
 
-/** Puts the numbers on `dialog` and opens it. `say` is the language of the page. */
-export function openNumbers(dialog, numbers, say) {
+/**
+ * Puts the numbers on `dialog` and opens it. `say` is the language of the page,
+ * and `save` keeps the picture of the year: it gives back what went wrong.
+ */
+export function openNumbers(dialog, numbers, say, save) {
   const part = (name) => dialog.querySelector(`[data-part="${name}"]`);
   const { days, today } = numbers;
   const last = days.length - 1;
@@ -72,9 +77,11 @@ export function openNumbers(dialog, numbers, say) {
   part("row").textContent = say.number(numbers.daysInARow);
   part("note").textContent = `${say.say("stats.typing", { n: say.number(TYPING) })} ${say.say("stats.note")}`;
   read(null);
+  const removePicture = showPicture(dialog, numbers, say, save);
 
   dialog.addEventListener("close", () => {
     grown.clear();
+    removePicture();
     for (const [name, listener] of Object.entries(listeners)) field.removeEventListener(name, listener);
   }, { once: true });
 }

@@ -15,6 +15,7 @@ pub mod prepare;
 pub mod quiet;
 pub mod resample;
 pub mod wav;
+pub mod wind;
 
 pub use prepare::{prepare_for_engine, ENGINE_SAMPLE_RATE};
 pub use resample::{resample, ResampleError};

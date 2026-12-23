@@ -3,7 +3,7 @@
 
 import { brush, draw, goOn, isBreathing, isMoving, plant, plantDays, replant, step } from "./reeds.js";
 
-const still = matchMedia("(prefers-reduced-motion: reduce)");
+export const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
@@ -16,18 +16,18 @@ function rgb(colour) {
 }
 
 /** The colours of a field on `canvas`; `ink` names the CSS colour of the reeds. */
-function paintOf(canvas, ink) {
+export function paintOf(canvas, ink) {
   const style = getComputedStyle(canvas);
   if (forced.matches) {
     const text = rgb(style.color);
-    return { ink: text, sun: text, sunHigh: text };
+    return { ink: text, sun: text, sunHigh: text, page: rgb("Canvas") };
   }
   const named = (name) => rgb(style.getPropertyValue(name).trim());
-  return { ink: named(ink), sun: named("--live"), sunHigh: named("--brand-dot") };
+  return { ink: named(ink), sun: named("--live"), sunHigh: named("--brand-dot"), page: named("--page") };
 }
 
 /** Calls `then` when the page changes its colours, until what it gives is called. */
-function onColours(then) {
+export function onColours(then) {
   const themed = new MutationObserver(then);
   themed.observe(document.documentElement, { attributeFilter: ["class"] });
   for (const query of [forced, dark]) query.addEventListener("change", then);
@@ -38,7 +38,7 @@ function onColours(then) {
 }
 
 /** Makes `canvas` as sharp as the screen it is on. */
-function sharpen(canvas, context) {
+export function sharpen(canvas, context) {
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(canvas.clientWidth * ratio);
   canvas.height = Math.round(canvas.clientHeight * ratio);
