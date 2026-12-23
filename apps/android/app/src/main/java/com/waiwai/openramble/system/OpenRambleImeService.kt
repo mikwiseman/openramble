@@ -590,6 +590,8 @@ class OpenRambleImeService : InputMethodService() {
         statusView?.minimumHeight = if (opensApp) topHeight() else 0
         val micWorks = rec || mic == ImeMic.READY
         recordButton?.isEnabled = micWorks
+        // Nobody touches a phone while they speak to it, and the dark would hide the keyboard and end the dictation.
+        recordButton?.keepScreenOn = rec
         // While the words are being written the lines have the stage to themselves.
         recordButton?.alpha = when {
             micWorks -> 1f
