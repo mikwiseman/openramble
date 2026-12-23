@@ -213,12 +213,14 @@ final class WindowListTests: XCTestCase {
 
     // MARK: - The small line
 
+    @MainActor
     func testALongerTakeHasALongerLine() {
         XCTAssertLessThan(RowLine.room(for: 5), RowLine.room(for: 60))
         // The time and the app have a place beside the longest one.
         XCTAssertLessThanOrEqual(RowLine.room(for: 7_200), 110)
     }
 
+    @MainActor
     func testTheLineOfOneItemIsAlwaysTheSame() {
         let id = UUID()
         XCTAssertEqual(RowLine.seed(of: id), RowLine.seed(of: id))
