@@ -113,7 +113,7 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
     let written = "C:\\Windows\\System32\\notepad.exe";
     std::fs::write(
         "C:\\Temp\\page.html",
-        "<title>Page:</title><textarea id=a autofocus rows=20 cols=60></textarea><script>a.oninput=()=>document.title='Page:'+a.value;onfocus=()=>a.focus()</script>",
+        "<title>Page:</title><textarea id=a autofocus rows=20 cols=60></textarea><script>a.oninput=()=>document.title='Page:'+a.value.length+': '+a.value.slice(-60);onfocus=()=>a.focus()</script>",
     ).unwrap();
     let mut places = Vec::new();
     for (name, file) in [("Alpha", "alpha"), ("Beta", "beta")] {
@@ -192,7 +192,7 @@ pub fn walk(app: &str, sentence: &str, support: &str) {
             .filter(|(name, now)| before.iter().any(|(old, then)| old == name && then != now))
             .map(|(name, now)| {
                 let had = &before.iter().find(|(old, _)| *old == name).unwrap().1;
-                (name, now[had.len().min(now.len())..].chars().take(40).collect())
+                (name, now.strip_prefix(had.as_str()).unwrap_or(&now).chars().take(60).collect())
             })
             .collect();
         let clipboard = clipboard_win::get_clipboard_string().unwrap_or_else(|error| format!("? {error}"));

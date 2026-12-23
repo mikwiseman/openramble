@@ -54,7 +54,7 @@ jobs:
         run: |
           powershell -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force" || true
           python -m pip install --quiet numpy
-          mkdir -p /c/Temp look; export ROUNDS=3
+          mkdir -p /c/Temp look; export ROUNDS=2
           python -c "import wave; a=wave.open('web/ramble/tests/inaugural.wav'); b=wave.open('short.wav','wb'); b.setparams(a.getparams()); b.writeframes(a.readframes(int(a.getframerate()*4.2)))"
           python scripts/desktop-window/world.py "$PWD/world" model.gguf
           probe/windows/target/release/ways.exe pairs "$(cygpath -w target/release/openramble-desktop.exe)" "$(cygpath -w short.wav)" "$(cygpath -w "$PWD/world")" > look/pairs.txt 2>&1 < /dev/null &

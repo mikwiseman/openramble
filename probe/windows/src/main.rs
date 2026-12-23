@@ -35,11 +35,11 @@ fn windows() -> Vec<HWND> {
 fn find(part: &str) -> Option<HWND> {
     windows().into_iter().find(|one| title(*one).contains(part))
 }
-/// A click on the title bar, made by another process, as a hand would.
+/// A click into the text, made by another process, as a hand would.
 fn click(window: HWND) -> bool {
     let mut place: RECT = unsafe { zeroed() };
     unsafe { GetWindowRect(window, &mut place) };
-    let (x, y) = ((place.left + place.right) / 2, place.top + 12);
+    let (x, y) = (place.left + 150, place.top + 110);
     Command::new(std::env::current_exe().unwrap()).args(["click", &x.to_string(), &y.to_string()]).status().unwrap();
     wait(250);
     unsafe { GetForegroundWindow() == window }
