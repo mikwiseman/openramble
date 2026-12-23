@@ -1620,13 +1620,14 @@
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
 
-      const refreshGlassLenses = watchGlass(document);
+      watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false, tray: true };
       let windowFocused = true;
       function syncSurfaceClasses() {
         const params = new URLSearchParams(location.search);
         const forcedSolid = params.get("solid") === "1";
         const root = document.documentElement.classList;
+        const before = root.value;
         const isWin = platformSurface.os === "windows";
         root.toggle("is-linux", platformSurface.os === "linux");
         root.toggle("is-macos", platformSurface.os === "macos");
@@ -1646,7 +1647,7 @@
         show(el("quit-card"), !platformSurface.tray);
         show(el("login-note"), platformSurface.tray);
         show(el("guide-tray-item"), platformSurface.tray);
-        document.querySelectorAll(".glass").forEach(lens);
+        if (root.value !== before) document.querySelectorAll(".glass").forEach(lens);
       }
 
       const invoke = window.__TAURI__.core.invoke;
@@ -1986,10 +1987,7 @@
           mountTeach("standalone-teach-host", false);
           paintTeach();
         }
-        el("content-scroll").scrollTop = 0;
-        scrollTo(0, 0);
         land({ guide: "guide-back", teach: "teach-start", settings: from ?? "nav-settings" }[mode] ?? `nav-${mode}`);
-        requestAnimationFrame(refreshGlassLenses);
       }
       const markView = tabs(el("rail-tabs"), (tab) => el(tab.id.replace("nav-", "view-")), (tab) => showMode(tab.id.slice(4)));
 
