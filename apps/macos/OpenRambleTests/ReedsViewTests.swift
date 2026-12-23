@@ -72,18 +72,20 @@ final class ReedsViewTests: XCTestCase {
 
         var pictures: [ObjectIdentifier] = []
         func hasMoved() -> Bool {
+            // A new picture is laid when the system draws the window. It leaves
+            // out one that it takes for unseen, as a rented machine does here.
+            window.displayIfNeeded()
             if let picture = field.layer?.contents as AnyObject?, pictures.last != ObjectIdentifier(picture) {
                 pictures.append(ObjectIdentifier(picture))
             }
             return pictures.count >= 3
         }
         var moves = try await until(hasMoved)
-        // The screen of a rented machine may ask nobody for a picture. Then the
-        // field is asked here, as the pictures of the window do it.
+        // Its screen may ask nobody for a picture either. Then the field is asked
+        // here, as the pictures of the window do it.
         if !moves, clock.turns < 3 {
             moves = try await until {
                 NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
-                window.displayIfNeeded()
                 return hasMoved()
             }
         }
