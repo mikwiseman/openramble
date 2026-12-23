@@ -13,30 +13,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut(",", modifiers: .command)
         }
         CommandGroup(replacing: .newItem) {
-            Button(L10n.tr("Record")) {
-                state.startNewRecording()
-                show(.asItIs)
-            }
-            .keyboardShortcut("n", modifiers: .command)
-            // The rest print the keys chosen in Settings, which work from any
-            // app. ⌘M stays Minimize while a recording runs: in a meeting that
-            // is how a person puts the window away.
-            Button(L10n.mac("Record with this Mac’s sound")) {
-                state.startRecording()
-                show(.asItIs)
-            }
-            .shortcutColumn(state.recordingShortcut)
-            .disabled(state.meetingState != .idle)
-            Button(L10n.mac("Record the screen…")) {
-                state.prepareScreenRecording()
-                show(.page(.recordScreen))
-            }
-            .shortcutColumn(state.screenRecordingShortcut)
-            .disabled(state.meetingState != .idle)
-            if state.isRecordingInProgress {
-                Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
-                    .shortcutColumn(state.momentFlagShortcut)
-            }
+            RecordCommands(state: state, show: show)
             Divider()
             Button(L10n.tr("Import audio or video…")) { ask(.chooseFiles) }
                 .keyboardShortcut("o", modifiers: .command)
@@ -66,5 +43,39 @@ struct AppCommands: Commands {
     private func ask(_ request: HistoryRequest) {
         state.historyRequest = request
         show(.asItIs)
+    }
+}
+
+/// The rows that change with the recording and with the keys in Settings: a
+/// view of their own, which is drawn again when those change.
+private struct RecordCommands: View {
+    var state: AppState
+    let show: @MainActor (WindowRequest) -> Void
+
+    var body: some View {
+        Button(L10n.tr("Record")) {
+            state.startNewRecording()
+            show(.asItIs)
+        }
+        .keyboardShortcut("n", modifiers: .command)
+        // The rest print the keys chosen in Settings, which work from any
+        // app. ⌘M stays Minimize while a recording runs: in a meeting that
+        // is how a person puts the window away.
+        Button(L10n.mac("Record with this Mac’s sound")) {
+            state.startRecording()
+            show(.asItIs)
+        }
+        .shortcutColumn(state.recordingShortcut)
+        .disabled(state.meetingState != .idle)
+        Button(L10n.mac("Record the screen…")) {
+            state.prepareScreenRecording()
+            show(.page(.recordScreen))
+        }
+        .shortcutColumn(state.screenRecordingShortcut)
+        .disabled(state.meetingState != .idle)
+        if state.isRecordingInProgress {
+            Button(L10n.mac("Mark this moment")) { state.dropMomentFlag() }
+                .shortcutColumn(state.momentFlagShortcut)
+        }
     }
 }

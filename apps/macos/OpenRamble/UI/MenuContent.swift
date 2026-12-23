@@ -126,17 +126,7 @@ struct MenuContent: View {
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
 
         case .microphonePicker:
-            Menu(L10n.tr("Microphone")) {
-                Picker(L10n.tr("Microphone"), selection: state.binding(\.inputDeviceUID)) {
-                    Text(L10n.tr("System default")).tag(String?.none)
-                    ForEach(state.availableInputDevices) { device in
-                        Text(device.name).tag(String?.some(device.uid))
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            }
-            .accessibilityValue(state.activeMicrophoneDisplayName)
+            MicrophoneMenu(state: state)
 
         case .onlyMyVoice:
             Toggle(L10n.mac("Only my voice"), isOn: writesOnlyMe)
@@ -262,6 +252,34 @@ struct MenuContent: View {
                 Button(title) { state.installModel() }
             }
         }
+    }
+}
+
+/// The microphones of this Mac. The system is asked when the menu is first
+/// opened, and then when one is plugged in or taken out: nobody waits for it
+/// each time the menu changes.
+private struct MicrophoneMenu: View {
+    var state: AppState
+    @State private var microphones = Microphones()
+
+    var body: some View {
+        Menu(L10n.tr("Microphone")) {
+            Picker(L10n.tr("Microphone"), selection: state.binding(\.inputDeviceUID)) {
+                Text(L10n.tr("System default")).tag(String?.none)
+                ForEach(all) { device in
+                    Text(device.name).tag(String?.some(device.uid))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+        .accessibilityValue(microphones.name ?? state.activeMicrophoneDisplayName)
+        .onAppear { microphones.start(for: state) }
+        .onChange(of: state.inputDeviceUID) { microphones.ask() }
+    }
+
+    private var all: [AudioInputDevice] {
+        microphones.all.isEmpty ? state.availableInputDevices : microphones.all
     }
 }
 

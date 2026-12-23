@@ -8,7 +8,7 @@ import Translation
 /// The selected sentence is the focus. Copy stays beside it at any
 /// length. Playback and recognition require the original audio.
 struct DictationDetail: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let entry: HistoryEntry
     @ObservedObject var player: HistoryAudioPlayer
     @State private var translationTrigger = UUID()
@@ -302,7 +302,7 @@ private extension ShapeRecipe {
 
 /// The waiting take, pinned to the top of the history detail pane.
 struct WaitingTakePin: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let waiting: WaitingWords
 
     var body: some View {
@@ -358,7 +358,7 @@ struct WaitingTakePin: View {
 /// Audio kept after an interrupted dictation: a soft block with the
 /// needs-you sign on top of the sidebar.
 struct UnfinishedDictationsNote: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import Combine
 import ServiceManagement
 import DictationAudio
 import DictationCore
@@ -508,25 +509,30 @@ public struct AppEnvironment {
 /// Links hotkey, audio capture, recognition and insertion. Herself
 /// dictation logic lives in `DictationController` - there is only connection here
 /// system edges and what the interface sees.
+///
+/// A view is drawn again when a value that it read has changed, and only then.
+/// What no view shows is marked as ignored, the sound level first of all: it
+/// changes ten times a second, and the reeds ask for it with every picture.
 @MainActor
-public final class AppState: ObservableObject {
+@Observable
+public final class AppState {
     /// Keeps macOS from putting the LSUIElement app into App Nap or background
     /// E-core throttling while a take is active (key-down through paste). Held
     /// only outside `.idle` so idle energy stays untouched.
-    private var dictationActivity: NSObjectProtocol?
+    @ObservationIgnored private var dictationActivity: NSObjectProtocol?
     /// The activity alone leaves the engine's decode on efficiency cores after
     /// the pause that is a take; the foreground role, held for the same span,
     /// does not. See `TakeTaskRole`.
-    private var takeTaskRole = TakeTaskRole()
+    @ObservationIgnored private var takeTaskRole = TakeTaskRole()
     /// Periodic single-threadgroup GPU keep-awake while `.listening` so IOGPU
     /// never drops into deep sleep mid-take. Cancelled on every other state so
     /// idle GPU activity is strictly zero.
-    private var gpuKeepAwakeTask: Task<Void, Never>?
+    @ObservationIgnored private var gpuKeepAwakeTask: Task<Void, Never>?
     /// Interval between listening GPU keep-awake pulses (internal for tests).
-    var gpuKeepAwakeInterval: Duration = .milliseconds(500)
+    @ObservationIgnored var gpuKeepAwakeInterval: Duration = .milliseconds(500)
 
     // Shown in the interface.
-    @Published public private(set) var dictationState: DictationState = .idle {
+    public private(set) var dictationState: DictationState = .idle {
         didSet {
             guard oldValue != dictationState else { return }
             if dictationState != .listening {
@@ -595,24 +601,24 @@ public final class AppState: ObservableObject {
     /// engine that had never once been loaded, which is the one cold engine a
     /// key press cannot warm. Hanging the rule on the fact itself, rather than
     /// on the events that happen to produce it, is what makes it standing.
-    @Published public private(set) var modelState: ModelState = .notInstalled {
+    public private(set) var modelState: ModelState = .notInstalled {
         didSet {
             guard modelState.isReady else { return }
             prepareEngineIfIdleAndCold()
         }
     }
-    @Published public private(set) var accessibilityGranted = false
-    @Published public private(set) var accessibilityState: AccessibilityPermissionState = .denied
+    public private(set) var accessibilityGranted = false
+    public private(set) var accessibilityState: AccessibilityPermissionState = .denied
     /// The person came back from System Settings and the app is still not
     /// trusted. Only then is "Already on? Repair" offered: macOS may show the
     /// switch on for a stale entry that does not match this build.
-    @Published public private(set) var accessibilityReturnedWithoutGrant = false
-    @Published public private(set) var microphoneGranted = false
+    public private(set) var accessibilityReturnedWithoutGrant = false
+    public private(set) var microphoneGranted = false
     /// macOS has answered "no" to the microphone question. From then on the
     /// system shows no question at all: only System Settings can change the
     /// answer, and setup says so instead of offering a button that asks again.
-    @Published public private(set) var microphoneRefused = false
-    @Published public private(set) var lastNotice: DictationNotice? {
+    public private(set) var microphoneRefused = false
+    public private(set) var lastNotice: DictationNotice? {
         didSet {
             if lastNotice?.kind == .failure {
                 diagnostics.record(.dictationFailed, failureReason: lastNotice?.reason)
@@ -624,20 +630,20 @@ public final class AppState: ObservableObject {
             }
         }
     }
-    @Published public private(set) var isPreparingEngine = false
+    public private(set) var isPreparingEngine = false
     /// What to show while the engine is preparing for the first dictation.
     ///
     /// The timer here counts the seconds, not the view: in the view it would show “0 s”
     /// all preparation - the state comes once at the beginning and once at
     /// end, that is, exactly when the counter is no longer needed.
-    @Published public private(set) var enginePreparation = EnginePreparationState.make(
+    public private(set) var enginePreparation = EnginePreparationState.make(
         phase: .idle, elapsed: 0
     )
-    private var preparationTimer: Timer?
-    private var preparationStartedAt: Date?
+    @ObservationIgnored private var preparationTimer: Timer?
+    @ObservationIgnored private var preparationStartedAt: Date?
     /// Is the preparation countdown in progress? Needed for tests: “the application is silent at rest.”
     public var isCountingEnginePreparation: Bool { preparationTimer != nil }
-    @Published public private(set) var isEngineReady = false {
+    public private(set) var isEngineReady = false {
         didSet {
             if oldValue != isEngineReady { diagnostics.record(isEngineReady ? .engineReady : .engineUnavailable) }
             if isEngineReady { hasEngineBeenReady = true }
@@ -664,45 +670,45 @@ public final class AppState: ObservableObject {
     ///
     /// Dictation keeps using the previous model the whole time, so this is a
     /// separate state from `modelState`, which describes the model in use.
-    @Published public private(set) var upgradeState: ModelState?
+    public private(set) var upgradeState: ModelState?
     /// Whether the current model has a GitHub release mirror besides Hugging Face.
     public private(set) var modelHasMirror = true
     /// What the disk holds of the optional Hebrew model. It is an addition:
     /// `modelState` still describes the model every take needs.
-    @Published public private(set) var hebrewModelState: ModelState = .notInstalled
+    public private(set) var hebrewModelState: ModelState = .notInstalled
     /// Whether first-run setup shows the Hebrew model. Only a Mac with a
     /// Hebrew keyboard is asked there; Settings shows it to everyone. See
     /// `HebrewModelRule`.
-    @Published public private(set) var offersHebrewModelInSetup = false
+    public private(set) var offersHebrewModelInSetup = false
     /// Whether this Mac can switch to a Hebrew keyboard: the thing that turns
     /// the Hebrew model on.
-    @Published public private(set) var hasHebrewKeyboard = false
+    public private(set) var hasHebrewKeyboard = false
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
     public private(set) var hebrewModelMegabytes = 0
     /// Optional 14 MB CoreML speaker diarization bundle state.
-    @Published public private(set) var diarizationModelState: ModelState = .notInstalled
+    public private(set) var diarizationModelState: ModelState = .notInstalled
     public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
     public private(set) var diarizationModelMegabytes = 0
-    @Published public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
-    @Published public private(set) var activeModelName = ""
-    @Published public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
-    @Published public private(set) var isUsingPreviousModel = false
-    @Published public private(set) var isVoiceUpgradeOfferPresented = false
-    @Published var requestedSettingsPane: SettingsView.Pane?
-    @Published public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest?
+    public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
+    public private(set) var activeModelName = ""
+    public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
+    public private(set) var isUsingPreviousModel = false
+    public private(set) var isVoiceUpgradeOfferPresented = false { didSet { ask(upgradeRequest) } }
+    var requestedSettingsPane: SettingsView.Pane? { didSet { ask(settingsRequest) } }
+    public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest? { didSet { ask(welcomeRequest) } }
     /// Recording currently being diarized on-device, if any.
-    @Published public private(set) var diarizingRecordingID: UUID?
+    public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
-    @Published public private(set) var voiceprints: [Voiceprint] = []
+    public private(set) var voiceprints: [Voiceprint] = []
     /// Locally auto-learned Voice Lock profiles keyed by microphone UID (~1 KB each,
     /// excluded from cloud backups, removable in one click).
-    @Published public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
+    public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
-    @Published public internal(set) var voiceLockProfile: VoiceLockProfile?
+    public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used in Settings and First Run).
-    @Published public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
 
     /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
     public enum VoiceLockTeachingFeedback: Sendable, Equatable {
@@ -752,7 +758,7 @@ public final class AppState: ObservableObject {
     /// Whether the person has taught Ramble their voice.
     var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
-    @Published var showsHistoryVoiceTeaching = false
+    var showsHistoryVoiceTeaching = false
 
     /// Only promise speaker filtering when the voice is known.
     /// Otherwise the caller presents teaching in its own window.
@@ -767,7 +773,7 @@ public final class AppState: ObservableObject {
     /// How much the installation button will download: the full volume or additional volume after the update.
     /// Published from the bundled manifest as soon as it is read, before any
     /// view can draw the button.
-    @Published public private(set) var remainingDownloadMegabytes = 0
+    public private(set) var remainingDownloadMegabytes = 0
     /// What a fresh start costs: both models, from nothing.
     ///
     /// The delete confirmation asks a different question from the download
@@ -784,7 +790,7 @@ public final class AppState: ObservableObject {
     /// Text of unsuccessful insertion. Never written to disk by this slot;
     /// the take's words also reach History, and when that entry is deleted
     /// the slot goes with it, as Copy Last's does.
-    @Published public private(set) var recoveredText: String? {
+    public private(set) var recoveredText: String? {
         didSet {
             recoveredEntryID = recoveredText.flatMap(historyEntryID(holding:))
             // Words that are gone cannot wait: deleting the take's History
@@ -797,7 +803,7 @@ public final class AppState: ObservableObject {
     /// is working. A tap of the dictation key pastes them, or copies them
     /// after a paste nobody read while typing is protected; Later keeps them in History; holding the
     /// key starts a new take. Nothing here sends anyone to the menu bar.
-    @Published private(set) var waitingWords: WaitingWords? {
+    private(set) var waitingWords: WaitingWords? {
         didSet {
             guard oldValue != waitingWords else { return }
             waitingPresenter?.setWaiting(waitingWords, key: hotkey)
@@ -815,28 +821,28 @@ public final class AppState: ObservableObject {
     }
     /// The key is down over waiting words and has not yet said whether it is
     /// a tap or a hold.
-    private var waitingKeyHold: Task<Void, Never>?
-    private var typingProtectionWatch: Task<Void, Never>?
-    private var copiedDismissal: Task<Void, Never>?
-    private var isWaitingHovered = false
+    @ObservationIgnored private var waitingKeyHold: Task<Void, Never>?
+    @ObservationIgnored private var typingProtectionWatch: Task<Void, Never>?
+    @ObservationIgnored private var copiedDismissal: Task<Void, Never>?
+    @ObservationIgnored private var isWaitingHovered = false
     /// The History entry holding the words behind Insert Last. Nil while the
     /// entry is not written yet, or could not be: then nothing deletes them.
-    private var recoveredEntryID: HistoryEntry.ID?
+    @ObservationIgnored private var recoveredEntryID: HistoryEntry.ID?
     /// Technical-failure audio retained under the documented age/count/size
     /// limits. The menu exposes the count and an exact Finder destination;
     /// crash recovery is never a hidden disk write.
-    @Published public private(set) var recoveredRecordingCount = 0
+    public private(set) var recoveredRecordingCount = 0
     /// One re-run at a time: the engine takes one call, and a queue of them
     /// would be a queue nobody asked for.
-    @Published public private(set) var isRetranscribing = false
+    public private(set) var isRetranscribing = false
     /// Fail-closed recovery state after the bounded delete-intent lane could
     /// no longer retain exact identities. Ambiguous audio stays untouched and
     /// the menu exposes the Support folder instead of silently guessing.
-    @Published public private(set) var recordingRecoveryStorageFaulted = false
+    public private(set) var recordingRecoveryStorageFaulted = false
     /// Whether recording occurs without holding down a key is shown in the menu.
-    @Published public private(set) var isHandsFreeActive = false
+    public private(set) var isHandsFreeActive = false
     /// Only a successful insertion is considered a passed test in onboarding.
-    @Published public private(set) var successfulDictationCount = 0
+    public private(set) var successfulDictationCount = 0
 
     /// The last successful dictation is only in the process memory. There is a window from it
     /// edits are taught by the dictionary; The text never gets to disk.
@@ -853,7 +859,7 @@ public final class AppState: ObservableObject {
         /// They live only as long as it does: see `history`.
         public fileprivate(set) var historyEntryID: HistoryEntry.ID?
     }
-    @Published public private(set) var lastDictation: LastDictation?
+    public private(set) var lastDictation: LastDictation?
 
     /// The takes this run inserted before the last one, newest first, at most
     /// two: with the last take, what the menu offers again.
@@ -862,7 +868,7 @@ public final class AppState: ObservableObject {
     /// does not always hold (a take the person took back is kept there as it
     /// was heard), and each lives only as long as its History entry: a delete,
     /// Delete All or the Keep limit takes it from here too.
-    @Published private(set) var earlierTakes: [LastDictation] = []
+    private(set) var earlierTakes: [LastDictation] = []
 
     /// What the menu offers to copy: the newest of History, nothing else.
     ///
@@ -883,7 +889,7 @@ public final class AppState: ObservableObject {
         case paused
         case stopping
     }
-    @Published public private(set) var meetingState: MeetingState = .idle {
+    public private(set) var meetingState: MeetingState = .idle {
         didSet {
             guard oldValue != meetingState else { return }
             switch meetingState {
@@ -913,30 +919,33 @@ public final class AppState: ObservableObject {
         }
     }
     /// Every finished recording, newest first.
-    @Published public private(set) var recordings: [MeetingRecordingMetadata] = []
+    public private(set) var recordings: [MeetingRecordingMetadata] = []
     /// The recording in progress, once it has actually started.
-    @Published public private(set) var liveRecording: MeetingRecordingMetadata?
+    public private(set) var liveRecording: MeetingRecordingMetadata?
+    /// What the app asks of its window, see `windowRequests`.
+    let requests = PassthroughSubject<WindowRequest, Never>()
     /// Seconds on disk so far, refreshed once a second while recording.
-    @Published public private(set) var liveDuration: TimeInterval = 0
+    public private(set) var liveDuration: TimeInterval = 0
     /// The loudest sample per channel over the last stretch, for the meters.
-    @Published public private(set) var liveLevels = MeetingCapture.Levels.silent
+    /// Not watched: who draws it asks for it.
+    @ObservationIgnored public private(set) var liveLevels = MeetingCapture.Levels.silent
     /// The recording that most recently ended — the window selects it.
-    @Published public private(set) var lastFinishedRecordingID: UUID?
+    public private(set) var lastFinishedRecordingID: UUID?
     /// What the importer is doing: files being read in, the recording being
     /// transcribed and how far, and the ones waiting behind it.
-    @Published private(set) var importActivity = RecordingImporter.Activity()
+    private(set) var importActivity = RecordingImporter.Activity()
     /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
-    @Published private(set) var pendingOpenedFiles: [URL] = []
+    private(set) var pendingOpenedFiles: [URL] = []
     /// What a command asked of the window and the window has not done yet.
-    @Published var historyRequest: HistoryRequest?
+    var historyRequest: HistoryRequest?
     /// Whether the person is looking at Ramble's window now.
-    var isHistoryInFront: @MainActor () -> Bool = {
+    @ObservationIgnored var isHistoryInFront: @MainActor () -> Bool = {
         NSApp?.isActive == true && WindowRaiser.matches(
             windowIdentifier: NSApp.keyWindow?.identifier?.rawValue, sceneID: RambleWindow.windowID
         )
     }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
-    @Published public var screenRecordingOptions: ScreenRecordingOptions {
+    public var screenRecordingOptions: ScreenRecordingOptions {
         didSet {
             guard oldValue != screenRecordingOptions,
                   let data = try? JSONEncoder().encode(screenRecordingOptions)
@@ -947,90 +956,91 @@ public final class AppState: ObservableObject {
             }
         }
     }
-    @Published public private(set) var isScreenRecordingSetupPresented = false {
+    public private(set) var isScreenRecordingSetupPresented = false {
         didSet {
+            ask(screenRequest)
             guard oldValue != isScreenRecordingSetupPresented else { return }
             diagnostics.record(isScreenRecordingSetupPresented ? .screenSetupOpened : .screenSetupClosed)
         }
     }
-    @Published public private(set) var screenDisplays: [ScreenDisplayOption] = []
-    @Published public private(set) var isLoadingScreenDisplays = false
-    @Published public private(set) var screenSetupIssue: ScreenRecordingSetupIssue?
+    public private(set) var screenDisplays: [ScreenDisplayOption] = []
+    public private(set) var isLoadingScreenDisplays = false
+    public private(set) var screenSetupIssue: ScreenRecordingSetupIssue?
     /// Camera permission is read again whenever the screen panel becomes
     /// active. Settings changes are external to the process, so a value that
     /// was captured when the panel opened must never be treated as permanent.
-    @Published public private(set) var screenCameraPermission: Permissions.CaptureState = .notDetermined
-    @Published public private(set) var screenMicrophonePermission: Permissions.CaptureState = .notDetermined
+    public private(set) var screenCameraPermission: Permissions.CaptureState = .notDetermined
+    public private(set) var screenMicrophonePermission: Permissions.CaptureState = .notDetermined
     /// Screen Recording is the one TCC grant that can remain stale in the
     /// current process after Settings accepts it. This flag is only set after
     /// the person has visited that pane and the next preflight still fails.
-    @Published public private(set) var screenRecordingRestartRequired = false
-    @Published public private(set) var isCameraChanging = false
-    private var screenRecordingSettingsOpened = false
-    var meetingStore: MeetingStore?
-    private var importer: RecordingImporter?
+    public private(set) var screenRecordingRestartRequired = false
+    public private(set) var isCameraChanging = false
+    @ObservationIgnored private var screenRecordingSettingsOpened = false
+    @ObservationIgnored var meetingStore: MeetingStore?
+    @ObservationIgnored private var importer: RecordingImporter?
     let importRecognizer: (any DictationRecognizing)?
     /// The main model's folder while one of its versions is ready: what an
     /// imported file in the main model's languages is read with.
-    private var mainEngineDirectory: URL?
-    private var meetingCapture: (any MeetingCapturing)?
-    private var screenRecordingCapture: (any ScreenRecordingCapturing)?
-    private var screenRecordingDirectory: URL?
-    private var screenRecordingHUD: ScreenRecordingHUD?
-    private var liveDurationTimer: Timer?
-    private var hasPiecesNobodyCompared = false
+    @ObservationIgnored private var mainEngineDirectory: URL?
+    @ObservationIgnored private var meetingCapture: (any MeetingCapturing)?
+    @ObservationIgnored private var screenRecordingCapture: (any ScreenRecordingCapturing)?
+    @ObservationIgnored private var screenRecordingDirectory: URL?
+    @ObservationIgnored private var screenRecordingHUD: ScreenRecordingHUD?
+    @ObservationIgnored private var liveDurationTimer: Timer?
+    @ObservationIgnored private var hasPiecesNobodyCompared = false
     /// Voice Lock could not say whose the running take is.
-    private var lockCouldNotCompareTake = false
-    private var audioCompactionInFlight = Set<UUID>()
+    @ObservationIgnored private var lockCouldNotCompareTake = false
+    @ObservationIgnored private var audioCompactionInFlight = Set<UUID>()
     /// ⌘Q is waiting for the recording to end before the app may quit.
-    private var terminationPending = false
+    @ObservationIgnored private var terminationPending = false
     /// Asks "Still recording?" when a long recording's call ends or the room
     /// stays quiet, and stops it when nobody answers. Audio recordings only.
-    private var longRecordingWatch: LongRecordingWatch?
+    @ObservationIgnored private var longRecordingWatch: LongRecordingWatch?
     /// The loudest sample since the watch last looked, either channel.
-    private var longRecordingPeak: Float = 0
+    @ObservationIgnored private var longRecordingPeak: Float = 0
     /// Whether another app held the microphone at the last look, read every
     /// third second off the main thread.
-    private var otherAppUsesMicrophone = false
-    private var longRecordingLooks = 0
+    @ObservationIgnored private var otherAppUsesMicrophone = false
+    @ObservationIgnored private var longRecordingLooks = 0
     /// How the watched recording was started, so Continue records the same way.
-    private var watchedRecordingOptions: (systemAudio: Bool, solo: Bool)?
+    @ObservationIgnored private var watchedRecordingOptions: (systemAudio: Bool, solo: Bool)?
     /// A recording cut short after nobody answered: segments past the cut
     /// are silence that is no longer on disk.
-    private var recordingCut: (id: UUID, frames: Int)?
+    @ObservationIgnored private var recordingCut: (id: UUID, frames: Int)?
     /// What the "Still recording?" capsule shows, `nil` when it is hidden.
     enum StillRecordingPrompt: Equatable {
         case question(callEnded: Bool)
         case stopped
     }
-    @Published private(set) var stillRecordingPrompt: StillRecordingPrompt?
+    private(set) var stillRecordingPrompt: StillRecordingPrompt?
     private let stillRecordingBanner = StillRecordingBanner()
     /// Tests replace the capsule so it never reaches the tester's screen.
-    var stillRecordingPresenter: ((StillRecordingPrompt?) -> Void)?
+    @ObservationIgnored var stillRecordingPresenter: ((StillRecordingPrompt?) -> Void)?
     /// The recording a page is made of, and how far the page is.
-    @Published var recordingPage: (id: UUID, step: RecordingPageStep)?
+    var recordingPage: (id: UUID, step: RecordingPageStep)?
     /// Where pages go and what shows them. Tests keep both to themselves.
-    var pagesFolder = URL.downloadsDirectory
-    var openPage: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
+    @ObservationIgnored var pagesFolder = URL.downloadsDirectory
+    @ObservationIgnored var openPage: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
     /// Whether another app is taking microphone input. Tests replace it.
-    var otherMicrophoneProbe: @Sendable () -> Bool = { AudioInputDevices.isAnotherProcessUsingMicrophone() }
+    @ObservationIgnored var otherMicrophoneProbe: @Sendable () -> Bool = { AudioInputDevices.isAnotherProcessUsingMicrophone() }
 
     /// The transcript of the recording being made — or of the one that just
     /// ended and is still being decoded — with the paragraph in progress last.
-    @Published public private(set) var liveTranscript: [MeetingUtterance] = []
+    public private(set) var liveTranscript: [MeetingUtterance] = []
     /// How far an m4a export has got, or nothing when none is running.
     /// One at a time: the encoder is the slow part and two would race.
-    @Published public private(set) var audioExportProgress: Double?
+    public private(set) var audioExportProgress: Double?
     private let audioExportCancelled = UncheckedBox<Bool>(false)
     /// Seconds of speech waiting for the engine. Measured from what was
     /// submitted and what came back, never modelled.
-    @Published public private(set) var transcriptBacklogSeconds: TimeInterval = 0
+    public private(set) var transcriptBacklogSeconds: TimeInterval = 0
     /// The queue stopped itself after repeated failures. The audio is safe.
-    @Published public private(set) var isTranscriptionPaused = false
+    public private(set) var isTranscriptionPaused = false
     /// Transcripts read from disk for the detail pane, by recording.
-    @Published public private(set) var loadedTranscripts: [UUID: [MeetingUtterance]] = [:]
+    public private(set) var loadedTranscripts: [UUID: [MeetingUtterance]] = [:]
     /// Which recording `liveTranscript` belongs to.
-    @Published public private(set) var transcribingRecordingID: UUID? {
+    public private(set) var transcribingRecordingID: UUID? {
         didSet {
             if transcribingRecordingID == nil { applyPendingModelSwitch() }
         }
@@ -1038,10 +1048,10 @@ public final class AppState: ObservableObject {
     /// Dictation always wins the engine; meeting decodes wait their turn.
     private let engineArbiter = EngineArbiter()
     private let dictationPriority: Result<DictationPriority, any Error>
-    private var transcriptionQueue: MeetingTranscriptionQueue?
-    private var utteranceAssembler = MeetingUtteranceAssembler()
-    private var closedUtterances: [MeetingUtterance] = []
-    private var transcriptWriteFailureReported = false
+    @ObservationIgnored private var transcriptionQueue: MeetingTranscriptionQueue?
+    @ObservationIgnored private var utteranceAssembler = MeetingUtteranceAssembler()
+    @ObservationIgnored private var closedUtterances: [MeetingUtterance] = []
+    @ObservationIgnored private var transcriptWriteFailureReported = false
 
     // MARK: - The other side
 
@@ -1057,31 +1067,34 @@ public final class AppState: ObservableObject {
     public static let systemAudioLastResultKey = "systemAudioLastResult"
 
     public var systemAudioMode: SystemAudioMode {
+        // The settings are not watched. This changes together with the answer
+        // in them, so a view that shows the answer is drawn again.
+        _ = systemAudioPermission
         guard SystemAudioAvailability.isSupported else { return .unsupported }
         return defaults.bool(forKey: Self.systemAudioDeclinedKey) ? .declined : .enabled
     }
     /// The one-time explanation before the first recording of the other side.
-    @Published public private(set) var isSystemAudioIntroPresented = false
+    public private(set) var isSystemAudioIntroPresented = false { didSet { ask(recordRequest) } }
     /// Whether the other side is actually arriving, refreshed once a second.
-    @Published private(set) var liveCaptureHealth: CaptureHealth = .notRequested
+    private(set) var liveCaptureHealth: CaptureHealth = .notRequested
     /// Whether the microphone is actually arriving. Independent of the other
     /// side: a meeting can capture others and still miss you.
-    @Published private(set) var liveMicrophoneHealth: MicrophoneHealth = .idle
+    private(set) var liveMicrophoneHealth: MicrophoneHealth = .idle
     /// For the Settings row: what the app knows, never a guess.
-    @Published private(set) var systemAudioPermission: SystemAudioPermissionMode = .notChecked
-    private var systemAudioStartFailure: String?
-    private var microphoneStartFailure: String?
+    private(set) var systemAudioPermission: SystemAudioPermissionMode = .notChecked
+    @ObservationIgnored private var systemAudioStartFailure: String?
+    @ObservationIgnored private var microphoneStartFailure: String?
     /// Current uninterrupted capture period; a requested pause is not missing audio.
-    private var liveRecordingStartedAt: ContinuousClock.Instant?
-    private var lastAnnouncedHealth: String?
-    private var lastAnnouncedMicrophoneHealth: String?
+    @ObservationIgnored private var liveRecordingStartedAt: ContinuousClock.Instant?
+    @ObservationIgnored private var lastAnnouncedHealth: String?
+    @ObservationIgnored private var lastAnnouncedMicrophoneHealth: String?
 
     /// Finished dictations kept on disk, newest first, with their audio.
     ///
     /// Copy Last holds a copy of one entry's words. When that entry goes, by
     /// a delete, Delete All or the Keep limit, the copy goes with it: a
     /// deletion that left the words one click away would not be one.
-    @Published public internal(set) var history: [HistoryEntry] = [] {
+    public internal(set) var history: [HistoryEntry] = [] {
         didSet {
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
                 lastDictation = nil
@@ -1095,7 +1108,7 @@ public final class AppState: ObservableObject {
 
     /// How many takes the history keeps. Changing it trims what is already
     /// stored, so lowering the number is a deletion the person can rely on.
-    @Published public var historyLimit: Int {
+    public var historyLimit: Int {
         didSet {
             guard oldValue != historyLimit else { return }
             defaults.set(historyLimit, forKey: DictationHistoryStore.limitKey)
@@ -1105,7 +1118,7 @@ public final class AppState: ObservableObject {
     }
 
     /// Cover dictated text in History until the person chooses to read it.
-    @Published public var coverHistoryText: Bool {
+    public var coverHistoryText: Bool {
         didSet {
             guard oldValue != coverHistoryText else { return }
             defaults.set(coverHistoryText, forKey: Keys.coverHistoryText)
@@ -1113,7 +1126,7 @@ public final class AppState: ObservableObject {
     }
 
     /// How long finished dictations remain in History.
-    @Published public var historyRetention: HistoryRetention {
+    public var historyRetention: HistoryRetention {
         didSet {
             guard oldValue != historyRetention else { return }
             defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
@@ -1122,14 +1135,14 @@ public final class AppState: ObservableObject {
     }
 
     /// What's wrong with the dictionary. Until `nil`, the dictionary is write-locked.
-    @Published public private(set) var dictionaryProblem: ReplacementsStore.Problem?
+    public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
     /// Voice snippets: spoken triggers that expand into exact links, addresses, or templates.
-    @Published public private(set) var snippets: [VoiceSnippet] = []
-    @Published public private(set) var snippetsProblem: ReplacementsStore.Problem?
+    public private(set) var snippets: [VoiceSnippet] = []
+    public private(set) var snippetsProblem: ReplacementsStore.Problem?
 
     // Settings.
-    @Published public var hotkey: DictationHotkey {
+    public var hotkey: DictationHotkey {
         didSet {
             guard oldValue != hotkey else { return }
             defaults.set(hotkey.rawValue, forKey: Keys.hotkey)
@@ -1139,7 +1152,7 @@ public final class AppState: ObservableObject {
         }
     }
 
-    @Published public var soundsEnabled: Bool {
+    public var soundsEnabled: Bool {
         didSet {
             guard oldValue != soundsEnabled else { return }
             defaults.set(soundsEnabled, forKey: Keys.sounds)
@@ -1152,7 +1165,7 @@ public final class AppState: ObservableObject {
     /// everyone wants and what the app did before this existed. The UID rather
     /// than the numeric device id, because the numbers are handed out per boot
     /// and reused — a stored one can name a different microphone tomorrow.
-    @Published public var inputDeviceUID: String? {
+    public var inputDeviceUID: String? {
         didSet {
             guard oldValue != inputDeviceUID else { return }
             defaults.set(inputDeviceUID ?? "", forKey: Keys.inputDevice)
@@ -1184,7 +1197,7 @@ public final class AppState: ObservableObject {
     /// Off by default: most dictations land in the middle of writing, where a
     /// stray space at the end is noise. On, it is for people who dictate in
     /// runs — without it the next phrase arrives welded to the last word.
-    @Published public var appendsTrailingSpace: Bool {
+    public var appendsTrailingSpace: Bool {
         didSet {
             guard oldValue != appendsTrailingSpace else { return }
             defaults.set(appendsTrailingSpace, forKey: Keys.trailingSpace)
@@ -1197,7 +1210,7 @@ public final class AppState: ObservableObject {
     /// person is holding it — they are saying with their hand that they have
     /// not finished, and a pause for thought is not an ending. Cutting a
     /// sentence off under a held key is what makes voice input feel hostile.
-    @Published public var stopsOnSilence: Bool {
+    public var stopsOnSilence: Bool {
         didSet {
             guard oldValue != stopsOnSilence else { return }
             defaults.set(stopsOnSilence, forKey: Keys.stopsOnSilence)
@@ -1207,7 +1220,7 @@ public final class AppState: ObservableObject {
     /// Opt-in pause-only Voice Lock: learns the user's voice locally from 12 s
     /// of clean solo takes and ignores other voices speaking during pauses.
     /// Raw PCM always reaches ORE untouched; off by default.
-    @Published public var voiceLockEnabled: Bool {
+    public var voiceLockEnabled: Bool {
         didSet {
             guard oldValue != voiceLockEnabled else { return }
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
@@ -1220,10 +1233,10 @@ public final class AppState: ObservableObject {
     }
 
     /// Tracks the quiet. Reset per take, never shared between them.
-    private var silence = SilencePolicy()
+    @ObservationIgnored private var silence = SilencePolicy()
 
     /// A bounded local technical history; the existing opt-out survives upgrades.
-    @Published public var detailedLogging: Bool {
+    public var detailedLogging: Bool {
         didSet {
             guard oldValue != detailedLogging else { return }
             defaults.set(detailedLogging, forKey: Keys.detailedLogging)
@@ -1233,7 +1246,7 @@ public final class AppState: ObservableObject {
     }
 
     /// Where the app shows itself. Never nowhere — see `AppPresence`.
-    @Published public var presence: AppPresence {
+    public var presence: AppPresence {
         didSet {
             guard oldValue != presence else { return }
             defaults.set(presence.rawValue, forKey: Keys.presence)
@@ -1252,7 +1265,7 @@ public final class AppState: ObservableObject {
     ///
     /// ⌃⌘V by default: one key away from the paste it stands in for.
     /// Clearing it is Off.
-    @Published public var lastTakeShortcut: KeyCombination? {
+    public var lastTakeShortcut: KeyCombination? {
         didSet {
             guard oldValue != lastTakeShortcut else { return }
             defaults.set(lastTakeShortcut?.rawValue ?? "", forKey: Keys.lastTakeShortcut)
@@ -1264,7 +1277,7 @@ public final class AppState: ObservableObject {
     ///
     /// Default is ⌃⌘R. Clearing it is Off — an empty defaults value, not a
     /// missing one, so the first launch and a deliberate clear stay different.
-    @Published public var recordingShortcut: KeyCombination? {
+    public var recordingShortcut: KeyCombination? {
         didSet {
             guard oldValue != recordingShortcut else { return }
             defaults.set(recordingShortcut?.rawValue ?? "", forKey: Keys.recordingShortcut)
@@ -1286,7 +1299,7 @@ public final class AppState: ObservableObject {
     /// recording, or nothing.
     ///
     /// Default is ⇧⌃⌘R: the Record chord with Shift. Clearing it is Off.
-    @Published public var screenRecordingShortcut: KeyCombination? {
+    public var screenRecordingShortcut: KeyCombination? {
         didSet {
             guard oldValue != screenRecordingShortcut else { return }
             defaults.set(screenRecordingShortcut?.rawValue ?? "", forKey: Keys.screenRecordingShortcut)
@@ -1301,7 +1314,7 @@ public final class AppState: ObservableObject {
     /// The shortcut that edits the currently selected text with a spoken instruction.
     ///
     /// Default is ⌃⌘E. Clearing it is Off.
-    @Published public var editSelectionShortcut: KeyCombination? {
+    public var editSelectionShortcut: KeyCombination? {
         didSet {
             guard oldValue != editSelectionShortcut else { return }
             defaults.set(editSelectionShortcut?.rawValue ?? "", forKey: Keys.editSelectionShortcut)
@@ -1310,10 +1323,10 @@ public final class AppState: ObservableObject {
     }
 
     /// True while recording or applying an on-device voice edit to selected text.
-    @Published public private(set) var isEditingSelection = false
+    public private(set) var isEditingSelection = false
 
     /// The recording currently being summarized on-device, if any.
-    @Published public private(set) var summarizingRecordingID: UUID?
+    public private(set) var summarizingRecordingID: UUID?
 
     /// Whether on-device Apple Intelligence is available on this Mac.
     public var isOnDeviceIntelligenceAvailable: Bool {
@@ -1330,27 +1343,27 @@ public final class AppState: ObservableObject {
 
     // MARK: - Roadmap Features State (#2, #4, #5, #6, #8, #9, #10, #11, #12, #14, #17, #19, #20, #21, #22, #23, #40)
 
-    @Published public var ramblePauseState = RamblePauseState()
-    @Published public var isRamblePaused = false
-    @Published public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
+    public var ramblePauseState = RamblePauseState()
+    public var isRamblePaused = false
+    public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
-    @Published public var autoPauseMedia: Bool {
+    public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
             defaults.set(autoPauseMedia, forKey: RoadmapKeys.autoPauseMedia)
             mediaPlaybackController.setEnabled(autoPauseMedia)
         }
     }
-    @Published public var activeRepoContext: RepoContextSnapshot?
+    public var activeRepoContext: RepoContextSnapshot?
     /// The repository scan of the take in progress; the end of the take cancels it.
-    var repoContextScan: Task<Void, Never>?
+    @ObservationIgnored var repoContextScan: Task<Void, Never>?
 
-    @Published public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
-    @Published public var continuingHistoryEntryID: UUID?
-    @Published public var shapedRambles: [UUID: ShapedRamble] = [:]
-    @Published public var shapingEntryID: UUID?
+    public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
+    public var continuingHistoryEntryID: UUID?
+    public var shapedRambles: [UUID: ShapedRamble] = [:]
+    public var shapingEntryID: UUID?
 
-    @Published public var targetAppLockEnabled: Bool {
+    public var targetAppLockEnabled: Bool {
         didSet {
             guard oldValue != targetAppLockEnabled else { return }
             defaults.set(targetAppLockEnabled, forKey: RoadmapKeys.targetAppLockEnabled)
@@ -1358,15 +1371,15 @@ public final class AppState: ObservableObject {
             syncTargetRoutingBox()
         }
     }
-    @Published public var lockedOriginTarget: TargetApplication? {
+    public var lockedOriginTarget: TargetApplication? {
         didSet { syncTargetRoutingBox() }
     }
 
     /// Notes written by hand next to a recording, by an earlier version. They
     /// are shown and never written again.
-    @Published public internal(set) var meetingNotesByRecordingID: [UUID: [ManualNoteBullet]] = [:]
+    public internal(set) var meetingNotesByRecordingID: [UUID: [ManualNoteBullet]] = [:]
 
-    @Published public var sendItPolicy: SendItTargetPolicy {
+    public var sendItPolicy: SendItTargetPolicy {
         didSet {
             guard oldValue != sendItPolicy else { return }
             if let data = try? JSONEncoder().encode(sendItPolicy) {
@@ -1375,7 +1388,7 @@ public final class AppState: ObservableObject {
         }
     }
 
-    @Published public var translateTargetLanguage: String {
+    public var translateTargetLanguage: String {
         didSet {
             guard oldValue != translateTargetLanguage else { return }
             defaults.set(translateTargetLanguage, forKey: RoadmapKeys.translateTargetLanguage)
@@ -1387,20 +1400,20 @@ public final class AppState: ObservableObject {
         public let text: String
         public let language: String
     }
-    @Published public internal(set) var translations: [UUID: Translation] = [:]
+    public internal(set) var translations: [UUID: Translation] = [:]
     /// Why a dictation was not shaped or translated. It belongs to that one.
     public struct ShapeProblem: Equatable, Sendable {
         public let entryID: UUID
         public let message: String
     }
-    @Published public internal(set) var shapeProblem: ShapeProblem?
+    public internal(set) var shapeProblem: ShapeProblem?
 
-    @Published public var rambleStats = RambleStatsSnapshot()
+    public var rambleStats = RambleStatsSnapshot()
     /// The person's other devices, with the same dictionary and numbers.
-    @Published private(set) var devices: Devices?
-    @Published public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
+    private(set) var devices: Devices?
+    public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
 
-    @Published public var momentFlagShortcut: KeyCombination? {
+    public var momentFlagShortcut: KeyCombination? {
         didSet {
             guard oldValue != momentFlagShortcut else { return }
             defaults.set(momentFlagShortcut?.rawValue ?? "", forKey: RoadmapKeys.momentFlagShortcut)
@@ -1411,17 +1424,17 @@ public final class AppState: ObservableObject {
     public let rollingRamblePolicy = RollingRamblePolicy()
     public let hardwareTriggers: HardwareTriggerController
     let rambleRecall = RambleRecall()
-    public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
+    @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
-    var crashRecoveryDraftStore: CrashRecoveryDraftStore?
-    var rambleStatsStore: RambleStatsStore?
-    var momentFlagsFileURL: URL?
-    var lastLivePreviewText: String?
-    nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
+    @ObservationIgnored var crashRecoveryDraftStore: CrashRecoveryDraftStore?
+    @ObservationIgnored var rambleStatsStore: RambleStatsStore?
+    @ObservationIgnored var momentFlagsFileURL: URL?
+    @ObservationIgnored var lastLivePreviewText: String?
+    @ObservationIgnored nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
     private let targetRoutingBox = TargetRoutingBox()
 
     private func syncTargetRoutingBox() {
@@ -1434,7 +1447,7 @@ public final class AppState: ObservableObject {
     /// A field in Settings is waiting for new keys. The app's own shortcuts rest
     /// meanwhile: the system would keep their keys from the field and do what
     /// they are for, so pressing one started a recording instead.
-    @Published public var isRecordingShortcut = false {
+    public var isRecordingShortcut = false {
         didSet {
             guard oldValue != isRecordingShortcut else { return }
             applyDictationKeys()
@@ -1481,7 +1494,7 @@ public final class AppState: ObservableObject {
         if !monitor.isRunning { monitor.start() }
     }
 
-    @Published public var overlayPlacement: DictationOverlayPlacement {
+    public var overlayPlacement: DictationOverlayPlacement {
         didSet {
             guard oldValue != overlayPlacement else { return }
             defaults.set(overlayPlacement.rawValue, forKey: Keys.overlayPlacement)
@@ -1491,7 +1504,7 @@ public final class AppState: ObservableObject {
 
     /// Shows rolling partial text inside the dictation block while speaking.
     /// While words are visible, the panel is excluded from screen captures.
-    @Published public var showsLivePreview: Bool {
+    public var showsLivePreview: Bool {
         didSet {
             guard oldValue != showsLivePreview else { return }
             defaults.set(showsLivePreview, forKey: Keys.showsLivePreview)
@@ -1503,7 +1516,7 @@ public final class AppState: ObservableObject {
 
     /// Opt-in botless call detection: offers a quiet "Record locally?" banner
     /// when a calling app is using the microphone while OpenRamble is idle.
-    @Published public var detectCalls: Bool {
+    public var detectCalls: Bool {
         didSet {
             guard oldValue != detectCalls else { return }
             defaults.set(detectCalls, forKey: Keys.detectCalls)
@@ -1513,7 +1526,7 @@ public final class AppState: ObservableObject {
 
     /// Opt-in on-device CoreSpotlight indexing for Library recordings and dictations.
     /// Turning this off immediately removes all OpenRamble items from Spotlight.
-    @Published public var spotlightIndexingEnabled: Bool {
+    public var spotlightIndexingEnabled: Bool {
         didSet {
             guard oldValue != spotlightIndexingEnabled else { return }
             defaults.set(spotlightIndexingEnabled, forKey: Keys.spotlightIndexingEnabled)
@@ -1526,11 +1539,11 @@ public final class AppState: ObservableObject {
     }
 
     /// Recording or dictation ID opened from a macOS Spotlight result.
-    @Published public var pendingSpotlightItemID: UUID?
+    public var pendingSpotlightItemID: UUID?
 
     /// Replacement dictionary. Changes only through the methods below: direct write bypassed
     /// would check that the dictionary can be saved at all.
-    @Published public private(set) var replacements: [DictionaryReplacement] {
+    public private(set) var replacements: [DictionaryReplacement] {
         didSet { publishVocabulary() }
     }
 
@@ -1660,98 +1673,98 @@ public final class AppState: ObservableObject {
     private let announcer: any AccessibilityAnnouncing
     private let openSystemAudioSettingsPane: @MainActor () -> Void
     private let playSystemAudioProbe: @Sendable () -> Void
-    private var lastProbeAt: ContinuousClock.Instant?
-    private var silentSystemProbeAt: ContinuousClock.Instant?
+    @ObservationIgnored private var lastProbeAt: ContinuousClock.Instant?
+    @ObservationIgnored private var silentSystemProbeAt: ContinuousClock.Instant?
 
     /// Updates. A separate object with its own subscribers: check mark
     /// autochecks live in Sparkle settings, not in our `defaults`.
     public let updater = SparkleUpdater()
 
-    private var store: ModelStore?
+    @ObservationIgnored private var store: ModelStore?
     /// Identical Voice v3 weights shipped under the pre-HF GGUF header metadata.
     /// Honored as current so Macs that already hold it do not re-download 486 MB.
-    private var equivalentCurrentStore: ModelStore?
+    @ObservationIgnored private var equivalentCurrentStore: ModelStore?
     /// The model the current one replaced, if this Mac still holds it. It
     /// keeps dictation working until the current model verifies and loads.
-    private var previousStore: ModelStore?
-    private var primaryEngineDirectory: URL?
-    private var equivalentCurrentEngineDirectory: URL?
-    private var currentEngineDirectory: URL?
-    private var previousEngineDirectory: URL?
+    @ObservationIgnored private var previousStore: ModelStore?
+    @ObservationIgnored private var primaryEngineDirectory: URL?
+    @ObservationIgnored private var equivalentCurrentEngineDirectory: URL?
+    @ObservationIgnored private var currentEngineDirectory: URL?
+    @ObservationIgnored private var previousEngineDirectory: URL?
     private var hebrewStore: ModelStore?
-    private var hebrewEngineDirectory: URL?
+    @ObservationIgnored private var hebrewEngineDirectory: URL?
     /// The Hebrew store is downloading or deleting: its own word is final
     /// until it finishes, and a look at the disk would contradict it.
-    private var isHebrewStoreBusy = false
+    @ObservationIgnored private var isHebrewStoreBusy = false
     private var diarizationStore: ModelStore?
-    private var diarizationModelDirectory: URL?
+    @ObservationIgnored private var diarizationModelDirectory: URL?
     private var diarizationModelBytes: Int64 = 0
-    private var diarizationModelFileCount = 0
-    private var currentModelName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
-    private var previousModelName = ""
-    private var installCancelRequested = false
-    private var isDiarizationStoreBusy = false
-    private var voiceprintStore: VoiceprintStore?
-    var voiceLockStore: VoiceLockProfileStore?
+    @ObservationIgnored private var diarizationModelFileCount = 0
+    @ObservationIgnored private var currentModelName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
+    @ObservationIgnored private var previousModelName = ""
+    @ObservationIgnored private var installCancelRequested = false
+    @ObservationIgnored private var isDiarizationStoreBusy = false
+    @ObservationIgnored private var voiceprintStore: VoiceprintStore?
+    @ObservationIgnored var voiceLockStore: VoiceLockProfileStore?
     private let voiceLockGate = VoiceLockGate()
-    var voiceLockEnrollmentTask: Task<Void, Never>?
-    private var voiceLockTeachingTask: Task<Void, Never>?
-    private var voiceLockTeachingSource: MicrophoneAudioSource?
-    private var voiceLockResetGeneration: UInt64 = 0
-    private var voiceLockTakeGeneration: UInt64?
+    @ObservationIgnored var voiceLockEnrollmentTask: Task<Void, Never>?
+    @ObservationIgnored private var voiceLockTeachingTask: Task<Void, Never>?
+    @ObservationIgnored private var voiceLockTeachingSource: MicrophoneAudioSource?
+    @ObservationIgnored private var voiceLockResetGeneration: UInt64 = 0
+    @ObservationIgnored private var voiceLockTakeGeneration: UInt64?
     /// The microphone the take is being recorded on, noted once sound arrives:
     /// it may be unplugged before the words are ready.
-    private var voiceLockTakeDeviceKey: String?
+    @ObservationIgnored private var voiceLockTakeDeviceKey: String?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
     /// The engine refused Hebrew files that passed verification. Kept until
     /// the person repairs or removes them, as `engineLoadFailure` is.
-    private var hebrewLoadFailure: String?
+    @ObservationIgnored private var hebrewLoadFailure: String?
     private let keyboardLanguages: @MainActor () -> KeyboardLanguages
     private let keyboardNotifications: NotificationCenter
     /// Which of the two folders recognition loads from; see `ModelLineup`.
-    private var activeModel: ActiveModelDirectory?
+    @ObservationIgnored private var activeModel: ActiveModelDirectory?
     /// The lineup chose another model while a dictation was running.
-    private var modelSwitchPending = false
-    var historyStore: DictationHistoryStore?
+    @ObservationIgnored private var modelSwitchPending = false
+    @ObservationIgnored var historyStore: DictationHistoryStore?
     private var mainModelBytes: Int64 = 0
-    private var mainModelFileCount = 0
-    var transcriber: (any DictationRecognizing)?
-    private var recordingRecovery: RecordingRecoveryStore?
-    private var recordingRecoveryMaintenanceTask: Task<Void, Never>?
-    private var engineReadinessTask: Task<Void, Never>?
-    var controller: DictationController?
+    @ObservationIgnored private var mainModelFileCount = 0
+    @ObservationIgnored var transcriber: (any DictationRecognizing)?
+    @ObservationIgnored private var recordingRecovery: RecordingRecoveryStore?
+    @ObservationIgnored private var recordingRecoveryMaintenanceTask: Task<Void, Never>?
+    @ObservationIgnored private var engineReadinessTask: Task<Void, Never>?
+    @ObservationIgnored var controller: DictationController?
     /// Is the model being installed right now?
-    private var isInstalling = false
+    @ObservationIgnored private var isInstalling = false
     /// Core ML failure during warm-up. The files on the disk are intact, so inspection
     /// does not see the failure disk - the state is kept here until explicit recovery.
-    private var engineLoadFailure: String?
+    @ObservationIgnored private var engineLoadFailure: String?
     /// Retry/Delete recovery are performed one at a time and block the hotkey.
-    private var isRecoveryOperationActive = false
+    @ObservationIgnored private var isRecoveryOperationActive = false
     /// A press of the dictation key while a paste of the last take finishes
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
-    private var pressDuringRecovery: (target: TargetApplication?, released: Bool)?
+    @ObservationIgnored private var pressDuringRecovery: (target: TargetApplication?, released: Bool)?
     /// A message that waits for the end of the session.
-    private var noticeAfterSession: DictationNotice?
+    @ObservationIgnored private var noticeAfterSession: DictationNotice?
     /// History could not keep the take now ending. Said inside the take's
     /// one notice, by `takeEndingNotice`.
-    private var takeNotKept = false
+    @ObservationIgnored private var takeNotKept = false
     /// Model preparation is single-flight at the AppState boundary as well as
     /// inside the worker. This keeps UI state and recovery decisions causal
     /// when startup, wake and memory-pressure events arrive together.
-    private var engineWarmupTask: Task<EngineWarmupOutcome, Never>?
-    private var engineWarmupTaskRevision = 0
+    @ObservationIgnored private var engineWarmupTask: Task<EngineWarmupOutcome, Never>?
+    @ObservationIgnored private var engineWarmupTaskRevision = 0
     /// At most one bounded retry loop may exist. A transient worker failure
     /// never becomes a model-redownload request.
-    private var engineWarmupRetryTask: Task<Void, Never>?
-    private var engineWarmupRetryRevision = 0
+    @ObservationIgnored private var engineWarmupRetryTask: Task<Void, Never>?
+    @ObservationIgnored private var engineWarmupRetryRevision = 0
 
     /// Observer of edits of inserted text - learns the dictionary automatically.
     private let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
-    var activeFieldContextTerms: [String] = []
+    @ObservationIgnored var activeFieldContextTerms: [String] = []
 
     /// Whether to learn from edits of inserted text. Only the field is read
     /// where the application itself inserted it, and only in the first half a minute.
@@ -1762,7 +1775,7 @@ public final class AppState: ObservableObject {
     /// While the toggle switch was set to `true` and it was not in the settings, the promise was
     /// false, and the person had no way to notice it. Inclusion is conscious
     /// human action, not our default.
-    @Published public var learnFromEdits: Bool {
+    public var learnFromEdits: Bool {
         didSet {
             guard oldValue != learnFromEdits else { return }
             defaults.set(learnFromEdits, forKey: Self.learnFromEditsKey)
@@ -1776,7 +1789,7 @@ public final class AppState: ObservableObject {
     ///
     /// **Disabled by default.** Like `learnFromEdits`, requires explicit opt-in;
     /// extracted terms are never persisted and are cleared when the take ends.
-    @Published public var useFieldContext: Bool {
+    public var useFieldContext: Bool {
         didSet {
             guard oldValue != useFieldContext else { return }
             defaults.set(useFieldContext, forKey: Self.useFieldContextKey)
@@ -1787,25 +1800,25 @@ public final class AppState: ObservableObject {
 
 
     /// Last speed measurement. Only in memory, only numbers.
-    @Published public private(set) var lastSpeed: DictationSpeedReport?
+    public private(set) var lastSpeed: DictationSpeedReport?
 
     /// Start at login. An app without a Dock icon that doesn't
     /// started after reboot, indistinguishable from broken: key
     /// is silent, and there is no one to explain why.
-    @Published public var launchAtLogin: Bool {
+    public var launchAtLogin: Bool {
         didSet {
             guard oldValue != launchAtLogin, !isReconcilingLaunchAtLogin else { return }
             applyLaunchAtLogin()
         }
     }
-    private var isReconcilingLaunchAtLogin = false
-    private var didCompleteInitialPermissionRefresh = false
+    @ObservationIgnored private var isReconcilingLaunchAtLogin = false
+    @ObservationIgnored private var didCompleteInitialPermissionRefresh = false
 
     // Timers and subscriptions are marked `nonisolated(unsafe)` because they are removed
     // `deinit`, and it is for an isolated class - outside of isolation. They only touch them
     // from the main thread: the application lives entirely on it.
-    nonisolated(unsafe) private var permissionTimer: Timer?
-    nonisolated(unsafe) private var systemObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
+    @ObservationIgnored nonisolated(unsafe) private var permissionTimer: Timer?
+    @ObservationIgnored nonisolated(unsafe) private var systemObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     public var isDictationReady: Bool {
         accessibilityGranted && microphoneGranted && modelState.isReady
@@ -1822,7 +1835,7 @@ public final class AppState: ObservableObject {
 
     /// Who can see the Mac now. What only a person looking at it needs rests
     /// while nobody can.
-    private var audience = Audience() {
+    @ObservationIgnored private var audience = Audience() {
         didSet { if audience.isThere != oldValue.isThere { audienceChanged() } }
     }
 
@@ -2917,8 +2930,7 @@ public final class AppState: ObservableObject {
     }
 
     /// The look for unfinished recordings comes every minute and almost always
-    /// finds the same number. `@Published` does not compare, and each write
-    /// draws the menu bar and every open window again.
+    /// finds the same number, and each write draws whatever shows it again.
     private func showRecoveredRecordings(_ count: Int) {
         if count != recoveredRecordingCount { recoveredRecordingCount = count }
     }
@@ -3831,7 +3843,7 @@ public final class AppState: ObservableObject {
     }
 
     /// Whether an engine recycle is already underway — one wedge, one cure.
-    private var isRecyclingEngine = false
+    @ObservationIgnored private var isRecyclingEngine = false
 
     /// Run one second of silence through the engine to pull its weights back
     /// onto the Neural Engine. The measured stakes: 0.13 s warm, 16.06 s
@@ -3852,7 +3864,7 @@ public final class AppState: ObservableObject {
 
     /// The take in progress: the disk counter at key-down, and how long the
     /// engine had rested. Read back when the take reports its speed.
-    private var takePaging: TakePaging?
+    @ObservationIgnored private var takePaging: TakePaging?
 
     /// Internal, not private: the residency pin drives the exact press hook.
     func warmEngineUnderVoice() {
@@ -3957,7 +3969,7 @@ public final class AppState: ObservableObject {
     /// must respect that, or the app would immediately reload what it just
     /// released. Setup never sets this, because during setup the person is
     /// waiting for the engine rather than resting from it.
-    private var shouldStayUnloadedUntilUse = false
+    @ObservationIgnored private var shouldStayUnloadedUntilUse = false
 
     /// How long the engine stays loaded after the last dictation: an hour,
     /// for everyone, with no setting.
@@ -3972,7 +3984,7 @@ public final class AppState: ObservableObject {
 
     /// One pending idle-unload timer at most; any dictation activity replaces
     /// it through the state-change hook.
-    private var idleUnloadTask: Task<Void, Never>?
+    @ObservationIgnored private var idleUnloadTask: Task<Void, Never>?
 
     /// Stop the countdown as soon as work is requested. Starting a recording
     /// does a small amount of filesystem setup before it can publish
@@ -4823,9 +4835,9 @@ public final class AppState: ObservableObject {
     /// never the recording.
     // Keep ownership across permission and device startup. An early lift
     // belongs only to the capture that the corresponding press started.
-    private var recordContact: ContinuousClock.Instant?
-    private var pendingRelease: MeetingState?
-    private var resumePending = false
+    @ObservationIgnored private var recordContact: ContinuousClock.Instant?
+    @ObservationIgnored private var pendingRelease: MeetingState?
+    @ObservationIgnored private var resumePending = false
 
     func pressRecorder(at now: ContinuousClock.Instant = .now) {
         guard recordContact == nil else { return }
@@ -6310,9 +6322,8 @@ public final class AppState: ObservableObject {
             if !previousAccessibility, accessibilityState == .waitingForSettings {
                 activateApplication()
             }
-            // Assignments are guarded: `@Published` does not deduplicate, and
-            // an unconditional write here re-rendered the whole menu bar scene
-            // on every poll tick — a permanent one-hertz UI heartbeat at rest.
+            // Assignments are guarded: an unconditional write here drew the
+            // whole menu bar again on every poll tick, once a second at rest.
             if accessibilityState != .granted { accessibilityState = .granted }
             if accessibilityReturnedWithoutGrant { accessibilityReturnedWithoutGrant = false }
         } else {

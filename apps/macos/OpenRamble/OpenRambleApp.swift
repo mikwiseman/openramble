@@ -247,9 +247,30 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Makes the app's state when the first scene asks for it: after `init` has
+/// chosen the language, and once in the life of the process. The scenes watch
+/// this and not the state, so a dictation does not lay the whole app out again.
+@MainActor
+private final class RunningApp: ObservableObject {
+    let state = AppState()
+    @Published private(set) var showsMenuBarIcon = true
+
+    init() { followPresence() }
+
+    private func followPresence() {
+        let shows = withObservationTracking {
+            state.presence.showsMenuBarIcon
+        } onChange: { [weak self] in
+            // It is told before the value changes.
+            Task { @MainActor in self?.followPresence() }
+        }
+        if shows != showsMenuBarIcon { showsMenuBarIcon = shows }
+    }
+}
+
 @main
 struct OpenRambleApp: App {
-    @StateObject private var state = AppState()
+    @StateObject private var app = RunningApp()
     @State private var window = WindowModel()
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.openWindow) private var openWindow
@@ -266,6 +287,7 @@ struct OpenRambleApp: App {
     }
 
     var body: some Scene {
+        let state = app.state
         // The adaptor creates the delegate before any scene exists, so it
         // cannot be handed the state or `openWindow` at construction.
         let _ = delegate.configure(
@@ -276,26 +298,11 @@ struct OpenRambleApp: App {
 
         // Shown unless the person moved the app to the Dock alone. There is no
         // choice that hides both — see `AppPresence`.
-        MenuBarExtra(isInserted: .constant(state.presence.showsMenuBarIcon)) {
+        MenuBarExtra(isInserted: .constant(app.showsMenuBarIcon)) {
             MenuContent(state: state) { delegate.show($0) }
                 .followingInterfaceLanguage()
         } label: {
-            // The brand mark is permanent. A small dot over its corner carries
-            // the temporary states: red while recording, blue while working on
-            // speech, orange when something waits for the person.
-            MenuBarLabel(
-                state: state.dictationState,
-                isDictationReady: state.isDictationReady,
-                wordsAreWaiting: state.waitingWords != nil,
-                setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(
-                    accessibilityState: state.accessibilityState,
-                    microphoneGranted: state.microphoneGranted,
-                    modelState: state.modelState
-                ),
-                isRecordingMeeting: state.meetingState == .recording,
-                recordingIsDegraded: state.liveCaptureHealth.marksRecordingDegraded,
-                microphoneMissing: state.liveMicrophoneHealth.marksRecordingDegraded
-            )
+            MenuBarMark(state: state)
         }
 
         // The one window. A `Window` and not a `WindowGroup`: there is never a
@@ -313,5 +320,28 @@ struct OpenRambleApp: App {
         .commands {
             AppCommands(state: state) { delegate.show($0) }
         }
+    }
+}
+
+/// The brand mark is permanent. A small dot over its corner carries the
+/// temporary states: red while recording, blue while working on speech, orange
+/// when something waits for the person.
+private struct MenuBarMark: View {
+    var state: AppState
+
+    var body: some View {
+        MenuBarLabel(
+            state: state.dictationState,
+            isDictationReady: state.isDictationReady,
+            wordsAreWaiting: state.waitingWords != nil,
+            setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(
+                accessibilityState: state.accessibilityState,
+                microphoneGranted: state.microphoneGranted,
+                modelState: state.modelState
+            ),
+            isRecordingMeeting: state.meetingState == .recording,
+            recordingIsDegraded: state.liveCaptureHealth.marksRecordingDegraded,
+            microphoneMissing: state.liveMicrophoneHealth.marksRecordingDegraded
+        )
     }
 }

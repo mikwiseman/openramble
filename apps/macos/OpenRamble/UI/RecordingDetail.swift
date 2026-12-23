@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// One finished recording: borderless editorial header, clean video/transcript
 /// reading flow, and an integrated precision audio playback deck.
 struct RecordingDetail: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let recording: MeetingRecordingMetadata
     @ObservedObject var player: RecordingPlayer
 
@@ -711,7 +711,7 @@ struct RecordingDetail: View {
 
 /// Makes a page of the recording, and then says in the same place where it is.
 private struct PageTool: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let id: UUID
 
     var body: some View {
@@ -737,7 +737,7 @@ private struct PageTool: View {
 /// Where the page is, or why there is none: a line of its own, so the name of
 /// a file and a reason have room.
 private struct PageOutcome: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     let id: UUID
 
     var body: some View {
@@ -797,7 +797,7 @@ private struct AtWork: View {
 /// The live recording: the voice sign and a line while nothing is said, then
 /// the words as they arrive, with a flag for a moment to come back to.
 struct LiveRecordingDetail: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @State private var reeds = ReedMotion(size: .stage)
 
     private var phase: ReedField.Phase {

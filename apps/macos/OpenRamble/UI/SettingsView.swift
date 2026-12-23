@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 /// Seven settings panes share the native sidebar.
 struct SettingsView: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @State private var pane: Pane
 
     init(state: AppState, pane: Pane = .general) {
@@ -104,7 +104,7 @@ struct SettingsView: View {
 /// active microphone), followed by calm elevated grouped sections.
 private struct GeneralSettings: View {
     @AppStorage(RambleAppearance.key) private var appearance: RambleAppearance = .system
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
     let showSetup: () -> Void
     @State private var isMicHovered = false
     @Environment(\.colorScheme) private var colorScheme
@@ -350,7 +350,7 @@ private struct GeneralSettings: View {
 // MARK: - Voice Lock
 
 private struct VoiceLockSettings: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @State private var showsTeaching = false
     @State private var teachingFresh = false
     @State private var confirmsDelete = false
@@ -497,7 +497,7 @@ private struct VoiceLockSettings: View {
 // MARK: - Shortcuts
 
 private struct ShortcutsSettings: View {
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
 
     var body: some View {
         BlockPage {
@@ -581,7 +581,7 @@ private struct ShortcutsSettings: View {
 // MARK: - Integrations
 
 private struct IntegrationsSettings: View {
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
 
     var body: some View {
         BlockPage {
@@ -679,7 +679,7 @@ private struct HardwareTriggersRow: View {
 
 /// One row for the apps where "Send it" presses Return.
 private struct SendItSettingsSection: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     private var chosen: String {
         let names = SendItTargetPolicy.defaultOptInAppCatalog
@@ -792,7 +792,7 @@ struct SetupBlock: View {
 // MARK: - Privacy
 
 private struct PrivacySettings: View {
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
     @State private var showClearConfirmation = false
     @State private var showAccessibilityRepairConfirmation = false
     @State private var isSavingReport = false
@@ -1141,7 +1141,7 @@ private struct PermissionRow<Secondary: View>: View {
 // MARK: - Dictionary
 
 private struct DictionarySettings: View {
-    @ObservedObject var state: AppState
+    @Bindable var state: AppState
     @State private var spoken = ""
     @State private var written = ""
     @State private var wordQuery = ""
@@ -1691,7 +1691,7 @@ private struct DictionaryTransferFile: FileDocument, Transferable {
 // MARK: - About
 
 private struct AboutView: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @ObservedObject var updater: SparkleUpdater
     let restartOnboarding: () -> Void
     @State private var showDeleteConfirmation = false

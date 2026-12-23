@@ -7,7 +7,7 @@ import SwiftUI
 /// above the archive. Dictations lead with their own words; recordings
 /// wear a quiet rounded-square type emblem and tabular duration.
 struct RecordingsList: View {
-    @ObservedObject var state: AppState
+    var state: AppState
     @Binding var selection: Set<UUID>
     let days: [LibraryDay]
     /// What comes close to a search, the closest first.
@@ -564,7 +564,7 @@ struct RecordingRow: View {
 }
 
 struct LiveRecordingRow: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         HStack(spacing: 9) {

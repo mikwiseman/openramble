@@ -3,7 +3,7 @@ import SwiftUI
 /// The honesty strip: shown only while a capture source isn't arriving. A
 /// soft block with the needs-you sign and the ways to fix it.
 struct CaptureHealthStrip: View {
-    @ObservedObject var state: AppState
+    var state: AppState
 
     var body: some View {
         let microphoneTitle = state.liveMicrophoneHealth.title
@@ -79,7 +79,7 @@ struct CaptureHealthStrip: View {
 /// other side of a call.
 struct SystemAudioIntroSheet: View {
     static let windowID = "system-audio-intro"
-    @ObservedObject var state: AppState
+    var state: AppState
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
