@@ -693,16 +693,31 @@ fn keep_and_quit(app: &tauri::AppHandle) {
     });
 }
 
-/// Do what was asked for, and keep what is being said. A line that is stuck is
-/// left after `patience`.
+/// Do what was asked for, and keep what is being said. What is stuck is left
+/// after `patience`: a sound system may never answer, and then neither the
+/// words nor the person who quits wait for it.
 fn keep_everything(app: &tauri::AppHandle, patience: Duration) {
     let (turns, dictation) = (app.state::<Turns>(), app.state::<Arc<Dictation>>());
-    turns.finish(patience);
-    app.state::<Arc<meetings::MeetingService>>().shutdown();
-    app.state::<Arc<Runner>>().keep_running_take();
-    app.state::<commands::LibraryRecorder>().keep(&dictation);
+    let nothing_is_stuck = turns.finish(patience);
+    let keepers: [fn(&tauri::AppHandle); 3] = [
+        |app| app.state::<Arc<Runner>>().keep_running_take(),
+        |app| {
+            let dictation = app.state::<Arc<Dictation>>();
+            app.state::<commands::LibraryRecorder>().keep(&dictation);
+        },
+        |app| app.state::<Arc<meetings::MeetingService>>().shutdown(),
+    ];
+    turns::side_by_side(
+        patience,
+        keepers.map(|keep| {
+            let app = app.clone();
+            Box::new(move || keep(&app)) as turns::Work
+        }),
+    );
     // The words that landed while the running take was waited for.
-    turns.finish(patience);
+    if nothing_is_stuck {
+        turns.finish(patience);
+    }
     // Explicitly, before Tauri tears the process down: ggml aborts at exit()
     // with a model still loaded.
     dictation.shutdown();
