@@ -29,6 +29,8 @@ final class KeyboardViewController: UIInputViewController {
     private var backspaceTimer: Timer?
     /// Delete was held and has deleted: letting go is not one more press.
     private var heldDelete = false
+    /// The recent takes the row has not come to yet.
+    private var olderTakes = RecentRow()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -42,6 +44,7 @@ final class KeyboardViewController: UIInputViewController {
             onUnlockedTake: { [weak self] in self?.startTake(allowAllVoices: true) },
             onWords: { [weak self] words in self?.show(words) },
             onInsert: { [weak self] text, take in self?.insert(text, of: take) },
+            onLastTake: { [weak self] in self?.showOlderTakes() },
             onReturn: { [weak self] in self?.type("\n") },
             onBackspaceTap: { [weak self] in self?.backspace() },
             onBackspacePressChanged: { [weak self] pressing in self?.setBackspaceRepeating(pressing) },
@@ -72,15 +75,18 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // Only what the first picture shows. The rest waits for it.
         refreshBridgeState()
-        if hasFullAccess { dictation.arrive(in: view) }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        guard hasFullAccess else { return }
+        dictation.getReady()
+        KeyboardBridge.noteKeyboardArrived()
         // During preloading the proxy has no document identifier yet. Wait for
         // the host field before claiming the one-shot handoff or recording undo.
-        guard hasFullAccess, composing == nil, dictation.phase == .idle,
+        guard composing == nil, dictation.phase == .idle,
               let pending = KeyboardBridge.claimPendingInsertion() else { return }
         if pending.field == place.field {
             insert(pending.text)
@@ -131,13 +137,14 @@ final class KeyboardViewController: UIInputViewController {
             overrideUserInterfaceStyle = .unspecified
             return
         }
-        state.hasVoice = InPlaceDictation.hasVoice
+        let models = InPlaceDictation.models()
+        state.hasVoice = !models.isEmpty
         let savedStyle = KeyboardBridge.loadToneProfile().flatMap(ToneProfile.init(rawValue:))
         if let savedStyle, KeyboardState.quickStyles.contains(savedStyle) {
             state.toneProfile = savedStyle
         }
         dictation.setToneProfile(state.toneProfile)
-        KeyboardBridge.noteKeyboardArrived()
+        dictation.arrive(in: view, models: models)
         refreshTakes()
     }
 
@@ -163,18 +170,21 @@ final class KeyboardViewController: UIInputViewController {
         state.showsRecentTakes = allowRecent
         if allowRecent {
             // Takes spoken here that the app has not filed yet come first.
-            let here = (KeyboardTakes.folder().map { KeyboardTakes.waiting(in: $0) } ?? [])
-                .reversed()
-                .compactMap(\.note)
-                .filter { !$0.text.isEmpty }
-                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
-            state.recentTakes = here + snapshot.recentTakes
+            olderTakes = RecentRow(notes: KeyboardTakes.folder().map { KeyboardTakes.notes(in: $0) } ?? [], filed: snapshot.recentTakes)
+            state.recentTakes = olderTakes.next()
         } else {
+            olderTakes = RecentRow()
             state.recentTakes = []
             state.stripMode = .snippets
         }
         state.snippets = snapshot.snippets
         if state.snippets.isEmpty && allowRecent { state.stripMode = .recent }
+    }
+
+    /// The row came to the last take that was read.
+    private func showOlderTakes() {
+        let older = olderTakes.next()
+        if !older.isEmpty { state.recentTakes += older }
     }
 
     // MARK: - The Speak key
@@ -217,7 +227,10 @@ final class KeyboardViewController: UIInputViewController {
         state.statusBanner = nil
         state.confirmWithoutLock = false
         state.hasFullAccess = hasFullAccess
-        state.hasVoice = hasFullAccess && InPlaceDictation.hasVoice
+        // Not what was found when the keyboard came up: the app may have
+        // installed or removed a model since.
+        let models = hasFullAccess ? InPlaceDictation.models() : []
+        state.hasVoice = !models.isEmpty
         let route = KeyboardStart(
             fullAccess: state.hasFullAccess, model: state.hasVoice,
             locked: hasFullAccess && KeyboardBridge.loadSnapshot().requiresHostDictation == true
@@ -236,7 +249,7 @@ final class KeyboardViewController: UIInputViewController {
         composing = take
         Task { [weak self] in
             guard let self, composing?.id == take.id else { return }
-            if await dictation.start() { return }
+            if await dictation.start(with: models) { return }
             guard let current = composing, current.id == take.id else { return }
             composing = nil
             guard !current.moved, current.place == place else { return }
@@ -433,6 +446,7 @@ private struct KeyboardBarView: View {
     let onUnlockedTake: () -> Void
     let onWords: (String) -> Void
     let onInsert: (String, UUID?) -> Void
+    let onLastTake: () -> Void
     let onReturn: () -> Void
     let onBackspaceTap: () -> Void
     let onBackspacePressChanged: (Bool) -> Void
@@ -628,10 +642,15 @@ private struct KeyboardBarView: View {
                 note(String(localized: "Tap and talk"), in: Bauspiel.Palette.grey)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) {
+                    // Only the chips in sight are made, each with its glass.
+                    LazyHStack(spacing: 4) {
                         if showingRecent {
                             ForEach(state.recentTakes) { take in
-                                chip(preview(take.text)) { onInsert(take.text, take.id) }
+                                // Not `onAppear`: a chip that stays in sight
+                                // can become the last one again.
+                                let isLast = take.id == state.recentTakes.last?.id
+                                chip(ChipLine.of(take.text)) { onInsert(take.text, take.id) }
+                                    .onChange(of: isLast, initial: true) { _, isLast in if isLast { onLastTake() } }
                             }
                         } else {
                             ForEach(state.snippets) { snippet in
@@ -733,12 +752,6 @@ private struct KeyboardBarView: View {
 
     private var block: RoundedRectangle {
         RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-    }
-
-    private func preview(_ text: String) -> String {
-        let single = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard single.count > 34 else { return single }
-        return String(single.prefix(33)) + "…"
     }
 }
 

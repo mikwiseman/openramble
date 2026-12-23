@@ -204,7 +204,15 @@ final class Dictation {
     }
 
     /// Current teaching state for the active Voice Lock teaching UI.
-    private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+    private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle {
+        didSet {
+            if case .listening = voiceLockTeachingState { return }
+            teachingLoudness = 0
+        }
+    }
+    /// How loud the voice is while it is taught, 0 to 1. It changes with every
+    /// buffer of sound, so it is not in the state, whose `level` stays 0.
+    private(set) var teachingLoudness: Float = 0
 
     /// Active input route UID reported by the recorder.
     var activeInputDeviceUID: String? { recorder.activeInputDeviceUID }
@@ -324,7 +332,14 @@ final class Dictation {
     private(set) var flagDroppedCount = 0
 
     /// Strictly local crash-recovery draft index for interrupted rambles.
-    let crashRecoveryStore: CrashRecoveryDraftStore
+    /// Whoever asks for it comes after every draft still being saved in the
+    /// background, so an older draft never overtakes a removal.
+    var crashRecoveryStore: CrashRecoveryDraftStore {
+        savingDrafts.sync {}
+        return draftStore
+    }
+    private let draftStore: CrashRecoveryDraftStore
+    private let savingDrafts = DispatchQueue(label: "is.waiwai.dictation.drafts", qos: .utility)
     /// Dictations the app was closed in the middle of, found at launch.
     private var interrupted: Set<Take.ID> = []
     /// Everything an earlier run left unwritten, also where no note says so.
@@ -397,6 +412,7 @@ final class Dictation {
 
     private var noticeToken = 0
     private var activeWrites: [Take.ID: Task<Writer.Words, any Error>] = [:]
+    /// Stopped while they were written, and not failed: they wait.
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
@@ -417,6 +433,11 @@ final class Dictation {
     private var takeDeviceUIDs: [Take.ID: String] = [:]
     /// iOS started the app before the iPhone was first unlocked.
     private var startedLocked = false
+    @ObservationIgnored private var lookedForExpired = false
+    @ObservationIgnored private var isExporting = false
+    @ObservationIgnored private var isCollecting = false
+    /// How often everything was deleted: those on their way go too.
+    @ObservationIgnored private var clearings = 0
     private var readsAgain = false
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
@@ -474,7 +495,7 @@ final class Dictation {
         )
         self.voiceLockStore = resolvedStore
         self.voiceLockBackend = voiceLockBackend
-        self.crashRecoveryStore = CrashRecoveryDraftStore(
+        self.draftStore = CrashRecoveryDraftStore(
             indexURL: store.root.appending(path: "crash-recovery.json", directoryHint: .notDirectory)
         )
         self.statsStore = RambleStatsStore(
@@ -575,7 +596,7 @@ final class Dictation {
             let completed = store.takes.filter {
                 $0.state != .writing && $0.id != current?.id && !(atLaunch && $0.lacksWords) && isOver($0, now: now)
             }
-            for take in completed { delete(take.id) }
+            delete(Set(completed.map(\.id)))
             store.removeAside()
             try? crashRecoveryStore.removeAll()
             syncKeyboardSnapshot()
@@ -590,7 +611,7 @@ final class Dictation {
     /// Removes the takes that are past their time, and what was saved of them
     /// in case the app was closed. A draft holds the same words.
     private func prune(olderThan maxAge: TimeInterval, now: Date = .now) {
-        for id in store.prune(olderThan: maxAge, now: now) { try? crashRecoveryStore.remove(id: id) }
+        dismissCrashDrafts(store.prune(olderThan: maxAge, now: now))
         try? crashRecoveryStore.prune(olderThan: now.addingTimeInterval(-maxAge))
     }
 
@@ -618,6 +639,7 @@ final class Dictation {
             drafts[id] = nil
         }
         activeWrites.removeAll()
+        clearings += 1
         store.deleteAll()
         // Words of takes that were cut off wait here for a rescue, and copies
         // of older ones may still be inside the app: "Delete all" means them too.
@@ -742,10 +764,12 @@ final class Dictation {
         var nextCheck = window
         var rejected = 0
         func update() {
-            voiceLockTeachingState = .listening(
+            let state = VoiceLockTeachingState.listening(
                 enrolledSeconds: min(required, profile?.enrolledSeconds ?? 0),
-                requiredSeconds: required, level: Float(ReedField.loudness(decibels: Double(recorder.decibels()))), promptIndex: prompt % 4, feedback: feedback
+                requiredSeconds: required, level: 0, promptIndex: prompt % 4, feedback: feedback
             )
+            if voiceLockTeachingState != state { voiceLockTeachingState = state }
+            teachingLoudness = Float(ReedField.loudness(decibels: Double(recorder.decibels())))
         }
         update()
         for await buffer in stream {
@@ -862,11 +886,16 @@ final class Dictation {
 
     @discardableResult
     func modelBecameReady(at directory: URL) async -> Bool {
+        guard await openModel(at: directory) else { return false }
+        await writeUnfinished()
+        return true
+    }
+
+    func openModel(at directory: URL) async -> Bool {
         do {
             try await writer.prepare(modelDirectory: directory)
             isModelOpen = true
             syncKeyboardSnapshot()
-            await writeUnfinished()
             return true
         } catch {
             // An engine can reject the replacement after dropping its old
@@ -881,7 +910,12 @@ final class Dictation {
     func modelWasRemoved() async {
         isModelOpen = false
         syncKeyboardSnapshot()
-        for task in activeWrites.values { task.cancel() }
+        // What is being written waits for the next model.
+        for (id, work) in activeWrites {
+            backgroundPaused.insert(id)
+            card(for: id)?.cancel()
+            work.cancel()
+        }
         activeWrites.removeAll()
         await writer.unload()
     }
@@ -895,9 +929,12 @@ final class Dictation {
             if isModelOpen { Task { await writeUnfinished() } }
         }
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
-        guard active, phase == .idle, writing.isEmpty else { return }
+        // The scene and the app both say that the person is back.
+        if !active { lookedForExpired = false }
+        guard active, !lookedForExpired, phase == .idle, writing.isEmpty else { return }
+        lookedForExpired = true
         if keepDictations != .never { return applyRetention() }
-        for take in store.takes where take.countsFrom != nil && !take.lacksWords && isOver(take) { delete(take.id) }
+        delete(Set(store.takes.filter { $0.countsFrom != nil && !$0.lacksWords && isOver($0) }.map(\.id)))
     }
 
     /// Cuts off Metal immediately, waits for any in-flight GPU chunk to finish
@@ -953,31 +990,41 @@ final class Dictation {
         if continuingID == nil, let id = current?.id { keyboardTake = (id, field) }
     }
 
+    /// What the keyboard was given last, and the number of the file it is in.
+    @ObservationIgnored private var keyboardHas: (snapshot: KeyboardBridge.Snapshot, file: URL, number: Int)?
+
+    private static func fileNumber(_ file: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: file.path))?[.systemFileNumber] as? Int
+    }
+
     func syncKeyboardSnapshot() {
         let showsRecent = showRecentDictationsOnKeyboard && !coverHistoryText
-        let recent: [KeyboardBridge.RecentTake] = if showsRecent {
-            store.takes
-                .filter { $0.hasWords && $0.voiceLockSuppressed != true }
-                .suffix(6)
-                .reversed()
-                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
-        } else {
-            []
+        var recent: [KeyboardBridge.RecentTake] = []
+        if showsRecent {
+            for take in store.takes.reversed() where take.hasWords && take.voiceLockSuppressed != true {
+                recent.append(KeyboardBridge.RecentTake(id: take.id, text: take.text, recordedAt: take.recordedAt))
+                if recent.count == 6 { break }
+            }
         }
         let snippets = cachedSnippets.map {
             KeyboardBridge.Snippet(id: $0.id, trigger: $0.trigger, expansion: $0.expansion)
         }
-        KeyboardBridge.saveSnapshot(
-            KeyboardBridge.Snapshot(
-                recentTakes: recent,
-                snippets: snippets,
-                isModelReady: isModelOpen,
-                showsRecentTakes: showsRecent,
-                requiresHostDictation: voiceLockEnabled,
-                appearance: defaults.string(forKey: RambleAppearance.key)
-            ),
-            container: keyboardContainer
+        let snapshot = KeyboardBridge.Snapshot(
+            recentTakes: recent,
+            snippets: snippets,
+            isModelReady: isModelOpen,
+            showsRecentTakes: showsRecent,
+            requiresHostDictation: voiceLockEnabled,
+            appearance: defaults.string(forKey: RambleAppearance.key)
         )
+        if let has = keyboardHas, has.snapshot == snapshot, Self.fileNumber(has.file) == has.number { return }
+        // Writing tells nobody whether it worked. A write that did leaves a
+        // new file, with a new number; without one the next call writes again.
+        let file = KeyboardBridge.bridgeDirectory(container: keyboardContainer)?.appending(path: "snapshot.json")
+        let before = file.flatMap(Self.fileNumber)
+        KeyboardBridge.saveSnapshot(snapshot, container: keyboardContainer)
+        keyboardHas = nil
+        if let file, let number = Self.fileNumber(file), number != before { keyboardHas = (snapshot, file, number) }
     }
 
     // MARK: - Recording
@@ -1245,10 +1292,27 @@ final class Dictation {
         try? crashRecoveryStore.remove(id: id)
     }
 
+    private func dismissCrashDrafts(_ ids: Set<Take.ID>) {
+        guard !ids.isEmpty else { return }
+        for draft in crashRecoveryStore.loadAll() where ids.contains(draft.id) { dismissCrashDraft(draft.id) }
+    }
+
     /// Everything written here as one Markdown file, for the share sheet.
     /// Nothing when there are no words to take along.
-    func dictationsAsMarkdown() -> URL? {
-        let entries = store.takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.map(\.markdownEntry)
+    func dictationsAsMarkdown() -> URL? { Self.markdownFile(of: store.takes) }
+
+    /// The same without holding the page, for a long History. A second tap
+    /// while the first is under way gets nothing.
+    func exportAllDictations() async -> URL? {
+        guard !isExporting else { return nil }
+        isExporting = true
+        defer { isExporting = false }
+        let takes = store.takes
+        return await Task.detached(priority: .userInitiated) { Self.markdownFile(of: takes) }.value
+    }
+
+    private nonisolated static func markdownFile(of takes: [Take]) -> URL? {
+        let entries = takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.map(\.markdownEntry)
         guard !entries.isEmpty else { return nil }
         return try? MarkdownShareFile.write(MarkdownExport.file(entries), named: MarkdownExport.fileNameForAll())
     }
@@ -1270,7 +1334,9 @@ final class Dictation {
         return store.saveFailure == nil
     }
 
-    private func saveCrashRecoveryCheckpoint(at now: Date = .now) {
+    /// Without `waits` the main thread goes on while the draft is saved: with
+    /// an hour of words in it that takes a moment, every ten seconds.
+    func saveCrashRecoveryCheckpoint(at now: Date = .now, waits: Bool = true) {
         guard keepDictations != .never, let take = current else { return }
         let draft = CrashRecoveryDraft(
             id: take.id,
@@ -1283,7 +1349,8 @@ final class Dictation {
             partialTranscript: live?.text ?? "",
             status: .inProgress
         )
-        try? crashRecoveryStore.saveCheckpoint(draft)
+        if waits { try? crashRecoveryStore.saveCheckpoint(draft); return }
+        savingDrafts.async { [draftStore] in try? draftStore.saveCheckpoint(draft) }
     }
 
     private func recordStatsIfAllowed(for take: Take) {
@@ -1663,18 +1730,23 @@ final class Dictation {
     }
 
     /// Deletes a take, cancelling any in-flight transcription for it first.
-    func delete(_ id: Take.ID) {
-        if stageResult?.id == id { clearStageResult() }
-        if heldTakeID == id { endHoldSession() }
-        card(for: id)?.cancel()
-        activeWrites[id]?.cancel()
-        activeWrites[id] = nil
-        backgroundPaused.remove(id)
-        progress[id] = nil
-        drafts[id] = nil
-        if continuingID == id { continuingID = nil }
-        store.delete(id)
-        dismissCrashDraft(id)
+    func delete(_ id: Take.ID) { delete([id]) }
+
+    private func delete(_ ids: Set<Take.ID>) {
+        guard !ids.isEmpty else { return }
+        while let shown = stageResult, ids.contains(shown.id) { clearStageResult() }
+        for id in ids {
+            if heldTakeID == id { endHoldSession() }
+            card(for: id)?.cancel()
+            activeWrites[id]?.cancel()
+            activeWrites[id] = nil
+            backgroundPaused.remove(id)
+            progress[id] = nil
+            drafts[id] = nil
+            if continuingID == id { continuingID = nil }
+        }
+        store.delete(ids)
+        dismissCrashDrafts(ids)
     }
 
     /// Retries writing and merging a continuation segment kept on disk.
@@ -1932,10 +2004,10 @@ final class Dictation {
     /// here on "Keep dictations" counts.
     private func markShown(now: Date = .now) {
         guard hasReader, stageResult == nil, phase == .idle else { return }
-        for var take in store.takes where take.countsFrom == .distantFuture && take.state != .writing {
-            take.countsFrom = now
-            store.update(take)
-        }
+        var shown = store.takes.filter { $0.countsFrom == .distantFuture && $0.state != .writing }
+        guard !shown.isEmpty else { return }
+        for index in shown.indices { shown[index].countsFrom = now }
+        store.update(shown)
     }
 
     private func pauseForBackground(_ id: Take.ID) {
@@ -2113,31 +2185,47 @@ final class Dictation {
     }
 
     private func collectKeyboardTakes() async {
-        guard let folder = KeyboardTakes.folder(container: keyboardContainer) else { return }
-        KeyboardTakes.removeLateNotes(in: folder)
+        // A list that is still locked may hold them already.
+        guard !isCollecting, let folder = KeyboardTakes.folder(container: keyboardContainer), !store.isUnread else { return }
+        isCollecting = true
+        let clearing = clearings
+        let arrived = await Task.detached(priority: .userInitiated) {
+            KeyboardTakes.removeLateNotes(in: folder)
+            return KeyboardTakes.waiting(in: folder)
+        }.value
         var unwritten: [Take.ID] = []
-        for waiting in KeyboardTakes.waiting(in: folder) {
+        var written: [(take: Take, landed: Bool)] = []
+        for (count, waiting) in arrived.enumerated() {
+            // Weeks of them do not hold up the screen.
+            if count % 10 == 9 { await Task.yield() }
+            if clearings != clearing { break }
             guard store.take(waiting.id) == nil else {
                 KeyboardTakes.remove(waiting.id, in: folder)
                 continue
             }
             let audio = store.newAudioURL(for: waiting.id)
             try? FileManager.default.removeItem(at: audio)
-            // A recording that cannot be moved stays where it is, for next time.
-            guard (try? FileManager.default.moveItem(at: waiting.audio, to: audio)) != nil else { continue }
             var take = Take(
                 id: waiting.id, recordedAt: waiting.recordedAt, duration: waiting.note?.duration ?? 0,
                 audioFileName: audio.lastPathComponent
             )
             take.fromKeyboard = true
+            // One with a note is whole. It is copied, and stays with the
+            // keyboard until the list with all of them is saved.
             if let note = waiting.note {
+                guard (try? FileManager.default.copyItem(at: waiting.audio, to: audio)) != nil else { continue }
                 take.text = note.text
                 take.state = note.text.isEmpty ? .silent : .written
                 take.writtenIn = note.writtenIn
-            } else {
-                // The keyboard was ended before it could finish the file.
-                try? WaveFileWriter.mend(audio)
+                store.setTimes(note.heard, for: take.id)
+                written.append((take, note.landed == true))
+                continue
             }
+            // The keyboard was ended before it could finish the file. The file
+            // itself is moved: a keyboard that wakes adds its last sound to it.
+            // One that cannot be moved stays where it is, for next time.
+            guard (try? FileManager.default.moveItem(at: waiting.audio, to: audio)) != nil else { continue }
+            try? WaveFileWriter.mend(audio)
             store.insert(take)
             // Not in the saved list, nothing would lead to it after a restart:
             // it goes back and waits for next time.
@@ -2146,18 +2234,32 @@ final class Dictation {
                 continue
             }
             KeyboardTakes.remove(waiting.id, in: folder)
-            if let note = waiting.note {
-                store.setTimes(note.heard, for: take.id)
+            unwritten.append(take.id)
+        }
+        // "Delete all" was said meanwhile, and means all that came by then.
+        guard clearings == clearing else {
+            for waiting in arrived { KeyboardTakes.remove(waiting.id, in: folder) }
+            isCollecting = false
+            syncKeyboardSnapshot()
+            return
+        }
+        if !written.isEmpty {
+            let ids = Set(written.map { $0.take.id })
+            store.insert(written.map { $0.take })
+            if store.saveFailure != nil {
+                // Only the copies go; the dictations wait for next time.
+                store.delete(ids)
+            } else {
+                for id in ids { KeyboardTakes.remove(id, in: folder) }
                 if keepDictations == .never {
                     // The keyboard was closed before they were put in: they
                     // stand nowhere else.
-                    if take.hasWords, note.landed != true { stage(take, arrived: true) }
-                    letGo(take)
+                    for (take, landed) in written where take.hasWords && !landed { stage(take, arrived: true) }
+                    store.delete(ids)
                 }
-            } else {
-                unwritten.append(take.id)
             }
         }
+        isCollecting = false
         syncKeyboardSnapshot()
         // Without the model they wait as `.writing`, and are written when it opens.
         guard isModelOpen else { return }
@@ -2372,8 +2474,10 @@ final class Dictation {
         }
     }
 
-    private func writeUnfinished() async {
+    func writeUnfinished() async {
         for take in store.unfinished where take.id != current?.id && take.id != continuingID && !writing.contains(take.id) {
+            // Deleted meanwhile, the model leaves the rest waiting for the next one.
+            guard isModelOpen else { return }
             let copies = !fromEarlierRun.contains(take.id) && !store.found.contains(take.id)
             if take.pendingContinuation != nil {
                 await finishContinuation(take.id, copies: copies)
@@ -2715,7 +2819,7 @@ final class Dictation {
                 loudest = max(loudest, self.recorder.decibels())
                 ticks += 1
                 if ticks % 200 == 0 {
-                    self.saveCrashRecoveryCheckpoint()
+                    self.saveCrashRecoveryCheckpoint(waits: false)
                 }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
                     let seconds = self.quietClock()

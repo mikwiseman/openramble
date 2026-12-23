@@ -43,6 +43,8 @@ struct TakeShareSheet: View {
     }
 
     var body: some View {
+        // Each of them goes through the whole text.
+        let facts = self.facts, isLong = self.isLong
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
