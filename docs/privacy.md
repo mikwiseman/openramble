@@ -12,7 +12,7 @@ A few things pass between your own devices:
 
 On the Mac, Ramble reads text in another app only in these cases, and never sends it anywhere:
 
-- **Learn the words I fix by hand**, off by default, reads the text field Ramble pasted into 8 seconds and 25 seconds after the paste, to learn a word you corrected.
+- **Learn the words I fix by hand**, off by default, reads the text field Ramble pasted into 8 seconds and 25 seconds after the paste, to learn a word you corrected. From version 0.68 it also sees there whether you write ё or е, and Вы or вы, in the words you typed beside the dictation. Of that it keeps four numbers and no words.
 - **Read the field I dictate into, to spell its names right**, off by default, reads the field you dictate into when you start, to spell the names in it right. It is forgotten after the dictation.
 - **Editing by voice** reads the text you selected when you press its shortcut.
 - In a terminal or a code editor, Ramble asks which file or folder the front window shows, to spell the names of that project right. See "Names from your project" below.
@@ -63,6 +63,7 @@ Everything is in `~/Library/Application Support/OpenRamble`:
 - **Technical events and error reports.** Ramble keeps a journal of technical events, timings and error codes for up to 7 days and 5 MB. **Keep a problem log on this Mac** in Settings, Ramble turns it off and clears it. **Save a report** under it writes a local ZIP with that journal and scrubbed crash reports. Neither contains audio, transcripts, or clipboard contents, and Ramble never uploads them. See [docs/diagnostics.md](diagnostics.md).
 - **Local numbers and recovery.**
   - **Your numbers (local stats)** stores only numeric counters and calendar dates (`YYYY-MM-DD`), never a single spoken word. Only the devices you add yourself are told the counts. The picture of your year is drawn from them on your device, and nobody gets it unless you give it to them.
+  - **How you write** is four numbers in the app's settings (`writingHabits`): how often you wrote ё and how often е in its place, Вы and вы. They are counted from words you correct in Ramble's own window, and where you turned on **Learn the words I fix by hand** from the words you change or type beside a dictation. No word is kept, and nobody is told the numbers.
   - **Crash recovery drafts** keep local checkpoints of in-progress or Esc-canceled takes until cleared or recovered, until Keep my dictations says that a take of that age goes, or until you choose Delete all in Settings.
   - **Beside a take** Ramble keeps when each word was said, and any moments you flagged with their labels. Deleting the take deletes them too. A recording made in 0.64 may also hold the notes you typed beside it; they stay with it until you delete it.
   - **Names from your project** in terminals and code editors: the project's file names, its branch, `CLAUDE.md`, `AGENTS.md` and `.github/dictation.md`. They stay in memory for that dictation and are never written to disk or to a log.

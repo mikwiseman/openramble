@@ -19,6 +19,10 @@ public struct DictationContext: Sendable, Equatable {
     public let recentTerms: [String]
     /// Whether the built-in AI & developer term pack (`DevTermPack`) participates in resolution.
     public let useBuiltInPack: Bool
+    /// The person writes "еще" and not "ещё" (`WritingHabits`).
+    public let leavesYoOut: Bool
+    /// The person writes "Вы" in the middle of a sentence (`WritingHabits`).
+    public let writesYouLarge: Bool
     /// The person's own names, found by `OwnNames`. They only bring a name in
     /// Russian letters to its Latin spelling.
     public let ownNames: [String]
@@ -30,12 +34,16 @@ public struct DictationContext: Sendable, Equatable {
         appCategory: ContextAppCategory = .general,
         recentTerms: [String] = [],
         useBuiltInPack: Bool = false,
+        leavesYoOut: Bool = false,
+        writesYouLarge: Bool = false,
         ownNames: [String] = []
     ) {
         self.fieldTerms = fieldTerms
         self.appCategory = appCategory
         self.recentTerms = recentTerms
         self.useBuiltInPack = useBuiltInPack
+        self.leavesYoOut = leavesYoOut
+        self.writesYouLarge = writesYouLarge
         self.ownNames = ownNames
     }
 

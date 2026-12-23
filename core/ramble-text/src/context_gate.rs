@@ -33,6 +33,10 @@ pub struct DictationContext {
     pub recent_terms: Vec<String>,
     /// Whether the built-in AI & developer term pack participates in resolution.
     pub use_built_in_pack: bool,
+    /// The person writes "еще" and not "ещё" (`WritingHabits.swift`).
+    pub leaves_yo_out: bool,
+    /// The person writes "Вы" in the middle of a sentence.
+    pub writes_you_large: bool,
     /// The person's own names, found by [`crate::own_names`]. They only bring a
     /// name in Russian letters to its Latin spelling.
     pub own_names: Vec<String>,

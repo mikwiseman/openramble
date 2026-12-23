@@ -300,7 +300,11 @@ public struct TextPipeline: Sendable, TextProcessing {
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
-        let yo = YoRestoration.restore(polished, taught: YoRestoration.taughtWords(from: replacements))
+        // Who writes "еще" and "Вы" themselves gets them from Ramble too.
+        let restored = context.leavesYoOut
+            ? polished
+            : YoRestoration.restore(polished, taught: YoRestoration.taughtWords(from: replacements))
+        let yo = context.writesYouLarge ? WritingHabits.withLargeYou(restored) : restored
         // Stage 8.3: deterministic tone & casing profile (zero-LLM), before
         // voice snippets so snippet expansions always land verbatim.
         let toned: String

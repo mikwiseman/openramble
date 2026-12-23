@@ -45,6 +45,30 @@ final class EditLearningWatcherTests: XCTestCase {
         XCTAssertEqual(learned?.1, "Open Postgres.")
     }
 
+    /// What the person writes on after the dictation is handed over once, at
+    /// the last reading, and only when our words were left alone.
+    func testWordsTypedBesideTheDictationAreHandedOver() async throws {
+        let field = FakeField()
+        field.value = "Привет! Он ещё идёт."
+        let watcher = EditLearningWatcher(
+            reader: field,
+            checkOffsets: [.milliseconds(30), .milliseconds(60)]
+        )
+
+        var typed: [String] = []
+        watcher.beginWatching(
+            inserted: "Он ещё идёт.",
+            onTyped: { typed.append($0) },
+            onEdit: { _, _ in XCTFail("nothing of ours was changed") }
+        )
+        field.value = "Привет! Он ещё идёт. Жду еще час"
+
+        for _ in 0..<100 where typed.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(typed, [" Жду еще час"])
+    }
+
     func testScenario002() {
         let field = FakeField()
         field.value = "Completely different text"
