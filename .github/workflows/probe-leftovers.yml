@@ -1,0 +1,44 @@
+name: Leftovers of 0.67.1
+
+# Not to be merged. What the finished 0.68 does with the unfinished dictations
+# that 0.67.1 left behind: a made-up library, 0.67.1 first, then 0.68 twice.
+
+on:
+  push:
+    branches: [claude/project-thread-13ymlw]
+    paths: [.github/workflows/probe-leftovers.yml, .github/probe/leftovers.py]
+
+permissions:
+  # A draft release is seen only by a token that may write.
+  contents: write
+
+jobs:
+  walk:
+    name: Walk (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Get both apps and the made-up library
+        run: |
+          sw_vers; cd "$RUNNER_TEMP"; mkdir old new world look
+          gh release download v0.67.1 --pattern '*.dmg' --dir old
+          gh release download probe-0.68.0 --pattern '*.dmg' --dir new || echo "no 0.68 yet"
+          gh release download probe-0.68.0 --pattern world.zip --dir . || gh release download probe-0.67.0 --pattern world.zip --dir . || true
+          [ -e world.zip ] && ditto -xk world.zip world; find old new -name '*.dmg' -exec shasum -a 256 {} +; ls world
+      - name: Walk
+        run: python3 .github/probe/leftovers.py "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: leftovers-${{ matrix.os }}
+          path: ${{ runner.temp }}/look
