@@ -9,3 +9,8 @@ The loudness that decides: normal (+5 dB speech over music at the microphone).
 4. A stronger canceller of my own (long filter, both channels, drift found by itself) is read by the same rule 3. It can only turn a REMOVE of the repository's
    canceller into UNCLEAR with a next test, never into KEEP: this is a simulated room, not a recording.
 5. Intervals: 95 %, takes drawn again by speaker, compared as pairs.
+
+Added 2026-12-23 21:41 UTC, after two takes had been read to check the scripts, before any total:
+6. The first loudspeaker is kind: what no filter can undo lies about 35 dB under its sound. A second one is unkind: its own sound chip turns three bands
+   up and down by as much as 10 dB, it clips more, a person moves in front of it, and only about 11 dB can be undone. The truth lies between the two.
+   The long canceller counts as promising only if it passes rule 3 with both.

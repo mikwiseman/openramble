@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 env:
   MODEL_URL: https://huggingface.co/mikwiseman/openramble-voice-v5-gguf/resolve/69945daa93523cc4b9fef3c1ef3be64fad6e7467/openramble-voice-v5-Q8_0.gguf
@@ -14,13 +14,14 @@ env:
   SPEAKER_URL: https://huggingface.co/FluidInference/speaker-diarization-coreml/resolve/7eab74f3463c736418d0eb10296261ae581146c9/wespeaker_v2.mlmodelc/weights/weight.bin
   SPEAKER_SHA256: 34004f6798d35cad7071e2fdc67e63faaa782f53697e1cb49bcb452cf81ae151
   DATA: https://huggingface.co/datasets
-  SHARDS: 8
+  SHARDS: 5
+  HARD: 2
 jobs:
   read:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -43,7 +44,7 @@ jobs:
           get "$DATA/google/fleurs/resolve/main/data/ru_ru/audio/test.tar.gz" ru.tar.gz; tar -xzf ru.tar.gz -C fleurs/ru; rm ./*.tar.gz
           S="$GITHUB_WORKSPACE/research/music-on-2026-12"; P="$RUNNER_TEMP/venv/bin/python -I"
           $P "$S/pick_speech.py"
-          OMP_NUM_THREADS=1 $P "$S/simulate.py" "${{ matrix.shard }}/$SHARDS" 4
+          OMP_NUM_THREADS=1 $P "$S/simulate.py" "${{ matrix.shard }}/$SHARDS" 4 $HARD
           export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; time $P "$S/long_echo.py" 4
           $P "$S/jobs.py"
       - name: Read
@@ -54,7 +55,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: read-${{ matrix.shard }}
+          name: hard-${{ matrix.shard }}
           retention-days: 3
           path: |
             ${{ runner.temp }}/data/read.jsonl
