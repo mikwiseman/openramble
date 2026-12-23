@@ -77,7 +77,10 @@ and after it.
 - **Half floats**, which a Mac's graphics processor will use: on a clip of 8 s with 4 blocks the loss's gradient is 0.7 to 1.6 parts of 100 apart from
   float32. For the public clips it hangs on how large the learned numbers are: at 0.01 it is 1.3 to 3.8 parts of 100 on five clips of six, with the lock on or off, and 10 on the
   sixth; at 0.001 it is 15 to 27, and at 0.0001 noise alone, for then the change is lost when x * (1 + s) + t goes back to half floats. So in the first steps nothing useful holds the
-  model, while it has hardly moved. `--exact` teaches in float32; whether that makes a better lesson is still to be measured on a Mac. All this was checked on a common processor.
+  model, while it has hardly moved. All this was checked on a common processor.
+  `--exact` teaches in float32. On an M4 Pro, one English and one Russian speaker, one training each: the learned numbers are 1.5 and 2.6 parts of 100 apart, the public clips moved equally far
+  (0.854 and 0.170 parts of 100), and the wrong words on held-back speech are 170 and 170 of 2,983, and 153 (half floats) and 149 of 2,356, the 4 words in 2 clips. So half floats stay: 48 seconds
+  against 64, and 2.1 GB against 2.5.
 - **Into the file:** made-up numbers for 3 blocks through `fold.py`, and for N = 0 through `fold_output`. The engine writes the same text as this code with
   both.
 
