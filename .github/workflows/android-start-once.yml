@@ -1,0 +1,57 @@
+name: Android start, once
+
+# Only to see on a phone what the released 1.10.0 does with its widget placed,
+# and the same with the repair. This file goes away again.
+on:
+  pull_request:
+    paths: [".github/workflows/android-start-once.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: 1.10.0 ${{ matrix.repair }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        repair: [as released, repaired]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: cef14fdddb464fcddedf0cce80033680e0d67aca
+          path: app
+      - name: Build
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)"
+          rustup target add x86_64-linux-android aarch64-linux-android
+          mkdir -p app/apps/android/app/src/androidTest/java/com/waiwai/openramble
+          cp apps/android/app/src/androidTest/AndroidManifest.xml app/apps/android/app/src/androidTest/
+          cp apps/android/app/src/androidTest/java/com/waiwai/openramble/PlacedWidget.kt app/apps/android/app/src/androidTest/java/com/waiwai/openramble/
+          cd app
+          if [[ "${{ matrix.repair }}" == repaired ]]; then
+            perl -0pi -e 's/scope\.launch \{(\s+combine\(dictation\.ui)/scope.launch(Dispatchers.Main) {$1/' apps/android/app/src/main/java/com/waiwai/openramble/OpenRambleApp.kt
+            git diff --exit-code && exit 1
+          fi
+          ./scripts/build-android-native.sh all
+          cd apps/android
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --quiet
+      - name: Open the app on a phone, also with its widget on the home screen
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          # The two tools look for a phone in different folders unless they are told one.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name start --package "$image" --device pixel_6
+          emulator -avd start -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 -memory 3072 > emulator.txt 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          sleep 20
+          ./scripts/test-android-start.sh app/apps/android/app/build/outputs/apk
