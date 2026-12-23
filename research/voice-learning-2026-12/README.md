@@ -124,7 +124,12 @@ over all words:
 2. at least 25% fewer mistakes in the names and rare words that stood in its own 10 minutes of lessons, over all people. If 5.1 makes fewer than 30 mistakes in that group, a quarter is a
    handful of words, and the answer is "not decided".
 
-Ten minutes, because that is about 1,400 words to read and correct, which is what a person may do in some weeks; forty are not.
+Ten minutes, because that is about 1,400 words to read and correct, which is what a person may do in some weeks; forty are not. People rarely correct their dictations, so a gain
+that needs 40 corrected minutes is not a yes: *human-40* is only the ceiling. The verdict rests on *human-10* and is told together with *human-5* and *worst-5*.
+
+*worst-5*: 5 minutes again, but the ones people would correct, those where 5.1 was wrong most. 5.1 writes the newest 40 minutes of usable lessons, its wrong, missing and extra words against the
+human text are counted for every piece, and the pieces with the most of them per second are taken until there are 5 minutes. The held-back speech plays no part in the pick.
+Where captions leave words out, the pick also finds the pieces with the freest captions.
 
 **Another teacher.** Added at the same moment, if the money allows: [thewhisper-large-v3-turbo](https://huggingface.co/TheStageAI/thewhisper-large-v3-turbo) (CC BY 4.0, 39 languages, small
 enough for a computer at home) writes the lessons of the same nine people, the pieces of *all-20*, one seed. Version *stage-20* stands beside *all-20*, and the model's own wrong words
