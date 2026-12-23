@@ -141,7 +141,9 @@ public final class ReedPainter {
     private func paintMist(of field: ReedField, on sheet: Sheet, at place: Place) {
         let deep = 1 - eased(field.lying)
         let top = (place.y + field.height * 0.72) * place.scale, bottom = (place.y + field.height) * place.scale
-        for row in max(0, Int(top.rounded(.down)))..<max(0, min(sheet.height, Int(bottom.rounded(.up)))) {
+        // While a window is resized the sheet may end above the mist.
+        let first = min(sheet.height, max(0, Int(top.rounded(.down))))
+        for row in first..<max(first, min(sheet.height, Int(bottom.rounded(.up)))) {
             let left = UInt32((256 * (1 - deep * clamped((Double(row) + 0.5 - top) / (bottom - top)))).rounded())
             let pixels = sheet.pixels + row * sheet.stride
             for column in 0..<sheet.width { pixels[column] = Ink.none.over(pixels[column], 256 - left) }

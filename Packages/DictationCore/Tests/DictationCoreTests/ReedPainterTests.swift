@@ -83,6 +83,21 @@ final class ReedPainterTests: XCTestCase {
         XCTAssertLessThanOrEqual(most, 12)
     }
 
+    /// A field that is higher than its sheet, or stands beside it, is cut off.
+    func testAFieldThatLeavesItsSheetIsCutOff() {
+        let field = windy()
+        var bytes = [UInt8](repeating: 0, count: 200 * 60 * 4)
+        bytes.withUnsafeMutableBytes { address in
+            for (x, y) in [(0.0, 0.0), (0, 90), (0, -90), (-300, 0), (300, 0), (900, 900)] {
+                ReedPainter().paint(
+                    field, on: .init(address.baseAddress!, width: 200, height: 60, bytesPerRow: 200 * 4),
+                    at: .init(x: x, y: y, scale: 1), in: .init(paint)
+                )
+            }
+        }
+        XCTAssertTrue(bytes.allSatisfy { $0 == 0 }, "the last one was all outside")
+    }
+
     func testAnEmptyFieldLeavesAClearSheet() {
         XCTAssertTrue(painted(.planted(width: 100, height: 50)).allSatisfy { $0 == 0 })
     }
