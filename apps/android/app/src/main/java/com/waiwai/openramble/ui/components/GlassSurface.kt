@@ -5,6 +5,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,10 +87,21 @@ fun readGlassAccessibility(context: Context): GlassAccessibilitySettings {
     )
 }
 
+private var lastRead = GlassAccessibilitySettings()
+private var lastReadAt = Long.MIN_VALUE / 2
+
+/** Android is asked once for a page, and not again for every piece of glass on it. */
 @Composable
 fun rememberGlassAccessibility(): GlassAccessibilitySettings {
     val context = LocalContext.current
-    return remember(context) { readGlassAccessibility(context) }
+    return remember(context) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastReadAt > 500) {
+            lastRead = readGlassAccessibility(context)
+            lastReadAt = now
+        }
+        lastRead
+    }
 }
 
 /**
