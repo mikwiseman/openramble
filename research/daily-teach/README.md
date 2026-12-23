@@ -13,7 +13,8 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
 hides that from a daily job). Single recordings work there, and so does the whole History folder of another Mac, whose list gives the dates and
 languages. Recordings of meetings are left out. Puts whole sessions on the teaching or the test-only list. Checks each take for other voices. When half an hour of new teaching sound is ready, rents
 one card, sends pieces of 2 to 20 seconds under codes, gets a spoken and a clean text from a stronger model, deletes everything there,
-stops the machine, drops texts it does not believe, and writes `lessons/<date>.jsonl`. **Training on the lessons is not connected yet** (see below for what is ready).
+stops the machine, drops texts it does not believe, and writes `lessons/<date>.jsonl`. On the same machine, before it goes off, the lessons of each
+person become a small training, whose result waits on the Mac as a candidate (see "From lessons to one person's model").
 
 **What never leaves the Mac.** `rules.may_leave` decides, and only a clear "solo" passes: another voice, perhaps another voice, too short,
 check failed or not run all stay. So does everyone without both dates in `people.json` (signed agreement, filed notice about sending
@@ -66,7 +67,7 @@ minutes of each language they had 5.9 (GigaAM, Russian), 5.6 (Apple, English) an
 - A text is dropped when it is empty, over 6 words a second, repeats itself or uses letters other than Russian and English.
 - Every lesson carries the code of its sitting (takes with less than 20 minutes between them), so a training can hold whole sittings back.
 - A training gets one person's newest hour of lessons (`hand_over`: `learn.jsonl` and `wav/`), with codes for the person, the take and the
-  sitting. Under 15 minutes it gets nothing. Whether each take may leave is asked again at that door.
+  sitting. Under 15 minutes it gets nothing. Whether each take may leave is asked again at that door, and no sitting that holds a test-only take teaches.
 - The word list may only respell names. The clean text may only leave words out; otherwise the lesson has the spoken text alone.
 - A take deleted in Ramble takes its lesson with it. A History that cannot be read stops the run and deletes nothing.
 - With less than 5 GB free on the Mac's disk nothing starts, neither a run nor a check, and one line says so.
@@ -95,6 +96,21 @@ GigaAM writes no clean text, so its lessons hold the spoken text alone.
 **What is trained** is very small: for each of the 32 blocks of the encoder a scale and a shift for the 1,024 values that enter it, 65,536
 numbers in all. The big model does not change.
 
+**The night.** The teacher's texts come back, the Mac makes and saves the lessons, and only then the training starts (`trainings` in `teach.py`, `train` in
+`machine.py`, `server/train.sh`, `server/learn.py`): three trainings with different seeds, rate 0.001, 3 passes, and the texts their average
+writes for 820 public clips. Lessons and numbers lie in the machine's memory and are deleted with the rest. If a training breaks or no time is
+left for it, the lessons stay and the machine goes off as always. The limits of a run and a month hold for both together. The training code lies on the shared disk:
+
+    "server": {..., "training": {"env": "<python environment>", "scripts": "<folder with voice_addon.py>", "settings": "<its env.sh>"}}
+
+Without this line the night writes lessons only. A candidate is `candidates/<date>-<person>/`: `s1.f16 s2.f16 s3.f16`, `known.jsonl` and
+`candidate.json` (person, teachers, minutes, lessons).
+
+**After the night** the newest candidate of each person is checked with `check.py`, at strength 1, then 0.75, then 0.5, until one passes all
+public rules. This happens only on mains power and when nobody has touched the Mac for ten minutes; otherwise the check stops at once and goes
+on another night with what it has read so far. A person's own takes are read for at most one candidate a week. `teach status` has one line
+about the newest candidate.
+
 **`fold.py MODEL.gguf OUT.gguf STRENGTH s1.f16 s2.f16 s3.f16`** writes the average of three trainings into a copy of the app's model file, so
 the engine needs no change and the machine sends back 128 KB a training. Strength 0 to 1 is a factor on the numbers; 0 gives the original file
 bit for bit. Inside the engine a block hears the scaled and shifted values to within 0.00003 (the first block, whose 8-bit weights are
@@ -117,13 +133,13 @@ The strength is the largest one that passes all public rules (`--public` stops t
 
 The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...). `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to
-put before the command (a queue for heavy work).
+put before the command (a queue for heavy work). With `"public only": true` nobody's own takes are read.
 
 **`cafe.py`** makes the large cafe test on the Mac from public sound: 1,029 clips of the FLEURS test (CC BY 4.0) with four other people behind the
 speaker, each once in the cafeteria and once in the restaurant of DEMAND (zenodo.org/records/1227121; its data field says CC BY 4.0, its text
 CC BY-SA 3.0). Our training scripts refuse DEMAND, and FLEURS' test part is a test for all our models. For testing only: no sound of it is shared.
 
-**Not connected yet:** the training itself on the rented machine. Nothing of this reaches the app: that needs the person's yes and a change in the app.
+Nothing of this reaches the app: that needs the person's yes and a change in the app.
 
 **Private things** live in `~/.openramble/teach`, never here: `config.json` (project, subnet, disk, key, places of the weights), `people.json`,
 `state.json`, `voices/`, `lessons/`, `money.json`, `log.txt`. The tool prints counts, never words or names of files.
