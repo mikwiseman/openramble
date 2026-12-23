@@ -365,6 +365,43 @@ static int write_file(const char * path, const uint8_t * b, size_t n) {
     return w == n;
 }
 
+#if defined(__linux__)
+// How many KB of the mapping of `path` this process has in memory.
+static long mapped_in_memory(const char * path) {
+    FILE * f = fopen("/proc/self/smaps", "r");
+    if (!f) return -1;
+    char   line[4096];
+    long   kb = -1;
+    int    in = 0;
+    while (kb < 0 && fgets(line, sizeof line, f)) {
+        if (strstr(line, path)) in = 1;
+        if (in && sscanf(line, "Rss: %ld kB", &kb) == 1) break;
+    }
+    fclose(f);
+    return kb;
+}
+
+// Opening maps a file and reading ahead brings all of it in, so that no
+// recognition waits for the disk.
+static void test_read_ahead(const char * path, const uint8_t * b, size_t n) {
+    const size_t size = 16u << 20;
+    uint8_t *    big  = (uint8_t *) calloc(1, size);
+    if (!big) return;
+    memcpy(big, b, n);
+    CHECK(write_file(path, big, size), "cannot write %s", path);
+    free(big);
+    ore_gguf * g = ore_gguf_open(path, NULL);
+    CHECK(g != NULL, "read ahead: the file does not open");
+    if (!g) return;
+    const long opened = mapped_in_memory(path);
+    ore_gguf_read_ahead(g);
+    const long read = mapped_in_memory(path);
+    CHECK(opened >= 0 && opened < read && read == (long) (size / 1024),
+          "read ahead: %ld KB in memory once open, then %ld of %zu", opened, read, size / 1024);
+    ore_gguf_close(g);
+}
+#endif
+
 static void test_gguf(const char * path) {
     uint8_t b[1024];
     size_t  n = 0;
@@ -431,12 +468,17 @@ static void test_gguf(const char * path) {
         CHECK(!ore_gguf_tensor(g, "t.other", &t), "reader: a missing tensor is found");
         ore_gguf_close(g);
     }
+#if defined(__linux__)
+    test_read_ahead(path, b, n);
+#endif
     // The same bytes without a file, and they are still the caller's after.
     ore_gguf * in_memory = ore_gguf_open_memory(b, n, &err);
     ore_tensor weight;
     CHECK(in_memory && ore_gguf_tensor(in_memory, "t.weight", &weight) && ((const float *) weight.data)[5] == 5.5f &&
               weight.data > b && weight.data < b + n,
           "reader: a file in memory");
+    ore_model_read_ahead(NULL);
+    if (in_memory) ore_gguf_read_ahead(in_memory);
     ore_gguf_close(in_memory);
     CHECK(!memcmp(b, "GGUF", 4), "reader: the caller's bytes changed");
     CHECK(!ore_gguf_open_memory(b, n - 1, &err) && err, "reader: a truncated file in memory opens");

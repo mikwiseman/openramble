@@ -45,6 +45,13 @@ ore_model * ore_model_open(const char * path, const char ** error);
 // unchanged, until the model is closed.
 ore_model * ore_model_open_memory(const void * bytes, size_t size, const char ** error);
 void        ore_model_close(ore_model * model);
+// Reads the whole model file into memory, as fast as the disk gives it, and
+// returns when it is there. Opening a model only maps the file, so without this
+// the first recognition after a start, or after the system took the memory for
+// something else, waits for the disk. Call it from a thread of its own when a
+// person begins to speak: a file that is in memory costs a few milliseconds.
+// May run beside recognitions; the model must stay open until it returns.
+void        ore_model_read_ahead(const ore_model * model);
 
 // Opens a session. `threads` is the number of threads one recognition may
 // use; 0 picks a default for this machine. Returns NULL when out of memory.
