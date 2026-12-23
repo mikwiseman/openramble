@@ -49,6 +49,11 @@
       "../../../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
       "../../../engine/NOTICE.md": "ore-NOTICE.md"
     },
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/one-step.nsh"
+      }
+    },
     "category": "Productivity",
     "shortDescription": "Dictation for noisy rooms",
     "longDescription": "Hold a key, speak, let go. Ramble follows your voice, leaves out the room, and runs on this computer."
