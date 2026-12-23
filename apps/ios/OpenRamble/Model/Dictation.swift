@@ -412,6 +412,7 @@ final class Dictation {
 
     private var noticeToken = 0
     private var activeWrites: [Take.ID: Task<Writer.Words, any Error>] = [:]
+    /// Stopped while they were written, and not failed: they wait.
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
@@ -435,6 +436,8 @@ final class Dictation {
     @ObservationIgnored private var lookedForExpired = false
     @ObservationIgnored private var isExporting = false
     @ObservationIgnored private var isCollecting = false
+    /// How often everything was deleted: those on their way go too.
+    @ObservationIgnored private var clearings = 0
     private var readsAgain = false
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
@@ -636,6 +639,7 @@ final class Dictation {
             drafts[id] = nil
         }
         activeWrites.removeAll()
+        clearings += 1
         store.deleteAll()
         // Words of takes that were cut off wait here for a rescue, and copies
         // of older ones may still be inside the app: "Delete all" means them too.
@@ -906,7 +910,12 @@ final class Dictation {
     func modelWasRemoved() async {
         isModelOpen = false
         syncKeyboardSnapshot()
-        for task in activeWrites.values { task.cancel() }
+        // What is being written waits for the next model.
+        for (id, work) in activeWrites {
+            backgroundPaused.insert(id)
+            card(for: id)?.cancel()
+            work.cancel()
+        }
         activeWrites.removeAll()
         await writer.unload()
     }
@@ -2179,6 +2188,7 @@ final class Dictation {
         // A list that is still locked may hold them already.
         guard !isCollecting, let folder = KeyboardTakes.folder(container: keyboardContainer), !store.isUnread else { return }
         isCollecting = true
+        let clearing = clearings
         let arrived = await Task.detached(priority: .userInitiated) {
             KeyboardTakes.removeLateNotes(in: folder)
             return KeyboardTakes.waiting(in: folder)
@@ -2188,6 +2198,7 @@ final class Dictation {
         for (count, waiting) in arrived.enumerated() {
             // Weeks of them do not hold up the screen.
             if count % 10 == 9 { await Task.yield() }
+            if clearings != clearing { break }
             guard store.take(waiting.id) == nil else {
                 KeyboardTakes.remove(waiting.id, in: folder)
                 continue
@@ -2225,8 +2236,13 @@ final class Dictation {
             KeyboardTakes.remove(waiting.id, in: folder)
             unwritten.append(take.id)
         }
-        // "Delete all" may have taken a copy meanwhile. Its dictation waits.
-        written.removeAll { store.audioURL(for: $0.take) == nil }
+        // "Delete all" was said meanwhile, and means all that came by then.
+        guard clearings == clearing else {
+            for waiting in arrived { KeyboardTakes.remove(waiting.id, in: folder) }
+            isCollecting = false
+            syncKeyboardSnapshot()
+            return
+        }
         if !written.isEmpty {
             let ids = Set(written.map { $0.take.id })
             store.insert(written.map { $0.take })
