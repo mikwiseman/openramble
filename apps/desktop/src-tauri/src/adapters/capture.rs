@@ -7,9 +7,10 @@
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
 use crate::on_disk::{Sink, TakeFiles};
+use crate::stream::{Piece, PieceSink};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
-use ramble_core::segmenter::{peak_magnitude, SpeechSegmenter};
+use ramble_core::segmenter::{peak_magnitude, SegmenterEvent, SpeechSegmenter};
 use std::sync::{Arc, Mutex};
 
 /// How long one dictation may run before capture stops on its own.
@@ -29,15 +30,13 @@ pub const MAXIMUM_TAKE_SECONDS: usize = 600;
 /// accepting samples and remembers that it did, so the session can tell the
 /// person their recording was cut short instead of silently handing back the
 /// first ten minutes as though that were everything.
-type SegmentCallback = Box<dyn FnMut(Vec<f32>) + Send>;
-
 pub struct TakeBuffer {
     samples: Vec<f32>,
     limit: usize,
     truncated: bool,
     segmenter: Option<SpeechSegmenter>,
     segmented_offset: usize,
-    on_segment: Option<SegmentCallback>,
+    on_piece: Option<PieceSink>,
     /// The same sound on its way to the disk, in case the app does not live to
     /// hand this buffer over.
     on_disk: Option<Sink>,
@@ -57,7 +56,7 @@ impl TakeBuffer {
             truncated: false,
             segmenter: None,
             segmented_offset: 0,
-            on_segment: None,
+            on_piece: None,
             on_disk: None,
         }
     }
@@ -65,11 +64,11 @@ impl TakeBuffer {
     pub fn with_segmenter(
         sample_rate: u32,
         segmenter: SpeechSegmenter,
-        on_segment: SegmentCallback,
+        on_piece: PieceSink,
     ) -> Self {
         TakeBuffer {
             segmenter: Some(segmenter),
-            on_segment: Some(on_segment),
+            on_piece: Some(on_piece),
             ..Self::new(sample_rate)
         }
     }
@@ -96,15 +95,19 @@ impl TakeBuffer {
         }
 
         if !accepted.is_empty() {
-            if let Some(segmenter) = self.segmenter.as_mut() {
-                if let Some(cut) = segmenter.observe(peak_magnitude(accepted), accepted.len()) {
-                    let end = (self.segmented_offset + cut).min(self.samples.len());
-                    if end > self.segmented_offset {
-                        let segment = self.samples[self.segmented_offset..end].to_vec();
-                        self.segmented_offset = end;
-                        if let Some(callback) = self.on_segment.as_mut() {
-                            callback(segment);
-                        }
+            if let (Some(segmenter), Some(tell)) = (&mut self.segmenter, &mut self.on_piece) {
+                let pending = &self.samples[self.segmented_offset..];
+                let up_to = |offset: usize| pending[..offset.min(pending.len())].to_vec();
+                match segmenter.observe_event(peak_magnitude(accepted), accepted.len()) {
+                    SegmenterEvent::None => {}
+                    SegmenterEvent::StartSpeculative { end_offset } => {
+                        tell(Piece::MaybeLast(up_to(end_offset)));
+                    }
+                    SegmenterEvent::CancelSpeculative => tell(Piece::SpokenOn),
+                    SegmenterEvent::Commit { cut_offset } => {
+                        let segment = up_to(cut_offset);
+                        self.segmented_offset += segment.len();
+                        tell(Piece::Finished(segment));
                     }
                 }
             }
@@ -141,7 +144,7 @@ impl TakeBuffer {
         self.truncated = false;
         self.segmented_offset = 0;
         self.segmenter = None;
-        self.on_segment = None;
+        self.on_piece = None;
         self.on_disk = None;
         let mut samples = std::mem::take(&mut self.samples);
         // Muted devices can supply frames of digital silence instead of stopping.
@@ -257,22 +260,19 @@ where
 impl Capture {
     /// Record for the lesson, which keeps no sound.
     pub fn start() -> Result<Self, CaptureError> {
-        Self::start_inner(None::<fn(u32, Option<String>) -> SegmentCallback>, None)
+        Self::start_inner(None::<fn(u32, Option<String>) -> PieceSink>, None)
     }
 
     /// Record a dictation, and put its sound on the disk meanwhile.
     pub fn start_kept(files: &mut TakeFiles) -> Result<Self, CaptureError> {
-        Self::start_inner(
-            None::<fn(u32, Option<String>) -> SegmentCallback>,
-            Some(files),
-        )
+        Self::start_inner(None::<fn(u32, Option<String>) -> PieceSink>, Some(files))
     }
 
     /// The same, and emit pause-bounded segments via
     /// `make_sink(sample_rate, device_uid)` while the person is still speaking.
     pub fn start_streaming<F>(files: &mut TakeFiles, make_sink: F) -> Result<Self, CaptureError>
     where
-        F: FnOnce(u32, Option<String>) -> SegmentCallback,
+        F: FnOnce(u32, Option<String>) -> PieceSink,
     {
         Self::start_inner(Some(make_sink), Some(files))
     }
@@ -282,7 +282,7 @@ impl Capture {
         files: Option<&mut TakeFiles>,
     ) -> Result<Self, CaptureError>
     where
-        F: FnOnce(u32, Option<String>) -> SegmentCallback,
+        F: FnOnce(u32, Option<String>) -> PieceSink,
     {
         let host = cpal::default_host();
         let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
