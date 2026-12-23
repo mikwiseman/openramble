@@ -152,6 +152,7 @@ function stop({ kind }) {
  * know a new engine: the page starts again, unless sound would be lost.
  */
 async function get() {
+  note("");
   const now = await facts({ cache: "no-cache", signal: AbortSignal.timeout(5000) }).catch(() => ({ build }));
   // A second press, or a recording that was tried again, was quicker.
   if (stage !== "away" && stage !== "stopped") return;
@@ -429,7 +430,7 @@ function news() {
     const [{ part }] = takes;
     return [say.label("take.writing"), part ? say.number(part, { style: "percent" }) : ""];
   }
-  if (stage === "ready" && paper.value && document.activeElement !== paper) return [say.say("stage.headline", { key: say.label("web.space") })];
+  if (stage === "ready" && paper.value && !types(document.activeElement)) return [say.say("stage.headline", { key: say.label("web.space") })];
   return [""];
 }
 
@@ -500,7 +501,8 @@ function paint() {
 
 // By the clock of the hand: the page may be busy when it hears of it.
 function down({ timeStamp }) {
-  if (record.hidden) return;
+  // Before the model is asked for, and after it did not come.
+  if (record.hidden) return note(stage === "away" ? say.label("voice.missing") : say.say(trouble, { size: say.size(model.size) }));
   if (phase === "idle" || phase === "stopping") {
     press = timeStamp;
     begin();
@@ -552,20 +554,62 @@ addEventListener("pointermove", (event) => {
   hand = { x, time: event.timeStamp };
 });
 
-const types = (node) => node.closest?.("textarea, input, select, a, button:not(#record)");
+/** The chooser was opened with the mouse, and the keyboard has not come to it since. */
+let clicked = false;
+/** Whether Space is for `node` and not for the voice. A chooser that the mouse opened has had its use. */
+const types = (node) => node?.closest?.("textarea, input, select, button:not(#record)") && !(node === pick && clicked);
+/** A key by its place, which is the same in every layout. Some keyboards on a screen say only what it types. */
+const named = ({ code, key }) => code || (key === " " ? "Space" : key);
+/** The letter pressed with Ctrl or Cmd alone, as in the desktop app: on a Russian keyboard Ctrl+Z is Ctrl+Я. */
+function letterOf(event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return "";
+  return (/^[a-z]$/i.test(event.key) ? event.key : named(event).replace(/^Key/, "")).toLowerCase();
+}
+/** The key that is held to talk, while it is. */
+let held = "";
 addEventListener("keydown", (event) => {
-  if (event.key === "Escape") paper.blur();
-  if (event.code !== "Space" || event.ctrlKey || event.altKey || event.metaKey || types(event.target)) return;
+  const key = named(event);
+  if (key !== "Space") clicked = false;
+  if (event.key === "Escape") {
+    // The microphone closes, and what was said is written: nothing on the page
+    // tells that a key would throw it away.
+    press = 0;
+    finish();
+    if (types(document.activeElement)) document.activeElement.blur();
+  }
+  // What was cleared comes back. The text field has an undo of its own.
+  if (letterOf(event) === "z" && (cleared || first) && event.target !== paper && !document.body.classList.contains("busy")) {
+    event.preventDefault();
+    undo();
+  }
+  // Enter on the red button is held too: a key that is down presses a button again and again.
+  const talks = key === "Space" || (event.target === record && /Enter$/.test(key));
+  if (!talks || event.ctrlKey || event.altKey || event.metaKey || types(event.target)) return;
+  // Where Ramble never runs, the key is the browser's.
+  if (stage === "old" || stage === "phone") return;
   event.preventDefault();
-  if (!event.repeat) down(event);
+  if (event.repeat) return;
+  if (event.target === pick) pick.blur();
+  held = key;
+  down(event);
 });
+// Wherever the focus is by then: Tab can move it while the key is down. And a
+// Mac does not tell that a key was let go while Cmd was down.
 addEventListener("keyup", (event) => {
-  if (event.code !== "Space" || types(event.target)) return;
+  if (!held || (named(event) !== held && event.key !== "Meta")) return;
+  held = "";
   event.preventDefault();
   up(event);
 });
-// The key is let go in another window: nobody would hear of it.
-addEventListener("blur", up);
+// The key is let go in another window: nobody would hear of it. However short
+// the press was, it does not go on by itself, for a window that nobody looks at.
+// Only the browser's question for the microphone may have taken the focus.
+addEventListener("blur", (event) => {
+  held = "";
+  if (phase === "starting" && asking) return up(event);
+  if (press) finish();
+  press = 0;
+});
 
 el("download").onclick = () => {
   // So that the browser does not drop the model when the disk gets full.
@@ -590,7 +634,8 @@ addEventListener("drop", (event) => {
 });
 
 paper.addEventListener("input", changed);
-for (const event of ["focus", "blur"]) paper.addEventListener(event, tell);
+addEventListener("focusin", tell);
+addEventListener("focusout", (event) => { if (!event.relatedTarget) tell(); });
 // Space belongs to the voice again after a click. A person who came to the
 // button with the keyboard stays on it.
 addEventListener("click", (event) => { if (event.detail && event.target.closest("button, a")) document.activeElement?.blur(); });
@@ -601,25 +646,37 @@ el("copy").onclick = async () => {
     paper.select();
     return;
   }
+  copied();
+};
+function copied() {
   el("copy").textContent = say.label("history.copied");
   setTimeout(() => { el("copy").textContent = say.label("history.copy"); }, 1600);
-};
+}
+// The copy keys, with nothing selected or with the whole page, buttons and all:
+// what is meant is the words. The browser copies any other selection itself.
+addEventListener("copy", (event) => {
+  const chosen = getSelection();
+  if (!paper.value || document.activeElement === paper || document.body.classList.contains("busy")) return;
+  if (String(chosen) && !chosen.containsNode(paper)) return;
+  event.clipboardData.setData("text/plain", paper.value);
+  event.preventDefault();
+  copied();
+});
 el("clear").onclick = () => {
   cleared = together(first, plain ?? paper.value);
   paper.value = first = "";
   plain = null;
   changed();
 };
-for (const undo of [el("undo"), el("restore")]) undo.onclick = () => {
+function undo() {
   paper.value = together(cleared, first, plain ?? paper.value);
   cleared = first = "";
   plain = null;
   changed();
-};
+}
+el("undo").onclick = el("restore").onclick = undo;
 pick.append(new Option(say.label("shape.title"), "", true), ...RECIPES.map((recipe) => new Option(say.label(`shape.${recipe}`), recipe)));
-let clicked = false;
 pick.onpointerdown = () => { clicked = true; };
-pick.onkeydown = () => { clicked = false; };
 pick.onchange = () => {
   shape(pick.value);
   if (clicked) pick.blur();
