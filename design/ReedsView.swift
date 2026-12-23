@@ -177,6 +177,11 @@ final class FieldLayer: FieldPlatformView {
         #if canImport(UIKit)
         isOpaque = false
         contentMode = .redraw
+        #if os(iOS)
+        // Sixty pictures a second of a field as big as the page are most of
+        // the main thread. Core Animation paints them beside it.
+        layer.drawsAsynchronously = true
+        #endif
         #else
         wantsLayer = true
         layerContentsRedrawPolicy = .onSetNeedsDisplay
