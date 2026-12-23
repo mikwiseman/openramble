@@ -25,6 +25,11 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
           xcrun simctl list devices available | head -30
+      - name: The shared core for the simulator of an Intel Mac
+        if: matrix.mac == 'macos-26-intel'
+        run: |
+          sed -i '' 's/aarch64-apple-ios-sim/x86_64-apple-ios/g' scripts/build-ffi.sh
+          git diff --stat
       - name: Build and test in the iOS Simulator
         env:
           IOS_PRIMARY_ONLY: '1'
