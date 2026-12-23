@@ -27,6 +27,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.waiwai.openramble.R
+import com.waiwai.openramble.ui.components.LocalGlassAccessibility
+import com.waiwai.openramble.ui.components.rememberGlassAccessibility
 
 /**
  * Onest draws Latin and Cyrillic but has no Greek and no Hebrew letters.
@@ -210,7 +212,7 @@ fun BauspielTheme(
         labelSmall = Bauspiel.Typography.smallLabel.textStyle(),
     )
 
-    CompositionLocalProvider(LocalBauspielPalette provides palette) {
+    CompositionLocalProvider(LocalBauspielPalette provides palette, LocalGlassAccessibility provides rememberGlassAccessibility()) {
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = BauspielShapes,

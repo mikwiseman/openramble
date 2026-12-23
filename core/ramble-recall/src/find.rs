@@ -94,13 +94,48 @@ fn related(
     terms: &[String],
     exact: &HashSet<usize>,
 ) -> (Vec<usize>, HashMap<String, f64>) {
-    // Every word of the library, and which texts hold it how often.
-    let mut holders: HashMap<&str, HashMap<usize, usize>> = HashMap::new();
+    let mut asked_words: Vec<Asked> = Vec::new();
+    for term in terms.iter().map(|term| word(term)) {
+        if !term.is_empty() && asked_words.iter().all(|known| known.term != term) {
+            asked_words.push(Asked::new(term));
+        }
+    }
+
+    // Every word of the library is compared once, however often it was said,
+    // and only of those close to a word of the query it is counted where.
+    let mut known: HashMap<&str, Option<usize>> = HashMap::new();
+    let mut close: Vec<Close> = Vec::new();
     let mut lengths = vec![0usize; documents.len()];
     for (at, text) in folded.iter().enumerate() {
+        let mut here: Vec<usize> = Vec::new();
         for word in words(text) {
-            *holders.entry(word).or_default().entry(at).or_default() += 1;
             lengths[at] += 1;
+            let number = *known.entry(word).or_insert_with(|| {
+                let to: Vec<f64> = asked_words.iter().map(|one| one.closeness(word)).collect();
+                to.iter().any(|one| *one > 0.0).then(|| {
+                    close.push(Close { word, to, times: 0 });
+                    close.len() - 1
+                })
+            });
+            if let Some(number) = number {
+                if close[number].times == 0 {
+                    here.push(number);
+                }
+                close[number].times += 1;
+            }
+        }
+        for (term, asked) in asked_words.iter_mut().enumerate() {
+            let said = here
+                .iter()
+                .map(|one| (close[*one].to[term], close[*one].times));
+            let said = said.filter(|(closeness, _)| *closeness > 0.0);
+            let best = said.reduce(|best, one| if one > best { one } else { best });
+            if let Some((closeness, times)) = best {
+                asked.found.push((at, closeness, times));
+            }
+        }
+        for number in here {
+            close[number].times = 0;
         }
     }
     let count = documents.len() as f64;
@@ -110,33 +145,19 @@ fn related(
     let mut scores: HashMap<usize, f64> = HashMap::new();
     let mut covered: HashMap<usize, f64> = HashMap::new();
     let mut asked = 0.0;
-    let mut seen = HashSet::new();
-    for term in terms.iter().map(|term| word(term)) {
-        if term.is_empty() || !seen.insert(term.clone()) {
-            continue;
-        }
-        let close = close_words(&term, &holders);
+    for (term, one) in asked_words.into_iter().enumerate() {
         // A word that is nowhere in the library tells no text from another.
-        if close.is_empty() {
+        if one.found.is_empty() {
             continue;
         }
-        let mut best: HashMap<usize, (f64, usize)> = HashMap::new();
-        for (word, closeness) in &close {
-            for (at, times) in &holders[word] {
-                let known = best.entry(*at).or_insert((0.0, 0));
-                if (*closeness, *times) > *known {
-                    *known = (*closeness, *times);
-                }
-            }
-        }
-        let holding = best.len() as f64;
+        let holding = one.found.len() as f64;
         let rarity = (1.0 + (count - holding + 0.5) / (holding + 0.5)).ln();
         asked += rarity;
-        for (word, closeness) in close {
+        for Close { word, to, .. } in close.iter().filter(|close| close.to[term] > 0.0) {
             let weight = weights.entry(word.to_string()).or_default();
-            *weight = weight.max(rarity * closeness);
+            *weight = weight.max(rarity * to[term]);
         }
-        for (at, (closeness, times)) in best {
+        for (at, closeness, times) in one.found {
             if exact.contains(&at) {
                 continue;
             }
@@ -163,49 +184,83 @@ fn related(
     (found.into_iter().map(|(at, _)| at).collect(), weights)
 }
 
-/// The library's words that are `term`, hold it, or are spelled close to it.
-/// Short words are only ever themselves: half of three letters says nothing.
-fn close_words<'a>(
-    term: &str,
-    holders: &HashMap<&'a str, HashMap<usize, usize>>,
-) -> HashMap<&'a str, f64> {
-    let mut close = HashMap::new();
-    if let Some((word, _)) = holders.get_key_value(term) {
-        close.insert(*word, 1.0);
-    }
-    if term.chars().count() < 4 {
-        return close;
-    }
-    let asked = pieces(term);
-    for word in holders.keys().filter(|word| **word != term) {
-        if word.chars().count() < 4 {
-            continue;
-        }
-        let said = pieces(word);
-        let shared = said.intersection(&asked).count();
-        let alike = 2.0 * shared as f64 / (asked.len() + said.len()) as f64;
-        if word.contains(term) {
-            close.insert(word, alike.max(0.9));
-        } else if alike >= CLOSENESS {
-            close.insert(word, alike);
-        }
-    }
-    close
+/// A word of the library that is close to one of the query.
+struct Close<'a> {
+    word: &'a str,
+    /// How close to each word of the query. Zero is not close.
+    to: Vec<f64>,
+    /// How often the text that is being read says it.
+    times: usize,
 }
 
-/// Every three neighbouring letters.
-fn pieces(word: &str) -> HashSet<[char; 3]> {
+/// A word of the query.
+struct Asked {
+    term: String,
+    /// None for a short word: it is only ever itself, half of three letters
+    /// says nothing.
+    pieces: Option<Vec<[char; 3]>>,
+    /// The texts that say it or something close: which one, how close, and how
+    /// often.
+    found: Vec<(usize, f64, usize)>,
+}
+
+impl Asked {
+    fn new(term: String) -> Self {
+        Self {
+            pieces: pieces(&term),
+            found: Vec::new(),
+            term,
+        }
+    }
+
+    /// Whether `word` is this one, holds it, or is spelled close to it.
+    fn closeness(&self, word: &str) -> f64 {
+        #[cfg(test)]
+        tests::COMPARED.with(|compared| compared.set(compared.get() + 1));
+        if word == self.term {
+            return 1.0;
+        }
+        let (Some(asked), Some(said)) = (&self.pieces, pieces(word)) else {
+            return 0.0;
+        };
+        let shared = said.iter().filter(|piece| asked.contains(piece)).count();
+        let alike = 2.0 * shared as f64 / (asked.len() + said.len()) as f64;
+        if word.contains(self.term.as_str()) {
+            alike.max(0.9)
+        } else if alike >= CLOSENESS {
+            alike
+        } else {
+            0.0
+        }
+    }
+}
+
+/// Every three neighbouring letters, each once, of a word of four or more.
+fn pieces(word: &str) -> Option<Vec<[char; 3]>> {
     let letters: Vec<char> = word.chars().collect();
-    letters
+    if letters.len() < 4 {
+        return None;
+    }
+    let mut pieces: Vec<[char; 3]> = letters
         .windows(3)
         .map(|piece| [piece[0], piece[1], piece[2]])
-        .collect()
+        .collect();
+    pieces.sort_unstable();
+    pieces.dedup();
+    Some(pieces)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{Hit, Span};
+    use std::cell::Cell;
+
+    thread_local! {
+        /// How many times a word of the library was compared with one of the
+        /// query.
+        pub(super) static COMPARED: Cell<usize> = const { Cell::new(0) };
+    }
 
     fn said(id: &str, at: i64, text: &str) -> Document {
         Document {
@@ -237,6 +292,21 @@ mod tests {
                 start_ms: from + at as u64 * every,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_word_is_compared_once_however_often_it_was_said() {
+        let library: Vec<Document> = (0..3_000)
+            .map(|at| {
+                said(
+                    &at.to_string(),
+                    at,
+                    "Ask Elena about the lease, Elena knows",
+                )
+            })
+            .collect();
+        find(&library, "Ellena leases");
+        assert_eq!(COMPARED.take(), 2 * 6);
     }
 
     // What holds every word.

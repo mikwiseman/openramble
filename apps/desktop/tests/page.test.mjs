@@ -747,3 +747,329 @@ test("a dictation key without a model shows where to get it", { skip }, async ()
   await page.waitForFunction(() => !document.querySelector("#view-stage").hidden);
   await page.context().close();
 });
+
+// ---------- a big library ----------
+// What is counted here is work and not time: rows drawn, commands sent, words
+// written. A slow machine gives the same numbers as a fast one.
+
+const inHistory = async (query, size) => {
+  const page = await open(`model=ready&${query}`, size);
+  await page.click("#nav-history");
+  await page.waitForFunction(() => document.querySelector("#history .meeting-head"));
+  return page;
+};
+const rowsOf = (page) => page.$$eval("#history .history > li", (all) => all.map((row) => row.dataset.id));
+/** Waits until the page has nothing to do. */
+const rest = (page) => page.evaluate(() => new Promise((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 200)));
+const pictures = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+/** How many rows are put into the list while `act` runs, by their dictation. */
+async function drawnBy(page, act) {
+  await page.evaluate(() => {
+    window.drawn = [];
+    window.watcher?.disconnect();
+    window.watcher = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const node of addedNodes) if (node.matches?.("li[data-id]")) window.drawn.push(node.dataset.id);
+      for (const { addedNodes } of changes) for (const node of addedNodes) window.drawn.push(...[...(node.querySelectorAll?.("li[data-id]") ?? [])].map((row) => row.dataset.id));
+    });
+    window.watcher.observe(document.getElementById("view-history"), { childList: true, subtree: true });
+  });
+  await act();
+  await rest(page);
+  // One that is drawn light and then whole counts once.
+  return page.evaluate(() => [...new Set(window.drawn)]);
+}
+const isInView = (page, id) => page.$eval(`#history [data-id="${id}"]`, (row) => {
+  const [box, view] = [row.getBoundingClientRect(), document.getElementById("content-scroll").getBoundingClientRect()];
+  return box.top >= view.top - 1 && box.bottom <= view.bottom + 1;
+});
+
+test("of thousands of dictations only those near the window are drawn whole", { skip }, async () => {
+  const page = await inHistory("many=2000&recordings=50");
+  await rest(page);
+  const ids = await rowsOf(page);
+  assert.equal(ids.length, 2054, "all of them are in the list");
+  const whole = () => page.$$eval("#history .acts", (all) => all.length);
+  assert.ok((await whole()) < 60, `${await whole()} rows with tools`);
+  assert.match(await page.textContent('#history [data-id="old-1999"]'), /1999\. Bring the printed contract/, "the words of a far one are there to be found");
+
+  const laidOut = await page.$$eval("#history .history > li > *", (all) => all.filter((one) => one.checkVisibility({ contentVisibilityAuto: true })).length);
+  assert.ok(laidOut < 300, `${laidOut} parts of rows are laid out`);
+
+  // While the list moves nothing is built, and where it comes to rest the rows get their tools.
+  assert.deepEqual(await drawnBy(page, () => page.evaluate(async () => {
+    const box = document.getElementById("content-scroll");
+    for (let at = 0; at < 40_000; at += 800) {
+      box.scrollTo(0, at);
+      await new Promise(requestAnimationFrame);
+    }
+    window.watcher.disconnect();
+  })), []);
+  const seen = await page.$$eval("#history .history > li", (all) => {
+    const view = document.getElementById("content-scroll").getBoundingClientRect();
+    return all.filter((row) => row.getBoundingClientRect().bottom > view.top && row.getBoundingClientRect().top < view.bottom).map((row) => Boolean(row.querySelector(".acts")));
+  });
+  assert.ok(seen.length > 3 && seen.every(Boolean), String(seen));
+
+  // Coming back does not cost what was read before.
+  await page.click("#nav-stage");
+  await page.click("#nav-history");
+  await rest(page);
+  assert.ok((await whole()) < 60, `${await whole()} rows with tools`);
+  await page.context().close();
+});
+
+test("a row becomes whole without a jump", { skip }, async () => {
+  for (const query of ["many=300&recordings=20", "many=300&recordings=20&language=he"]) {
+    const page = await inHistory(query);
+    const inView = () => page.$$eval("#history .history > li", (all) => {
+      const view = document.getElementById("content-scroll").getBoundingClientRect();
+      return all.map((row) => ({ id: row.dataset.id, isWhole: Boolean(row.querySelector(".acts")), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom }))
+        .filter(({ top, bottom }) => bottom > view.top && top < view.bottom);
+    });
+    for (let at = 1500; at < 16_000; at += 2500) {
+      await page.$eval("#content-scroll", (box, at) => box.scrollTo(0, at), at);
+      await pictures(page);
+      const far = await inView();
+      await rest(page);
+      let whole = await inView();
+      for (let again = 0; again < 50 && !whole.every(({ isWhole }) => isWhole); again += 1) {
+        await rest(page); // a busy computer takes its time
+        whole = await inView();
+      }
+      assert.ok(far.length > 3 && whole.every(({ isWhole }) => isWhole), `${query}, at ${at}`);
+      assert.deepEqual(whole.map(({ id, top, bottom }) => [id, top, bottom]), far.map(({ id, top, bottom }) => [id, top, bottom]), `${query}, at ${at}`);
+    }
+    await page.context().close();
+  }
+});
+
+test("under the pointer a row has its tools at once", { skip }, async () => {
+  const page = await inHistory("many=300&recordings=20");
+  await page.$eval("#content-scroll", (box) => box.scrollTo(0, 5000));
+  await pictures(page);
+  const { x, y, id } = await page.evaluate(() => {
+    const row = document.elementFromPoint(400, 400).closest(".is-far");
+    const box = row.getBoundingClientRect();
+    return { x: box.left + 40, y: box.top + box.height / 2, id: row.dataset.id };
+  });
+  await page.mouse.move(x, y);
+  assert.ok(await page.$(`#history [data-id="${id}"] .acts`));
+  await page.context().close();
+});
+
+test("only what has changed is drawn again", { skip }, async () => {
+  const page = await inHistory("many=300&recordings=20");
+  await rest(page);
+  assert.deepEqual(await drawnBy(page, () => page.evaluate(() => window.dispatchEvent(new Event("focus")))), [], "the window is in front again");
+  assert.deepEqual(await drawnBy(page, () => page.evaluate(() => window.__preview.emit("history-changed", null))), [], "nothing is new");
+  assert.deepEqual(await drawnBy(page, () => page.evaluate(() => window.__preview.emit("meetings-changed", null))), []);
+
+  // Someone marks words to copy them, and a dictation arrives.
+  const marked = await page.evaluate(async () => {
+    getSelection().selectAllChildren(document.querySelector('#history [data-id="take-2"] .said'));
+    return getSelection().toString();
+  });
+  const drawn = await drawnBy(page, () => page.evaluate(async () => {
+    await window.__TAURI__.core.invoke("library_record", { action: "finish", continuing: null });
+    window.__preview.emit("history-changed", null);
+  }));
+  assert.equal(drawn.length, 1, String(drawn));
+  assert.equal((await rowsOf(page))[0], drawn[0], "it stands first");
+  assert.equal(await page.evaluate(() => getSelection().toString()), marked);
+  await page.context().close();
+});
+
+test("the whole of History is reached with the keyboard", { skip }, async () => {
+  const page = await inHistory("many=600&recordings=5");
+  await rest(page);
+  const ids = await rowsOf(page);
+  const focused = () => page.evaluate(() => document.activeElement.closest("[data-id]")?.dataset.id);
+  // End, and from the last row its tools.
+  await page.focus(`#history [data-id="${ids[0]}"]`);
+  await page.keyboard.press("End");
+  await page.waitForFunction((id) => document.querySelector(`#history [data-id="${id}"] .acts`), ids.at(-1));
+  await rest(page);
+  assert.ok(await isInView(page, ids.at(-1)), "End leads to the last one");
+  await page.focus(`#history [data-id="${ids.at(-1)}"]`);
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(), ids.at(-1));
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.does), "shape");
+
+  // A row far away takes the focus as any other, keeps it, and has its tools.
+  const far = ids[300];
+  await page.focus(`#history [data-id="${far}"]`);
+  await rest(page);
+  assert.equal(await focused(), far);
+  assert.ok(await page.$(`#history [data-id="${far}"] .acts`));
+
+  // Deleted, it hands the focus to the one after it.
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(450);
+  await page.keyboard.press("Enter");
+  await page.waitForFunction((id) => !document.querySelector(`#history [data-id="${id}"]`), far);
+  await rest(page);
+  assert.equal(await focused(), ids[301]);
+  assert.ok(await isInView(page, ids[301]));
+
+  // Home goes back.
+  await page.keyboard.press("Home");
+  await page.waitForFunction(() => document.getElementById("content-scroll").scrollTop === 0);
+  await page.context().close();
+});
+
+test("a new dictation leaves the place where someone reads", { skip }, async () => {
+  const page = await inHistory("many=600&recordings=5");
+  const id = "old-300";
+  await page.$eval(`#history [data-id="${id}"]`, (row) => row.scrollIntoView({ block: "center" }));
+  await rest(page);
+  const top = () => page.$eval(`#history [data-id="${id}"]`, (row) => row.getBoundingClientRect().top);
+  const before = await top();
+  await page.evaluate(() => window.__preview.emit("history-changed", null));
+  await rest(page);
+  assert.equal(await top(), before);
+  await page.context().close();
+});
+
+test("a search is asked once at a time, and its answer is for what is written", { skip }, async () => {
+  const page = await inHistory("many=600&recordings=5");
+  await page.evaluate(() => {
+    window.__preview.holds.search_everything = new Promise((done) => (window.release = done));
+    window.__preview.asked.search_everything = 0;
+  });
+  // The app is slow to answer, and the person goes on writing.
+  for (const text of ["1", "12", "12. bring"]) {
+    await page.fill("#history-search", text);
+    await page.waitForTimeout(200);
+  }
+  const asked = () => page.evaluate(() => window.__preview.asked.search_everything);
+  assert.equal(await asked(), 1);
+  await page.evaluate(() => window.release());
+  await page.waitForFunction(() => document.querySelectorAll("#history .history > li").length < 60);
+  assert.equal(await asked(), 2, "and after it what is written by then");
+  assert.ok((await rowsOf(page)).includes("old-12"));
+  // Cleared, the list is whole at once, whatever the app still looks for.
+  await page.evaluate(() => void (window.__preview.holds.search_everything = new Promise(() => {})));
+  await page.fill("#history-search", "contract");
+  await page.waitForTimeout(200);
+  await page.fill("#history-search", "");
+  await page.waitForFunction(() => document.querySelectorAll("#history .history > li").length === 609);
+  await page.context().close();
+});
+
+test("a window that nobody sees asks for nothing and has no clock", { skip }, async () => {
+  const page = await inHistory("many=30");
+  await rest(page);
+  await page.evaluate(() => window.__preview.emit("window-hidden", null));
+  await rest(page);
+  await page.evaluate(() => (window.__preview.asked = {}));
+  assert.deepEqual(await drawnBy(page, () => page.evaluate(() => {
+    for (const event of ["history-changed", "meetings-changed"]) window.__preview.emit(event, null);
+  })), []);
+  assert.deepEqual(await page.evaluate(() => window.__preview.asked), {});
+  // Shown again, it has what came meanwhile.
+  await page.evaluate(() => window.__TAURI__.core.invoke("library_record", { action: "finish", continuing: null }));
+  await page.evaluate(() => window.__preview.emit("window-shown", null));
+  await page.waitForFunction(() => document.querySelector("#history .said").textContent === "Let’s meet on Wednesday at ten.");
+  await page.context().close();
+});
+
+test("the app is asked for everything once when it starts", { skip }, async () => {
+  const page = await open("model=ready&many=300");
+  await says(page, "stage-voice-lock-label", "Only me");
+  await rest(page);
+  const asked = await page.evaluate(() => window.__preview.asked);
+  for (const command of ["dictation_history", "voice_lock_status", "microphone_name"]) assert.equal(asked[command], 1, command);
+  await page.context().close();
+});
+
+test("while it records the page writes only what is new, and asks one loudness at a time", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.focus("#take-record");
+  await page.keyboard.press("Enter");
+  await phase(page, "live");
+  const written = await page.evaluate(async () => {
+    let count = 0;
+    const watcher = new MutationObserver((changes) => (count += changes.length));
+    watcher.observe(document.getElementById("view-stage"), { subtree: true, childList: true, characterData: true, attributes: true });
+    await new Promise((done) => setTimeout(done, 1500));
+    watcher.disconnect();
+    return count;
+  });
+  assert.ok(written <= 4, `${written} changes in a second and a half`);
+  await page.evaluate(() => {
+    window.__preview.holds.library_level = new Promise(() => {});
+    window.__preview.asked.library_level = 0;
+  });
+  await page.waitForTimeout(500);
+  assert.ok((await page.evaluate(() => window.__preview.asked.library_level)) <= 1);
+  await page.context().close();
+});
+
+test("while a recording plays only its time and its reeds move", { skip }, async () => {
+  const page = await inHistory("hour=1");
+  await page.click('#history [data-id="hour"] .meeting-head');
+  await page.waitForSelector(".player-field:not([hidden])");
+  await page.click(".player [data-does=play]");
+  await page.waitForSelector(".player [aria-label=Pause]");
+  await rest(page);
+  const written = await page.evaluate(async () => {
+    let count = 0;
+    const watcher = new MutationObserver((changes) => (count += changes.length));
+    watcher.observe(document.getElementById("view-history"), { subtree: true, childList: true, characterData: true, attributes: true });
+    await new Promise((done) => setTimeout(done, 1500));
+    watcher.disconnect();
+    return count;
+  });
+  assert.ok(written <= 8, `${written} changes in a second and a half`);
+  await page.context().close();
+});
+
+test("where a picture of the reeds takes long it gets fewer pixels, and the page keeps time to answer", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.evaluate(() => {
+    // A computer that paints a picture of the whole window in 40 ms.
+    window.pictures = [];
+    const { clearRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.clearRect = function (...box) {
+      clearRect.apply(this, box);
+      if (this.canvas.clientWidth < 400) return;
+      const began = performance.now();
+      const share = (this.canvas.width * this.canvas.height) / (this.canvas.clientWidth * this.canvas.clientHeight);
+      while (performance.now() - began < 40 * share);
+      window.pictures.push({ began, ended: performance.now(), sharp: this.canvas.width / this.canvas.clientWidth });
+    };
+  });
+  await page.focus("#take-record");
+  await page.keyboard.press("Enter");
+  await phase(page, "live");
+  await page.waitForFunction(() => window.pictures.at(-1)?.sharp < 0.6 && window.pictures.length > 24);
+  const pictures = await page.evaluate(() => window.pictures);
+  assert.ok(pictures.every(({ sharp }) => sharp >= 0.499), "never fewer than half the points");
+  assert.equal(pictures[0].sharp, 1, "one late picture is no reason");
+  assert.equal(pictures[4].sharp, 1, "nor are a few");
+  const crowded = pictures.slice(1).filter(({ began }, at) => began - pictures[at].ended < 0.9 * (pictures[at].ended - pictures[at].began));
+  assert.deepEqual(crowded, [], "as much time as a picture took is left to the page");
+  await page.context().close();
+});
+
+test("an hour of words stays where it is read while the list around it changes", { skip }, async () => {
+  const page = await inHistory("hour=1&many=30");
+  await page.click('#history [data-id="hour"] .meeting-head');
+  await page.waitForSelector(".utterances li");
+  assert.equal(await page.$$eval(".utterances li", (all) => all.length), 450);
+  await page.$eval(".utterances", (list) => (list.scrollTop = 5000));
+  await rest(page);
+  const kept = await page.evaluateHandle(() => document.querySelector(".utterances"));
+  const drawn = await drawnBy(page, () => page.evaluate(async () => {
+    await window.__TAURI__.core.invoke("library_record", { action: "finish", continuing: null });
+    window.__preview.emit("history-changed", null);
+    window.__preview.emit("meetings-changed", null);
+  }));
+  assert.equal(drawn.length, 1, String(drawn));
+  assert.ok(await kept.evaluate((list) => list.isConnected && list.scrollTop === 5000));
+  await page.context().close();
+});
+
+test("nothing went wrong in the big library", { skip }, () => {
+  assert.deepEqual(troubles, []);
+});

@@ -13,6 +13,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileInputStream
+import java.nio.channels.FileChannel
 
 @Serializable
 data class NativeTimedWord(
@@ -328,6 +330,20 @@ open class SpeechEngine {
         }
     }
 
+    /**
+     * Reads the whole model into memory, on a thread where nobody waits. Opening only maps the file, and Android
+     * takes that memory from an app that rests, so without this the words wait for the storage when a recording
+     * ends. A file that is in memory costs a few milliseconds. The engine is free meanwhile.
+     */
+    open suspend fun wake() = withContext(Dispatchers.IO) {
+        val path = openedPath ?: return@withContext
+        // It is only sooner: the engine itself says what is wrong with a file.
+        runCatching {
+            FileInputStream(path).channel.use { it.map(FileChannel.MapMode.READ_ONLY, 0, it.size()).load() }
+        }
+        Unit
+    }
+
     suspend fun setVocabulary(terms: List<String>) = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
@@ -358,7 +374,7 @@ open class SpeechEngine {
     private val running = RunningWork()
 
     /** Cuts the recognition that runs now short, if it runs for [owner]. Nobody else's words are touched. */
-    fun abortWorkOf(owner: Any) = running.abort(owner) {
+    open fun abortWorkOf(owner: Any) = running.abort(owner) {
         val h = handle
         if (h != 0L) NativeBridge.nativeAbort(h)
     }

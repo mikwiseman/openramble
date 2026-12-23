@@ -527,39 +527,6 @@ pub fn system_time_from_unix_secs(secs: u64) -> SystemTime {
     UNIX_EPOCH + Duration::from_secs(secs)
 }
 
-/// Format seconds as `mm:ss` or `h:mm:ss` for transcript timestamps.
-pub fn format_clock(seconds: f64) -> String {
-    let total = seconds.max(0.0).round() as u64;
-    let hours = total / 3_600;
-    let minutes = (total % 3_600) / 60;
-    let secs = total % 60;
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{secs:02}")
-    } else {
-        format!("{minutes:02}:{secs:02}")
-    }
-}
-
-/// Format a transcript as clean plain text (`You:` / `Them:`).
-pub fn format_plain_text(
-    utterances: &[MeetingUtterance],
-    you_label: &str,
-    them_label: &str,
-) -> String {
-    utterances
-        .iter()
-        .filter(|u| !u.text.trim().is_empty())
-        .map(|u| {
-            let speaker = match u.channel {
-                MeetingChannel::Microphone => you_label,
-                MeetingChannel::System => them_label,
-            };
-            format!("[{}] {}: {}", format_clock(u.start), speaker, u.text.trim())
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

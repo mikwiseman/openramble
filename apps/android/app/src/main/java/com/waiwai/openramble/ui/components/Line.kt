@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -149,19 +150,20 @@ fun reedsAcross(width: Dp): IntRange = ceil(width / 4.5.dp).toInt()..floor(width
  * picture of the screen. While nothing plays there are no pictures to draw.
  */
 @Composable
-fun heardSoFar(position: Double, isPlaying: Boolean): DoubleState {
+fun heardSoFar(position: () -> Double, isPlaying: Boolean): DoubleState {
     val said by rememberUpdatedState(position)
-    val heard = remember { mutableDoubleStateOf(position) }
+    val heard = remember { mutableDoubleStateOf(Snapshot.withoutReadObservation(position)) }
     LaunchedEffect(isPlaying) {
-        if (!isPlaying) return@LaunchedEffect snapshotFlow { said }.collect { heard.doubleValue = it }
+        if (!isPlaying) return@LaunchedEffect snapshotFlow { said() }.collect { heard.doubleValue = it }
         var last = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
                 val passed = (now - last) / 1e9
                 last = now
                 val next = heard.doubleValue + passed
+                val off = said() - next
                 // A jump is a jump, and a small difference is made up for on the way.
-                heard.doubleValue = if (abs(said - next) > 0.25) said else next + (said - next) * min(1.0, passed * 6)
+                heard.doubleValue = next + if (abs(off) > 0.25) off else off * min(1.0, passed * 6)
             }
         }
     }

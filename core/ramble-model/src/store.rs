@@ -13,6 +13,8 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::SystemTime;
 
 /// What the store knows about the install right now.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,12 +88,19 @@ pub fn digest_of(path: &Path) -> std::io::Result<String> {
 pub struct ModelStore {
     pub manifest: Manifest,
     pub layout: InstallLayout,
+    /// The files as they were when every byte of them was right. The app asks
+    /// for the state at every dictation, and hashing takes seconds.
+    verified: Mutex<Option<Vec<(u64, SystemTime)>>>,
 }
 
 impl ModelStore {
     pub fn new(manifest: Manifest, root: impl Into<PathBuf>) -> Self {
         let layout = InstallLayout::from_manifest(&manifest, root);
-        Self { manifest, layout }
+        Self {
+            manifest,
+            layout,
+            verified: Mutex::default(),
+        }
     }
 
     /// What is on disk, decided cheaply.
@@ -121,8 +130,19 @@ impl ModelStore {
         // does not change the weights. Revalidate them without downloading or
         // rewriting another process's ready marker.
         if !marker.describes(&self.manifest.revision, &self.manifest.runtime_version) {
+            let files = self.files_as_they_are();
+            let mut verified = self
+                .verified
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if files.is_some() && *verified == files {
+                return ModelState::Ready;
+            }
             return match self.verify(&self.layout.installed_directory()) {
-                Ok(_) => ModelState::Ready,
+                Ok(_) => {
+                    *verified = files;
+                    ModelState::Ready
+                }
                 Err(error) => ModelState::NeedsRepair(error.to_string()),
             };
         }
@@ -148,6 +168,18 @@ impl ModelStore {
             }
         }
         ModelState::Ready
+    }
+
+    /// The size and the time of every installed file. Nothing when one of them
+    /// is missing.
+    fn files_as_they_are(&self) -> Option<Vec<(u64, SystemTime)>> {
+        let engine = self.layout.engine_directory();
+        let files = self.manifest.files.iter().map(|file| {
+            let destination = self.layout.destination(file, &engine).ok()?;
+            let metadata = fs::metadata(destination).ok()?;
+            Some((metadata.len(), metadata.modified().ok()?))
+        });
+        files.collect()
     }
 
     /// The directory to hand the runtime. Only meaningful when [`Self::state`]
@@ -460,6 +492,30 @@ mod tests {
         let mut manifest = manifest_for(FILES);
         manifest.runtime_version = "transcribe.cpp 0.3.0".into();
         let newer = ModelStore::new(manifest, root.path());
+        assert!(matches!(newer.state(), ModelState::NeedsRepair(_)));
+    }
+
+    /// The app asks at every dictation, and a model is hashed for seconds.
+    #[test]
+    fn a_runtime_update_hashes_the_weights_once() {
+        let root = tempfile::tempdir().unwrap();
+        let store = ModelStore::new(manifest_for(FILES), root.path());
+        store.promote(&stage(&store, "a", FILES)).unwrap();
+        let mut manifest = manifest_for(FILES);
+        manifest.runtime_version = "transcribe.cpp 0.3.0".into();
+        let newer = ModelStore::new(manifest, root.path());
+        assert_eq!(newer.state(), ModelState::Ready);
+
+        // Damage that looks like the same file, so that hashing would show.
+        let model = store.layout.engine_directory().join("model.gguf");
+        let before = fs::metadata(&model).unwrap().modified().unwrap();
+        fs::write(&model, b"damaged").unwrap();
+        let file = fs::File::options().write(true).open(&model).unwrap();
+        file.set_modified(before).unwrap();
+        assert_eq!(newer.state(), ModelState::Ready, "it is not hashed again");
+
+        let changed = before + std::time::Duration::from_secs(1);
+        file.set_modified(changed).unwrap();
         assert!(matches!(newer.state(), ModelState::NeedsRepair(_)));
     }
 

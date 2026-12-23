@@ -108,6 +108,12 @@ import java.time.ZoneId
 /** Long enough that a word being typed is not searched for letter by letter. */
 private const val SEARCH_AFTER_MS = 120L
 
+/** Letters. A row shows two lines, and to find out where those end an hour of speech was laid out whole. */
+private const val PREVIEW = 1_000
+
+/** Rows that leave the screen are used again for the ones that come, and not for the headings between them. */
+private const val TAKE_ROW = "take"
+
 /** Everything that was said, newest first, or what a search finds in it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -261,7 +267,7 @@ internal fun HistoryList(
         }
 
         groups.forEach { group ->
-            item(key = "header-${group.label}") {
+            item(key = "header-${group.label}", contentType = "header") {
                 Text(
                     text = labelCase(Wording.dayLabel(context, group.label)),
                     style = Bauspiel.Typography.smallLabel.textStyle(),
@@ -269,7 +275,7 @@ internal fun HistoryList(
                     modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
                 )
             }
-            items(group.takes, key = { it.id }) { row(it) }
+            items(group.takes, key = { it.id }, contentType = { TAKE_ROW }) { row(it) }
         }
         if (similar.isNotEmpty()) {
             item(key = "header-similar") {
@@ -280,7 +286,7 @@ internal fun HistoryList(
                     modifier = Modifier.padding(top = 28.dp, bottom = 4.dp),
                 )
             }
-            items(similar, key = { it.id }) { row(it) }
+            items(similar, key = { it.id }, contentType = { TAKE_ROW }) { row(it) }
         }
     }
 }
@@ -496,7 +502,7 @@ private fun TakeRow(
                         }
                     } else {
                         Text(
-                            text = hit?.let { foundWords(it, palette) } ?: AnnotatedString(take.text),
+                            text = hit?.let { foundWords(it, palette) } ?: AnnotatedString(take.text.take(PREVIEW)),
                             style = Bauspiel.Typography.wordsSmall.contentStyle(),
                             color = palette.ink,
                             maxLines = if (hit == null) 2 else 4,
@@ -509,7 +515,7 @@ private fun TakeRow(
                     if (!draft.isNullOrBlank() && !isCovered) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = draft,
+                            text = draft.take(PREVIEW),
                             style = Bauspiel.Typography.wordsSmall.contentStyle(),
                             color = palette.grey,
                             maxLines = 2,

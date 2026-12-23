@@ -26,7 +26,8 @@ android {
         versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 23
         versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.11.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // There are no other tests that run on a phone: SpeedTest.kt says how to start it.
+        testInstrumentationRunner = "com.waiwai.openramble.SpeedTest"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -70,7 +71,15 @@ android {
                 signingConfig = rel
             }
         }
+        // Android runs a debug build several times slower than what people have, so another one is timed.
+        if (project.hasProperty("openrambleSpeed")) {
+            create("speed") {
+                initWith(getByName("debug"))
+                isDebuggable = false
+            }
+        }
     }
+    if (project.hasProperty("openrambleSpeed")) testBuildType = "speed"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
