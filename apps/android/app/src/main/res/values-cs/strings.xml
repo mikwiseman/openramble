@@ -106,6 +106,8 @@
     <string name="settings_clear_all">Smazat vše</string>
     <string name="settings_clear_title">Smazat všechna diktování?</string>
     <string name="settings_clear_body">Všechna diktování se i se zvukem nenávratně smažou.</string>
+    <string name="settings_clear_older_title">Smazat starší diktování?</string>
+    <string name="settings_clear_older_body">Tuto akci nelze vrátit zpět.</string>
     <string name="settings_remove_model_title">Smazat řečový model?</string>
     <string name="settings_remove_model_body">Uvolní se %1$d MB. Model můžete kdykoli stáhnout znovu.</string>
     <string name="settings_section_language">Jazyk aplikace</string>
