@@ -100,6 +100,47 @@ final class TimedTranscriptionTests: XCTestCase {
         }
     }
 
+    /// How sure the engine was of a word is for a second look at a finished
+    /// short dictation (`SecondEar`). A file's JSON names it as soon as it is
+    /// there, so a file must never ask for it.
+    func testOnlyAFinishedShortTakeSaysHowSureTheEngineWas() async throws {
+        let engine = CertainEngine()
+        let transcriber = try await prepared(engine)
+        let short = FileManager.default.temporaryDirectory.appending(path: "certain-short-\(UUID()).wav")
+        let long = FileManager.default.temporaryDirectory.appending(path: "certain-long-\(UUID()).wav")
+        defer { for url in [short, long] { try? FileManager.default.removeItem(at: url) } }
+        try Self.write(Self.tone(seconds: 3), to: short)
+        try Self.write(Self.speech(seconds: 45), to: long)
+        func certainties(_ result: ASRResult) -> Set<Double?> { Set(result.words.map(\.confidence)) }
+
+        let before = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3))
+        XCTAssertEqual(certainties(before), [nil])
+
+        await transcriber.setReportsCertainty(true)
+        let take = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3))
+        XCTAssertEqual(certainties(take), [0.5])
+        let look = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3), speakerConditioning: nil, marks: false)
+        XCTAssertEqual(certainties(look), [nil], "words on their way are compared with the ones before")
+        let longTake = try await transcriber.transcribeTimed(samples: Self.speech(seconds: 45))
+        XCTAssertEqual(certainties(longTake), [nil])
+        for url in [short, long] {
+            let file = try await transcriber.transcribeTimed(fileURL: url)
+            XCTAssertEqual(certainties(file), [nil])
+        }
+        let rendered = expectation(description: "both files as JSON")
+        rendered.expectedFulfillmentCount = 2
+        try await FileTranscriber(transcriber: transcriber).transcribe(files: [short, long]) { _, result in
+            let json = try? TranscriptFormat.json.render(result.get())
+            XCTAssertEqual(json.map { String(decoding: $0, as: UTF8.self).contains("confidence") }, false)
+            rendered.fulfill()
+        }
+        await fulfillment(of: [rendered], timeout: 1)
+
+        await transcriber.setReportsCertainty(false)
+        let after = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3))
+        XCTAssertEqual(after, before)
+    }
+
     private func prepared(_ engine: any ASREngineAdapting) async throws -> LocalTranscriber {
         let transcriber = LocalTranscriber(engine: engine)
         try await transcriber.prepare(modelDirectory: URL(fileURLWithPath: "/unused"))
@@ -137,6 +178,34 @@ final class TimedTranscriptionTests: XCTestCase {
     private final class ProgressCollector: @unchecked Sendable {
         var items: [FileTranscriptionProgress] = []
         func append(_ item: FileTranscriptionProgress) { items.append(item) }
+    }
+
+    /// Says how sure it was whenever a run asks for that.
+    private actor CertainEngine: DirectedASREngineAdapting {
+        func loadModels(from directory: URL) async throws {}
+        func unload() async {}
+
+        func transcribe(samples: [Float]) async throws -> ASRResult {
+            ASRResult(text: "hello", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.1)
+        }
+
+        func transcribe(
+            batch: [[Float]], timestamps: Bool, shouldYield: @escaping @Sendable () -> Bool
+        ) async throws -> [Result<ASRResult, ASREngineError>] {
+            try await transcribe(batch: batch, timestamps: timestamps, speakerConditioning: nil, marks: true,
+                                 certainty: false, shouldYield: shouldYield)
+        }
+
+        func transcribe(
+            batch: [[Float]], timestamps: Bool, speakerConditioning: SpeakerConditioning?, marks: Bool,
+            certainty: Bool, shouldYield: @escaping @Sendable () -> Bool
+        ) async throws -> [Result<ASRResult, ASREngineError>] {
+            batch.map { samples in
+                let word = ASRResult.Word(text: "hello", start: 0.2, end: 0.6, confidence: certainty ? 0.5 : nil)
+                return .success(ASRResult(text: "hello", words: timestamps ? [word] : [],
+                                          audioDuration: Double(samples.count) / 16_000, processingDuration: 0.1))
+            }
+        }
     }
 
     private actor TimedEngine: BatchASREngineAdapting {

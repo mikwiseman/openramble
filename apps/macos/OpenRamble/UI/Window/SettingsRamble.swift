@@ -284,6 +284,10 @@ struct SpeechModelRow: View {
                 SwitchRow(title: L10n.mac("Your voice"), hint: detail, isOn: PersonalModelRow.isOn(state))
                     .disabled(state.personalModel.directory == nil)
             }
+            if let detail = SecondEarRow.detail(for: state.secondEarFile) {
+                SwitchRow(title: SecondEarRow.title, hint: detail, isOn: SecondEarRow.isOn(state))
+                    .disabled(state.secondEarFile == .damaged)
+            }
         }
         .task { await state.refreshModelState() }
         .confirmationDialog(

@@ -694,6 +694,17 @@ public final class AppState {
             Task { await refreshModelState() }
         }
     }
+    /// The trial of a second recognizer for Russian; see `AppState+SecondEar`.
+    public internal(set) var secondEarFile: SecondEarFile = .none
+    public var usesSecondEar: Bool {
+        didSet {
+            guard oldValue != usesSecondEar else { return }
+            defaults.set(usesSecondEar, forKey: Keys.usesSecondEar)
+            Task { await refreshSecondEar() }
+        }
+    }
+    @ObservationIgnored var secondEar: (any SecondEarReading)?
+    @ObservationIgnored var makeSecondEar: (URL) -> any SecondEarReading = { OreSecondEar(file: $0) }
     /// Whether there is a Hebrew model to offer at all.
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
@@ -1625,6 +1636,7 @@ public final class AppState {
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
         static let usesPersonalModel = "usesPersonalModel"
+        static let usesSecondEar = "usesSecondEar"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -2049,6 +2061,8 @@ public final class AppState {
             ?? SettingsDefaults.voiceLockEnabled
         usesPersonalModel = environment.defaults.object(forKey: Keys.usesPersonalModel) as? Bool
             ?? SettingsDefaults.usesPersonalModel
+        usesSecondEar = environment.defaults.object(forKey: Keys.usesSecondEar) as? Bool
+            ?? SettingsDefaults.usesSecondEar
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2444,9 +2458,12 @@ public final class AppState {
                 let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
+            controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.onStateChange = { [weak self] state in
                 if state == .preparing {
                     quietTake.begin()
+                    self?.secondEar?.prepare(isWhole: nil)
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
                     self?.mediaPlaybackController.handleDictationStarted()
@@ -4244,6 +4261,7 @@ public final class AppState {
         else { return }
         engineLog.notice("engine idle unload")
         guard await transcriber.unloadIfIdle() else { return }
+        secondEar?.rest()
         isEngineReady = false
         // Unloading crosses an actor boundary. Record may have been pressed
         // while it was in flight, when beginTranscription still saw a warm
@@ -6781,6 +6799,7 @@ public final class AppState {
         // The first look at a new version reads all of it. While the switch is
         // off nothing waits for that but its own row in Settings.
         if !usesPersonalModel { await refreshPersonalModel() }
+        await refreshSecondEar()
     }
 
     /// A look at the disk finds no model after a failed download, which is no
