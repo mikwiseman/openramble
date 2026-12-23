@@ -11,6 +11,7 @@ whether it helps anybody is not known yet. If it does, the same steps go to MLX 
 | `teach.py` | the recipe of `../../daily-teach/server/learn.py`; writes the numbers `../../daily-teach/fold.py` reads |
 | `crowd.py` | makes the public clips the model is held on: one voice, voices over each other, strangers alone, with and without Voice Lock |
 | `measure.py` | what it costs on this computer (`cost`), and whether the loss on lessons nobody taught falls (`learns`) |
+| `collect.py`, `pack.py`, `company.md` | the file of other people's clips that the app downloads: where they come from, and how it is made again |
 | `test_loss.py`, `test_crowd.py`, `test_model.py` | see "How it was checked" |
 
 ## Run it
