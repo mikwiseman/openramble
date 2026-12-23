@@ -771,7 +771,9 @@ pub fn save_picture(app: tauri::AppHandle, picture: tauri::ipc::Request<'_>) -> 
     std::fs::create_dir_all(&folder).map_err(|error| failed(&error))?;
     let name = format!("Ramble {}.png", crate::roadmap::today() / 10_000);
     let file = crate::meetings::page::save(&folder, &name, png).map_err(|error| failed(&error))?;
-    tauri_plugin_opener::open_path(file, None::<&str>).map_err(|error| failed(&error))
+    // It is saved, also where no program opens it, and the page says where it is.
+    let _ = tauri_plugin_opener::open_path(file, None::<&str>);
+    Ok(())
 }
 
 /// Turns a recording into one page, puts it into Downloads and opens it.

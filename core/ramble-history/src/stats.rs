@@ -134,19 +134,29 @@ impl RambleStats {
 
     /// Every day of up to twelve months, without a gap, for the picture of a year.
     /// It begins with a month: eleven before the one of `today`, or, if that is
-    /// later, the one of the first dictation. It ends today, and with nothing
-    /// said it is empty.
+    /// later, the one of the first words. It ends today, and with nothing said in
+    /// them it is empty.
     pub fn year(&self, today: u32) -> Vec<DailyActivity> {
         // Months are counted from the year 0, so that eleven before is a subtraction.
         let month_of = |day: u32| day / 10_000 * 12 + (day / 100 % 100).saturating_sub(1);
         let begins = |month: u32| month / 12 * 10_000 + (month % 12 + 1) * 100 + 1;
         // A clock that was wrong for a while leaves days that have not come yet.
         let said = || self.daily_activity.iter().filter(|one| one.day <= today);
-        let days_said = said().filter(|one| serial(one.day).is_some());
-        let Some(first) = days_said.map(|one| month_of(one.day)).min() else {
+        let spoken = said().filter(|one| one.words > 0 && serial(one.day).is_some());
+        let earliest = month_of(today).saturating_sub(11);
+        let Some((first, last)) = spoken
+            .map(|one| month_of(one.day))
+            .fold(None, |ends, month| {
+                let (first, last) = ends.unwrap_or((month, month));
+                Some((month.min(first), month.max(last)))
+            })
+        else {
             return Vec::new();
         };
-        let first = first.max(month_of(today).saturating_sub(11));
+        if last < earliest {
+            return Vec::new();
+        }
+        let first = first.max(earliest);
         let days = (first..=month_of(today)).flat_map(|month| {
             let long = serial(begins(month + 1)).zip(serial(begins(month)));
             let long = long.map_or(0, |(next, this)| (next - this) as u32);
@@ -307,8 +317,14 @@ mod tests {
         );
         // An old one has twelve months, and leap years their day.
         assert_eq!(
-            ends(&[(20230301, 7)], 20240301),
+            ends(&[(20230301, 7), (20240201, 2)], 20240301),
             (Some(20230401), Some(20240301), 336)
+        );
+        // Whoever was away for longer has no picture of nothing.
+        assert_eq!(ends(&[(20230301, 7)], 20240301), (None, None, 0));
+        assert_eq!(
+            ends(&[(20261102, 0), (20261205, 4)], 20261223),
+            (Some(20261201), Some(20261223), 23)
         );
         assert_eq!(
             ends(&[(20251231, 7)], 20260101),

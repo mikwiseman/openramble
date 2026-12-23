@@ -2421,7 +2421,6 @@
             const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.nothingRecognized && !taken.voiceLocked;
             elapsed = 0;
             recordPhase = "idle";
-            if (continuing) voices.forget(continuing.id);
             continuing = null;
             updateRecorder();
             await refreshHistory();

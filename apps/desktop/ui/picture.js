@@ -100,5 +100,6 @@ export function showPicture(dialog, { year, today }, say, save) {
     cancelAnimationFrame(frame);
     part("numbers").hidden = false;
     large.hidden = true;
+    dialog.setAttribute("aria-labelledby", "numbers-title");
   };
 }

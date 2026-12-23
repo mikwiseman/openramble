@@ -6,6 +6,8 @@ import { onColours, paintOf, sharpen, still } from "./field.js";
 import { drawLine, LINE, plantLine } from "./line.js";
 
 const GROWS = 700; // milliseconds
+/** A row that only passes by is not measured. */
+const PASSES = 80; // milliseconds
 /** Room for the last reeds, which bend beyond their feet. */
 const LEANS = 14;
 
@@ -19,6 +21,7 @@ export function voiceLines({ root, measure, heard, play }) {
   const voices = new Map(); // by the id of the dictation
   const shown = new Map(); // the lines on the screen, by the element they are in
   const ids = new WeakMap(); // whose line an element holds
+  const inSight = new Set(); // the elements that are on the screen
   let newest = null;
 
   const sight = new IntersectionObserver((entries) => {
@@ -30,18 +33,22 @@ export function voiceLines({ root, measure, heard, play }) {
   async function show(host) {
     const id = ids.get(host);
     let isNew = false;
+    inSight.add(host);
     if (!voices.has(id)) {
+      await new Promise((passed) => setTimeout(passed, PASSES));
+      if (!inSight.has(host)) return;
       voices.set(id, await measure(id));
       isNew = newest === id;
       if (isNew) newest = null;
     }
-    if (!host.isConnected || shown.has(host) || !voices.get(id).wind.length) return;
+    if (!inSight.has(host) || shown.has(host) || !voices.get(id).wind.length) return;
     shown.set(host, lineIn(host, id, isNew && !still.matches));
     shown.get(host).lay();
   }
   /** Years of lines would fill the memory with pictures. */
   function leave(host) {
     host.replaceChildren();
+    inSight.delete(host);
     shown.delete(host);
     if (!host.isConnected) sight.unobserve(host);
   }
@@ -92,13 +99,11 @@ export function voiceLines({ root, measure, heard, play }) {
       ids.set(host, id);
       sight.observe(host);
       // A row that is drawn again has its line at once.
-      for (const line of shown.values()) if (line.id === id) requestAnimationFrame(() => show(host));
+      if ([...shown.values()].some((line) => line.id === id)) requestAnimationFrame(() => show(host));
       return host;
     },
     /** `id` was just made: its line grows when it is first seen. */
     grows(id) { newest = id; },
-    /** The sound of `id` is another one now. */
-    forget(id) { voices.delete(id); },
     /** `id` plays, or has stopped. */
     moved(id) { for (const line of shown.values()) if (line.id === id) line.paint(); },
   };
