@@ -58,7 +58,9 @@
 //                                    waiting, waitingCopied, waitingUnkept
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
-// in `__preview.emit("take-phase", "listening")`.
+// in `__preview.emit("take-phase", "listening")`. `__preview.asked` counts the
+// commands the page has sent, and a promise in `__preview.holds` keeps the
+// answer to a command back until it resolves.
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -631,6 +633,8 @@ function standIn(languages, tables, manifestTotalBytes) {
 
   window.__preview = {
     emit,
+    asked: {},
+    holds: {},
     fits: null,
     notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
   };
@@ -638,6 +642,8 @@ function standIn(languages, tables, manifestTotalBytes) {
     core: {
       invoke: async (command, values = {}) => {
         if (!(command in answers)) throw new Error(`the stand-in has no answer for ${command}`);
+        window.__preview.asked[command] = (window.__preview.asked[command] ?? 0) + 1;
+        await window.__preview.holds[command];
         // The app answers in JSON: what comes back is always a new object.
         return JSON.parse(JSON.stringify((await answers[command](values)) ?? null));
       },
