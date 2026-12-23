@@ -272,10 +272,11 @@ final class FieldLayer: FieldPlatformView {
         }
     }
 
-    /// Puts the picture on the layer. One that stands, and the first of a new
-    /// size, is painted here and now.
+    /// Puts the picture on the layer. One that stands, and the first of all, is
+    /// painted here and now. While a window is resized a field that moves shows
+    /// its last picture stretched, for as long as the next one takes.
     private func present(on layer: CALayer?) {
-        if clock == nil || shown?.size != pixels {
+        if clock == nil || shown == nil {
             shown = sketch().flatMap { easel.paint($0) }
             if clock == nil { easel.rest() }
         }
@@ -394,6 +395,7 @@ private final class Easel: @unchecked Sendable {
         let seconds: TimeInterval
     }
 
+    private let painter = ReedPainter()
     private static let colours = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     private let queue = DispatchQueue(label: "reeds", qos: .userInteractive)
     /// The last one painted stands at the end. One is seen, one may be on its way
@@ -417,20 +419,36 @@ private final class Easel: @unchecked Sendable {
         guard let surface = free(sketch.size) else { return nil }
         surface.lock(options: [], seed: nil)
         defer { surface.unlock(options: [], seed: nil) }
+        if let field = sketch.drawing as? ReedField {
+            painter.paint(
+                field,
+                on: ReedPainter.Sheet(
+                    surface.baseAddress, width: sketch.size.width, height: sketch.size.height, bytesPerRow: surface.bytesPerRow
+                ),
+                at: ReedPainter.Place(x: sketch.field.x, y: sketch.field.y, scale: sketch.scale, isMirrored: sketch.isMirrored),
+                in: ReedPainter.Colours(sketch.paint)
+            )
+        } else {
+            draw(sketch, on: surface)
+        }
+        surfaces.append(surface)
+        return Picture(
+            number: sketch.number, size: sketch.size, surface: surface, seconds: CACurrentMediaTime() - start
+        )
+    }
+
+    /// What is small, or stands.
+    private func draw(_ sketch: Sketch, on surface: IOSurface) {
         guard let canvas = CGContext(
             data: surface.baseAddress, width: sketch.size.width, height: sketch.size.height,
             bitsPerComponent: 8, bytesPerRow: surface.bytesPerRow, space: Self.colours,
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-        ) else { return nil }
+        ) else { return }
         canvas.clear(CGRect(x: 0, y: 0, width: sketch.size.width, height: sketch.size.height))
         canvas.translateBy(x: 0, y: CGFloat(sketch.size.height))
         canvas.scaleBy(x: sketch.scale, y: -sketch.scale)
         sketch.draw(in: canvas)
         canvas.flush()
-        surfaces.append(surface)
-        return Picture(
-            number: sketch.number, size: sketch.size, surface: surface, seconds: CACurrentMediaTime() - start
-        )
     }
 
     /// Takes out the surface that was painted longest ago, once the screen has
