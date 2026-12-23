@@ -12,9 +12,15 @@ final class WrittenFormsTests: XCTestCase {
             ("My email is anna at gmail.com", "My email is anna@gmail.com"),
             ("My email is anna underscore lee at gmail dot com.", "My email is anna_lee@gmail.com."),
             ("Email maria at outlook.com and ask about the venue.", "Email maria@outlook.com and ask about the venue."),
+            ("Send a copy to me and Maria at outlook. Dot com.", "Send a copy to me and maria@outlook.com."),
+            ("Write to John.Smith at example dot com.", "Write to john.smith@example.com."),
+            ("My email is john. Smith at example.com.", "My email is john.smith@example.com."),
             ("Go to github.com slash openramble slash releases.", "Go to github.com/openramble/releases."),
+            ("Read docs.python.org slash three.", "Read docs.python.org/3."),
             ("Open localhost colon 8080 slash admin.", "Open localhost:8080/admin."),
             ("The link is https colon slash slash openramble.app slash download.", "The link is https://openramble.app/download."),
+            ("Paste https. Colon slash, slash ramble. Dot. Is.", "Paste https://ramble.is."),
+            ("Open local host, colon 3000 slash api.", "Open localhost:3000/api."),
             ("Our blog moved to medium.com slash at waiwai.", "Our blog moved to medium.com/@waiwai."),
         ] {
             XCTAssertEqual(WrittenForms.write(input), expected, input)

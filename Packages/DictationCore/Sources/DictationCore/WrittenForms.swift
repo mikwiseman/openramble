@@ -11,8 +11,11 @@ import Foundation
 ///   at gmail dot com" becomes "anna_lee@gmail.com". An address needs a
 ///   domain this stage can read, one that ends in a common top-level domain,
 ///   and a name before "at" that is one: a dot, an underscore or a digit in it
-///   ("john.smith at example.com"), or a plain word after "to", "is", "email",
-///   "cc" or the like in a sentence about mail ("Email maria at outlook.com").
+///   ("john.smith at example.com"), any plain word at a domain only mail has
+///   ("maria at outlook.com"), or one after "to", "is", "email", "cc" or the
+///   like in a sentence about mail ("Email maria at example.com"). It is
+///   written in small letters, and a pause inside the name goes: "john. Smith
+///   at example.com" is "john.smith@example.com".
 ///   "I bought it at amazon.com" and "Sign up at example.com" stay words.
 /// - "github.com slash openramble slash releases" becomes
 ///   "github.com/openramble/releases", "localhost colon 3000 slash api"
@@ -20,21 +23,21 @@ import Foundation
 ///   8000" becomes "http://192.168.1.20:8000", and "https colon slash slash
 ///   example.com" becomes "https://example.com".
 ///
-/// An address, a link or a handle said in Russian ("анна собака джимейл
-/// точка ком") is written by `RussianAddresses`, which runs first here, and a
-/// Russian number said in words is written in digits by `RussianNumbers`,
-/// which runs last.
+/// `SpokenMarks` runs first and joins what a pause broke ("gmail. Dot com").
+/// An address, a link or a handle said in Russian ("анна собака джимейл точка
+/// ком") is written by `RussianAddresses`, which runs next, and the numbers
+/// said in words are written in digits last, by `RussianNumbers` and
+/// `EnglishNumbers`.
 ///
 /// A rule rewrites only the words of the form it matches, and never touches
-/// text in backticks, a path or a command-line flag. File names need no rule:
-/// the recognizer writes "billing.ts" itself.
+/// text in backticks, a path or a command-line flag.
 enum WrittenForms {
     static func write(_ said: String) -> String {
-        let text = RussianAddresses.write(said)
+        let text = RussianAddresses.write(SpokenMarks.join(said))
         var pieces = Pieces(text)
         let addressed = pieces.writeAddresses()
         let linked = pieces.writeLinks()
-        return RussianNumbers.write(addressed || linked ? pieces.rendered : text)
+        return EnglishNumbers.write(RussianNumbers.write(addressed || linked ? pieces.rendered : text))
     }
 
     /// Top-level domains common enough to be dictated. Ones that are also
@@ -65,6 +68,19 @@ enum WrittenForms {
         "me", "us", "you", "him", "her", "them", "it", "this", "that", "the", "a", "an", "all", "everyone",
         "someone", "anyone", "here", "there", "home", "work", "up", "in", "out", "on", "off", "back", "now",
         "later", "once", "again", "least", "most",
+    ]
+
+    /// Domains that are only for mail: whoever stands before "at" is the name
+    /// in an address, also where the sentence has no word about mail.
+    static let mailDomains: Set<String> = [
+        "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com", "proton.me",
+        "protonmail.com", "mail.ru", "yandex.ru",
+    ]
+
+    /// What a person has at a mail domain, besides a name.
+    static let mailThings: Set<String> = [
+        "account", "accounts", "email", "e-mail", "emails", "mail", "address", "addresses", "inbox", "mailbox", "login",
+        "registered", "username", "working", "works", "looking", "look", "available", "people",
     ]
 
     /// Spoken joiners inside an address: "anna underscore lee", "gmail dot com".
@@ -113,13 +129,19 @@ enum WrittenForms {
         var locked: Bool
 
         /// The word without its closing punctuation.
-        var core: String {
-            String(text.reversed().drop(while: { WrittenForms.trailingPunctuation.contains($0) }).reversed())
-        }
+        var core: String { String(text[..<tailStart]) }
 
         /// The closing punctuation alone.
-        var tail: String {
-            String(text.reversed().prefix(while: { WrittenForms.trailingPunctuation.contains($0) }).reversed())
+        var tail: String { String(text[tailStart...]) }
+
+        private var tailStart: String.Index {
+            var start = text.endIndex
+            while start > text.startIndex {
+                let before = text.index(before: start)
+                guard WrittenForms.trailingPunctuation.contains(text[before]) else { break }
+                start = before
+            }
+            return start
         }
 
         var word: String { core.lowercased() }
@@ -204,9 +226,19 @@ enum WrittenForms {
                 name = items[start - 2].core + joiner + name
                 start -= 2
             }
-            guard name.contains(where: { $0 == "." || $0 == "_" || $0.isNumber }) || isNamedInMail(at: start)
+            // "My email is john. Smith at example.com": a pause inside the name.
+            if start == index - 1, start >= 2, !items[start - 1].locked, items[start - 1].tail == ".",
+               items[start].text.first?.isUppercase == true, WrittenForms.isMailbox(items[start - 1].core),
+               isNamedInMail(at: start - 1) {
+                name = items[start - 1].core + "." + name
+                start -= 1
+            }
+            let plain = name.lowercased()
+            let isMail = WrittenForms.mailDomains.contains(domain.lowercased())
+                && !WrittenForms.notNames.contains(plain) && !WrittenForms.mailThings.contains(plain)
+            guard isMail || name.contains(where: { $0 == "." || $0 == "_" || $0.isNumber }) || isNamedInMail(at: start)
             else { return nil }
-            return (start, end, name + "@" + domain)
+            return (start, end, plain + "@" + domain.lowercased())
         }
 
         /// A plain word as an address's name: after "to", "is", "cc" or a
@@ -272,6 +304,8 @@ enum WrittenForms {
                 guard let found = domain(from: index), found.end > index else { return nil }
                 (hostEnd, host) = (found.end, found.text)
             }
+            // The dictionary writes "GitHub"; the host of a link is small.
+            host = host.lowercased()
             var start = index
             var link = host
             // "https colon slash slash example.com"
@@ -296,7 +330,9 @@ enum WrittenForms {
                     link += "/@" + items[end + 3].core
                     end += 3
                 } else if WrittenForms.isSegment(items[end + 2].core) {
-                    link += "/" + items[end + 2].core
+                    // "docs.python.org slash three"
+                    let segment = items[end + 2].core
+                    link += "/" + (EnglishNumbers.small(segment.lowercased()).map(String.init) ?? segment)
                     end += 2
                     // "payment underscore intents"
                     while isBare(end), isBare(end + 1), items[end + 1].word == "underscore",

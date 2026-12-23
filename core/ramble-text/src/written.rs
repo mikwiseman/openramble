@@ -26,7 +26,7 @@
 //! runs last here.
 
 use crate::span::{self, SpanKind};
-use crate::{ru_address, ru_numbers};
+use crate::{en_numbers, ru_address, ru_numbers, spoken_marks};
 
 /// Top-level domains common enough to be dictated. Ones that are also file
 /// extensions ("md", "py", "sh", "rs", "zip", "mov") are left out.
@@ -59,6 +59,44 @@ const NOT_NAMES: &[&str] = &[
     "off", "back", "now", "later", "once", "again", "least", "most",
 ];
 
+/// Domains that are only for mail: whoever stands before "at" is the name in
+/// an address, also where the sentence has no word about mail.
+const MAIL_DOMAINS: &[&str] = &[
+    "gmail.com",
+    "googlemail.com",
+    "outlook.com",
+    "hotmail.com",
+    "yahoo.com",
+    "icloud.com",
+    "proton.me",
+    "protonmail.com",
+    "mail.ru",
+    "yandex.ru",
+];
+
+/// What a person has at a mail domain, besides a name.
+const MAIL_THINGS: &[&str] = &[
+    "account",
+    "accounts",
+    "email",
+    "e-mail",
+    "emails",
+    "mail",
+    "address",
+    "addresses",
+    "inbox",
+    "mailbox",
+    "login",
+    "registered",
+    "username",
+    "working",
+    "works",
+    "looking",
+    "look",
+    "available",
+    "people",
+];
+
 const TRAILING_PUNCTUATION: &[char] = &[',', '.', ';', ':', '!', '?', '…'];
 const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
 
@@ -75,15 +113,16 @@ fn joiner(word: &str) -> Option<&'static str> {
 /// (`ru_address`), every spoken e-mail address and link in `text` as it is
 /// written, then every Russian number said in words in digits (`ru_numbers`).
 pub fn write(said: &str) -> String {
-    let text = &ru_address::write(said);
+    let text = &ru_address::write(&spoken_marks::join(said));
     let mut pieces = Pieces::new(text);
     let addressed = pieces.write_addresses();
     let linked = pieces.write_links();
-    if addressed || linked {
+    let numbered = if addressed || linked {
         ru_numbers::write(&pieces.rendered())
     } else {
         ru_numbers::write(text)
-    }
+    };
+    en_numbers::write(&numbered)
 }
 
 /// A domain: labels of letters, digits and hyphens joined by full stops, the
@@ -267,13 +306,29 @@ impl Pieces {
             name = format!("{before}{join}{name}");
             start -= 2;
         }
+        // "My email is john. Smith at example.com": a pause inside the name.
+        if start == index - 1
+            && start >= 2
+            && !self.items[start - 1].locked
+            && self.items[start - 1].tail() == "."
+            && self.items[start].text.starts_with(char::is_uppercase)
+            && is_mailbox(self.items[start - 1].core())
+            && !NOT_NAMES.contains(&self.word_at(start - 1).as_str())
+            && self.is_named_in_mail(start - 1)
+        {
+            name = format!("{}.{name}", self.items[start - 1].core());
+            start -= 1;
+        }
         let written = name
             .chars()
             .any(|c| c == '.' || c == '_' || c.is_ascii_digit());
-        if !written && !self.is_named_in_mail(start) {
+        let is_mail = MAIL_DOMAINS.contains(&domain.to_lowercase().as_str())
+            && !NOT_NAMES.contains(&name.to_lowercase().as_str())
+            && !MAIL_THINGS.contains(&name.to_lowercase().as_str());
+        if !written && !is_mail && !self.is_named_in_mail(start) {
             return None;
         }
-        Some((start, end, format!("{name}@{domain}")))
+        Some((start, end, format!("{name}@{domain}").to_lowercase()))
     }
 
     /// A plain word as an address's name: after "to", "is", "cc" or a comma,
@@ -356,6 +411,8 @@ impl Pieces {
             host_end = end;
             host = text;
         }
+        // The dictionary writes "GitHub"; the host of a link is small.
+        host.make_ascii_lowercase();
         let mut start = index;
         let mut link = host.clone();
         // "https colon slash slash example.com"
@@ -398,7 +455,12 @@ impl Pieces {
                 link = format!("{link}/@{}", self.items[end + 3].core());
                 end += 3;
             } else if is_segment(self.items[end + 2].core()) {
-                link = format!("{link}/{}", self.items[end + 2].core());
+                // "docs.python.org slash three"
+                let segment = self.items[end + 2].core();
+                link = match en_numbers::small(&segment.to_lowercase()) {
+                    Some(number) => format!("{link}/{number}"),
+                    None => format!("{link}/{segment}"),
+                };
                 end += 2;
                 // "payment underscore intents"
                 while self.is_bare(end)
@@ -443,8 +505,24 @@ mod tests {
                 "Email maria@outlook.com and ask about the venue.",
             ),
             (
+                "Send a copy to me and Maria at outlook. Dot com.",
+                "Send a copy to me and maria@outlook.com.",
+            ),
+            (
+                "Write to John.Smith at example dot com.",
+                "Write to john.smith@example.com.",
+            ),
+            (
+                "My email is john. Smith at example.com.",
+                "My email is john.smith@example.com.",
+            ),
+            (
                 "Go to github.com slash openramble slash releases.",
                 "Go to github.com/openramble/releases.",
+            ),
+            (
+                "Read docs.python.org slash three.",
+                "Read docs.python.org/3.",
             ),
             (
                 "Open localhost colon 8080 slash admin.",
@@ -453,6 +531,14 @@ mod tests {
             (
                 "The link is https colon slash slash openramble.app slash download.",
                 "The link is https://openramble.app/download.",
+            ),
+            (
+                "Paste https. Colon slash, slash ramble. Dot. Is.",
+                "Paste https://ramble.is.",
+            ),
+            (
+                "Open local host, colon 3000 slash api.",
+                "Open localhost:3000/api.",
             ),
             (
                 "Our blog moved to medium.com slash at waiwai.",

@@ -747,5 +747,264 @@
     "noAcousticBoost" : true,
     "spoken" : "деплей",
     "written" : "deploy"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "cube control",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "cubecontrol",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "kube control",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "cube ctl",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "cubectl",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "kube ctl",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "cube cuddle",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "kube cuddle",
+    "written" : "kubectl"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "a ws",
+    "written" : "AWS"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "reg x",
+    "written" : "regex"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "reg ex",
+    "written" : "regex"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "o auth",
+    "written" : "OAuth"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "o orth",
+    "written" : "OAuth"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "cicd",
+    "written" : "CI/CD"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "ci cd",
+    "written" : "CI/CD"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "post gresql",
+    "written" : "PostgreSQL"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "post gres ql",
+    "written" : "PostgreSQL"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "postgres ql",
+    "written" : "PostgreSQL"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "sequel light",
+    "written" : "SQLite"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "sql light",
+    "written" : "SQLite"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "type script",
+    "written" : "TypeScript"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "java script",
+    "written" : "JavaScript"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "pie torch",
+    "written" : "PyTorch"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "vercell",
+    "written" : "Vercel"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "versel",
+    "written" : "Vercel"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "superbase",
+    "written" : "Supabase"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "web hook",
+    "written" : "webhook"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "web hooks",
+    "written" : "webhooks"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "on local host",
+    "written" : "on localhost"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "use state hook",
+    "written" : "useState hook"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "ffm peg",
+    "written" : "ffmpeg"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "tea mucks",
+    "written" : "tmux"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "t mucks",
+    "written" : "tmux"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "ec two",
+    "written" : "EC2"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "mac os",
+    "written" : "macOS"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "poll request",
+    "written" : "pull request"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "poll requests",
+    "written" : "pull requests"
   }
 ]

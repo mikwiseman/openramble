@@ -48,7 +48,9 @@ import Foundation
 /// - A range: "десять пятнадцать минут" is "10–15 минут". Two numbers from
 ///   ten up that are not a range, or three numbers or more in a row, are a
 ///   phone number or a code: "сто двадцать три четыреста пятьдесят шесть" is
-///   "123 456", "четыре семь два девять" is "4729".
+///   "123 456", "четыре семь два девять" is "4729". After a name that has
+///   versions or the word "порт" it is one number: "питон три двенадцать" is
+///   "питон 3.12", "порт восемьдесят восемьдесят" is "порт 8080".
 ///
 /// A scale word on its own stays a word, since "тысячи людей" means many
 /// people and not a thousand. So do "сорока" alone (a magpie) and "сто" in
@@ -346,6 +348,14 @@ enum RussianNumbers {
         }
         return nil
     }
+
+    /// Names a version stands right after: "питон три двенадцать".
+    static let versionedNames: Set<String> = [
+        "питон", "питона", "питоне", "пайтон", "пайтона", "пайтоне", "python", "нода", "ноду", "ноды", "node", "версия",
+        "версии", "версию", "java", "джава", "ios", "macos", "postgres", "постгрес", "gpt",
+    ]
+
+    static let portWords: Set<String> = ["порт", "порту", "порта", "портом", "порте", "port"]
 
     static let versionWords: Set<String> = ["версия", "версии", "версию", "версией", "версий", "версиям"]
 
@@ -686,6 +696,17 @@ enum RussianNumbers {
                 if run.count == 3, run[1].value == 0, run[1].words == 1, (0...9).contains(run[2].value),
                    run[2].words == 1 {
                     return Replacement(start: first.start, end: last.end, text: "\(first.value):0\(run[2].value)")
+                }
+            }
+            // "питон три двенадцать" is 3.12, "порт восемьдесят восемьдесят"
+            // is 8080.
+            if run.count == 2, let before, beforeOpen, !counted {
+                if first.value < 10, RussianNumbers.versionedNames.contains(before) {
+                    return Replacement(start: first.start, end: last.end, text: "\(first.value).\(run[1].value)")
+                }
+                if RussianNumbers.portWords.contains(before), (10...99).contains(first.value),
+                   (10...99).contains(run[1].value) {
+                    return Replacement(start: first.start, end: last.end, text: "\(first.value)\(run[1].value)")
                 }
             }
             // "десять пятнадцать минут".

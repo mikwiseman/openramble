@@ -737,6 +737,14 @@ fn resolve_ascii(
             return None;
         }
         let is_case_only = raw_lower == cand.written.to_lowercase();
+        // Package names are small in code. In prose the capitals the recognizer
+        // wrote stay: "HTTPS", "Prisma".
+        if raw_lower == cand.written
+            && context.app_category == ContextAppCategory::General
+            && !overlay.by_exact_en.contains_key(&raw_lower)
+        {
+            return None;
+        }
         let is_squeezed_same = raw_compacted == english_phonetic::compacted(&cand.written);
 
         let mut threshold = if is_case_only {

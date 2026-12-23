@@ -1,0 +1,59 @@
+import XCTest
+@testable import DictationCore
+
+/// The same cases as `spoken_marks.rs`.
+final class SpokenMarksTests: XCTestCase {
+    func testJoinsMarksSaidInsideAName() {
+        for (said, written) in [
+            ("My email is anna at gmail. Dot com.", "My email is anna at gmail.com."),
+            ("Send it to billing at ramble. Dot is.", "Send it to billing at ramble.is."),
+            ("Write to sales at acme dot co dot uk.", "Write to sales at acme.co.uk."),
+            ("Apply deployment dot yaml.", "Apply deployment.yaml."),
+            ("Open main. Dot py and fix it.", "Open main.py and fix it."),
+            ("Paste https. Colon slash, slash ramble. Dot. Is.", "Paste https colon slash slash ramble.is."),
+            ("Open local host, colon 3000.", "Open localhost colon 3000."),
+            ("Use the user underscore id column.", "Use the user_id column."),
+            ("Run git commit dash m and push.", "Run git commit -m and push."),
+            ("Use dash dash dry dash run first.", "Use --dry-run first."),
+            (
+                "Swift build dash dash warnings as errors, then dash dash all dash targets.",
+                "Swift build --warnings-as-errors, then --all-targets."
+            ),
+            ("Run it with dash dash no verify.", "Run it with --no-verify."),
+            ("Run it with dash dash no. Edit it later.", "Run it with --no. Edit it later."),
+            ("We got a $4.29 error.", "We got a 429 error."),
+        ] {
+            XCTAssertEqual(SpokenMarks.join(said), written, "said: \(said)")
+            XCTAssertEqual(SpokenMarks.join(written), written, "twice: \(said)")
+        }
+    }
+
+    func testKeepsMarksThatAreMeant() {
+        for text in [
+            "There is a red dot in the middle.",
+            "The dot com bubble was in 2000.",
+            "Put an underscore at the end.",
+            "Add a dash of salt.",
+            "The results underscore its value and underscore how it works.",
+            "The dot is red. Dot it again.",
+            "We made a dash for the door.",
+            "It costs $4.29 a month.",
+            "The colon is part of the body.",
+            "Look at `main dot py` first.",
+            "My local host, a friend, was late.",
+        ] {
+            XCTAssertEqual(SpokenMarks.join(text), text)
+        }
+    }
+
+    /// The question asked before any rule runs: a whole word, in any case.
+    func testFindsAWordWithoutReadingLetterTables() {
+        let words = AsciiWords(["dot", "underscore"])
+        for text in ["dot", "Gmail. DOT com", "наш dot", "a (dot)", "user underscore id"] {
+            XCTAssertTrue(words.isIn(text), text)
+        }
+        for text in ["", "anecdote", "dots", "Точка.", "underscored", "do t"] {
+            XCTAssertFalse(words.isIn(text), text)
+        }
+    }
+}

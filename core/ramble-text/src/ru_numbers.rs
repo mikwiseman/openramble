@@ -516,6 +516,14 @@ fn fraction_digits(word: &str) -> Option<usize> {
 }
 
 #[rustfmt::skip]
+/// Names a version stands right after: "питон три двенадцать".
+const VERSIONED_NAMES: &[&str] = &[
+    "питон", "питона", "питоне", "пайтон", "пайтона", "пайтоне", "python", "нода", "ноду", "ноды", "node", "версия",
+    "версии", "версию", "java", "джава", "ios", "macos", "postgres", "постгрес", "gpt",
+];
+
+const PORT_WORDS: &[&str] = &["порт", "порту", "порта", "портом", "порте", "port"];
+
 const VERSION_WORDS: &[&str] = &["версия", "версии", "версию", "версией", "версий", "версиям"];
 
 fn is_in(list: &[&str], word: Option<&str>) -> bool {
@@ -1037,6 +1045,18 @@ impl Reader<'_> {
                 return Some(span(format!("{}:0{}", first.value, run[2].value)));
             }
         }
+        // "питон три двенадцать" is 3.12, "порт восемьдесят восемьдесят" 8080.
+        if run.len() == 2 && before_open && !counted {
+            if first.value < 10 && is_in(VERSIONED_NAMES, before.as_deref()) {
+                return Some(span(format!("{}.{}", first.value, run[1].value)));
+            }
+            if is_in(PORT_WORDS, before.as_deref())
+                && (10..=99).contains(&first.value)
+                && (10..=99).contains(&run[1].value)
+            {
+                return Some(span(format!("{}{}", first.value, run[1].value)));
+            }
+        }
         // "десять пятнадцать минут".
         if run.len() == 2
             && run[1].value > first.value
@@ -1452,6 +1472,8 @@ mod tests {
     fn writes_ranges_and_codes() {
         assert_writes(&[
             ("Подожди десять пятнадцать минут.", "Подожди 10–15 минут."),
+            ("Поставь питон три двенадцать.", "Поставь питон 3.12."),
+            ("Сервер на порту восемьдесят восемьдесят.", "Сервер на порту 8080."),
             (
                 "Мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь.",
                 "Мой номер 8 916 123 45 67.",

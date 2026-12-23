@@ -16218,5 +16218,501 @@
     "phoneticMatching": true,
     "spokenCorrections": false,
     "input": "Uh uh uh."
+  },
+  {
+    "name": "false stop: a small word after it",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Similar setups were made. which were viewed by all."
+  },
+  {
+    "name": "false stop: russian",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы обучали на обучающей выборке. но на тесте хуже."
+  },
+  {
+    "name": "false stop: a paragraph mark goes with it",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "Мы похожи на львов. но и нет."
+  },
+  {
+    "name": "false stop: a paragraph after a real end stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "We ship. Then we rest."
+  },
+  {
+    "name": "false stop: a shortened word keeps its dot",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Bring apples etc. and call me."
+  },
+  {
+    "name": "false stop: a name written small opens a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It failed. npm install fixed it."
+  },
+  {
+    "name": "false stop: a take without capitals",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "first sentence. second sentence."
+  },
+  {
+    "name": "en numbers: a count",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "i need twenty five chairs for the event"
+  },
+  {
+    "name": "en numbers: a number with commas",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "fifteen thousand users and eight thousand, eight hundred and forty-eight more"
+  },
+  {
+    "name": "en numbers: a million with a decimal",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "they raised two point five million dollars"
+  },
+  {
+    "name": "en numbers: money",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "it costs four hundred and ninety nine dollars"
+  },
+  {
+    "name": "en numbers: money with cents",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "it was four dollars and fifty cents, not four pounds fifty"
+  },
+  {
+    "name": "en numbers: a percent",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "conversion went up by fifteen per cent"
+  },
+  {
+    "name": "en numbers: a decimal percent and a range",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "from twelve point four percent to three point one percent"
+  },
+  {
+    "name": "en numbers: a time after a preposition",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "let's meet at three thirty"
+  },
+  {
+    "name": "en numbers: a time with p. m.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "my flight leaves at six forty five p. m. on friday"
+  },
+  {
+    "name": "en numbers: a range of hours",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "can we move it from two to four p. m."
+  },
+  {
+    "name": "en numbers: a date",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "the deadline is december twenty third"
+  },
+  {
+    "name": "en numbers: a date with its year",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "she was born on march fifth, nineteen ninety two"
+  },
+  {
+    "name": "en numbers: a day of a month",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "we launch on the twenty first of january twenty twenty seven"
+  },
+  {
+    "name": "en numbers: a year said as a thousand",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "the year is two thousand eleven and in twenty twenty six we shipped"
+  },
+  {
+    "name": "en numbers: a decade and a century",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "the music of the nineteen eighties and nineteenth-century art"
+  },
+  {
+    "name": "en numbers: an ordinal",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "it's on the twenty third floor, room two thousand and four"
+  },
+  {
+    "name": "en numbers: a version",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "we're on python three point twelve and iOS twenty six"
+  },
+  {
+    "name": "en numbers: a phone number",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "my number is four one five, five five five, two six seven one"
+  },
+  {
+    "name": "en numbers: a status code",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "the endpoint returns four oh four"
+  },
+  {
+    "name": "en numbers: a range of minutes",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "give me ten to fifteen minutes"
+  },
+  {
+    "name": "en numbers: a range of thousands",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ten to fifteen thousand people came"
+  },
+  {
+    "name": "en numbers: round the clock and an even chance",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "we are open twenty four seven, it's a fifty fifty chance"
+  },
+  {
+    "name": "en numbers: an age",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "a twenty-five-year-old car"
+  },
+  {
+    "name": "en numbers: small numbers stay words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "i have two or three ideas and five to ten minutes"
+  },
+  {
+    "name": "en numbers: idioms stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "i told you a hundred times, it is a one in a million chance"
+  },
+  {
+    "name": "en numbers: a clock phrase stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "call me at half past ten, it's ten to nine now"
+  },
+  {
+    "name": "en numbers: counting stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "give it a second, one two three, done"
+  },
+  {
+    "name": "en numbers: a name stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "we watched Ocean's Eleven"
+  },
+  {
+    "name": "en numbers: backticks stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "open `room twenty five` please"
+  },
+  {
+    "name": "en numbers: another language stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ten dom jest nowy."
+  },
+  {
+    "name": "en numbers: a terminal",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "context": {
+      "appCategory": "terminal"
+    },
+    "input": "sleep thirty seconds and use port three thousand"
+  },
+  {
+    "name": "spoken marks: e-mail broken by a pause",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My email is anna at gmail. Dot com."
+  },
+  {
+    "name": "spoken marks: a name broken by a pause",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My email is john. Smith at example.com."
+  },
+  {
+    "name": "spoken marks: a mail domain needs no word about mail",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Send a copy to me and Maria at outlook.com."
+  },
+  {
+    "name": "spoken marks: a file name broken by a pause",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open main. Dot py and fix it."
+  },
+  {
+    "name": "spoken marks: a link broken by a pause",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Paste https. Colon slash, slash ramble. Dot. Is."
+  },
+  {
+    "name": "spoken marks: a port after local host",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open local host, colon 3000 slash api."
+  },
+  {
+    "name": "spoken marks: the host of a link is small",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open GitHub.com slash openramble."
+  },
+  {
+    "name": "spoken marks: a number in a path",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Read docs.python.org slash three."
+  },
+  {
+    "name": "spoken marks: an underscore",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Use the user underscore id column."
+  },
+  {
+    "name": "spoken marks: an option",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Run git commit dash m and push."
+  },
+  {
+    "name": "spoken marks: a long option",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Use dash dash dry run first, then dash dash all dash targets."
+  },
+  {
+    "name": "spoken marks: a status code written as a price",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We got a $4.29 error after login."
+  },
+  {
+    "name": "spoken marks: a dot that is meant stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "There is a red dot in the middle, and the dot com bubble was in 2000."
+  },
+  {
+    "name": "spoken marks: underscore as a verb stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The results underscore how it works."
+  },
+  {
+    "name": "spoken marks: a dash that is meant stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Add a dash of salt, it costs $4.29 a month."
+  },
+  {
+    "name": "ru numbers: a version after a name",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "поставь питон три двенадцать"
+  },
+  {
+    "name": "ru numbers: a port in two halves",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сервер на порту восемьдесят восемьдесят"
+  },
+  {
+    "name": "ru numbers: a counted range after a name stays a range",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "нода десять пятнадцать минут не отвечает"
+  },
+  {
+    "name": "false stop: a comma in russian",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы не пошли, потому. что шёл дождь. который не кончался."
+  },
+  {
+    "name": "false stop: a word written twice",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Accepted were views on all matters. matters of science."
+  },
+  {
+    "name": "false stop: a shortened word keeps its stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I have one ambition, viz. to rest. In sept. we went."
+  },
+  {
+    "name": "spelled: with stops at the end",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Export the invoice as a p. d. f."
+  },
+  {
+    "name": "spelled: in the middle",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The c. f. o. and the c. e. o. spoke."
+  },
+  {
+    "name": "spelled: mixed capitals",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Update the S. d.K to the new version."
+  },
+  {
+    "name": "spelled: a title before a name",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Our c. e. o. Anna Lee spoke, and the c. t. o., too."
+  },
+  {
+    "name": "spelled: a plural",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The fund has l. p. s, which grow."
+  },
+  {
+    "name": "spelled: two letters",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Fix the u. i. of the app."
+  },
+  {
+    "name": "spelled: without stops",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Our a P I returns the wrong date."
+  },
+  {
+    "name": "spelled: in russian",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Отправь p. d. f. клиенту."
+  },
+  {
+    "name": "spelled: initials stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "J. R. R. Tolkien wrote the book."
+  },
+  {
+    "name": "spelled: times and examples stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The call is at 5 p. m. a day later, e. g. a pear, i. e. a. b. and that."
+  },
+  {
+    "name": "spelled: german stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Das Buch, der Stift u. s. w. liegen dort."
   }
 ]

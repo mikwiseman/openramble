@@ -128,8 +128,8 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(prose.run("Это сделал я. потом ушёл.").output.text, "Это сделал я. Потом ушёл.")
         XCTAssertEqual(prose.run("So do I. we agree.").output.text, "So do I. We agree.")
 
-        let casual = TextPipeline(mode: .prose, toneProfile: .casual)
-        XCTAssertEqual(casual.run("Call Dr. Smith. we can go.").output.text, "Call Dr. Smith. We can go")
+        // On its own: the pipeline joins a stop before a small word (`FalseStops`).
+        XCTAssertEqual(ToneFormatter.apply("Call Dr. Smith. we can go.", profile: .casual), "Call Dr. Smith. We can go")
     }
 
     func testCodeTerminalProducesSingleLineWithoutTrailingPunctuation() {
