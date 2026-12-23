@@ -27,6 +27,7 @@
 "Add" = "Додати";
 "Add a space after each dictation" = "Додавати пробіл після кожного диктування";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Додайте ⌘, ⌃ або ⌥ — звичайна клавіша спрацьовуватиме під час набору тексту.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Додайте ⌃ або ⌥. Лише з ⌘ клавіша перестане працювати в інших програмах.";
 "Allow camera access" = "Дозвольте доступ до камери";
 "Allow in Settings" = "Дозвольте в Параметрах";
 "Allow microphone access" = "Дозвольте доступ до мікрофона";
@@ -981,7 +982,6 @@
 "Restore an unfinished dictation" = "Відновити незавершене диктування";
 "Paused, %@. Press Space to resume." = "Пауза, %@. Натисніть пробіл, щоб продовжити.";
 "Flag" = "Мітка";
-"Flag this moment (⌃⌘M)" = "Позначити цей момент (⌃⌘M)";
 "Flags (%@)" = "Мітки (%@)";
 "Show only what was said near the flags" = "Показати лише сказане поруч із мітками";
 "Notes" = "Нотатки";
@@ -1087,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Виділіть текст, натисніть це скорочення й скажіть, як його переписати на пристрої.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопіювати запит, який можна вставити в програму ШІ, щоб вона персоналізувала словник на Mac та iPhone.";
 "Voice Lock needs one more small download." = "Для Voice Lock потрібно викачати ще одну невелику модель.";
-"Marks this moment in a dictation or a recording." = "Позначає цей момент у диктуванні або записі.";
+"Marks this moment in a recording." = "Позначає цей момент у записі.";
 "Words stay hidden while “%@” is on." = "Слова не показуються, доки ввімкнено «%@».";
 "Connected" = "Під’єднано";
 "Until it is here, dictations wait in History." = "До того диктування чекають в Історії.";

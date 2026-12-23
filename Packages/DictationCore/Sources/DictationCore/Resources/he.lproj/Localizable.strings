@@ -27,6 +27,7 @@
 "Add" = "הוספה";
 "Add a space after each dictation" = "הוספת רווח אחרי כל הכתבה";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "יש להוסיף ⌘, ⌃ או ⌥ — מקש רגיל לבד יופעל גם בזמן הקלדה.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "יש להוסיף ⌃ או ⌥. עם ⌘ בלבד המקש יפסיק לפעול ביישומים אחרים.";
 "Allow camera access" = "יש לאשר גישה למצלמה";
 "Allow in Settings" = "אישור בהגדרות";
 "Allow microphone access" = "יש לאשר גישה למיקרופון";
@@ -981,7 +982,6 @@
 "Restore an unfinished dictation" = "שחזור הכתבה שלא הושלמה";
 "Paused, %@. Press Space to resume." = "מושהה, %@. להמשך יש ללחוץ על מקש הרווח.";
 "Flag" = "סימון";
-"Flag this moment (⌃⌘M)" = "סימון הרגע הזה (‎⌃⌘M)";
 "Flags (%@)" = "סימונים (%@)";
 "Show only what was said near the flags" = "הצגת מה שנאמר ליד הסימונים בלבד";
 "Notes" = "הערות";
@@ -1087,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone.";
 "Voice Lock needs one more small download." = "Voice Lock צריך עוד הורדה קטנה אחת.";
-"Marks this moment in a dictation or a recording." = "מסמן את הרגע הזה בהכתבה או בהקלטה.";
+"Marks this moment in a recording." = "מסמן את הרגע הזה בהקלטה.";
 "Words stay hidden while “%@” is on." = "המילים מוסתרות כל עוד ״%@״ פועל.";
 "Connected" = "מחובר";
 "Until it is here, dictations wait in History." = "עד אז ההכתבות ממתינות בהיסטוריה.";

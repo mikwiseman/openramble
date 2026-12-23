@@ -295,6 +295,31 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertTrue(intentInvoked)
     }
 
+    /// "Last" is the last one in the list. While that one cannot be continued a
+    /// new one begins, and the words never go into one before it.
+    func testContinueLastNeverGoesBackToAnOlderDictation() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let now = Date.now
+        let older = Take(recordedAt: now.addingTimeInterval(-600), duration: 2, text: "Older", state: .written)
+        rig.store.insert(older)
+        // Another voice, which the list does not show.
+        var other = Take(recordedAt: now.addingTimeInterval(-300), duration: 2, text: "Other", state: .written)
+        other.voiceLockSuppressed = true
+        rig.store.insert(other)
+        XCTAssertEqual(app.latestContinuableTake(at: now)?.id, older.id)
+
+        rig.store.insert(Take(recordedAt: now.addingTimeInterval(-60), duration: 2, state: .writing))
+        XCTAssertNil(app.latestContinuableTake(at: now))
+        await app.continueLastTake(at: now)
+        XCTAssertTrue(app.isRecording)
+        XCTAssertNil(app.continuingID)
+        await app.finish()
+        XCTAssertEqual(rig.store.take(older.id)?.text, "Older")
+        XCTAssertEqual(rig.store.takes.count, 4)
+    }
+
     // MARK: - #9 Two-Layer Ramble: Clean Verbatim + Local 'Shape It' Drawer
 
     func testShapeItDrawerPreservesUntouchedCleanVerbatimAndReverts() async throws {

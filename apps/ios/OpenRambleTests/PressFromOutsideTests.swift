@@ -48,6 +48,46 @@ final class PressFromOutsideTests: XCTestCase {
         await app.finish()
     }
 
+    /// The control turns to "on" by itself, so its second press says "off".
+    func testOffWhileTheMicrophoneOpensIsTheSamePress() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        rig.recorder.duringStart = { await IntentBridge.stop(app) }
+        try await press(app)
+        XCTAssertTrue(app.isRecording, "it used to end at once, and was thrown away as too short")
+        await app.finish()
+        XCTAssertEqual(rig.store.takes.count, 1)
+    }
+
+    /// The tile has turned into Stop by the time an impatient finger is back.
+    func testOffRightAfterTheStartIsTheSamePressAndLaterItStops() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let now = ContinuousClock.now
+        try await press(app, at: now)
+        await IntentBridge.stop(app, at: now + .milliseconds(700))
+        XCTAssertTrue(app.isRecording)
+        await IntentBridge.stop(app, at: now + .seconds(3))
+        XCTAssertEqual(app.phase, .idle)
+        XCTAssertEqual(rig.store.takes.last?.state, .written)
+    }
+
+    func testStopEndsAtOnceWhatNoPressFromOutsideBegan() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let now = ContinuousClock.now
+        try await press(app, at: now)
+        await app.finish()
+        await app.start()
+        XCTAssertTrue(app.isRecording)
+        await IntentBridge.stop(app, at: now + .milliseconds(700))
+        XCTAssertEqual(app.phase, .idle)
+        XCTAssertEqual(rig.store.takes.count, 2)
+    }
+
     func testAPressThatCannotStartSaysWhy() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }

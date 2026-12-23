@@ -6,6 +6,9 @@ import SwiftUI
 struct RecordingTransport: View {
     @ObservedObject var player: RecordingPlayer
     var flags: [MomentFlag] = []
+    /// The chord that flags, as it is set now. The system hands it to
+    /// `AppState.flagFromShortcut`, never to this button.
+    var flagShortcut: KeyCombination?
     /// Puts a flag on the moment that plays now.
     var onFlag: (() -> Void)?
     @State private var scrubPosition: TimeInterval?
@@ -59,8 +62,7 @@ struct RecordingTransport: View {
             if let onFlag {
                 Button(action: onFlag) { ToolIcon(symbol: "flag") }
                     .buttonStyle(IconBlockButtonStyle())
-                    .keyboardShortcut("m", modifiers: [.control, .command])
-                    .help(L10n.tr("Flag this moment (⌃⌘M)"))
+                    .help(Self.flagHelp(flagShortcut))
                     .accessibilityLabel(L10n.tr("Flag"))
                     .disabled(player.duration == 0)
             }
@@ -69,6 +71,13 @@ struct RecordingTransport: View {
         .glassBlock()
         .frame(maxWidth: 748)
         .frame(maxWidth: .infinity)
+    }
+
+    static func flagHelp(_ shortcut: KeyCombination?) -> String {
+        let name = L10n.tr("Flag this moment")
+        guard let keys = shortcut?.displayString else { return name }
+        // Keys read from left to right in Hebrew too.
+        return L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
     }
 
     private var scrubber: some View {

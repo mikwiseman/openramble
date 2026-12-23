@@ -512,8 +512,8 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "books.vertical",
                     title: L10n.mac("History, audio files, and Spotlight"),
-                    detail: L10n.mac("Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings.", "⌘K"),
-                    badge: "⌘K"
+                    detail: L10n.mac("Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings.", "⌘F"),
+                    badge: "⌘F"
                 )
             }
         }

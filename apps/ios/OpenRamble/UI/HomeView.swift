@@ -17,6 +17,7 @@ struct HomeView: View {
     @Environment(TakeStore.self) private var store
     @Environment(Devices.self) private var devices
     @Environment(DiarizationSetup.self) private var diarization
+    @Environment(HomeKeys.self) private var keys
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var path: [TakeNavigationTarget] = []
@@ -58,10 +59,11 @@ struct HomeView: View {
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { visibilityButton }
                         .searchable(text: $finder.query, isPresented: $searching, prompt: "Search dictations")
+                        .searchFocused($searchFocused)
                         .disabled(active)
                 } detail: {
                     if let target = selectedTarget, store.take(target.id) != nil {
-                        TakeView(id: target.id, foundWord: target.word).id(target)
+                        TakeView(id: target.id, foundWord: target.word, isSearching: searchFocused).id(target)
                             .toolbar {
                                 ToolbarItem(placement: .topBarLeading) {
                                     Button("Done") { self.selectedTarget = nil }.disabled(active)
@@ -80,24 +82,6 @@ struct HomeView: View {
                         }
                 }
             }
-        }
-        .background {
-            Group {
-                Button { search() } label: { EmptyView() }
-                    .disabled(active)
-                    .keyboardShortcut("f", modifiers: .command)
-                Button {
-                    if !active {
-                        path = []
-                        selectedTarget = nil
-                        closeSearch()
-                    }
-                    Task { await dictation.toggle() }
-                } label: { EmptyView() }
-                .keyboardShortcut("r", modifiers: .command)
-            }
-            .opacity(0)
-            .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .sheet(isPresented: $showsNumbers) { NumbersView(stats: allNumbers) }
@@ -130,6 +114,11 @@ struct HomeView: View {
             }
         }
         .onAppear { if finder.find == nil { startSearchOver() } }
+        .onChange(of: keys.request) { _, request in
+            guard let request else { return }
+            keys.request = nil
+            answer(request)
+        }
         .onChange(of: dictation.isRecording) { _, recording in
             if recording { showLive() }
         }
@@ -155,6 +144,22 @@ struct HomeView: View {
             guard let id else { return }
             dictation.pendingSpotlightTakeID = nil
             select(id)
+        }
+    }
+
+    /// A key was pressed, on whatever page the person is.
+    private func answer(_ request: HomeKeys.Request) {
+        guard !active else { return }
+        switch request {
+        case .start:
+            path = []
+            selectedTarget = nil
+            closeSearch()
+            Task { await dictation.start() }
+        case .search:
+            // It would open under a sheet.
+            if showsSettings || showsNumbers || teachesVoice || choosesFile || shareItem != nil { return }
+            search()
         }
     }
 

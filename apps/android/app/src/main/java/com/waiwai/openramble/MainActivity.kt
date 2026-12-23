@@ -11,6 +11,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,6 +29,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.waiwai.openramble.model.DeviceEvent
+import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.LocalNetwork
 import com.waiwai.openramble.system.NetworkAccess
@@ -42,14 +47,25 @@ object IncomingIntentPolicy {
         action == Intent.ACTION_VIEW ||
             action == Intent.ACTION_SEND ||
             action == MainActivity.ACTION_START_DICTATION ||
+            action == MainActivity.ACTION_STOP_DICTATION ||
             action == MainActivity.ACTION_OPEN_ROUTE
+
+    /**
+     * The tile and the widget ask for what was drawn on them. The recording may have begun or ended by
+     * itself since, and a tap may come twice: then the press only opens the app.
+     */
+    fun togglesRecording(action: String?, isRecording: Boolean, modelReady: Boolean): Boolean = when (action) {
+        MainActivity.ACTION_START_DICTATION -> !isRecording && modelReady
+        MainActivity.ACTION_STOP_DICTATION -> isRecording
+        else -> false
+    }
 }
 
 class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_START_DICTATION = "com.waiwai.openramble.action.START_DICTATION"
+        const val ACTION_STOP_DICTATION = "com.waiwai.openramble.action.STOP_DICTATION"
         const val ACTION_OPEN_ROUTE = "com.waiwai.openramble.action.OPEN_ROUTE"
-        const val EXTRA_START_DICTATION = "start_dictation"
         const val EXTRA_ROUTE = "route"
         const val ROUTE_MIC = "mic"
         const val ROUTE_MODEL = "model"
@@ -58,8 +74,10 @@ class MainActivity : ComponentActivity() {
         fun startDictationIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java)
                 .setAction(ACTION_START_DICTATION)
-                .putExtra(EXTRA_START_DICTATION, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+        fun stopDictationIntent(context: Context): Intent =
+            startDictationIntent(context).setAction(ACTION_STOP_DICTATION)
 
         fun routeIntent(context: Context, route: String): Intent =
             Intent(context, MainActivity::class.java)
@@ -236,6 +254,17 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
     }
 
+    /** The system's own list of shortcuts, which Meta+/ opens. */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(
+            getString(R.string.app_name),
+            Shortcut.entries.map {
+                KeyboardShortcutInfo(getString(it.label), it.keyCode, if (it.withCtrl) KeyEvent.META_CTRL_ON else 0)
+            },
+        )
+    }
+
     private fun hasMicPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
@@ -276,8 +305,9 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
-            ACTION_START_DICTATION -> {
-                if (intent.getBooleanExtra(EXTRA_START_DICTATION, false) && container.modelSetup.isReady) {
+            ACTION_START_DICTATION, ACTION_STOP_DICTATION -> {
+                val isRecording = container.dictation.ui.value.isRecording
+                if (IncomingIntentPolicy.togglesRecording(intent.action, isRecording, container.modelSetup.isReady)) {
                     toggleRecording()
                 }
             }

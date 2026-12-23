@@ -594,6 +594,7 @@ final class AppHarness {
     let intelligence = FakeOnDeviceIntelligence()
     let recordingMonitor = FakeShortcutMonitor()
     let screenRecordingMonitor = FakeShortcutMonitor()
+    let momentFlagMonitor = FakeShortcutMonitor()
     /// The engine imported files are transcribed with.
     let importEngine = ScriptedImportRecognizer()
     let overlay = FakeOverlay()
@@ -777,6 +778,7 @@ final class AppHarness {
                 recordingShortcutMonitor: recordingMonitor,
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
                 editSelectionShortcutMonitor: editSelectionMonitor,
+                momentFlagShortcutMonitor: momentFlagMonitor,
                 protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,

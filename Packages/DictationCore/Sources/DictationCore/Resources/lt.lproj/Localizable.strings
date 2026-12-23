@@ -27,6 +27,7 @@
 "Add" = "Pridėti";
 "Add a space after each dictation" = "Pridėti tarpą po kiekvieno diktavimo";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Pridėkite ⌘, ⌃ arba ⌥ – paprastas klavišas suveiktų rašant tekstą.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Pridėkite ⌃ arba ⌥. Vien su ⌘ klavišas nebeveiktų kitose programose.";
 "Allow camera access" = "Leiskite naudoti kamerą";
 "Allow in Settings" = "Leiskite nustatymuose";
 "Allow microphone access" = "Leiskite naudoti mikrofoną";
@@ -981,7 +982,6 @@
 "Restore an unfinished dictation" = "Atkurti nebaigtą diktavimą";
 "Paused, %@. Press Space to resume." = "Pristabdyta, %@. Norėdami tęsti, paspauskite tarpą.";
 "Flag" = "Pažymėti";
-"Flag this moment (⌃⌘M)" = "Pažymėti šią akimirką (⌃⌘M)";
 "Flags (%@)" = "Žymos (%@)";
 "Show only what was said near the flags" = "Rodyti tik tai, kas pasakyta prie žymų";
 "Notes" = "Pastabos";
@@ -1087,7 +1087,7 @@
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Pažymėkite tekstą, paspauskite šį derinį ir pasakykite, kaip jį perrašyti – viskas vyksta įrenginyje.";
 "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Nukopijuokite užklausą ir įklijuokite ją į savo DI programą, kad ji pritaikytų jūsų Mac ir iPhone žodyną.";
 "Voice Lock needs one more small download." = "Voice Lock reikia dar vieno mažo atsisiuntimo.";
-"Marks this moment in a dictation or a recording." = "Pažymi šią akimirką diktavime arba įraše.";
+"Marks this moment in a recording." = "Pažymi šią akimirką įraše.";
 "Words stay hidden while “%@” is on." = "Žodžiai lieka paslėpti, kol įjungta „%@“.";
 "Connected" = "Prijungta";
 "Until it is here, dictations wait in History." = "Iki tol diktavimai laukia istorijoje.";

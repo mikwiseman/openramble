@@ -17,6 +17,9 @@ struct RecordingsList: View {
     var isTextCovered: Bool = true
     let onRename: (UUID, String?) -> Void
     let onDelete: (Set<UUID>) -> Void
+    /// Plays or pauses the chosen item, and says whether there was a sound.
+    var onPlay: () -> Bool = { false }
+    @FocusState private var isListFocused: Bool
     @State private var editingID: UUID?
     @State private var draftTitle = ""
     @FocusState private var focusedEditingID: UUID?
@@ -46,6 +49,14 @@ struct RecordingsList: View {
         }
         .listStyle(.sidebar)
         .background(ListPaintsNoSelection())
+        // The arrows, Space, Return, Delete and ⌘C work from the first moment.
+        .focused($isListFocused)
+        .onAppear { isListFocused = true }
+        // Held down it is still one press.
+        .onKeyPress(keys: [.space], phases: [.down, .repeat]) { press in
+            guard editingID == nil else { return .ignored }
+            return press.phase == .repeat || onPlay() ? .handled : .ignored
+        }
         .onKeyPress(.return) {
             guard editingID == nil else { return .ignored }
             guard selection.count == 1,
@@ -132,8 +143,16 @@ struct RecordingsList: View {
             isEditing: editingID == recording.id,
             editingTitle: $draftTitle,
             focusedEditingID: $focusedEditingID,
-            onCommit: { commitRenaming(recording) },
-            onCancel: cancelRenaming,
+            // Return and Escape give the keyboard back to the list. A click
+            // elsewhere has chosen already where it goes.
+            onCommit: {
+                commitRenaming(recording)
+                isListFocused = true
+            },
+            onCancel: {
+                cancelRenaming()
+                isListFocused = true
+            },
             importLine: RecordingsPlaceholder.importLine(
                 for: recording.id,
                 activity: state.importActivity,
