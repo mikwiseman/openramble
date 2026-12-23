@@ -354,7 +354,7 @@ class TeacherAndJudge(unittest.TestCase):
 
 class Score(unittest.TestCase):
     def test_wrong_words(self):
-        for text, reference, n in (("Well, it works.", "well it works", (0, 3)), ("Ещё раз", "еще раз", (0, 2)), ("Um, it works", "it works", (0, 2)), ("it work", "it works", (1, 2)),
+        for text, reference, n in (("Well, it works.", "well it works", (0, 3)), ("Ещё раз", "еще раз", (0, 2)), ("Um, it works", "it works", (0, 2)), ("it work", "it works", (1, 2)), ("I don’t", "I don't", (0, 2)),
                                    ("it", "it works", (1, 2)), ("it really works", "it works", (1, 2)), ("", "it works", (2, 2)), ("it works", "", (2, 0)), (None, None, (0, 0))):
             self.assertEqual(R.wrong(text, reference), n, (text, reference))
 

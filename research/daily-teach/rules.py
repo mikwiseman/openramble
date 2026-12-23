@@ -188,7 +188,7 @@ _MAP = str.maketrans({"ё": "е", "Ё": "Е", "ς": "σ", "’": "'", "‘": "'"
 
 
 def words(text):
-    return re.findall(r"[^\W_]+(?:['’][^\W_]+)*", (text or "").lower().replace("ё", "е"))
+    return re.findall(r"[^\W_]+(?:'[^\W_]+)*", (text or "").lower().replace("ё", "е").replace("’", "'"))
 
 
 def language(text):
