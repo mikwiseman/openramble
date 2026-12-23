@@ -1764,7 +1764,7 @@ public final class AppState {
     @ObservationIgnored private var engineReadinessTask: Task<Void, Never>?
     @ObservationIgnored var controller: DictationController?
     /// Is the model being installed right now?
-    @ObservationIgnored private var isInstalling = false
+    @ObservationIgnored private(set) var isInstalling = false
     /// Core ML failure during warm-up. The files on the disk are intact, so inspection
     /// does not see the failure disk - the state is kept here until explicit recovery.
     @ObservationIgnored private var engineLoadFailure: String?
