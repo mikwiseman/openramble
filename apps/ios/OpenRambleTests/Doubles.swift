@@ -9,6 +9,18 @@ import LocalASR
 @MainActor
 final class FakeRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    var onBreak: ((Bool) -> Void)?
+    /// How often the microphone is still taken when the app asks for it back.
+    var refusals = 0
+    private(set) var wentOn = 0
+    func goOn() throws {
+        if refusals > 0 {
+            refusals -= 1
+            throw RecordingError.couldNotStart("taken")
+        }
+        wentOn += 1
+    }
+
     var writeFailure: (any Error)?
     var isAllowed = true
     var activeInputDeviceUID: String? = "iPhoneBuiltInMic"
