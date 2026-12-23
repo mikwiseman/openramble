@@ -515,6 +515,30 @@ final class DictationHistoryStoreTests: XCTestCase {
         }
     }
 
+    /// Whoever keeps only a number of dictations: nothing here gives way to an
+    /// unfinished one, and one without room is refused, so its file stays
+    /// where it waited. That file is the only one there is.
+    func testAnUnfinishedDictationWaitsUntilThereIsRoom() throws {
+        let now = Date()
+        _ = try store.record(text: "with words", audio: nil, limit: 1, date: now.addingTimeInterval(-7200))
+        let older = try makeSound("recording-older.wav", spoken: now.addingTimeInterval(-3600))
+        let newer = try makeSound("recording-newer.wav", spoken: now.addingTimeInterval(-600))
+
+        for (first, second) in [(older, newer), (newer, older)] {
+            let list = try store.takeUp(first, limit: 1)
+            XCTAssertEqual(list.compactMap(\.audioFileName), [first.lastPathComponent])
+            XCTAssertThrowsError(try store.takeUp(second, limit: 1), "it says that it has no place for it")
+            XCTAssertEqual(store.load(), list, "and nothing gave way")
+            XCTAssertNotNil(store.audioURL(for: try XCTUnwrap(list.first { $0.text.isEmpty })))
+
+            let free = try store.delete(try XCTUnwrap(list.first { $0.text.isEmpty }))
+            XCTAssertEqual(free.map(\.text), ["with words"])
+            let taken = try store.takeUp(second, limit: 1)
+            XCTAssertEqual(taken.compactMap(\.audioFileName), [second.lastPathComponent], "now there is room")
+            _ = try store.delete(try XCTUnwrap(taken.first { $0.text.isEmpty }))
+        }
+    }
+
     /// A sound that cannot be played, or a list that cannot be written,
     /// changes nothing here, and the file stays where it waited.
     func testWhatCannotBeTakenUpLeavesTheListAsItWas() throws {

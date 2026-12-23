@@ -369,12 +369,18 @@ public struct DictationHistoryStore: Sendable {
     /// It keeps its name here. So a second look at the same file finds that it
     /// is in the list already, should the app have ended before the file was
     /// gone from where it waited.
+    ///
+    /// Under a limit nothing here gives way to it. Without room for it this
+    /// throws, for once it is taken up the file that waited is deleted.
     @discardableResult
     public func takeUp(_ sound: URL, limit: Int) throws -> [HistoryEntry] {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         let entries = try loadToChange()
         let name = sound.lastPathComponent
         guard !entries.contains(where: { $0.audioFileName == name }) else { return entries }
+        guard limit <= Self.keepAll || entries.count(where: { !$0.isKept && $0.text.isEmpty }) < limit else {
+            throw NoRoom()
+        }
         guard let seconds = Self.wavDurationSeconds(at: sound) else { throw CocoaError(.fileReadCorruptFile) }
 
         // A copy no entry names is one that was not finished.
@@ -389,16 +395,17 @@ public struct DictationHistoryStore: Sendable {
         )
         var all = entries
         all.insert(take, at: all.firstIndex { $0.date < take.date } ?? all.endIndex)
-        let kept = trimmed(all, to: limit)
         do {
-            try write(kept)
+            try write(all)
         } catch {
             removeAudio(named: name)
             throw error
         }
-        removeAudio(of: all, except: kept)
-        return kept
+        return all
     }
+
+    /// The list is as long as the person wants it.
+    private struct NoRoom: Error {}
 
     /// Add takes made elsewhere, each at its place by date. Returns the list
     /// and which of them it took.
