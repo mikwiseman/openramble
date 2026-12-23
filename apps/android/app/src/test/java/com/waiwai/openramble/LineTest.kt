@@ -202,6 +202,7 @@ class LineTest {
     @Test
     fun aYearThatBothMonthsShareIsSaidOnce() {
         assertEquals("янв. – дек. 2026 г.", Wording.yearOnce("янв. 2026 г. – дек. 2026 г.", 2026))
+        assertEquals("янв. — дек. 2026 г.", Wording.yearOnce("янв. 2026 г. — дек. 2026 г.", 2026))
         assertEquals("tammi–joulu 2026", Wording.yearOnce("tammi 2026–joulu 2026", 2026))
         for (right in listOf("Jan – Dec 2026", "Dec 2025 – Nov 2026", "дек. 2025 г. – нояб. 2026 г.", "2026-01 – 2026-12", "2026. jan.–dec.")) {
             assertEquals(right, Wording.yearOnce(right, 2026))
