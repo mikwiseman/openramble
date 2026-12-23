@@ -27,6 +27,7 @@ const RUSSIAN: &[u8] = include_bytes!("../sounds/cafe-ru.opus");
 #[serde(rename_all = "camelCase")]
 pub struct Words {
     pub with_voice: String,
+    /// Empty where Ramble writes nothing of two voices at once.
     pub without: String,
     pub seconds: f64,
 }
@@ -105,7 +106,7 @@ impl Cafe {
             return Ok(None);
         };
         let (with_voice, without) = write(&mix, lesson.device_uid.as_deref())?;
-        if with_voice.trim().is_empty() || without.trim().is_empty() {
+        if with_voice.trim().is_empty() {
             return Ok(None);
         }
         let words = Words {
@@ -209,10 +210,13 @@ mod tests {
     }
 
     #[test]
-    fn a_page_without_words_is_not_shown() {
+    fn a_page_without_the_persons_words_is_not_shown() {
         let cafe = Cafe::default();
         cafe.remember(lesson(), None);
         let none = cafe.visit("en", |_, _| Ok::<_, ()>((" ".into(), "Theirs.".into())));
         assert_eq!(none.unwrap(), None);
+        // That nothing is written without the voice is worth showing.
+        let mine = cafe.visit("en", |_, _| Ok::<_, ()>(("Mine.".into(), String::new())));
+        assert_eq!(mine.unwrap().unwrap().without, "");
     }
 }

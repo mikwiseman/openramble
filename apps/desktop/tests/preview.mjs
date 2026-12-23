@@ -415,7 +415,7 @@ function standIn(languages, tables, manifestTotalBytes) {
               () =>
                 write({
                   withVoice: "Coffee machines, open offices, trains: none of it bothers me. I say my prompt the way I would say it to a friend.",
-                  without: "Coffee machines, open offices, trains: none of it bothers me. And of having nothing to do. I say my prompt the way I would say it to a friend. Once or twice she had peeped into the book.",
+                  without: asked.get("cafe") === "nothing" ? "" : "Coffee machines, open offices, trains: none of it bothers me. And of having nothing to do. I say my prompt the way I would say it to a friend. Once or twice she had peeped into the book.",
                   seconds: 13,
                 }),
               500,

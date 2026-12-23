@@ -164,7 +164,7 @@ export function theLesson({ leave, isOver = false }) {
     const hadKeyboard = node.contains(document.activeElement);
     model.draw([app.say, stage, app.voiceLockProblem], () => modelNews(stage));
     show(line1, !cafe);
-    inCafe.draw([app.say, cafe], () => cafe && [own(cafe.withVoice, "p", "cafe-with"), make("p", { className: "cafe-over" }, app.say.say("cafe.without")), own(cafe.without, "p", "cafe-without")]);
+    inCafe.draw([app.say, cafe], () => cafe && [own(cafe.withVoice, "p", "cafe-with"), make("p", { className: "cafe-over" }, app.say.say(cafe.without.trim() ? "cafe.without" : "cafe.nothing")), cafe.without.trim() && own(cafe.without, "p", "cafe-without")]);
     buttons.draw([app.say, stage, app.voiceLockProblem, app.isGettingVoiceLock, app.microphones, app.platform, cafe], () => buttonsFor(stage));
     problem.draw([app.problem], () => (app.problem ? note(line(app.problem)) : []));
     write(privacy, app.say.say(cafe ? "cafe.made" : "teach.privacy"));

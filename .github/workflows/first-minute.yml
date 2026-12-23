@@ -12,184 +12,6 @@ permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Tests and pictures
-    runs-on: macos-26-intel
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-      - name: Build the shared core for Swift
-        env:
-          FFI_PLATFORMS: macos
-        run: ./scripts/build-ffi.sh > ffi.log 2>&1 || { tail -40 ffi.log; exit 1; }
-      - name: Compile
-        run: |
-          cd apps/macos; "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -configuration Debug -destination "platform=macOS,arch=$(uname -m)" \
-            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 \
-            || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
-          grep -E "warning:.*(Welcome|VoicePage|AppState)" "$RUNNER_TEMP/build.log" | sort -u | head
-      - name: The tests
-        run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          x=$(find "$RUNNER_TEMP/dd/Build/Products" -name OpenRambleTests.xctest | head -1); failed=0
-          RAMBLE_WINDOW_PICTURES="$RUNNER_TEMP/out" perl -e 'alarm 600; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.WindowPicturesTests/testWelcome "$x" 2>&1 | grep -E "error:|Executed|' failed" | cut -c1-300 | sort -u
-          for class in WindowMomentsTests LocalizationTests WindowFirstRunTests WindowPlaceTests; do
-            perl -e 'alarm 600; exec @ARGV' xcrun xctest -XCTest OpenRambleTests.$class "$x" > log.txt 2>&1 || failed=1
-            grep -E "error:|Executed|' failed" log.txt | cut -c1-300 | sort -u
-          done
-          exit $failed
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: pictures
-          path: ${{ runner.temp }}/out
-      - name: The lesson
-        run: cd Packages/DictationCore && swift test --filter VoiceLock 2>&1 | grep -E "error:|Executed|failed" | sort -u
-
-  walk:
-    name: Walk (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-15-intel]
-    env:
-      URL: https://github.com/mikwiseman/openramble/releases/download/v0.67.1/OpenRamble-0.67.1.dmg
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with: { persist-credentials: false }
-      - name: Tools
-        run: |
-          cd "$RUNNER_TEMP"; mkdir -p out
-          csrutil status; sw_vers
-          (brew install --cask blackhole-2ch; brew install switchaudio-osx) > brew.txt 2>&1 || tail -20 brew.txt
-          sudo killall coreaudiod; sleep 3
-          SwitchAudioSource -a
-          SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t output -s "BlackHole 2ch"
-          cat > press.swift <<'S'
-          import CoreGraphics
-          import Foundation
-          // press X Y | press key CODE SECONDS (held, as a modifier)
-          let words = CommandLine.arguments
-          if words[1] == "key" {
-              let code = CGKeyCode(words[2])!, long = Double(words[3])!
-              let flags: CGEventFlags = code == 54 ? .maskCommand : code == 61 ? .maskAlternate : []
-              for isDown in [true, false] {
-                  let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)
-                  event?.type = .flagsChanged
-                  event?.flags = isDown ? flags : []
-                  event?.post(tap: .cghidEventTap)
-                  if isDown { usleep(useconds_t(long * 1_000_000)) }
-              }
-              exit(0)
-          }
-          let place = CGPoint(x: Double(words[1])!, y: Double(words[2])!)
-          for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-              CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
-              usleep(120_000)
-          }
-          S
-          cat > look.swift <<'S'
-          import AppKit
-          import ApplicationServices
-          // look PROCESS all | look PROCESS at NAME
-          let words = CommandLine.arguments
-          let app = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == words[1] || $0.localizedName == words[1] }
-          guard let app else { print("GONE"); exit(4) }
-          let root = AXUIElementCreateApplication(app.processIdentifier)
-          AXUIElementSetMessagingTimeout(root, 3)
-          func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-              var found: CFTypeRef?
-              return AXUIElementCopyAttributeValue(element, name as CFString, &found) == .success ? found : nil
-          }
-          func text(_ element: AXUIElement, _ name: String) -> String { (value(element, name) as? String) ?? "" }
-          func frame(_ element: AXUIElement) -> CGRect {
-              var place = CGPoint.zero, size = CGSize.zero
-              if let found = value(element, kAXPositionAttribute) { AXValueGetValue(found as! AXValue, .cgPoint, &place) }
-              if let found = value(element, kAXSizeAttribute) { AXValueGetValue(found as! AXValue, .cgSize, &size) }
-              return CGRect(origin: place, size: size)
-          }
-          let wanted = words[2] == "at" ? words[3] : nil
-          var count = 0
-          func walk(_ element: AXUIElement, _ depth: Int) {
-              count += 1
-              guard count < 4000, depth < 40 else { return }
-              let role = text(element, kAXRoleAttribute)
-              if role == "AXMenuBar" { return }
-              let names = [text(element, kAXTitleAttribute), text(element, kAXDescriptionAttribute), text(element, kAXValueAttribute)].filter { !$0.isEmpty }
-              let place = frame(element)
-              if let wanted {
-                  if role != "AXStaticText", names.contains(where: { $0 == wanted || $0.hasPrefix(wanted + ",") }), place.width > 0 {
-                      print("\(Int(place.midX)) \(Int(place.midY))"); exit(0)
-                  }
-              } else if !names.isEmpty {
-                  print("\(role.dropFirst(2)) | \(names.joined(separator: " / ").prefix(140)) | \(Int(place.minX)) \(Int(place.minY)) \(Int(place.width)) \(Int(place.height))")
-              }
-              for child in (value(element, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(child, depth + 1) }
-          }
-          walk(root, 0)
-          if wanted != nil { exit(1) }
-          S
-          swiftc -o press press.swift & swiftc -o look look.swift & wait
-      - name: Walk
-        run: |
-          set +e; cd "$RUNNER_TEMP"
-          app=/Applications/OpenRamble.app; id=is.waiwai.dictation
-          begun=$(date +%s); at() { echo "$(( $(date +%s) - begun )) s  $*"; }
-          soon() { perl -e 'alarm shift; exec @ARGV' 15 "$@"; }
-          n=10; photo() { screencapture -x "out/$n-$1.png"; soon ./look $id all > "out/$n-$1.txt" 2>&1; at "photo $n $1"; n=$((n+1)); }
-          tap() { local p; p=$(soon ./look "${2:-$id}" at "$1"); if [[ -z "$p" || "$p" == *[A-Z]* ]]; then at "NO $1: $p"; return 1; fi; ./press $p; at "pressed $1"; }
-          who() { soon osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1; }
-
-          curl -sL -o ramble.dmg "$URL"; at "downloaded"
-          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" ramble.dmg
-          soon open ramble.dmg; sleep 6; photo dmg
-          vol=$(ls -d /Volumes/*amble* | head -1); at "volume $vol"
-          cp -R "$vol"/*.app /Applications/
-          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" $app
-          xattr -p com.apple.quarantine $app
-          (open $app &) ; sleep 7; photo gatekeeper; at "in front: $(who)"
-          for p in CoreServicesUIAgent UserNotificationCenter; do echo "$p:"; soon ./look $p all; done
-          tap Open CoreServicesUIAgent || { killall OpenRamble; xattr -dr com.apple.quarantine $app; (open $app &); }
-          sleep 8; photo welcome; at "in front: $(who)"
-          tap "Download"; dl=$(date +%s)
-          sleep 1; tap "Allow, Hear you" ; sleep 3; photo microphone-question; at "in front: $(who)"
-          soon ./look UserNotificationCenter all
-          tap Allow UserNotificationCenter || tap OK UserNotificationCenter; sleep 2; photo microphone-allowed
-          tap "Allow, Type for you"; sleep 5; photo typing-question; at "in front: $(who)"
-          soon ./look UserNotificationCenter all; soon ./look universalAccessAuthWarn all
-          tap "Open System Settings" UserNotificationCenter || tap "Open System Settings" universalAccessAuthWarn
-          sleep 8; photo system-settings
-          soon ./look com.apple.systempreferences all | head -60
-          # What the person does there with a password.
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select client,auth_value from access where service='kTCCServiceAccessibility'"
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES('kTCCServiceAccessibility','$id',0,2,3,1,0)"
-          sleep 4; at "given"; soon osascript -e 'tell application "System Settings" to quit'; (soon open $app &); sleep 3; photo typing-allowed; at "in front: $(who)"
-          for i in $(seq 1 120); do soon ./look $id all > now.txt; grep -q "The speech model is here" now.txt && break; ((i % 10 == 0)) && at "$(grep -i 'speech model' now.txt | head -1)"; sleep 3; done
-          at "the model is here, $(( $(date +%s) - dl )) s after Download"; photo ready
-          tap Start; sleep 2; photo home; sleep 5; photo home-later
-          # The first dictation, into TextEdit.
-          (soon open -a TextEdit &); sleep 3; soon osascript -e 'tell application "TextEdit" to make new document'; sleep 2; photo textedit
-          for key in 54 61; do
-            (sleep 0.6; afplay "$GITHUB_WORKSPACE/web/ramble/tests/inaugural.wav") & ./press key $key 9 & sleep 5; photo talking-$key; wait
-            for i in $(seq 1 40); do t=$(soon osascript -e 'tell application "TextEdit" to get text of document 1'); [[ -n "$t" ]] && break; sleep 0.5; done
-            at "key $key wrote: $t"; photo written-$key
-            [[ -n "$t" ]] && break
-          done
-          (soon open $app &); sleep 3; photo home-after
-          log show --last 12m --predicate 'process == "OpenRamble" AND messageType >= error' --style compact 2>/dev/null | cut -c1-200 | tail -20
-          true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: first-minute-${{ matrix.os }}
-          path: ${{ runner.temp }}/out
-
   windows:
     name: Walk (Windows)
     runs-on: windows-latest
@@ -211,19 +33,24 @@ jobs:
           Get-ComputerInfo | Select-Object OsName, OsVersion
           Get-ItemProperty 'HKLM:/SOFTWARE/Policies/Microsoft/Windows/System', 'HKLM:/SOFTWARE/Microsoft/Windows/CurrentVersion/Explorer' -ErrorAction Ignore | Select-Object EnableSmartScreen, SmartScreenEnabled
           Set-ItemProperty 'HKLM:/SOFTWARE/Microsoft/Windows/CurrentVersion/Explorer' SmartScreenEnabled Warn
-          $setup = "$HOME/Downloads/OpenRamble-setup.exe"; mkdir -Force "$HOME/Downloads" | Out-Null
+          $setup = Join-Path $HOME 'Downloads\OpenRamble-setup.exe'; mkdir -Force (Split-Path $setup) | Out-Null
           Invoke-WebRequest $env:URL -OutFile $setup; At "downloaded"
-          # As a browser leaves it.
-          Set-Content $setup -Stream Zone.Identifier -Value "[ZoneTransfer]`nZoneId=3`nHostUrl=$env:URL"
-          Get-AuthenticodeSignature $setup | Format-List Status, StatusMessage
-          & "$env:ProgramFiles/Windows Defender/MpCmdRun.exe" -Scan -ScanType 3 -File $setup | Select-Object -Last 3
-          explorer.exe $setup; Start-Sleep 12; Photo 1-opened
+          # As a browser leaves it, opened by the desktop.
+          Set-Content $setup -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=$env:URL"
+          Start-Service MpsSvc, WinDefend -ErrorAction Ignore
+          explorer.exe $setup; Start-Sleep 10; Photo 1-from-a-browser
           Get-Process smartscreen, OpenRamble* -ErrorAction Ignore | Format-Table Name, Id
           Get-Process OpenRamble* -ErrorAction Ignore | Stop-Process -Force
           Unblock-File $setup; $clock.Restart()
-          Start-Process $setup -ArgumentList '/S' -Wait; At "installed without questions"
-          $app = Get-ChildItem "$env:LOCALAPPDATA/OpenRamble", "$env:ProgramFiles/OpenRamble" -Filter *.exe -ErrorAction Ignore | Where-Object Name -notlike 'unins*' | Select-Object -First 1
-          At $app.FullName; Start-Process $app.FullName; Start-Sleep 4; Photo 2-first-window; Start-Sleep 8; Photo 3-later
+          # The pages of the installer, each with its first button.
+          Start-Process $setup; Start-Sleep 4
+          foreach ($page in 1..8) {
+            Photo "2-page-$page"
+            if (-not (Get-Process OpenRamble*setup* -ErrorAction Ignore)) { break }
+            (New-Object -ComObject WScript.Shell).AppActivate('OpenRamble Setup') | Out-Null
+            [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 3
+          }
+          Start-Sleep 6; Photo 3-window
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

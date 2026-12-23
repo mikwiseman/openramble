@@ -137,6 +137,13 @@ test("a voice that was just taught hears itself in a café, and the sound goes w
   assert.equal(await asked(page, "forget_lesson"), 1);
 });
 
+test("where nothing would be written without the voice, the café says so", { skip }, async () => {
+  const page = await inLesson("voicelock=off&cafe=nothing");
+  await teach(page);
+  await says(page, ".cafe-over", "Without your voice it would write nothing.");
+  assert.equal(await page.$(".cafe-without"), null);
+});
+
 test("without an answer from the café the page stays as it is", { skip }, async () => {
   const page = await inLesson("voicelock=off&cafe=none");
   await teach(page);
