@@ -42,7 +42,12 @@ extension AppState {
     }
 
     func sayNothingToFlag() {
-        notify(DictationNotice(kind: .info, message: L10n.tr("No recording is running")))
+        let reason = switch meetingState {
+        case .starting: L10n.tr("Starting recording")
+        case .stopping: L10n.tr("Saving recording")
+        case .idle, .recording, .paused: L10n.tr("No recording is running")
+        }
+        notify(DictationNotice(kind: .info, message: reason))
     }
 
     /// ⌘C in History: the chosen items as text, the oldest first, as they were
@@ -50,7 +55,6 @@ extension AppState {
     func copyItems(_ ids: Set<UUID>) -> Bool {
         var texts = history.filter { ids.contains($0.id) }.map { ($0.date, activeText(for: $0)) }
         for recording in recordings where ids.contains(recording.id) {
-            loadTranscript(recording.id)
             texts.append((recording.startedAt, plainTranscript(recording.id)))
         }
         if let live = liveRecording, ids.contains(live.id) {

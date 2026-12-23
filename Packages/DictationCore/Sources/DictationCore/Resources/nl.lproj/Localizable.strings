@@ -27,6 +27,7 @@
 "Add" = "Voeg toe";
 "Add a space after each dictation" = "Voeg een spatie toe na elk dictaat";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Voeg ⌘, ⌃ of ⌥ toe — een losse toets zou reageren terwijl je typt.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Voeg ⌃ of ⌥ toe. Met alleen ⌘ zou de toets niet meer werken in andere apps.";
 "Allow camera access" = "Sta cameratoegang toe";
 "Allow in Settings" = "Sta toe in Instellingen";
 "Allow microphone access" = "Sta microfoontoegang toe";

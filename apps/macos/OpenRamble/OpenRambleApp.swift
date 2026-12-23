@@ -57,8 +57,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         // Observe window-opening triggers from the delegate rather than from
         // `MenuBarLabel` so global shortcuts, Finder "Open With", Spotlight,
         // and the voice upgrade sheet work even when the menu bar icon is off.
+        // Asked again while it is open, a window comes to the front again: it
+        // may lie under others, and the key would seem to do nothing.
         state.$isSystemAudioIntroPresented
-            .removeDuplicates()
             .filter { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
@@ -68,7 +69,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
 
         state.$isScreenRecordingSetupPresented
-            .removeDuplicates()
             .filter { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in

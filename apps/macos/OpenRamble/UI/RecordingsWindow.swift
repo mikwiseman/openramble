@@ -471,7 +471,9 @@ struct RecordingsWindow: View {
     }
 
     private func copySelection() {
-        if state.copyItems(selection) { flashCopyConfirmation() }
+        // Nothing was said in what is chosen: the Mac's own answer to a key
+        // that has nothing to do.
+        if state.copyItems(selection) { flashCopyConfirmation() } else { NSSound.beep() }
     }
 
     /// Space plays what is chosen, and pauses it. False when it has no sound.

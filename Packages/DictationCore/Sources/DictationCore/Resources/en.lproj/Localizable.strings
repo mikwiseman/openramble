@@ -27,6 +27,7 @@
 "Add" = "Add";
 "Add a space after each dictation" = "Add a space after each dictation";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps.";
 "Allow camera access" = "Allow camera access";
 "Allow in Settings" = "Allow in Settings";
 "Allow microphone access" = "Allow microphone access";

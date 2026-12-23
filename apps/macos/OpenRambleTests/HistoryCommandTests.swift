@@ -128,9 +128,38 @@ final class HistoryCommandTests: XCTestCase {
         try await notice(L10n.tr("No recording is running"))
     }
 
+    /// It runs already as far as the person knows, so "no recording" is wrong.
+    func testTheFlagChordSaysThatTheRecordingIsStillStarting() async throws {
+        let state = harness.makeState()
+        state.isHistoryInFront = { false }
+        state.startNewRecording()
+        XCTAssertEqual(state.meetingState, .starting)
+        harness.momentFlagMonitor.onPress?()
+        try await notice(L10n.tr("Starting recording"))
+    }
+
     func testTheHintNamesTheChordThatIsSet() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
         XCTAssertEqual(RecordingTransport.flagHelp(.controlCommandM), "Flag this moment (⌃⌘M)")
         XCTAssertEqual(RecordingTransport.flagHelp(nil), "Flag this moment")
+        L10n.shared.language = .hebrew
+        XCTAssertTrue(RecordingTransport.flagHelp(.controlCommandM).hasSuffix("(\u{2066}⌃⌘M\u{2069})"))
+    }
+
+    // MARK: Space
+
+    /// Held down, Space would pause and go on many times a second. Its repeats
+    /// share the answer to the press, and never reach the document either.
+    func testSpaceHeldDownIsOnePress() {
+        var space = HeldSpacebar()
+        var asked = 0
+        XCTAssertTrue(space.takes(isRepeat: false) { asked += 1; return true })
+        XCTAssertTrue(space.takes(isRepeat: true) { asked += 1; return true })
+        XCTAssertEqual(asked, 1)
+        XCTAssertFalse(space.takes(isRepeat: false) { false }, "nothing to pause: a space is typed")
+        XCTAssertFalse(space.takes(isRepeat: true) { true }, "and so are its repeats")
     }
 
     // MARK: ⌘C
@@ -149,6 +178,7 @@ final class HistoryCommandTests: XCTestCase {
             try XCTUnwrap(copied.range(of: $0)).lowerBound
         }
         XCTAssertEqual(places, places.sorted())
+        XCTAssertNil(state.loadedTranscripts[older], "read for the copy, and nothing on the page is replaced")
 
         XCTAssertFalse(state.copyItems([UUID()]), "nothing chosen has words, so nothing is said to be copied")
         XCTAssertEqual(harness.copied.count, 1)

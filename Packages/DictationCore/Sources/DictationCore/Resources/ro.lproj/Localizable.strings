@@ -27,6 +27,7 @@
 "Add" = "Adăugați";
 "Add a space after each dictation" = "Adăugați un spațiu după fiecare dictare";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Adăugați ⌘, ⌃ sau ⌥ — o tastă simplă s-ar declanșa în timp ce scrieți.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Adăugați ⌃ sau ⌥. Doar cu ⌘, tasta nu ar mai funcționa în alte aplicații.";
 "Allow camera access" = "Permiteți accesul la cameră";
 "Allow in Settings" = "Permiteți în Configurări";
 "Allow microphone access" = "Permiteți accesul la microfon";

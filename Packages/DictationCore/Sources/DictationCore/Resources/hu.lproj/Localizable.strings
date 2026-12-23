@@ -27,6 +27,7 @@
 "Add" = "Hozzáadás";
 "Add a space after each dictation" = "Szóköz minden diktálás után";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Adjon hozzá ⌘, ⌃ vagy ⌥ billentyűt – egy sima billentyű gépelés közben is működésbe lépne.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Adjon hozzá ⌃ vagy ⌥ billentyűt. Csak a ⌘ billentyűvel ez a billentyű más appokban nem működne többé.";
 "Allow camera access" = "Engedélyezze a kamerahozzáférést";
 "Allow in Settings" = "Engedélyezze a Beállításokban";
 "Allow microphone access" = "Engedélyezze a mikrofonhozzáférést";

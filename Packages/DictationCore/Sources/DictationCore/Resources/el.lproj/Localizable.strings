@@ -27,6 +27,7 @@
 "Add" = "Προσθήκη";
 "Add a space after each dictation" = "Προσθήκη κενού μετά από κάθε υπαγόρευση";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Προσθέστε ⌘, ⌃ ή ⌥ — ένα απλό πλήκτρο θα λειτουργούσε και την ώρα που πληκτρολογείτε.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Προσθέστε ⌃ ή ⌥. Μόνο με ⌘ το πλήκτρο θα σταματούσε να λειτουργεί στις άλλες εφαρμογές.";
 "Allow camera access" = "Επιτρέψτε την πρόσβαση στην κάμερα";
 "Allow in Settings" = "Επιτρέψτε το στις Ρυθμίσεις";
 "Allow microphone access" = "Επιτρέψτε την πρόσβαση στο μικρόφωνο";

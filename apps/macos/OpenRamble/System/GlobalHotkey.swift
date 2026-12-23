@@ -354,13 +354,15 @@ public final class SystemHotkeyEventSource: HotkeyEventSource {
     }
 
     public func addKeyDownMonitor(_ handler: @escaping @MainActor (HotkeyEvent) -> Void) -> Any? {
+        // A key that stays down is one press: its repeats would pause a
+        // hands-free dictation and go on many times a second.
         let global = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown]) { event in
-            guard !event.isFromThisProcess else { return }
+            guard !event.isFromThisProcess, !event.isARepeat else { return }
             MainActor.assumeIsolated { handler(HotkeyEvent(event)) }
         }
         guard let global else { return nil }
         let local = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { event in
-            if !event.isFromThisProcess { handler(HotkeyEvent(event)) }
+            if !event.isFromThisProcess, !event.isARepeat { handler(HotkeyEvent(event)) }
             // We don't intercept anything: Escape and other keys continue
             // normal path of the active application.
             return event

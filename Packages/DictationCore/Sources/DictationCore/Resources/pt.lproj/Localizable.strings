@@ -27,6 +27,7 @@
 "Add" = "Adicionar";
 "Add a space after each dictation" = "Adicionar um espaço após cada ditado";
 "Add ⌘, ⌃ or ⌥ — a plain key would fire while you type." = "Adicione ⌘, ⌃ ou ⌥ — uma tecla sozinha seria acionada enquanto você digita.";
+"Add ⌃ or ⌥. With ⌘ alone the key would stop working in other apps." = "Adicione ⌃ ou ⌥. Só com ⌘, a tecla deixaria de funcionar em outros apps.";
 "Allow camera access" = "Permita o acesso à câmera";
 "Allow in Settings" = "Permita nos Ajustes";
 "Allow microphone access" = "Permita o acesso ao microfone";
