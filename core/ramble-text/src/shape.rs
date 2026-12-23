@@ -58,14 +58,17 @@ const LEADING_CONNECTORS: &[&str] = &[
     "и потом ",
     "а также ",
     "также ",
-    "ещё ",
-    "еще ",
     "во-первых, ",
     "во-вторых, ",
     "в-третьих, ",
     "потом ",
     "и ",
 ];
+
+/// "Also" only before what is to be done, as in "ещё купи молоко". Elsewhere
+/// it says how often, how many or not yet, and there it stays: "ещё раз",
+/// "ещё три письма", "ещё не готово".
+const CONNECTORS_BEFORE_A_VERB: &[&str] = &["ещё ", "еще "];
 
 /// Say that something is to be done, wherever they stand in a sentence.
 const DUTIES: &[&str] = &[
@@ -400,16 +403,22 @@ fn without_full_stop(text: &str) -> &str {
 
 fn without_connector(text: &str) -> String {
     let lower = text.to_lowercase();
-    for connector in LEADING_CONNECTORS {
-        if lower.starts_with(connector) {
-            let rest: String = text.chars().skip(connector.chars().count()).collect();
-            let rest = rest.trim();
-            if !rest.is_empty() {
-                return rest.to_string();
-            }
+    let after = |connector: &str| -> Option<String> {
+        if !lower.starts_with(connector) {
+            return None;
         }
-    }
-    text.to_string()
+        let rest: String = text.chars().skip(connector.chars().count()).collect();
+        let rest = rest.trim();
+        (!rest.is_empty()).then(|| rest.to_string())
+    };
+    let joined = LEADING_CONNECTORS.iter().find_map(|one| after(one));
+    let more = || {
+        CONNECTORS_BEFORE_A_VERB
+            .iter()
+            .find_map(|one| after(one))
+            .filter(|rest| opens_with_verb(&rest.to_lowercase()))
+    };
+    joined.or_else(more).unwrap_or_else(|| text.to_string())
 }
 
 // MARK: - Languages
@@ -458,6 +467,7 @@ mod tests {
         for text in [
             "We finished the desktop build. Next we need to verify the installer. Also update the notes before Friday.",
             "Купи молоко, забери посылку и позвони маме. Погода сегодня хорошая.",
+            "Ещё раз Петр придёт. Ещё три письма без ответа. Еще не готово.",
             "One thought, without a list.",
         ] {
             for recipe in Recipe::ALL
