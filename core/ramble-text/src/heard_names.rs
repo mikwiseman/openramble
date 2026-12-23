@@ -520,6 +520,21 @@ fn difference(one: char, other: char) -> usize {
     }
 }
 
+/// Whether a word is an ordinary one of English or Russian, so that it most
+/// likely is what was said and not a name written the way it was heard.
+/// `word`: in small letters, without accents.
+pub fn is_ordinary(word: &str) -> bool {
+    let letters: Vec<char> = word.chars().collect();
+    match letters[..] {
+        _ if letters.len() < 3 => true,
+        _ if word.is_ascii() => RussianWords::english().has(&letters),
+        _ if letters.iter().all(|letter| ('а'..='я').contains(letter)) => {
+            RussianWords::common().contains(&letters)
+        }
+        _ => false,
+    }
+}
+
 /// Which Russian words are ordinary, as a set too small to hold them.
 ///
 /// A Bloom filter over the stems of every word that open Russian speech corpora
@@ -536,17 +551,30 @@ impl RussianWords {
     fn common() -> &'static Self {
         static WORDS: OnceLock<RussianWords> = OnceLock::new();
         WORDS.get_or_init(|| {
-            const FILE: &[u8] = include_bytes!(
+            Self::read(include_bytes!(
                 "../../../Packages/DictationCore/Sources/DictationCore/Resources/ru-words.bloom"
-            );
-            assert!(FILE.starts_with(b"RUW1"), "ru-words.bloom is damaged");
-            let size = u32::from_le_bytes([FILE[5], FILE[6], FILE[7], FILE[8]]);
-            Self {
-                bits: &FILE[9..],
-                size: u64::from(size),
-                probes: u64::from(FILE[4]),
-            }
+            ))
         })
+    }
+
+    /// The same for the most common English words, without their stems.
+    fn english() -> &'static Self {
+        static WORDS: OnceLock<RussianWords> = OnceLock::new();
+        WORDS.get_or_init(|| {
+            Self::read(include_bytes!(
+                "../../../Packages/DictationCore/Sources/DictationCore/Resources/en-words.bloom"
+            ))
+        })
+    }
+
+    fn read(file: &'static [u8]) -> Self {
+        assert!(file.starts_with(b"RUW1"), "a list of words is damaged");
+        let size = u32::from_le_bytes([file[5], file[6], file[7], file[8]]);
+        Self {
+            bits: &file[9..],
+            size: u64::from(size),
+            probes: u64::from(file[4]),
+        }
     }
 
     /// `letters`: a word in small Russian letters, "ё" already "е".
