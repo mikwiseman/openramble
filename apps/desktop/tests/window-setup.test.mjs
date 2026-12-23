@@ -125,7 +125,7 @@ test("a voice that was just taught hears itself in a café, and the sound goes w
   await teach(page);
   await page.waitForSelector(".cafe-with");
   assert.match(await page.textContent(".lesson-lead"), /Ramble knows your voice.*café/);
-  assert.match(await page.textContent(".cafe-without"), /And of having nothing to do/);
+  assert.match(await page.textContent(".cafe-without"), /There was nothing so very remarkable/);
   assert.equal(await asked(page, "lesson_in_a_cafe"), 1);
   assert.equal(await asked(page, "play_dictation"), 0, "no sound by itself");
   assert.equal(await focused(page), "done");

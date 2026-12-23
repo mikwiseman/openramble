@@ -2,8 +2,11 @@
 // VoiceRules.swift on the Mac: the app says what it heard, `hear` keeps what
 // follows from it, and `stageOf` and `leadOf` say what the page shows.
 
-/** What is read aloud, one after another. */
-export const LINES = ["teach.line1", "teach.line2", "teach.line3", "teach.line4"];
+/**
+ * What is read aloud, one after another. The first two are written in the
+ * café. The model knows all their words; it was never taught the name Ramble.
+ */
+export const LINES = ["teach.line3", "teach.line4", "teach.line1", "teach.line2"];
 /** So much sound is taken from the microphone at once and judged. */
 export const SECONDS_FOR_LINE = 3.5;
 /** Under this it is the room and not a voice. */

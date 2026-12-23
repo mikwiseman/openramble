@@ -153,11 +153,13 @@ struct ReadingPace: Equatable {
 
 /// A line to read, parted where the voice is.
 struct ReadLine: Equatable {
+    /// The first two are written in the café. The model knows all their words;
+    /// it was never taught the name Ramble.
     static let readAloudLines: [String] = [
-        "Coffee machines, open offices and trains are all fine by me.",
-        "I talk, Ramble types, and the room stays out of it.",
         "This is my voice on an ordinary day, at an ordinary pace.",
         "When someone else speaks, leave their words where they are.",
+        "Coffee machines, open offices and trains are all fine by me.",
+        "I talk, Ramble types, and the room stays out of it.",
     ]
 
     let read: String

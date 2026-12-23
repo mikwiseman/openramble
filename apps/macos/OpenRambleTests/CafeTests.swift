@@ -38,6 +38,13 @@ final class CafeTests: XCTestCase {
         XCTAssertEqual(other("Once upon a time. Hello.")?.text, "Once upon a time. Hello.")
     }
 
+    /// The model was never taught the name, and in Russian wrote "вам бал"
+    /// for it, also in a quiet room.
+    func testTheCafeShowsLinesWithoutTheNameRamble() {
+        XCTAssertEqual(ReadLine.readAloudLines.count, 4)
+        XCTAssertFalse(ReadLine.readAloudLines.prefix(2).contains { $0.contains("Ramble") })
+    }
+
     func testThereIsNoCafeWithoutALesson() async {
         let state = harness.makeState()
         await state.refreshModelState()

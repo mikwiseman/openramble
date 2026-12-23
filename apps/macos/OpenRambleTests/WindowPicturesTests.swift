@@ -119,8 +119,8 @@ final class WindowPicturesTests: XCTestCase {
     /// would have been written instead, and when nothing would.
     func testTheCafeAfterTheLesson() async throws {
         let world = try await makeWorld(.ordinary)
-        let own = "Hello, my name is Ramble. I write what you say, and I write it right here on this Mac."
-        let everybody = "The old man lived with his three sons, and the youngest of them was a fool, as they said. Hello, my name is Ramble."
+        let own = ReadLine.readAloudLines.prefix(2).joined(separator: " ")
+        let everybody = "There was nothing so very remarkable. \(own) She thought it over afterwards."
         for look in looks {
             let stage = try await show(world, look)
             for (name, without) in [("voice-cafe", everybody), ("voice-cafe-nothing", "")] {
