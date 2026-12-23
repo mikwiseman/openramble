@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import SwiftUI
 import XCTest
 
@@ -10,6 +11,15 @@ final class NewestWordsTests: XCTestCase {
     /// How far the dots stay from the capsule's edge, whose line is 1.5 points
     /// of it, and from the words.
     private let fromEdge = 6.0, fromWords = 2.0...4.0
+
+    override class func setUp() {
+        super.setUp()
+        // The test bundle carries no fonts: register the one the app ships.
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        CTFontManagerRegisterFontsForURL(root.appending(path: "design/fonts/Onest.ttf") as CFURL, .process, nil)
+    }
 
     /// "…" says that older words have gone. It hangs beside the first line, on
     /// its baseline, nearer to the words than to the capsule's edge.
@@ -48,6 +58,9 @@ final class NewestWordsTests: XCTestCase {
     }
 
     private func draw(_ words: String, in direction: LayoutDirection = .leftToRight) throws -> Drawing {
+        let onest = CTFontCreateWithName(Bauspiel.Typography.labelFace as CFString, 11, nil)
+        XCTAssertEqual(CTFontCopyFamilyName(onest) as String, "Onest",
+                       "design/fonts/Onest.ttf is not registered: the words are drawn in another font and nothing measured here counts")
         let view = NewestWords(words: words, margin: CGFloat(margin))
             .frame(width: CGFloat(width))
             .background(Color.white)
