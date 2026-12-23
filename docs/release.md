@@ -208,7 +208,7 @@ See [support reports](diagnostics.md) for symbolication and privacy limits.
 Upload the exact verified image and use the matching English notes:
 
 ```bash
-VERSION=0.67.1
+VERSION=0.68.0
 gh release create "v$VERSION" \
   "artifacts/dmg/OpenRamble-$VERSION.dmg" \
   "$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip" \
@@ -300,6 +300,15 @@ account (`~/.google-play/service-account.json`). Today that is the release Mac.
 
    `--skip-listing` leaves the texts and pictures on Google Play as they are.
    Google then reviews the new version before people get it.
+
+   A version that changes how a recording begins or ends goes to a part of the
+   people first. Look at the crash reports in the Play Console a day later, then
+   give it to all of them:
+
+   ```bash
+   python3 scripts/play-publish.py --track production --fraction 0.2
+   python3 scripts/play-publish.py --to-everyone
+   ```
 
 Limits, which `play-publish.py` checks before it uploads: title 30 characters,
 short description 80, full description 4,000, release notes 500, and two to

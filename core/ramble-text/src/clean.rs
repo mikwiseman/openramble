@@ -771,6 +771,50 @@ const NUMBER_WORDS: &[&str] = &[
     "dozen", "couple", "few", "half",
 ];
 
+/// More words that tell how much or how long, asked only after "like": "for
+/// like a week", "or like sixteen people".
+const LIKE_AMOUNTS: &[&str] = &[
+    "thirteen",
+    "fourteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "billion",
+    "second",
+    "seconds",
+    "minute",
+    "minutes",
+    "hour",
+    "hours",
+    "day",
+    "days",
+    "week",
+    "weeks",
+    "month",
+    "months",
+    "year",
+    "years",
+    "decade",
+    "decades",
+    "mile",
+    "miles",
+    "meter",
+    "meters",
+    "metre",
+    "metres",
+    "kilometer",
+    "kilometers",
+    "kilometre",
+    "kilometres",
+    "quarter",
+    "third",
+];
+
 /// Words that need something after them, so "like" there is a filler: "we have
 /// like a button", "or like a shop".
 const LIKE_AFTER: &[&str] = &["have", "has", "had", "having", "got", "or", "for", "mean"];
@@ -2839,13 +2883,16 @@ impl<'a> Tokens<'a> {
             "like" => {
                 // "about" before a number: "like, 10 minutes".
                 let next = self.items.get(end + 1);
+                let amount = |word: &str| {
+                    let word = word.split('-').next().unwrap_or(word);
+                    NUMBER_WORDS.contains(&word) || LIKE_AMOUNTS.contains(&word)
+                };
                 let number = next.is_some_and(|token| {
-                    token.text.chars().any(|c| c.is_ascii_digit())
-                        || NUMBER_WORDS.contains(&token.word().as_str())
+                    token.text.chars().any(|c| c.is_ascii_digit()) || amount(&token.word())
                 }) || (["a", "an"].contains(&after)
                     && self
                         .word_at(Some(end + 2))
-                        .is_some_and(|word| NUMBER_WORDS.contains(&word.as_str())));
+                        .is_some_and(|word| amount(&word)));
                 if comma_after && ((opens && rest >= 1) || after_comma) {
                     return !number;
                 }
@@ -4402,6 +4449,7 @@ mod tests {
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
             "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+            "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
             "It looks like two people. I like 10 of them, and users like two of the options.",
             "Grab one or like this one. We have like minds. It was used or like new.",
             "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",

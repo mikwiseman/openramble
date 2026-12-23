@@ -7,7 +7,11 @@ Requires:
     (Play API cannot create a brand-new app record from scratch).
 
 Usage:
-  python3 scripts/play-publish.py --track internal|alpha|production [--draft] [--skip-listing] [--validate-only]
+  python3 scripts/play-publish.py --track internal|alpha|production [--draft] [--fraction 0.2] [--skip-listing] [--validate-only]
+  python3 scripts/play-publish.py --to-everyone
+
+`--fraction` gives the new version to that part of the people first. The others
+keep the version they have until `--to-everyone` ends the staged start.
 """
 from __future__ import annotations
 
@@ -96,14 +100,56 @@ def api_upload(url: str, token: str, file_path: pathlib.Path, content_type: str)
         raise RuntimeError(f"UPLOAD {url} ({file_path.name}) -> HTTP {e.code}: {body}") from e
 
 
+def fraction_of_people(text: str) -> float:
+    value = float(text)
+    if not 0 < value < 1:
+        raise argparse.ArgumentTypeError("a part of the people, more than 0 and less than 1")
+    return value
+
+
+def new_release(name: str, version_code: int, notes: str, *, draft: bool, fraction: float | None) -> dict:
+    """What Google Play is told about a version that was just uploaded."""
+    release = {
+        "name": f"{name} ({version_code})",
+        "versionCodes": [str(version_code)],
+        "status": "draft" if draft else "inProgress" if fraction else "completed",
+        "releaseNotes": [{"language": "en-US", "text": notes}],
+    }
+    if release["status"] == "inProgress":
+        release["userFraction"] = fraction
+    return release
+
+
+def for_everyone(releases: list[dict]) -> dict:
+    """The version that only a part of the people get now, as one for all of them."""
+    started = [release for release in releases if release.get("status") == "inProgress"]
+    if len(started) != 1:
+        raise SystemExit(f"{len(started)} versions have a staged start on this track, expected one")
+    return {key: value for key, value in started[0].items() if key != "userFraction"} | {"status": "completed"}
+
+
+def give_to_everyone(pkg: str, track: str, validate_only: bool) -> int:
+    token = get_token()
+    edit = f"{BASE}/{pkg}/edits/{api_json('POST', f'{BASE}/{pkg}/edits', token, {})['id']}"
+    release = for_everyone(api_json("GET", f"{edit}/tracks/{track}", token).get("releases", []))
+    api_json("PUT", f"{edit}/tracks/{track}", token, {"track": track, "releases": [release]})
+    api_json("POST", f"{edit}:{'validate' if validate_only else 'commit'}", token, {})
+    print(f"✓ {release.get('name', release['versionCodes'])} " + ("would go" if validate_only else "goes") + " to everyone")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--track", default="production", choices=["internal", "alpha", "beta", "production"])
     parser.add_argument("--draft", action="store_true", help="Upload release as draft instead of completed")
+    parser.add_argument("--fraction", type=fraction_of_people, help="Staged start: the part of the people who get it first, such as 0.2")
+    parser.add_argument("--to-everyone", action="store_true", help="End a staged start: upload nothing, give the version to all")
     parser.add_argument("--skip-listing", action="store_true", help="Do not overwrite store listing or graphics")
     parser.add_argument("--version-name", default=None, help="Release display version (default: from build.gradle.kts)")
     parser.add_argument("--validate-only", action="store_true", help="Validate edit without committing")
     args = parser.parse_args()
+    if args.to_everyone:
+        return give_to_everyone(json.loads((STORE / "listing.json").read_text())["packageName"], args.track, args.validate_only)
 
     version_name = args.version_name
     if not version_name:
@@ -135,22 +181,14 @@ def main() -> int:
         print(f"  ✓ Bundle uploaded: versionCode={version_code}, sha256={bundle.get('sha256', '')[:12]}...")
 
         # 2. Update release track
-        status = "draft" if args.draft else "completed"
-        release_body = {
-            "track": args.track,
-            "releases": [
-                {
-                    "name": f"{version_name} ({version_code})",
-                    "versionCodes": [str(version_code)],
-                    "status": status,
-                    "releaseNotes": [
-                        {"language": "en-US", "text": listing["releaseNotesEnUs"]},
-                    ],
-                }
-            ],
-        }
-        api_json("PUT", f"{BASE}/{pkg}/edits/{edit_id}/tracks/{args.track}", token, release_body)
-        print(f"  ✓ Assigned versionCode {version_code} to track '{args.track}' (status={status})")
+        release = new_release(
+            version_name, version_code, listing["releaseNotesEnUs"], draft=args.draft, fraction=args.fraction
+        )
+        api_json(
+            "PUT", f"{BASE}/{pkg}/edits/{edit_id}/tracks/{args.track}", token, {"track": args.track, "releases": [release]}
+        )
+        people = f", {args.fraction:.0%} of the people" if release["status"] == "inProgress" else ""
+        print(f"  ✓ Assigned versionCode {version_code} to track '{args.track}' (status={release['status']}{people})")
 
         # 3. Update app details, en-US store listing text, and graphics
         if not args.skip_listing:

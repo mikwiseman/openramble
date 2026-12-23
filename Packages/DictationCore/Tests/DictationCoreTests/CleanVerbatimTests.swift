@@ -1069,6 +1069,7 @@ final class CleanVerbatimTests: XCTestCase {
             "I like the new design. It looks like rain. He was like, no way.",
             "The build takes like 10 minutes and it took, like, 10 minutes today.",
             "I'm running like fifteen minutes late. It took like a week, or like half of it.",
+            "We waited for like an hour, or like twenty-five minutes. It was, like, a month ago.",
             "It looks like two people. I like 10 of them, and users like two of the options.",
             "Grab one or like this one. We have like minds. It was used or like new.",
             "So like I said, it works. But like we discussed, it can wait. And like magic, it runs.",
