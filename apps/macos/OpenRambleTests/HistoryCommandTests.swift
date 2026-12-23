@@ -230,7 +230,10 @@ final class HistoryCommandTests: XCTestCase {
                 eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0
             )), atStart: false)
         }
-        while let event = NSApp.nextEvent(matching: .any, until: .distantPast, inMode: .default, dequeue: true) {
+        // The first click of a program is in the queue a moment later.
+        while let event = NSApp.nextEvent(
+            matching: .any, until: Date(timeIntervalSinceNow: 0.3), inMode: .default, dequeue: true
+        ) {
             NSApp.sendEvent(event)
         }
     }
